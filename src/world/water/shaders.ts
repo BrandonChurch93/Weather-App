@@ -31,7 +31,8 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
-uniform float uChop;       // the slope's gain for this layout
+uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
+uniform vec2 uSteep;       // the cosines between which the sky's share falls toward the frame's foot, this layout's
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
@@ -60,11 +61,10 @@ void main(){
     float top = float(NL - 1);
     float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
     float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
-    vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5)) / ${WATER.tileGain.toFixed(2)};
-    sl *= uChop;
-    float lost = (lostAt(uLostA, lodA) + lostAt(uLostB, lodB)) * uChop * uChop;
+    vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) * uChop.x + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5) * uChop.y) / ${WATER.tileGain.toFixed(2)};
+    float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
-    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop / ${WATER.tileGain.toFixed(2)};
+    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
@@ -81,12 +81,19 @@ void main(){
 ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
     // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
-    float under = 0.0;
+    // A plate's tight image is no wider than the plate (LOOK): own is one where the water lies under a plate's
+    // width, seen along the view, and falls to nothing beside it.
+    float under = 0.0; float own = 0.0;
+    vec2 across = safeNormalize2(uCamWorld[0].xz);
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
       under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
+      float off = abs(dot(p.xz - uPlates[i].xy, across));
+      own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
     }
-    vec3 refl = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
+    float steep = 1.0 - ${(1 - WATER.steepLeast).toFixed(4)} * smoothstep(uSteep.x, uSteep.y, c);
+    vec3 refl = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under) * steep;
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -114,7 +121,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float rim = max(uStand.x - uRow.y, 1e-4);
     float high = clamp((rim - tz) / rim, 0.0, 1.0);
     vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
-    m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(from.x, from.y, mix(high, share, behind)));
+    m = mix(m, soft / max(sum, 1e-4) * (${WATER.columnDim.toFixed(4)} * steep), max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     refl = refl * (1.0 - m.a) + m.rgb;
@@ -134,17 +141,13 @@ void main(){
   float reach = uReach[cls]; float life = uLife[cls];
   float ar = land * uS;
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
-  // The stamp covers only what the ring has reached: the front's radius (the fragment's own line), never past the
-  // reach, and a pad of one texel. Outside the front the slope is nothing, so the smaller stamp draws the same.
-  float cover = min(${RINGS.frontStartM.toFixed(4)} + uRingSpeed * max(ar, 0.0), reach) + ${RINGS.padM.toFixed(4)};
+  // The stamp covers the ring's whole reach. (A stamp sized to the front and culled to the frame was tried in
+  // pieces 3 and 4: no gain in the frame's time that could be measured, and 52,485 pixels drew differently for a
+  // reason not found, so it waits for the ring trains made from the rain's landings.)
+  float cover = reach;
   vP = position.xy * 2.0 * cover;
   vRing = vec4(ar, reach, uCrests[cls], uHeight[cls] * (1.0 - smoothstep(0.5 * life, life, ar)));
   float live = slotLive() * step(0.0, land) * step(ar, life);
-  // Only what is inside the frame is stamped: the ring's middle on the water, seen by the frame's camera, with
-  // the stamp's own half width as the margin on every side.
-  vec4 seen = projectionMatrix * viewMatrix * vec4(c.x, 0.0, c.y, 1.0);
-  float edge = seen.w + cover * (max(projectionMatrix[0][0], projectionMatrix[1][1]) + 1.0);
-  live *= step(-cover, seen.w) * step(abs(seen.x), edge) * step(abs(seen.y), edge);
   gl_Position = live > 0.5 ? vec4((c + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
@@ -163,7 +166,10 @@ void main(){
   float dph = 6.2831853 * vRing.z * 0.75 * safePow(max(uu, 0.02), -0.25) / Lp;
   float envl = sin(3.14159265 * uu) * (0.75 + 0.35 * sin(ph * 0.37 + 1.3));   // unequal crests
   float amp = vRing.w * sqrt(0.01 / max(r, 0.01)) * smoothstep(vRing.y, 0.6 * vRing.y, r);
-  float slope = amp * envl * sin(ph) * dph * inside;
+  // A crest finer than the stamp's texture can carry is faded out, softly: the turn of the wave across one texel
+  // (see settings, fineRad). Without it the tight crests at the front fell between texels and stood as speckle.
+  float fine = 1.0 - smoothstep(${RINGS.fineRad[0].toFixed(4)}, ${RINGS.fineRad[1].toFixed(4)}, dph * fwidth(r));
+  float slope = amp * envl * sin(ph) * dph * inside * fine;
   gl_FragColor = vec4(safeNormalize2(vP) * slope, 0.0, 1.0);
 }`;
 
