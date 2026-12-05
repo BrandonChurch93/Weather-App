@@ -3,6 +3,8 @@
 // reference frame of its layout; the Short and Glance layouts have no
 // reference frame, so theirs are px of the frame itself.
 
+import type { MarkLayout, MarkPlace } from './marks';
+
 import type { LayoutName } from '../contract';
 
 export interface ReadingPlaces {
@@ -81,4 +83,44 @@ export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
   glance: {
     left: 0, top: 0, glyph: 18, glyphGap: 4, reading: 24, hang: 2, line: 0, sentence: 0, facts: 0, fact: 0, factGap: 0, chart: null,
   },
+};
+
+/**
+ * The instrument marks (section 4, "Marks"), each measured on the approved
+ * picture of its screen and layout as the ink of the word against the box of
+ * `camera.screens.<screen>.<layout>` in the config. `centre` is the middle of
+ * that box; a foot is its bottom corner. The ring and the dial stand a little
+ * turned on Desktop and iPad, so west sits lower than east there.
+ */
+export const WIND_MARKS: Record<MarkLayout, Record<'north' | 'east' | 'south' | 'west', MarkPlace>> = {
+  desktop: {
+    north: { from: 'centre', dx: -16.5, dy: -302, edge: 'centre' },
+    east: { from: 'centre', dx: 281, dy: -3, edge: 'left' },
+    south: { from: 'centre', dx: -20, dy: 303, edge: 'centre' },
+    west: { from: 'centre', dx: -272.5, dy: 14, edge: 'right' },
+  },
+  ipad: {
+    north: { from: 'centre', dx: -19, dy: -308, edge: 'centre' },
+    east: { from: 'centre', dx: 283, dy: -5, edge: 'left' },
+    south: { from: 'centre', dx: -22.5, dy: 306, edge: 'centre' },
+    west: { from: 'centre', dx: -279, dy: 13, edge: 'right' },
+  },
+  iphone: {
+    north: { from: 'centre', dx: 1.5, dy: -137, edge: 'centre' },
+    east: { from: 'centre', dx: 132.5, dy: 0.5, edge: 'left' },
+    south: { from: 'centre', dx: 1.5, dy: 137, edge: 'centre' },
+    west: { from: 'centre', dx: -137.5, dy: 0.5, edge: 'right' },
+  },
+};
+
+export const PRESSURE_MARKS: Record<MarkLayout, Record<'low' | 'high', MarkPlace>> = {
+  desktop: { low: { from: 'centre', dx: -273, dy: 10, edge: 'right' }, high: { from: 'centre', dx: 280.5, dy: -3, edge: 'left' } },
+  ipad: { low: { from: 'centre', dx: -279, dy: 8.5, edge: 'right' }, high: { from: 'centre', dx: 282.5, dy: -5, edge: 'left' } },
+  iphone: { low: { from: 'centre', dx: -131, dy: 0, edge: 'right' }, high: { from: 'centre', dx: 132.5, dy: 0, edge: 'left' } },
+};
+
+export const SUN_MARKS: Record<MarkLayout, Record<'rise' | 'set', MarkPlace>> = {
+  desktop: { rise: { from: 'left foot', dx: 20, dy: 25, edge: 'centre' }, set: { from: 'right foot', dx: -25, dy: 25, edge: 'centre' } },
+  ipad: { rise: { from: 'left foot', dx: 20, dy: 25.5, edge: 'centre' }, set: { from: 'right foot', dx: -23.5, dy: 25.5, edge: 'centre' } },
+  iphone: { rise: { from: 'left foot', dx: 11, dy: 22, edge: 'centre' }, set: { from: 'right foot', dx: -14, dy: 22, edge: 'centre' } },
 };
