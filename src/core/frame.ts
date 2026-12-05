@@ -223,6 +223,11 @@ export interface WorldFrame {
   /** Back to front: a later panel lies on an earlier one (the inner pill on the tab pill, the dim over the screen under Search). Empty until the interface gives them. */
   panels: readonly WorldPanel[];
   icons: readonly WorldIcon[];
+  /**
+   * True when the device asks for reduced motion (law M10, kit/spec/MOTION.md 2.5): a drawer then draws its reduced
+   * form. False in `capture` unless the page was told (`window.drawn.setReducedMotion(true)`).
+   */
+  reducedMotion: boolean;
   /** The events running in this frame (the runtime's, `src/motion/events.ts`); absent where the runtime gives none. No drawer has to read it. */
   events?: readonly WorldEvent[];
 }

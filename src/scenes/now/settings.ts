@@ -125,3 +125,21 @@ export const AIR_FROM_VALUES = {
  */
 export const BORN = 'born';
 export const BORN_FULL = 1;
+
+/**
+ * The close-up (the lead's D126): the fourth judged still of a kind's Now,
+ * the showcase framing with no interface. The address takes it in capture on
+ * Desktop with `diag=closeup` (and `ui=0` for no interface); live no address
+ * holds `diag`, so no visitor sees it.
+ */
+export const CLOSEUP_VIEW = 'closeup';
+export const CLOSEUP_LAYOUT = 'desktop';
+/**
+ * Where the sculpture's glass and the horizon are seen on the approved
+ * picture `showcase-rainbow` (references/approved/showcases/, Rain With a
+ * Rainbow), CSS px of Desktop's reference frame (the picture at half size,
+ * 1408 by 792): measured on a 10 px grid, Dec 5, 2026. The camera is solved
+ * from these for the sculpture's size and side only (a look comparison, not a
+ * camera match).
+ */
+export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horizonY: 616 } as const;
