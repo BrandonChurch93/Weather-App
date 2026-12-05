@@ -536,6 +536,24 @@ describe('astro: a pure function of the instant and the place (5.2)', () => {
     const second = JSON.stringify([sunPosition(MOMENT, DENVER), moonState(MOMENT, DENVER), sunTimes(MOMENT, DENVER), moonTimes(MOMENT, DENVER)]);
     expect(second).toBe(first);
   });
+  it('one event has one answer, to the millisecond, from whatever instant it is asked for', () => {
+    const start = at('2026-06-18T06:00:00Z');
+    const seen = { rise: new Set<number>(), set: new Set<number>(), first: new Set<number>(), last: new Set<number>(), moonset: new Set<number>(), moonrise: new Set<number>(), full: new Set<number>() };
+    // Every 7 minutes of the showcase day in Denver, from midnight to 11:45 PM: while the day lasts, its events are the same events.
+    for (let ms = start; ms < at('2026-06-19T05:45:00Z'); ms += 7 * 60000) {
+      const times = sunTimes(ms, DENVER);
+      const dayRise = times.sunIsUp ? times.sunriseMs! : ms < at('2026-06-18T12:00:00Z') ? times.sunriseMs! : previousSunrise(ms, DENVER)!;
+      const daySet = ms < at('2026-06-18T12:00:00Z') ? nextSunset(ms, DENVER)! : times.sunsetMs!;
+      seen.rise.add(dayRise);
+      seen.set.add(daySet);
+      if (ms > at('2026-06-18T12:00:00Z')) seen.last.add(times.lastLightMs!);
+      if (ms < at('2026-06-19T02:00:00Z')) seen.first.add(times.firstLightMs!);
+      seen.moonset.add(nextMoonset(ms, DENVER)!);
+      if (ms > at('2026-06-18T17:00:00Z')) seen.moonrise.add(nextMoonrise(ms, DENVER)!);
+      seen.full.add(nextFullMoon(ms));
+    }
+    for (const [name, values] of Object.entries(seen)) expect([name, values.size]).toEqual([name, 1]);
+  });
   it('a place with no height is a place at 0 m', () => {
     const bare = { latDeg: DENVER.latDeg, lonDeg: DENVER.lonDeg };
     expect(sunTimes(MOMENT, bare)).toEqual(sunTimes(MOMENT, { ...bare, heightM: 0 }));

@@ -32,6 +32,10 @@ import {
   LIGHT_EDGE_ALTITUDE_DEG,
   MS_PER_DAY,
   PHASE_NAME_STARTS,
+  SETTLE_GRID_MS,
+  SETTLE_LEAD_MS,
+  SETTLE_REACH_DAYS,
+  SETTLE_SAME_EVENT_MS,
 } from './settings';
 
 export {
@@ -245,12 +249,27 @@ export function moonState(ms: InstantMs, place: Place): MoonState {
   return { ...moonPosition(ms, place), ...moonPhase(ms), brightSideDeg: moonBrightSideDeg(ms, place) };
 }
 
+/**
+ * One answer for one event, whatever instant the search began at: the event
+ * found is looked for once more from the whole hour that lies a set lead
+ * before it (settings.ts, SETTLE_LEAD_MS), and that second answer is the one
+ * given.
+ */
+function settled(found: InstantMs | null, searchFrom: (fromMs: InstantMs, limitDays: number) => InstantMs | null): InstantMs | null {
+  if (found === null) return null;
+  const from = Math.floor((found - SETTLE_LEAD_MS) / SETTLE_GRID_MS) * SETTLE_GRID_MS;
+  const again = searchFrom(from, SETTLE_REACH_DAYS);
+  return again !== null && Math.abs(again - found) < SETTLE_SAME_EVENT_MS ? again : found;
+}
+
 function riseOrSet(body: Body, observer: Observer, direction: 1 | -1, fromMs: InstantMs, limitDays: number): InstantMs | null {
-  return msOf(SearchRiseSet(body, observer, direction, timeAt(fromMs), limitDays));
+  const search = (from: InstantMs, limit: number) => msOf(SearchRiseSet(body, observer, direction, timeAt(from), limit));
+  return settled(search(fromMs, limitDays), search);
 }
 
 function lightEdge(observer: Observer, direction: 1 | -1, fromMs: InstantMs, limitDays: number): InstantMs | null {
-  return msOf(SearchAltitude(Body.Sun, observer, direction, timeAt(fromMs), limitDays, LIGHT_EDGE_ALTITUDE_DEG));
+  const search = (from: InstantMs, limit: number) => msOf(SearchAltitude(Body.Sun, observer, direction, timeAt(from), limit, LIGHT_EDGE_ALTITUDE_DEG));
+  return settled(search(fromMs, limitDays), search);
 }
 
 /** The next sunrise after an instant; null when none comes within `limitDays` (24 hours unless said). */
@@ -285,7 +304,8 @@ export function nextMoonset(ms: InstantMs, place: Place, limitDays: number = EVE
 
 /** The next full moon after an instant. */
 export function nextFullMoon(ms: InstantMs): InstantMs {
-  const found = msOf(SearchMoonPhase(FULL_MOON_PHASE_DEG, timeAt(ms), FULL_MOON_SEARCH_DAYS));
+  const search = (from: InstantMs, limit: number) => msOf(SearchMoonPhase(FULL_MOON_PHASE_DEG, timeAt(from), limit));
+  const found = settled(search(ms, FULL_MOON_SEARCH_DAYS), search);
   if (found === null) throw new Error(`No full moon within ${FULL_MOON_SEARCH_DAYS} days of ${ms}`);
   return found;
 }

@@ -17,6 +17,19 @@ export const EVENT_SEARCH_DAYS = 1;
 /** The next full moon is never further off than one turn of the phases (29.53 days); the search looks this far. */
 export const FULL_MOON_SEARCH_DAYS = 40;
 
+/**
+ * One answer for one event (5.1: the minute shown never flips between two
+ * answers). The library finds an event to a tenth of a second, and the last
+ * hundredths depend on where the search began. So each event found is looked
+ * for once more from a start that depends on the event alone: the whole hour
+ * that lies at least this lead before it. The second answer is kept when it is
+ * the same event, which is when the two lie closer than the last number here.
+ */
+export const SETTLE_LEAD_MS = 3 * 3600000;
+export const SETTLE_GRID_MS = 3600000;
+export const SETTLE_REACH_DAYS = 0.25;
+export const SETTLE_SAME_EVENT_MS = 1000;
+
 /** 5.5: the moon's phase angle at full moon, in degrees. */
 export const FULL_MOON_PHASE_DEG = 180;
 
