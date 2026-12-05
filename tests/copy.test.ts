@@ -50,7 +50,8 @@ function leaves(value: unknown, into: string[] = []): string[] {
 }
 /** Ruling D17: the groups that hold words section 6 does not list. They are checked in their own block below. */
 const D17_GROUPS = ['title', 'screen', 'mapTitle', 'weekdayLong', 'month', 'compass', 'inOneMinute', 'readAloud'] as const;
-const D17_CREDITS = ['stars', 'moon'] as const;
+// The credits no row of DATA 12.4 holds: the two of ruling D17 and the state lines (the lead's ruling of Dec 5, 2026).
+const D17_CREDITS = ['stars', 'moon', 'stateLines'] as const;
 const ofTable = Object.fromEntries(
   Object.entries(copy)
     .filter(([name]) => !(D17_GROUPS as readonly string[]).includes(name))
@@ -139,7 +140,7 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
     expect(lines.length).toBe(5);
     const held = [copy.credit.weatherService, copy.credit.spaceWeather, copy.credit.census, copy.credit.naturalEarth, copy.credit.astronomyEngine];
     expect(held).toEqual(lines);
-    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine', 'stars', 'moon']);
+    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine', 'stars', 'moon', 'stateLines']);
     expect(copy.credit.terrainTiles.length).toBe(11);
   });
 
@@ -353,6 +354,7 @@ describe('the words section 6 does not list (ruling D17)', () => {
     expect(section4).toContain(`"${copy.warningFoot('National Weather Service Peachtree City GA', '9:38 PM EDT')}"`);
     expect(assets).toContain(`"${copy.credit.stars}"`);
     expect(assets).toContain(`credit "${copy.credit.moon}"`);
+    expect(copy.credit.stateLines).toBe('State lines: U.S. Census Bureau.');
     expect(copy.inOneMinute).toBe('In 1 minute');
     expect(copy.inTime(`48 ${copy.unit.minutes}`).replace('48 minutes', '1 minute')).toBe(copy.inOneMinute);
   });
@@ -399,5 +401,17 @@ describe('the words section 6 does not list (ruling D17)', () => {
       expect(phrase).not.toMatch(/perplexity|\bAI\b|\bagent|claude|anthropic|openai|\bGPT|language model|chatbot|built by|made by|made with/i);
     }
     expect(source).not.toMatch(/perplexity|claude|anthropic|openai/i);
+  });
+});
+
+describe('the page dots of Places (decision D66)', () => {
+  it('are read aloud by the page in view and the count of pages', () => {
+    expect(copy.readAloud.pageOf(1, 2)).toBe('Page 1 of 2');
+    expect(copy.readAloud.pageOf(2, 2)).toBe('Page 2 of 2');
+  });
+
+  it('and the two controls with no visible word keep their names (decision D27)', () => {
+    expect(controlName('clear')).toBe('Clear');
+    expect(controlName('close')).toBe('Close');
   });
 });
