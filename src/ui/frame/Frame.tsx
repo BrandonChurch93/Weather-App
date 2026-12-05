@@ -23,7 +23,7 @@ import { litNow } from './panels';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
-import { routeDrawn } from './states';
+import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
 import styles from './Frame.module.css';
@@ -137,7 +137,8 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
 
 export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, canvasGlass = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
   const held = useSyncExternalStore(store.subscribe, store.address);
-  const address: Readonly<Address> = shown ?? held;
+  // The address drawn (states.ts): under `no-storm` a Storm or Warning address is the Map's, whole (SCREENS.md 5).
+  const address: Readonly<Address> = addressDrawn(shown ?? held, values);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -318,7 +319,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
-  const underAddress = searching && wide ? (held.route === 'search' ? store.underAddress() : { ...held, q: '' }) : null;
+  const underAddress = searching && wide ? addressDrawn(held.route === 'search' ? store.underAddress() : { ...held, q: '' }, values) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;

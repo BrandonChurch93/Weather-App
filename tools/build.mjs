@@ -23,6 +23,23 @@ if (failures.length > 0) {
 }
 console.log(`config: ok${full ? ' (every approved picture hashed)' : ''}`);
 
+// The shaders' strict check (npm run strict; kit/05-ARCHITECTURE.md, The helper commands: it fails the build).
+// THE SWITCH is STRICT_FAILS_THE_BUILD, here. It is off until the bare calls the check finds today are mended by
+// their owners; while it is off the check still runs and its count is printed, so the debt is seen at every build.
+// For one run, BUILD_STRICT=1 in the environment turns it on and BUILD_STRICT=0 turns it off.
+const STRICT_FAILS_THE_BUILD = false;
+{
+  const { scanAll } = await import('./lib/strict.mjs');
+  const found = scanAll();
+  const fails = process.env.BUILD_STRICT === '1' || (process.env.BUILD_STRICT !== '0' && STRICT_FAILS_THE_BUILD);
+  if (found.fails.length > 0 && fails) {
+    console.error(`the shaders failed the strict check (${found.fails.length}):`);
+    for (const line of found.fails) console.error(`- ${line}`);
+    process.exit(1);
+  }
+  console.log(`strict: ${found.fails.length} fail, ${found.warns.length} warn in ${found.shaders.length} fragment shader texts${found.fails.length > 0 ? ' (NOT failing the build: STRICT_FAILS_THE_BUILD is off; npm run strict lists them)' : ''}`);
+}
+
 const { build } = await import('vite');
 await build({ root: ROOT, logLevel: 'warn' });
 

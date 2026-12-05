@@ -6,14 +6,20 @@ import { Vector3 } from 'three';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
-import { boxInView, boxesOf, piecesOf, type Moment } from '../src/world/small';
-import { arrowSink, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from '../src/world/small';
+import { nearUniforms, setNear } from '../src/world/light/bodies';
+import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, needleDeg, needleSwingDeg, onceALoop, ribbonPasses, runnerTurn, starSwell, startOf, swellsALoop, tearAt } from '../src/world/small/motion';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLEAM, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, REDUCED, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
 const near = (v: number) => Math.round(v * 1e9) / 1e9;
-const poses = (code: string, px: number, loop: number, windMph: number | null = 9) => piecesOf(code, SPAN, 'small', px)!.map((piece) => { const p = piece.pose({ loop, px, windMph } as Moment); return p && [near(p.x), near(p.y), near(p.z), near(p.turn), near(p.size)]; });
+// Where every piece of an icon stands at an instant, with the lights its bodies hold and the places of the pieces of a one-draw mesh: all that moves.
+const poses = (code: string, px: number, loop: number, windMph: number | null = 9, reduced = false) => piecesOf(code, SPAN, 'small', px)!.map((piece) => {
+  const moment: Moment = { loop, px, windMph, reduced }, row = (p: { x: number; y: number; z: number; turn: number; size: number } | null) => p && [near(p.x), near(p.y), near(p.z), near(p.turn), near(p.size)];
+  const all: unknown[] = [row(piece.pose(moment)), (piece.lanes?.(moment) ?? []).map(row), (piece.lights?.(moment) ?? []).map((light) => [...light.at.map(near), near(light.amount)])];
+  return piece.lanes || piece.lights ? all : all[0];
+});
 
 describe('the small things: motion', () => {
   it('both drawers are registered, the ring in place of its stand-in', () => {
@@ -45,6 +51,62 @@ describe('the small things: motion', () => {
   });
   it('the stars take turns: a fifth of a loop apart, by 15%', () => {
     for (let i = 0; i < STARS.at.length; i++) expect(starSwell(i, 0.25 + i * STARS.apart)).toBeCloseTo(1 + STARS.swell);
+  });
+  it('the stars are one size and only the light at each heart rises and falls (MOTION 4.4, D232 item 3)', () => {
+    for (const where of ['box', 'ring'] as const) {
+      const pieces = piecesOf('I07', SPAN, where === 'box' ? 'small' : 'medium', where === 'box' ? 30 : 96, where)!;
+      expect(pieces.map((piece) => piece.key)).toEqual(['star']);
+      for (const loop of [0, 0.3, 0.7]) {
+        const moment = { loop, px: 30, windMph: 9 } as Moment, lights = pieces[0].lights!(moment);
+        expect(pieces[0].pose(moment)!.size).toBe(1);
+        expect(lights.length).toBe(STARS.at.length);
+        lights.forEach((light, i) => expect(light.amount).toBeCloseTo(GLEAM.star.amount * starSwell(i, loop)));
+      }
+    }
+  });
+  it('the NOW mark is a light: the glass\'s own fire, fullest on beat 1 of every bar by 15%, at rest by the bar\'s middle (MOTION 7.1, LOOK line 41)', () => {
+    for (const bar of [0, 1, 7]) expect(markSwell(bar)).toBeCloseTo(1 + RING.mark.swell);
+    expect(RING.mark.swell).toBe(0.15);
+    expect(markSwell(0.5)).toBeCloseTo(1);
+    const dress = markDress(0.008, RING.mark.glow);
+    expect(dress.body).toBe('solid');
+    expect(dress.fire!.radiusM).toBe(0.008);
+    expect(dress.fire!.rgb).toEqual([RING.mark.glow, RING.mark.glow, RING.mark.glow]);
+    expect(dress.milk).toBeUndefined();
+  });
+  it('the light that runs round the ticks goes once round per loop (MOTION 7.1, Ambient)', () => {
+    expect(runnerTurn(0)).toBe(0);
+    expect(runnerTurn(MOTION.loopBars / 4)).toBeCloseTo(0.25);
+    expect(runnerTurn(MOTION.loopBars * 1.5)).toBeCloseTo(0.5);
+  });
+  it('the ring\'s lights enter light()\'s small lights beside another drawer\'s: a dark place only, its own cleared first, none left over', () => {
+    const u = nearUniforms(), held = new Map<number, string>();
+    const sun = { centreM: [1, 2, 3] as const, radiusM: 0.02, colour: [5, 3, 1] as const }, mark = { centreM: [0.1, 0.2, 0.3] as const, radiusM: 0.01, colour: [2, 2, 2] as const };
+    setNear(u, [sun]);
+    enterNear(u, [mark], held);
+    expect(u.uGlowAt.value.slice(0, 8)).toEqual([1, 2, 3, 0.02, 0.1, 0.2, 0.3, 0.01]);
+    expect(u.uGlowCol.value.slice(0, 6)).toEqual([5, 3, 1, 2, 2, 2]);
+    // Again with nobody else writing between: its own place is taken again, no second copy.
+    enterNear(u, [{ ...mark, colour: [3, 3, 3] }], held);
+    expect(u.uGlowCol.value.slice(3, 9)).toEqual([3, 3, 3, 0, 0, 0]);
+    // With no dark place left a light is left out and nothing lit is touched.
+    setNear(u, [sun, sun, sun, sun]);
+    const before = [...u.uGlowAt.value];
+    enterNear(u, [mark], held);
+    expect(u.uGlowAt.value).toEqual(before);
+    enterNear(u, [], held);
+    expect(u.uGlowAt.value).toEqual(before);
+  });
+  it('the fog\'s bars slide opposite to their neighbours, once a loop (MOTION 4.4 bars)', () => {
+    expect(barSlide(0, 0.25)).toBeCloseTo(FOG.slide);
+    expect(barSlide(1, 0.25)).toBeCloseTo(-FOG.slide);
+    expect(barSlide(2, 1.25)).toBeCloseTo(barSlide(2, 0.25));
+    const fog = piecesOf('I27', SPAN, 'small', 30)!;
+    expect(fog.map((piece) => piece.key)).toEqual(['cloud', 'bars']);
+    // The three bars are one mesh that names its pieces, each standing at its own place in the one draw.
+    const bars = fog[1].lanes!({ loop: 0.25, px: 30, windMph: 9 } as Moment);
+    expect(bars.map((bar) => bar!.x)).toEqual(FOG.bars.map((bar, index) => bar.x + barSlide(index, 0.25)));
+    expect(new Set(Array.from(fog[1].mesh().piece!)).size).toBe(FOG.bars.length);
   });
   it('the gauge needle and the sunset arrow travel at least 1.5 CSS px and no more than 8% of the glyph, at 20, 24 and 30 px', () => {
     for (const px of [20, 24, 30]) {
@@ -90,5 +152,37 @@ describe('the small things: motion', () => {
     // A drop only falls: within one cycle its fall never turns back.
     let last = -1;
     for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+  });
+  it('with the reduced-motion word the NOW point swells once per loop, and once per bar without it (MOTION 7.1, Reduced motion)', () => {
+    expect(swellsALoop(true)).toBe(1);
+    expect(swellsALoop(false)).toBe(MOTION.loopBars);
+    // The same height either way, and the loop closes on the reduced form too.
+    expect(markSwell(0, true)).toBeCloseTo(1 + RING.mark.swell);
+    expect(markSwell(MOTION.loopBars / 2, true)).toBeCloseTo(1);
+    expect(markSwell(MOTION.loopBars, true)).toBeCloseTo(markSwell(0, true));
+  });
+  it('with the reduced-motion word every icon keeps its reduced form (MOTION 4.4 and 4.5, the Reduced motion columns) and its loop still closes', () => {
+    for (const code of DRAWN_CODES) expect(poses(code, 30, 1, 9, true), code).toEqual(poses(code, 30, 0, 9, true));
+    // Bars: half the distance. Drops: the lane period doubles. Bolt: the glow swells once per loop.
+    expect(barSlide(0, 0.25, true)).toBeCloseTo(barSlide(0, 0.25) * REDUCED.barsShare);
+    expect(lanePeriods(true) * 2).toBe(lanePeriods(false));
+    expect(tearAt(0, 0.3, true)).toEqual(tearAt(0, 0.15));
+    expect(boltGlow(0.5, true)).toBeGreaterThan(boltGlow(0.25, true));
+    expect(boltGlow(0.25, true)).toBeGreaterThan(boltGlow(0, true));
+    // The needle is steady and the arrow still; the tip and the half sun show a light once per loop in their place.
+    for (const loop of [0.1, 0.4, 0.8]) { expect(needleDeg(loop, 30, true)).toBeCloseTo(0); expect(arrowSink(loop, 30, true)).toBe(0); }
+    expect([onceALoop(0), onceALoop(0.5), onceALoop(1)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0, 1, 0]);
+    const lightOf = (code: string, key: string, loop: number, reduced: boolean) => piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === key)!.lights!({ loop, px: 30, windMph: 9, reduced });
+    for (const [code, key] of [['gauge', 'needle'], ['sunset', 'dome']] as const) {
+      expect(lightOf(code, key, 0.5, false), code).toEqual([]);
+      expect(lightOf(code, key, 0.5, true).length, code).toBe(1);
+      expect(lightOf(code, key, 0.5, true)[0].amount, code).toBeGreaterThan(lightOf(code, key, 0.1, true)[0].amount);
+    }
+    // The ribbons' light makes 1 pass a loop whatever the wind; the moon's gleam is kept, half as bright; the rays do not turn.
+    expect(JSON.stringify(poses('wind', 30, 0.3, 30, true))).toBe(JSON.stringify(poses('wind', 30, 0.3, 2, true)));
+    const gleam = (reduced: boolean) => lightOf('I06', piecesOf('I06', SPAN, 'small', 30)![0].key, 0.5, reduced)[0].amount;
+    expect(gleam(true)).toBeCloseTo(gleam(false) * REDUCED.gleamShare);
+    const sun = piecesOf('I01', SPAN, 'small', 30)!.find((piece) => piece.pose({ loop: 0.3, px: 30, windMph: 9 })!.turn !== 0);
+    if (sun) expect(sun.pose({ loop: 0.3, px: 30, windMph: 9, reduced: true })!.turn).toBe(0);
   });
 });
