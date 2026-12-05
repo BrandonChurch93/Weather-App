@@ -136,13 +136,17 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       // A billow (uBodyForm.x; 0: none, as before): the masses' near face is a field of heights, half of what the ray crosses, and its slope is a formula too;
       // so the light takes that face's own normal, each mass a round billow and a crease where two meet. No read more, no step.
       // The body shades itself: the sun of light() comes in on its own side, so the side of the body away from it, across the sight, loses the sun by a named amount and keeps the sky's fill (uBodyLobe.w; 0: none).
-      vec3 sunAcross = L.sunDir - V * dot(L.sunDir, V); float ownShade = exp(-uBodyLobe.w * clamp(0.5 - 0.5 * dot(side, safeNormalize(sunAcross)), 0.0, 1.0));
-      if(uBodyForm.x > 0.0) side = safeNormalize(bump * uBodyForm.x - V);
+      vec3 sunAcross = L.sunDir - V * dot(L.sunDir, V); float ownFar = clamp(0.5 - 0.5 * dot(side, safeNormalize(sunAcross)), 0.0, 1.0); float ownShade = exp(-uBodyLobe.w * ownFar * ownFar);
+      // A billowed body takes the sun as vapour does, by the side of it the light comes in on across the sight, not by a face's cosine (which, with the sun behind the body, stands at the foot of its curve and swings many times over with the body's place in the frame).
+      float sunFace = smoothstep(-1.0, 1.0, dot(side, L.sunDir));
+      if(uBodyForm.x > 0.0){ side = safeNormalize(bump * uBodyForm.x - V); sunFace = smoothstep(-1.0, 1.0, dot(side, safeNormalize(sunAcross))); }
       thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
       float hm = clamp(0.5 + 0.5 * side.y, 0.0, 1.0);
+      // The horizon's fill comes in on the sun's side of the sky as the sun does, so the body's own shade takes it too; the zenith's and the sea's stay, the far side's blue grey (ownShade is 1 with no shade named: as before).
       vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);
+      fill -= L.horizon * (uMilkFill.y * (1.0 - ownShade));
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
-      vec3 Lm = fill + L.sun * (uMilkLook.y * ownShade * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
+      vec3 Lm = fill + L.sun * (uMilkLook.y * ownShade * sunFace);
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
