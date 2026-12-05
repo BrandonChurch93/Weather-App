@@ -30,6 +30,7 @@ import { screenIcons } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
+import { createLocationWatch, type PermissionLike } from './location';
 import { mapViewOf, type MapView } from './mapView';
 import { openingView } from '../ui/frame/opening';
 
@@ -84,6 +85,12 @@ const devicePosition = (): Promise<{ latitude: number; longitude: number } | nul
       { timeout: 10000 },
     );
   });
+
+/** The browser's permission for the position, where it can be asked; null where it cannot. Asking it shows the visitor nothing. */
+const positionPermission: (() => Promise<PermissionLike>) | null =
+  typeof navigator !== 'undefined' && 'permissions' in navigator && 'geolocation' in navigator
+    ? () => navigator.permissions.query({ name: 'geolocation' })
+    : null;
 
 declare global {
   interface Window {
@@ -195,6 +202,14 @@ function start(): void {
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
+  let locationChanged = (): void => undefined;
+  const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
+  const askPosition = async (): Promise<{ latitude: number; longitude: number } | null> => {
+    const at = await devicePosition();
+    location?.answered(at !== null);
+    return at;
+  };
   const source = createSource(config, address, {
     ...browserOptions({
       fetch: (at, init) => fetch(at, init),
@@ -205,7 +220,9 @@ function start(): void {
       kept: liveClock ? kept : undefined,
     }),
     // The device's position, asked only when the visitor asks ("Use my location", R31); never in capture.
-    position: liveClock ? devicePosition : undefined,
+    position: liveClock ? askPosition : undefined,
+    // Live: whether the device gives its position, read at each `values()` (src/app/location.ts).
+    locationOn: location ? () => location.on() : undefined,
     // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
     opened: liveClock ? () => store.opened() : undefined,
     // The place a first open shows, known without the place list; it is not a saved place (the saved ones are the device's).
@@ -334,6 +351,7 @@ function start(): void {
       </Shell>,
     );
   };
+  locationChanged = render;
   // A set that arrives or changes draws the interface again.
   source.onChange(render);
   if (!sized) {
