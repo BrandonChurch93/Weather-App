@@ -35,6 +35,9 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
+uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
+uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
+uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
@@ -78,14 +81,19 @@ void main(){
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
     vec2 sl = (slA * (uChop.x / float(FOOTA)) + slB * (uChop.y / float(FOOTB))) / ${WATER.tileGain.toFixed(2)};
+    // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
+    // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
+    vec2 acrossV = vec2(-along.y, along.x); acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);
+    sl += along * (uCrest * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
+    float hollowAt = 0.0; // the dark under a fresh landing (see settings, HOLLOW)
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
-      vec2 ring = texture2D(uRings, ruv).xy * e.x * e.y;
-      sl += ring; slow += ring;
+      vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
+      sl += ring; slow += ring; hollowAt = stamp.z;
     }
     vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
@@ -173,11 +181,18 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
     // upright under the horizon, one texel wide, and stood as ticks.
-    if(rowShare > 0.0) col = mix(col, skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), rowShare);
+    if(rowShare > 0.0) {
+      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z)));
+      // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
+      // sea keeps a clear navy edge (see settings, horizonRowWarm).
+      float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
+      col = mix(col, row, rowShare * mix(uHorizonWarm.z, 1.0, warm));
+    }
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
@@ -186,8 +201,8 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut;
-varying vec2 vP, vC; varying vec4 vRing;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut; uniform vec4 uHollow; uniform float uHollowDepth;
+varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
 void main(){
   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
   float reach = uReach[cls]; float life = uLife[cls];
@@ -203,13 +218,15 @@ void main(){
   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
   float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
+  // The hollow (see settings, HOLLOW): its radius by the crown's base, low or tall, and its depth, gone with the crown.
+  vHollow = vec2(aRing.w >= uClassMm.y ? uHollow.z : uHollow.y, aRing.w >= uHollow.x ? uHollowDepth * clamp(1.0 - ar / max(uHollow.w, 1e-4), 0.0, 1.0) : 0.0);
   gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
 }`;
 
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
-uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos;
-varying vec2 vP, vC; varying vec4 vRing;
+uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos; uniform vec2 uHollowShape;
+varying vec2 vP, vC; varying vec4 vRing; varying vec2 vHollow;
 void main(){
   float r = length(vP); float ar = vRing.x;
   float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
@@ -232,7 +249,10 @@ void main(){
   float c = abs(dot(out2, view));
   float seen = 1.0 - smoothstep(${RINGS.seenRad[0].toFixed(4)}, ${RINGS.seenRad[1].toFixed(4)}, dph * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
   float slope = amp * envl * sin(ph) * dph * inside * fine * seen;
-  gl_FragColor = vec4(out2 * slope, 0.0, 1.0);
+  // The hollow under the landing (D227): a soft dark disc, its middle a little toward the eye, in the third channel.
+  float hr = length(vP + view * (vHollow.x * uHollowShape.y));
+  float hollow = vHollow.y * (1.0 - smoothstep(vHollow.x * (1.0 - uHollowShape.x), vHollow.x, hr));
+  gl_FragColor = vec4(out2 * slope, hollow, 1.0);
 }`;
 
 export const CROWN_VERT = /* glsl */ `

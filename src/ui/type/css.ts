@@ -17,8 +17,10 @@ import {
   LOOK_VARIABLE,
   LOOK_WHITE_VARIABLE,
   PICTURE_TRACKING_EM,
+  PICTURE_WHITE,
   READING_TRACKING_EM,
   READING_UNIT_WEIGHT,
+  READING_PERCENT_GAP_PX,
   READING_UNIT_GAP_PX,
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
@@ -52,6 +54,7 @@ function layoutBlock(layout: TypeLayout): string {
   }
   lines.push(`  --type-reading-tracking: ${READING_TRACKING_EM[layout]};`);
   lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
+  lines.push(`  --type-reading-percent-gap: ${READING_PERCENT_GAP_PX[layout]};`);
   lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
@@ -67,7 +70,7 @@ function roleBlock(name: TypeRoleName): string {
   lines.push(`  font-weight: ${role.weight};`);
   // The one colour that is not a share of white keeps its own rule; a look never eases it.
   if (role.colour !== undefined) lines.push(`  color: ${role.colour};`);
-  else lines.push(share(role.white), `  color: ${WHITE_COLOUR};`);
+  else lines.push(share((PICTURE_WHITE as Partial<Record<TypeRoleName, number>>)[name] ?? role.white), `  color: ${WHITE_COLOUR};`);
   // SCREENS 8's own spacing first; where it names none, the approved pictures' (PICTURE_TRACKING_EM). A unit
   // inside a value keeps the letters as written, as on the pictures.
   const tracking = role.tracking ?? (PICTURE_TRACKING_EM as Partial<Record<TypeRoleName, number>>)[name] ?? (name === 'unit' ? 0 : undefined);
@@ -136,9 +139,9 @@ export function typeCss(): string {
     ].join('\n'),
     '.type :is(em, i, cite, dfn, var, address) {\n  font-style: normal;\n}',
     ...TYPE_ROLE_NAMES.map(roleBlock),
-    `/* "%" on a reading sits ${UNIT_GAP_PERCENT_PX} px after the number. */`,
+    `/* "%" sits ${UNIT_GAP_PERCENT_PX} px after a small number, and after the large value by the layout's own gap. */`,
     `.unit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
-    `.readingUnit.percent {\n  margin-left: calc((${UNIT_GAP_PERCENT_PX} - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}`,
+    '.readingUnit.percent {\n  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}',
     '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
     `.white {\n  color: ${WHITE_COLOUR};\n}`,
     '',
