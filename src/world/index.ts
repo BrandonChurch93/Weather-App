@@ -14,6 +14,7 @@ import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
+import { registerPanelParts } from './panels';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 
@@ -200,5 +201,6 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);
