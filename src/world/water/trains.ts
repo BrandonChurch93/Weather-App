@@ -66,3 +66,37 @@ export function slopeAt(trains: readonly WaveTrain[], x: number, z: number, loop
   }
   return [sx, sz];
 }
+
+/**
+ * How far the mirrored picture moves for one turn of the mirrored ray, at the depth `tz` from the eye: the same
+ * sum as `standShare` in the sea's shader (see WATER.standBlend). `near` is the plates' depth, `far` the sculpture's.
+ */
+export function standShare(tz: number, near: number, far: number): number {
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+  const s = mix(clamp01((near - tz) / near), clamp01((far - tz) / far), smooth(near * (1 - WATER.standBlend[0]), near * (1 + WATER.standBlend[1]), tz));
+  return mix(s, 1, smooth(far * (1 - WATER.standBlend[0]), far * (1 + WATER.standBlend[0]), tz));
+}
+
+/**
+ * The reflection of a small far light in the sea, by rays and no drawing: the directions of view, as angles across
+ * and down from the light's mirror point, at which the water's slope sends the eye's ray into the light's disc.
+ * Returns the reflection's height and width in degrees (the span between the 2nd and 98th centile of the lit rays).
+ */
+export function lightColumn(trains: readonly WaveTrain[], eyeHeightM: number, lightUpDeg: number, lightRadiusDeg: number, loop01: number, stepDeg: number, reachDeg: number): { tallDeg: number; wideDeg: number; lit: number } {
+  const rad = Math.PI / 180, up = lightUpDeg * rad;
+  const L = [0, Math.sin(up), -Math.cos(up)], cosR = Math.cos(lightRadiusDeg * rad);
+  const downs: number[] = [], acrosses: number[] = [];
+  for (let down = stepDeg; down < lightUpDeg + reachDeg; down += stepDeg) for (let across = -reachDeg; across <= reachDeg; across += stepDeg) {
+    const d = [Math.sin(across * rad) * Math.cos(down * rad), -Math.sin(down * rad), -Math.cos(across * rad) * Math.cos(down * rad)];
+    const t = eyeHeightM / -d[1];
+    const [sx, sz] = slopeAt(trains, d[0] * t, d[2] * t, loop01);
+    const nl = Math.hypot(sx, 1, sz), n = [-sx / nl, 1 / nl, -sz / nl];
+    const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+    const r = [d[0] - 2 * dn * n[0], d[1] - 2 * dn * n[1], d[2] - 2 * dn * n[2]];
+    if (r[0] * L[0] + r[1] * L[1] + r[2] * L[2] >= cosR) { downs.push(down); acrosses.push(across); }
+  }
+  const span = (v: number[]) => { if (v.length === 0) return 0; const s = [...v].sort((a, b) => a - b); return s[Math.floor((s.length - 1) * 0.98)] - s[Math.floor((s.length - 1) * 0.02)] + stepDeg; };
+  return { tallDeg: span(downs), wideDeg: span(acrosses), lit: downs.length };
+}

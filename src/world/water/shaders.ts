@@ -39,11 +39,15 @@ void main(){
       float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
       float w = exp(-${WATER.footFade.toFixed(4)} * kk * kk * foot * foot);
       // The train's slope swells and fades in groups: a slower wave of its own, a whole number of turns in the loop.
-      float grp = 1.0 + uGroupDepth * sin(dot(uGroup[i].xy, p.xz) - 6.28318530718 * uGroup[i].z * uLoop + uGroup[i].w);
+      // The groups fade with the pixel's footprint as the train does, so no group is drawn smaller than a pixel.
+      float gk = length(uGroup[i].xy);
+      float wg = exp(-${WATER.footFade.toFixed(4)} * gk * gk * foot * foot);
+      float grp = 1.0 + uGroupDepth * wg * sin(dot(uGroup[i].xy, p.xz) - 6.28318530718 * uGroup[i].z * uLoop + uGroup[i].w);
       float a = uWave[i].z * grp;
       // Crests sharper than troughs: the second harmonic in step with the first (a Stokes wave's slope).
       sl += (k / kk) * a * (sin(ph) + a * sin(2.0 * ph)) * w;
-      lost += 0.5 * a * a * (1.0 - w * w);
+      // What is not drawn tilts the far water by its mean: the train's own slope, the groups averaged in.
+      lost += 0.5 * uWave[i].z * uWave[i].z * (1.0 + 0.5 * uGroupDepth * uGroupDepth) * (1.0 - w * w);
     }
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
