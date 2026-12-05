@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
 import { AuthoredError } from '../src/data/parse';
+import { sky } from '../src/data/sky';
 import * as u from '../src/data/units';
 import type { PlaceValues } from '../src/data/values';
 import { RECORDED, SHOWCASE, diskSet } from './dataSet';
@@ -12,6 +13,7 @@ import { RECORDED, SHOWCASE, diskSet } from './dataSet';
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
 let raw: RawSet;
 let day: SetValues;
+const spot = (id: string): { latitude: number; longitude: number } => (raw.manifest as { places: { id: string; latitude: number; longitude: number }[] }).places.find((p) => p.id === id)!;
 const place = (id: string): PlaceValues => day.places.find((p) => p.id === id)!;
 const text = (p: PlaceValues, name: string): string | undefined => p.values[name]?.text;
 const num = (p: PlaceValues, name: string): number => Number((p.values[name]?.text ?? '').replace(/[^0-9.+-]/g, ''));
@@ -45,7 +47,10 @@ describe('the recorded day 20261205T0639Z', () => {
     expect(text(d, 'now.condition')).toBe('Clear');
     expect(d.values['now.condition']?.station).toBe('KAPA');
     expect(text(d, 'now.feels')).toBe('32°');
-    expect(d.kind).toBe('clear_night');
+    // The moon is under the horizon at this instant: the moon rule gives the stars (4.7).
+    expect(d.kind).toBe('stars');
+    expect(text(d, 'now.icon')).toBe('I07');
+    expect(setValues(raw, 'recorded', { sky: null }).places[0]!.kind).toBe('clear_night');
   });
   it('Denver: the five readings', () => {
     const d = place('denver-co');
@@ -89,7 +94,7 @@ describe('the recorded day 20261205T0639Z', () => {
     }
   });
   it('writes the sentences of 3.11 only when their facts hold', () => {
-    expect(text(place('nampa-id'), 'tonight.summary')).toBe('Clear overnight. A sunny morning.');
+    expect(text(place('nampa-id'), 'tonight.summary')).toBe('Clear overnight.');
     expect(text(place('atlanta-ga'), 'tonight.summary')).toBe('Rain ends by 7 AM.');
     expect(text(place('new-york-ny'), 'tonight.summary')).toBe('Rain ends by 4 AM.');
     expect(text(place('denver-co'), 'tonight.summary')).toBeUndefined();
@@ -289,10 +294,51 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
       expect(text(p, 'tonight.summary')).toContain(`Rain ends by ${ends.text}.`);
     }
   });
+  it('16: hum.low_tonight is not above any value of the Humidity hour chart', () => {
+    for (const p of day.places) {
+      const chart = Array.from({ length: 8 }, (_, k) => num(p, `hour[${k}].hum`));
+      expect(num(p, 'hum.low_tonight'), p.id).toBeLessThanOrEqual(Math.min(...chart));
+    }
+  });
+  it('21, 22: from sunset to sunrise the day length is the sunset that follows the sunrise shown minus that sunrise', () => {
+    const d = place('denver-co');
+    expect(text(d, 'sun.next')).toBe('sunrise');
+    expect(text(d, 'sun.rise')).toBe('7:06 AM');
+    expect(text(d, 'sun.next_time')).toBe(text(d, 'sun.rise'));
+    expect(text(d, 'sun.set')).toBe('4:35 PM');
+    expect(text(d, 'sun.daylight')).toBe('9 h 29 min');
+    for (const p of day.places) {
+      const times = sky.sunTimes(INSTANT, { ...spot(p.id), elevationM: null });
+      expect(times.sunIsUp, p.id).toBe(false);
+      expect(p.values['sun.set']!.raw as number).toBeLessThan(INSTANT);
+      expect(p.values['sun.rise']!.raw as number).toBeGreaterThan(INSTANT);
+      expect(p.values['sun.daylight']!.raw as number).toBeGreaterThan(8 * 60);
+      expect(p.values['sun.daylight']!.raw as number).toBeLessThan(11 * 60);
+    }
+  });
+  it('23: the sunrise shown minus the time now equals sun.until, in both forms', () => {
+    for (const p of day.places) {
+      const minutes = u.minutesBetween(INSTANT, p.values['sun.next_time']!.raw as number);
+      expect(p.values['sun.until']!.raw).toBe(minutes);
+      expect(text(p, 'sun.until')).toBe(u.writeUntil(minutes));
+      expect(p.values['sun.until']!.short).toBe(u.writeUntil(minutes, 'short'));
+    }
+    expect(text(place('denver-co'), 'sun.until')).toBe('In 7 h 27 min');
+  });
+  it('24: from sunset to sunrise, first light comes before the sunrise shown; last light follows the sunset shown', () => {
+    for (const p of day.places) {
+      expect(p.values['sun.first_light']!.raw as number).toBeLessThan(p.values['sun.rise']!.raw as number);
+      expect(p.values['sun.last_light']!.raw as number).toBeGreaterThan(p.values['sun.set']!.raw as number);
+    }
+  });
+  it('38: moon.phase is the name for moon.lit and its direction', () => {
+    const d = place('denver-co');
+    expect(text(d, 'moon.lit')).toBe('13%');
+    expect(text(d, 'moon.phase')).toBe('Waning crescent');
+    expect(text(d, 'moon.next_full')).toBe('December 23');
+    for (const p of day.places) expect(text(p, 'moon.phase')).toBe('Waning crescent');
+  });
   it.todo('19: pres.next6 against column 7 of the Pressure chart (needs the FIELDS layer pres, not in a recorded day made before the job)');
-  it.todo('21 to 24: sunrise, sunset, daylight, until and last light (src/data/astro/ behind the sky port)');
-  it.todo('38: moon.phase for moon.lit and its direction (src/data/astro/ behind the sky port)');
-  it.todo('16: hum.low_tonight against the Humidity chart (needs the next sunrise from the sky port)');
   it.todo('29 to 37: city, storm and warning values (FIELDS, STORMS and the showcase warning)');
 });
 

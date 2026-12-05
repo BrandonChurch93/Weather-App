@@ -4,6 +4,7 @@
 // parse, then the value map. Nothing here reads a clock; the instant is the
 // set's own or, in Live mode, the one passed in.
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
+import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
@@ -90,6 +91,7 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
 export interface SetOptions {
   /** World time in Live mode. In Showcase mode and on a recorded day the set's own instant is the time and this is not read. */
   instantMs?: number;
+  /** The sun and moon. Left out, it is the sky module of this build; null leaves their values out. */
   sky?: SkyPort | null;
   deviceZone?: string | null;
   /** Live mode: the id of the place that came from the device's own position, if any. */
@@ -152,7 +154,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const alerts = read(set.files, path.alerts, parseAlerts);
   const places = manifest.places.map((place) => {
     const meta: PlaceMeta = { ...place, isCurrent: place.id === currentPlace };
-    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky ?? null, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   return { way, instantMs, places, currentPlace, alerts };
 }
