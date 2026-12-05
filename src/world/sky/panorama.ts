@@ -46,10 +46,10 @@ void main(){
   // The low veil and the authored low glow, as the per ray sky lays them (skyBlend), so the glass and the rain see them.
   vec4 low = skyLow(d);
   vec3 far = exp(-skyLowExt() * ${LOW_VEIL.rangeKm.toFixed(1)});
-  gl_FragColor = vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(d), cloud.a);
+  gl_FragColor = vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(d) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);
 }`;
 
-const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLoop', 'uNoise'] as const;
 
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
