@@ -27,7 +27,7 @@ import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { SKY_STANDIN } from './sky/settings';
+import { exposureOf, setSky, skyUniforms } from './sky';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -197,15 +197,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
   const slotsInUse = Math.round(slotCount * countK);
 
-  // The light (STAND-IN sky).
+  // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
+  // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
   const sunDir = new THREE.Vector3();
-  const envU = {
-    uSunDir: { value: sunDir }, uSunCol: { value: v3(SKY_STANDIN.sunCol) }, uZenith: { value: v3(SKY_STANDIN.zenith) },
-    uMidSky: { value: v3(SKY_STANDIN.mid) }, uHorizonSun: { value: v3(SKY_STANDIN.horizonSun) }, uHorizonFar: { value: v3(SKY_STANDIN.horizonFar) },
-    uCloudSun: { value: v3(SKY_STANDIN.cloudSun) }, uCloudFar: { value: v3(SKY_STANDIN.cloudFar) }, uDeep: { value: v3(WATER.deep) },
-    uZenithLight: { value: v3(SKY_STANDIN.zenithLight) }, uHorizonLight: { value: v3(SKY_STANDIN.horizonLight) }, uSeaUp: { value: v3(SKY_STANDIN.seaUp) },
-    uLoop: { value: 0 }, uNoise: { value: noise },
-  };
+  const skyU = skyUniforms();
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU };
   const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
@@ -302,7 +298,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: SKY_STANDIN.exposure }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) } } });
+    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
 
   const momentMin = parseInstant(kind.testTime) / 60000;
@@ -322,6 +318,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     moon = moonInStage(ms, at, headingDeg);
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p });
+    postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
