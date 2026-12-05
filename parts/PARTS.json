@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "23b444a1cc95140a23f992a86bbc59d4dcb916b1e9c011770332cdb2e7d5c898",
+      "sha256": "4f51d8b9c216e0024ce048e887402293a9758f55fad4f7f081abaf9560cbceab",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/family/settings.ts",
-      "sha256": "e6b78b700198f6e42b5080bb9d2f8dc6bc45bd0f5e3f7ddf513975ea0adb14f5",
+      "sha256": "2855e81856f2cb9535e2f5607f9558d692624667b61684ef9304e9e0164b6dad",
       "says": "The row of platforms (method parts 11 and 1). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: the plates are drawn by the glass path (grade full on Desktop and iPad, light at 48 CSS px and under, D77) as shells with a rolled rim, a dished top, one fine ring and a third of the thickness under water; the top still reads flat cream with a dark side, because the glass path has no slab body yet. Counted a stand-in until its look round is logged. Before that it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -238,8 +238,8 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/family/settings.ts",
-      "sha256": "e6b78b700198f6e42b5080bb9d2f8dc6bc45bd0f5e3f7ddf513975ea0adb14f5",
-      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired), STAND_IN_SUN_GLOW (the sun's inner glow is a number of the family's own until light() carries it, so the plate and the water do not receive it yet). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
+      "sha256": "2855e81856f2cb9535e2f5607f9558d692624667b61684ef9304e9e0164b6dad",
+      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired), STAND_IN_SUN_GLOW (the sun's inner glow is a number of the family's own until light() carries it, so the plate and the water do not receive it yet), STAND_IN_CLOUD_BESIDE_SUN (the cloud before the sun is lit warm by a share of light()'s sun of its own, CLOUD.milk.sunBeside, until light() carries the sun's ball as a nearby light, listed Dec 5, 2026, 8:22 AM MT at the family's builder's asking). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",
@@ -254,8 +254,8 @@
       "unit": "map",
       "state": "stand-in",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "8db7446744bfdb00b07304375651a47f03ff52561727e188018f6ed499148117",
-      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). Stand-in: the slab has no projection yet, so a city stands on the slab's top face even in longitude and latitude over the slab's box, pinned with Denver under its cloud; the eleven anchors' points are a table until the values give each city its latitude and longitude."
+      "sha256": "d9c609f09c97bdd399ec8e66de6ef4b77e024f560b613ca903d0b190132a0a8b",
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points and the one storm's point are tables until the values give each city and each storm its latitude and longitude, and the land the dots stand on is not drawn yet."
     },
     {
       "name": "ribbon",

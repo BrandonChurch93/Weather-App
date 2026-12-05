@@ -5223,7 +5223,7 @@
       }
     },
     "map": {
-      "pitchDeg": 45,
+      "pitchDeg": 60,
       "slabWidthM": 3.0,
       "desktop": {
         "sightM": 3.06

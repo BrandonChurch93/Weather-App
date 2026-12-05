@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK, LOW_VEIL } from './constants';
+import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL } from './constants';
 import { SHELL, depths } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
@@ -81,7 +81,7 @@ uniform vec3 uSunDir, uSunCol, uDeep;
 uniform vec3 uSunBand, uHaze;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
-uniform vec3 uBreakDir, uBreakShape, uSunShare;
+uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
@@ -314,6 +314,15 @@ vec4 skyLow(vec3 d){
   float lobe = 0.0795775 * (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
   return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
 }
+// The low glow (D148): authored, a painted light of the approved pictures, given by layout. A band on the horizon
+// that only adds; its colour is the sun where it meets the low cloud, after the low air on the way.
+vec3 skyGlow(vec3 d){
+  float az = safeAtan(d.x, -d.z) * ${f(180 / Math.PI)} - uLowGlow.x; // degrees from the glow, along the horizon
+  float el = safeAtan(max(d.y, 0.0), length(d.xz)) * ${f(180 / Math.PI)};
+  float along = exp(-0.5 * az * az / max(uLowGlow.y * uLowGlow.y, 1e-4));
+  float upTo = smoothstep(1.3 * uLowGlow.z, 0.7 * uLowGlow.z, el);
+  return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * (uLowGlowGain.x * along * upTo * uBreakShape.z);
+}
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 even;
@@ -335,7 +344,7 @@ vec3 skyBlend(vec3 d, float soft){
   // the air's own light on the way to it stays as it was.
   vec4 low = skyLow(up);
   vec3 far = exp(-skyLowExt() * ${f(LOW_VEIL.rangeKm)});
-  return sky * (1.0 - far * low.a) + low.rgb * far * low.a;
+  return sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up);
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 `;

@@ -169,6 +169,23 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
   [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.3],
 ];
 
+// The low glow on the horizon (D148). AUTHORED, not physics: a painted light of the approved pictures. One scatter
+// of the stage's sun gives about a quarter of it that far from the sun (iPad 01's peak stands 23.6 degrees from the
+// sun and is brighter than the sky nearer the sun), so the picture wins and the glow is laid in as a band that only
+// adds. Its colour is the model's own: the sun where it meets the low cloud, after farKm of the low air. Its four
+// numbers are FITTED per layout to that layout's approved picture, since one band in the world's azimuth cannot meet
+// all three (README, Two approved pictures disagree): atDeg, degrees from the heading along the horizon (left is
+// negative); reachDeg, the fall to 0.61 either side; heightDeg, how high over the horizon it stands (it falls from
+// 0.7 to 1.3 times this); gain, the share of that sun it adds. With no layout given the glow is off.
+export const LOW_GLOW = {
+  farKm: 30,
+  byLayout: {
+    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 1.6, gain: 0.15 },
+    ipad: { atDeg: -14, reachDeg: 2.5, heightDeg: 1.4, gain: 1.35 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.2, gain: 0.16 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number }>,
+};
+
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
 /**
  * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of
