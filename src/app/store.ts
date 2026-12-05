@@ -57,6 +57,10 @@ export interface Store {
   escape(): void;
   /** The route under Search. */
   under(): Route;
+  /** The address under Search (the screen underneath and its own queries), for the place in view. */
+  underAddress(): Address;
+  /** The review menu (SCREENS.md 10): sets any query of the address but the mode. `size` is a preset's name, `WxH`, or null for the window. */
+  review(change: Partial<Omit<Address, 'mode' | 'size' | 'review'>> & { sizeName?: string | null }): void;
   /** Reads an address given from outside (`window.drawn.setAddress`). The mode stays the page's. */
   load(address: string): void;
   form(): WriteForm;
@@ -171,6 +175,19 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
       else nav.back();
     },
     under,
+    underAddress: () => ({ ...(underSearch ?? { ...address, route: 'now' as Route }), place: address.place, q: '', state: address.state }),
+    review(change) {
+      const { sizeName, ...rest } = change;
+      let next: Address = { ...address, ...rest };
+      if (sizeName !== undefined) {
+        // The size is read as the address reads it, so the menu can write nothing an address cannot hold.
+        const url = new URL(write({ ...next, size: { name: null, width: null, height: null } }), 'http://app.invalid');
+        if (sizeName !== null) url.searchParams.set('size', sizeName);
+        next = { ...next, size: parseAddress(url.pathname + url.search + url.hash, config).size };
+      }
+      if (next.route !== 'search') underSearch = null;
+      commit(onlyItsOwn(next), 'push');
+    },
     load(next) {
       const parsed = parseAddress(next, config);
       address = { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data };
