@@ -7,6 +7,8 @@ import { desktopParts, heroPart, placePart, readings, weekRow } from './desktop'
 import { ringType } from './ring';
 
 const ROW = 23.5;
+/** The world draws the ring's centre this far above the middle of the ring's band of the frame: (195, 456) on the reference frame, where the band's middle is y 462. */
+const RING_ABOVE = 6;
 const WIDTH = 140;
 
 /** The four readings in one column: label left, value right. One control for the four (R14). */
@@ -45,7 +47,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringType(props, { cx: frame.W / 2 - 1.5 * s, cy: bands.ringTop + bands.ringHeight / 2, rx: bands.ringRadius + 48 * s, ry: bands.ringRadius + 39 * s, sides: 9 * s, radius: bands.ringRadius, mark: [17 * s, -20.5 * s], hours: [1, 3, 5, 7, 9, 11] }),
+    ...ringType(props, { cx: frame.W / 2 - 1.5 * s, cy: bands.ringTop + bands.ringHeight / 2, rx: bands.ringRadius + 48 * s, ry: bands.ringRadius + 39 * s, sides: 9 * s, radius: bands.ringRadius, centre: [frame.W / 2 - 1.5 * s, bands.ringTop + bands.ringHeight / 2 - RING_ABOVE * s], mark: [17 * s, -20.5 * s], hours: [1, 3, 5, 7, 9, 11] }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];
