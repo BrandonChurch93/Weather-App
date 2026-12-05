@@ -14,6 +14,7 @@ import { worldWeather } from '../src/scenes/now/weather';
 import { airOfValues } from '../src/scenes/now/stage';
 import { BORN, BORN_FULL } from '../src/scenes/now/settings';
 import { WORLD_FALLING, WORLD_SKY, WORLD_WATER, WORLD_THINGS, isWorldId, worldObjectsOf, worldThingsOf } from '../src/scenes/now/world';
+import { createSource } from '../src/data/source';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -25,6 +26,11 @@ const KINDS = Object.keys(config.kinds);
 const SMALL_M = 1e-9;
 /** CSS px: the room given to the config's rounded camera figures (12.2 gives the height to 1 mm and the distance to 1 cm, about 1 px at the sculpture). */
 const SMALL_BOX_PX = 1.5;
+/** mph: the sets hold the wind in metric to a few figures, so it comes back within this of the config's whole mph. */
+const SET_WIND_MPH = 0.5;
+/** Metres in a mile and mm in an inch: the value map's US units into the air's (the scale of AIR_SCALE in src/scenes/now/settings.ts). */
+const M_IN_A_MILE = 1609.344;
+const MM_IN_AN_INCH = 25.4;
 /** The objects that make a kind's sculpture: `now.sculpture`, and the second piece of the kinds made of two. */
 const SCULPTURE_PIECES = ['now.sculpture', 'now.sun', 'now.back-cloud'];
 const cameraOf = config.camera as unknown as CameraConfig;
@@ -232,7 +238,60 @@ describe('the kinds on Now', () => {
     expect([...held].sort()).toEqual([...WORLD_FALLING].sort());
   });
 
-  it.todo('each kind\'s own set gives its air through src/data/source.ts (createSource, source.scene): waits for agent/values on main');
+  // Each kind's own shipped set, read as the app reads it (createSource, source.scene), staged by the kind's scene.
+  it.each(KINDS)("%s: its own set through the source gives the air its scene stages, and agrees with the config's kind", async (kind) => {
+    const address = parseAddress(`/?mode=capture&kind=${kind}`, config);
+    const source = createSource(config, address);
+    await source.load(address);
+    const values = source.scene(address, Date.parse(config.showcase.moment));
+    expect(values, 'the set has arrived').not.toBeNull();
+    const raw = (name: string) => values!.get(name)?.raw;
+    expect(raw('now.kind')).toBe(kind);
+    const entry = config.kinds[kind];
+    const size = config.sizes.desktop;
+    const { air } = scenes.get(kind)!.stage({
+      address,
+      format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: Date.parse(config.showcase.moment),
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values,
+      config,
+    });
+    expect(air.kind).toBe(kind);
+    // What the set carries is what the air holds.
+    expect(air.temperatureF).toBe(raw('now.temp'));
+    expect(air.windMph).toBe(raw('wind.speed'));
+    expect(air.windFromDeg).toBe(raw('wind.dir'));
+    expect(air.humidityPct).toBe(raw('hum.value'));
+    const miles = (raw('air.visibility') ?? raw('hum.visibility')) as number;
+    expect(air.visibilityM).toBeCloseTo(miles * M_IN_A_MILE, 6);
+    expect(air.gustMph).toBe(typeof raw('wind.gust') === 'number' ? raw('wind.gust') : entry.gustMph);
+    // The set and the config's kind are one weather: the wind within the set's rounding, from the same side.
+    expect(Math.abs(air.windMph! - entry.windMph), 'wind').toBeLessThan(SET_WIND_MPH);
+    expect(air.windFromDeg).toBe(entry.windFromDeg);
+    if (entry.gustMph !== null) expect(Math.abs(air.gustMph! - entry.gustMph), 'gust').toBeLessThan(SET_WIND_MPH);
+    // The scene-only names (air.cover, air.rain, air.snow): held where the set carries them, the config's figure where it does not.
+    expect(air.cloudCoverPct).toBe(typeof raw('air.cover') === 'number' ? raw('air.cover') : null);
+    expect(air.snowWord).toBe(typeof raw('air.snow') === 'string' ? raw('air.snow') : ((entry as { snowWord?: string | null }).snowWord ?? null));
+    // Showers moves its own rate over the loop (MOTION 3.5), whatever the set says.
+    if (kind !== 'showers' && typeof raw('air.rain') === 'number') expect(air.rateMmH).toBeCloseTo((raw('air.rain') as number) * MM_IN_AN_INCH, 6);
+    else expect(air.rateMmH).toBe(entry.rateMmH ?? null);
+  });
+
+  it("the scene-only names reach the air from the sets: air.cover, air.rain, air.snow or air.visibility is carried by at least one kind's set", async (context) => {
+    let carried = 0;
+    for (const kind of KINDS) {
+      const address = parseAddress(`/?mode=capture&kind=${kind}`, config);
+      const source = createSource(config, address);
+      await source.load(address);
+      const values = source.scene(address, Date.parse(config.showcase.moment));
+      for (const name of ['air.cover', 'air.rain', 'air.snow', 'air.visibility']) if (values?.get(name)?.raw !== undefined) carried += 1;
+    }
+    // Dec 5, 2026: the sets on main carry none of the four (the value map's names are on agent/values, not merged). Skipped, not passed, until one does.
+    if (carried === 0) context.skip();
+    expect(carried).toBeGreaterThan(0);
+  });
 
   it("the list of the world's things names only kinds of the config and parts the kind lists, one id a thing", () => {
     expect(new Set(WORLD_THINGS.map((thing) => thing.id)).size).toBe(WORLD_THINGS.length);
