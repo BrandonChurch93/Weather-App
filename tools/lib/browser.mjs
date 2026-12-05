@@ -1,0 +1,121 @@
+// Opens the built app in this machine's own Chromium, with no window, through
+// playwright-core. Nothing here downloads a browser.
+import { existsSync, readdirSync, createReadStream, statSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { homedir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { chromium } from 'playwright-core';
+import { ROOT } from './facts.mjs';
+
+export const DIST = join(ROOT, 'dist');
+
+/** The flags that make WebGL2 work with no window and no graphics card (software drawing, SwiftShader behind ANGLE). */
+export const LAUNCH_FLAGS = [
+  '--use-gl=angle',
+  '--use-angle=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+  '--enable-webgl',
+  '--disable-gpu-vsync',
+  '--hide-scrollbars',
+  '--force-color-profile=srgb',
+  '--disable-background-timer-throttling',
+  '--disable-renderer-backgrounding',
+];
+
+/** This machine's browser: CHROMIUM_PATH, then the workspace's pinned Chromium, then a system one. */
+export function findBrowser() {
+  const tried = [];
+  const candidates = [];
+  if (process.env.CHROMIUM_PATH) candidates.push(process.env.CHROMIUM_PATH);
+  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH ?? join(homedir(), '.cache', 'ms-playwright');
+  if (existsSync(cache)) {
+    const builds = readdirSync(cache).filter((name) => /^chromium-\d+$/.test(name)).sort().reverse();
+    for (const build of builds) {
+      candidates.push(join(cache, build, 'chrome-linux64', 'chrome'), join(cache, build, 'chrome-linux', 'chrome'));
+      candidates.push(join(cache, build, 'chrome-mac', 'Chromium.app', 'Contents', 'MacOS', 'Chromium'));
+    }
+  }
+  candidates.push(
+    '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  );
+  for (const path of candidates) {
+    tried.push(path);
+    if (existsSync(path)) return path;
+  }
+  throw new Error(`No Chromium found on this machine. Set CHROMIUM_PATH. Tried:\n${tried.join('\n')}`);
+}
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+};
+
+/** Serves dist/ on this machine only. Every path that is not a file gets the app, as the host will do. */
+export function serveDist() {
+  if (!existsSync(join(DIST, 'index.html'))) throw new Error('dist/ is not built. Run `npm run build` first.');
+  const server = createServer((request, response) => {
+    const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
+    let file = join(DIST, path);
+    if (!file.startsWith(DIST) || !existsSync(file) || statSync(file).isDirectory()) file = join(DIST, 'index.html');
+    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    createReadStream(file).pipe(response);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ origin: `http://127.0.0.1:${port}`, close: () => new Promise((done) => server.close(done)) });
+    });
+  });
+}
+
+export async function launch() {
+  const executablePath = findBrowser();
+  const browser = await chromium.launch({ executablePath, headless: true, args: LAUNCH_FLAGS });
+  return { browser, executablePath, version: browser.version() };
+}
+
+/** The viewport and device scale of a named size, of `WxH`, or of `3840x2160` (the film's page at scale 2). */
+export function formatFor(config, name) {
+  if (config.sizes[name]) {
+    const size = config.sizes[name];
+    return { name, query: `size=${name}`, viewport: { width: size.width, height: size.height }, scale: size.pixelRatio };
+  }
+  if (name === '3840x2160') return { name, query: '', viewport: { width: 1920, height: 1080 }, scale: 2 };
+  if (name === '1920x1080') return { name, query: '', viewport: { width: 1920, height: 1080 }, scale: 1 };
+  if (name === '960x540') return { name, query: '', viewport: { width: 1920, height: 1080 }, scale: 0.5 };
+  const found = /^(\d+)x(\d+)$/.exec(name);
+  if (!found) throw new Error(`Not a size: ${name}. Use desktop, ipad, iphone, 3840x2160 or WxH.`);
+  return { name, query: '', viewport: { width: Number(found[1]), height: Number(found[2]) }, scale: 1 };
+}
+
+/** A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files. */
+export async function openCapture(browser, origin, format, extraQuery = '') {
+  const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+  const page = await context.newPage();
+  const outside = [];
+  const errors = [];
+  page.on('request', (request) => {
+    const url = request.url();
+    if (!url.startsWith(origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
+  });
+  page.on('pageerror', (error) => errors.push(String(error)));
+  const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
+  await page.goto(`${origin}/?${query}`, { waitUntil: 'load' });
+  await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
+  await page.evaluate(() => window.drawn.ready);
+  return { page, context, outside, errors, close: () => context.close() };
+}
+
+/** Runs `work` with a browser and a server, and closes both whatever happens. */
+export async function withApp(work) {
+  const server = await serveDist();
+  const { browser, executablePath, version } = await launch();
+  try {
+    return await work({ browser, origin: server.origin, executablePath, version });
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}

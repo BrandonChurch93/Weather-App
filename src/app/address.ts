@@ -1,0 +1,140 @@
+// Addresses (kit/spec/SCREENS.md, Addresses, R06 and R07). An address alone
+// draws the same screen every time. A value the app does not know takes its
+// "When absent" value; a route it does not know draws Now. Nothing here shows
+// an error to a visitor.
+
+import type { AppConfig, Layout } from '../core/config';
+import { parseClockTime } from '../core/time';
+
+export const ROUTES = [
+  'now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon',
+  'map', 'storm', 'warning', 'search', 'places', 'sources',
+] as const;
+export type Route = (typeof ROUTES)[number];
+
+export const MODES = ['live', 'autopilot', 'capture', 'probe'] as const;
+export type Mode = (typeof MODES)[number];
+
+export const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
+export type DataMode = 'live' | 'showcase';
+
+/** The place on a first open (SCREENS, Addresses: Denver, Colorado). */
+export const FIRST_PLACE = 'denver-co';
+
+export interface FrameSize {
+  /** `desktop`, `ipad`, `iphone`, `WxH`, or null for the whole window. */
+  name: string | null;
+  width: number | null;
+  height: number | null;
+}
+
+export interface Address {
+  route: Route;
+  place: string;
+  layer: (typeof LAYERS)[number];
+  view: string | null;
+  step: number;
+  storm: string | null;
+  q: string;
+  page: number;
+  data: DataMode;
+  recorded: string | null;
+  kind: string | null;
+  /** Minutes of the local day, from `time=HH:MM`, or null. */
+  time: number | null;
+  size: FrameSize;
+  chrome: boolean;
+  state: string | null;
+  review: boolean;
+  mode: Mode;
+  diag: string | null;
+}
+
+function oneOf<T extends string>(value: string | null, allowed: readonly T[], absent: T): T {
+  return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : absent;
+}
+
+function wholeNumber(value: string | null, low: number, high: number, absent: number): number {
+  if (value === null || !/^\d+$/.test(value)) return absent;
+  const n = Number(value);
+  return n >= low && n <= high ? n : absent;
+}
+
+function parseSize(value: string | null, config: AppConfig): FrameSize {
+  if (value === null) return { name: null, width: null, height: null };
+  if (value in config.sizes) {
+    const size = config.sizes[value as Layout];
+    return { name: value, width: size.width, height: size.height };
+  }
+  const found = /^(\d{2,5})x(\d{2,5})$/.exec(value);
+  if (found) return { name: value, width: Number(found[1]), height: Number(found[2]) };
+  return { name: null, width: null, height: null };
+}
+
+/**
+ * Reads an address: a path (or the same name after `#/`) and a query.
+ * `address` may be a whole URL, or a path with a query, such as `/map?layer=wind`.
+ */
+export function parseAddress(address: string, config: AppConfig): Address {
+  const url = new URL(address, 'http://app.invalid/');
+  const hashPath = url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : null;
+  const path = hashPath ?? url.pathname;
+  const last = path.replace(/\/+$/, '').split('/').pop() ?? '';
+  const route = oneOf(last === '' || last === 'index.html' ? 'now' : last, ROUTES, 'now');
+  const query = url.searchParams;
+  const get = (name: string) => query.get(name);
+
+  const kind = get('kind') !== null && get('kind')! in config.kinds ? get('kind') : null;
+  const time = get('time') !== null ? parseClockTime(get('time')!) : null;
+  const mode = oneOf(get('mode'), MODES, 'live');
+  // Capture and autopilot run on Showcase data and make no outside call (kit/05-ARCHITECTURE.md, Modes).
+  const showcase = kind !== null || time !== null || mode === 'capture' || mode === 'autopilot' || get('recorded') !== null;
+  const data: DataMode = showcase ? 'showcase' : oneOf(get('data'), ['live', 'showcase'] as const, 'live');
+
+  return {
+    route,
+    place: get('place') && /^[a-z0-9-]+$/.test(get('place')!) ? get('place')! : FIRST_PLACE,
+    layer: oneOf(get('layer'), LAYERS, 'rain'),
+    view: get('view') && /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,\d+(\.\d+)?$/.test(get('view')!) ? get('view') : null,
+    step: wholeNumber(get('step'), 0, 24, 0),
+    storm: get('storm'),
+    q: get('q') ?? '',
+    page: wholeNumber(get('page'), 1, 9999, 1),
+    data,
+    recorded: get('recorded') && /^\d{8}T\d{4}Z$/.test(get('recorded')!) ? get('recorded') : null,
+    kind,
+    time,
+    size: parseSize(get('size'), config),
+    chrome: get('chrome') === '1',
+    state: get('state'),
+    review: get('review') === '1',
+    mode,
+    diag: mode === 'capture' ? get('diag') : null,
+  };
+}
+
+const two = (n: number) => String(n).padStart(2, '0');
+
+/** Writes an address back as a path and a query. Values at their "When absent" value are left out. */
+export function formatAddress(address: Address): string {
+  const query = new URLSearchParams();
+  if (address.place !== FIRST_PLACE) query.set('place', address.place);
+  if (address.layer !== 'rain') query.set('layer', address.layer);
+  if (address.view !== null) query.set('view', address.view);
+  if (address.step !== 0) query.set('step', String(address.step));
+  if (address.storm !== null) query.set('storm', address.storm);
+  if (address.q !== '') query.set('q', address.q);
+  if (address.page !== 1) query.set('page', String(address.page));
+  if (address.data === 'showcase' && address.kind === null && address.time === null && address.mode !== 'capture' && address.mode !== 'autopilot' && address.recorded === null) query.set('data', 'showcase');
+  if (address.recorded !== null) query.set('recorded', address.recorded);
+  if (address.kind !== null) query.set('kind', address.kind);
+  if (address.time !== null) query.set('time', `${two(Math.floor(address.time / 60))}:${two(address.time % 60)}`);
+  if (address.size.name !== null) query.set('size', address.size.name);
+  if (address.chrome) query.set('chrome', '1');
+  if (address.state !== null) query.set('state', address.state);
+  if (address.review) query.set('review', '1');
+  if (address.mode !== 'live') query.set('mode', address.mode);
+  if (address.diag !== null) query.set('diag', address.diag);
+  const text = query.toString();
+  return `/${address.route === 'now' ? '' : address.route}${text ? `?${text}` : ''}`;
+}
