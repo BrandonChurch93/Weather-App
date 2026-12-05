@@ -12,6 +12,7 @@ import { Frame } from '../ui/frame/Frame';
 import { emptyValues } from '../ui/frame/values';
 import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
+import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, type Address } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
@@ -137,7 +138,9 @@ function start(): void {
         await live.drawn.setAddress(next, worldTime, motionTime);
       },
     };
-    resolveReady();
+    // The words are drawn in the font before a frame is taken. In capture a missing font is an
+    // error; a live visitor gets the fallback family instead of a blank page.
+    typeFontReady().then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {

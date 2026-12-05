@@ -19,15 +19,10 @@
   white-space: nowrap;
 }
 .blockTitle {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
   outline: none;
 }
 .blockNote {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.76);
+  padding-top: 6px;
 }
 .statusBar {
   position: absolute;

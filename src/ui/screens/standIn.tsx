@@ -4,6 +4,7 @@
 
 import frameStyles from '../frame/Frame.module.css';
 import { FLAT } from '../controls/standIn';
+import { typeClass } from '../type';
 import type { Address, Route, ScreenDefinition } from './contract';
 
 /** The queries a route reads, as the block's second line. */
@@ -37,9 +38,9 @@ export function standInScreen(route: Route, title: string): ScreenDefinition {
           at: { x: frame.area.x + frame.area.width / 2, y: frame.H / 2, space: 'frame', hang: ['centre', 'middle'] },
           content: (
             <div className={frameStyles.block} style={{ fontFamily: FLAT.type }} data-standin="screen">
-              <h1 className={frameStyles.blockTitle} tabIndex={-1} data-title="">{title}</h1>
-              <p className={frameStyles.blockNote}>Stand-in screen, {frame.layout} layout</p>
-              <p className={frameStyles.blockNote}>{reads(address)}</p>
+              <h1 className={`${typeClass('title')} ${frameStyles.blockTitle}`} tabIndex={-1} data-title="">{title}</h1>
+              <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>Stand-in screen, {frame.layout} layout</p>
+              <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>{reads(address)}</p>
             </div>
           ),
         },

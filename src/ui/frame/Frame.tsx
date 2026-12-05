@@ -15,6 +15,7 @@ import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../
 import type { ScreenDefinition, ScreenProps, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
+import { layoutClass } from '../type';
 import { PartView } from './PartView';
 import styles from './Frame.module.css';
 
@@ -155,7 +156,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
 
   return (
-    <div ref={root} className={styles.interface} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type }} data-interface="" data-layout={frame.layout} data-route={route} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-scale={frame.s.toFixed(4)}>
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
           <BackPill s={frame.s} word={copy.backTo(copy.tab[backTo as Tab])} onBack={store.nav.back} />

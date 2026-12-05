@@ -5,6 +5,7 @@
 import type { CSSProperties, RefObject } from 'react';
 import { CONTROL } from './places';
 import { arrowKeys, Press } from './Press';
+import { typeClass } from '../type';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
@@ -44,12 +45,9 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
             background: tab.id === lit ? FLAT.glassLit : 'none',
-            fontSize: 15 * s,
-            fontWeight: tab.id === lit ? 600 : 400,
-            color: tab.id === lit ? '#fff' : 'rgba(255,255,255,0.74)',
           }}
         >
-          {tab.word}
+          <span className={typeClass('rowWord', { lit: tab.id === lit })}>{tab.word}</span>
         </Press>
       ))}
     </nav>
@@ -59,8 +57,8 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
 export function BackPill({ s, word, onBack }: { s: number; word: string; onBack: () => void }) {
   const height = CONTROL.pillHeight * s;
   return (
-    <Press part="back" onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px`, fontSize: 15 * s }}>
-      {word}
+    <Press part="back" onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
+      <span className={typeClass('line')}>{word}</span>
     </Press>
   );
 }
@@ -92,7 +90,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, field }: S
       <SearchGlyph size={18 * s} />
       <input
         ref={field}
-        className={styles.field}
+        className={`${typeClass('line')} ${styles.field}`}
         type="search"
         role="searchbox"
         aria-label={words}
@@ -152,13 +150,11 @@ export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spok
           current={page.id === lit}
           stop={page.id === lit}
           style={{
-            fontWeight: page.id === lit ? 600 : 400,
-            color: page.id === lit ? '#fff' : 'rgba(255,255,255,0.74)',
             boxShadow: page.id === lit ? `0 ${2 * s}px 0 0 #fff` : 'none',
             paddingBottom: 2 * s,
           }}
         >
-          {page.word}
+          <span className={typeClass('rowWord', { lit: page.id === lit })}>{page.word}</span>
         </Press>
       ))}
     </nav>
