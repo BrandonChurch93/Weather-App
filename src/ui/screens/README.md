@@ -69,3 +69,11 @@ A stand-in carries `export const STAND_IN = true`, `standIn: true`, and an entry
 ## Checking
 
 `npm run test` runs everything. For the frame alone: `node tests/every-address.mjs --build` builds the app, opens every address on the three reference frames in capture, fails on a console error, a missing shared control or a touch target under 44 x 44 px, and writes a still each under `out/work/addresses/`. Your screen's still is `out/work/addresses/<size>-<number>-<route>.png`.
+
+## Added Dec 5, 2026 (additive; nothing above changed)
+
+- `props.state`: the state of `kit/spec/SCREENS.md` 5 in force. `state.words` are the exact words for your screen, one string to a line, and `state.slot` says where the table puts them (`condition`, `headline`, `hero`, `line`, `list`, `end-line`). `state.note` is the data note of R49 for your screen, without the raised dot. `state.bare` is true when your numbers are hidden. Write no state words of your own; the frame takes them from the copy table.
+- `title: true` on the one part that holds your screen's title. When the screen opens, the frame puts focus there. You do not set `tabIndex`.
+- `values.updated(of)`, `values.down`, `values.locationOn` are optional members the value map may fill; the frame reads them for `state`, a screen does not need to.
+- `props.time` is the time of the frame being drawn in capture, and follows the app's one clock live.
+- Under `state=no-storm` the frame draws the Map at a Storm or Warning address; your screen is not called.

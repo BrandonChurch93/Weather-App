@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './helpers';
-import { copy, joined, SEPARATOR } from '../src/ui/copy';
+import { CONTROL_NAMES, controlName, copy, joined, SEPARATOR } from '../src/ui/copy';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const data = readFileSync(join(ROOT, 'kit/spec/DATA.md'), 'utf8');
@@ -48,7 +48,15 @@ function leaves(value: unknown, into: string[] = []): string[] {
   else if (value && typeof value === 'object') Object.values(value).forEach((item) => leaves(item, into));
   return into;
 }
-const stored = leaves(copy);
+/** Ruling D17: the groups that hold words section 6 does not list. They are checked in their own block below. */
+const D17_GROUPS = ['title', 'screen', 'mapTitle', 'weekdayLong', 'month', 'compass', 'inOneMinute', 'readAloud'] as const;
+const D17_CREDITS = ['stars', 'moon'] as const;
+const ofTable = Object.fromEntries(
+  Object.entries(copy)
+    .filter(([name]) => !(D17_GROUPS as readonly string[]).includes(name))
+    .map(([name, value]) => [name, name === 'credit' ? Object.fromEntries(Object.entries(value as object).filter(([key]) => !(D17_CREDITS as readonly string[]).includes(key))) : value]),
+);
+const stored = leaves(ofTable);
 const written = [
   ...Object.values(copy.tab).map((tab) => copy.backTo(tab)),
   copy.place.canonical('Denver', 'Colorado'),
@@ -131,7 +139,7 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
     expect(lines.length).toBe(5);
     const held = [copy.credit.weatherService, copy.credit.spaceWeather, copy.credit.census, copy.credit.naturalEarth, copy.credit.astronomyEngine];
     expect(held).toEqual(lines);
-    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine']);
+    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine', 'stars', 'moon']);
     expect(copy.credit.terrainTiles.length).toBe(11);
   });
 
@@ -247,5 +255,149 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
 
   it('writes United States units only', () => {
     expect(JSON.stringify([...have])).not.toMatch(/km|hPa|°C|\bmb\b|m\/s/);
+  });
+});
+
+describe('the words section 6 does not list (ruling D17)', () => {
+  const assets = readFileSync(join(ROOT, 'kit/06-ASSETS.md'), 'utf8');
+  const section4 = section(screens, /^## 4\. /m, /^## 5\. /m);
+  const section9 = section(screens, /^## 9\. /m, /^## 10\. /m);
+  const aloud = copy.readAloud;
+  /** Every name of section 9, written by the module from the kit's own showcase values. */
+  const names = [
+    aloud.showcase(copy.condition.rainbow, 'Denver'),
+    aloud.hero('64', copy.condition.rainbow, '62', '84', '57'),
+    aloud.windReading('9', copy.compass.word[12]!, '17'),
+    aloud.hours,
+    aloud.hour('8 PM', copy.condition.rain, '40', '62'),
+    aloud.ringAtRest('7:42 PM'),
+    aloud.ringTurned('11 PM'),
+    aloud.returnToNow,
+    aloud.week,
+    aloud.day(copy.weekdayLong[5]!, copy.condition.sunny, '86', '58'),
+    aloud.ribbon('64', '57', '3 AM'),
+    aloud.windInstrument(copy.compass.word[12]!, '9'),
+    aloud.humidityInstrument('71'),
+    aloud.pressureInstrument('29.92', copy.trend.steady),
+    aloud.sunInstrument('sunset', '8:30 PM', `48 ${copy.unit.minutes}`),
+    aloud.moonInstrument(copy.moonPhase[1]!, '21'),
+    aloud.map(copy.mapTitle.wide, copy.layer.rain),
+    aloud.chip('Seattle', '63', copy.condition.fog),
+    aloud.stormCell(aloud.warning.severeThunderstorm, 'Atlanta', '11 PM', aloud.zone.eastern),
+    aloud.layerRow,
+    aloud.selected(copy.layer.rain),
+    aloud.timeBar,
+    aloud.timeBarNow,
+    aloud.timeBarAt(copy.weekdayLong[5]!, '2 AM'),
+    aloud.play,
+    aloud.pause,
+    aloud.stormSculpture('50,000', copy.compass.word[2]!, '25'),
+    aloud.warning.severeThunderstorm,
+    copy.searchField,
+    aloud.dome('Denver', true, '64', copy.condition.rainbow, '7:42 PM'),
+    aloud.sourcesLink,
+    copy.sources,
+    aloud.nowShowing('Atlanta'),
+    aloud.warningFor(aloud.warning.severeThunderstorm, 'Atlanta'),
+    `64 ${aloud.degrees}`,
+    `9 ${aloud.milesPerHour}`,
+    `29.92 ${aloud.inchesOfMercury}`,
+    `71 ${aloud.percent}`,
+    `11 PM ${aloud.zone.eastern}`,
+    `9 ${aloud.miles}`,
+    aloud.underOneMile,
+  ];
+  const all = [
+    ...leaves(Object.fromEntries(D17_GROUPS.map((name) => [name, copy[name]]))),
+    ...D17_CREDITS.map((name) => copy.credit[name]),
+    ...names,
+    copy.issued('9:38 PM EDT'),
+    copy.warningFoot('National Weather Service Peachtree City GA', '9:38 PM EDT'),
+    ...Object.values(copy.layer).map((layer) => copy.mapScreen(layer)),
+    aloud.opens(copy.screen.storm),
+    aloud.reading(copy.page.humidity, `71 ${aloud.percent}`),
+    aloud.map(copy.mapTitle.region.california, copy.layer.rain, false),
+    aloud.dome('Seattle', false, '63', copy.condition.fog, '6:42 PM'),
+    ...Object.values(CONTROL_NAMES),
+  ];
+
+  it('holds the titles and the screen names of section 4, and the map titles of R22', () => {
+    expect(section4).toContain('| Title | "Tonight" |');
+    expect(section4).toContain('| Title | "This week" |');
+    expect(section4).toContain(`the title reads "${copy.title.tonight}" when h0 is from 4 PM to 3 AM and "${copy.title.today}" when`);
+    const headings = [...section4.matchAll(/^### Screen (\d+)\. (.+)$/gm)].map((match) => match[2]!);
+    expect(headings.length).toBe(16);
+    const mine = [
+      copy.screen.now, copy.screen.tonight, copy.screen.thisWeek, copy.screen.wind, copy.screen.humidity, copy.screen.pressure, copy.screen.sun, copy.screen.moon,
+      ...Object.values(copy.layer).map((layer) => copy.mapScreen(layer)),
+      copy.screen.storm, copy.screen.warning, copy.screen.search, copy.screen.places,
+    ];
+    expect(mine).toEqual(headings);
+    const r22 = section4.split('\n').find((line) => line.startsWith('- R22:'))!;
+    expect(quoted(r22)).toEqual([copy.mapTitle.wide, ...Object.values(copy.mapTitle.region)]);
+    expect(Object.values(copy.mapTitle.region).length).toBe(11);
+  });
+
+  it('writes every name read aloud of section 9 character for character', () => {
+    const table = rows(section9).filter((cells) => cells.length === 3 && cells[0] !== 'Part');
+    expect(table.length).toBe(26);
+    const said = new Set(names);
+    const listed = [...table.flatMap((cells) => quoted(cells[2]!)), ...quoted(section9.split('\n').find((line) => line.startsWith('A screen reader hears'))!), ...quoted(section9.split('\n').find((line) => line.startsWith('- A change of the place'))!)];
+    // "Sources" in the first cell of its row is the word on Places; "Under 1 mi" is the short form being read.
+    const missing = listed.filter((name) => !said.has(name) && name !== copy.unit.underOneMile);
+    expect(missing).toEqual([]);
+    expect(listed.length).toBeGreaterThanOrEqual(40);
+  });
+
+  it('holds the foot line of the Warning sheet, the credits of kit/06-ASSETS.md and the singular', () => {
+    expect(section4).toContain(`"${copy.warningFoot('National Weather Service Peachtree City GA', '9:38 PM EDT')}"`);
+    expect(assets).toContain(`"${copy.credit.stars}"`);
+    expect(assets).toContain(`credit "${copy.credit.moon}"`);
+    expect(copy.inOneMinute).toBe('In 1 minute');
+    expect(copy.inTime(`48 ${copy.unit.minutes}`).replace('48 minutes', '1 minute')).toBe(copy.inOneMinute);
+  });
+
+  it('names every control aloud: by its visible word, or "Clear" and "Close" (decision D27)', () => {
+    const interfaceSheet = readFileSync(join(ROOT, 'kit/sheets/interface.md'), 'utf8');
+    expect(interfaceSheet).toContain('| O12 | Names read aloud');
+    expect(controlName('clear')).toBe('Clear');
+    expect(controlName('close')).toBe('Close');
+    expect(controlName('tab.map')).toBe(copy.tab.map);
+    expect(copy.backTo(copy.tab.now)).toContain(controlName('back.now'));
+    expect(controlName('back.now')).not.toContain('\u2039');
+    expect([controlName('cancel'), controlName('add'), controlName('edit')]).toEqual(['Cancel', 'Add', 'Edit']);
+    for (const name of Object.values(CONTROL_NAMES)) expect(name).toMatch(/^[A-Z][a-z]+$/);
+    expect(Object.keys(CONTROL_NAMES).length).toBe(13);
+  });
+
+  it('holds the weekdays, the months and the sixteen compass points in order', () => {
+    expect(copy.weekdayLong.map((day) => day.slice(0, 3).toUpperCase())).toEqual([...copy.weekday]);
+    expect(copy.weekdayLong.length).toBe(7);
+    expect(copy.month.length).toBe(12);
+    const english = (options: Intl.DateTimeFormatOptions, date: Date): string => new Intl.DateTimeFormat('en-US', { ...options, timeZone: 'UTC' }).format(date);
+    copy.weekdayLong.forEach((day, index) => expect(day).toBe(english({ weekday: 'long' }, new Date(Date.UTC(2026, 5, 14 + index)))));
+    copy.month.forEach((month, index) => expect(month).toBe(english({ month: 'long' }, new Date(Date.UTC(2026, index, 15)))));
+    // The kit's own examples: "Thursday, June 18", "June 29", "Sunday".
+    expect(`${copy.weekdayLong[4]}, ${copy.month[5]} 18`).toBe('Thursday, June 18');
+    expect(section6).toContain('"Thursday, June 18"');
+    expect(copy.compass.short.length).toBe(16);
+    expect(copy.compass.word.length).toBe(16);
+    expect(new Set(copy.compass.short).size).toBe(16);
+    copy.compass.word.forEach((word, index) => {
+      const initials = word.split('-').map((part) => part.replace(/(north|south)(east|west)/, (_, a: string, b: string) => `${a[0]}${b[0]}`).replace(/^(north|south|east|west)$/, (a) => a[0]!)).join('').toUpperCase();
+      expect(initials).toBe(copy.compass.short[index]);
+    });
+    expect([copy.compass.short[0], copy.compass.short[4], copy.compass.short[8], copy.compass.short[12]]).toEqual(Object.values(copy.windMark));
+    expect(copy.windFrom.canonical(copy.compass.word[12]!)).toBe('From the west');
+    expect(copy.compass.short[2]).toBe('NE');
+  });
+
+  it('has no em dash, no exclamation point, United States units only, and names no maker', () => {
+    for (const phrase of all) {
+      expect(phrase).not.toMatch(/[\u2014!]/);
+      expect(phrase).not.toMatch(/\bkm\b|kilomet|hPa|°C|Celsius|\bmb\b|m\/s|millimet|\bmm\b/);
+      expect(phrase).not.toMatch(/perplexity|\bAI\b|\bagent|claude|anthropic|openai|\bGPT|language model|chatbot|built by|made by|made with/i);
+    }
+    expect(source).not.toMatch(/perplexity|claude|anthropic|openai/i);
   });
 });
