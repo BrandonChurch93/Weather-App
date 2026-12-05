@@ -1,0 +1,98 @@
+// THE SCENE CONTRACT. A unit's staging is one folder, `src/scenes/<unit>/`,
+// whose `index.ts` default-exports `defineScene({ unit, parts, stage })`.
+// `stage` is a pure function from what it receives (SceneInput) to the
+// camera, the air and a flat list of objects (Staged). `stageFrame` in
+// `src/scenes/index.ts` adds the format, the two times and the place and
+// hands the world one `WorldFrame` (src/core/frame.ts). A scene imports
+// nothing of the world and draws nothing: it says what stands where.
+//
+// A scene is pure. The same input gives the same output: no clock, no random
+// number that is not from the seeded streams by name, nothing kept from one
+// call to the next. Anything that moves is a formula of `motionBars`.
+
+import type { Address } from '../app/address';
+import type { AppConfig, Layout } from '../core/config';
+import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace } from '../core/frame';
+import type { MotionBars, WorldInstantMs } from '../core/time';
+
+export type { Address } from '../app/address';
+export type { AppConfig, Layout } from '../core/config';
+export type * from '../core/frame';
+
+/** One value under a value name: what the value map holds, read by its raw number or word. */
+export interface SceneValue {
+  raw: number | string | boolean | null;
+}
+
+/**
+ * The values of the place in view, by the value names of kit/spec/DATA.md
+ * 3.12 (`now.temp`, `wind.speed`, `hour[3].icon`). The value map of
+ * `src/data/` fits this shape as it is. An absent value is `undefined`.
+ */
+export interface SceneValues {
+  get(name: string): SceneValue | undefined;
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
+  ids(of: 'city' | 'place' | 'storm'): readonly string[];
+}
+
+/** What a scene receives. */
+export interface SceneInput {
+  /** The address in view: the route, the place, the kind, the layer and the rest of the state. */
+  address: Address;
+  /** The format of the frame: the layout, W and H in CSS px, the pixel ratio, the tier. `format.layout` picks the staging. */
+  format: WorldFormat;
+  /** Motion time in bars. */
+  motionBars: MotionBars;
+  /** World time, ms since the Unix epoch, UTC. */
+  worldMs: WorldInstantMs;
+  place: WorldPlace;
+  /** Null until the value map is wired: a scene then stages from the config's own figures. */
+  values: SceneValues | null;
+  config: AppConfig;
+  /** The interface's panels and icon boxes for this frame; empty until it gives them. */
+  panels?: readonly WorldPanel[];
+  icons?: readonly WorldIcon[];
+}
+
+/** What a scene gives back. */
+export interface Staged {
+  camera: WorldCamera;
+  air: WorldAir;
+  objects: WorldObject[];
+}
+
+export interface SceneDefinition {
+  /** The unit this folder stages (`units` in the config). */
+  unit: string;
+  /** Every part name the scene may place, each a name in parts/PARTS.json. */
+  parts: readonly string[];
+  stage(input: SceneInput): Staged;
+}
+
+/** The staging layout of a scene: one of the three reference layouts. */
+export type SceneLayout = Layout;
+
+/**
+ * Declares a scene. It checks what can be checked without the world: the
+ * unit has a name, the parts are named once each, and every object staged
+ * names one of them and has an id of its own.
+ */
+export function defineScene(definition: SceneDefinition): SceneDefinition {
+  if (!definition.unit) throw new Error('A scene names its unit.');
+  const parts = new Set(definition.parts);
+  if (parts.size !== definition.parts.length) throw new Error(`The scene ${definition.unit} names a part twice.`);
+  return {
+    unit: definition.unit,
+    parts: definition.parts,
+    stage(input) {
+      const staged = definition.stage(input);
+      const ids = new Set<string>();
+      for (const object of staged.objects) {
+        if (!parts.has(object.part)) throw new Error(`The scene ${definition.unit} stages ${object.id} as the part ${object.part}, which it does not list.`);
+        if (ids.has(object.id)) throw new Error(`The scene ${definition.unit} stages two objects named ${object.id}.`);
+        ids.add(object.id);
+      }
+      return staged;
+    },
+  };
+}

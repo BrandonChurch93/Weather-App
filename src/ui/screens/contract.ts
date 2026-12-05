@@ -84,8 +84,67 @@ export interface Values {
   ids(of: 'city' | 'place' | 'storm'): readonly string[];
   /** Showcase or Live, as the address says. */
   mode: 'live' | 'showcase';
-  /** The forced or true state of SCREENS.md 5, or null when all is well. */
+  /** The forced or true state of SCREENS.md 5, or null when all is well. A screen reads `props.state`, not this. */
   state: string | null;
+  /**
+   * The clock time of the oldest data on screen, for the Updated words of R49
+   * ("6:12 PM"; with zone letters for `storm`, row 50). Absent while the data
+   * is fresh, or while the value map does not give it.
+   */
+  updated?(of: 'reading' | 'storm'): Value | undefined;
+  /** The source that fails under `source-down` (kit/spec/DATA.md 12.1), or null. */
+  down?: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null;
+  /** True while location is granted, for `no-places`. Absent or false: location is off (R37). */
+  locationOn?: boolean;
+}
+
+// ----------------------------------------------------------------- the states
+
+/** The eleven states of SCREENS.md 5 (R36), by the names `state=` takes. */
+export type StateName =
+  | 'first-open'
+  | 'loading'
+  | 'location-off'
+  | 'outside-us'
+  | 'offline'
+  | 'stale'
+  | 'source-down'
+  | 'no-storm'
+  | 'no-places'
+  | 'no-match'
+  | 'storm-ended';
+
+/**
+ * Where the state's words go on the screen in view, as the table of section
+ * 5 says: where the `condition` goes (Now), where the `headline` goes (Map,
+ * Places), where the `hero` goes (Now, two lines), the `line` under the
+ * headline (Places), the `list` (Search: plain type in place of the rows or
+ * of the location row), the `end-line` (Storm, Warning).
+ */
+export type StateSlot = 'condition' | 'headline' | 'hero' | 'line' | 'list' | 'end-line';
+
+/**
+ * What the state in force means for the screen in view. The frame works it
+ * out once from the address, the values and the copy table; a screen puts
+ * `words` in `slot` and `note` where R49 says its note goes, and writes no
+ * state words of its own.
+ */
+export interface StateView {
+  /** The state in force (forced by `state=`, or true), or null when all is well. */
+  name: StateName | null;
+  /** The exact words of the state on this screen, one string to a line. Empty when the state has none here. */
+  words: readonly string[];
+  /** Where `words` go. Null when there are none. */
+  slot: StateSlot | null;
+  /**
+   * The data note of R49 for this screen, already one note in the order R49
+   * gives, without the raised dot before it: "No connection · Updated 6:12 PM",
+   * "Forecast unavailable", "Updated 6:12 PM". Null where the screen shows no
+   * note (Search, Places, Sources; the Map's time goes into its stamp).
+   */
+  note: string | null;
+  /** True when the screen's numbers are hidden by the state (`first-open`; `offline` and `stale` with nothing left). */
+  bare: boolean;
 }
 
 // ------------------------------------------------------------- the navigation
@@ -180,6 +239,13 @@ export interface ScreenPart {
   spoken?: string;
   /** The role read aloud when it is not a button or plain text: `img` for a picture's page control, `list`, `tablist`, `dialog`. */
   role?: string;
+  /**
+   * True on the one part that holds the screen's title (the place block on
+   * Now, the headline on Map and Places, the page title elsewhere). When the
+   * screen opens, focus goes to it (SCREENS.md 9). Exactly one part of a
+   * screen carries it in every layout.
+   */
+  title?: boolean;
   /** The group it belongs to for the arrow keys (SCREENS.md 9): parts of one group share one Tab stop. */
   group?: 'hours' | 'days' | 'chips' | 'cells' | 'rows' | 'facts';
 }
@@ -201,7 +267,14 @@ export interface ScreenProps {
   nav: Navigation;
   /** The values, by the names of DATA.md 3.12. */
   values: Values;
-  /** Motion time in bars and world time in minutes of the place's day, for a part that must agree with the picture. Never read a clock. */
+  /** The state of SCREENS.md 5 in force and its words for this screen. */
+  state: StateView;
+  /**
+   * Motion time in bars and world time in minutes of the place's day, for a
+   * part that must agree with the picture. Never read a clock. In capture
+   * these are the times of the frame being drawn; live they follow the app's
+   * one clock and the screen is drawn again when they move.
+   */
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
