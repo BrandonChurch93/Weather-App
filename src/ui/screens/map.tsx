@@ -3,14 +3,18 @@
 // block, the layer row, the legend, the headline block and the time bar.
 // The slab, the weather on it and the storm cells are the world's.
 
+import { loadConfig } from '../../core/config';
+import { mapCityPoints } from '../../scenes/map/chips';
 import { copy } from '../copy';
 import { LAYOUT_RULES } from '../layout/layout';
 import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
+import { chipRoom, group3Layout, mapBlockPlaces } from './group3/chipRoom';
+import { chipParts, chipWords, placeChips, stormCity, type ChipKind, type ChipWords } from './group3/chips';
 import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
-import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, MAP_SHORT, STEPS, type Layer } from './group3/mapPlaces';
+import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
 import { moved } from './shared/move';
 
@@ -26,7 +30,7 @@ const map: ScreenDefinition = {
   standIn: false,
   parts(props) {
     const { frame, address, values, state, nav, time } = props;
-    const layout: Group3Layout = frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone';
+    const layout: Group3Layout = group3Layout(frame);
     const phone = layout === 'iphone';
     const short = frame.layout === 'short';
     const at = MAP_PLACES[layout];
@@ -64,17 +68,8 @@ const map: ScreenDefinition = {
         {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), ...lineWhite, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
       </span>
     );
-    const room = frame.area.width / frame.s;
-    // Short: the same blocks, placed in the frame's own px (two columns, the text in the left one).
-    const foot = frame.H - frame.margin - MAP_SHORT.barOverFoot - at.bar.height;
-    const place = {
-      headline: short
-        ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill + MAP_SHORT.headline, width: column, space: 'frame' as const }
-        : { x: at.headline.left, y: at.headline.top, width: at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left), from: ['left', phone ? 'top' : 'bottom'] as ['left', 'top' | 'bottom'] },
-      title: short ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill, space: 'frame' as const } : { x: at.title.left, y: at.title.top, from: ['left', 'top'] as ['left', 'top'] },
-      row: short ? { x: frame.margin, y: foot - MAP_SHORT.rowOverBar, space: 'frame' as const } : { x: at.row.left, y: at.row.top, from: ['left', phone ? 'bottom' : 'top'] as ['left', 'top' | 'bottom'] },
-      legend: short ? { x: frame.W - frame.margin - at.legend.width, y: frame.top + MAP_SHORT.legendUnderSearch, space: 'frame' as const } : { x: at.legend.left, y: at.legend.top, from: ['left', 'top'] as ['left', 'top'] },
-    };
+    // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
+    const place = mapBlockPlaces(frame);
     const parts: ScreenPart[] = [
       {
         name: 'headline',
@@ -109,12 +104,12 @@ const map: ScreenDefinition = {
     });
 
     // The time bar. On a phone narrower than the reference frame it keeps its margins and closes up its steps.
-    const width = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
+    const width = place.barWidth;
     const hours = values.count('hour');
     const last = state.bare ? 0 : hours > 0 ? Math.min(STEPS, hours) : STEPS;
     parts.push({
       name: 'time-bar',
-      at: short ? { x: frame.margin, y: foot, width, height: at.bar.height, space: 'frame' } : { x: at.bar.left, y: at.bar.top, width, height: at.bar.height, from: ['left', 'bottom'] },
+      at: place.bar,
       content: (
         <TimeBar
           at={at.bar}
@@ -130,6 +125,38 @@ const map: ScreenDefinition = {
         />
       ),
     });
+
+    // The chips (section 4, R24): a dot on each city the view holds, at the stage's own point, and its label
+    // where it stands clear. A state that bares the screen shows none.
+    if (!state.bare) {
+      const title = mapTitle(address.view, phone, values.get('place.state'));
+      const warned = step === 0 ? stormCity(values) : null;
+      // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
+      const kind = (id: string): ChipKind => (id === address.place ? 'selected' : id === warned && layer === 'rain' ? 'storm' : 'plain');
+      const words = (id: string): ChipWords | undefined => {
+        const now = chipWords(layer, id, values, kind(id), id === warned);
+        // Away from step 0 a chip shows its forecast value for that step or no value: the source gives a city no value by the step, so the name stands alone.
+        return now === undefined || step === 0 ? now : { name: now.name, notes: [], spoken: now.name, opensStorm: false };
+      };
+      const scale = phone ? Math.max(1, frame.s) : frame.s;
+      const chips = placeChips({
+        layout,
+        scale,
+        points: mapCityPoints({ config: loadConfig(), format: { layout: frame.layout, width: frame.W, height: frame.H }, address, values }),
+        words,
+        kind,
+        ...chipRoom(frame, { title, date, stamp, headline, line }),
+      });
+      const storms = values.ids('storm');
+      parts.push(
+        ...chipParts(chips, layout, scale, frame.layout === 'desktop', (chip) => {
+          // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
+          if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);
+          else if (chip.kind === 'selected') nav.go('now');
+          else nav.set({ place: chip.id });
+        }),
+      );
+    }
     return parts;
   },
 };
