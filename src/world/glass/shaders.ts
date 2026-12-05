@@ -4,7 +4,6 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
-import { VAPOUR as V } from '../vapour/settings';
 
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
@@ -126,11 +125,11 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       vec3 Pm = vWp + V * (midT / thick); side /= thick;
       thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
       float hm = clamp(0.5 + 0.5 * side.y, 0.0, 1.0);
-      vec3 fill = L.zenith * ${glslFloat(V.zenithShare)} * mix(0.6, 1.0, hm) + L.horizon * ${glslFloat(V.horizonShare)} + L.seaUp * ${glslFloat(V.seaShare)} * (1.0 - hm);
+      vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
-      vec3 Lm = fill * uVGain.z + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
+      vec3 Lm = fill + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
       // It never closes: at its thickest it still lets a named share of what is behind it through.
-      float am = uMilkLook.x * (1.0 - exp(-uMilk.x * thick));
+      float am = uMilkLook.x * (1.0 - exp(-uMilk.x * thick)) * hollowIn;
       trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
     }
   }
@@ -169,8 +168,23 @@ const fireLight = /* glsl */ `
     else { sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; path = 0.0; }
   }
 `;
+// A body with a tube (the dress's `tube`; the lead's D145: the cloud is a clear shell with a thick rim, not a solid lens)
+// is hollow inside its rim: past the tube's inner line the sight goes straight on, so the middle shows what is behind
+// it where it stands (a solid ball would show the sky upside down there), and only the rim bends. No tube: as before.
+const HOLLOW = /* glsl */ `
+  float bodyIn = 1.0; float hollowIn = 1.0;
+  float tubeAt = 2.0 * R * sqrt(max(uBodyTube.x * (2.0 - uBodyTube.x), 0.0)); float tubeIn = (2.0 * R * abs(dot(N, V)) - tubeAt) / max(uBodyTube.z * R, 1e-6);
+  if(!isSlab && uBodyTube.y > 0.0){
+    float hollow = smoothstep(0.0, 1.5, tubeIn); hollowIn = hollow;
+#if ROUTE == 1
+    trans = mix(trans, env(V), hollow);
+#else
+    trans = mix(trans, texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, hollow);
+#endif
+  }
+`;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path).\n  if(!isSlab){ float tubeAt = 2.0 * R * sqrt(max(uBodyTube.x * (2.0 - uBodyTube.x), 0.0)); float tubeIn = (chord - tubeAt) / max(uBodyTube.z * R, 1e-6); float tube = uBodyTube.y * exp(-tubeIn * tubeIn); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1)}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them).\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -191,7 +205,7 @@ const EDGE_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec3 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook; uniform vec3 uMilkFill;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
