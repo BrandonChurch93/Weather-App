@@ -32,7 +32,9 @@ export const RAIN = {
   // The iPad's picture holds more marks to the square pixel than Desktop's (MEASURED with tests/rain-measure.mjs:
   // 77 / 79 / 49 in windows of 120 by 130 px against Desktop's 122 / 122 / 45 in 200 by 180), so its count is over
   // Desktop's by this share (the lead's order, piece 7, item 5).
-  layoutCount: { desktop: 1.0, ipad: 1.8, iphone: 1.0 },
+  // Piece 9: with the threads broken into parts that read as marks of their own, 1.8 drew 100 / 92 / 84 marks in
+  // the iPad's windows against the picture's 77 / 79 / 49 (MEASURED the same way, frame 600): 1.4 now.
+  layoutCount: { desktop: 1.0, ipad: 1.4, iphone: 1.0 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -74,7 +76,7 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
-  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.45, share: 0.12 },
+  hair: { widthShare: 1.0, lenShare: [0.04, 0.42], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.45, share: 0.22 },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
   // while the shutter is open. Its light against the light the floor's law leaves it (a drop at the floor is a lens
@@ -95,7 +97,13 @@ export const RAIN = {
   // `speckRound`: a speck closes as a ball, with at most this many of its widths above the ball; `speckTail`: the
   // share of its tail's light a falling speck keeps (none: a round dot, as the picture's specks are); `speck`: a
   // speck's light beside a streak's (under the streak's own lens and cover, `lead.sky` times `lead.cover`).
-  streak: { speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 3.0, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
+  // D193 (the specks: few, small, bright points of uneven size, some with a dark side): `speckSize`: a speck's
+  // width as a share of the floor's, from the smallest to the largest by its seed; `speckLight`: its light, from
+  // the faintest to the brightest by the same seed (the larger the brighter); `speckSkew`: how far the seed leans
+  // to the small and faint (1: even; higher: few large bright ones); `speckDark`: the share of the specks that
+  // show a dark side, away from the sun, and the share of its light that side keeps.
+  streak: { speckSize: [0.55, 0.9], speckLight: [1.0, 6.6], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
+    speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 3.0, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
@@ -120,17 +128,28 @@ export const RAIN = {
   // `foot`: the share of the long streaks that end in a round bead of the streak's own light, and the bead's half
   // width as a multiple of the line's, least and most by the streak's seed (the lead's order, piece 8: the foot a
   // bead for a share of them, uneven, never a ball on every one).
-  lead: { fromMm: 0.6, fullMm: 1.05, wide: 0.95, sun: 0.2, sky: 2.2, cover: 2.0, top: [0.6, 0.45], foot: { share: 0.4, wide: [1.3, 2.0] },
+  // The mirror on the sea draws a share of the list (D193 item 2 e, the world's builder's line): only the drops of
+  // `fromMm` and over, about two in five, the ones that draw a streak one can find in the rippled sea. The time of
+  // a rain draw is in the list's length.
+  mirror: { fromMm: 0.8 },
+  // D193: `core`: the streak is a hair-thin bright core inside a soft pale line: `soft` is the share of the light at
+  // its axis that the soft line has (the rest is the core's), `narrow` how many times narrower the core is, squared.
+  // `foot.rim`: the share of the ground the dark rim about the foot's bead hides. `foot.swell` (D217): the thread
+  // widens into its drop over this last share of its length, so the drop is no separate dot on the line's end.
+  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.6, top: [0.8, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45, swell: 0.333 },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
-    lightBy: 0.3,
+    lightBy: 0.2,
     // The long streak's width on each layout, as a multiple of `wide` (D117, item 4). MEASURED with
     // tests/rain-measure.mjs: the approved iPhone's long streaks are 4.2 to 5.5 px wide and soft, the iPad's 3.2 to
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
     // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
     layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 3.0,
-    parts: { cellFloors: 5.0, most: 4, share: [0.55, 0.92], wide: [0.45, 1.35], gapLight: 0.14, softFloors: 0.8,
+    parts: { cellFloors: 5.0, most: 4, share: [0.52, 0.9], wide: [0.6, 1.25], gapLight: 0.15, softFloors: 0.8,
+      // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
+      // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
+      shape: { round: 0.2, tip: 0.55, light: 0.6 },
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).
       bend: [0.55, 1.8] } },
@@ -150,7 +169,19 @@ export const RAIN = {
   // its widths (the picture's beads are round blobs; a longer taper reads as a cone, D117).
   // `apart`: the share of these drops that fall as beads (the lead's ruling D155: a bead is its own mark, fewer
   // than the streaks; no streak carries a ball at its foot). The rest draw the long streak.
-  bead: { fromMm: 1.0, draw: 2.0, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6, apart: 0.3 },
+  // D217 (the lead's eye: a fat drop is a teardrop, bright cream over most of its body, brightest low on the sun's
+  // side, round below and drawn out thin above into its thread; its dark is a thin ragged mark at one edge, never a
+  // round dot in its middle and never a ring). `light`: the fat drop's light as a multiple of a speck's lens;
+  // `point`: the power its outline above the ball is raised to (0.5: an egg; higher: drawn out to a point);
+  // `low`: how much of the gradient across it goes to its low end against its sun's side; `sun`: the share of
+  // light().sun its body takes where that gradient is full (the low sun on a ball of water: its cream).
+  // `fleck`: the dark mark, a thin arc along the edge away from the sun. `hide`: the share of the ground it hides
+  // (it adds no light); `at`: the arc's distance from the ball's middle and `wide` its half width, as shares of the
+  // ball's half width; `up`: how far the arc's middle is turned upward from the side away from the sun, and `tall`
+  // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
+  // the drop's seed.
+  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.3, light: 2.6, point: 1.5, low: 0.5, sun: 0.4,
+    fleck: { hide: 0.75, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,

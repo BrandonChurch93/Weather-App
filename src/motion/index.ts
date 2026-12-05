@@ -12,6 +12,7 @@
 // stageMove.ts a move in the staging: two stagings and a move's state give one (M11)
 // mover.ts    what the live app holds between frames: the state shown, the moves running
 // hand.ts     the hours' hand between frames (9.5), the Map's time bar playing (8.2), the portfolio loop as a ring
+// mapHand.ts  the Map's hand: its view under a drag, a pinch, a let go and a nudge (8.2; SCREENS, Moving the map)
 // settings.ts every number the kit gives no config key, with its place in the kit
 
 export * from './clock';
@@ -26,3 +27,4 @@ export * from './hand';
 export * from './events';
 export * from './opening';
 export * as motionSettings from './settings';
+export * from './mapHand';

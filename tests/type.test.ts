@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -254,7 +254,12 @@ describe('the CSS the three layouts read', () => {
     expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
     expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);');
     expect(css.match(/text-shadow/g)!.length).toBe(1);
-    expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(3px \* var\(--type-s\)\);/);
+    expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
+    // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
+    expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });
+    expect(css).toMatch(/\.iphone \{[^}]*--type-unit-gap: 2;/);
+    expect(css).toMatch(/\.desktop \{[^}]*--type-unit-gap: 3;/);
+    expect(css).toMatch(/\.ipad \{[^}]*--type-unit-gap: 3;/);
     expect(css).toMatch(/\.unit\.percent \{\n {2}margin-left: calc\(1px \* var\(--type-s\)\);/);
     // D49: the large value on a reading page, one rule for the five pages: proportional figures, its tracking and the gap before its unit a layout.
     expect(READING_TRACKING_EM).toEqual({ desktop: -0.035, ipad: -0.035, iphone: -0.035 });

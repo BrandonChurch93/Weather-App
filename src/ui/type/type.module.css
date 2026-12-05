@@ -30,6 +30,7 @@
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 8;
+  --type-unit-gap: 3;
 }
 
 .ipad {
@@ -52,6 +53,7 @@
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 8;
+  --type-unit-gap: 3;
 }
 
 .iphone {
@@ -74,6 +76,7 @@
   --type-chance-of-rain: 12;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 5.5;
+  --type-unit-gap: 2;
 }
 
 /* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */
@@ -219,7 +222,7 @@
   --type-white: 0.74;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: 0em;
-  margin-left: calc(3px * var(--type-s));
+  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));
 }
 
 .label {
