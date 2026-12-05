@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { setValues, screenValues, type RawSet } from '../src/data/load';
 import { parseAlerts } from '../src/data/parse';
-import { MAX_STORMS, parseMotion, placesSummary, sentenceCase, sortStorms, stormValues } from '../src/data/storm';
+import { MAX_STORMS, namesInWords, parseMotion, placesSummary, sentenceCase, sortStorms, stormValues } from '../src/data/storm';
 import * as u from '../src/data/units';
 import { RECORDED, diskSet } from './dataSet';
 
@@ -73,6 +73,16 @@ describe('what a warning writes (3.9, 10.7)', () => {
     expect(text('warning.path')).toBe('Locations impacted include Decatur, Tucker and Lawrenceville.');
     expect(text('warning.action')).toBe('For your protection move to an interior room on the lowest floor of a building.');
     expect(sentenceCase('Already in sentence case at 938 PM EDT.')).toBe('Already in sentence case at 9:38 PM EDT.');
+  });
+  it('the names in a warning keep their capitals with no place list at hand (the built page read "decatur")', () => {
+    const bare = stormValues(warning!);
+    expect(bare['warning.text']?.text).toBe('At 9:38 PM EDT, a severe thunderstorm was located over Decatur, moving northeast at 25 mph.');
+    expect(bare['warning.path']?.text).toBe('Locations impacted include Decatur, Tucker and Lawrenceville.');
+    expect(namesInWords('* AT 938 PM EDT, SEVERE THUNDERSTORMS WERE LOCATED ALONG A LINE EXTENDING FROM 6 MILES NORTH OF STONE MOUNTAIN TO NEAR ST. MARYS,\nMOVING EAST AT 40 MPH.\n\n* LOCATIONS IMPACTED INCLUDE WINSTON-SALEM, COEUR D\'ALENE AND LILBURN.')).toEqual(['Winston-Salem', "Coeur D'alene", 'Lilburn', 'Stone Mountain', 'St. Marys']);
+    // A text that is not in capitals gives none: it is kept as sent.
+    expect(namesInWords('At 9:38 PM EDT, a storm was located over Decatur.')).toEqual([]);
+    // The place list has the last word on a name's form.
+    expect(sentenceCase("LOCATED OVER COEUR D'ALENE.", ["Coeur D'alene", "Coeur d'Alene"])).toBe("Located over Coeur d'Alene.");
   });
   it('the parsing rules of 8.3', () => {
     for (const sample of ['2026-12-04T22:58:00-00:00...storm...241DEG...18KT...32.39,-84.89', '2026-12-04T22:58:00-00:00...storm...244DEG...15KT...32.39,-84.89']) {
