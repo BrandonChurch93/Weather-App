@@ -70,7 +70,9 @@ export function makeVapourModel(scene: ModelScene) {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5) + VAPOUR.moundHigh * Math.exp(-md * md);
     const foot = Math.max(level, VAPOUR.veilFoot);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
-    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
+    let pd = 1e3; const pa = R[1] / R[0];
+    for (const q of VAPOUR.puffs) pd = Math.min(pd, Math.hypot(u[0] - q[0], (u[1] - q[1]) * pa, (u[2] - q[2]) * VAPOUR.puffDepth) / (q[3] * VAPOUR.puffSize));
+    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right * (VAPOUR.puffFloor + (1 - VAPOUR.puffFloor) * (1 - smoothstep(1 - VAPOUR.puffEdge, 1 + VAPOUR.puffEdge, pd)));
     const veil = VAPOUR.veil * (1 - smoothstep(foot, foot + Math.max(VAPOUR.veilTop + VAPOUR.veilLean * u[0] - foot, 0.05), u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * (VAPOUR.leftShare + (1 - VAPOUR.leftShare) * smoothstep(VAPOUR.leftTo, VAPOUR.leftFrom, u[0])), 0), 1);
   };

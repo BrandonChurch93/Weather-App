@@ -5,7 +5,7 @@
 
 export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
 
-const FLOW_LOBES: number[][] = [[-0.03, -0.3, 0.3, 0.26, 0.0167], [-0.15, 0.3, 0.2, 0.17, 0.0121]];
+const FLOW_LOBES: number[][] = [[-0.03, -0.3, 0.3, 0.26, 0.0172], [-0.15, 0.3, 0.2, 0.17, 0.0125]];
 const FLOW_WALLS: number[][] = [];
 
 export const VAPOUR = {
@@ -55,17 +55,31 @@ export const VAPOUR = {
   rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
   // leftShare (piece 15): the mass and its veil thin to this share from leftFrom out to leftTo: the picture's end lobe
   // on the left is clear glass with wisps (its lower left quarter is vapour on about three quarters; ours stood at 90%).
-  leftShare: 0.2, leftFrom: -0.5, leftTo: -0.9,
+  leftShare: 0.8, leftFrom: -0.5, leftTo: -0.9,
+  // THE PUFFS (piece 16, ruling D219): the mass is made of round lumps, not of threads cut from one sheet. Each is
+  // [x, y, z, radius]: its middle in the sculpture's own box (-1 to 1; x and z in half widths, y in half heights) and
+  // its radius in half widths; it is a ball made round on the picture. The picture's puffs: 6 over 30 px, median
+  // 103 px across (0.23 of a half width), largest 185 px (MEASURED, lab/vapour/puff-measure.py). puffEdge: a puff is
+  // full to 1 - puffEdge of its radius and gone at 1 + puffEdge. puffFloor: the body's share between puffs (the
+  // creases between them are thin smoke, not clear glass). puffDepth: how much a step in depth counts beside a step
+  // across (under 1: a puff is deeper than it is wide, so the one behind fills the gap between two in front).
+  // puffSize: every radius times this, so the whole set is made larger or smaller by one number.
+  puffs: [
+    [-0.78, -0.55, 0.05, 0.2], [-0.5, -0.58, -0.1, 0.22], [-0.2, -0.55, 0.12, 0.24], [0.08, -0.58, -0.08, 0.22], [0.34, -0.5, 0.1, 0.18],
+    [-0.62, -0.1, -0.1, 0.19], [-0.34, -0.08, 0.1, 0.22], [-0.05, -0.1, -0.12, 0.24], [0.22, -0.12, 0.08, 0.17],
+    [-0.3, 0.28, -0.05, 0.15], [-0.08, 0.3, 0.08, 0.2], [-0.1, 0.55, 0.0, 0.13],
+  ],
+  puffEdge: 0.4, puffFloor: 0.35, puffDepth: 0.3, puffSize: 0.8,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.285, veilTop: 0.74,
+  veil: 0.27, veilTop: 0.74,
   // veilLean (piece 15, ruling D207 iii): the veil's top stands this much higher a unit of x, so it ends lower on the
   // left: the picture's upper left lobe is clear glass above its puff, and its upper right holds thin smoke.
   veilLean: 0.2,
   // THE MOUND (piece 15, the same ruling): the level stands moundHigh higher at moundX, falling off as a bell
   // moundWide wide: the picture's body rises as one tall puff into the upper lobe (it reaches the box's top fifth at
   // x -0.38 to 0.11, MEASURED on the picture), where a level billowed alone left only veil.
-  moundX: -0.1, moundWide: 0.16, moundHigh: 0.285,
+  moundX: -0.1, moundWide: 0.16, moundHigh: 0.25,
   // topHold (piece 15, item 4): the body's edge is carried in full below the first height and not at all above the
   // second (the box's unit, 0 its middle, 1 its top): the mass's top holds its place through the loop (MOTION 2.4:
   // the mass holds its place and only its inside turns), so the top fifth's cover does not come and go.
@@ -77,7 +91,7 @@ export const VAPOUR = {
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
   depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
-  coreKeep: 0.35, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
+  coreKeep: 0.85, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
@@ -110,7 +124,7 @@ export const VAPOUR = {
   // fineStretch 2, filGain 0.22 with haze 0.035: soft billows in place of thin parallel lines. The larger
   // carried read opens gaps through all of it (gapDepth). fineMean: the fine read's mean share, as the six steps
   // toward the light count it (MEASURED on the texture: 0.190 for 0.35 to 0.9; 0.104 for 0.5 to 0.9).
-  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.06, filGain: 0.1, gapDepth: 1.0, fineMean: 0.19,
+  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.04, filGain: 0.25, gapDepth: 1.0, fineMean: 0.19,
 
   // THE FLOW (MOTION 2.4: a stream that rolls slowly, rising in the middle and sinking along the walls, 10 to 20 mm/s).
   // rolls: each is [middle x, middle y (the sculpture's own box, -1 to 1), radius (in half widths), speed at that
@@ -142,7 +156,7 @@ export const VAPOUR = {
   flowHeights: 0.15, flowWallX: 0.86,
   flowWalls: FLOW_WALLS,
   rolls: [...FLOW_LOBES.flatMap(([x, y, d, r, v]) => [[x - d, y, r, v], [x + d, y, r, -v]]), ...FLOW_WALLS],
-  windSeconds: 2.5,
+  windSeconds: 4,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
@@ -219,7 +233,7 @@ export const VAPOUR = {
   // shadeRoughM: the long shade's length is moved by up to half this by the carried read's low part, so the shadow's
   // edge follows the billows.
   // carryFlat: the same share for the carried read (the lanes the body is eaten along).
-  creaseDepth: 0.8, creaseWide: 0.2, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
+  creaseDepth: 1.0, creaseWide: 0.2, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
   // shadeFlat: the share by which the place the long shade is measured from is brought along the ray to the mass's
   // middle plane (1: the shadow's edge is one line on the picture; 0: lit sheets in front of shade, dots at their rim).
   // shadeGraze: a way toward the light that only grazes a ball counts by how deep it cuts it: in full once the half

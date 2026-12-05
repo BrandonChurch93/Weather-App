@@ -49,6 +49,11 @@ float vBody(vec3 u, float n0, float fill){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5) + ${f(V.moundHigh)} * exp(-md * md);
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
+  // The puffs (ruling D219): the mass is round lumps, each a ball in the box's own unit made round on the picture
+  // (y by the box's height over its width); between them the body thins to puffFloor.
+  vec3 pk = vec3(1.0, uVMassR.y / uVMassR.x, ${f(V.puffDepth)}); float pd = 1e3;
+${V.puffs.map((q) => `  pd = min(pd, length((u - vec3(${f(q[0])}, ${f(q[1])}, ${f(q[2])})) * pk) / ${f(q[3] * V.puffSize)});`).join('\n')}
+  b *= mix(${f(V.puffFloor)}, 1.0, 1.0 - smoothstep(${f(1 - V.puffEdge)}, ${f(1 + V.puffEdge)}, pd));
   float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), max(level, ${f(V.veilFoot)}) + max(${f(V.veilTop)} + ${f(V.veilLean)} * u.x - max(level, ${f(V.veilFoot)}), 0.05), u.y)) * mix(1.0, rs, ${f(V.veilRight)});
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * mix(${f(V.leftShare)}, 1.0, smoothstep(${f(V.leftTo)}, ${f(V.leftFrom)}, u.x)), 0.0, 1.0);
 }
