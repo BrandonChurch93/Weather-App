@@ -10,26 +10,47 @@ export const RINGS = {
 
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
-  // The crown is a burst of beads from a dense white core (the lead's ruling D107), about 60 px across at 2816 wide,
-  // which is 40 mm (D96). `lowR`, `tallR`: the core's radius in metres, for a low and a tall crown. `lowH`, `tallH`:
-  // the height in metres the highest beads rise to (MOTION 2.2's numbers for the tall crown).
+  // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken
+  // water that stand at the hit, and a fine spray of beads about and over them. No flat disc. Desktop 01's bursts
+  // read 23 px wide and 33 px tall at 2816 wide (tests/rain-measure.mjs --crowns), about 16 by 22 mm.
+  // `lowR`, `tallR`: the half width in metres of the hit's broken water, for a low and a tall crown: a blob is a
+  // share of it wide. `lowH`, `tallH`: the height in metres the highest beads rise to (MOTION 2.2's numbers for the
+  // tall crown).
   lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
   sun: 2.2, sunAll: 0.5, sky: 2.6,
-  // The burst. `beads`: how many beads a crown throws. Each bead's own numbers come from the drop's seed:
-  // `outMS`: its speed away from the hit, m/s, least and most (the mean, 0.29 m/s, for half the
-  // crown's life is 16 mm: the burst is about 32 mm across at its middle age);;
-  // `upShare`: its speed up, as a share of the speed that reaches the crown's height, least and most (such a bead
-  // falls back into the sea inside the crown's life and is gone); `highShare`: the share of beads thrown high;
-  // `highUp`: a high bead's least share of that speed (the most is all of it); `highOut`: a high bead's speed away,
-  // as a share of the others' (it goes up more than out); `sizeM`: a bead's radius in metres, least and most;
-  // `tilt`: how far a bead thrown toward or away from the eye stands up or down the picture, as a share of its way
-  // (the eye looks a little down on the sea); `core`: the core's cover at the hit, its height as a share of its
-  // width, and the share of its cover it has lost at the crown's end; `dim`: the cover of the faintest bead (the
-  // picture's spray is many faint dots about a few bright ones).
-  burst: { beads: 24, outMS: [0.08, 0.5], upShare: [0.4, 0.9], highShare: 0.2, highUp: 0.75, highOut: 0.5, sizeM: [0.0004, 0.0013], tilt: 0.5, core: [0.6, 1.4, 0.8], dim: 0.4 },
+  // The burst. `parts`: how many parts a crown throws, blobs and beads together (ten: the picture's bursts hold
+  // nine bright blobs each); `blobs`: how many of them are the tall blobs at the hit. Every part's own numbers come
+  // from the drop's seed.
+  // A bead of spray: `outMS`: its speed away from the hit, m/s, least and most; `upShare`: its speed up, as a share
+  // of the speed that reaches the crown's height, least and most (such a bead falls back into the sea inside the
+  // crown's life and is gone); `highShare`: the share of beads thrown high; `highUp`: a high bead's least share of
+  // that speed (the most is `highMost`); `highOut`: a high bead's speed away, as a share of the others' (it goes up
+  // more than out); `sizeM`: a bead's radius in metres, least and most; `tilt`: how far a bead thrown toward or
+  // away from the eye stands up or down the picture, as a share of its way (the eye looks a little down on the
+  // sea); `dim`, `most`: the cover of the faintest bead and of the brightest (the picture's spray is faint dots about
+  // the bright blobs: most of it stands under 0.3 of white over the sea, the blobs over).
+  // A blob: `blobWide`: its half width as a share of the hit's half width, least and most; `blobTall`: its height
+  // over its width, least and most; `blobOutMS`: the most speed it leaves the hit with, m/s (it stays near);
+  // `blobUp`: its speed up, as a share as above, least and most; `blobApart`: how far from the hit it
+  // stands at the start, as a share of the hit's half width, at most; `uneven`: how far its edge stands in and out of an
+  // oval, as a share of its size (three lobes about it, turned by the seed); `blobFade`: the share of its cover it
+  // has lost at the crown's end.
+  // The fine spray (`fine`): the picture's bursts stand in a plume of many faint dots. They are drawn as a field
+  // of beads in the space of their speeds, so every one flies its own way under g at the cost of one step a pixel:
+  // `cellMS`: the field holds one place for a bead in every square this many m/s wide; `share`: the share of the
+  // places that hold a bead, at the middle of the plume; `outMS`: the speed away from the hit where the plume ends
+  // (it ends upward at the speed that reaches the crown's height); `sizeM`: a bead's radius, least and most;
+  // `cover`: its cover, least and most (faint: under the blobs'); `stray`: how far a bead's own speed stands from
+  // the middle of its place, as a share of the place.
+  burst: {
+    parts: 10, blobs: 3, outMS: [0.04, 0.22], upShare: [0.5, 0.85], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
+    sizeM: [0.0006, 0.0012], tilt: 0.5, dim: 0.3, most: 0.7,
+    fine: { cellMS: 0.07, share: 0.6, outMS: 0.2, sizeM: [0.0005, 0.0009], cover: [0.01, 0.045], stray: 0.5 },
+    blobWide: [0.35, 0.7], blobTall: [1.8, 3.0], blobOutMS: 0.07, blobUp: [0.15, 0.45], blobApart: 1.0, uneven: 0.35, blobFade: 0.5,
+  },
   // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
   // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
   // 1.6 mm and over.

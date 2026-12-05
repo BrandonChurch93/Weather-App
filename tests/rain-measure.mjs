@@ -157,21 +157,27 @@ export function measure(file, layout = 'desktop') {
 // over the mean of the sea about them, not longer than `round` times their width: a streak of rain is not a bead of
 // spray), and the bursts they stand in (blobs nearer than `joinPx` to one another, `minBlobs` and over). A burst's
 // width and height are those of the box about its blobs; its core is its largest blob.
+// The sea's own glints are bright blobs too (D117): where a frame of the same still with the rain off is given
+// (`base`), a pixel counts by its lift over that frame, not over the sea about it, so the sea is taken out. The
+// picture has no such frame: it is read over the sea about each pixel.
 export const CROWNS = { windows: [[1165, 1070, 1300, 1175], [1495, 1070, 1650, 1175]], over: 0.14, overBright: 0.3, aboutPx: 20, round: 2.5, joinPx: 12, minBlobs: 4 };
-export function crownsIn(image, layout = 'desktop', over = CROWNS.over) {
+export function crownsIn(image, layout = 'desktop', over = CROWNS.over, base = null) {
   const L0 = MEASURE.layouts[layout]; const k = image.width / L0.width;
   const bursts = []; let blobCount = 0;
   for (const b of CROWNS.windows) {
     const x0 = Math.round(b[0] * k), y0 = Math.round(b[1] * k), x1 = Math.round(b[2] * k), y1 = Math.round(b[3] * k), w = x1 - x0, h = y1 - y0;
-    const L = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * image.width + x + x0) * 3; L[y * w + x] = (0.2126 * image.rgb[i] + 0.7152 * image.rgb[i + 1] + 0.0722 * image.rgb[i + 2]) / 255; }
+    const L = new Float32Array(w * h), B = base ? new Float32Array(w * h) : null;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = ((y + y0) * image.width + x + x0) * 3; L[y * w + x] = (0.2126 * image.rgb[i] + 0.7152 * image.rgb[i + 1] + 0.0722 * image.rgb[i + 2]) / 255;
+      if (B) B[y * w + x] = (0.2126 * base.rgb[i] + 0.7152 * base.rgb[i + 1] + 0.0722 * base.rgb[i + 2]) / 255;
+    }
     const sums = new Float64Array((w + 1) * (h + 1));
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sums[(y + 1) * (w + 1) + x + 1] = L[y * w + x] + sums[y * (w + 1) + x + 1] + sums[(y + 1) * (w + 1) + x] - sums[y * (w + 1) + x];
     const r = Math.round(CROWNS.aboutPx * k), on = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const ax = Math.max(0, x - r), bx = Math.min(w, x + r + 1), ay = Math.max(0, y - r), by = Math.min(h, y + r + 1);
       const about = (sums[by * (w + 1) + bx] - sums[ay * (w + 1) + bx] - sums[by * (w + 1) + ax] + sums[ay * (w + 1) + ax]) / ((bx - ax) * (by - ay));
-      if (L[y * w + x] - about > over) on[y * w + x] = 1;
+      if (L[y * w + x] - (B ? B[y * w + x] : about) > over) on[y * w + x] = 1;
     }
     const blobs = [], stack = [];
     for (let s = 0; s < w * h; s++) {
@@ -249,7 +255,9 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const at = args.indexOf('--layout');
   const layout = at >= 0 ? args[at + 1] : 'desktop';
-  const still = args.find((word, i) => !word.startsWith('--') && args[i - 1] !== '--layout');
+  const baseAt = args.indexOf('--base');
+  const base = baseAt >= 0 ? args[baseAt + 1] : null; // the same frame with the rain off, for --crowns
+  const still = args.find((word, i) => !word.startsWith('--') && args[i - 1] !== '--layout' && args[i - 1] !== '--base');
   const picture = pictureOf(layout);
   const target = measure(picture, layout);
   console.log(`The picture (${layout}): ${picture.slice(ROOT.length + 1)}`);
@@ -273,7 +281,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (args.includes('--crowns') && layout === 'desktop') {
     for (const over of [CROWNS.over, CROWNS.overBright]) {
       console.log(`The crowns over ${over}, the picture: ${crownLine(crownsIn(readImage(picture), layout, over))}`);
-      if (still) console.log(`The crowns over ${over}, the still:   ${crownLine(crownsIn(readImage(still), layout, over))}`);
+      if (still) console.log(`The crowns over ${over}, the still${base ? ' less the sea' : ''}:   ${crownLine(crownsIn(readImage(still), layout, over, base ? readImage(base) : null))}`);
     }
   }
   if (args.includes('--json')) console.log(JSON.stringify({ layout, picture: target, still: mine }));

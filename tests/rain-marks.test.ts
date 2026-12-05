@@ -75,7 +75,7 @@ describe('the rain\'s marks', () => {
   });
 
   it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {
-    expect(CROWN.burst.beads).toBeGreaterThan(8);
+    expect(CROWN.burst.parts).toBeGreaterThanOrEqual(8);
     expect(CROWN.burst.outMS[0]).toBeLessThan(CROWN.burst.outMS[1]);
     expect(CROWN.burst.highShare).toBeGreaterThan(0);
     expect(CROWN.burst.highShare).toBeLessThan(0.5); // a few high beads
