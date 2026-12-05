@@ -22,6 +22,15 @@ Values are held by the names of DATA 3.12, each as `{ text, spoken, raw }`, with
 
 `day[d]` counts days from TODAY at 0.
 
+The group `air.*` is for scenes only. No screen shows it and it is not among the names of SCREENS or DATA 3.12. Each name is given only where the set holds a source for it; absent, `get` returns `undefined` and the scene keeps the figure of `config.kinds`.
+
+| Name | `raw` | Source |
+|---|---|---|
+| `air.cover` | percent of sky, 0 to 100 | GRID `skyCover` at the instant |
+| `air.rain` | inches an hour | OBS `precipitationLastHour`; else GRID `quantitativePrecipitation` over its span, when the span is 6 hours or fewer |
+| `air.snow` | `light`, `moderate` or `heavy` | only in the kinds `snow` and `blizzard`: the station's words, else GRID `weather` intensity (DATA 4.4, D11) |
+| `air.visibility` | miles | the same reading as `hum.visibility` |
+
 ## Ways in
 
 ```ts
@@ -32,3 +41,11 @@ const slot = screenValues(values, placeId);         // the screens' Values
 ```
 
 A file that carries `"authored": true` is refused with `AuthoredError` on a recorded day and in Live mode (DATA 10.1). In Showcase mode and on a recorded day the instant is the set's own and no host is called.
+
+## Live, beyond the first round
+
+- A value shows when its own reply lands: the first round tells the page after each reply, the state is `loading` only until `now.temp` exists, and nothing is called down while a call may still answer. A later round keeps what is held until the new set is whole.
+- The warnings alone are asked again every 60 seconds (`ALERTS_REFRESH_MS`); the whole set every 5 minutes (`LIVE_REFRESH_MS`); the time and the times until are read again each minute with no call.
+- The device's store (`kept`, given by the app) holds the saved places (`readSavedPlaces`, `writeSavedPlaces`) and POINT and STATIONS for 7 days per place (`POINT_KEPT_MS`). No call turns the browser's cache off, so each reply lives as long as its own cache header says; the data repo's `index.json` alone is re-checked on every read.
+- With a reader for pictures (`outsideBytes`) Live also reads the data repo (`DATA_REPO`): STORMS and the aurora grid with every round, the `pres` steps only on Pressure, the list of files only on the Map.
+- States raised here: `loading`, `offline`, `stale`, `source-down`, `no-storm` (a Storm or Warning address, ALERTS answered, no warning), `storm-ended` (the storm of the address was shown and has left the warnings; its last facts stay). `down` is `forecast`, `warnings`, then on the Map `radar` (no list) or `rain-map` (rain layer, nothing to draw). Not raised yet: `location-off`, `outside-us`.

@@ -10,7 +10,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { APP_PIXELS_CAP, CUTS, FILM_PAGE, MOVES_THROUGH_THE_APP, ADDRESS_NAMES_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, REAL_DATA_SCREEN } from './settings';
 import { withCaptureNames } from './names';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
@@ -79,6 +79,9 @@ function describe(): FilmDescription {
 
 /** The size an address names, as written (`iphone`, `1215x830`), or null. */
 const sizeOf = (address: string): string | null => /[?&]size=([^&]*)/.exec(address)?.[1] ?? null;
+/** The address at a size as written (`ipad`). */
+const atSize = (address: string, size: string): string =>
+  sizeOf(address) === null ? `${address}${address.includes('?') ? '&' : '?'}size=${size}` : address.replace(/([?&]size=)[^&]*/, `$1${size}`);
 /** The address at a size in CSS px. */
 const withSize = (address: string, width: number, height: number): string =>
   sizeOf(address) === null ? `${address}${address.includes('?') ? '&' : '?'}size=${width}x${height}` : address.replace(/([?&]size=)[^&]*/, `$1${width}x${height}`);
@@ -117,16 +120,52 @@ async function start(): Promise<void> {
   const layer = createLayer(under, over, { shortName: config.app.shortName });
   let filmFrame: number | null = null;
   let promptFrameNow: number | null = null;
-  let addressNow: string | null = null;
   let ratioNow: number | null = null;
   let panesFrom: { base: string; frames: Record<string, number[]> } | null = null;
 
   const ready = appReady.then(() => {
     const app = window.drawn;
 
-    // True once the app's `drawn` carries `setMove` (in main after the runtime keeper's merge); until then the film
-    // draws as before: `setAddress` on a change of address, `frame(n)` on every frame, the size steps resized by the film.
-    const throughTheApp = MOVES_THROUGH_THE_APP && typeof (app as AppDrawn).setMove === 'function';
+    // The film draws the app through two calls alone (agreed with the runtime's keeper, Dec 5, 2026): a frame
+    // inside or after a move is `setMove` at the film's bars, any other frame is `setAddress` at the film's bars.
+    // Neither is given a world time, so on every frame, move or not, the world stands at the address's own instant
+    // (the lead's ruling D50: in the film world time comes from the cue sheet, never from the frame number).
+    // `frame(n)` of the app is not called anywhere in the film.
+    if (typeof (app as AppDrawn).setMove !== 'function') throw new Error('The app\'s `drawn` carries no `setMove`; the film draws its moves through it (src/capture/drawn.ts).');
+    const setMove = (app as AppDrawn).setMove!;
+    /** Draws the app for film frame n at an address: the film's own, or the same at a pane's own size. */
+    const drawApp = async (n: number, address: string) => {
+      const named = (one: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(one, n) : one);
+      const move = moveAt(n);
+      const bars = motionBars(n);
+      if (!move) {
+        await app.setAddress(named(address), null, bars);
+        return;
+      }
+      const sizeMove = sizeOf(move.from) !== sizeOf(move.to);
+      // A pane of its own size is in the film's move at its own size (the desk's three screens change kind together).
+      const own = sizeOf(address);
+      const at = (one: string) => (sizeMove || own === null ? one : atSize(one, own));
+      const asked = { from: at(move.from), to: at(move.to), startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+      // The app's own frame and its interface follow `setAddress` alone (src/app/main.tsx, measured Dec 5, 2026:
+      // through a size move the frame kept the size of the last address and cut the canvas off). So that a frame
+      // stays a function of its number, the film first gives the app the address of this instant (in a size move,
+      // at the size the move itself gives), then asks for the move. The first calls go when the app's `setMove`
+      // carries its frame and interface with it.
+      if (SET_MOVE_CARRIES_THE_FRAME) {
+        await setMove({ ...asked, from: named(asked.from), to: named(asked.to) }, null, bars);
+        return;
+      }
+      let given = address;
+      if (sizeMove) {
+        await setMove(asked, null, bars);
+        const now = app.info().format as { width: number; height: number };
+        given = withSize(address, now.width, now.height);
+      }
+      await app.setAddress(named(given), null, bars);
+      await setMove(asked, null, bars);
+    };
+
     const showApp = async (state: ShotState, n: number) => {
       if (state.address === null || state.appFrame === null || state.camera.pane === null) {
         appBox.style.visibility = 'hidden';
@@ -138,53 +177,26 @@ async function start(): Promise<void> {
       if (ratio !== ratioNow) {
         await app.setFormat({ width: state.appFrame.width, height: state.appFrame.height, pixelRatio: ratio });
         ratioNow = ratio;
-        addressNow = null;
       }
+      await drawApp(n, state.address);
+      // Through a size step the app's frame follows the move and the film reads it back: the pane keeps its centre
+      // and its height on the film frame and takes the shape of the app's own frame.
       let pane = state.camera.pane;
       let size = state.appFrame;
-      const named = (address: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(address, n) : address);
-      if (throughTheApp) {
-        // The runtime draws any instant of a move (agreed with its keeper, Dec 5, 2026): a frame inside or after a
-        // move is `setMove` at the film's bars, any other frame is `setAddress` at the film's bars. The film does
-        // not resize the app through a size step: the app's frame follows the move and the film reads it back.
-        const move = moveAt(n);
-        const bars = motionBars(n);
-        if (move) {
-          const asked = { from: move.from, to: move.to, startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
-          const setMove = (app as AppDrawn).setMove!;
-          // The app's own frame and its interface follow `setAddress` alone (src/app/main.tsx, measured Dec 5, 2026:
-          // through a size move the frame kept the size of the last address and cut the canvas off). So that a frame
-          // stays a function of its number, the film first gives the app the address of this instant (in a size move,
-          // at the size the move itself gives), then asks for the move. The first two calls go when the app's
-          // `setMove` carries its frame and interface with it.
-          let address = state.address;
-          if (sizeOf(move.from) !== sizeOf(move.to)) {
-            await setMove(asked, null, bars);
-            const now = app.info().format as { width: number; height: number };
-            address = withSize(state.address, now.width, now.height);
-          }
-          await app.setAddress(named(address), null, bars);
-          await setMove(asked, null, bars);
-        } else await app.setAddress(named(state.address), null, bars);
-        addressNow = null;
-        const format = app.info().format as { width: number; height: number };
-        if (format.width !== size.width || format.height !== size.height) {
-          // The pane keeps its centre and its height on the film frame and takes the shape of the app's own frame.
-          const width = (pane.height * format.width) / format.height;
-          pane = { x: pane.x + (pane.width - width) / 2, y: pane.y, width, height: pane.height };
-          size = { width: format.width, height: format.height };
-        }
-      } else {
-        const address = named(state.address);
-        if (address !== addressNow) {
-          await app.setAddress(address, null, 0);
-          addressNow = address;
-        }
-        await app.frame(n);
+      const format = app.info().format as { width: number; height: number };
+      if (format.width !== size.width || format.height !== size.height) {
+        const width = (pane.height * format.width) / format.height;
+        pane = { x: pane.x + (pane.width - width) / 2, y: pane.y, width, height: pane.height };
+        size = { width: format.width, height: format.height };
       }
       appBox.style.width = `${size.width}px`;
       appBox.style.height = `${size.height}px`;
       appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
+      // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
+      const frost = state.layer.stage;
+      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : '0';
+      appBox.style.overflow = frost ? 'hidden' : 'visible';
+      appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       appBox.style.visibility = 'visible';
     };
@@ -196,7 +208,7 @@ async function start(): Promise<void> {
       filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame), move: moveAt(frame), motionBars: motionBars(frame) }),
       promptState: (frame) => promptState(frame),
       filmTexts: () => layer.textsOnPage(),
-      info: () => ({ ...app.info(), street, movesThroughTheApp: throughTheApp, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
+      info: () => ({ ...app.info(), street, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
       usePanes(base, frames) {
         panesFrom = { base, frames };
       },
@@ -208,12 +220,13 @@ async function start(): Promise<void> {
         over.replaceChildren();
         await app.setFormat({ width: pane.size.width, height: pane.size.height, pixelRatio: 1 });
         ratioNow = null;
-        await app.setAddress(pane.address, null, 0);
-        addressNow = null;
-        await app.frame(n);
+        await drawApp(n, pane.address);
         appBox.style.width = `${pane.size.width}px`;
         appBox.style.height = `${pane.size.height}px`;
         appBox.style.transform = 'none';
+        appBox.style.borderRadius = '0';
+        appBox.style.overflow = 'visible';
+        appBox.style.boxShadow = 'none';
         appBox.dataset.interface = 'on';
         appBox.style.visibility = 'visible';
         filmFrame = n;

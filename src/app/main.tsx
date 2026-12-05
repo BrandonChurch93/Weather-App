@@ -6,22 +6,64 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, type Drawn, type Runtime } from '../capture/drawn';
+import { createRuntime, type Drawn, type DrawnInfo, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
+import { browserOptions } from '../data/browser';
+import { createSource } from '../data/source';
+import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { emptyValues } from '../ui/frame/values';
 import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, formatAddress, type Address } from './address';
+import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createStore, windowHost } from './store';
+
+/**
+ * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
+ * touched control in CSS px of the frame, so the film can draw on it. A screen marks the control with
+ * `data-touch="ring"` or `data-touch="now"`; while no part is so marked, x and y are null.
+ */
+export interface TouchAt extends Touch {
+  x: number | null;
+  y: number | null;
+}
+/** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
+export type AppInfo = DrawnInfo & { touch: TouchAt | null };
+
+/** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
+const kept = {
+  get: (key: string): string | null => {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set: (key: string, value: string): void => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Nothing is kept.
+    }
+  },
+};
 
 declare global {
   interface Window {
     drawn: Drawn;
   }
+}
+
+function touchAt(touch: Touch | null): TouchAt | null {
+  if (touch === null) return null;
+  const frame = document.querySelector('[data-frame="app"]');
+  const control = document.querySelector(`[data-interface] [data-touch="${touch.control}"]`);
+  if (!frame || !control) return { ...touch, x: null, y: null };
+  const outer = frame.getBoundingClientRect();
+  const box = control.getBoundingClientRect();
+  return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
 }
 
 function start(): void {
@@ -48,8 +90,10 @@ function start(): void {
   const size = () => store.address().size;
   const isSized = () => size().width !== null && size().height !== null;
   const sized = isSized();
-  const frameWidth = () => (isSized() ? size().width! : window.innerWidth);
-  const frameHeight = () => (isSized() ? size().height! : window.innerHeight);
+  // Inside a move between two sizes the frame is the size the runtime drew (`info().format`), not either end's.
+  let between: { width: number; height: number } | null = null;
+  const frameWidth = () => between?.width ?? (isSized() ? size().width! : window.innerWidth);
+  const frameHeight = () => between?.height ?? (isSized() ? size().height! : window.innerHeight);
   // The insets: from the size preset under `size=`, from the device for a visitor (SCREENS.md 2, The frame).
   const insets = (): Insets => {
     const name = size().name;
@@ -66,7 +110,9 @@ function start(): void {
     return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
-  const reducedMotion = address.mode !== 'capture' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The device's reduced motion setting: read once, and again when it changes. Never in capture.
+  const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedQuery !== null && reducedQuery.matches;
 
   let resolveReady: () => void = () => undefined;
   let rejectReady: (error: unknown) => void = () => undefined;
@@ -90,19 +136,37 @@ function start(): void {
   };
   let note: string | null = null;
 
+  // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
+  // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
+  const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  const source = createSource(config, address, {
+    ...browserOptions({
+      fetch: (at, init) => fetch(at, init),
+      root: document.baseURI,
+      clock: liveClock,
+      nextFrame: liveClock ? (step) => requestAnimationFrame(step) : null,
+      // The device's store (the saved places, and what Live keeps per place): never in capture.
+      kept: liveClock ? kept : undefined,
+    }),
+    // Live asks for the first place until PLACES and the saved places exist.
+    livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
+  });
+  const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
-        {address.mode === 'probe' ? null : (
+        {address.mode === 'probe' || !store.address().ui ? null : (
           <Frame
             W={frameWidth()}
             H={frameHeight()}
             insets={insets()}
             store={store}
-            values={emptyValues(store.address())}
+            values={source.values(store.address(), worldMs())}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            moving={runtime ? runtime.moveNow() : null}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -110,6 +174,8 @@ function start(): void {
       </Shell>,
     );
   };
+  // A set that arrives or changes draws the interface again.
+  source.onChange(render);
   if (!sized) {
     window.addEventListener('resize', () => {
       device = null;
@@ -130,6 +196,7 @@ function start(): void {
         devicePixelRatio: window.devicePixelRatio,
         clock: capture ? null : createLiveClock(),
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
+        values: (at, ms) => source.scene(at, ms),
         bars: null,
       });
     } catch (error) {
@@ -142,37 +209,73 @@ function start(): void {
     window.drawn = {
       ...live.drawn,
       ready,
+      info: (): DrawnInfo => {
+        const told: AppInfo = { ...live.drawn.info(), touch: touchAt(store.address().touch) };
+        return told;
+      },
       // The interface follows the address the film sets, then the picture is drawn.
       async setAddress(next, worldTime, motionTime) {
+        between = null;
         store.load(next);
-        worldKey = worldKeyOf(store.address());
+        // Capture purity: the values of the address are held before the frame is drawn.
+        await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
+        takeTime(live);
+        flushSync(render);
+      },
+      // Any instant of a move: the picture is drawn, then the interface stands on the address the move
+      // leaves until its half and on the one it arrives at from there, with the move in `props.move`.
+      async setMove(move, worldTime, motionTime) {
+        store.load(move.from);
+        await source.load(store.address());
+        store.load(move.to);
+        await source.load(store.address());
+        await live.drawn.setMove(move, worldTime, motionTime);
+        const moving = live.moveNow();
+        if (moving !== null && moving.state.share < 0.5) store.load(move.from);
+        const drawn = live.drawn.info().format;
+        between = isSized() ? { width: drawn.width, height: drawn.height } : null;
         takeTime(live);
         flushSync(render);
       },
       // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
       async frame(n) {
+        between = null;
         await live.drawn.frame(n);
         takeTime(live);
         flushSync(render);
       },
     };
 
-    // The address is the one holder of state: when the review menu or a link changes what the
-    // picture is made from (place, kind, time, size, data), the picture is told; the frame is drawn again.
-    let worldKey = worldKeyOf(store.address());
+    // The address is the one holder of state. Live and autopilot: a change of it (a tap, a link, the
+    // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
+    let sizeKey = `${frameWidth()}x${frameHeight()}`;
+    if (reducedQuery !== null) {
+      live.setReducedMotion(reducedMotion);
+      reducedQuery.addEventListener('change', () => {
+        reducedMotion = reducedQuery.matches;
+        live.setReducedMotion(reducedMotion);
+        render();
+      });
+    }
     store.subscribe(() => {
       const now = store.address();
-      const key = worldKeyOf(now);
-      if (key !== worldKey && address.mode !== 'capture') {
-        worldKey = key;
-        void live.drawn.setAddress(formatAddress(now), null, frameTime?.motionBars ?? 0);
+      if (address.mode !== 'capture') {
+        // A size the review menu sets: the canvas takes the frame's new size.
+        const key = `${frameWidth()}x${frameHeight()}`;
+        if (key !== sizeKey && isSized()) {
+          sizeKey = key;
+          live.resize(frameWidth(), frameHeight(), window.devicePixelRatio);
+        }
+        live.follow(now);
       }
+      // The set of the address is asked for; `onChange` draws again when it arrives.
+      void source.load(now);
       render();
     });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
-    typeFontReady().then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    Promise.all([typeFontReady(), source.load(address)]).then(() => resolveReady(), (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {
@@ -210,10 +313,6 @@ function start(): void {
 }
 
 /** The parts the device covers, read from the safe area the browser reports. */
-/** The parts of the address the picture is made from. */
-function worldKeyOf(address: Address): string {
-  return [address.place, address.kind, address.time, address.size.name, address.data, address.recorded, address.diag].join('|');
-}
 
 function deviceInsets(): Insets {
   const probe = document.createElement('div');

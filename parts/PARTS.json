@@ -140,10 +140,10 @@
     {
       "name": "values-slot",
       "unit": "interface",
-      "state": "stand-in",
-      "file": "src/ui/frame/values.ts",
-      "sha256": "f0eaf7531604266767df26bf719eb688a90f77b761c17005f410d4ed990108cc",
-      "says": "The slot the screens read their values through is empty until the value map of src/data/ is wired into the frame."
+      "state": "built",
+      "file": "src/data/source.ts",
+      "sha256": "264c0d5c6818ec8cfa4107700a56257b896247aa7e2b4e8a506b974d323293cf",
+      "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
       "name": "search-dim",
@@ -912,6 +912,14 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Stand-in: one upright far box at the right; the built sky places it by the stars."
+    },
+    {
+      "name": "pitched-view",
+      "unit": "world",
+      "state": "stand-in",
+      "file": "src/world/index.ts",
+      "sha256": "0bbc143fc143a751f9bdb5d7606882551792fc46884d4859746e98a73bf34fef",
+      "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Stand-in: the pipeline's sky and sea are made for a level camera, so this view is drawn by the stand-in drawer alone, with the plain sky and sea of the stand-ins."
     }
   ]
 }

@@ -43,6 +43,9 @@ describe('what a warning writes (3.9, 10.7)', () => {
   it('the type, the end with its zone, and its short form on the hour', () => {
     expect(text('storm.event')).toBe('SEVERE THUNDERSTORM WARNING');
     expect(text('storm.until')).toBe('Until 11:00 PM EDT');
+    expect(text('storm.untilTime')).toBe('11:00 PM EDT');
+    expect(v['storm.untilTime']?.short).toBe('11 PM EDT');
+    expect(v['storm.untilTime']?.raw).toBe(v['storm.until']?.raw);
     expect(v['storm.until']?.short).toBe('until 11 PM EDT');
   });
   it('32: moving NE at 25 mph, from 240 degrees at 22 knots', () => {

@@ -36,6 +36,9 @@ export const PRESSURE_SLOWLY_MOST = 0.05;
 export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
+/** The scene's rain rate reads a forecast amount only when its span is this many hours or fewer: a longer span says nothing of the hour. */
+const AIR_RAIN_SPAN_MOST_H = 6;
+const isMm = (unit: string | null): boolean => unit !== null && /(^|:)mm$/.test(unit);
 const BOUNDS = { tempF: [-80, 135], windMph: [0, 200], gustMph: [0, 250], percent: [0, 100], inHg: [25, 32], miles: [0, 100] } as const;
 const within = (x: number | null, [low, high]: readonly [number, number]): number | null => (x !== null && x >= low && x <= high ? x : null);
 
@@ -489,6 +492,25 @@ export function placeValues(input: ValueInputs): PlaceValues {
     put('hum.comfort', u.comfortWord(dewShown), u.roundTemp(dewShown));
   }
   if (visibility) put('hum.visibility', u.writeDistance(visibility.value), visibility.value, u.speakDistance(visibility.value), from(visibility));
+
+  // -- the scene's air (for scenes only; no screen shows these) --
+  // Each is given only where the set holds a source for it. An absent one leaves the scene on the figure of the kind.
+  const cover = percent(layerAt(grid, 'skyCover', instantMs));
+  if (cover !== null) put('air.cover', u.writePercent(cover), cover);
+  const rainInH = ((): number | null => {
+    const lastHour = iconRecord?.precipitationLastHour ?? null;
+    if (lastHour && isMm(lastHour.unit) && lastHour.value >= 0) return u.mmhToInh(lastHour.value);
+    const span = grid?.layers.quantitativePrecipitation?.values.find((v) => v.start <= instantMs && instantMs < v.end) ?? null;
+    const hoursOfSpan = span ? (span.end - span.start) / HOUR_MS : 0;
+    if (span && isMm(grid?.layers.quantitativePrecipitation?.unit ?? null) && span.value >= 0 && hoursOfSpan > 0 && hoursOfSpan <= AIR_RAIN_SPAN_MOST_H) return u.mmhToInh(span.value / hoursOfSpan);
+    return null;
+  })();
+  if (rainInH !== null) put('air.rain', u.writeRainRate(rainInH), rainInH);
+  if (kind === 'snow' || kind === 'blizzard') {
+    const strength = (iconRecord ? intensityOfText(iconRecord.textDescription) : null) ?? intensityOfGrid(weatherAt(grid, instantMs));
+    if (strength) put('air.snow', strength, strength);
+  }
+  if (visibility) put('air.visibility', u.writeDistance(visibility.value), visibility.value);
   const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
   let lowTonight: number | null = null;
   if (humidity && nextSunrise !== null) {
