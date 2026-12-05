@@ -572,18 +572,21 @@ export function createFramePipeline(context: PartContext): FramePipeline {
   let inner: Pipeline | null = null;
   let key = '';
   let madeCount = 0; // how many pipelines this seam has made: 1 through a size move within one layout
+  let glassHeightM = 0; // the sculpture's height the pipeline in hand was made for; 0 until a frame brings one
   return {
     run(frame, camera, drawers) {
       const f = frame.format;
       const glass = frame.objects.find((object) => object.part === 'glass');
       // What a pipeline is made for: the layout, the pixel ratio, the tier and the sculpture's height. The frame's
-      // width and height are not in it: a size move keeps the pipeline and resizes its targets.
-      const made = [f.layout, f.pixelRatio, f.tier, f.capture, glass ? glass.box[1] : 0].join('|');
+      // width and height are not in it: a size move keeps the pipeline and resizes its targets. A screen with no
+      // sculpture keeps the pipeline it has (the height it was last made for), so a change of route makes nothing anew.
+      if (glass) glassHeightM = glass.box[1];
+      const made = [f.layout, f.pixelRatio, f.tier, f.capture, glassHeightM].join('|');
       if (!inner || made !== key) {
         inner?.dispose();
         inner = createPipeline({
           renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glass ? glass.box[1] : undefined,
+          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glassHeightM > 0 ? glassHeightM : undefined,
         });
         key = made; madeCount += 1;
       }

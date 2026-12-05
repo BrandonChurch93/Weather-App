@@ -82,7 +82,7 @@ export const GLASS = {
   // into the wall it stands (in walls), edge the last share of its radius over which it falls (a hard edge), lift how
   // far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED to
   // where the picture's two flares stand).
-  sunCore: { gain: 300, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
+  sunCore: { gain: 700, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
