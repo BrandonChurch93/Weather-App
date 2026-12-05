@@ -164,7 +164,7 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut;
 varying vec2 vP, vC; varying vec4 vRing;
 void main(){
   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
@@ -173,7 +173,11 @@ void main(){
   // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
   // that the ring draws, so a young ring is a small square.
   float cover = min(reach, ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar + uRingPad);
-  vP = position.xy * 2.0 * cover; vC = aRing.xy;
+  // The stamp is a flat ring (./rings.ts, ringStampShape): its inner corners on the train's tail, where the calm
+  // disc begins, its outer corners far enough out for the sides to clear the front's circle.
+  float front = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;
+  float train = uCrests[cls] * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${RINGS.growS.toFixed(4)}, ar));
+  vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
   float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
@@ -187,7 +191,7 @@ varying vec2 vP, vC; varying vec4 vRing;
 void main(){
   float r = length(vP); float ar = vRing.x;
   float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
-  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, 0.25, ar));
+  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${RINGS.growS.toFixed(4)}, ar));
   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
   float inside = step(0.0, u) * step(u, 1.0);
   float uu = clamp(u, 0.0, 1.0);

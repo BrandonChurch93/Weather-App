@@ -34,6 +34,12 @@ export const RINGS = {
   // gone at seenRad[1]: drawn finer than that it stood as thin hard lines and speckle (D106, D116: the speckle).
   seenRad: [0.8, 2.0],
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
+  // The train's length grows from half to whole in this many real seconds after the drop lands.
+  growS: 0.25,
+  // The stamp is a flat ring of this many sides from the train's tail to its front (./rings.ts, ringStampShape): the
+  // calm disc inside a spread ring is not drawn, and a ring whose tail has passed its reach is not stamped at all
+  // (ringSpentS). Both leave out only texels that added 0 (D163: one stamp draw was 1.1 to 1.2 s of a Desktop frame).
+  stampSides: 8,
 };
 
 export const CROWN = {
@@ -115,7 +121,7 @@ export const WATER = {
   // Band contrast against the picture's: Desktop left 1.02, right 0.74 (under); iPad near left 0.80, near right 1.30;
   // iPhone 1.11 and 1.04. With Desktop's fine set at 1.4 and three reads of the long set the right stood at 0.85
   // and the left's streaks at 2.99: the two pull against each other, and the streaks' bar was kept.
-  chop: { desktop: [2.7, 1.25], ipad: [2.1, 0.9], iphone: [6.0, 1.2] },
+  chop: { desktop: [1.5, 2.2], ipad: [2.2, 1.3], iphone: [5.0, 2.4] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
@@ -230,7 +236,7 @@ export const WATER = {
   // sky's share has fallen the water shows its own colour (`deep`) and not less: with the sky's light dimmed alone
   // the dark side of the sea stood darker (0.038 at 120 rows) than the frame's foot (0.052). FITTED on the join
   // 011a70a: Desktop's left at 40, 80, 120, 160 and 200 rows stands at 0.89, 0.95, 0.87, 1.00 and 0.88 of the picture's.
-  steepFall: { desktop: [0.05, 0.05], ipad: [0.08, 0.05], iphone: [0.095, 0.115] }, steepLeast: 0,
+  steepFall: { desktop: [0.05, 0.025], ipad: [0.08, 0.05], iphone: [0.095, 0.115] }, steepLeast: 0,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood

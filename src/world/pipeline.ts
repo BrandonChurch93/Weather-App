@@ -23,7 +23,7 @@ import { buildSlots, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
-import { ringStamps, ringStampsMost, RING_STRIDE } from './water/rings';
+import { ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
@@ -328,7 +328,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const ringData = new Float32Array(ringStampsMost(slotsInUse, loopSec, MOTION.S) * RING_STRIDE);
   const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
   const ringGeo = new THREE.InstancedBufferGeometry();
-  ringGeo.index = unit.index; ringGeo.setAttribute('position', unit.attributes.position); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
+  const ringShape = ringStampShape(); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
+  ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
+  ringMat.uniforms.uRingOut = { value: ringShape.out };
   const sRing = single(new THREE.Mesh(ringGeo, ringMat));
   let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
   const ringsNow = () => {
