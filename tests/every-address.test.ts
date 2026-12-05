@@ -38,4 +38,12 @@ describe('every address', () => {
   }, 120_000);
   it.skipIf(!FULL)('opens on desktop, ipad and iphone in capture, the interface alone (diag=interface)', () => check(false), 300_000);
   it.skipIf(!FULL)('opens on desktop, ipad and iphone in capture, over the world', () => check(true), 900_000);
+  // The keyboard-only journey with its focus-ring picture (SCREENS 9), after the passes above so one browser runs at a time.
+  it.skipIf(!FULL)('by keys alone: the Tab order, the groups, Search and back, with the focus ring in the picture', () => {
+    const done = spawnSync(process.execPath, ['tests/keyboard-journey.mjs'], { cwd: ROOT, encoding: 'utf8' });
+    expect(done.status, done.stdout + done.stderr).toBe(0);
+    const record = readJson<{ failures: string[]; rings: Record<string, unknown> }>('out/work/keyboard/keyboard-journey.json');
+    expect(record.failures).toEqual([]);
+    expect(Object.keys(record.rings)).toEqual(['back', 'tab:now', 'search-input', 'page:wind']);
+  }, 120_000);
 });

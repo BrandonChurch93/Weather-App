@@ -41,10 +41,14 @@ export interface Navigation {
   openSearch(): void;
   closeSearch(): void;
   href(route: Route, change?: AddressChange): string;
+  /** "Use my location" (R31): hands the ask to whoever took it with `onAskLocation`; with nobody there, nothing. */
+  askLocation(): void;
 }
 
 export interface Store {
   address(): Address;
+  /** The app takes the ask for the device's position here (the value source answers it). */
+  onAskLocation(asked: () => void): void;
   subscribe(changed: () => void): () => void;
   nav: Navigation;
   /** The tab lit. */
@@ -83,6 +87,7 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   // Remembered while the app is open, and no longer.
   let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
   let underSearch: Address | null = null;
+  let askedLocation: (() => void) | null = null;
   const listeners = new Set<() => void>();
   let stopListening: (() => void) | null = null;
 
@@ -134,6 +139,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
       if (under) commit({ ...under, place: address.place }, 'push');
       else nav.go('now');
     },
+    askLocation() {
+      askedLocation?.();
+    },
     href(route, change) {
       return write(target(route, change));
     },
@@ -168,6 +176,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
       const root: Route = wanted;
       if (address.route === root) return;
       nav.go(root);
+    },
+    onAskLocation(asked) {
+      askedLocation = asked;
     },
     escape() {
       if (address.route === 'warning') nav.go('storm', { storm: address.storm });

@@ -1,0 +1,178 @@
+// The parts Storm and Warning share (kit/spec/SCREENS.md, section 4, screens
+// 13 and 14): the heading block (the warning line with its dot, the place,
+// the end line), a fact of up to three lines, and the marks of the measuring
+// rod. The sculpture, the slab and the rod are the world's.
+
+import type { ReactNode } from 'react';
+import { loadConfig } from '../../../core/config';
+import { writeHeightNumber } from '../../../data/units';
+import { copy } from '../../copy';
+import { typeClass, unitClass } from '../../type';
+import type { ScreenPart, ScreenProps, Value, Values } from '../contract';
+import { factPieces, StateNote } from '../reading/parts';
+import styles from './group3.module.css';
+import { HEADING, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
+
+const ONE = { lineHeight: 1 } as const;
+/** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
+const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1 } as const;
+
+export interface HeadingWords {
+  event: string | undefined;
+  place: string | undefined;
+  /** "Until 11:00 PM EDT", or the state's words in the end line ("Ended 11:00 PM EDT"). */
+  end: string | undefined;
+  ended: boolean;
+  /** The slot of the state whose words stand as the end line, or undefined when the line is the storm's own. */
+  said?: string;
+  /** The data note of R49, which follows the end line. */
+  note: string | null;
+}
+
+/** The words of the heading block: the place and its state as one line, the end line the state's when it gives one. */
+export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'state'>): HeadingWords {
+  const place = values.get('storm.place');
+  const where = values.get('storm.state');
+  const stateLine = state.slot === 'end-line' && state.words.length > 0 ? state.words[0] : undefined;
+  return {
+    event: values.get('storm.event')?.text,
+    place: place === undefined ? undefined : where === undefined ? place.text : `${place.text}, ${where.text}`,
+    end: stateLine ?? values.get('storm.until')?.text,
+    ended: state.name === 'storm-ended',
+    said: stateLine === undefined ? undefined : 'end-line',
+    note: state.note,
+  };
+}
+
+/** The heading block. `px` turns reference px into px of the frame. A line with no words is left out; the lines keep their places. */
+export function Heading({ words, layout, px }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number }): ReactNode {
+  const at = HEADING[layout];
+  return (
+    <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
+      {words.event !== undefined ? (
+        <span className={styles.row} style={{ marginTop: px(at.event) }} data-heading-event="">
+          <span className={styles.dot} style={{ width: px(at.dot), height: px(at.dot), marginRight: px(at.dotGap), background: words.ended ? WARNING_DOT_ENDED : WARNING_DOT_COLOUR }} data-warning-dot={words.ended ? 'ended' : 'live'} />
+          <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>
+        </span>
+      ) : null}
+      {words.place !== undefined ? (
+        <span className={`${styles.row} ${typeClass('condition')}`} style={{ marginTop: px(at.place), letterSpacing: `${PLACE_TRACKING_EM}em`, ...ONE }} data-heading-place="">{words.place}</span>
+      ) : null}
+      {words.end !== undefined || words.note !== null ? (
+        <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.until), ...ONE }} data-heading-end="">
+          {words.said !== undefined ? <span data-state-words={words.said}>{words.end}</span> : words.end}
+          {words.note !== null ? <StateNote note={words.note} after={words.end !== undefined} /> : null}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+export interface StormFact {
+  id: 'moving' | 'gust' | 'hail' | 'top';
+  label: string;
+  texts: string[];
+  third: string | undefined;
+}
+
+/**
+ * The four facts in order, each only when it has a value (section 4: "A fact
+ * with no value is hidden and the others close up"). `short` picks "GUST" and
+ * "HAIL" (Storm on iPhone); Warning keeps the long labels on every size.
+ */
+export function stormFacts(values: Values, short: boolean): StormFact[] {
+  const text = (v: Value | undefined): string[] => (v === undefined ? [] : [v.text]);
+  const all: StormFact[] = [
+    { id: 'moving', label: copy.stormLabel.moving, texts: [...text(values.get('storm.dir')), ...text(values.get('storm.speed'))], third: values.get('storm.toward')?.text },
+    { id: 'gust', label: short ? copy.topGust.short : copy.topGust.canonical, texts: text(values.get('storm.gust')), third: undefined },
+    { id: 'hail', label: short ? copy.largestHail.short : copy.largestHail.canonical, texts: text(values.get('storm.hail')), third: values.get('storm.hail_name')?.text },
+    { id: 'top', label: copy.stormLabel.cloudTop, texts: text(values.get('storm.top')), third: undefined },
+  ];
+  return all.filter((fact) => fact.texts.length > 0);
+}
+
+/** One fact: the label, the value with its unit set small, and a third line when it has one. */
+export function FactBlock({ fact, value, third }: { fact: StormFact; value: number; third: number }): ReactNode {
+  return (
+    <span className={styles.block} data-storm-fact={fact.id}>
+      <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
+      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
+        {factPieces(fact.texts.join(' ')).map((piece, i) =>
+          piece.unit ? <span key={i} className={unitClass()}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
+        )}
+      </span>
+      {fact.third !== undefined ? (
+        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE }} data-fact-third="">{fact.third}</span>
+      ) : null}
+    </span>
+  );
+}
+
+export interface RodMark {
+  ft: number;
+  text: string;
+  top: boolean;
+}
+
+/**
+ * The heights marked on the rod, top first: the cloud top as written, then
+ * every 10,000 ft under it down to 10,000, without a round mark closer than
+ * 4,000 ft to the top (R28). The lower marks are written by the units module.
+ */
+export function rodMarks(top: Value | undefined): RodMark[] {
+  if (top === undefined || typeof top.raw !== 'number' || !(top.raw > 0)) return [];
+  const marks: RodMark[] = [{ ft: top.raw, text: top.text, top: true }];
+  for (let ft = Math.floor(top.raw / ROD_STEP_FT) * ROD_STEP_FT; ft >= ROD_STEP_FT; ft -= ROD_STEP_FT) {
+    if (top.raw - ft < ROD_CLEAR_FT) continue;
+    marks.push({ ft, text: writeHeightNumber(ft), top: false });
+  }
+  return marks;
+}
+
+interface Box {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/** The box the rod is staged to on a layout, or undefined where the config gives none. */
+export function rodBox(layout: string): Box | undefined {
+  const screens = (loadConfig().camera as { screens?: Record<string, Record<string, { rodBox?: Partial<Box> }>> }).screens;
+  const box = screens?.storm?.[layout]?.rodBox;
+  if (!box || typeof box.x0 !== 'number' || typeof box.x1 !== 'number' || typeof box.y0 !== 'number' || typeof box.y1 !== 'number') return undefined;
+  return { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 };
+}
+
+/** The height of a mark's middle in the reference frame: the top mark by the top of the rod, 0 ft by its foot, even between. */
+export function rodY(box: Box, layout: Group3Layout, topFt: number, ft: number): number {
+  const at = ROD[layout];
+  const high = box.y0 + at.topDrop;
+  const low = box.y1 - at.footLift;
+  return low - (ft / topFt) * (low - high);
+}
+
+/** The rod marks as parts. They are type on a picture already described aloud as one thing (section 9), so they are not read again. */
+export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
+  if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
+  const layout = frame.layout;
+  // A phone narrower than the reference frame has no room at the right of the rod for its marks: there they are left out.
+  if (layout === 'iphone' && frame.area.width / frame.s < frame.reference.width) return [];
+  const box = rodBox(layout);
+  const marks = state.bare ? [] : rodMarks(values.get('storm.top'));
+  const first = marks[0];
+  if (!box || first === undefined) return [];
+  const at = ROD[layout];
+  return marks.map((mark): ScreenPart => ({
+    name: `own:rod-${mark.top ? 'top' : mark.ft}`,
+    at: { x: box.x1 + at.out, y: rodY(box, layout, first.ft, mark.ft), from: ['left', 'top'], hang: ['left', 'middle'] },
+    content: (
+      <span className={styles.rodMark} aria-hidden="true" data-rod-mark={mark.ft}>
+        <span className={styles.rule} style={{ width: frame.px(at.rule), marginRight: frame.px(at.ruleGap) }} />
+        <span className={typeClass('label')} style={ONE} data-rod-text="">
+          {factPieces(mark.text).map((piece, i) => (piece.unit ? <span key={i} className={unitClass()} style={UNIT_AS_WRITTEN}>{piece.text}</span> : <span key={i}>{piece.text}</span>))}
+        </span>
+      </span>
+    ),
+  }));
+}

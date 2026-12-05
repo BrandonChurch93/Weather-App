@@ -39,10 +39,19 @@ export const shippedPlaces = async (): Promise<unknown | null> => {
   return load ? load() : null;
 };
 
-// FIELDS: the `pres` pictures of the shipped sets, each a file of the site named by its address.
-const PRES = import.meta.glob<string>(['../../data/showcase/day/fields/**/pres*.png', '../../data/showcase/kinds/*/fields/**/pres*.png'], { query: '?url', import: 'default' });
+// The state lines the regions of 7.5 are judged by (U.S. Census Bureau, 1 : 20,000,000): one piece of the site, fetched the first time the map's words ask for it.
+const STATE_LINES = import.meta.glob<unknown>('../../pipeline/showcase/states.json', { import: 'default' });
 
-/** The address, on the app's own origin, of a shipped `pres` picture; null when it is not shipped. */
+/** The state lines as shipped, or null while the build holds none. */
+export const shippedStateLines = async (): Promise<unknown | null> => {
+  const load = Object.values(STATE_LINES)[0];
+  return load ? load() : null;
+};
+
+// FIELDS: the `pres` and the `wind` pictures of the shipped sets, and the `temp` and `cloud` pictures of step 0, each a file of the site named by its address.
+const PRES = import.meta.glob<string>(['../../data/showcase/day/fields/**/pres*.png', '../../data/showcase/kinds/*/fields/**/pres*.png', '../../data/showcase/day/fields/**/wind*.png', '../../data/showcase/kinds/*/fields/**/wind*.png', '../../data/showcase/day/fields/now/**/{temp,cloud}.png', '../../data/showcase/kinds/*/fields/now/**/{temp,cloud}.png'], { query: '?url', import: 'default' });
+
+/** The address, on the app's own origin, of a shipped `pres` or `wind` picture; null when it is not shipped. */
 export const shippedPictureAddress = async (address: string): Promise<string | null> => {
   const load = PRES[`${FROM_HERE}${address}`];
   return load ? load() : null;

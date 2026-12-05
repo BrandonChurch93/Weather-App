@@ -25,6 +25,75 @@ MEASURED after the change, by staging through `stageFrame` and projecting (stand
 - Rainbow: one height on the three layouts, 0.3708 m (`SCULPTURE_HEIGHT_SHARE` 0.618 in `src/scenes/rainbow/settings.ts`). Its top is 3.0 px over the box on desktop, 3.0 px under on iPad and 1.3 px under on iPhone; the planner's three boxes differ in shape by 2.8% because they were read by eye.
 - The Map: the stand-in slab is a plain box. Seen by 12.7's camera in true perspective it is, against the config's box (left, right, top, bottom): desktop -91.8, +168.9, +10.2, +18.1; iPad -64.7, +92.0 (cut by the frame), -3.2, -19.6. On iPhone, against 12.7's rows: the far edge 31 and 51 px over the pictured 301 and 337, the near edge 171 px under 537, Denver's dot 12 px over 438. These agree with the stager's stills within 0.5 px. The cause is the slab's outline (the states narrow to the south), not yet staged; whether the camera is also off is UNKNOWN until it is.
 
+### The hero's box, counted again by a measure that can be trusted (Dec 5, 2026, 2:05 AM Mountain Time)
+
+The first count of the heroes' boxes failed (67 of 176 sides found, 49 of them more than 8 px outside the config's) and was not to be used. `tools/framing.mjs` now counts by the lead's rule for glass against sky: a pixel is loud where its colour departs from a copy of its own row blurred 12 px each way by more than 12 of 255; loud pixels over a run of at least 12 px that touches the config's box grow outward and stop at the first quiet 6 px; each end is put on the picture's steepest step inside the blur's width. A side is firm when it stops by itself and moves no more than 2 px when the step is made 1.5 times larger and smaller. All of these are named settings at the top of the tool.
+
+MEASURED on the 44 pictures that have a hero's box (176 sides): 57 sides firm, 3 marked by hand, 116 weak (87 move with the step, 16 did not stop inside the reach, 9 are cut by the frame, 4 found too few lines). Of the 57 firm sides 53 are within the framing tolerance of the config's box. The four that are not:
+
+- iPad Pressure, bottom: 738 against 717. The count takes the pointed mark under the ring for the ring (`boxWithPoints` ends at 741). Not a finding against the config.
+- iPhone Warning, bottom: 444 against 509. The warning's card lies over the sculpture's foot. Not a finding against the config.
+- Desktop Map Temperature and Map Wind, right: 1209 and 1222 against 1188 (tolerance 20.2). What stands there on those two layers (the slab, or the layer's marks beyond it) is UNKNOWN; the config holds one box for the four Map pictures. No line is proposed.
+
+No config line is drawn from a weak side, and none is proposed from this count.
+
+Marked by hand on a 4x crop with a ruler grid every 10 px (`npm run framing -- wind <layout> --crop=y0`), read to about 1 px: the ring's top on Wind is 183 on desktop, 189 on iPad and 369 on iPhone, the config's own rows. The counting had taken the pointed mark over the ring (its tip at about 155, 160 and 352) for the ring. So what the ruled ring of SP27 leaves at the top against each picture (1.5 px tall on desktop, 8.2 px short on iPad, 8.0 px tall on iPhone) stands on hand-read rows, not on counted ones. No other weak side has been marked by hand yet.
+
+Config minus picture in CSS px is in brackets; `weak (n)` is where the weak count stopped, for the eye only. Sides are in edge coordinates (the first hero pixel on the left and top, one past the last on the right and bottom).
+
+| Screen | Layout | Left | Right | Top | Bottom | Tolerance |
+|---|---|---|---|---|---|---|
+| 1 Now | desktop | 449 firm (+0) | 895 firm (+0) | 122 firm (+0) | weak (414) | 8.9 |
+| 2 Tonight | desktop | weak (0) | weak (1408) | weak (358) | weak (577) | 28.2 |
+| 3 This Week | desktop | weak (183) | 1223 firm (-14) | weak (282) | weak (692) | 20.2 |
+| 4 Wind | desktop | weak (566) | 1095 firm (-4) | 183 hand (+0) | weak (722) | 9.8 |
+| 5 Humidity | desktop | 687 firm (+1) | 985 firm (+1) | 171 firm (-7) | weak (706) | 8 |
+| 6 Pressure | desktop | weak (606) | weak (1095) | weak (167) | weak (722) | 9.8 |
+| 7 Sun | desktop | weak (498) | 1212 firm (+2) | weak (274) | weak (758) | 14.3 |
+| 8 Moon | desktop | 609 firm (-1) | 1095 firm (+0) | weak (191) | 695 firm (+1) | 9.7 |
+| 9 Map Rain | desktop | weak (174) | weak (1229) | weak (247) | weak (671) | 20.2 |
+| 10 Map Temperature | desktop | 178 firm (-2) | 1209 firm (-21) | 245 firm (-4) | 670 firm (+6) | 20.2 |
+| 11 Map Wind | desktop | weak (176) | 1222 firm (-34) | weak (245) | 670 firm (+6) | 20.2 |
+| 12 Map Cloud | desktop | weak (168) | 1207 firm (-19) | weak (229) | 670 firm (+6) | 20.2 |
+| 13 Storm | desktop | weak (571) | weak (1213) | 134 firm (-1) | weak (669) | 11.8 |
+| 14 Warning | desktop | weak (571) | weak (1213) | 134 firm (-1) | weak (669) | 11.8 |
+| 15 Search | desktop | 449 firm (+0) | 895 firm (+0) | weak (123) | weak (402) | 8.9 |
+| 16 Places | desktop | weak (0) | 1393 firm (-1) | weak (293) | weak (735) | 27.6 |
+| 1 Now | ipad | weak (395) | weak (796) | weak (201) | weak (483) | 8 |
+| 2 Tonight | ipad | weak (0) | weak (1194) | weak (359) | weak (551) | 23.9 |
+| 3 This Week | ipad | 136 firm (+14) | 1054 firm (-11) | weak (310) | weak (724) | 17.9 |
+| 4 Wind | ipad | weak (544) | weak (1082) | 189 hand (+0) | weak (738) | 9.8 |
+| 5 Humidity | ipad | 668 firm (-1) | 970 firm (+0) | 177 firm (-7) | weak (717) | 8 |
+| 6 Pressure | ipad | weak (586) | weak (1082) | weak (172) | 738 firm (-21) | 9.8 |
+| 7 Sun | ipad | weak (421) | 1146 firm (+0) | weak (280) | weak (772) | 14.5 |
+| 8 Moon | ipad | 588 firm (-1) | 1082 firm (+0) | weak (197) | weak (709) | 9.9 |
+| 9 Map Rain | ipad | weak (97) | 1117 firm (-15) | weak (277) | 707 firm (+4) | 20.1 |
+| 10 Map Temperature | ipad | 92 firm (+5) | 1107 firm (-5) | 258 firm (+14) | 699 firm (+12) | 20.1 |
+| 11 Map Wind | ipad | 80 firm (+17) | 1095 firm (+7) | 258 firm (+14) | 694 firm (+17) | 20.1 |
+| 12 Map Cloud | ipad | weak (97) | weak (1105) | weak (258) | 699 firm (+12) | 20.1 |
+| 13 Storm | ipad | weak (506) | weak (1089) | 157 firm (+2) | weak (621) | 10.4 |
+| 14 Warning | ipad | weak (506) | weak (1089) | 157 firm (+2) | weak (621) | 10.4 |
+| 15 Search | ipad | weak (395) | weak (796) | weak (225) | weak (483) | 8 |
+| 16 Places | ipad | weak (16) | 1179 firm (+1) | weak (359) | weak (809) | 23.3 |
+| 1 Now | iphone | weak (62) | weak (330) | weak (339) | weak (531) | 8 |
+| 2 Tonight | iphone | weak (0) | weak (393) | weak (420) | 575 firm (+1) | 8 |
+| 3 This Week | iphone | weak (0) | weak (369) | weak (424) | weak (687) | 8 |
+| 4 Wind | iphone | weak (61) | weak (329) | 369 hand (+0) | weak (625) | 8 |
+| 5 Humidity | iphone | 114 firm (-1) | 275 firm (+0) | 326 firm (-5) | weak (622) | 8 |
+| 6 Pressure | iphone | weak (82) | weak (343) | weak (358) | weak (628) | 8 |
+| 7 Sun | iphone | weak (14) | weak (344) | weak (388) | weak (663) | 8 |
+| 8 Moon | iphone | weak (86) | 304 firm (+0) | 375 firm (-5) | weak (589) | 8 |
+| 13 Storm | iphone | weak (0) | weak (344) | weak (236) | weak (563) | 8 |
+| 14 Warning | iphone | weak (20) | weak (344) | weak (236) | 444 firm (+65) | 8 |
+| 15 Search | iphone | weak | weak | weak | weak | 8 |
+| 16 Places | iphone | 21 firm (+0) | 372 firm (+0) | weak (291) | weak (713) | 8 |
+
+### The tests of 12.15 since the first count (Dec 5, 2026, 2:11 AM Mountain Time)
+
+- `heading`, guard 2, is held on the staged frame (`tests/camera-heading.test.ts`): for the ten kinds whose staged Now sculpture carries a glass sun (`sunny`, `partly_cloudy`, `showers`, `haze`, `smoke`, `hot`) or a glass moon (`clear_night`, `partly_cloudy_night`, `full_moon`, `northern_lights`), the real one at the set's own instant over Denver is seen by the staged camera outside the frame, or is under the horizon. MEASURED: all ten hold on the three layouts; with every heading turned half round, four of them fail, so the case can fail.
+- `comfort` (`tests/camera-comfort.test.ts`): under reduced motion, through the 1-beat fade from Now to each other screen and back on the three layouts, the mover's camera is the old rest or the new one in every one of 41 frames and changes hands once; no pose between the two is ever staged (the lead's ruling D53). MEASURED; with reduced motion off the same case fails at the first frame. Where the one change falls is a todo: the ruling puts it at the frame where the held still takes over, the start of the fade, and `stageMove` changes hands at the half today and holds no still.
+- Each kind's own shipped set, read through `createSource` and staged by the kind's scene (`tests/kinds.test.ts`), gives the air its temperature, wind, wind direction, humidity and visibility, and agrees with the config's kind (wind within 0.5 mph, the same direction). MEASURED for the 25. The sets on main carry none of `air.cover`, `air.rain`, `air.snow`, `air.visibility` yet, so the rate, the snow's word and the cover still come from the config; one case is skipped until a set carries one.
+
 The sections below are the first count and stand as they were written, but for the rows these rulings changed.
 
 ## How each column was made

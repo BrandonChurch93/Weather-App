@@ -57,7 +57,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
 export function BackPill({ s, word, onBack }: { s: number; word: string; onBack: () => void }) {
   const height = CONTROL.pillHeight * s;
   return (
-    <Press part="back" onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
+    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
       <span className={typeClass('rowWord', { lit: true })}>{word}</span>
     </Press>
   );
@@ -118,7 +118,7 @@ export function CancelWord({ word, onCancel }: { word: string; onCancel: () => v
 export function SearchButton({ s, words, onOpen }: { s: number; words: string; onOpen: () => void }) {
   const size = CONTROL.searchButton * s;
   return (
-    <Press part="search-button" onPress={onOpen} spoken={words} className={styles.word} style={{ ...glass(s, size), width: size }}>
+    <Press part="search-button" glass onPress={onOpen} spoken={words} className={styles.word} style={{ ...glass(s, size), width: size }}>
       <SearchGlyph size={18 * s} />
     </Press>
   );

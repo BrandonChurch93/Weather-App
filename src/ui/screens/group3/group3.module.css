@@ -1,0 +1,37 @@
+/* Storm and Warning: the heading block, the facts, the rod marks, the sheet. */
+/* The lines of a block share one cell and each stands its own measured distance under the block's top, so the block is as wide as its widest line. */
+.block { display: grid; justify-items: start; align-items: start; }
+.row { grid-area: 1 / 1; display: flex; align-items: center; white-space: nowrap; line-height: 1; }
+.dot { display: block; flex: none; border-radius: 50%; }
+.value { align-items: baseline; }
+.rodMark { display: flex; align-items: center; white-space: nowrap; line-height: 1; }
+.rule { display: block; flex: none; height: 1.5px; background: rgb(255 255 255 / 0.85); }
+
+.sheet { position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.top { position: relative; }
+.at { position: absolute; }
+.grab { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 999px; background: rgb(255 255 255 / 0.45); }
+.close { position: absolute; z-index: 1; }
+.closeFace { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.2); }
+.words { margin: 0; white-space: normal; overflow-wrap: break-word; }
+.hazard { color: #fff; }
+.office { color: rgb(255 255 255 / 0.74); }
+.beside { display: flex; align-items: baseline; }
+.beside > .sideLabel { flex: none; }
+
+/* The Map: the layer row, the legend, the headline block, the time bar. */
+.layerRow { display: flex; align-items: flex-start; white-space: nowrap; }
+.legend { position: relative; display: block; }
+.legendBar { display: block; width: 100%; border-radius: 999px; }
+.legendLabel { position: absolute; white-space: nowrap; }
+.legendLabel[data-legend-label='left'] { left: 0; }
+.legendLabel[data-legend-label='middle'] { left: 50%; transform: translateX(-50%); }
+.legendLabel[data-legend-label='right'] { right: 0; }
+.headline { margin: 0; white-space: normal; text-wrap: balance; }
+.bar { position: relative; display: block; box-sizing: border-box; width: 100%; height: 100%; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
+.slider { position: absolute; inset: 0; display: block; touch-action: none; cursor: pointer; border-radius: inherit; }
+.slider:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.playFace { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; }
+.knob { position: absolute; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
+.barLabel { position: absolute; white-space: nowrap; transform: translateX(-50%); }

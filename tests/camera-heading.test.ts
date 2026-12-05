@@ -3,8 +3,12 @@
 // 1 degree. The config holds DATA 10.10's headings (`kinds.<kind>.headingDeg`;
 // tests/astro.test.ts proves them against the sun and moon). Here: the staged
 // camera carries them on every layout and on the other screens of the place,
-// and the rules of 12.4 that need no sun or moon give the same figure.
+// and the rules of 12.4 that need no sun or moon give the same figure. Guard 2
+// is held on the staged frame: the real sun or moon is never seen inside it
+// beside a glass one.
 import { describe, expect, it } from 'vitest';
+import type { WorldFrame } from '../src/core/frame';
+import { moonPosition, sunPosition } from '../src/data/astro';
 import { LAYOUTS, config, staged } from './camera-shared';
 
 /** Degrees: the test's tolerance (12.15). */
@@ -13,6 +17,26 @@ const WIND_KINDS = ['rain', 'showers', 'heavy_rain', 'thunderstorm', 'snow', 'bl
 const FIXED: Record<string, number> = { stars: 180, northern_lights: 0 };
 const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 const heading = config.camera.heading as unknown as { calmMph: number };
+/** The showcase place (Denver), where the 25 sets are (kit/spec/DATA.md 10.10). */
+const PLACE = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609 };
+const RAD = Math.PI / 180;
+
+/** The parts that are a glass sun or a glass moon, by the last word of their names in parts/PARTS.json (the sun is an orb in the kinds of heat and haze, the moon a crescent or a sphere). */
+const GLASS_BODY = { sun: /-(sun|orb)$/, moon: /-(crescent|sphere)$/ } as const;
+
+/** The glass bodies a staged Now sculpture carries: its own objects (`now.`) whose part is a glass sun or a glass moon. */
+function glassBodies(frame: WorldFrame): ('sun' | 'moon')[] {
+  const parts = frame.objects.filter((object) => object.id.startsWith('now.')).map((object) => object.part);
+  return (['sun', 'moon'] as const).filter((body) => parts.some((part) => GLASS_BODY[body].test(part)));
+}
+
+/** Where the staged camera sees a direction of the sky, CSS px; null behind the camera. A level camera: the horizon is its row. */
+function seenInSky(frame: WorldFrame, altitudeDeg: number, azimuthDeg: number): [number, number] | null {
+  const { camera } = frame;
+  const turn = (((azimuthDeg - camera.headingDeg + 540) % 360) - 180) * RAD;
+  if (Math.abs(turn) >= Math.PI / 2) return null;
+  return [camera.axisX + camera.focalPx * Math.tan(turn), camera.horizonY! - (camera.focalPx * Math.tan(altitudeDeg * RAD)) / Math.cos(turn)];
+}
 
 describe('heading', () => {
   for (const [kind, set] of Object.entries(config.kinds)) {
@@ -33,5 +57,33 @@ describe('heading', () => {
   for (const [kind, degrees] of Object.entries(FIXED)) {
     it(`${kind}: looks toward ${degrees} degrees`, () => expect(apart(config.kinds[kind].headingDeg, degrees)).toBeLessThanOrEqual(HEADING_DEG));
   }
-  it.todo('guard 2 on the staged frame: the real sun or moon never stands inside the frame of a kind with a glass one; needs the sky bodies staged as objects with their azimuth (tests/astro.test.ts holds the arithmetic on the config today)');
+
+  // Guard 2 (12.4) on the staged frame: where the staged Now sculpture carries a glass sun or a glass moon, the real one,
+  // at the set's own instant over the showcase place, is seen by the staged camera (its heading, focal length, axis and
+  // horizon row) outside the frame's four sides, or it is under the horizon, where the sea hides it.
+  const glassKinds: string[] = [];
+  for (const kind of Object.keys(config.kinds)) {
+    const bodies = glassBodies(staged(`/now?kind=${kind}`, 'desktop'));
+    if (bodies.length === 0) continue;
+    glassKinds.push(kind);
+    it(`${kind}: guard 2, the real ${bodies.join(' and ')} never stands inside the staged frame beside the glass one`, () => {
+      const instant = Date.parse(config.kinds[kind].testTime);
+      for (const layout of LAYOUTS) {
+        const frame = staged(`/now?kind=${kind}`, layout);
+        expect(glassBodies(frame)).toEqual(bodies);
+        for (const body of bodies) {
+          const sky = body === 'sun' ? sunPosition(instant, PLACE) : moonPosition(instant, PLACE);
+          const seen = seenInSky(frame, sky.altitudeDeg, sky.azimuthDeg);
+          const size = config.sizes[layout];
+          const inside = seen !== null && sky.altitudeDeg > 0 && seen[0] >= 0 && seen[0] <= size.width && seen[1] >= 0 && seen[1] <= size.height;
+          expect(inside, `${layout}: the real ${body} at altitude ${sky.altitudeDeg.toFixed(1)}, azimuth ${sky.azimuthDeg.toFixed(1)}, heading ${frame.camera.headingDeg}, seen at ${seen ? seen.map((n) => Math.round(n)).join(', ') : 'behind the camera'}`).toBe(false);
+        }
+      }
+    });
+  }
+  it('guard 2 has kinds to hold: some staged sculpture carries a glass sun and some a glass moon', () => {
+    const all = glassKinds.flatMap((kind) => glassBodies(staged(`/now?kind=${kind}`, 'desktop')));
+    expect(all).toContain('sun');
+    expect(all).toContain('moon');
+  });
 });

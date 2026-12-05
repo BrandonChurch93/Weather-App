@@ -14,6 +14,8 @@ import {
   HERO_FLOOR_IPHONE_PX,
   LINE_HEIGHT_DEFAULT,
   LINE_HEIGHT_NUMERAL,
+  READING_TRACKING_EM,
+  READING_UNIT_GAP_PX,
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
@@ -36,6 +38,8 @@ function layoutBlock(layout: TypeLayout): string {
     if (role.unitSize) lines.push(`  ${sizeVariable(name)}-unit: ${role.unitSize[layout]};`);
     if (role.lineHeight) lines.push(`  ${sizeVariable(name)}-line: ${role.lineHeight[layout]};`);
   }
+  lines.push(`  --type-reading-tracking: ${READING_TRACKING_EM[layout]};`);
+  lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -50,6 +54,7 @@ function roleBlock(name: TypeRoleName): string {
   lines.push(`  font-weight: ${role.weight};`);
   lines.push(`  color: ${role.colour ?? white(role.white)};`);
   if (role.tracking !== undefined) lines.push(`  letter-spacing: ${role.tracking}em;`);
+  if (name === 'reading') lines.push('  letter-spacing: calc(var(--type-reading-tracking) * 1em);', '  font-variant-numeric: proportional-nums;');
   if (role.capitals) lines.push('  text-transform: uppercase;');
   const blocks = [`.${name} {\n${lines.join('\n')}\n}`];
   if (name === 'heroNumeral') {
@@ -69,7 +74,7 @@ function roleBlock(name: TypeRoleName): string {
         `  line-height: ${LINE_HEIGHT_NUMERAL};`,
         `  font-weight: ${role.weight};`,
         `  color: ${white(role.unitWhite ?? role.white)};`,
-        `  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));`,
+        `  margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(${sizeVariable(name)})) * 1px * var(--type-s));`,
         '}',
       ].join('\n'),
     );
@@ -113,7 +118,8 @@ export function typeCss(): string {
     '.type :is(em, i, cite, dfn, var, address) {\n  font-style: normal;\n}',
     ...TYPE_ROLE_NAMES.map(roleBlock),
     `/* "%" on a reading sits ${UNIT_GAP_PERCENT_PX} px after the number. */`,
-    `.unit.percent,\n.readingUnit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
+    `.unit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
+    `.readingUnit.percent {\n  margin-left: calc((${UNIT_GAP_PERCENT_PX} - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}`,
     '',
   ].join('\n\n').replace(/\n\n$/, '\n');
 }
