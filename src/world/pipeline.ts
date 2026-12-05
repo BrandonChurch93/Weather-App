@@ -669,6 +669,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     call('glass-back', rtBack, true);
     call('glass', rtScene, false);
     call('front', rtScene, false);
+    // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
+    // post, never into the mirror.
+    call('over', rtScene, false);
     // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     drawGlow(r);

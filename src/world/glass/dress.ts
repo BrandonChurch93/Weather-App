@@ -45,6 +45,15 @@ export function pieceCount(piece: Float32Array, vertices: number, most: number =
   return top + 1;
 }
 
+/**
+ * One light of a body's own for a draw (GlassDress.inner). `at`: its middle in the model's space, metres. `radiusM`:
+ * its soft radius (a bell; the light is at a share 1/e of its amount one radius off its middle line). `amount`: 0 is
+ * none; 1 adds, where the sight passes through the light's middle, one time the body's sun of light() (linear light,
+ * before exposure; the same colour the bright lines are made of), or one time the dress's own colour where it names
+ * one. `along`: a half-length in the model's space, which stretches the ball into a band from `at - along` to `at + along`.
+ */
+export interface GlassInnerLight { at: readonly [number, number, number]; radiusM: number; amount: number; along?: readonly [number, number, number] }
+
 export interface GlassDressOptions {
   body: GlassBody;
   grade: GlassGrade;
@@ -54,6 +63,19 @@ export interface GlassDressOptions {
   absorbPerM?: readonly [number, number, number];
   /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
   sheen?: number;
+  /**
+   * A solid only: the body may hold lights of its own, given for each draw with `GlassDress.inner` (a gleam, a band of
+   * light, a swelling core inside the body; no bead, no draw of its own). They are seen inside the body's outline
+   * alone and are carried by its milk. Their colour is the body's sun of light(), so they are dark when it is (D63),
+   * unless `own` names one, which only what the kit says glows may (METHOD line 73). Unset: none, the text as before.
+   */
+  inner?: { own?: readonly [number, number, number] };
+  /**
+   * A mesh of pieces only (GlassMesh.piece): its pieces may differ in look inside the one draw. `draw` then takes, for
+   * each piece, two shares: of the body's milk (0: that piece is clear glass, 1: the body's milk) and of the body's
+   * absorb colour (0: clear, 1: the dress's colour). A piece given none: 1 and 1, the dress as it is.
+   */
+  pieceLook?: boolean;
   // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
   /** A small solid only: over how many pixels at its outline the body fades into what is behind it (its own cover: the cure of the rims' stair-steps, D127). 0 or unset: none. */
   edgeCoverPx?: number;
@@ -117,7 +139,12 @@ export interface GlassDress {
    * each piece in the model's space, by its number; a piece with no place given stands unmoved. Given to a mesh that
    * names none, it throws.
    */
-  draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean;
+  draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean;
+  /**
+   * The body's own lights for the draws that follow (until it is called again): at most GLASS.innerMost of them, in the
+   * model's space. An empty list: none. Throws where the dress named no `inner`, or where the list is too long.
+   */
+  inner(lights: readonly GlassInnerLight[]): void;
   /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab its glass whole, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
   rimTimes(times: number): void;
   dispose(): void;
@@ -145,17 +172,33 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
   const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
   if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
+  if (opts.pieceLook && pieces === 0) throw new Error('dressGlass: `pieceLook` is for a mesh of pieces (GlassMesh.piece)');
+  const lookU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Vector2(1, 1)) };
   const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
+  if (opts.pieceLook && pieced.defines) pieced.defines.GLASS_PIECE_LOOK = 1;
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   if (pieces > 0) own.uPiece = pieceU;
+  if (opts.pieceLook) own.uPieceLook = lookU;
+  // The body's own lights: the lists' whole length, none of them lit until `inner` is called.
+  if (opts.inner && opts.body !== 'solid') throw new Error('dressGlass: `inner` is for a solid body');
+  const gleamAt = Array.from({ length: GLASS.innerMost }, () => new THREE.Vector4());
+  const gleamAlong = Array.from({ length: GLASS.innerMost }, () => new THREE.Vector4());
+  const gleamCount = { value: 0 };
+  let lights: readonly GlassInnerLight[] = [];
+  if (opts.inner) {
+    own.uGleam = { value: gleamAt };
+    own.uGleamAlong = { value: gleamAlong };
+    own.uGleamCount = gleamCount;
+    own.uGleamOwn = { value: new THREE.Vector4(...(opts.inner.own ?? [0, 0, 0]), opts.inner.own ? 1 : 0) };
+  }
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
   const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
-  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(opts.inner ? { gleam: GLASS.innerMost } : {}), ...(opts.pieceLook ? { pieceLook: true } : {}), ...(small ? { small: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
@@ -170,6 +213,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabFill = { value: new THREE.Vector4(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0, 1) };
   }
   const inverse = new THREE.Matrix4();
+  const spot = new THREE.Vector3();
   if (bodied) {
     own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
     own.uBodyThin = { value: opts.rimThin ?? 1 };
@@ -204,7 +248,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!m) {
       const uniforms = { ...u, ...own };
       m = {
-        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU } } : {}) }),
+        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU, ...(opts.pieceLook ? { uPieceLook: lookU } : {}) } } : {}) }),
         glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms, ...pieced }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
@@ -221,20 +265,41 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   object.frustumCulled = false; object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(object);
 
-  function draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean {
+  function draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[], looks?: readonly (readonly [number, number] | undefined)[]): boolean {
+    if (looks && !opts.pieceLook) throw new Error('GlassDress.draw: looks given for pieces, but the dress named no `pieceLook`');
     if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');
     const u = live.get(renderer);
     if (!u || !GLASS_PASSES.includes(pass.name as GlassPass)) return false;
     for (let i = 0; i < pieces; i++) {
       const place = places?.[i];
       if (!place) pieceU.value[i].identity(); else if (place instanceof THREE.Matrix4) pieceU.value[i].copy(place); else pieceU.value[i].fromArray(place);
+      const look = looks?.[i];
+      lookU.value[i].set(look?.[0] ?? 1, look?.[1] ?? 1);
     }
     object.material = materials(u)[pass.name as GlassPass];
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
     if (opts.milk) inverse.copy(object.matrix).invert();
+    if (opts.inner) {
+      // The lights stand in the model's space: their middles go by the model, their half-lengths by its turn and
+      // scale, their radii by its scale (the length of its first column: a model's scale is even).
+      const e = object.matrix.elements, scale = Math.hypot(e[0], e[1], e[2]);
+      gleamCount.value = lights.length;
+      lights.forEach((light, i) => {
+        spot.set(light.at[0], light.at[1], light.at[2]).applyMatrix4(object.matrix);
+        gleamAt[i].set(spot.x, spot.y, spot.z, light.radiusM * scale);
+        spot.set(light.along?.[0] ?? 0, light.along?.[1] ?? 0, light.along?.[2] ?? 0).transformDirection(object.matrix).multiplyScalar(Math.hypot(light.along?.[0] ?? 0, light.along?.[1] ?? 0, light.along?.[2] ?? 0) * scale);
+        gleamAlong[i].set(spot.x, spot.y, spot.z, light.amount);
+      });
+    }
     renderer.render(scene, pass.camera);
     return true;
+  }
+
+  function inner(list: readonly GlassInnerLight[]): void {
+    if (!opts.inner) throw new Error('GlassDress.inner: the dress named no `inner`');
+    if (list.length > GLASS.innerMost) throw new Error(`GlassDress.inner: ${list.length} lights, the most is ${GLASS.innerMost}`);
+    lights = list;
   }
 
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
@@ -243,5 +308,5 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;
     if (own.uSlabFill) (own.uSlabFill.value as THREE.Vector4).w = t;
   }
-  return { draw, dispose, rimTimes };
+  return { draw, dispose, inner, rimTimes };
 }

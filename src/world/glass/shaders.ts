@@ -12,8 +12,14 @@ attribute float aRadius;
 #ifdef GLASS_PIECES
 attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
 #endif
+#ifdef GLASS_PIECE_LOOK
+uniform vec2 uPieceLook[GLASS_PIECES]; varying vec2 vPieceLook;
+#endif
 varying vec3 vWp, vN; varying float vR;
 void main(){
+#ifdef GLASS_PIECE_LOOK
+  vPieceLook = uPieceLook[int(aPiece + 0.5)];
+#endif
 #ifdef GLASS_PIECES
   mat4 own = modelMatrix * uPiece[int(aPiece + 0.5)];
 #else
@@ -312,6 +318,29 @@ const LEAN_NORMAL = /* glsl */ `
 const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
+// A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
+// body. Each is a soft ball about a middle (world space, metres) that a half-length may stretch into a band. It is
+// read along the sight from the body's face inward: the nearest the sight passes to the light's middle line, through
+// a bell of the light's soft radius. x, y, z and the radius in uGleam; the half-length and the amount in uGleamAlong.
+// The colour is the body's sun of light() (so it is dark when that is), unless the dress names one of its own
+// (uGleamOwn, its fourth 1), which only what the kit says glows may.
+const gleamText = (most: number): string => /* glsl */ `
+#define GLEAM_MOST ${most}
+uniform vec4 uGleam[GLEAM_MOST]; uniform vec4 uGleamAlong[GLEAM_MOST]; uniform vec4 uGleamOwn; uniform int uGleamCount;
+float gleamAt(vec3 ro, vec3 rd){
+  float sum = 0.0;
+  for(int i = 0; i < GLEAM_MOST; i++){
+    if(i >= uGleamCount) break;
+    vec3 h = uGleamAlong[i].xyz; vec3 w0 = ro - uGleam[i].xyz;
+    float hh = dot(h, h); float b = dot(rd, h); float d = dot(rd, w0); float e = dot(h, w0);
+    float den = hh - b * b; float s = den > 1e-12 ? clamp((e - b * d) / den, -1.0, 1.0) : 0.0;
+    float t = max(b * s - d, 0.0);
+    vec3 q = w0 + rd * t - h * s; float r = max(uGleam[i].w, 1e-6);
+    sum += uGleamAlong[i].w * exp(-dot(q, q) / (r * r));
+  }
+  return sum;
+}
+`;
 export interface GlassOwn {
   /** The least radius, metres, a face is bent by. GLASS.floorM where none is given. */
   floorM?: number;
@@ -321,6 +350,13 @@ export interface GlassOwn {
   body?: number;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
+  /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
+  gleam?: number;
+  /**
+   * A dressed body of pieces whose pieces differ in look inside one draw (./dress.ts, `pieceLook`): each piece's share
+   * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
+   */
+  pieceLook?: boolean;
   /**
    * The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the vapour's seam, D109). Left out:
    * the glass marches its own vapour where it stands. 'march': this text draws the march alone, premultiplied colour
@@ -346,7 +382,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
@@ -793,8 +829,8 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
-  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
-#if VAPOUR_AT == 2
+  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
+${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
