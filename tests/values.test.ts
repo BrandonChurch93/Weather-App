@@ -369,7 +369,11 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(() => setValues(set, 'recorded')).toThrow(AuthoredError);
     expect(() => setValues(set, 'live', { instantMs: shown.instantMs })).toThrow(AuthoredError);
     expect(shown.instantMs).toBe(Date.parse('2026-06-19T01:42:00Z'));
-    expect(shown.places.slice(0, 5).map((p) => p.id)).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    expect(shown.saved).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    // The five places held for Search alone carry Now and no forecast (10.3, D33).
+    expect(shown.places).toHaveLength(10);
+    expect(screenValues(shown, 'denver-co').count('place')).toBe(5);
+    expect(shown.places[5]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
   it('1, 3, 4: now, feels, high and low', () => {
     expect(text(d, 'now.temp')).toBe('64°');

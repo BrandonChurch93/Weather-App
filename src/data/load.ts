@@ -21,6 +21,8 @@ export interface SetPlace {
   state: string | null;
   latitude: number;
   longitude: number;
+  /** False for a place the set holds for Search alone (10.3, D33). Absent means saved. */
+  saved?: boolean;
 }
 export interface Manifest {
   instantMs: number | null;
@@ -63,6 +65,7 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
   const instantMs = instant === null ? null : Date.parse(instant);
   const listed = Array.isArray(raw.places) ? raw.places : Array.isArray(raw.savedPlaces) ? raw.savedPlaces : [];
   const places: SetPlace[] = [];
+  const savedIds = Array.isArray(raw.savedPlaces) ? raw.savedPlaces.map(textOf) : null;
   for (const entry of listed) {
     const id = isObject(entry) ? textOf(entry.id) : textOf(entry);
     if (id === null) continue;
@@ -77,7 +80,7 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
     latitude ??= point?.latitude ?? null;
     longitude ??= point?.longitude ?? null;
     if (latitude === null || longitude === null) continue;
-    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude });
+    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false) });
   }
   const current = raw.currentPlace;
   return {
@@ -101,8 +104,10 @@ export interface SetOptions {
 export interface SetValues {
   way: Way;
   instantMs: number;
-  /** The places in the set's order. */
+  /** Every place of the set, in the set's order: the saved places, then any held for Search alone. */
   places: PlaceValues[];
+  /** The ids of the saved places, in saved order. */
+  saved: string[];
   currentPlace: string | null;
   alerts: Alerts | null;
   /** The storms shown, in the order of 8.2, each with the values its warning writes. */
@@ -158,11 +163,13 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
   const alerts = read(set.files, path.alerts, parseAlerts);
   const places = manifest.places.map((place) => {
-    const meta: PlaceMeta = { ...place, isCurrent: place.id === currentPlace };
+    const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
     return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
-  const storms = sortStorms(alerts, instantMs, manifest.places).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValues(w) }));
-  return { way, instantMs, places, currentPlace, alerts, storms, summary: placesSummary(places, alerts !== null) };
+  const savedPlaces = manifest.places.filter((place) => place.saved !== false);
+  const saved = savedPlaces.map((place) => place.id);
+  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValues(w) }));
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null) };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -261,7 +268,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
     }),
   );
   files[path.alerts] = await ask(ALERTS_ADDRESS);
-  return { manifest: { places: places.map(({ id, name, state, latitude, longitude }) => ({ id, name, state, latitude, longitude })) }, files };
+  return { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
 }
 
 // ---- The slot the screens read through ----
@@ -298,10 +305,10 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string):
       if (of === 'hour') return place?.hourCount ?? 0;
       if (of === 'day') return place?.dayCount ?? 0;
       if (of === 'storm') return set.storms.length;
-      return set.places.length;
+      return set.saved.length;
     },
     ids(of) {
-      return of === 'storm' ? set.storms.map((s) => s.id) : set.places.map((p) => p.id);
+      return of === 'storm' ? set.storms.map((s) => s.id) : [...set.saved];
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
