@@ -160,6 +160,40 @@ export function loadFull(file) {
   for (let i = 0; i < w * h; i++) lum[i] = (0.2126 * raw[3 * i] + 0.7152 * raw[3 * i + 1] + 0.0722 * raw[3 * i + 2]) / 255;
   return { lum, w, h };
 }
+// D210, the swells of the near water. `top1`: the light of the brightest hundredth of the window (its 99th
+// percentile, the frame's own pixels, 0 to 1), which the white scratches raise. `swellPx`: the largest swell's
+// length on screen, CSS px up the screen: the window is first meaned along the row over SWELL.alongCssPx, then for
+// each step s (half octaves from SWELL.leastCssPx) the variance of the mean over s rows less the mean over 2 s rows
+// is taken; the step that holds the most, by a parabola through its neighbours, times SWELL.turn (a wave of
+// length L up the screen stands highest in the step L / 4).
+const SWELL = { top: 0.99, alongCssPx: 16, leastCssPx: 0.5, steps: 11, turn: 4 };
+export function swell(full, win) {
+  const k = PIXELS, x0 = win.x0 * k, y0 = win.y0 * k, w = (win.x1 - win.x0) * k, h = (win.y1 - win.y0) * k;
+  const at = (x, y) => full.lum[(y0 + Math.min(Math.max(y, 0), h - 1)) * full.w + x0 + Math.min(Math.max(x, 0), w - 1)];
+  const all = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.push(at(x, y));
+  all.sort((a, b) => a - b);
+  const top1 = all[Math.min(all.length - 1, Math.floor(all.length * SWELL.top))];
+  const ha = Math.floor((SWELL.alongCssPx * k) / 2), soft = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) { let run = 0; for (let x = -ha; x <= ha; x++) run += at(x, y); for (let x = 0; x < w; x++) { soft[y * w + x] = run / (2 * ha + 1); run += at(x + ha + 1, y) - at(x - ha, y); } }
+  const col = new Float64Array((h + 1) * w); // the sums down each column, so a mean over rows is two reads
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) col[(y + 1) * w + x] = col[y * w + x] + soft[y * w + x];
+  const mean = (x, y, half) => { const a = Math.max(y - half, 0), b = Math.min(y + half + 1, h); return (col[b * w + x] - col[a * w + x]) / (b - a); };
+  const held = [];
+  for (let i = 0; i < SWELL.steps; i++) {
+    const half = Math.max(1, Math.round((SWELL.leastCssPx * k * 2 ** (i / 2)) / 2));
+    let sum = 0, sq = 0, n = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x += k) { const d = mean(x, y, half) - mean(x, y, 2 * half); sum += d; sq += d * d; n++; }
+    held.push({ px: (2 * half + 1) / k, v: sq / n - (sum / n) ** 2 });
+  }
+  let best = 0; for (let i = 1; i < held.length; i++) if (held[i].v > held[best].v) best = i;
+  let at2 = Math.log2(held[best].px);
+  if (best > 0 && best < held.length - 1) {
+    const a = held[best - 1].v, b = held[best].v, c = held[best + 1].v, den = a - 2 * b + c;
+    const xa = Math.log2(held[best - 1].px), xc = Math.log2(held[best + 1].px);
+    if (Math.abs(den) > 1e-18) at2 += (0.5 * (a - c) / den) * ((xc - xa) / 2);
+  }
+  return { top1, swellPx: SWELL.turn * 2 ** at2, atEnd: best === held.length - 1 };
+}
 export function streaks(full, win) {
   const k = PIXELS, x0 = win.x0 * k, y0 = win.y0 * k, w = (win.x1 - win.x0) * k, h = (win.y1 - win.y0) * k;
   const at = (x, y) => full.lum[(y0 + Math.min(Math.max(y, 0), h - 1)) * full.w + x0 + Math.min(Math.max(x, 0), w - 1)];
@@ -272,6 +306,11 @@ if (isMain) {
     line(`${name} streak length px (median)`, a.longPx, b.longPx, 2);
     line(`${name} streak height px (median)`, a.tallPx, b.tallPx, 2);
     line(`${name} bright share of window`, a.share, b.share, 4);
+  }
+  for (const [name, win] of Object.entries(WINDOWS).filter(([n]) => !n.startsWith('far'))) {
+    const a = swell(pf, win), b = swell(of, win);
+    line(`${name} brightest 1% (light)`, a.top1, b.top1, 3);
+    line(`${name} largest swell on screen px${a.atEnd || b.atEnd ? ' (at the ruler\'s end)' : ''}`, a.swellPx, b.swellPx, 1);
   }
   for (const [name, win] of Object.entries(LONG_WINDOWS)) {
     const a = streaks(pf, win), b = streaks(of, win);

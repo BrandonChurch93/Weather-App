@@ -163,7 +163,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
     // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
     float nearPlate = ownSoft * (1.0 - behind) * (1.0 - smoothstep(${WATER.columnUnderReach[0].toFixed(4)}, ${WATER.columnUnderReach[1].toFixed(4)}, share));
-    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own);
+    // D210: water behind the plates carries no tight image (a wave there, turned to the eye, read the plate's glass
+    // from behind as dark dashes over the bodies).
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the

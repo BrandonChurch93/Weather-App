@@ -264,7 +264,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout]);
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
   // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
   const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
   const rtSea = new THREE.WebGLRenderTarget(WATER.tilePx, WATER.tilePx, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });

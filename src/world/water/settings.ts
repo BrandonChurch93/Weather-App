@@ -113,6 +113,14 @@ export const WATER = {
   // The side of each set's tile, m, and the lengths its waves run between. MOTION 2.2, row 4 to 12 mph: longest wave
   // 0.40 m. The second set is the fine wind ripple, down to the capillary waves (METHOD 3: 1.7 cm and under).
   tileM: [3.2, 0.6], longestM: [0.4, 0.075], shortestM: [0.06, 0.011],
+  // D210, the swell. The long set's longest wave by layout, m. FITTED to approved iPhone 01 Now (tests/water-measure.mjs,
+  // "largest swell on screen px", the windows nearLeft and nearRight, frame 600, on main 31d705b): the picture's
+  // near water is broad soft swells 46.5 and 34.5 CSS px up the screen, which at that window's distance (2 m from an
+  // eye 0.227 m up) are waves near 0.9 m long head on, longer aslant; with MOTION 2.2's 0.40 m, a starting number,
+  // ours stood 15.0 and 15.3 and read as fine white level scratches. At 0.9 m ours stood 25.2 and 18.4, at 1.4 m
+  // 32.9 and 19.5 (0.71 and 0.57 of the picture's: under the bar of 15%, not met). Desktop and iPad keep 0.40 m.
+  // The law of MOTION 2.2 holds for each layout's own list (tests/no-sine.test.ts).
+  swellM: { desktop: 0.4, ipad: 0.4, iphone: 1.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -171,7 +179,15 @@ export const WATER = {
   // the softening along the view takes more of. FITTED to approved Desktop 01 Now on main fd0befc (picture then
   // ours): window left contrast 0.90 of the picture's (0.71 at 1.9), bright streaks per 1000 px2 1.61 and 2.32 (2.46
   // at 2.6, over the bar). The median streak stands at 1.5 by 0.5 CSS px against 3.0 by 1.0: not met.
-  chop: { desktop: [1.6, 2.5], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
+  // D210: Desktop's fine set down from 2.5 to 2.3 for the streaks' count (picture then ours, window left: 1.61 and
+  // 1.52 per 1000 px2, 2.14 at 2.5; median 3.0 by 1.0 and 3.5 by 0.5 CSS px; contrast 0.90 of the picture's).
+  // iPhone's sets from 4.8 and 2.3 to 5.6 and 1.8 with its swell (`swellM`, above; `slopeFall`, below). FITTED to
+  // approved iPhone 01 Now (near left then near right, ours over the picture's): streaks per 1000 px2 1.20 and 1.07,
+  // brightest 1% of the window 0.94 and 0.99, 90th percentile streak length 1.04 (near right). Not met: the median
+  // streak (1.0 by 0.33 against 3.33 by 0.67 and 1.67 by 0.67). iPad's stand: with its fine set at 0.8 and its long
+  // set's fall at -1.6, -1.3 and -1.0 the count stood 2.50, 2.17 and 1.58 of the picture's with the median streak
+  // smaller and the long bands back, so nothing was taken.
+  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [5.6, 1.8] },
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -186,7 +202,9 @@ export const WATER = {
   // (-0.8 to -1.6) took iPad's near left from 0.40 to 0.00 (picture 0.00) and iPhone's near right from 0.57 to
   // 0.40 (picture 0.39); Desktop's long set stays at -0.8 (at -1.6 its 90th percentile fell to 0.65 of the
   // picture's). FITTED to approved Desktop 01 Now, iPad 01 Now and iPhone 01 Now on main fd0befc.
-  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-1.6, -1.0] },
+  // D210: iPhone's long set from -1.6 to -0.3 with its longest wave at 1.4 m (`swellM`): the slope goes to the long
+  // swell, which is what the picture's near water is made of. FITTED to approved iPhone 01 Now.
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-0.3, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
