@@ -138,8 +138,12 @@ test('judged rows: a "before" step may set a cue, and a call the page does not h
 });
 
 test('judged rows: read from the config once the unit\'s stills there have frames, else from tools/judged', () => {
-  const before = readRows('rainbow', null, config);
+  // The judged list is written (Dec 5, 2026): the committed config holds the rows, so the frames are taken out here to read the older place.
+  const unwritten = structuredClone(config);
+  for (const still of unwritten.units.find((entry) => entry.id === 'rainbow').stills) still.frame = null;
+  const before = readRows('rainbow', null, unwritten);
   assert.equal(before.from, 'tools/judged');
+  assert.equal(readRows('rainbow', null, config).from, 'config');
   assert.equal(before.file, 'tools/judged/rainbow.json');
   const written = structuredClone(config);
   const unit = written.units.find((entry) => entry.id === 'rainbow');
@@ -151,6 +155,92 @@ test('judged rows: read from the config once the unit\'s stills there have frame
   assert.equal(rows.provisional, false);
   assert.equal(rows.clip.frames, 600);
   assert.equal(rows.stills[0].shows, unit.stills[0].shows);
+  // The film's page, named on the unit in the config or on each of its rows.
+  for (const where of ['unit', 'rows']) {
+    const film = structuredClone(config);
+    const desk = film.units.find((entry) => entry.id === 'desk');
+    if (where === 'unit') desk.page = 'film';
+    else {
+      delete desk.page;
+      desk.clip = { ...desk.clip, page: 'film' };
+    }
+    desk.stills = desk.stills.map((still, at) => ({ ...still, id: `view-${at}`, size: '960x540', frame: 3300 + at, ...(where === 'rows' ? { page: 'film' } : {}) }));
+    const read = readRows('desk', null, film);
+    assert.deepEqual([read.from, read.page, read.stills[0].page, read.stills[0].scale], ['config', 'film', 'film', 0.5]);
+  }
   // A file given by --rows is read whatever the config holds.
   assert.equal(readRows('rainbow', 'tools/judged/rainbow.json', written).from, 'the file given by --rows');
+});
+
+test('judged rows: a move, a part at its own address, stepped words and the newer "before" calls are read', async () => {
+  const { drawOfFrame, partOf, stepAt } = await import('../tools/lib/judged.mjs');
+  const move = { from: '/', to: '/week', startedAtBars: 0 };
+  const rows = readRows('week', rowsOf((made) => {
+    made.unit = 'week';
+    made.stills = made.stills.map((still) => ({ ...still, key: undefined, compare: 'none', before: [{ call: 'setHand', args: [null] }, { call: 'setReducedMotion', args: [true] }, { call: 'touch.hover', args: ['now.plate.3', 0.5] }] }));
+    made.stills[3].notDrawableYet = 'no close-up view of the pillars exists';
+    made.clip = { size: 'desktop', route: 'map', frames: 960, parts: [
+      { name: 'rise', firstFrame: 0, frames: 240, move, route: 'week' }, { name: 'wind', firstFrame: 240, frames: 240, query: 'layer=wind' },
+      { name: 'bar', firstFrame: 480, frames: 240, steps: { word: 'step', from: 0, to: 24 } }, { name: 'loop', firstFrame: 720, frames: 240 }] };
+  }), config);
+  assert.equal(rows.page, 'app');
+  assert.equal(rows.stills[3].notDrawable, 'no close-up view of the pillars exists');
+  // A row without the newer words is held as it was: no new field, so the key it is reused by is the one it had.
+  assert.deepEqual(Object.keys(readRows('rainbow', rowsOf(), config).stills[0]), ['id', 'shows', 'size', 'route', 'query', 'scale', 'before', 'frame', 'key', 'compare', 'regions']);
+  const { clip } = rows;
+  assert.deepEqual([drawOfFrame(clip, 0).move, drawOfFrame(clip, 0).route, drawOfFrame(clip, 300).query, drawOfFrame(clip, 300).route], [move, 'week', 'layer=wind', 'map']);
+  assert.equal(drawOfFrame(clip, 0), drawOfFrame(clip, 239), 'the frames of one part share one way of drawing, so one page');
+  assert.equal(drawOfFrame(clip, 800), clip, 'a part with nothing of its own is drawn as the clip');
+  assert.deepEqual([480, 600, 719].map((frame) => stepAt(partOf(clip, frame), frame)), [0, 12, 24]);
+  for (const bad of [(made) => { made.stills[0].before = [{ call: 'frame', args: [1] }]; }, (made) => { made.stills[0].move = { from: 'week', to: '/', startedAtBars: 0 }; },
+    (made) => { made.clip.parts[0].steps = { word: 'step', from: 0 }; }, (made) => { made.stills[0].count = 'prompt'; }, (made) => { made.stills[0].size = '960x540'; }]) {
+    assert.throws(() => readRows('rainbow', rowsOf(bad), config));
+  }
+});
+
+test('judged rows: the film\'s rows are read, a still outside the clip is said and not refused, and only the film\'s units take them', () => {
+  for (const unit of ['desk', 'stage']) {
+    const rows = readRows(unit, join('tools', 'judged', `${unit}.json`), config);
+    assert.equal(rows.page, 'film');
+    assert.ok(rows.stills.every((still) => still.page === 'film' && still.size === '1920x1080' && still.scale === 1 && still.before.length === 0));
+  }
+  const desk = readRows('desk', join('tools', 'judged', 'desk.json'), config);
+  assert.deepEqual(desk.stills.map((still) => [still.frame, Boolean(still.outsideClip), still.key, still.compare]), [[3321, false, 'film-desk', 'look'], [3840, false, 'film-desk', 'look'], [4200, true, 'film-desk', 'look'], [4265, true, 'film-desk', 'look']]);
+  const prompt = readRows('stage', join('tools', 'judged', 'stage.json'), config).stills[0];
+  assert.deepEqual([prompt.count, prompt.frame], ['prompt', 270]);
+  assert.match(prompt.outsideClip, /prompt frame 270 of 447/);
+  const film = (change) => rowsOf((made) => {
+    Object.assign(made, { unit: 'desk', page: 'film', stills: made.stills.map((still, at) => ({ id: still.id, size: '960x540', frame: 3300 + at })), clip: { size: '960x540', firstFrame: 3291, frames: 686 } });
+    change?.(made);
+  });
+  assert.equal(readRows('desk', film(), config).stills[0].scale, 0.5);
+  assert.equal(readRows('desk', film((made) => { made.page = { address: '/film.html?mode=capture&size=desktop' }; }), config).page, 'film');
+  for (const bad of [(made) => { made.unit = 'rainbow'; }, (made) => { made.stills[0].size = 'desktop'; }, (made) => { made.stills[0].before = [{ call: 'setCues', args: [[]] }]; },
+    (made) => { made.stills[0].frame = 6600; }, (made) => { Object.assign(made.stills[0], { count: 'prompt', frame: 447 }); }, (made) => { made.clip.frames = 99999; }]) {
+    assert.throws(() => readRows(JSON.parse(readFileSync(film(bad), 'utf8')).unit, film(bad), config));
+  }
+});
+
+test('the round\'s line: the record under the heading Rounds, not the first line that holds the name', async () => {
+  const { roundLine } = await import('../tools/lib/rounds.mjs');
+  const log = (rounds) => `# Progress\n\nThe order: R4 blockout is run next.\n- R4 blockout is planned\n\n## Rounds\n\n${rounds}\n\n## Final scores\n\n- R4 blockout would not count here\n`;
+  assert.equal(roundLine(log('none'), 'R4 blockout'), null);
+  assert.equal(roundLine(log('- R3 other\n- R4 blockout, floor, Dec 5: logged'), 'R4 blockout'), '- R4 blockout, floor, Dec 5: logged');
+  assert.equal(roundLine(log('  R4 blockout named in a sentence'), 'R4 blockout'), null);
+  assert.equal(roundLine('- R4 blockout with no heading', 'R4 blockout'), null);
+});
+
+test('the loop check\'s reading: the largest difference of 255 and the count of pixels over 3', () => {
+  const made = execFileSync('python3', ['-c', `
+import sys
+sys.dont_write_bytecode = True
+from PIL import Image
+a = Image.new('RGB', (40, 20), (10, 10, 10)); b = a.copy()
+for x in range(40): b.putpixel((x, 0), (12, 10, 13))
+for x in range(5): b.putpixel((x, 5), (10, 60, 10))
+a.save(sys.argv[1]); b.save(sys.argv[2])`, join(temp, 'loop-a.png'), join(temp, 'loop-b.png')], { cwd: ROOT });
+  assert.equal(made.length, 0);
+  const read = (a, b) => JSON.parse(execFileSync('python3', ['tools/lib/loopdiff.py', join(temp, a), join(temp, b)], { cwd: ROOT, encoding: 'utf8' }));
+  assert.deepEqual(read('loop-a.png', 'loop-b.png'), { largestOf255: 50, pixelsOver3: 5, pixelsDiffer: 45, pixels: 800 });
+  assert.deepEqual(read('loop-a.png', 'loop-a.png'), { largestOf255: 0, pixelsOver3: 0, pixelsDiffer: 0, pixels: 800 });
 });

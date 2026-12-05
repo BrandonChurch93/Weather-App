@@ -99,6 +99,10 @@ export const GLASS = {
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
   // the ring's own half width as a share of that radius.
   touchRing: { gain: 0.3, reach: 0.6, wide: 0.035 },
+  // arrival: the clouding of the glass into vapour and back (MOTION 9.1, 9.3). spread: how far the outline runs ahead
+  // of the body's middle, in shares of the arrival's own way (0: the whole body clouds at once; 1: the outline is
+  // gone when the way is half done and the middle starts then). A starting number, not yet fitted to a picture.
+  arrival: { spread: 1 },
   sheen: 1.0,
   // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
   // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they

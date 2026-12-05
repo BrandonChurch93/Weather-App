@@ -7,10 +7,10 @@
 
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
-import { mapCamera } from './chips';
+import { mapCamera, mapGround, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG } from './settings';
+import { CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG, STORM_POINTS_DEG } from './settings';
 
 const UNIT = 'map';
 const HALF = 0.5;
@@ -32,12 +32,21 @@ export default defineScene({
     objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]) }, [0, SLAB_TURN_DEG, 0]));
     objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
-    // The storm cells, named stand-ins: one for each warned storm of the values, in a row east of Denver's cloud (settings.ts says why).
+    // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values, each over its storm's point on
+    // the slab where the table has one, else in a row east of Denver's cloud (settings.ts says why).
     const storms: readonly (string | null)[] = input.values ? input.values.ids('storm') : Array.from({ length: CELLS_WITH_NO_VALUES }, () => null);
+    const points = Object.values(STORM_POINTS_DEG);
+    const staging = mapStagingOf(format, config);
     const cellWidth = cloudWidth * CELL_WIDTH_SHARE;
-    storms.forEach((storm, index) => {
-      objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [(index + 1) * width * CELL_STEP_SHARE, cloudY + cloudWidth * CELL_OVER_CLOUD_SHARE, 0], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth], { index, of: storms.length, storm, placed: false, phase: index / storms.length }));
-    });
+    const cellY = cloudY + cloudWidth * CELL_OVER_CLOUD_SHARE;
+    if (CELL_LAYERS.includes(address.layer)) {
+      storms.forEach((storm, index) => {
+        const point = points[index];
+        const ground = point ? mapGround(config, staging, point.lat, point.lon) : null;
+        const middle: [number, number, number] = ground ? [ground[0], cellY, ground[2]] : [(index + 1) * width * CELL_STEP_SHARE, cellY, 0];
+        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', middle, [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth], { index, of: storms.length, storm, placed: ground !== null, phase: index / storms.length }));
+      });
+    }
 
     // The camera looks down at Denver's spot on the slab's top face from `sightM` along its line of sight (the
     // iPhone picture has Denver's dot 12 px under the frame's middle row); the cloud stands over it on the axis.

@@ -371,7 +371,54 @@ export interface GlassOwn {
   vapour?: 'march' | 'key' | 'lift';
   /** A large body's cover at its outline, device pixels (outlineCover). Left out or 0: none, the text as before. Never for a text drawn into the mirror. */
   outlinePx?: number;
+  /**
+   * The large body reads its arrival (MOTION 9.1 and 9.3; WorldArrival in src/core/frame.ts) from uArrival: x how far
+   * the glass is clear (1 the glass as it stands, 0 no glass, the vapour alone), y the whole body's opacity, z how far
+   * the clouding runs ahead at the outline (GLASS.arrival.spread). The text then puts out premultiplied colour and
+   * cover, so its material blends while an arrival runs. Left out: the text is as before.
+   */
+  arrival?: boolean;
 }
+
+// The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
+// bend goes with the glass: the start eases to the outer face and the way to the straight sight line, so the vapour
+// does not jump on the screen when the last of the glass is gone and it meets the wall's straight ray (below).
+// Where the ray cannot leave the wall into the hollow no vapour is marched, and at rest the wall's own lines stand
+// there. While the glass clouds the wall hides nothing: the vapour of the body behind this wall is read on the
+// straight ray from the face, in the march, in its key and in the glass that lifts them, or a seam would stand as
+// an empty line across the vapour. At rest (clear glass) no line of this runs.
+const VAPOUR_RAY = /* glsl */ `
+  vec3 vapourFrom = P2, vapourDir = dc;
+  if(uArrival.x < 1.0){ vapourFrom = mix(Wp, P2, uArrival.x); vapourDir = safeNormalize(mix(V, dc, uArrival.x)); }
+`;
+const WALL_VAPOUR = /* glsl */ `
+    if(uArrival.x < 1.0){
+#if VAPOUR_AT == 2
+      gl_FragColor = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy)); return;
+#elif VAPOUR_AT == 3
+      gl_FragColor = vec4(length(Wp - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); return;
+#elif VAPOUR_AT == 1
+      vapourAlone = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(Wp - cameraPosition) - uVHalfRef);
+#else
+      vapourAlone = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy));
+#endif
+    }
+`;
+
+// The end of a text that reads its arrival. Whole (both 1) takes no line of it. The glass clears from its core
+// outward, so it clouds from the outline inward: by the face's turn to the eye the wall, its lines and the bent
+// picture go first at the outline and last where the body faces the eye, and what stands in their place is the
+// vapour's own colour and cover over what lies under the body (the blend's, not a read of the picture behind).
+const ARRIVAL_OUT = /* glsl */ `
+  float cover = 1.0;
+  if(uArrival.x < 1.0 || uArrival.y < 1.0){
+    float turn = max(dot(N, V), 0.0);
+    float shell = smoothstep(0.0, 1.0, uArrival.x * (1.0 + uArrival.z) - (1.0 - turn) * uArrival.z);
+    col = (col * shell + vapourAlone.rgb * (1.0 - shell)) * uArrival.y;
+    cover = (shell + vapourAlone.a * (1.0 - shell)) * uArrival.y;
+  }
+  gl_FragColor = vec4(col, cover);
+`;
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
@@ -388,7 +435,7 @@ ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+${own.arrival ? 'uniform vec3 uArrival;\n' : ''}uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
@@ -648,7 +695,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float sunFar = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
-  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
+${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, premultiplied colour and cover; none where the ray enters no hollow\n' : ''}  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
 #if VAPOUR_AT >= 2
   vec2 suv = gl_FragCoord.xy / uVHalfSize; // drawn into the smaller target: the pixel's place in it is its place in the frame
 #else
@@ -728,8 +775,8 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
   sunFar = uSunFar.x * (safePow(farAt, uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0) + safePow(farAt, uSunFill.z) * uSunFill.x * (1.0 - smoothstep(1.0 - uSunFill.y, 1.0, place)));
-  if(dot(dc, dc) < 0.5){
-    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
+${own.arrival ? VAPOUR_RAY.slice(1) : ''}  if(dot(dc, dc) < 0.5){
+${own.arrival && ownShape ? WALL_VAPOUR.slice(1) : ''}    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
     // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.
     vec3 dr = reflect(dg, N2);
     vec3 P3r = P2 + dr * t1; vec3 N3r = safeNormalize(P3r - C);
@@ -752,16 +799,16 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     trans = env(dc);
 #if OWN_SHAPE == 1
 #if VAPOUR_AT == 2
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 3
-    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+    vec4 vp = vec4(length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 1
-    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef);
 #else
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
-#endif
+${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     path += t1;
 #elif ROUTE == 2
     vec2 uv = proj(P2 + dc * uReach);
@@ -806,16 +853,16 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     // world behind is read far off: the inside keeps its true size (the check glass-bend).
 #if OWN_SHAPE == 1
 #if VAPOUR_AT == 2
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 3
-    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+    vec4 vp = vec4(length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
 #elif VAPOUR_AT == 1
-    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(${own.arrival ? 'vapourFrom' : 'P2'} - cameraPosition) - uVHalfRef);
 #else
-    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+    vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
-#endif
+${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
     float ci2 = max(dot(-dg, N2), 0.0);
@@ -839,6 +886,5 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}  gl_FragColor = vec4(col, 1.0);
-#endif
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
 }`; }
