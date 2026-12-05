@@ -14,6 +14,7 @@ import { hourAtDown, hourForKey, hourOnLine, lastHourOf } from '../src/ui/screen
 import { placeAfter, SWIPE_NOT_ON } from '../src/ui/screens/now/swipe';
 import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
+import { arrivalOf } from '../src/ui/frame/opening';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const FRAMES: Record<string, FrameLayout> = {
@@ -234,6 +235,44 @@ describe('Now', () => {
     expect(glance.map((p) => p.name)).toEqual(['hero']);
     expect(pieces(glance[0]!)).toEqual(['64°', 'Light rain']);
     expect(glance.some((p) => p.press)).toBe(false);
+  });
+});
+
+describe('Now in an opening (SCREENS.md R47; MOTION 9.3)', () => {
+  const opening = (condition: number) => ({ state: 'opening', parts: { condition, readings: 0, hours: 0, week: 0, 'tab-pill': 0 }, numbers: true, words: false });
+  const hero = (layout: string, view: unknown) => renderToStaticMarkup(createElement(Fragment, null, now.parts({ ...props(FRAMES[layout]!, day), opening: view } as unknown as ScreenProps).find((part) => part.name === 'hero')!.content));
+
+  it.each(THREE)('%s: the temperature stands whole and what follows it in the hero comes up with the condition', (layout) => {
+    const half = hero(layout, opening(0.5));
+    // One box holds the condition, the feels line and the note; the numeral stands before it, outside.
+    expect(half.match(/data-arriving=/g)).toHaveLength(1);
+    const [before, inside] = half.split(/<div data-arriving="0\.5" style="opacity:0\.5">/);
+    expect(before).toContain('64°');
+    expect(before).not.toContain('Light rain');
+    expect(inside).toContain('Light rain');
+    expect(inside).toContain('Feels like');
+    expect(hero(layout, opening(0))).toContain('<div data-arriving="0" style="opacity:0">');
+  });
+
+  it('with no opening, and with one that has arrived, the hero is the same drawing with nothing faded', () => {
+    const still = hero('desktop', null);
+    expect(still).not.toContain('data-arriving');
+    expect(still).not.toContain('opacity');
+    expect(hero('desktop', opening(1))).toBe(still);
+    // The box is there in both, so the end of the opening makes nothing again.
+    expect(hero('desktop', opening(0.25)).replace(/ data-arriving="0\.25" style="opacity:0\.25"/, '')).toBe(still);
+  });
+
+  it('the ring and the line through the hour dots name the hours as their arrival; the frame reads the rest from groups and names', () => {
+    expect(named(give(now, 'ipad'), 'own:ring')!.arrives).toBe('hours');
+    expect(named(give(now, 'iphone'), 'own:ring')!.arrives).toBe('hours');
+    expect(named(give(now, 'desktop'), 'own:trace')!.arrives).toBe('hours');
+    for (const layout of THREE) {
+      for (const part of give(now, layout)) {
+        if (part.name === 'place' || part.name === 'hero' || part.name === 'own:swipe') expect(arrivalOf(part)).toBeNull();
+        else expect(arrivalOf(part), part.name).not.toBeNull();
+      }
+    }
   });
 });
 

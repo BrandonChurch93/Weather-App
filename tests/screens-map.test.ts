@@ -122,7 +122,10 @@ describe('The Map', () => {
     const row = html(named(parts, 'layer-row'));
     expect(row.match(/data-lit=""/g)).toHaveLength(1);
     expect(row).toContain(`data-layer="${layer}" data-lit=""`);
-    expect(row).toContain(`aria-label="${copy.readAloud.selected(copy.layer[layer])}"`);
+    // One tab is the chosen one, said by its state and not by a word in its name.
+    expect(row.match(/aria-selected="true"/g)).toHaveLength(1);
+    expect(row.match(/aria-selected="false"/g)).toHaveLength(3);
+    expect(row).toMatch(new RegExp(`aria-selected="true"[^>]*aria-label="${copy.layer[layer]}"|aria-label="${copy.layer[layer]}"[^>]*aria-selected="true"`));
     expect(textOf(named(parts, 'layer-row'))).toBe('Rain|Temperature|Wind|Cloud');
     const legend = { rain: 'LIGHT|HEAVY', temperature: 'COOLER|WARMER', wind: '0|15|30|mph', cloud: '0%|50%|100%' }[layer];
     expect(textOf(named(parts, 'own:legend'))).toBe(legend);

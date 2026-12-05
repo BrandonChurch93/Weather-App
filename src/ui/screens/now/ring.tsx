@@ -276,7 +276,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const hours = props.hours;
     const turned = hourShown(props) !== null;
     // Under the type and under the word NOW, so that inside the word's target a tap returns to now (R50).
-    out.unshift({ name: 'own:ring', at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
+    out.unshift({ name: 'own:ring', arrives: 'hours', at: { x: ring.centre[0], y: ring.centre[1], space: 'frame' }, content: <RingControl props={props} ring={ring} /> });
     out.push({
       name: 'own:now-mark',
       at: { x: ring.cx + Math.sin(face * TURN) * ring.radius + ring.mark[0], y: ring.cy - Math.cos(face * TURN) * ring.radius + ring.mark[1], space: 'frame', hang: ['left', 'middle'] },

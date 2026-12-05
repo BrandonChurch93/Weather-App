@@ -202,6 +202,8 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const feelsLine = present(feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
   const lines = note ? sentences(note.text).slice(0, 2) : [];
   const second = rows.feels ?? rows.condition + 28;
+  // The opening (MOTION 9.3): how far the condition has arrived, 1 when no opening runs.
+  const arrived = props.opening ? Math.min(1, Math.max(0, props.opening.parts.condition)) : 1;
   return [
     {
       name: 'hero',
@@ -215,21 +217,24 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           ) : title ? (
             <Unseen>{copy.tab.now}</Unseen>
           ) : null}
-          {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
+          {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
+          <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
+            {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
+            {lines.length > 0 && rows.note !== undefined ? (
+              <>
+                <Put frame={frame} y={rows.note}>
+                  <span data-bar="" style={{ display: 'block', width: frame.px(3), height: frame.px(40), borderRadius: frame.px(1.5), background: 'linear-gradient(#ff8a5c, #ffd36b, #7fe0a6, #6aa8ff, #b48cff)' }} />
+                </Put>
+                {lines.map((text, i) => (
+                  <Put key={text} frame={frame} x={15} y={rows.note! + 3 + i * 22}><T role="sentence" style={{ maxWidth: frame.px(330) }}>{text}</T></Put>
+                ))}
+              </>
+            ) : null}
+          </div>
           {said.map((line, i) => (
             <Put key={line} frame={frame} y={i === 0 ? rows.condition : second + (i - 1) * 22}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></Put>
           ))}
-          {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
-          {lines.length > 0 && rows.note !== undefined ? (
-            <>
-              <Put frame={frame} y={rows.note}>
-                <span data-bar="" style={{ display: 'block', width: frame.px(3), height: frame.px(40), borderRadius: frame.px(1.5), background: 'linear-gradient(#ff8a5c, #ffd36b, #7fe0a6, #6aa8ff, #b48cff)' }} />
-              </Put>
-              {lines.map((text, i) => (
-                <Put key={text} frame={frame} x={15} y={rows.note! + 3 + i * 22}><T role="sentence" style={{ maxWidth: frame.px(330) }}>{text}</T></Put>
-              ))}
-            </>
-          ) : null}
         </Box>
       ),
     },
@@ -326,6 +331,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
       : [
           {
             name: 'own:trace',
+            arrives: 'hours',
             at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height },
             content: (
               <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
