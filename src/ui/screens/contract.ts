@@ -88,7 +88,12 @@ export interface Values {
   get(name: ValueName): Value | undefined;
   /** How many there are: hours, days, the cities on the map, saved places, storms, rows of Search (six at most). */
   count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'result'): number;
-  /** The ids behind `city[id]`, the saved places, the storms and the rows of Search (place ids), in the order they are shown. */
+  /**
+   * The ids behind `city[id]`, the saved places, the storms and the rows of Search (place ids), in the order they are shown.
+   * The current location's id is the literal `here`: with location on it stands first in `ids('place')` and is
+   * counted by `count('place')`, yet it is not a saved place. It is outside the twelve, and it cannot be saved,
+   * moved or removed. The saved places are the ids of `place` that are not `here`.
+   */
   ids(of: 'city' | 'place' | 'storm' | 'result'): readonly string[];
   /**
    * The values of another place the set holds, by its id: a cell on Places reads its own `place.time`,
@@ -106,8 +111,14 @@ export interface Values {
    * The clock time of the oldest data on screen, for the Updated words of R49
    * ("6:12 PM"; with zone letters for `storm`, row 50). Absent while the data
    * is fresh, or while the value map does not give it.
+   *
+   * `rain` is the form of the Map's rain layer at step 0, so that a screen reads no clock (D123). `raw` names
+   * the form and `text` is what follows the dot of the stamp: 'fresh' (the rain file is under 20 minutes old:
+   * the stamp reads NOW and the text is not drawn), 'old' (20 to 60 minutes old, or `state=stale` forced:
+   * "7:22 PM", the file's own clock time with no zone letters), 'forecast' (over 60 minutes old or missing,
+   * and the forecast rain for the hour is drawn: "THU 7 PM"). Undefined when there is nothing to say.
    */
-  updated?(of: 'reading' | 'storm'): Value | undefined;
+  updated?(of: 'reading' | 'storm' | 'rain'): Value | undefined;
   /** The source that fails under `source-down` (kit/spec/DATA.md 12.1), or null. */
   down?: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null;
   /** True while location is granted, for `no-places`. Absent or false: location is off (R37). */
@@ -238,6 +249,8 @@ export interface Navigation {
    * `savePlace`: "Add". The place goes to the end of the list; one already saved, or a thirteenth, changes nothing.
    * `removePlace`: the place leaves the list; one not saved changes nothing.
    * `movePlace`: the place goes to `index`, counted from 0 in the order `ids('place')` shows; past the end is the end.
+   * The current location, `here`, is not a saved place: it stays first, is outside the twelve, and cannot be
+   * saved, moved or removed; a move to index 0 lands right after it. In Showcase mode the current place stays first too.
    */
   savePlace(place: string): void;
   removePlace(place: string): void;
