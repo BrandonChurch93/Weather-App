@@ -3,8 +3,6 @@
 
 /** STAND-IN, flagged: the showcase moment's seven codes, TODAY to WED (kit/sheets/rainbow.md 4.8). Used only where an icon object carries `code: null`; the stage will pass `day[d].icon`. */
 export const STAND_IN_SHOWCASE_CODES: readonly string[] = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
-/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the family draws its full motion. */
-export const STAND_IN_REDUCED_MOTION = false;
 
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
