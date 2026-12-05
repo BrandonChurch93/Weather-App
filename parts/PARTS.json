@@ -228,18 +228,18 @@
     {
       "name": "platforms",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/family/settings.ts",
-      "sha256": "2855e81856f2cb9535e2f5607f9558d692624667b61684ef9304e9e0164b6dad",
-      "says": "The row of platforms (method parts 11 and 1). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: the plates are drawn by the glass path (grade full on Desktop and iPad, light at 48 CSS px and under, D77) as shells with a rolled rim, a dished top, one fine ring and a third of the thickness under water; the top still reads flat cream with a dark side, because the glass path has no slab body yet. Counted a stand-in until its look round is logged. Before that it was one bobbing box a plate in src/world/standin/index.ts."
+      "state": "built",
+      "file": "src/world/family/index.ts",
+      "sha256": "dca9b11f9835aad44a274c2f06b40f30b5e68213d149d7309862d4bbc9e1efed",
+      "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
       "name": "small-icons",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/family/settings.ts",
-      "sha256": "2855e81856f2cb9535e2f5607f9558d692624667b61684ef9304e9e0164b6dad",
-      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired), STAND_IN_SUN_GLOW (the sun's inner glow is a number of the family's own until light() carries it, so the plate and the water do not receive it yet), STAND_IN_CLOUD_BESIDE_SUN (the cloud before the sun is lit warm by a share of light()'s sun of its own, CLOUD.milk.sunBeside, until light() carries the sun's ball as a nearby light, listed Dec 5, 2026, 8:22 AM MT at the family's builder's asking). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
+      "state": "built",
+      "file": "src/world/family/index.ts",
+      "sha256": "dca9b11f9835aad44a274c2f06b40f30b5e68213d149d7309862d4bbc9e1efed",
+      "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one), STAND_IN_REDUCED_MOTION and STAND_IN_CLOUD_BESIDE_SUN (both false). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",
