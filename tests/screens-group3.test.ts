@@ -11,7 +11,7 @@ import { loadConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
+import { HEADING, ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
 import { warningParts } from '../src/ui/screens/group3/sheet';
 import { rodMarks, rodY, stormFacts } from '../src/ui/screens/group3/storm';
 import storm from '../src/ui/screens/storm';
@@ -361,6 +361,19 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     expect(STORM_PLACES.iphone.value).toBe(14);
     expect(STORM_PLACES.desktop.value).toBe(17.8);
     expect(STORM_PLACES.ipad.value).toBe(17.8);
+  });
+
+  it('Desktop, iPad and iPhone 13 and 14: the warning\'s name starts 14 px from the block\'s left, the dot\'s 6 and a gap of 8', () => {
+    // MEASURED on the six approved pictures by the ink's left edge, ours minus the picture's before the mend: +1.0 on
+    // Desktop and iPad (a gap of 9), -1.0 on iPhone (a gap of 7); the drawings behind them give the dot a margin of 8.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect([HEADING[layout].dot, HEADING[layout].dotGap], layout).toEqual([6, 8]);
+      expect(readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-13.html`), 'utf8'), layout).toMatch(/\.m2-warn \{[^}]*width: 6px;[^}]*margin-right: 8px;/);
+      for (const screen of [storm, warning]) {
+        const drawn = partsOf(screen, layout, day).map((part) => html(part)).join('');
+        expect(drawn.match(/<span[^>]*data-warning-dot="live"[^>]*>/)?.[0], `${layout} ${screen.route}`).toContain('margin-right:8px');
+      }
+    }
   });
 
   it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top, 1.2 px lower than on Desktop', () => {

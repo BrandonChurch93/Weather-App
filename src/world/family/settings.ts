@@ -64,6 +64,12 @@ export const PLATE = {
   topMirror: 0.85,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
   topDew: 0.0,
+  /**
+   * The share of light()'s nearby lights (a sun's ball standing on the plate, entered by `sunLights`) the wet top scatters to the eye: the light on the
+   * face at its own point and normal, cosine fall only, no shadow. The lead's piece 16 item 1: the plate reads the sun's glow from light(), by no number of
+   * the glow's own here. A starting number, by eye on the Desktop row (a warm pool under FRI's and SUN's suns).
+   */
+  topNear: 0.15,
   /** The shares of the zenith's, the horizon's and the sea's light of light() the wet top scatters (the small bodies' glass: slabFill). The lead's D211 (ours a dark saturated blue lid; the picture's top a pale grey lilac sheen lighter than its sea): the dome's blue down (`topDew`), the horizon's light in its place. Starting numbers against the approved Desktop 01's seven tops. */
   // The lead's D233 item 3 (clear wet glass with a thick rim, the top over the sea in L within 20% of the picture's): the top takes less of the horizon's light (`topFill`),
   // the wall is thinner to the eye (`edgeTimes`), the rim's line is wider (`rimThin`) and the wall's foot carries a second line (`edgeLight`, `edgeFootShare`); the tint is lighter (`tintAcross`).
@@ -192,16 +198,17 @@ export const SUN = {
    *   and under it and falls above it as a bell `glowReach` wide; `climb`: the amber colours it by this many times
    *   the way it climbs from the body's foot. So the body runs from dark red-brown at its top through orange to
    *   yellow at its foot. FITTED to icons/platform I01 down the ball's middle (red falls from its most, a tenth under
-   *   the middle, to a thirtieth at seven tenths above; green against red rises twentyfold from top to foot). A
-   *   stand-in while it is not entered in light(): see STAND_IN_SUN_GLOW.
+   *   the middle, to a thirtieth at seven tenths above; green against red rises twentyfold from top to foot). It
+   *   is entered in light() as a nearby light (`sunLights` in index.ts hands each sun's ball to `setNear`): the cloud's mass
+   *   and the plate's wet top read it there (`CLOUD.milk.near`, `PLATE.topNear`), and no receiver takes it any other way.
    * - `coreReach`, `coreLeast`: the light has a core (the lead's D145: a bright core, not a flat disc): brightest
    *   where the sight passes nearest its place, falling as a bell `coreReach` of the ball wide to `coreLeast` of
    *   itself at the body's edge. With it `bodyShare`, `glow`, `glowReach`, `climb`, `root` and `amberAcross` were
    *   refitted BY EYE to the sun of the Desktop picture's row (amber glass, a bright core, a clear warm ring, cream
    *   rays), which is paler than icons/platform I01: the thirds no longer match I01's (MEASURED: mean 177, 106, 63
    *   against I01's 159, 75, 29).
-   * - `root`, `rootReach`: the share of that light the clear glass outside the body shows, and the way out from the
-   *   ball it falls by e over (the rays' warm roots; ruling D91: one inner light, not a second lamp).
+   * - No share of that light is led into the clear glass outside the body by a number of the family's (the glass's
+   *   `fire.root` is handed 0): what stands by the sun is lit by it through light() only.
    * - `blur`: the body keeps no image of what is behind it.
    * - `glint`, `glintPower`: the sun of light() seen through the ball, one small hard point (it stands low and to the
    *   side away from the sun, as a ball turns its picture over).
@@ -216,7 +223,7 @@ export const SUN = {
   // the ball's own line up (`rim`). By eye and by I01's thirds; starting numbers.
   // The lead's D189 (amber, not red; the top up; a dark red edge line, not a white one): green kept more by the amber
   // (`amberAcross`), the light's bell taller (`glowReach`), the ball's own white line lower and thinner (`ballRim`, `ballRimThin`).
-  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 9.0, glowLow: 0.05, glowReach: 0.26, coreReach: 0.5, coreLeast: 0.15, climb: 2.6, root: 0.0, rootReach: 0.5, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 3.0, rayRimThin: 1.0,
+  bodyShare: 0.63, skinShare: 0.12, skinTimes: 8, glow: 9.0, glowLow: 0.05, glowReach: 0.26, coreReach: 0.5, coreLeast: 0.15, climb: 2.6, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 3.0, rayRimThin: 1.0,
   /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
   rayReachM: 0.012, ballRim: 2.0, ballRimThin: 4,
   /**
@@ -239,8 +246,6 @@ export const SUN = {
   // the icon stands higher off its plate (`ICON.gapShare`), so the downward ray is seen against the sea, not as a peg on the plate.
   raySide: 0.0, rayDark: 0.0, ballMirror: 0.08, glowUnder: 0.3,
 } as const;
-/** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
-export const STAND_IN_SUN_GLOW = true;
 
 /**
  * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,

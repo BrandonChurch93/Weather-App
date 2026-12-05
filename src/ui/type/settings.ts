@@ -77,6 +77,14 @@ export const PLACES_TEMP_TRACKING_EM = -0.02;
  * contrast SCREENS 8 asks, but for `LINE_WHITE`, which is held to the limit on the brightest sky by its own test.
  */
 /**
+ * The spacing of the small capitals labels on iPhone, a share of the size. iPhone 01, 05, 06, 13 and 14 at full size:
+ * the ink of "SEVERE THUNDERSTORM WARNING" runs 208.3 px in the pictures and ran 211.3 px at SCREENS 8's 0.06,
+ * "LOWEST TONIGHT" 106.0 against 107.3, "NEXT 6 HOURS" 86.7 against 88.0, "HUMIDITY" 58.3 against 59.3: 0.11 px a
+ * letter at size 11, which is 0.05 of the size. Desktop and iPad keep SCREENS 8's 0.06, as their pictures do.
+ */
+export const LABEL_TRACKING_IPHONE_EM = 0.05;
+
+/**
  * The feels line of Now ("Feels like 62° · High 84° · Low 57°"). Desktop 01: white 0.881, weight 480 by the ink;
  * iPad 01: 0.886, 480; iPhone 01: 0.880, 480. SCREENS 8, body: 450 at 76%.
  */
