@@ -55,12 +55,13 @@ float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13
 // brought them from, so the mass's edge rolls and the read is wound into curls. Two phases of the carrying, half a
 // loop apart, of the one pattern, are blended, each weightless where it starts again.
 float vFold = 0.0; // the eaten share at the last place read: the fold between the filaments there
-float vapourDensity(vec3 p){
-  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz;
+float vLong = 0.0; // 1 where the march's step may be long at the last place read: outside the hollow and where the still body is thin
+float vapourDensityL(vec3 pl){
   float d = vHollow(pl);
-  vFold = 0.0;
+  vFold = 0.0; vLong = 1.0;
   if(d > 0.0) return 0.0;
   float n0 = vStill(pl); float fill = vKind().z;
+  if(vRamp(vBody((pl - uVMassC) / uVMassR, n0, fill)) >= ${f(V.thinRamp)}) vLong = 0.0;
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;
@@ -70,20 +71,22 @@ float vapourDensity(vec3 p){
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, n0, fill);
     vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
-    vFold += (1.0 - abs(2.0 * fk - 1.0)) * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
-    dn += (1.0 - abs(2.0 * fk - 1.0)) * (body - ${f(V.erode)} * eat * (1.0 - ${f(V.coreKeep)} * body));
+    float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, vNoise(q * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59)).b);
+    float w = 1.0 - abs(2.0 * fk - 1.0);
+    vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
+    dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(dn);
+  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * dn;
 }
+float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xyz); }
 // The same body without its carried reads, for the six steps toward the light.
-float vapourCoarse(vec3 p){
-  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz;
+float vapourCoarseL(vec3 pl){
   float d = vHollow(pl);
   if(d > 0.0) return 0.0;
   float body = vBody((pl - uVMassC) / uVMassR, vStill(pl), vKind().z);
-  float dn = body - ${f(V.erode * V.coarseErode * 0.5)} * (1.0 - body);
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(dn);
+  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
+float vapourCoarse(vec3 p){ return vapourCoarseL((uInvModel * vec4(p, 1.0)).xyz); }
 float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)); }
 // The pattern each ray's first step is offset by: a hash of the pixel with its four neighbours' mean taken away (no
 // low waves, no lines), moved on by a whole number of turns a loop. The same frame, the same pixels.
@@ -103,23 +106,46 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
   vec3 ld = safeNormalize(mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}));
   float phase = mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566;
+  // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
+  // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and
+  // stops at the last. The steps stand where they stood: (a whole number + the offset) steps from the start.
+  vec3 ol = (uInvModel * vec4(ro, 1.0)).xyz, dl = (uInvModel * vec4(rd, 0.0)).xyz, ll = (uInvModel * vec4(ld, 0.0)).xyz;
+  float dd = max(dot(dl, dl), 1e-6), tIn = uVLen, tOut = 0.0;
+  for(int i = 0; i < NL; i++){
+    vec3 oc = ol - uLobe[i].xyz; float R = uLobe[i].w * uVShrink + ${f(V.boundPad)} * uLobeK;
+    float b = dot(oc, dl), h = b * b - dd * (dot(oc, oc) - R * R);
+    if(h > 0.0){ h = sqrt(h); tIn = min(tIn, (-b - h) / dd); tOut = max(tOut, (-b + h) / dd); }
+  }
+  tOut = min(tOut, uVLen);
+  // A step's place is its own stretch's start plus the offset's share of its length, so long steps are offset over
+  // their whole length and leave no bands.
+  float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
+  // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
+  // is counted through is smooth over far more than that.
+  float tau6 = 0.0, held = 1e3;
   for(int i = 0; i < 128; i++){
-    if(float(i) >= steps || T < 0.02) break;
-    vec3 p = ro + rd * ds * (float(i) + jitter);
-    float dn = vapourDensity(p); float fold = vFold;
+    float t = s0 + jitter * len;
+    if(t > tOut || T < ${f(V.stopLight)}) break;
+    vec3 pl = ol + dl * t;
+    float dn = vapourDensityL(pl); float fold = vFold; float here = len;
+    held += here; s0 += here; len = vLong > 0.5 ? max(ds, ${f(V.longStepM)}) : ds;
     if(dn > 0.002){
-      float tau = 0.0; float sl = uVSunStep;
-      for(int j = 0; j < ${V.lightSteps}; j++){ tau += vapourCoarse(p + ld * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
-      tau = tau * sigma * ${f(V.shadeDepth)} + ${f(V.foldShade)} * fold;
+      if(held >= ${f(V.lightHoldM)}){
+        tau6 = 0.0; float sl = uVSunStep; held = 0.0;
+        for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
+      }
+      float tau = tau6 * sigma * ${f(V.shadeDepth)} + ${f(V.foldShade)} * fold;
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
       float Tl = exp(-tau) + uVDeep.x * exp(-tau * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tau * uVDeep.y * uVDeep.y);
       // The fill: the zenith from above, the sea's light from below, the horizon all round; less of it in the shade
       // and, by the kind, at the mass's foot.
-      float h = clamp(((uInvModel * vec4(p, 1.0)).y - uVMassC.y) / (2.0 * uVMassR.y) + 0.5, 0.0, 1.0);
+      float h = clamp((pl.y - uVMassC.y) / (2.0 * uVMassR.y) + 0.5, 0.0, 1.0);
       vec3 fill = Lt.zenith * ${f(V.zenithShare)} * mix(0.6, 1.0, h) + Lt.horizon * ${f(V.horizonShare)} + Lt.seaUp * ${f(V.seaShare)} * (1.0 - h);
       vec3 L = Lt.sun * Tl * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0)) * (1.0 - kind.y * (1.0 - h));
-      float a = 1.0 - exp(-dn * sigma * ds);
-      col += T * a * L * kind.w; T *= 1.0 - a;
+      float a = 1.0 - exp(-dn * sigma * here);
+      // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
+      // of the ray already covered.
+      col += T * a * L * kind.w * (1.0 - ${f(V.coverShade)} * (1.0 - T)); T *= 1.0 - a;
     }
   }
   return vec4(col, 1.0 - T);

@@ -90,11 +90,14 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
   }
 
   if (layout === 'iphone') {
-    // Hidden under the Warning sheet and on the Search screen (The tab pill).
+    // The tab pill is hidden under the Warning sheet and on the Search screen (The tab pill).
     const covered = route === 'warning' || route === 'search';
     return {
       tabPill: covered ? null : { x: centre, y: H - LAYOUT_RULES.tabPillOverBottom - pill, width: null, height: pill, centred: true },
-      backPill: hasBack && !covered ? { x: left, y: top, width: null, height: pill, centred: false } : null,
+      // The Back pill stands above the open Warning sheet (MEASURED by the lead on approved iPhone 14: "Map" at top
+      // left, beside the search button). The frame covers it only while the sheet's top stands over it (its raised
+      // rest, top 104): src/ui/frame/Frame.module.css.
+      backPill: hasBack && route !== 'search' ? { x: left, y: top, width: null, height: pill, centred: false } : null,
       searchField: route === 'search' ? { x: left, y: top, width: CONTROL.searchPhone * s, height: pill, centred: false } : null,
       searchButton: route === 'search' ? null : { x: right - CONTROL.searchButton * s, y: top, width: CONTROL.searchButton * s, height: CONTROL.searchButton * s, centred: false },
       cancel:

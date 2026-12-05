@@ -6,8 +6,8 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringHourAt, ringPointAt } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_DRAUGHT_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_MARK_ID } from '../src/scenes/now/settings';
+import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_DRAUGHT_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
 import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
@@ -26,17 +26,20 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 /**
  * CSS px: how near its measured middle a plate of the row is seen. The staged row is even, at the config's pitch (given to 1 mm), about the
  * mean of the measured middles. iPhone's picture is even to a third of a px. Desktop's and iPad's are not: the best even row through
- * Desktop 01's seven middles misses them by up to 3.4 px (pitch 164.1) and through iPad 01's by up to 1.2 px (pitch 137.4, where the
- * config's 0.076 m is seen as 136.1, 3.9 px short over the three pitches to the row's end), so the number there is the picture's own
- * unevenness and the config's pitch together, not the staging's miss. The row's mean is held to `PLATE_ROW_MEAN_PX`.
+ * Desktop 01's seven middles misses them by up to 3.4 px (pitch 164.1) and through iPad 01's by up to 1.2 px (pitch 137.4, which the
+ * config's 0.0767 m is seen as since the lead's ruling D94; 0.076 m was seen as 136.1, 3.9 px short at the row's ends), so the number
+ * there is the picture's own unevenness, not the staging's miss: the staged row misses by up to 3.9 px on Desktop, 1.6 px on iPad and
+ * 0.4 px on iPhone. The row's mean is held to `PLATE_ROW_MEAN_PX`.
  */
-const PLATE_UNDER_WORD_PX: Readonly<Record<Layout, number>> = { desktop: 4, ipad: 6, iphone: 1 };
+const PLATE_UNDER_WORD_PX: Readonly<Record<Layout, number>> = { desktop: 4, ipad: 2, iphone: 1 };
 const PLATE_ROW_MEAN_PX = 0.5;
 /** CSS px: the rows of the plates' top faces as `kit/spec/MOTION.md` 2.5 reads them on the three Now pictures, and how near the config's own solve comes to them. */
 const PLATE_ROWS_SEEN: Readonly<Record<Layout, number>> = { desktop: 643, ipad: 715, iphone: 698 };
 const PLATE_ROW_PX = 2;
 /** CSS px: how near the built plate's width and pitch are seen to the config's own, which the staging must not change. */
 const PLATE_SIZE_PX = 0.01;
+/** CSS px: the least and the most a small sculpture of the ring is seen across on approved iPad 01 and iPhone 01 (read to about 2 px on the ring unwrapped). */
+const RING_HOUR_SEEN_PX: Readonly<Record<'ipad' | 'iphone', readonly [number, number]>> = { ipad: [33, 60], iphone: [19, 33] };
 /** CSS px: the readings of the pictures agree within about 3 px (MOTION 12.2). */
 const WITHIN_PX = 3;
 // D60: the rainbow's one height is 0.3708 m, so its box misses the measured one by the solver's stated 3 px (2.999 at the top);
@@ -116,6 +119,42 @@ describe('the stage', () => {
       expect(Math.abs((top.y + bottom.y) / 2 - seen.y)).toBeLessThan(WITHIN_PX);
       expect(Math.abs((bottom.y - top.y) / 2 - seen.radiusPx)).toBeLessThan(WITHIN_PX);
     }
+  });
+
+  it('each hour of the ring is the box of its small sculpture: upright, one real size, as wide as the pictures show them', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const frame = frameOf(layout);
+      const ring = ringStaged(frame)!;
+      const seen = camera.ring[layout].seen!;
+      expect(ring.radiusM).toBeCloseTo(camera.ring.radiusM, 9);
+      expect(ring.hourIds).toEqual(Array.from({ length: RING_HOURS }, (_, hour) => `now.ring.hour.${hour}`));
+      expect(ring.markId).toBe(RING_MARK_ID);
+      expect(ring.tubeM).toBeCloseTo(camera.ring.radiusM * RING_TUBE_SHARE, 12);
+      expect(ring.tickM).toBeCloseTo(camera.ring.radiusM * RING_TICK_SHARE, 12);
+      expect(ring.ticks % RING_HOURS).toBe(0);
+      // The middle is seen where the config has it.
+      const middle = onFrame(frame, ring.centre);
+      expect(Math.abs(middle.x - seen.x)).toBeLessThan(WITHIN_PX);
+      expect(Math.abs(middle.y - seen.y)).toBeLessThan(WITHIN_PX);
+      const pxPerM = seen.radiusPx / camera.ring.radiusM;
+      for (const id of ring.hourIds) {
+        const hour = frame.objects.find((object) => object.id === id)!;
+        expect(hour.at.rotation).toEqual([0, 0, 0]);
+        expect(hour.box[0]).toBeCloseTo(camera.ring.radiusM * RING_HOUR_BOX[0], 12);
+        expect(hour.box[1]).toBe(hour.box[0]);
+        expect(hour.box[2]).toBeCloseTo(camera.ring.radiusM * RING_HOUR_BOX[2], 12);
+        // On the ring's plane and on its centre line.
+        expect(hour.at.position[2]).toBeCloseTo(ring.centre[2], 12);
+        expect(Math.hypot(hour.at.position[0] - ring.centre[0], hour.at.position[1] - ring.centre[1])).toBeCloseTo(ring.radiusM, 9);
+        // Seen as wide as the pictures' small sculptures: 33 to 60 px on iPad 01, 19 to 33 px on iPhone 01.
+        const side = hour.box[0] * pxPerM;
+        expect(side).toBeGreaterThan(RING_HOUR_SEEN_PX[layout][0]);
+        expect(side).toBeLessThan(RING_HOUR_SEEN_PX[layout][1]);
+      }
+      // Two neighbours never touch: the chord between two hours is wider than a box.
+      expect(2 * ring.radiusM * Math.sin(Math.PI / RING_HOURS)).toBeGreaterThan(camera.ring.radiusM * RING_HOUR_BOX[0]);
+    }
+    expect(ringStaged(frameOf('desktop'))).toBeNull();
   });
 
   it('the plates lie on the water in a row, seven on every layout, each under its day\'s word where the approved picture has it', () => {

@@ -25,6 +25,19 @@ const starts = (more: Partial<motion.EventsInput> = {}, fromBars = 0, bars = SCH
 const count = (list: { name: string }[], name: string) => list.filter((one) => one.name === name).length;
 
 describe('events on their schedule (M6, 2.1)', () => {
+  it('the opening holds the schedule off from before it began: an event the repeating schedule starts before bar 0 does not run on the first frames', () => {
+    const opening = (heldFromBars?: number): motion.EventMove => ({ startBars: 0, endBars: 2, spec: motion.openingMove('first'), fromKind: null, toKind: 'rainbow', reduced: false, ...(heldFromBars === undefined ? {} : { heldFromBars }) });
+    // The case exists: with the opening told as a move like any other, something of the schedule runs across bar 0.
+    const across = [];
+    for (let b = 0; b < 2; b += FRAME) for (const one of at(b, { moves: [opening()] })) if (one.by === 'schedule') across.push(one);
+    expect(across.length).toBeGreaterThan(0);
+    expect(across.every((one) => one.startBars < 0)).toBe(true);
+    // Told as the opening, nothing of the schedule runs inside it, and the schedule starts again after it.
+    for (let b = 0; b < 2; b += FRAME) expect(at(b, { moves: [opening(motion.FROM_BEFORE)] }).filter((one) => one.by === 'schedule')).toEqual([]);
+    const after = starts({ moves: [opening(motion.FROM_BEFORE)] }, 2, SCHEDULE);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((one) => one.startBars >= 2)).toBe(true);
+  });
   it('the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each start on a whole beat, no two on one beat', () => {
     const all = starts();
     expect(count(all, 'gust')).toBe(2);
@@ -339,5 +352,24 @@ describe('the event lines of the 25 kinds (section 3, Events)', () => {
     expect(names('thunderstorm')).toEqual([]);
     expect(names('windy')).toEqual(['glint']);
     expect(motion.linesFor('ice', true).find((line) => line.name === 'drip')!.timesPerSchedule).toBe(4);
+  });
+});
+
+describe('a drawer draws an event only on the kind it names', () => {
+  const running = (name: string, on: string | null) => ({ name, on });
+  it('an event whose `on` is not a kind the frame draws reaches no drawer; one with no `on` reaches every kind', () => {
+    // The film's fast run: smoke's flare is still running when the cut brings ice.
+    const events = [running('flare', 'smoke'), running('drop', 'ice'), running('gust', null)];
+    expect(motion.eventsForDrawers(events, ['ice', undefined, undefined]).map((one) => one.name)).toEqual(['drop', 'gust']);
+    expect(motion.eventsForDrawers(events, ['dust', undefined, undefined]).map((one) => one.name)).toEqual(['gust']);
+    expect(motion.eventsForDrawers(events, ['smoke']).map((one) => one.name)).toEqual(['flare', 'gust']);
+  });
+  it('inside a move the frame draws the two kinds its air is between: the bow of the move that brings the rainbow reaches its drawer before the air changes hands', () => {
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: 3, endBars: 3 + motion.barsOfBeats(spec.lengthBeats), spec, fromKind: 'thunderstorm', toKind: 'rainbow', reduced: false };
+    const bow = motion.eventsOfFrame({ seed: 1, kind: 'thunderstorm', motionBars: move.endBars - motion.barsOfBeats(1), moves: [move], cues: null, reducedMotion: false }).filter((one) => one.name === 'bow.shoot');
+    expect(bow).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', 'thunderstorm', 'rainbow'])).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', undefined, undefined])).toHaveLength(0);
   });
 });

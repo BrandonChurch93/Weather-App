@@ -124,11 +124,20 @@
 
 /*
  * The film's touch (D24): while the address says a control is touched (`data-touched` on the interface),
- * the part a screen marked `data-touch` with that control's name wears the pressed look of a control of type.
+ * the part a screen marked `data-touch` with that control's name wears the pressed look of a control of type:
+ * it is given the look's two properties (D74), which the type in it reads (src/ui/type/css.ts).
  */
 .interface[data-touched='now'] [data-touch='now'],
-.interface[data-touched='now'] [data-touch='now'] *,
-.interface[data-touched='ring'] [data-touch='ring'],
-.interface[data-touched='ring'] [data-touch='ring'] * {
-  color: rgb(255 255 255 / var(--pressed-white, 0.8)) !important;
+.interface[data-touched='ring'] [data-touch='ring'] {
+  --look-white: var(--pressed-white, 0.8);
+  --look: 1;
+}
+
+/*
+ * The Back pill over the iPhone Warning sheet: shown while the sheet's top is below it, covered while the sheet
+ * stands at its raised rest (top 104, the pill's own bottom edge). The sheet tells where it stands with
+ * `data-sheet-at` (`rest`, `held`, `up`): src/ui/screens/group3/sheet.tsx.
+ */
+.interface:has([data-sheet-at='up']) .part[data-part='back-pill'] {
+  visibility: hidden;
 }

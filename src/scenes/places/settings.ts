@@ -24,6 +24,8 @@ export const FAR_ROW_TRIAL = { times: 2, seen: { plateMiddleY: 394, plateWidthPx
 
 /** A plate's thickness, and a dome's height as a share of its width: 1.39 m on a dome 0.84 m wide (the lead's ruling D56, the camera solver's figure). */
 export const PLATE_THICK_M = 0.05;
+/** The share of a dome plate's thickness under the resting water. None: the stand-in drawer draws the staged box as it stands, foot on the water (`src/scenes/plates.ts` hands it on). */
+export const DOME_PLATE_DRAUGHT_SHARE = 0;
 export const DOME_HEIGHT_SHARE = 1.655;
 
 /**
