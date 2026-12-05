@@ -1,7 +1,7 @@
 // The lab's small harness page: mounts the test world through its one interface and lets the
 // runner draw a frame, time it and take a still. Timing lives here, never in the world.
 import * as THREE from 'three';
-import { createTestWorld } from '../../src/world/test/index.js';
+import { createTestWorld } from '../../src/world/test/heavy.js';
 
 const q = new URLSearchParams(location.search);
 const config = await (await fetch('/config/showcase.json')).json();

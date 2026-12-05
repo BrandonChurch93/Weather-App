@@ -1,6 +1,6 @@
 // Named settings of the test world. A number here is one a kit file gives with no config key
 // (the file and heading are cited), or a starting number of this unit. Numbers with a config key
-// are read from config/showcase.json in index.js and never typed here.
+// are read from config/showcase.json in heavy.js and never typed here.
 
 export const GLASS = {
   ior: 1.52, // kit/03-METHOD.md, 1. Glass, numbers
