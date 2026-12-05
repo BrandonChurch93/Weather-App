@@ -12,7 +12,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import type { OpeningView, ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import { screenIcons, screenPanels } from '../src/ui/screens/icons';
 import { LIST_GLASS, PAGE_DRAWS_GLASS } from '../src/ui/screens/search';
-import { STAND_IN_CONTROLS } from '../src/ui/controls/standIn';
+import { PAGE_FILLS_PANELS } from '../src/ui/screens/contract';
 import { moveNow, moverOfMove } from '../src/motion';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
@@ -275,8 +275,8 @@ describe('the small icons of a screen', () => {
       expect(shares[2]).toBe(0);
     });
 
-    it('the page draws the list\'s fill and the plate itself only while the controls\' stand-in switch holds (the named fallback)', () => {
-      expect(PAGE_DRAWS_GLASS).toBe(STAND_IN_CONTROLS);
+    it('the page draws the list\'s fill and the plate itself only where the contract says the page fills (the named fallback)', () => {
+      expect(PAGE_DRAWS_GLASS).toBe(PAGE_FILLS_PANELS);
       expect(LIST_GLASS.fill).toBe('rgb(12 16 40 / 0.62)');
       const props = propsOf('#/search?q=Sea', 'desktop', results(true));
       const parts = partsOf(props);
@@ -286,24 +286,26 @@ describe('the small icons of a screen', () => {
       expect(html('own:row:1')).not.toContain('data-lit');
     });
 
-    it('with the switch off the page draws type, hairlines and touch areas only: no fill of the list and no plate, and the panels are the same', async () => {
-      vi.resetModules();
-      vi.doMock('../src/ui/controls/standIn', async (original) => ({ ...(await original<typeof import('../src/ui/controls/standIn')>()), STAND_IN_CONTROLS: false }));
-      try {
-        const off = await import('../src/ui/screens/search');
-        const icons = await import('../src/ui/screens/icons');
-        expect(off.PAGE_DRAWS_GLASS).toBe(false);
-        const props = propsOf('#/search?q=Sea', 'desktop', results(true));
-        const parts = new Map<string, ScreenPart>(off.default.parts(props).map((part) => [part.name, part]));
-        const html = (name: string) => renderToStaticMarkup(parts.get(name)!.content as ReactElement);
-        expect(html('title')).not.toContain('data-panel');
-        expect(html('own:row:0')).not.toContain('data-lit');
-        expect(html('own:row:0')).toContain('Sea');
-        expect(parts.get('own:row:0')!.press).toBeTypeOf('function');
-        expect(icons.screenPanels(props)).toEqual(screenPanels(props));
-      } finally {
-        vi.doUnmock('../src/ui/controls/standIn');
+    it('the canvas drawing, the page draws type, hairlines and touch areas only; the page filling, the list\'s fill and the plate too; the panels are the same', async () => {
+      for (const pageFills of [false, true]) {
         vi.resetModules();
+        vi.doMock('../src/ui/screens/contract', async (original) => ({ ...(await original<typeof import('../src/ui/screens/contract')>()), PAGE_FILLS_PANELS: pageFills }));
+        try {
+          const search = await import('../src/ui/screens/search');
+          const icons = await import('../src/ui/screens/icons');
+          expect(search.PAGE_DRAWS_GLASS).toBe(pageFills);
+          const props = propsOf('#/search?q=Sea', 'desktop', results(true));
+          const parts = new Map<string, ScreenPart>(search.default.parts(props).map((part) => [part.name, part]));
+          const html = (name: string) => renderToStaticMarkup(parts.get(name)!.content as ReactElement);
+          expect(html('title').includes('data-panel'), String(pageFills)).toBe(pageFills);
+          expect(html('own:row:0').includes('data-lit'), String(pageFills)).toBe(pageFills);
+          expect(html('own:row:0')).toContain('Sea');
+          expect(parts.get('own:row:0')!.press).toBeTypeOf('function');
+          expect(icons.screenPanels(props)).toEqual(screenPanels(props));
+        } finally {
+          vi.doUnmock('../src/ui/screens/contract');
+          vi.resetModules();
+        }
       }
     });
   });

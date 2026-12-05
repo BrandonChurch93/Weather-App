@@ -80,7 +80,7 @@ void main(){
   vec3 soft = texture2D(uSoft, vec2(from.x / uFrame.x, 1.0 - from.y / uFrame.y)).rgb;
   // The body: the soft scene under the tint, a sheen under the upper edge and a fainter glow inside the whole rim.
   float down = max(p.y - uRect.y, 0.0) / max(uBody.y * uScale, 1e-3);
-  float glow = exp(-pow(down, uBody.z)) + uBody.w * exp(d / max(uArc.w * uScale, 1e-3));
+  float glow = exp(-safePow(down, uBody.z)) + uBody.w * exp(d / max(uArc.w * uScale, 1e-3));
   vec3 body = soft * uBody.x + (uTint + uSheen * glow) / uExposure;
   // The lit line: the outermost uEdge.x CSS px, with a soft inner side. It is bright on the upper arc and faint on
   // the rest; along it, it is as bright as light() falls on a face turned as the rim is there against the upper

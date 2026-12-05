@@ -1,7 +1,7 @@
 // The canvas's glass panels, checked on the built app in a browser (kit/03-METHOD.md part 15; kit/04-LOOK.md,
 // Glass panels; the lead's bars of D214). Run alone with
 //   node tests/panel-checks.mjs            (uses dist/; add --build to build first)
-// Desktop Now in capture with `diag=panels`, where the canvas draws the glass and the page lays no fill:
+// Desktop Now in capture, where the canvas draws the glass and the page lays no fill:
 //   - panel-register: at device scale 1 and 2 the glass the canvas drew (its lit line, found in the picture) stands
 //     on the control the page drew (its own box) to 1 device px, on the four sides of the tab pill and the search
 //     field, and the lit tab's glass on the panel the interface gave;
@@ -10,7 +10,13 @@
 //     rows from under its upper line to its foot, each channel within 10;
 //   - the field's upper edge is one bright line about 1 CSS px;
 //   - a panel is never a flat box: the field's upper third is lighter than its middle;
-//   - without the view the canvas is handed no panel and the page lays its own fill (the stand-in still in force).
+//   - where the stand-in drawer draws the picture (`drawer=standins`) the page lays its own fill, the named fallback;
+// Desktop and iPad Search with a list:
+//   - the screen underneath is cut away under the list's glass (the picture inside the list is the same with that
+//     screen hidden), the tab pill's glass is handed once, under the dim, and the field alone stands over the dim.
+// The film's size step, iPhone to iPad:
+//   - on the move's first frame the search button's glass is handed where the left address alone has it, on the
+//     page's own control (the face takes the insets of the address asked, not the store's).
 // The record goes to out/work/panel-checks/panel-checks.json with the two stills.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -40,7 +46,7 @@ const COLOUR_WITHIN = 10;
 /** The glass and the control's own box agree to this many device px. */
 const REGISTER_WITHIN = 1;
 const failures = [];
-const record = { register: {}, colours: {}, line: {}, fallback: {} };
+const record = { register: {}, colours: {}, line: {}, fallback: {}, list: {} };
 
 /** In the page: a PNG's pixels, then the readings asked of them. Boxes are device px. */
 const readPicture = (page, png, asks) =>
@@ -105,7 +111,7 @@ const colourAsks = (boxes, scale) => [
 await withApp(async ({ browser, origin }) => {
   const desktop = formatFor(config, 'desktop');
   for (const scale of [2, 1]) {
-    const app = await openCapture(browser, origin, { ...desktop, scale }, 'data=showcase&diag=panels', '');
+    const app = await openCapture(browser, origin, { ...desktop, scale }, 'data=showcase', '');
     const problems = [];
     app.page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text().slice(0, 300)); });
     const page = await app.page.evaluate(async () => {
@@ -141,8 +147,8 @@ await withApp(async ({ browser, origin }) => {
     ];
     const seen = await readPicture(app.page, png, asks);
     const mine = { by: page.by, pillFill: page.pillFill, boxes, glass: {}, worstPx: 0 };
-    if (page.by !== 'canvas') failures.push(`scale ${scale}: in the view panels the interface says its glass is the ${page.by}'s`);
-    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push(`scale ${scale}: in the view panels the page still fills the tab pill (${page.pillFill})`);
+    if (page.by !== 'canvas') failures.push(`scale ${scale}: the interface says its glass is the ${page.by}'s`);
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push(`scale ${scale}: the page still fills the tab pill (${page.pillFill})`);
     if (!lit) failures.push(`scale ${scale}: the interface gave no panel tab-pill:now`);
     // The page's control and the panel the interface gave the canvas are one box.
     for (const [name, id] of [['pill', 'tab-pill'], ['field', 'search-field']]) {
@@ -183,19 +189,95 @@ await withApp(async ({ browser, origin }) => {
     await app.close();
   }
 
-  // Without the view, while the controls are a stand-in: the page fills, and the canvas is handed no panel.
+  // The named fallback: where the stand-in drawer draws the picture it has no pass for panels, and the page lays its own fill.
   {
-    const app = await openCapture(browser, origin, { ...desktop, scale: 1 }, 'data=showcase', '');
+    const app = await openCapture(browser, origin, { ...desktop, scale: 1 }, 'data=showcase&drawer=standins', '');
     const page = await app.page.evaluate(() => ({
       by: document.querySelector('[data-interface]').getAttribute('data-panels'),
       pillFill: getComputedStyle(document.querySelector('[data-part="tab-pill"] nav')).backgroundColor,
-      standIns: window.drawn.info().standInNames.filter((name) => name === 'controls-flat' || name === 'interface-panels'),
+      drawer: window.drawn.info().world?.drawer ?? null,
     }));
     record.fallback = page;
-    const flagged = page.standIns.includes('controls-flat');
-    if (flagged && page.by !== 'page') failures.push(`without the view, the controls a stand-in: the interface says its glass is the ${page.by}'s`);
-    if (flagged && /rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push('without the view, the controls a stand-in: the page lays no fill under the tab pill');
-    if (!flagged && page.by !== 'canvas') failures.push(`the controls are built and the interface says its glass is the ${page.by}'s`);
+    if (page.by !== 'page') failures.push(`drawer=standins: the interface says its glass is the ${page.by}'s, wanted the page's`);
+    if (/rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push('drawer=standins: the page lays no fill under the tab pill');
+    await app.close();
+  }
+
+  // Search's list on Desktop and iPad: the canvas's glass lies under the whole page, so the page cuts the screen
+  // underneath away where the list stands. Inside the list the picture is the same with that screen drawn and with
+  // it hidden; outside it is not. The tab pill is dimmed once, under the dim, and the field alone stands over it.
+  for (const size of ['desktop', 'ipad']) {
+    const app = await openCapture(browser, origin, { ...formatFor(config, size), scale: 1 }, 'data=showcase&q=Sea', 'search');
+    const page = await app.page.evaluate(async () => {
+      await window.drawn.frame(0);
+      const under = document.querySelector('[data-under]');
+      const panels = window.drawn.interfacePanels().panels;
+      const list = panels.find((panel) => panel.id === 'search-list') ?? null;
+      const style = under ? getComputedStyle(under) : null;
+      return { by: document.querySelector('[data-interface]').getAttribute('data-panels'), ids: panels.map((panel) => panel.id), list, cut: under?.getAttribute('data-cut') ?? null, mask: style ? style.maskImage : null, composite: style ? style.maskComposite : null };
+    });
+    const withUnder = await app.page.screenshot({ type: 'png' });
+    await app.page.evaluate(() => { document.querySelector('[data-under]').style.visibility = 'hidden'; });
+    const without = await app.page.screenshot({ type: 'png' });
+    writeFileSync(join(OUT, `${size}-search-list.png`), withUnder);
+    const dim = page.ids.indexOf('search-dim');
+    const over = page.ids.slice(dim + 1);
+    if (page.by !== 'canvas') failures.push(`${size} Search: the interface says its glass is the ${page.by}'s`);
+    if (!page.list) failures.push(`${size} Search: the interface gave no panel search-list`);
+    if (page.cut !== 'search-list' || !page.mask || page.mask === 'none' || !String(page.composite).startsWith('subtract')) failures.push(`${size} Search: the screen underneath is not cut under the list (cut ${page.cut}, mask ${String(page.mask).slice(0, 60)}, composite ${String(page.composite).slice(0, 40)})`);
+    if (dim < 0 || over.some((id) => id.startsWith('tab-pill')) || !over.includes('search-field')) failures.push(`${size} Search: over the dim the canvas is handed ${over.join(', ')}, wanted the field and the list and no tab pill`);
+    if (page.ids.filter((id) => id === 'tab-pill' || id === 'under:tab-pill').length !== 1) failures.push(`${size} Search: the tab pill's glass is handed ${page.ids.filter((id) => id.endsWith('tab-pill')).length} times, wanted once`);
+    if (page.list) {
+      const differ = await app.page.evaluate(async ({ a, b, rect }) => {
+        const read = async (data) => {
+          const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+          const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+          const context = canvas.getContext('2d', { willReadFrequently: true });
+          context.drawImage(bitmap, 0, 0);
+          return { W: bitmap.width, H: bitmap.height, data: context.getImageData(0, 0, bitmap.width, bitmap.height).data };
+        };
+        const one = await read(a), two = await read(b);
+        const k = window.devicePixelRatio;
+        // The list's box less 2 CSS px a side, whole px.
+        const x0 = Math.ceil((rect.x + 2) * k), y0 = Math.ceil((rect.y + 2) * k), x1 = Math.floor((rect.x + rect.width - 2) * k), y1 = Math.floor((rect.y + rect.height - 2) * k);
+        let inside = 0, outside = 0, worst = 0;
+        for (let y = 0; y < one.H; y += 1) for (let x = 0; x < one.W; x += 1) {
+          const i = (y * one.W + x) * 4;
+          const off = Math.max(Math.abs(one.data[i] - two.data[i]), Math.abs(one.data[i + 1] - two.data[i + 1]), Math.abs(one.data[i + 2] - two.data[i + 2]));
+          if (off <= 2) continue;
+          if (x >= x0 && x < x1 && y >= y0 && y < y1) { inside += 1; worst = Math.max(worst, off); } else outside += 1;
+        }
+        return { inside, outside, worst };
+      }, { a: withUnder.toString('base64'), b: without.toString('base64'), rect: page.list.rect });
+      record.list[size] = { ids: page.ids, rect: page.list.rect, ...differ };
+      if (differ.inside > 0) failures.push(`${size} Search: ${differ.inside} px inside the list change with the screen underneath (worst ${differ.worst} in a channel): it shows through the glass`);
+      if (differ.outside === 0) failures.push(`${size} Search: hiding the screen underneath changes nothing outside the list: the check read no screen`);
+    }
+    for (const problem of app.errors) failures.push(`${size} Search: the page said ${problem}`);
+    await app.close();
+  }
+
+  // The film's size step, iPhone to iPad: on the move's first frame the page draws the left address with its own
+  // size's insets, and the face handed to the canvas for that frame is the same: the search button's glass stands
+  // where the left address alone has it and on the page's own control.
+  {
+    const step = { from: '/now?size=iphone', to: '/now?size=ipad', startedAtBars: 15, lengthBeats: 2 };
+    const app = await openCapture(browser, origin, formatFor(config, 'iphone'), 'data=showcase', '');
+    const read = () => {
+      const handed = (window.drawn.readout('face')?.panels ?? []).find((panel) => panel.id === 'search-button') ?? null;
+      const control = document.querySelector('[data-control="search-button"]')?.getBoundingClientRect() ?? null;
+      return { handed: handed ? [handed.rect.x, handed.rect.y, handed.rect.width, handed.rect.height] : null, control: control ? [control.left, control.top, control.width, control.height] : null };
+    };
+    await app.page.evaluate((from) => window.drawn.setAddress(from, null, 15), step.from);
+    const alone = await app.page.evaluate(read);
+    await app.page.evaluate((move) => window.drawn.setMove(move, null, move.startedAtBars), step);
+    const first = await app.page.evaluate(read);
+    record.sizeStep = { alone, first };
+    const far = (a, b) => (a && b ? Math.max(...a.map((value, i) => Math.abs(value - b[i]))) : Infinity);
+    if (far(alone.handed, alone.control) > 0.5) failures.push(`size step: alone, the search button's glass (${alone.handed}) is not on its control (${alone.control})`);
+    if (far(first.handed, alone.handed) > 0.5) failures.push(`size step: on the move's first frame the search button's glass is handed at ${first.handed}, the left address alone has it at ${alone.handed}`);
+    if (far(first.handed, first.control) > 0.5) failures.push(`size step: on the move's first frame the search button's glass (${first.handed}) is not on its control (${first.control})`);
+    for (const problem of app.errors) failures.push(`size step: the page said ${problem}`);
     await app.close();
   }
 });
