@@ -60,6 +60,12 @@ export interface Address {
   hoursAhead: number;
   /** `touch=<control>,<state>`: a touch on the point of light of the hour ring (`ring`) or on the word NOW (`now`). Null when absent. */
   touch: Touch | null;
+  /**
+   * `focus=<control>`: the control that wears the keyboard's focus ring in this frame, by the name the page gives it
+   * (`data-control`: `own:ring`, `tab:map`, `back`, `page:wind` ...). Capture only, so a judged frame can show the
+   * ring without a key pressed (SCREENS.md 4: the looks come from the app's own state). Null when absent.
+   */
+  focus: string | null;
 }
 
 export const TOUCH_CONTROLS = ['ring', 'now'] as const;
@@ -80,6 +86,11 @@ function parseTouch(value: string | null): Touch | null {
   const [control, state, ...more] = value.split(',');
   if (more.length > 0 || !(TOUCH_CONTROLS as readonly string[]).includes(control ?? '') || !(TOUCH_STATES as readonly string[]).includes(state ?? '')) return null;
   return { control: control as Touch['control'], state: state as Touch['state'] };
+}
+
+/** A control's name as the page writes it: letters, digits, `:`, `-`, `_` and `.`, at most 64. */
+function parseFocus(value: string | null): string | null {
+  return value !== null && /^[A-Za-z0-9:_.-]{1,64}$/.test(value) ? value : null;
 }
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], absent: T): T {
@@ -195,6 +206,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     ui: !(mode === 'capture' && get('ui') === '0'),
     hoursAhead: mode === 'capture' ? fraction(get('ahead'), 0, 23) ?? 0 : 0,
     touch: mode === 'capture' ? parseTouch(get('touch')) : null,
+    focus: mode === 'capture' ? parseFocus(get('focus')) : null,
   };
 }
 
@@ -225,6 +237,7 @@ export function formatQuery(address: Address): string {
   if (!address.ui) query.set('ui', '0');
   if (address.hoursAhead !== 0) query.set('ahead', String(address.hoursAhead));
   if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);
+  if (address.focus !== null) query.set('focus', address.focus);
   return query.toString();
 }
 

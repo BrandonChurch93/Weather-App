@@ -41,9 +41,16 @@ export interface PressProps {
   children?: ReactNode;
 }
 
+/**
+ * The control that wears the focus ring in a capture frame, by its `part` (the address's `focus=<control>`); null
+ * live, where the ring is the keyboard's own. The frame provides it; a control reads it and marks itself.
+ */
+export const FocusShown = createContext<string | null>(null);
+
 export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
   const [state, setPressState] = useState<PressState>('rest');
   const bars = useContext(LookTime);
+  const focusShown = useContext(FocusShown);
   const move = useRef<LookMove>(LOOK_AT_REST);
   const at = useRef({ state, bars });
   at.current = { state, bars };
@@ -70,6 +77,7 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
       data-control={part ?? ''}
       data-state={state}
       data-glass={glass ? '' : undefined}
+      data-focus={focusShown !== null && focusShown === part ? '' : undefined}
       onClick={onPress}
       // Under a mouse the control is in `hover`; a finger has no hover, so it goes from `rest` to `pressed` and back.
       onPointerEnter={(event) => event.pointerType === 'mouse' && setState((now) => (now === 'pressed' ? now : 'hover'))}

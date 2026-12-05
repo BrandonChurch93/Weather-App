@@ -128,14 +128,23 @@ export interface SearchFieldProps {
   clearWord: string;
   onClear: () => void;
   field: RefObject<HTMLInputElement | null>;
+  /** A capture frame: the text cursor is drawn after the letters while the field is in use (it holds the focus for as long as Search is open). */
+  caret?: boolean;
 }
+
+/** The field's drawn text cursor, CSS px at scale 1 (MEASURED on approved Desktop 15: 1.5 wide, 19 tall, on the field's middle, 2 px after the last letter's ink). */
+export const CARET = { width: 1.5, height: 19, after: 1 } as const;
+/** Where the field's letters begin from the pill's left edge, CSS px at scale 1: the pill's padding, the glyph and the gap; then the field's own inline padding, which is not scaled. */
+const FIELD_TEXT_LEFT = 16 + 18 + 10;
+const FIELD_OWN_PADDING = 2;
 
 /** The field's right padding in CSS px at scale 1: 16 at rest; in use the text stops 8 px short of the clear button. */
 export const fieldPaddingRight = (clearShown: boolean): number => (clearShown ? CONTROL.clearInset + CONTROL.clearDisc + 8 : 16);
 /** The clear button is there while the field in use holds a letter (approved 15, all three layouts). */
 export const clearShown = (inUse: boolean, value: string): boolean => inUse && value.length > 0;
 
-export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field }: SearchFieldProps) {
+export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field, caret = false }: SearchFieldProps) {
+  const drawnCaret = caret && inUse;
   const height = CONTROL.pillHeight * s;
   const look = glass(s, height);
   const clear = clearShown(inUse, value);
@@ -171,7 +180,14 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           spellCheck={false}
           onFocus={onOpen}
           onChange={(event) => onType(event.target.value)}
+          data-caret={drawnCaret ? '' : undefined}
         />
+        {drawnCaret ? (
+          <span className={`${typeClass('rowWord', { lit: true })} ${styles.caretRow}`} style={{ left: FIELD_TEXT_LEFT * s + FIELD_OWN_PADDING }} aria-hidden="true" data-caret-drawn="">
+            <span>{value}</span>
+            <span className={styles.caret} style={{ width: CARET.width * s, height: CARET.height * s, marginLeft: CARET.after * s }} />
+          </span>
+        ) : null}
         <span className={styles.targetUnder} data-target="" />
       </label>
       {clear ? (

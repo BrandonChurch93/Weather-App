@@ -62,4 +62,13 @@ describe('address', () => {
     expect(parseAddress('/?mode=capture&touch=now,up', config).touch).toEqual({ control: 'now', state: 'up' });
     expect(parseAddress('/?mode=capture&touch=now', config).touch).toBeNull();
   });
+  it('focus names a control in capture only, round-trips, and is null when it is no name', () => {
+    const shown = parseAddress('/?mode=capture&focus=own:ring', config);
+    expect(shown.focus).toBe('own:ring');
+    expect(parseAddress(formatAddress(shown), config)).toEqual(shown);
+    expect(parseAddress('/?focus=own:ring', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture&focus=a%20b', config).focus).toBeNull();
+    expect(parseAddress('/?mode=capture&focus=', config).focus).toBeNull();
+  });
 });

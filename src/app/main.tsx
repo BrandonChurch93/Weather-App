@@ -11,6 +11,7 @@ import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
 import { createSource } from '../data/source';
+import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
@@ -29,6 +30,8 @@ import type { MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
+import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
 import { createMapFingers, type MapHand } from './mapFingers';
@@ -168,6 +171,27 @@ function start(): void {
   const insetsOf = (at: Readonly<Address>): Insets => {
     const name = at.size.name;
     return name !== null && name in config.sizes ? config.sizes[name as keyof typeof config.sizes].insets : insets();
+  };
+  /**
+   * The week row's platforms on each layout's reference picture (O26), from the config's own camera: the row of their top
+   * faces (the horizon row plus the camera's height seen at the plates' distance, the row MOTION 2.5 reads off the pictures) as a rise over the day
+   * words' boxes, and one platform's width. The layout scales both to the frame it lays out (`weekSeen`).
+   */
+  const platesOnReference = (() => {
+    const camera = cameraConfig(config);
+    const of = (layout: 'desktop' | 'ipad' | 'iphone'): PlatesOnReference | null => {
+      const size = config.sizes[layout];
+      const columns = weekColumns(frameLayout(size.width, size.height, size.insets));
+      if (columns === null) return null;
+      const perMetre = camera.focalPx[layout] / camera.plates[layout].distanceM;
+      return { rise: columns.top - (camera.now[layout].horizonY + camera.now[layout].heightM * perMetre), width: camera.plates[layout].widthM * perMetre };
+    };
+    return { desktop: of('desktop'), ipad: of('ipad'), iphone: of('iphone') };
+  })();
+  /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
+  const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
+    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
   };
   const worldMinutes = (): number => {
     const now = store.address();
@@ -328,13 +352,18 @@ function start(): void {
       SCREEN_PANELS,
     );
   /**
+   * Numbers that land late (O20, D222): how the page's clock has taken the values of the state in view, on the frame
+   * drawn last (the runtime's `late(address)`, read once the runtime has it; without it nothing is ever late).
+   */
+  const lateNow = (): LateRead => (runtime ? lateRead((runtime as unknown as { late?: (at: Address) => unknown }).late?.(shownAddress())) : NEVER_LATE);
+  /**
    * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
    * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
    */
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
-    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, valuesNow(), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null);
+    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null);
   };
   /**
    * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
@@ -345,7 +374,11 @@ function start(): void {
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
     const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
-    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
+    // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
+    // them, so its icons are the screen's without them (the runtime's `instant.late`, read once it gives it).
+    const taken = lateRead((instant as { late?: unknown }).late).taken;
+    const stated = source.values(at, instant.worldMs);
+    const { panels, icons } = faceWith(frame, at, under, taken ? stated : valuesBefore(stated), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
     return { panels: panelsForCanvas(panels), icons };
   };
 
@@ -371,6 +404,7 @@ function start(): void {
             timeBar={runtime ? runtime.timeBar : null}
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
+            late={lateNow()}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -422,6 +456,8 @@ function start(): void {
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
         ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
+        // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
+        ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).

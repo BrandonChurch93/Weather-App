@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
-import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
-import { controlShares, faceOf, screenPropsOf, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
+import { moveNow, moverOfMove, touchedAt, touchHover, touchPress, touchRelease, type MoveNow, type Touched } from '../src/motion';
+import { controlShares, faceOf, pressHeld, screenPropsOf, STAND_IN_ICONS_ON_PANELS, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -186,5 +186,45 @@ describe('a screen\'s own panels for the canvas', () => {
     expect(faceOf(props(at('#/wind')), null, wide, iconsOf, panelsOf)).toEqual(faceOf(props(at('#/wind')), null, wide, iconsOf));
     expect(faceOf(props(at('?mode=capture&ui=0#/search')), null, wide, iconsOf, panelsOf).panels).toEqual([]);
     expect(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf, null)).toEqual(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf));
+  });
+});
+
+describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
+  /** The runtime's touch at a motion time, from the motion's own functions, as `runtime.drawn.touch` reads it. */
+  const reading = (touched: Touched | null, bars: number) => ({ read: (id: string) => (touched !== null && touched.id === id ? touchedAt(touched, bars) : null) });
+  const face = (hash: string, touched: Touched | null, bars: number, frame = desktop) =>
+    faceOf({ ...props(at(hash), frame), touch: reading(touched, bars) }, null, wide, null, null);
+  const state = (panels: { id: string; state: string }[], id: string) => panels.find((panel) => panel.id === id)?.state;
+
+  it('the tab pill held pressed takes `pressed` within the frame and for as long as it is held; its lit pill keeps `chosen` and every other panel rests', () => {
+    const held = touchPress(null, 'tab-pill', [704, 40], 2);
+    expect(state(face('#/', held, 1.99).panels, 'tab-pill')).toBe('rest');
+    for (const bars of [2, 2.01, 2.25, 9]) {
+      const panels = face('#/', held, bars).panels;
+      expect(state(panels, 'tab-pill'), `bar ${bars}`).toBe('pressed');
+      expect(state(panels, 'tab-pill:now'), `bar ${bars}`).toBe('chosen');
+      expect(state(panels, 'search-field'), `bar ${bars}`).toBe('rest');
+    }
+    // Nothing else of the answer changes: the same panels in the same places.
+    const rest = face('#/', null, 2).panels;
+    expect(face('#/', held, 2).panels.map((panel) => ({ ...panel, state: '' }))).toEqual(rest.map((panel) => ({ ...panel, state: '' })));
+  });
+
+  it('pressed under a hover is pressed; a hover alone and the release back to rest are not', () => {
+    const hovered = touchHover(null, 'tab-pill', 1);
+    expect(state(face('#/', hovered, 1.5).panels, 'tab-pill')).toBe('rest');
+    const both = touchPress(hovered, 'tab-pill', [704, 40], 2);
+    expect(state(face('#/', both, 2.05).panels, 'tab-pill')).toBe('pressed');
+    const lifted = touchRelease(touchPress(null, 'tab-pill', [704, 40], 2), 3);
+    expect(state(face('#/', lifted, 3.1).panels, 'tab-pill')).toBe('rest');
+    expect(state(face('#/', lifted, 5).panels, 'tab-pill')).toBe('rest');
+    expect(pressHeld('tab-pill', null)).toBe(false);
+  });
+
+  it('the Back pill by its own part, and the iPhone search button by the field\'s part it stands in', () => {
+    expect(state(face('#/wind', touchPress(null, 'back-pill', [60, 40], 0), 0).panels, 'back-pill')).toBe('pressed');
+    const button = face('#/', touchPress(null, 'search-field', [350, 80], 0), 0, iphone).panels;
+    expect(state(button, 'search-button')).toBe('pressed');
+    expect(state(button, 'tab-pill')).toBe('rest');
   });
 });

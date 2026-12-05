@@ -7,7 +7,8 @@
 import type { Address } from '../../app/address';
 import { BACK_TREE } from '../../app/store';
 import type { WorldIcon } from '../../core/frame';
-import { settle, type MoveNow } from '../../motion';
+import { settle, touchScaleOf, type MoveNow, type ObjectTouch } from '../../motion';
+import { HOVER_RIM, HOVER_RISE, PRESSED_SINK } from '../../motion/settings';
 import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
@@ -130,6 +131,35 @@ export type IconsOf = (props: ScreenProps) => readonly WorldIcon[];
 /** A screen's own glass panels from the props it is drawn with: the screens' pure function (`screenPanels`): Search's list and its lit row. */
 export type PanelsOf = (props: ScreenProps) => readonly InterfacePanel[];
 
+/** The page's part a canvas panel is pressed by, where its name is not the panel's id: the iPhone search button stands in the field's part. */
+const PRESSED_BY: Readonly<Record<string, string>> = { 'search-button': 'search-field' };
+
+/**
+ * Whether a touch read off the runtime is a press held (MOTION 9.6): the thing stands sunk by the press's whole
+ * share under whatever its hover has raised it to. A release (the spring back to rest) and a hover alone are not.
+ */
+export function pressHeld(id: string, touch: ObjectTouch | null): boolean {
+  if (touch === null) return false;
+  const hover = (touch.rimBrightness - 1) / HOVER_RIM;
+  const raised = touchScaleOf(id) === 'medium' ? HOVER_RISE * hover : 0;
+  return Math.abs(touch.rise - (raised - PRESSED_SINK)) < 1e-9;
+}
+
+/**
+ * The pressed look on the canvas's glass (D24; SCREENS.md 4: "from the app's own state"): a glass panel at rest
+ * whose part of the page is held pressed (`runtime.drawn.touch.press(<part>, x, y)`, the pointer's own call and a
+ * judged row's) takes the state `pressed`, within the frame, for as long as it is held. The lit inner pill keeps
+ * `chosen`. Hover's half beat and the release's beat are not drawn on the glass yet: the state steps.
+ */
+export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null): InterfacePanel[] {
+  if (touch === null) return panels;
+  return panels.map((panel) => {
+    if (panel.kind !== 'glass' || panel.state !== 'rest') return panel;
+    const part = PRESSED_BY[panel.id] ?? panel.id;
+    return pressHeld(part, touch.read(part)) ? { ...panel, state: 'pressed' } : panel;
+  });
+}
+
 /**
  * The interface for the canvas: the shared controls' panels and icons, then the panels of the screen in view (over
  * the shared ones, so Search's list lies on the dimmed screen), then the under screen's icons (Desktop and iPad,
@@ -143,6 +173,7 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
   if (panelsOf && address.ui && frame.layout !== 'glance') out.panels = [...out.panels, ...panelsOf(props)];
+  out.panels = pressedPanels(out.panels, props.touch ?? null);
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands
