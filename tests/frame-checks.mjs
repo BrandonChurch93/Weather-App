@@ -461,6 +461,7 @@ await withApp(async ({ browser, origin }) => {
   {
     record.panels = {};
     let compared = 0;
+    let own = 0;
     let worst = 0;
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
@@ -486,9 +487,11 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
+            // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
+            if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
           };
-          return { layout: face.dataset.layout, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
+          return { layout: face.dataset.layout, width: app.width, height: app.height, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
         });
         const key = `${size} /${route}`;
         record.panels[key] = seen;
@@ -497,20 +500,61 @@ await withApp(async ({ browser, origin }) => {
         for (const row of seen.rows) {
           if (row.page === undefined) failures.push(`panels ${key}: ${row.id} is not a part this check knows`);
           else if (row.page === null) failures.push(`panels ${key}: ${row.id} is told at ${JSON.stringify(row.told)} and the page draws no such control`);
-          else {
+          else if (row.page === 'canvas') {
+            own += 1;
+            const { x, y, width, height } = row.told;
+            if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
             worst = Math.max(worst, miss);
             if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, on the page ${JSON.stringify(row.page)} (${miss.toFixed(2)} px off)`);
           }
         }
+        // Now on Desktop: the six icons of the hours list and the four glyphs of the readings (SCREENS 4).
+        if (key === 'desktop /') {
+          const hours = seen.rows.filter((row) => /^hour:\d+:icon$/.test(row.id)).length;
+          const glyphs = seen.rows.filter((row) => /^reading:[a-z]+:glyph$/.test(row.id)).length;
+          if (hours !== 6 || glyphs !== 4) failures.push(`panels ${key}: ${hours} hour icons and ${glyphs} reading glyphs told, wanted 6 and 4`);
+        }
         for (const problem of problems) failures.push(`panels ${key}: ${problem}`);
         await context.close();
       }
     }
+    // What the runtime hands the world (`RuntimeOptions.face`, read by `readout('face')`) is the page's own answer,
+    // box for box, on a frame at rest and inside a move. Told, not failed, on a tree whose runtime does not ask yet.
+    {
+      const { page, context, problems } = await open('desktop', '/index.html?mode=capture&size=desktop&drawer=standins#/');
+      const pair = async () => page.evaluate(() => {
+        let handed = null;
+        try {
+          handed = window.drawn.readout('face', window.drawn.info().motionTime);
+        } catch {
+          handed = undefined;
+        }
+        const own = window.drawn.interfacePanels();
+        return { handed: handed ?? null, asked: handed !== undefined, own: { panels: own.panels, icons: own.icons } };
+      });
+      await page.evaluate(() => window.drawn.frame(600));
+      const rest = await pair();
+      await page.evaluate(() => window.drawn.setMove({ from: '/', to: '/wind', startedAtBars: 0 }, null, 0.95));
+      const moving = await pair();
+      record.panels.handed = { rest: rest.handed ? rest.handed.panels.length + rest.handed.icons.length : null, moving: moving.handed ? moving.handed.panels.length + moving.handed.icons.length : null };
+      if (rest.handed === null) screenFindings.push('the runtime on this tree hands the world no face yet (`RuntimeOptions.face`): the page gives it, the keeper\'s side asks for it once it is on main');
+      else {
+        for (const [name, one] of [['at rest', rest], ['in the move Now to Wind at share 0.95', moving]]) {
+          if (JSON.stringify(one.handed) !== JSON.stringify(one.own)) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
+        }
+        const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
+        if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
+        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
+      }
+      for (const problem of problems) failures.push(`face: ${problem}`);
+      await context.close();
+    }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
   }
 
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,

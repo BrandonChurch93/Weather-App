@@ -26,6 +26,7 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
+import { screenIcons } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -45,11 +46,8 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
-/**
- * A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, wired here when it
- * stands on main (`src/ui/screens/icons.ts`). Null until then: the shared controls alone.
- */
-const SCREEN_ICONS: IconsOf | null = null;
+/** A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, beside the shared controls'. */
+const SCREEN_ICONS: IconsOf = screenIcons;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
