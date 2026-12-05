@@ -1,0 +1,416 @@
+# Unit sheet: `stage` (film only)
+
+How to read this sheet. It copies what the kit files say about this one unit and adds nothing. Every row ends with its source: the file and the heading. Where this sheet and a kit file differ, the kit file is the plan (`AGENTS.md`, Memory).
+Labels MEASURED, STATED, UNKNOWN, "starting number" and "chosen" are the kit's own and are copied with the figure (`kit/spec/FILM.md`, The film's own camera; `cut/SHOTS.md`, The shot plan).
+The full text to read before building: this sheet, "Look lock" in `kit/PROGRESS.md`, and the unit's parts of `kit/spec/FILM.md` (`kit/08-BUILD-ORDER.md`, Phase 4 · The remaining units (build team)).
+For the film as a whole the read list is `kit/spec/FILM.md`, whole; `cut/MAP.json` and `cut/cues.json`; `kit/01-BRIEF.md` (Shot by shot; Timing; The camera); `kit/03-METHOD.md` (The prompt opening); `kit/spec/SCREENS.md` sections 2, 3 and 6; `kit/spec/DATA.md` (the showcase day); the skills `beat-sync` and `synthetic-query-typing` (`kit/08-BUILD-ORDER.md`, Phase 1 · The rough cut).
+Bars, beats, seconds and frames stand only in `kit/spec/FILM.md` and the cue sheet; where they differ on when a cue happens the cue sheet wins, and on what is seen `kit/spec/FILM.md` wins (`kit/spec/FILM.md`, The film, part by part, on the music).
+
+## 1. What the unit is
+
+| Item | Value | Source |
+|---|---|---|
+| Unit id, group | `stage`, group `film` | `config/showcase.json`, units (id `stage`) |
+| Built in | Phase 4 | `kit/02-SUBJECT.md`, The units |
+| Covers | Film only: the typing screen, the home screen, the pane that changes size | `kit/02-SUBJECT.md`, The units |
+| Folder | `src/film/stage/` | `config/showcase.json`, units (id `stage`) |
+| Where film-only units live | The film-only units `street`, `stage` and `desk` live under `src/film/` | `kit/05-ARCHITECTURE.md`, Folders |
+| Lane | Lane 5, the film (3 units): `stage`, then `street`, then `desk` | `kit/08-BUILD-ORDER.md`, Phase 4 · The remaining units (build team) |
+| Parts the register gives it | The film clock, touch playback, the stage pages, the phone, the pane, the typing screen of the prompt opening; unit `stage`; part 17 | `kit/03-METHOD.md`, The parts register and fallback chain |
+| Who holds which film object | The home screen and the pane belong to the unit `stage`, the phone to `street`, the three devices to `desk` | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Before Phase 4 | The unit sheets of `rainbow`, `interface` and `stage` are written (`AGENTS.md`, Memory) | `kit/08-BUILD-ORDER.md`, Phase 1 · The rough cut |
+| Before Phase 4, on stand-ins | The film, recorded from the app itself, frame by frame in `capture`, on stand-ins, with the street's proof shot or its fallback and the prompt opening in place. That is Preview 02 | `kit/08-BUILD-ORDER.md`, Phase 2 · Engine and blockout |
+| Film parts it is seen in | `prompt` (the typing screen); `home` (the home screen); `sizes` (the pane widens); the end of `closeups` (the pane narrows) | `kit/spec/FILM.md`, Part 0, `prompt`; Part 2, `home`; Part 5, `sizes`; Part 8, `closeups` |
+| Still 1 | "The typed prompt", `frame` null | `config/showcase.json`, units (id `stage`) |
+| Still 2 | "The home screen alone", `frame` null | `config/showcase.json`, units (id `stage`) |
+| Still 3 | "The pane at iPad size", `frame` null | `config/showcase.json`, units (id `stage`) |
+| Still 4 | "The pane at full frame", `frame` null | `config/showcase.json`, units (id `stage`) |
+| Clip | The pane widening, from the cue `sizes:phone` to the cue `sizes:desktop` | `config/showcase.json`, units (id `stage`); `kit/02-SUBJECT.md`, The units |
+| Clip rule | The clip of a film-only unit (`street`, `stage`, `desk`) is the part of the film its row names, at the length `kit/spec/FILM.md` gives that part, drawn at the film's own bar; it has no loop part | `kit/02-SUBJECT.md`, The units |
+| Who writes the clip's seconds | The unit's owner writes the figure in seconds in the unit's sheet (`kit/sheets/<unit>.md`). It is not written here: section 10, Q16 | `kit/02-SUBJECT.md`, The units; `kit/07-QUALITY-BAR.md`, The standard |
+| The two cues of the clip | `sizes:phone` 16.1, 34.295 s, frame 2057; `sizes:desktop` 17.1, 36.581 s, frame 2194 | `kit/spec/FILM.md`, Part 5, `sizes` |
+| `owner` in the config | null | `config/showcase.json`, units (id `stage`) |
+
+## 2. Approved pictures and what each is the target for
+
+| Picture | What it is for | Source |
+|---|---|---|
+| Approved keys of the unit | None: `keys` [], `lookTargets` [], `overviews` [] | `config/showcase.json`, units (id `stage`) |
+| Approved picture | `street` and `stage` have no approved picture. Their stills are judged on their own for faults | `kit/07-QUALITY-BAR.md`, Judged stills and frames |
+| Working pictures beside a still | May be shown beside them only under the words "working picture, not a target" | `kit/07-QUALITY-BAR.md`, Judged stills and frames |
+| Match round | Runs on every unit that has an approved key. It does not run on `street` or `stage` | `kit/07-QUALITY-BAR.md`, R1 · Match |
+| Startup check | Startup fails loudly on a unit in `units` with no key in `keys`, other than `street` and `stage`, which have no approved picture | `kit/05-ARCHITECTURE.md`, The config |
+| `references/drafts/pictures/Weather App - Home Screen iPhone - 1179x2556.png` | Working picture, not a target. An iPhone home screen of dark glass icons with no labels, the app icon the one thing in colour, status bar at 7:42 | `kit/spec/MOTION.md`, 10. The film-only objects; `references/drafts/README.md`, pictures/ |
+| `references/drafts/pictures/Weather App - Film Stills The Street - 3056x3688.jpg` | Working picture, not a target; serves only for the framing of hand and phone. The second frame's screen is an earlier phone layout, NOT the approved `iphone-01` | `kit/03-METHOD.md`, 17. The film machinery; `references/drafts/README.md`, pictures/ |
+| `references/drafts/pictures/Weather App - App Icon Cloud - 2048x2048.png` | App icon candidate: a glass cloud alone. A candidate only | `references/drafts/README.md`, pictures/ |
+| `references/drafts/pictures/Weather App - App Icon Cloud and Rainbow - 2048x2048.png` | App icon candidate: the glass cloud with a rainbow. This is the one on the home screen picture. A candidate only: the app's own icon is the build's render of its glass cloud | `references/drafts/README.md`, pictures/ |
+| Rule for `references/drafts/` | Read only. Nothing there is approved or a target | `kit/06-ASSETS.md`, The approved images |
+| The screen inside the pane, phone size | Approved key `iphone-01` | `kit/spec/FILM.md`, Part 3, `opens`; Part 8, `closeups` |
+| The screen inside the pane, iPad size | The layout passed on bar 16 beat 3 is approved key `ipad-01` | `kit/spec/FILM.md`, Part 5, `sizes` |
+| The screen inside the pane, desktop size | Desktop Now (approved key `desktop-01`) holds through bars 17 and 18 | `kit/spec/FILM.md`, Part 5, `sizes` |
+| Shot 2 judged against | From 9.1 the screen is judged against iphone-01. No approved picture exists for the home screen or the hand; they are judged against the working picture of the home screen | `cut/SHOTS.md`, Shot 2: `home:phone` |
+| Shot 3 judged against | iphone-01 to 16.1, ipad-01 on 16.3, desktop-01 from 17.1 | `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Shot 20 judged against | desktop-01, ipad-01 and iphone-01 through the narrowing | `cut/SHOTS.md`, Shot 20: `closeups:back` |
+
+## 3. The frame and camera on each of the three layouts
+
+The film's frame (`kit/03-METHOD.md`, 17. The film machinery).
+
+| Figure | Value | Source |
+|---|---|---|
+| The film's pages | Laid out at 1920x1080 CSS px always. Device scale 2 gives 3840x2160, scale 1 gives 1920x1080 and scale 0.5 gives the 960x540 previews, so type and layout are the same in all three | `kit/03-METHOD.md`, 17. The film machinery |
+| Canvas | Drawn at the full size of the frame in `capture`; the live caps on pixel ratio do not apply | `kit/03-METHOD.md`, 17. The film machinery |
+| Picture mode | `window`, so the interface is in the frame | `kit/03-METHOD.md`, 17. The film machinery |
+| Frame rate | `film.fps` 60; `film.previewFps` 30 | `config/showcase.json`, film |
+| The body | `film.bodySeconds` seconds: 110.0 s, 6,600 frames at `film.fps` (60) and 3,300 at `film.previewFps` (30) | `kit/spec/FILM.md`, The track and the map |
+| One beat, one bar | 105 beats per minute, constant. One beat is 0.571429 s and one bar is 2.285714 s. Bar n starts at 0.009 + (n - 1) × 2.285714 s (MEASURED) | `kit/spec/FILM.md`, The track and the map |
+| Preview size | `formats.preview`: width 960, height 540, codec H.264, container MP4 | `config/showcase.json`, formats |
+| Final size | `film.finalResolution`: "Ask before final render" | `config/showcase.json`, film |
+
+The app's frame inside the pane, on each layout (`kit/spec/SCREENS.md`, 2. The three sizes).
+
+| Figure | Desktop | iPad | iPhone | Source |
+|---|---|---|---|---|
+| Reference frame, CSS px | 1408 x 792 | 1194 x 834 (landscape) | 393 x 852 (portrait) | `kit/spec/SCREENS.md`, The three reference frames |
+| Device pixel ratio; picture, px | 2; 2816 x 1584 | 2; 2388 x 1668 | 3; 1179 x 2556 | `kit/spec/SCREENS.md`, The three reference frames |
+| Margin; insets used in the pictures | 50 px; none | 44 px; none | 20 px; top 54 px (status bar), bottom 22 px under the tab pill | `kit/spec/SCREENS.md`, The three reference frames |
+| Test on the frame (R03, first that passes wins) | W at least 1300 px and H at least 634 px | W at least 931 px and H at least 651 px | H at least 640 px, W at least 320 px, and either W under 931 px or H at least W | `kit/spec/SCREENS.md`, Which layout a frame gets |
+| Scale s | min(W / 1408, H / 792) | min(W / 1194, H / 834) | min(W / 393, H / 852), held between 1.00 and 1.60 | `kit/spec/SCREENS.md`, Which layout a frame gets |
+| Sculpture's box (`camera.now.<layout>.box`), x0 to x1 by y0 to y1 | 449 to 895 by 122 to 394 | 452 to 739 by 246 to 426 | 100 to 292 by 377 to 497 | `config/showcase.json`, camera |
+| `horizonY`; `axisX` | 492; 672 | 471; 595.5 | 498; 196 | `config/showcase.json`, camera |
+| `heightM`; `distanceM` | 0.098; 1.41 | 0.136; 3.0 | 0.227; 2.78 | `config/showcase.json`, camera |
+| `camera.focalPx` | 1046 | 1433 | 890 | `config/showcase.json`, camera |
+| Ring as seen (`camera.ring.<layout>.seen`): x, y; `radiusPx` | null | 598, 370; 183 | 195, 456; 120 | `config/showcase.json`, camera |
+| Plates: `distanceM`; `widthM`; `pitchM` | 0.68; 0.086; 0.107 | 0.8; 0.062; 0.076 | 1.01; 0.056; 0.061 | `config/showcase.json`, camera |
+
+| Rule | What it says | Source |
+|---|---|---|
+| The frame | The frame is the rectangle the app draws itself in. In the film and under the review menu it can be any rectangle inside the window, and its size can change smoothly while the app runs | `kit/spec/SCREENS.md`, The frame |
+| Layout from the frame | The app lays itself out from the width W and height H of its own frame, never from the browser window or the device name. Test: a frame of 393 x 852 px inside a 2000 px window draws the iPhone layout | `kit/spec/SCREENS.md`, The frame |
+| R04, give at a boundary | A boundary between two layouts has 24 px of give. Test: at H 792 px, sweeping W from 1260 to 1340 px and back changes layout once each way, at 1324 px going up and 1276 px coming down | `kit/spec/SCREENS.md`, Changing size |
+| Layout in `capture` | The 24 px of give at a boundary makes the layout depend on where the frame's size came from, so in `capture` the layout at frame `n` is found by running the frame's sizes from frame 0 without drawing (part 17) | `kit/03-METHOD.md`, 15. The interface over the picture |
+| Camera on a change of layout | The camera eases from one layout's rest values to the other's over the move, by `swell`. Height, distance, focal length, horizon row and axis column all ease together | `kit/spec/MOTION.md`, 12.12 A change of layout |
+| What keeps its size | Rigid glass keeps its size; the plates, and they alone, change size with the move (12.3); the ring, the arch's two makes and the Storm sculpture's two makes arrive and leave as 12.3, 12.6 and 12.8 say; the bow changes size (3.6) | `kit/spec/MOTION.md`, 12.12 A change of layout |
+| The ring between iPhone and iPad | Between the two layouts the ring slides and rises as a whole and keeps its size; one rigid piece on both layouts, the radius of its centre line 0.22 m (`camera.ring.radiusM`) | `kit/spec/MOTION.md`, 12.3 The ring and the plates |
+
+The film's own camera. All numbers here are starting numbers; the builder writes the final ones per shot in `cut/SHOTS.md` (`kit/spec/FILM.md`, The film's own camera).
+
+| Move | From, to | Lens (35 mm terms) | How far and how fast | Source |
+|---|---|---|---|---|
+| The push into the screen | `hand:push` 15.1 to `sizes:phone` 16.1 | 50 mm | From 0.40 m from the phone to where the pane's edges meet the frame's edges, in 1 bar | `kit/spec/FILM.md`, The film's own camera |
+| The widening | `sizes:phone` 16.1 to `sizes:desktop` 17.1 | none; the pane grows | Phone to iPad in 2 beats, iPad to desktop in 2 beats | `kit/spec/FILM.md`, The film's own camera |
+| The pull back | the landing, 43.3, to `return:hand` 46.1 | 85 mm widening to 50 mm | To the framing of desktop Now by 44.1; then the pane narrows; from 45.1 out of the phone's screen to 0.40 m from the phone | `kit/spec/FILM.md`, The film's own camera |
+
+| Rule or shot | What it says | Source |
+|---|---|---|
+| Every move | Goes with `swell`, starts before its cut and is still moving after it. No whip pans, no speed ramps, no shake | `kit/spec/FILM.md`, The film's own camera |
+| Whose moves they are | The film adds moves of its own, which belong to the film and not to the app: the push into the phone's screen in the part `hand` (cue `hand:push`); the widening in the part `sizes`, as the pane grows from phone to tablet to desktop (cues `sizes:phone`, `sizes:ipad`, `sizes:desktop`); inside the pane the app's camera makes the layout moves of 12.12; the pull back from the landing of `closeups:bow` | `kit/spec/MOTION.md`, 12.14 The film's camera |
+| Shot 2, lens and framing | Lens: 50 mm. Chosen: the push of shot 3 is on 50 mm from 0.40 m. Framing: Chosen: 0.55 m from the phone. The phone upright in the hand, the whole pane and the thumb in the frame, the pane's centre on the frame's centre, the street soft behind | `cut/SHOTS.md`, Shot 2: `home:phone` |
+| Shot 2, move | Bars 5 to 7: the frame keeps the walk's movement, which eases to rest over bar 7. Chosen from 8.3: a push of 1% a bar through the press and the opening | `cut/SHOTS.md`, Shot 2: `home:phone` |
+| Shot 2, focus | On the phone's glass. The street behind is soft. Chosen: the focus stays on the glass through the shot | `cut/SHOTS.md`, Shot 2: `home:phone` |
+| Shot 3, lens | 50 mm for the push. From `sizes:phone` 16.1 there is no film lens: the pane is the frame and grows. Inside the pane: the app's own lens on iPhone: `camera.focalPx.iphone` 890 CSS px; then iPad and desktop | `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Shot 3, framing | 16.1: the phone's pane is the whole frame's height. 17.1: desktop Now is the frame, pixel for pixel | `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Shot 3, focus | From 16.1 the focus is the app's own (`camera.farSoftPx`) | `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Shot 3, after the widening | 17.1 to 19.1: desktop Now holds; only the app's own camera breathes | `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Shot 20, framing | 44.1: desktop Now is the frame. 45.1: the phone's pane is the frame's height. 46.1: the phone in the hand, in the street | `cut/SHOTS.md`, Shot 20: `closeups:back` |
+| Shot 20, lens between 44.1 and 45.1 | The pane is the frame and narrows, with the app's own lenses of shots 3 to 5 | `cut/SHOTS.md`, Shot 20: `closeups:back` |
+| Interface shots | The app is shown as it is, at one of its three sizes, pixel for pixel, with the film's pointer or touch marks driven from the cue sheet. The frame may move over it slowly (a push, a slide). It never shakes | `kit/01-BRIEF.md`, The camera |
+| Camera and hits | The camera moves between hits and arrives on them | `kit/01-BRIEF.md`, The camera |
+
+## 4. Objects
+
+The cues of the unit, as the cue sheet compiles them (`cut/CUES.md`, The cue sheet in plain words).
+
+| Cue | Bar and beat | Seconds | Frame at 60 fps | The music there | What is seen | Source |
+|---|---|---|---|---|---|---|
+| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: the phone comes up into the frame, held in the hand, the street soft behind. Hard cut | `kit/spec/FILM.md`, Part 2, `home`; `cut/CUES.md`, Part 2. The home screen |
+| `home:wake` | 6.1 | 11.438 | 686 | nothing new | The screen lights: an ordinary home screen of dark glass icons, one icon in colour | `kit/spec/FILM.md`, Part 2, `home`; `cut/CUES.md`, Part 2. The home screen |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | A glint crosses the app's icon; the walk eases to rest over this bar. Fires glint on home screen icon | `kit/spec/FILM.md`, Part 2, `home`; `cut/CUES.md`, Part 2. The home screen |
+| `home:tap` (fixed) | 8.3 | 17.152 | 1029 | nothing new | The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane. Fires opening, film on home screen icon. Touch: tap | `kit/spec/FILM.md`, Part 2, `home`; `cut/CUES.md`, Part 2. The home screen |
+| `opens:arrive` (fixed) | 9.1 | 18.295 | 1097 | kick | The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10 | `kit/spec/FILM.md`, Part 3, `opens`; `cut/CUES.md`, Part 3. The app opens |
+| `hand:push` | 15.1 | 32.009 | 1920 | kick | The film camera starts into the phone's screen. It arrives on sizes:phone. Film camera: push | `kit/spec/FILM.md`, Part 4, `hand`; `cut/CUES.md`, Part 4. In the hand |
+| `sizes:phone` (fixed) | 16.1 | 34.295 | 2057 | snare | The phone's pane is the whole frame. The pane starts to widen. Fires size to size on now. Film camera: widen | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/CUES.md`, Part 5. Three sizes |
+| `sizes:ipad` | 16.3 | 35.438 | 2126 | nothing new | The pane reaches iPad size on the roll and keeps widening. Fires size to size on now | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/CUES.md`, Part 5. Three sizes |
+| `sizes:desktop` (fixed) | 17.1 | 36.581 | 2194 | kick and snare | The pane reaches desktop size on the drop. Desktop Now | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/CUES.md`, Part 5. Three sizes |
+| `sizes:sun` | 17.3 | 37.724 | 2263 | kick | The sun breaks again across the wide water. Fires sunbreak on rainbow | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/CUES.md`, Part 5. Three sizes |
+| `sizes:gust` | 18.1 | 38.866 | 2331 | kick and snare | A gust leans the rain; desktop Now holds to be read. Fires gust on rainbow | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/CUES.md`, Part 5. Three sizes |
+| `closeups:desktop` | 44.1 | 98.295 | 5897 | kick and snare | The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow. Fires form on now, desktop | `kit/spec/FILM.md`, Part 8, `closeups`; `cut/CUES.md`, Part 8. The close-ups |
+| `closeups:ipad` | 44.3 | 99.438 | 5966 | kick and snare | The pane reaches iPad size and keeps narrowing. Fires size to size on now | `kit/spec/FILM.md`, Part 8, `closeups`; `cut/CUES.md`, Part 8. The close-ups |
+| `closeups:iphone` | 45.1 | 100.581 | 6034 | kick and snare | The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen. Fires size to size on now | `kit/spec/FILM.md`, Part 8, `closeups`; `cut/CUES.md`, Part 8. The close-ups |
+| `return:hand` (fixed) | 46.1 | 102.867 | 6171 | kick and snare | The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut | `kit/spec/FILM.md`, Part 9, `return`; `cut/CUES.md`, Part 9. The return |
+
+| Span | Frames and length | Source |
+|---|---|---|
+| Part 2, the home screen | Frames 549 to 1096, 9.133 s, bars 5 to 8 | `cut/CUES.md`, Part 2. The home screen |
+| Part 5, three sizes | Frames 2057 to 2468, 6.867 s, bars 16 to 18 | `cut/CUES.md`, Part 5. Three sizes |
+| Shot 2 (`home:phone`; parts home, opens) | First frame 549, last frame 1508, 960 frames, 16.000 s, 28 beats | `cut/CUES.md`, The shots |
+| Shot 3 (`hand:close`; parts hand, sizes) | First frame 1509, last frame 2468, 960 frames, 16.000 s, 28 beats | `cut/CUES.md`, The shots |
+| Part 0 | The part `prompt` is before the music, in the With Prompt cut only, and has no cue here | `cut/CUES.md`, The cue sheet in plain words |
+
+### 4.1 The typing screen (Part 0, `prompt`)
+
+| Item | What the kit says | Source |
+|---|---|---|
+| Where it stands | Film only, With Prompt cut only, before the music, silent. It is the one place in the whole project where the product's screen is shown. Nothing a visitor of the app sees ever shows it | `kit/spec/FILM.md`, Part 0, `prompt` |
+| What is seen | The prompt `film.promptText` typed, sent, and a short build screen | `kit/spec/FILM.md`, Part 0, `prompt` |
+| The text | `film.promptText`: "Perplexity……… please make me my own weather app" | `config/showcase.json`, film |
+| The characters | Character for character: 47 characters, three of them the single character U+2026 (three dots in one), with no full stop added | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Where the words come from | Exact prompt text, Brandon, Dec 3, 2026, 10:50 PM MT. The characters are in `film.promptText`: the word, three ellipsis characters, a space, the rest; 47 characters | `kit/01-BRIEF.md`, Rules for the opening |
+| Size and rate | The screen is drawn at the film's own size and frame rate and never enlarged from a smaller picture | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Clock | Drive all typing and build steps from the film clock, never wall timers, so frame-by-frame rendering is exact | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Where its frames go | Its frames go under `out/work/` and join the film as numbered frames | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Sound | The prompt screen has no sound | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| How it ends | It ends on a hard cut to frame 0 of the body. The music starts on that frame | `kit/spec/FILM.md`, Part 0, `prompt` |
+| What it is not counted in | Its frames are not counted in `film.bodySeconds` and its shots are not counted in `film.maxShots` | `kit/spec/FILM.md`, Part 0, `prompt` |
+| The body after it | The With Prompt cut opens on Part 0 and then cuts hard to frame 0 of the body. The body is the same frames in both | `kit/spec/FILM.md`, The opening of both cuts |
+| No re-timing | It cuts hard to frame 0 of the body without re-timing the body | `kit/01-BRIEF.md`, Rules for the opening |
+| How long it runs | `kit/spec/FILM.md` points to two places for it; neither gives a figure (section 10, Q1) | `kit/spec/FILM.md`, Part 0, `prompt`; `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only); `kit/shared/openers.md`, 4. SHOWCASE FILM |
+| The skill | Rule: Load `film-finish` before any full render, `beat-sync` when a music track is supplied, `synthetic-query-typing` for the prompt opener | `kit/shared/openers.md`, 4. SHOWCASE FILM |
+| Logging the skill | In Phase 0, locate the workspace skill that renders the product prompt screen and build screen (`synthetic-query-typing` or current workspace equivalent) and log its name | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| What stays out of the public repo | The skill's own typeface is for private use only (STATED in the skill), so no font file from it is committed; only the frames it draws appear, in the film | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| What stays out of the app | The prompt screen is film only: nothing of it, and no word of the product it shows, is in the app, its README or its package | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Named fallback | If no skill is found after `3` checks: build a plain dark prompt and build-step page matching the product look and note it in `BUILD COMPLETE` | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Skill against kit | Where a loaded skill and the kit differ: `kit/00-README.md`, Which file wins. A loaded skill never adds a stop, a wait or a question | `AGENTS.md`, The workspace |
+| The file it opens | `export.files.withPrompt`: "Weather App - With Prompt - <resolution>" | `config/showcase.json`, export |
+| The other cut | `export.files.withoutPrompt`: trimmed from the With Prompt picture, never rendered again, and proven frame for frame | `kit/01-BRIEF.md`, Deliverables |
+| Judged | Both openings are judged, at phone size with the sound off; the With Prompt cut opens on the part `prompt` | `kit/07-QUALITY-BAR.md`, R6 · Scroll stop (films only) |
+
+### 4.2 What the skill `synthetic-query-typing` asks for
+
+The skill was loaded for this sheet on Dec 5, 2026 (MEASURED: it loads in this workspace; version 2.0.1 in its `package.json`). The rows below cite the skill's own files and no kit file; where the skill and the kit differ, the rule is in `AGENTS.md`, The workspace, and `kit/00-README.md`, Which file wins.
+
+| Item | What the skill asks for | Source (skill `synthetic-query-typing`) |
+|---|---|---|
+| What it is | Render composer, thinking or both, optionally through a result and fullscreen reveal. These are illustrative UI and timings, not recordings or speed claims | `SKILL.md`, Synthetic product-feature UI |
+| The query | Use the exact query; otherwise a natural imperative without marketing copy or a final period, ideally <75 chars | `SKILL.md`, Steps (1. Choose) |
+| What to read | Read `references/spec.md` for composer parameters, pointer paths and QA. For thinking/results, read `references/sequences.md` and copy `templates/sequence.json` into the production. Edit copy/timing, not shared design | `SKILL.md`, Steps (2. Configure) |
+| Install | Install pinned dependencies with `npm ci --ignore-scripts`. In `package.json`, `dependencies`: `playwright` 1.59.0 | `SKILL.md`, Steps (3. Render); `package.json` |
+| Render commands | Composer: `node scripts/render.mjs --q "<query>" --out /tmp/composer`. Sequence: `node scripts/render.mjs --sequence /path/sequence.json --out /tmp/sequence`. `--times 0,1,4` for proofs; omit for video | `SKILL.md`, Steps (3. Render) |
+| Size | DPR 1.5 = 1080p; default 3 = 4K/60. Logical scene 1280×720, drawn with the 2D canvas API at device scale `--dpr` (default 3 → 3840×2160). 60 fps. Silent | `SKILL.md`, Steps (3. Render); `references/spec.md`, Canvas |
+| Look of its screen | Background `#f7f5f1`. Font: PPLX Sans (variable, `assets/fonts/PPLX-Sans-Beta-R6-VF.woff2`), loaded as family `Pplx`. Eyebrow "Computer"; heading "What should we work on?"; placeholder "Do anything..." | `references/spec.md`, Canvas; Layout (logical px, text baselines) |
+| Fixed framing | Keep the full composer visible at fixed scale and position from frame zero. No decorative zoom, pan or entry slide | `SKILL.md`, Rules |
+| The prompt line | Keep the prompt across the available line. Wrap only on measured overflow; never truncate, shrink type or insert editorial breaks | `SKILL.md`, Rules |
+| Timing, full preset | Placeholder until typing starts at .78; typing at `cps` (default 17); hold `hold` (default .55) with the complete query; pointer enters from (949, 556) and reaches Send at (1062, 444) in .87 s; press .18 s later; .75 s hold; then .35 s during which the frame fades 16 % toward the background; end. Cut hard to the footage | `references/spec.md`, Timing (seconds from the first frame) |
+| Clock | `scripts/composer.html` loads `scripts/composer.mjs`, a pure function of time | `references/spec.md`, Rendering and joining |
+| Thinking steps (the build screen) | Author one to four grounded `thinking.steps`. Each has `title`, optional `detail`, optional `model`, `duration` in seconds and optional `highlight: true`. Durations default to 2 seconds, or 5 for the highlighted step. Visible summaries of actions, not an invented transcript of private reasoning | `references/sequences.md`, Configure a production |
+| With no result | Omit result for thinking-only or composer-plus-thinking clips that will cut to captured footage. A no-result thinking clip holds the completed rail briefly, then ends without an artificial result | `references/sequences.md`, Fields |
+| Cuts | Hard cuts have no crossfade, flash, zoom-through or click sound | `SKILL.md`, Rules |
+| Audio | Default to zero audio streams, not a muted player, at the footage's frame rate (60 fps preferred) | `SKILL.md`, Rules |
+| Pointer | Share typography, palette, spacing and the exact pointer paths in `references/spec.md` across surfaces; never freehand a custom cursor or hand `Path2D` | `SKILL.md`, Rules |
+| Font | The bundled PPLX Sans font is for private Perplexity demos only; keep `assets/fonts/NOTICE.md` with copies and do not ship the font elsewhere | `SKILL.md`, Rules |
+| Checks it requires | `checks.json`: `seekDeterminism`, `fontLoaded`, `noRuntimeErrors`, `typingMonotonic`, `finalTextExact`, `completeHoldOk`, `fixedFraming`, `firstFrameVisible` all true for a full render; `blockedRequests` and `errors` empty | `references/spec.md`, QA before using a render |
+| What to look at | `contact.png`, native frames and decoded MP4 at frame zero, full query, Send, highlighted step, result, clicks and final hold. Numeric checks are not visual approval | `SKILL.md`, Steps (4. Verify) |
+| Joining | `node scripts/prepend.mjs --composer /tmp/sequence --footage footage.mp4 --out final.mp4 --audio none`. Encode once, or feed frames into an assembly | `SKILL.md`, Steps (5. Deliver) |
+| What it writes | The renderer exports `frames/`, `contact.png`, `manifest.json`, `checks.json` and `video.mp4` | `references/sequences.md`, Verification |
+| What to deliver | MP4, editable source/config/assets, exact query, checks, reference dates and artifact provenance. Disclose synthetic UI; neither renderer submits a real query or generation | `SKILL.md`, Steps (5. Deliver) |
+
+### 4.3 The home screen
+
+| Item | What the kit says | Source |
+|---|---|---|
+| Seen | On the phone held up in the street: dark glass icons, and the app's icon the one in colour, labelled `Weather` | `kit/spec/MOTION.md`, 10. The film-only objects |
+| How it is made | A page of our own icons with no real company's marks and the app's icon among them, labelled `Weather` | `kit/03-METHOD.md`, 17. The film machinery |
+| The label | `app.shortName`: "Weather" | `config/showcase.json`, app |
+| The app's icon | The app's icon is the build's own render of its glass cloud on the deep sky | `kit/spec/MOTION.md`, 10. The film-only objects |
+| The icon, installed app | The app's own glass cloud, lit from the upper left, on a deep blue ground, with no words and no frame. It is a still frame of the real 3D cloud, not a drawing. R46: working ground colour #0b1f4a until `kit/04-LOOK.md` names the deep blue of the sky; that file wins | `kit/spec/SCREENS.md`, 11. The installed app |
+| Leading | The app icon: `vapour` drifts in its cloud, and a `glint` crosses it on the bar before the tap, to draw the eye | `kit/spec/MOTION.md`, 10. The film-only objects |
+| `glint`, `vapour` | `glint`: half a beat. The cloud's `vapour` as in 4.4 | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Supporting, the tap | The icon is pressed as in 9.6, then swells (the camera moves into it) with `swell` until its blue fills the pane; the other icons slide outward and fade as it passes. Then the opening of 9.3 | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Pressed | Within one frame: the object sinks 2% and a ring of light spreads over the glass from the point touched, taking 1 beat. In the film this ring is the touch itself if no hand is shown | `kit/spec/MOTION.md`, 9.6 Hover and pressed |
+| Ambient | A slow sheen crosses the dark icons, one icon per bar. The street's lights slide over the phone's glass | `kit/spec/MOTION.md`, 10. The film-only objects |
+| The tap's cue | The tap is the cue `home:tap`; its contact frame is on the beat that cue names. The swell runs from there to `opens:arrive` (2 beats) | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Why 8.3 | `home:tap` stands 2 beats before the beat enters, so the swell ends on `opens:arrive`. The track has no hit on the tap itself (MEASURED: the map has nothing on bar 8 beat 3). The tap is seen, not heard | `kit/spec/FILM.md`, Part 2, `home` |
+| Opening, film | 2 beats, then 2 bars. The icon is pressed on the cue `home:tap` and swells until its blue fills the pane on `opens:arrive`. The 2 bars from `opens:arrive` are the first-launch opening. Ease `swell` | `kit/spec/MOTION.md`, 9.3 The moves |
+| First launch, beat 1 | The icon's deep blue fills the frame, the glass cloud holds where the icon was, and the place and the temperature are there in type from the first frame when data is on hand | `kit/spec/MOTION.md`, 9.3 The moves; `kit/spec/SCREENS.md`, 11. The installed app (R47) |
+| The film's opening is R47 | The film's part `opens` is this same opening, begun at the cue `opens:arrive` | `kit/spec/SCREENS.md`, 11. The installed app (R47) |
+| A join, not a cut | `home:tap` to `opens:arrive`: the icon swells until its blue fills the pane | `kit/spec/FILM.md`, Joins that are not cuts |
+| In the brief | An ordinary home screen, and one icon that is not ordinary. The thumb presses it on bar 8 beat 3, two beats before the beat enters | `kit/01-BRIEF.md`, Shot by shot |
+| The phone's clock | Every screen shows the moment (`showcase.moment`) unless a cue moves the hour. The phone's own clock agrees with it | `kit/spec/FILM.md`, The sky of the film |
+| The phone it is on | The phone, a drawn 3D body in the stage's own canvas. Leading: the phone's screen, which is the app itself drawn at that film frame | `kit/03-METHOD.md`, 17. The film machinery; `kit/spec/MOTION.md`, 10. The film-only objects |
+| With no hand | The phone is held by nothing, keeps the same movement, and each touch shows as the ring of light of 9.6 | `kit/spec/MOTION.md`, 10. The film-only objects |
+| In the proof shot | Bar 4 beat 1 to bar 9 beat 3, 6.866 s to 19.438 s, with `home:tap` and `opens:arrive` in it; in the first preview at 960x540, with one still of it at 3840x2160 | `kit/spec/FILM.md`, The street: fallback and proof shot; `kit/03-METHOD.md`, 17. The film machinery |
+
+### 4.4 The pane that changes size
+
+| Item | What the kit says | Source |
+|---|---|---|
+| Seen | A frosted-glass stage with one clear pane. The phone's pane is the whole frame on `sizes:phone`; it reaches iPad size on `sizes:ipad` and desktop size on `sizes:desktop` | `kit/spec/MOTION.md`, 10. The film-only objects |
+| How it is made | A frame of frosted sky with a clear opening whose size goes from iPhone to iPad to the whole frame, the app's frame element resizing for real so the layouts slide (part 15) | `kit/03-METHOD.md`, 17. The film machinery |
+| The app in it | In every one the app is the real app: an instance mounted in a frame element (three instances on the desk), canvas and type together, placed by a transform taken from the stage camera, so the camera can push in until the screen is the frame without a cut | `kit/03-METHOD.md`, 17. The film machinery |
+| Glass over the screen | The glow each screen throws on the desk and the glass over each screen come from the stage's canvas, which reads each instance's canvas as a texture | `kit/03-METHOD.md`, 17. The film machinery |
+| Leading | The pane's edges, and inside them the size-to-size move of 9.3 | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Supporting | The frosted stage shows a soft blurred echo of the app's colours, moving as the app moves. A line of light runs round the pane's edge once per loop | `kit/spec/MOTION.md`, 10. The film-only objects |
+| The loop | The loop is 2 bars (law M5). In the film a bar is as long as the track plays it | `kit/03-METHOD.md`, Determinism and simulation caching (films and 3D with simulation) |
+| Ambient | Slow drifts of light across the frost | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Each step | Goes with `swell`, ends on its cue and takes the time between the cues, never less than 2 beats | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Length in the present sheet | Each step takes the time between its cues, 2 beats | `kit/spec/FILM.md`, Part 5, `sizes` |
+| Corners | The pane's corners keep each device's roundness until the pane meets the frame | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Weather | The weather never stops inside the pane | `kit/spec/MOTION.md`, 10. The film-only objects |
+| How it is reached | The same shot: the push of `hand:push` ends with the phone's pane as the whole frame, and the pane widens | `kit/spec/FILM.md`, Part 5, `sizes` |
+| A join, not a cut | `hand:push` to `sizes:phone` to `sizes:desktop`: the camera goes into the screen and the pane widens | `kit/spec/FILM.md`, Joins that are not cuts |
+| On the way back | The interface arrives by `form` from bar 44 at desktop size (approved key `desktop-01`), the pane narrows to iPad size (`ipad-01`) and to iPhone size (`iphone-01`), 2 beats a step, and through bar 45 the frame pulls back out of the phone's screen | `kit/spec/FILM.md`, Part 8, `closeups` |
+| The join back | `closeups:bow` to `return:hand`: the frame pulls back, the interface folds in, the pane narrows, and the camera comes out of the phone into the street | `kit/spec/FILM.md`, Joins that are not cuts |
+| Seen twice | Now is seen at each of the three sizes on the way out and again on the way back. The exceptions to rule 2 are the story's own | `kit/spec/FILM.md`, What keeps the film from dragging |
+| Fixed cues | Never: the nine fixed cues, `sizes:phone` 16.1 and `sizes:desktop` 17.1 among them. Inside their parts: every other cue, onto a beat or half beat of the map | `kit/spec/FILM.md`, The cues the builder may move |
+| Named fallback, the transform | The device faces the camera squarely in every shot where type is read, so the instance is only moved and scaled | `kit/03-METHOD.md`, 17. The film machinery |
+
+### 4.5 The move inside the pane (size to size)
+
+| Item | What the kit says | Source |
+|---|---|---|
+| Length, film | The change has no length of its own. Each step ends on its cue and takes the time between the cues in `cut/cues.json`, never less than 2 beats | `kit/spec/MOTION.md`, 9.3 The moves |
+| Length, live | Follows the window's edge every frame, with a 2-beat re-flow when a size boundary of `kit/spec/SCREENS.md` is crossed | `kit/spec/MOTION.md`, 9.3 The moves |
+| The camera | The camera goes from one layout's rest values to the next (The camera), so the showcase is seen at its new place and size as one rigid whole | `kit/spec/MOTION.md`, 9.3 The moves |
+| Phone to tablet | The pane widens; the ring keeps its size and slides and rises as a whole to its iPad place; both layouts carry the same twelve hour sculptures at the same clock positions, 30 degrees apart, so none arrives or leaves; the six labels iPhone does not show fade up as the ring reaches its iPad place | `kit/spec/MOTION.md`, 9.3 The moves |
+| Tablet to desktop | The first six hour sculptures lift off the ring, travel to the hours list and settle there at list size as the cut-free icons; the rest and the ring leave by `unform`; the bow of `rainbow` eases to its size without the ring (3.6); the readings and the platforms row slide to their desktop places | `kit/spec/MOTION.md`, 9.3 The moves |
+| Both steps | Each plate and its icon ease to the new layout's size as one whole. Wider to narrower is the reverse. Ease `swell` | `kit/spec/MOTION.md`, 9.3 The moves |
+| The weather meanwhile | The weather never stops: the same drops keep falling through the whole change, on the same seeds, and motion time runs on | `kit/spec/MOTION.md`, 9.3 The moves |
+| Every move | In the film every move starts and ends on the beat its cue names. Events are held off during a move and start again on the first beat after it | `kit/spec/MOTION.md`, 9.2 Laws for every move (M11) |
+| While the frame is resized | The layout is chosen again on every frame and a move already in flight keeps going toward the newest target | `kit/spec/SCREENS.md`, Changing size |
+| The events after it | `sizes:sun` 17.3 fires sunbreak on rainbow; `sizes:gust` 18.1 fires gust on rainbow | `cut/CUES.md`, Part 5. Three sizes |
+
+### 4.6 The film machinery the register gives the unit
+
+| Part | What the kit says | Source |
+|---|---|---|
+| One clock | In `capture` the page gives the recorder `window.drawn = { ready, info(), frame(n) }` and every moving thing is set from the frame number `n` alone: world time, motion time, the interface, the camera, the touches | `kit/03-METHOD.md`, 17. The film machinery |
+| Bars to frames | Bars and beats become frames only through the compiled cue sheet, `cut/CUTLIST.json`, which `npm run cut` makes from `cut/cues.json` and `cut/MAP.json`; the recorder and the page read those frames and never multiply a bar by a constant | `kit/03-METHOD.md`, 17. The film machinery |
+| `ready` | Turns true only after the warm-up and after every font, field and map tile the frames need is loaded | `kit/03-METHOD.md`, 17. The film machinery |
+| The injected clock | A script stands in for `setTimeout`, `setInterval`, `requestAnimationFrame`, `performance.now`, `Date` and the document timeline | `kit/03-METHOD.md`, 17. The film machinery |
+| Seeking to any frame | To draw frame `n` on a fresh page the app runs the list up to `n` without drawing, then draws once; the recorder opens a fresh page every 80 frames | `kit/03-METHOD.md`, 17. The film machinery |
+| Hover and pressed | Come from that state, never from `:hover` or `:active` | `kit/03-METHOD.md`, 17. The film machinery |
+| Touch playback | The touches are cues of the cue sheet. Each has its place in the music, a kind of touch (tap, press, drag, scroll, swipe) and the name of the element it lands on, with the path for a drag | `kit/03-METHOD.md`, 17. The film machinery |
+| Where a touch lands | The place is found from the element's rectangle at that frame, so a touch still lands if the layout moves | `kit/03-METHOD.md`, 17. The film machinery |
+| The grid and the hit | The present track's grid is within 3 ms of every played hit (MEASURED by the planner, Dec 4, 2026), so a cue on the grid is on the hit; `home:tap` stands on a beat with no drum under it | `kit/03-METHOD.md`, 17. The film machinery |
+| Measured before | An injected clock gave 9 of 9 frames identical to the pixel on Nov 21, 2026. MEASURED there (Warehouse-Robot-Manager) | `kit/03-METHOD.md`, A real interface in a film |
+
+## 5. The interface over it on each layout
+
+The kit names no interface for the unit itself. In the pane the app is the real app: an instance mounted in a frame element (`kit/03-METHOD.md`, 17. The film machinery).
+
+| Item | Desktop | iPad | iPhone | Source |
+|---|---|---|---|---|
+| Screen in the pane, way out | Desktop Now, `desktop-01`, from 17.1; holds through bars 17 and 18 | `ipad-01`, passed through on bar 16 beat 3; seen at rest in Part 6 | `iphone-01`, to 16.1 | `kit/spec/FILM.md`, Part 5, `sizes`; `cut/SHOTS.md`, Shot 3: `hand:close` |
+| Screen in the pane, way back | From bar 44, arrives by `form` (`desktop-01`) | `ipad-01`, reached on `closeups:ipad` 44.3 | `iphone-01`, reached on `closeups:iphone` 45.1 | `kit/spec/FILM.md`, Part 8, `closeups` |
+| How the film shows it | As it is, at one of its three sizes, pixel for pixel | As it is, pixel for pixel | As it is, pixel for pixel | `kit/01-BRIEF.md`, The camera |
+
+| Rule | What it says | Source |
+|---|---|---|
+| R05, what travels | Each of these keeps one identity across the layouts and travels to its new place: the tab pill, the search field, the Back pill, the place block, the hero block, each of the four readings, each hour, each day, each fact, the bottom row, the layer row, the time bar, the headline block, each chip, each cell | `kit/spec/SCREENS.md`, Changing size |
+| R05, what fades | A part with no place in the new layout (the third line of a reading, the sentence on iPhone, hours 7 to 12 on Desktop) fades out in the first half of the move; a part that is new fades in during the second half | `kit/spec/SCREENS.md`, Changing size |
+| R05, type | Type sizes change smoothly through the move | `kit/spec/SCREENS.md`, Changing size |
+| R05, length in the film | In the film's part `sizes` the length of each size step is the one `kit/spec/MOTION.md` 9.3 gives, and when each step happens is in `kit/spec/FILM.md` and `cut/cues.json` | `kit/spec/SCREENS.md`, Changing size |
+| No hard cut | Inside the app nothing is a hard cut | `kit/spec/FILM.md`, Joins that are not cuts |
+| Touch marks | The app is shown with the film's pointer or touch marks driven from the cue sheet | `kit/01-BRIEF.md`, The camera |
+| Panels' glass | Drawn by the canvas, not by the page; the page draws only the type, the hairlines and the touch areas on top | `kit/03-METHOD.md`, 15. The interface over the picture |
+| Where the layout comes from | The app lives in one frame element. It reads that element's width and height (a resize observer when live; the stage's own numbers in `capture`); nothing asks the browser window for its size | `kit/03-METHOD.md`, 15. The interface over the picture |
+| Over the typing screen | The prompt screen is film only: nothing of it, and no word of the product it shows, is in the app, its README or its package. What the skill draws: section 4.2 | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+
+## 6. Data
+
+| Item | Value | Source |
+|---|---|---|
+| The typed text | `film.promptText`, 47 characters | `config/showcase.json`, film; `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| The label on the icon | `app.shortName`: "Weather" | `config/showcase.json`, app |
+| The moment | `showcase.moment`: "2026-06-19T01:42:00Z" | `config/showcase.json`, showcase |
+| One instant | Outside the close-ups, the desk's changes of kind and the recorded-day shot, every screen shows the moment (`showcase.moment`) unless a cue moves the hour (`hand:turn`, then `hand:now`) | `kit/spec/FILM.md`, The sky of the film |
+| One weather | One weather. It never stops for a change of size, screen or kind (`kit/spec/MOTION.md`, law M11) | `kit/spec/FILM.md`, The sky of the film |
+| The kind in the pane | `rainbow`: parts `opens`, `hand`, `sizes`; again `closeups` and `return`; bars 9 to 18; 43 to 46; approved key `showcase-rainbow` | `kit/spec/FILM.md`, The kinds the film shows |
+| The data a shot plays | `data` (the data a shot plays; the showcase day where none is given) | `kit/spec/FILM.md`, The cue sheet |
+| No outside call | `no-outside` asserts `capture` makes no call outside the page's own files (Showcase mode) | `kit/03-METHOD.md`, 17. The film machinery |
+| Time on the working picture | Status bar at 7:42. Each is a working picture, not a target | `references/drafts/README.md`, pictures/ |
+| The map and the cues | The map of the music is `cut/MAP.json`. The cue sheet is `cut/cues.json`, written in bars and beats. `npm run cut` compiles it into `cut/CUTLIST.json` (by frame) and `cut/CUES.md` (in words) | `kit/01-BRIEF.md`, Timing |
+
+## 7. Look
+
+| Item | What the kit says | Source |
+|---|---|---|
+| The pane | A frosted-glass stage with one clear pane; a frame of frosted sky with a clear opening | `kit/spec/MOTION.md`, 10. The film-only objects; `kit/03-METHOD.md`, 17. The film machinery |
+| The frost | Shows a soft blurred echo of the app's colours, moving as the app moves. Slow drifts of light across the frost | `kit/spec/MOTION.md`, 10. The film-only objects |
+| The edge | A line of light runs round the pane's edge once per loop. The pane's corners keep each device's roundness until the pane meets the frame | `kit/spec/MOTION.md`, 10. The film-only objects |
+| The home screen | Dark glass icons, and the app's icon the one in colour; no real company's marks | `kit/spec/MOTION.md`, 10. The film-only objects; `kit/03-METHOD.md`, 17. The film machinery |
+| The icon's ground | Working ground colour #0b1f4a until `kit/04-LOOK.md` names the deep blue of the sky; that file wins | `kit/spec/SCREENS.md`, 11. The installed app |
+| The light on the phone | The light of the street: the last sun under the cloud from behind the walker, low and gold, deep blue above, the ground wet. It is the app's own light at the moment, so the screen and the street agree | `kit/spec/FILM.md`, The sky of the film |
+| The typing screen | Named fallback: build a plain dark prompt and build-step page matching the product look. What the skill draws: section 4.2 | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Flash | The flash limit of M10 still holds | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Judged how | `street` and `stage` have no approved picture. Their stills are judged on their own for faults | `kit/07-QUALITY-BAR.md`, Judged stills and frames |
+
+## 8. Budgets and determinism rules that bind it
+
+| Rule | Value | Source |
+|---|---|---|
+| Every frame from its number | In the film every frame is drawn from its frame number. The bar is the music's bar; code still reads each bar from the map | `kit/spec/MOTION.md`, 10. The film-only objects |
+| No stepped simulation planned | The stepped road above is open only to the film-only units (`street`, `desk`, `stage`), and none of them plans to use it | `kit/03-METHOD.md`, Determinism and simulation caching (films and 3D with simulation) |
+| If one is ever used | Stepped at a fixed `120 Hz` from a fixed seed and cached at `1 s` intervals under `out/work/` (never committed), so any frame renders standalone | `kit/03-METHOD.md`, Determinism and simulation caching (films and 3D with simulation) |
+| Seeds | One `seed` in `config/showcase.json`; each object's seed is a hash of that seed and the object's name. No random call is made while drawing | `kit/03-METHOD.md`, Determinism and simulation caching (films and 3D with simulation) |
+| Prompt clock | All typing and build steps from the film clock, never wall timers | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Shortest shot | `film.minShotBeats` 2 beats, except in the one fast run (bar 40) | `kit/01-BRIEF.md`, Shot by shot; `config/showcase.json`, film |
+| Most shots | `film.maxShots` 23; `max-shots`: pass, 20 shots, film.maxShots 23 | `config/showcase.json`, film; `cut/CUES.md`, The checks |
+| Cut tolerance | A cut lands on the frame of its hit or the frame before, never the frame after | `kit/01-BRIEF.md`, Timing |
+| Moving a cue | Every move keeps the length `kit/spec/MOTION.md` gives it, and nothing rests for less than `film.minShotBeats` beats. Each move of a cue is written in the status with its reason | `kit/spec/FILM.md`, The cues the builder may move |
+| Every bar | Every bar of the body brings a cut or a change a viewer sees without being told: a new shot, a new size, a new screen, a new kind, a strike, or a touch whose result is seen | `kit/spec/FILM.md`, What keeps the film from dragging |
+| Phase 0 measure (a) | A frame drawn alone on a fresh page equals the same frame reached by playing from frame 0, on 9 frames across the look sample | `kit/03-METHOD.md`, 17. The film machinery |
+| Phase 0 measure (b) | Type on an app instance placed by a transform is as sharp as type on a flat page at device scale 2 (edge contrast within 10%); if not, the instance is laid out at the largest size it reaches in the shot and only ever shrunk | `kit/03-METHOD.md`, 17. The film machinery |
+| Phase 0 measure (c) | Device scale 0.5 gives a true 960x540 frame; if not, previews are drawn at scale 1 and reduced | `kit/03-METHOD.md`, 17. The film machinery |
+| Phase 0 measure (d) | Seconds a frame at each of the three scales for the look sample, which sets how long a preview takes | `kit/03-METHOD.md`, 17. The film machinery |
+| Cost of a frame elsewhere | Interface frames cost 0.15 to 0.50 s and frames with 3D 4.5 to 9.5 s at 1920x1080. MEASURED there | `kit/03-METHOD.md`, A real interface in a film |
+| Out of `dist/` | `npm run build` leaves `src/film/` and `data/recorded/` out of `dist/` | `kit/05-ARCHITECTURE.md`, Hosting and the live address |
+| Who writes in the folder | One owner at a time; two agents never write in one unit's folder | `kit/05-ARCHITECTURE.md`, Folders |
+
+## 9. Tests and gate lines that name it
+
+| Test or gate | What it asserts | Source |
+|---|---|---|
+| M1 test | Each object differs by the M1 test of 11.1 | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Drops in the pane | Falling drops are present inside the pane on every frame of each size step | `kit/spec/MOTION.md`, 10. The film-only objects |
+| Cues on the beat | Every cue (each tap, scroll stop and swipe among them) starts on its cued beat within one frame | `kit/spec/MOTION.md`, 10. The film-only objects |
+| `any-frame` | `any-frame` is (a), run at every gate | `kit/03-METHOD.md`, 17. The film machinery |
+| `twice-same` | A frame drawn twice is identical | `kit/03-METHOD.md`, 17. The film machinery |
+| `no-wall-clock` | The page reads no real clock in `capture` | `kit/03-METHOD.md`, 17. The film machinery |
+| `touch-lands` | Every touch in the list lands inside its element | `kit/03-METHOD.md`, 17. The film machinery |
+| `stage-real` | The pixels of the app on the phone, in the pane and on the desk come from live instances (a change of kind shows on all three within one frame) | `kit/03-METHOD.md`, 17. The film machinery |
+| `layout-from-frame` | Each layout of `kit/spec/SCREENS.md` section 2 appears when only the frame element is resized and the window is not | `kit/03-METHOD.md`, 15. The interface over the picture |
+| `layout-slide` | During a change no element jumps more than its per-frame travel allows and the rain's drop count does not change | `kit/03-METHOD.md`, 15. The interface over the picture |
+| `no-browser-time` | No element has a running browser transition or animation the app clock did not set | `kit/03-METHOD.md`, 15. The interface over the picture |
+| The sweep | A recorded sweep from 393 x 852 to 1408 x 792 px over 8 beats, in two size steps as in the film's part `sizes` (iPhone to iPad at 1194 x 834 px, then iPad to Desktop), has no frame in which a text block jumps more than 40 px from the frame before | `kit/spec/SCREENS.md`, Changing size |
+| `event-on-beat` | The clear instant of every animation cue (the field `instant`; for `bow.shoot` its launch and its landing) is drawn within one frame of its beat | `kit/spec/FILM.md`, Tests the film adds |
+| `bar-change` | Every bar of the body, 1 to 46, has at least one cue. `npm run cut` stops if one has none | `kit/spec/FILM.md`, Tests the film adds |
+| `fixed-cues` | pass: home:tap 8.3, opens:arrive 9.1, sizes:phone 16.1, sizes:desktop 17.1, desk:dark 25.1, desk:strike 29.1, desk:dive 31.1, closeups:first 33.1, return:hand 46.1 | `cut/CUES.md`, The checks |
+| `fixed-on-hit` | pass: home:tap frame 1029 (no measured onset in the map at 8.3; the grid is the hit); opens:arrive frame 1097, hit frame 1098; sizes:phone frame 2057, hit frame 2057; sizes:desktop frame 2194, hit frame 2194 | `cut/CUES.md`, The checks |
+| Skill's checks | The eight `checks.json` values of section 4.2, all true for a full render | skill `synthetic-query-typing`, `references/spec.md`, QA before using a render |
+| With Prompt file | Exists at `film.finalResolution` and `film.fps`; its frame count is the cue sheet's; it opens on the part `prompt`; the typed text equals `film.promptText`. Phase 6 | `kit/07-QUALITY-BAR.md`, Deliverable checks |
+| Without Prompt file | It is the With Prompt picture with the part `prompt` taken off, proven frame for frame, never rendered again. Phase 6 | `kit/07-QUALITY-BAR.md`, Deliverable checks |
+| Silent prompt | The With Prompt cut is silent through the part `prompt` | `kit/07-QUALITY-BAR.md`, Sound checks (projects with sound) |
+| R1 | Does not run on `street` or `stage` | `kit/07-QUALITY-BAR.md`, R1 · Match |
+| R4 | Judged on the unit's clip, at the length `kit/02-SUBJECT.md`, The units, gives it, first at phone size and normal speed, then on paused frames | `kit/07-QUALITY-BAR.md`, R4 · Motion |
+| R6 | Both openings are judged, at phone size with the sound off | `kit/07-QUALITY-BAR.md`, R6 · Scroll stop (films only) |
+| Whole-film cut | Watched from the first frame of the part `prompt` to the last frame of the part `return` | `kit/07-QUALITY-BAR.md`, Judged stills and frames |
+| Phase 1 gate | Every cue marked `fixed` lands on the frame of its hit or the frame before; the cut list has no gap and no overlap | `kit/08-BUILD-ORDER.md`, Phase 1 · The rough cut |
+| Phase 4 gate | Every unit built with no stand-in left; parts check green for those units; every unit has had its floor round "First look" | `kit/08-BUILD-ORDER.md`, Phase 4 · The remaining units (build team) |
+
+## 10. Open questions
+
+Each point names both places. This sheet resolves none of them.
+
+| No. | Open point or conflict | Place 1 | Place 2 |
+|---|---|---|---|
+| Q1 | How long Part 0 runs. `kit/spec/FILM.md` says "How it is made and how long it runs" is in two other places; neither gives a figure. UNKNOWN | `kit/spec/FILM.md`, Part 0, `prompt` | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only); `kit/shared/openers.md`, 4. SHOWCASE FILM |
+| Q2 | The With Prompt file's "frame count is the cue sheet's", yet the part `prompt` "has no cue here" and its frames are not counted in `film.bodySeconds` | `kit/07-QUALITY-BAR.md`, Deliverable checks | `cut/CUES.md`, The cue sheet in plain words; `kit/spec/FILM.md`, Part 0, `prompt` |
+| Q3 | What the "short build screen" shows: its steps and words. UNKNOWN. The skill asks for one to four grounded `thinking.steps` and gives no words for them | `kit/spec/FILM.md`, Part 0, `prompt`; `kit/01-BRIEF.md`, Shot by shot | skill `synthetic-query-typing`, `references/sequences.md`, Configure a production |
+| Q4 | Draw size. The kit lays the film's pages at 1920x1080 CSS px and the prompt screen is "never enlarged from a smaller picture"; the skill draws a logical scene of 1280×720 at `--dpr` (default 3 → 3840×2160; DPR 1.5 = 1080p) and names no scale for 960x540 | `kit/03-METHOD.md`, 17. The film machinery; The prompt opening (films with With Prompt cut only) | skill `synthetic-query-typing`, `references/spec.md`, Canvas |
+| Q5 | The skill says "Disclose synthetic UI" and asks for provenance to be delivered; the kit says no word of the product the prompt screen shows is in the app, its README or its package | skill `synthetic-query-typing`, `SKILL.md`, Steps (5. Deliver) | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) |
+| Q6 | The skill's name is to be logged in Phase 0. MEASURED by search on Dec 5, 2026: `kit/PROGRESS.md` does not hold the name | `kit/03-METHOD.md`, The prompt opening (films with With Prompt cut only) | `kit/PROGRESS.md`, whole file |
+| Q7 | Who holds the phone. "The home screen and the pane belong to the unit `stage`, the phone to `street`", against the register's row for `stage`, which lists "the phone" | `kit/spec/MOTION.md`, 10. The film-only objects | `kit/03-METHOD.md`, The parts register and fallback chain |
+| Q8 | The register gives `stage` the film clock and touch playback; the unit's row covers three things only: the typing screen, the home screen, the pane that changes size | `kit/03-METHOD.md`, The parts register and fallback chain | `kit/02-SUBJECT.md`, The units |
+| Q9 | The pane at `sizes:phone`. "The phone's pane is the whole frame" and "the pane's edges meet the frame's edges", against a portrait frame of 393 x 852 in a page of 1920x1080; the shot plan says "the whole frame's height". The pane's size in film px at phone and iPad size is UNKNOWN | `kit/spec/FILM.md`, Part 5, `sizes`; The film's own camera | `cut/SHOTS.md`, Shot 3: `hand:close`; `kit/spec/SCREENS.md`, The three reference frames |
+| Q10 | The frame element's W and H at each cue and the path between them are UNKNOWN. "The app's frame element resizing for real" stands beside "placed by a transform taken from the stage camera"; and at `sizes:desktop` "the whole frame" (1920x1080) stands beside "desktop Now is the frame, pixel for pixel" and the reference frame 1408 x 792 | `kit/03-METHOD.md`, 17. The film machinery | `cut/SHOTS.md`, Shot 3: `hand:close`; `kit/spec/SCREENS.md`, The three reference frames |
+| Q11 | The sweep test runs "over 8 beats, in two size steps as in the film's part `sizes`"; the film's two steps take 2 beats each | `kit/spec/SCREENS.md`, Changing size | `kit/spec/FILM.md`, Part 5, `sizes` |
+| Q12 | The grid and the hits: "within 5 ms of the grid" against "within 3 ms of every played hit" | `kit/spec/FILM.md`, The track and the map | `kit/spec/MOTION.md`, 10. The film-only objects; `kit/03-METHOD.md`, 17. The film machinery |
+| Q13 | The app icon. "It is a still frame of the real 3D cloud, not a drawing", against "the build's own drawing of its glass cloud" and `vapour` that drifts in it. Its ground is #0b1f4a only until `kit/04-LOOK.md` names the deep blue. MEASURED by search on Dec 5, 2026: `kit/04-LOOK.md` holds no hex colour | `kit/spec/SCREENS.md`, 11. The installed app | `kit/03-METHOD.md`, 17. The film machinery; `kit/spec/MOTION.md`, 10. The film-only objects |
+| Q14 | The home screen's numbers are UNKNOWN: how many icons, their grid and size, where the app's icon stands, whether the other icons carry labels (the working picture has none), what the status bar shows | `kit/spec/MOTION.md`, 10. The film-only objects | `references/drafts/README.md`, pictures/ |
+| Q15 | When the screen lights. `home:wake` 6.1 "The screen lights", against the fallback's "Bar 5: its screen lights" | `kit/spec/FILM.md`, Part 2, `home` | `kit/spec/FILM.md`, The street: fallback and proof shot |
+| Q16 | The clip's length in seconds. The config's clip runs from cue to cue (34.295 s to 36.581 s, frames 2057 to 2194); the unit's row cites `kit/spec/FILM.md`, Part 5, `sizes`, the clip rule gives a film-only clip "the length `kit/spec/FILM.md` gives that part", and Part 5 is frames 2057 to 2468, 6.867 s. The owner is to write the figure; it is not written here | `config/showcase.json`, units (id `stage`) | `kit/02-SUBJECT.md`, The units; `cut/CUES.md`, Part 5. Three sizes |
+| Q17 | The four stills have `frame` null and the unit's `owner` is null. Which instant "The pane at full frame" is (16.1, where the phone's pane is the whole frame, or 17.1, desktop) is not said | `config/showcase.json`, units (id `stage`) | `kit/spec/FILM.md`, Part 5, `sizes` |
+| Q18 | The way back. On 44.1 the interface arrives by `form` at desktop size while the pane starts to narrow in the same 2 beats; R05 says a part that is new fades in during the second half. The pane's row names only the widening cues | `kit/spec/FILM.md`, Part 8, `closeups` | `kit/spec/SCREENS.md`, Changing size; `kit/spec/MOTION.md`, 10. The film-only objects |
+| Q19 | Every film camera number is a starting number, and the shot plan's are marked "chosen" (0.55 m, a push of 1% a bar); the final ones are the builder's, per shot | `kit/spec/FILM.md`, The film's own camera | `cut/SHOTS.md`, Shot 2: `home:phone` |
+| Q20 | The results of Phase 0 measures (a) to (d) are UNKNOWN to this sheet. MEASURED by search on Dec 5, 2026: `kit/PROGRESS.md` holds no line with `any-frame`. Whether a layered still hand passes as a real hand is UNKNOWN until it is made and seen in motion | `kit/03-METHOD.md`, 17. The film machinery | `kit/PROGRESS.md`, whole file |
