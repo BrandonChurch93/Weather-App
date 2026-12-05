@@ -4,6 +4,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
+import { VAPOUR as V } from '../vapour/settings';
 
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
@@ -56,6 +57,8 @@ const SMALL_SOLID = /* glsl */ `
   vec3 P2 = vWp + dg * chord; vec3 N2 = isSlab ? N : safeNormalize(P2 - C);
   vec3 dout = refract(dg, -N2, uIor);
   if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
+  // A slab's flat face that looks up mirrors the sky by at least its named share (still water with a film and beads on it mirrors more than bare glass).
+  if(isSlab) F = max(F, uSlabMirror * max(N.y, 0.0));
   float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
 #if ROUTE == 1
   vec3 trans = env(dout);
@@ -66,8 +69,62 @@ const SMALL_SOLID = /* glsl */ `
   // sunLine by the path, as the large solid has it; a slab's flat face carries no line (its rolled rim does).
   float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
   float sunShare = isSlab ? 0.0 : safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
-  float skyShare = sunShare;
+  // A slab's flat face that looks up carries beads and a film: they scatter the sky's whole dome by a named share (0: bare glass).
+  float skyShare = isSlab ? uSlabDew * max(N.y, 0.0) : sunShare;
 `;
+
+const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+// A small solid may have a body (the lead's ruling of 3:48 AM, Dec 5: glass with a body, not a new material), each
+// part a named amount of the dress and none of it compiled in where the dress names none:
+// - the read may be blurred until no image survives (uBodyRead.x of the read is the sky's soft copy at level .y);
+// - the bright lines may be more or less (uBodyRead.z, the lit rim's amount);
+// - an inner light may be added along the path (uBodyGlow: its colour and the path it is told across; uBodyRead.w:
+//   how much lower in the body than its middle the light sits, as a share), which the glass's own colour then filters
+//   as it does everything inside it. Only the small sun names one (METHOD line 73);
+// - a white body by formula (METHOD part 2: no march). The body is the dress's own balls, each smaller than its lobe
+//   by a named share so the rim stays clear glass; the length of the eye's own ray inside each ball (the straight ray,
+//   as through a thin wall, so the rim keeps its true width) is a formula, summed, and
+//   shaped by one noise read; its light is the large vapour's own terms (its phase rule, its deep light, its fill
+//   from light()), with the way toward the sun read through the same balls. One pass, no steps.
+const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
+  {
+    float thick = 0.0; float midT = 0.0; vec3 mc[${lobes}];
+    for(int i = 0; i < ${lobes}; i++){
+      mc[i] = (modelMatrix * vec4(uMilkLobe[i].xyz, 1.0)).xyz;
+      vec3 oc = vWp - mc[i]; float bq = dot(oc, V); float hq = bq * bq - dot(oc, oc) + uMilkLobe[i].w * uMilkLobe[i].w;
+      if(hq > 0.0){ float sq = sqrt(hq); float t0 = max(-bq - sq, 0.0); float t1 = max(-bq + sq, 0.0); thick += t1 - t0; midT += (t1 - t0) * 0.5 * (t0 + t1); }
+    }
+    if(thick > 0.0){
+      float sigma = uMilk.x;
+      // The place its light is reckoned at: the middle of what the ray crosses, each ball by its length (so it moves
+      // smoothly from ball to ball); the way from there toward the sun is the longest through any one ball (balls
+      // that overlap are one body, not two).
+      vec3 Pm = vWp + V * (midT / thick);
+      float toSun = 0.0;
+      for(int i = 0; i < ${lobes}; i++){
+        vec3 oc = Pm - mc[i]; float bq = dot(oc, L.sunDir); float hq = bq * bq - dot(oc, oc) + uMilkLobe[i].w * uMilkLobe[i].w;
+        if(hq > 0.0){ float sq = sqrt(hq); toSun = max(toSun, max(-bq + sq, 0.0) - max(-bq - sq, 0.0)); }
+      }
+      thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
+      float tauS = sigma * toSun;
+      float Tl = exp(-tauS) + uVDeep.x * exp(-tauS * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tauS * uVDeep.y * uVDeep.y);
+      float mu = dot(dg, L.sunDir);
+      float phase = mix(hgPhase(mu, ${glslFloat(V.hgBack)}), hgPhase(mu, ${glslFloat(V.hgForward)}), ${glslFloat(V.hgForwardShare)}) * 12.566;
+      float hm = 0.5 + 0.5 * N.y;
+      vec3 fill = L.zenith * ${glslFloat(V.zenithShare)} * mix(0.6, 1.0, hm) + L.horizon * ${glslFloat(V.horizonShare)} + L.seaUp * ${glslFloat(V.seaShare)} * (1.0 - hm);
+      vec3 Lm = L.sun * Tl * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0));
+      float am = 1.0 - exp(-sigma * thick);
+      trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
+    }
+  }
+` : '';
+const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
+  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x);${milkBody(own.body)}
+  trans += uBodyGlow.rgb * clamp(path / max(uBodyGlow.w, 1e-6), 0.0, 1.0) * (1.0 - uBodyRead.w * N.y);
+  sunShare *= uBodyRead.z; skyShare *= uBodyRead.z;
+`;
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead, uBodyGlow;\n' + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -75,8 +132,9 @@ export interface GlassOwn {
   floorM?: number;
   /** True for a solid drawn by the small bodies' branch (true radius, slab, reaches of its own). */
   small?: boolean;
+  /** A small solid with a body (a blurred read, a rim amount, an inner light, a white body): the count of the white body's balls, 0 where it has none. Left out: clear glass. */
+  body?: number;
 }
-const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
@@ -94,9 +152,10 @@ uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
+uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform float uFaceWall; uniform vec2 uFaceUnder; uniform vec2 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-${own.small ? 'uniform float uSlabM, uSlabReach, uOwnReach;\n' : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 vec3 bodyLight(Light L){ return L.sun; }
@@ -116,7 +175,39 @@ float skyFace(vec3 N){ return N.y > 0.0 ? mix(uSkyFace.x, 1.0, N.y) : mix(uSkyFa
 vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }
 // skyLine's light: the dome's colour on the side the face looks to, at the brightness of the sky that stands behind
 // the place. The line's gain is so a share of the sky's own value there: the sky rises, the line rises with it.
-vec3 skyLight(vec3 V, vec3 N){ vec3 d = skyDome(N); return d * (dot(skyThere(V), LUMA) / max(dot(d, LUMA), 1e-6)); }
+// The wall is a lens laid along the outline: across it the world stands turned over. At the outline it looks to the
+// body's side of the view ray, where the hollow begins it looks outward, by a named bend. So the wall's lines take
+// the sky's light of the side they look to: on the sun's side the inner lines are the bright ones, on the far side
+// the one line at the outline is, and at the top they stay near the sky behind.
+vec3 wallLook(vec3 V, vec3 Ns, float s){ return safeNormalize(V - Ns * (uWallLens.x * (1.0 - 2.0 * clamp(s, 0.0, 1.0)))); }
+// skyLine's light: the sky where the wall looks (look), its own colour by a named share and for the rest the dome's
+// colour on the side the face looks to at that brightness. A share of the sky's own value: the sky rises, the line rises with it.
+vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }
+// faceSky: the sky's light over the whole face of a lobe, not only in its wall. A blown bulb turns the low sky
+// through itself: each face shows the panorama's soft copy on the side it is turned to across the view ray (Ns times
+// the sine, so the middle of a face looks straight on), leaned forward by a named share and held toward the low sky
+// by another: warm and bright on the faces turned to the low sun's sky, deep blue on those turned away. It stands
+// over the hollow (from the second line inward) and by a named share over the wall too (so the wall is dark between
+// its lines only where the sky it looks to is dark), a named share of it in the middle of the face and all of its
+// gain toward the rim. The sky's own light: nothing when the sky is black.
+vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
+  vec3 side = N - V * dot(N, V);
+  vec3 d = safeNormalize(vec3(side.x, side.y * uFaceLook.y, side.z) + V * uFaceLook.x);
+  // With it the ONE sun of light() (D63), broad and warm on the faces whose look is toward it: its own colour and
+  // strength of the instant, zero when light() gives none.
+  vec3 lit = envLod(d, uFaceSky.x) * uFaceSky.y + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y));
+  // Its share over the face: a soft band just inside the second line (the bulb's own pale band, as wide as the wall
+  // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
+  float share = uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + uFaceBand.x * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
+  return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));
+}
+// The wall is blown, not turned on a lathe: thin at the top of the body, pooled thick low on it, and swelling and
+// thinning slowly over it (two slow waves of the place on the body, a formula and no noise).
+float wallUneven(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz;
+  float h = clamp((pl.y - uBody.x) / max(uBody.y, 1e-6), 0.0, 1.0);
+  return mix(uWallPool.x, uWallPool.y, h) * (1.0 + uWallPool.z * sin(dot(pl, uWallWave.xyz)) * sin(dot(pl.zxy, uWallWave.xyz) + uWallWave.w));
+}
 // The wall's place under a pixel: 0 at the outline, 1 where the hollow begins, more than 1 over the hollow: how far
 // inside the outline the pixel stands, in walls. On a face of radius Rc that is Rc * (1 - sin) / w, sin being the sine
 // between the view ray and the face. Rc is the face's own radius of bend toward the eye (faceRadius), read from the
@@ -169,8 +260,12 @@ void main(){
 #else
   float Rc = R;
 #endif
+#if OWN_SHAPE == 1
+  w *= wallUneven(vWp);
+#endif
   float seamAt = 0.0;
   float sunFar = 0.0;
+  vec3 face = vec3(0.0); vec3 look = V;
 #if ROUTE == 0
   // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
   // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
@@ -190,7 +285,7 @@ void main(){
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
+${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -200,7 +295,8 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
   vec3 dc = refract(dg, N2, uIor);
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
-  float place = wallPlace(ci, Rc, w); vec3 shp = wallShapes(place);
+  // The lines' width on the picture follows the face's turn by a named share: wide on a slow curve, tight in a crease.
+  float place = wallPlace(ci, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
   // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
   // and the first line keeps its named share.
   shp *= mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt);
@@ -214,6 +310,7 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
   float skyShare = ((mix(shp.x, shp.x * firstCrisp(place), dn) + mix(uLineShares.x, uSkyUnder, dn)) * step(place, 1.0) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
+  look = wallLook(V, Ns, place); face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));
   sunFar = uSunFar.x * safePow(max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0), uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0);
   if(dot(dc, dc) < 0.5){
     // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
@@ -286,7 +383,7 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
     refl2 = env(ro) * uSheen;
   }
 #endif
-  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(V, N) * (uSkyLine.x * skyShare);
-  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F);
+  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);
+  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
   gl_FragColor = vec4(col, 1.0);
 }`; }
