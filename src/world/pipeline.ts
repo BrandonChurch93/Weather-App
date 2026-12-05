@@ -582,6 +582,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   let sculptureHere = true;
+  let rainHere = true;
   /**
    * A new size of the same layout, pixel ratio and tier (a size move, MOTION 9.3): the targets take the new size
    * and the two sizes the shaders read follow. The mesh, the materials, the sky's picture and every seeded thing are
@@ -618,8 +619,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sBow, c);
       if (behind) bowAt(1);
     }
-    if (part === 'rain' && sculptureHere) r.render(mirrored ? sRainMirror : sRain, c);
-    if (part === 'water' && sculptureHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
+    if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'glass' && pass.objects.length > 0) {
       if (pass.name === 'glass') drawVapourHalf(r, c);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
@@ -633,9 +634,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setCameras(frame, camera);
     // The sculpture stands where the frame's glass object stands; at rest that is over the origin, its low point at world.sculptureLowM.
     const glass = frame.objects.find((object) => object.part === 'glass');
-    // The rain, its rings and crowns and the bow are the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky
-    // draws no bow): a frame with no sculpture in it draws none of them.
+    // The bow is the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky draws no bow): a frame with no
+    // sculpture in it draws none. The frame holds no object of a part `rainbow`, so the glass stands for it.
     sculptureHere = glass !== undefined;
+    // The rain, its rings and its crowns are drawn while an object of part `rain` is in the frame, whatever the
+    // sculpture over it is (a kind whose cloud is not this glass, and a move between two kinds: MOTION 9.3, the
+    // last of the old weather lands during beats 1 and 2; the weather never stops in the air).
+    rainHere = frame.objects.some((object) => object.part === 'rain');
     // The touch on the sculpture (MOTION 9.6), as the runtime hands it on the object: its rise is in the pose already;
     // the rim's brightness and the ring of light are drawn here. The ring's middle is the point touched, or the
     // sculpture's own middle where no point is given; its reach is a named share of the sculpture's seen width.
