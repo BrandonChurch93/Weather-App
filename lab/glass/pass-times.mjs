@@ -5,6 +5,9 @@
 import { formatFor, openCapture, withApp } from '../../tools/lib/browser.mjs';
 import { readJson } from '../../tools/lib/facts.mjs';
 const [size = 'desktop', count = '4', tier = 'capture', settleS = '40'] = process.argv.slice(2);
+// RINGS=skip leaves the rings' stamp draw out (the frame's whole time then says what the draw costs); RINGS=twice
+// draws it a second time straight after the first, with nothing queued between, and times that one by itself.
+const ringsMode = process.env.RINGS ?? '';
 const format = formatFor(readJson('config/showcase.json'), size);
 // Words that name a fragment shader, first match wins.
 const NAMES = [
@@ -18,6 +21,7 @@ const hook = () => {
     if (window.__passTimes) return;
     const log = []; let target = 'screen'; const ids = new Map(); const progs = new Map(); let frame = 0;
     const bind = gl.bindFramebuffer.bind(gl);
+    const isRings = new Map(); const progs0 = (p) => { if (!isRings.has(p)) { const fs = gl.getAttachedShaders(p).find((s) => gl.getShaderParameter(s, gl.SHADER_TYPE) === gl.FRAGMENT_SHADER); isRings.set(p, gl.getShaderSource(fs).includes('uCrestGap')); } return isRings.get(p); };
     gl.bindFramebuffer = (t, fb) => { if (t !== gl.READ_FRAMEBUFFER) { if (fb && !ids.has(fb)) ids.set(fb, 'target ' + (ids.size + 1)); target = fb ? ids.get(fb) : 'screen'; } return bind(t, fb); };
     const name = () => {
       const p = gl.getParameter(gl.CURRENT_PROGRAM);
@@ -36,7 +40,18 @@ const hook = () => {
     };
     for (const fn of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) {
       const real = gl[fn].bind(gl);
-      gl[fn] = (...a) => { sync(); const t0 = performance.now(); const out = real(...a); sync(); const v = gl.getParameter(gl.VIEWPORT); log.push({ frame, target, program: name(), ms: performance.now() - t0, w: v[2], h: v[3] }); return out; };
+      gl[fn] = (...a) => {
+        // The plain modes time nothing inside the frame (no read after a draw, so the browser queues as it does for
+        // a visitor): the frame's whole time alone, with the rings' stamp drawn (plain) or left out (plain-skip).
+        if (window.__ringsMode === 'plain') return real(...a);
+        if (window.__ringsMode === 'plain-skip') return progs0(gl.getParameter(gl.CURRENT_PROGRAM)) ? undefined : real(...a);
+        const id = name(); const rings = window.__ringsMode && progs.get(gl.getParameter(gl.CURRENT_PROGRAM)).src.includes('uCrestGap');
+        const v = gl.getParameter(gl.VIEWPORT);
+        if (rings && window.__ringsMode === 'skip') { log.push({ frame, target, program: id, ms: 0, w: v[2], h: v[3] }); return undefined; }
+        sync(); const t0 = performance.now(); const out = real(...a); sync(); log.push({ frame, target, program: id, ms: performance.now() - t0, w: v[2], h: v[3] });
+        if (rings && window.__ringsMode === 'twice') { const t1 = performance.now(); real(...a); sync(); log.push({ frame, target: target + ' again', program: id, ms: performance.now() - t1, w: v[2], h: v[3] }); }
+        return out;
+      };
     }
     // What a first frame pays beside its draws: the time inside the calls that compile and link a program (the link's
     // status is asked for at a program's first use and waits for it) and inside the calls that hand a texture over.
@@ -90,6 +105,7 @@ await withApp(async ({ browser, origin }) => {
     app = await openCapture(browser, origin, format, '');
     await app.page.evaluate((n) => window.drawn.frame(n), 599);
     await app.page.evaluate(() => window.drawn.pixelHash());
+    await app.page.evaluate((mode) => { window.__ringsMode = mode; }, ringsMode);
     await app.page.evaluate(hook);
     for (let i = 0; i < Number(count); i++) {
       const t0 = process.hrtime.bigint();
@@ -109,6 +125,13 @@ await withApp(async ({ browser, origin }) => {
     const own = uniformsOf(s.src).filter((u) => seen.get(u) <= 2).slice(0, 6).join(' ');
     return [s.id, (hit ? hit[1] : 'program ' + s.id + ' (' + own + ')') + ' ' + s.src.length];
   }));
+  if (ringsMode.startsWith('plain')) {
+    const ms = frames.map((f) => f.ms); const rest = ms.slice(1); const mean = rest.reduce((a, b) => a + b, 0) / rest.length;
+    console.log(`the rings' stamp draw: ${ringsMode} (no timer inside the frame); ${tier} size ${size}; frames ${ms.map((v) => Math.round(v)).join(' ')} ms; mean of all but the first ${Math.round(mean)} ms; median ${Math.round(rest.slice().sort((a, b) => a - b)[Math.floor(rest.length / 2)])} ms`);
+    console.log(JSON.stringify({ errors: app.errors }));
+    await app.close();
+    return;
+  }
   const use = frames.length > 1 ? frames.slice(1) : frames;
   const draws = use[0].log.map((d, i) => {
     const ms = use.map((f) => (f.log[i] ? f.log[i].ms : 0)).sort((a, b) => a - b);
@@ -122,6 +145,7 @@ await withApp(async ({ browser, origin }) => {
   }
   const whole = use.map((f) => f.ms).sort((a, b) => a - b)[Math.floor(use.length / 2)];
   const sum = draws.reduce((a, r) => a + r.ms, 0);
+  if (ringsMode) console.log(`the rings' stamp draw: ${ringsMode}`);
   console.log(`${tier} size ${size} ${format.viewport.width}x${format.viewport.height}; frames ${frames.map((f) => Math.round(f.ms)).join(' ')} ms; median ${Math.round(whole)} ms (first left out); draws ${draws.length}; sum of draws ${Math.round(sum)} ms`);
   for (const r of rows) if (r.ms >= 2) console.log(`${r.target.padEnd(10)} ${r.size.padEnd(10)} ${r.ms.toFixed(0).padStart(6)} ms  ${String(r.draws).padStart(3)} draws  ${r.program}`);
   console.log(`rows under 2 ms: ${rows.filter((r) => r.ms < 2).length}, together ${rows.filter((r) => r.ms < 2).reduce((a, r) => a + r.ms, 0).toFixed(0)} ms`);
