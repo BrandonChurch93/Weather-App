@@ -36,6 +36,14 @@ function fakeHost(start: string) {
       at -= 1;
       moved?.();
     },
+    /** A script's `location.hash = ...`: a new entry whose query before the `#` stays as it was. */
+    setHash(hash: string) {
+      const url = new URL(history[at], 'http://host.test');
+      history.splice(at + 1);
+      history.push(`${url.pathname}${url.search}${hash}`);
+      at += 1;
+      moved?.();
+    },
   };
 }
 
@@ -333,5 +341,37 @@ describe('D86, the edit state of Places has an address', () => {
     store.nav.setEditing(true);
     expect(store.address().editing).toBe(false);
     expect(history.length).toBe(before);
+  });
+});
+
+describe('an address set from outside (the lead, Dec 5, 2026, 7:07 AM MT)', () => {
+  it('a hash set by a script on Places in its edit state leaves no edit=1 in the bar', () => {
+    const { store, now, setHash } = open('/index.html?edit=1#/places');
+    expect(store.address().editing).toBe(true);
+    setHash('#/');
+    expect(store.address().route).toBe('now');
+    expect(store.address().editing).toBe(false);
+    expect(now()).toBe('/index.html#/');
+    setHash('#/places');
+    expect(store.address().editing).toBe(false);
+    expect(now()).toBe('/index.html#/places');
+  });
+
+  it('keeps the queries of the whole app and the route\'s own', () => {
+    const { store, now, setHash } = open('/index.html?place=nampa&kind=rain&q=Sea#/search');
+    setHash('#/map?layer=wind');
+    expect(store.address().route).toBe('map');
+    expect(store.address().q).toBe('');
+    expect(store.address().layer).toBe('wind');
+    expect(store.address().place).toBe('nampa');
+    expect(store.address().kind).toBe('rain');
+    expect(now()).not.toContain('q=');
+    expect(now()).toContain('place=nampa');
+  });
+
+  it('leaves the bar alone when it names no query of another route', () => {
+    const { now, setHash } = open('/index.html?place=nampa&debug=shaders#/');
+    setHash('#/wind');
+    expect(now()).toBe('/index.html?place=nampa&debug=shaders#/wind');
   });
 });

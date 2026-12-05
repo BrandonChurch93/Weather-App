@@ -5,6 +5,7 @@
 import type { CSSProperties } from 'react';
 import { Press } from '../controls/Press';
 import type { FrameLayout, Place, ScreenPart } from '../screens/contract';
+import { arrivalOf } from './opening';
 import styles from './Frame.module.css';
 
 const SHIFT = { left: '0', centre: '-50%', right: '-100%', top: '0', middle: '-50%', bottom: '-100%' } as const;
@@ -29,9 +30,11 @@ export function PartView({ part, frame, stop = true, arrived = 1 }: { part: Scre
   const placed = placeStyle(part.at, frame);
   const style = arrived < 1 ? { ...placed, opacity: arrived } : placed;
   const arriving = arrived < 1 ? arrived.toFixed(3) : undefined;
+  // The arrival of the opening the part follows (R47), by its own word or its group and name: on the page for a check to read.
+  const arrives = arrivalOf(part) ?? undefined;
   if (part.press) {
     return (
-      <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving}>
+      <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} data-arrives={arrives}>
         <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} stop={stop} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
           {part.content}
         </Press>
@@ -39,7 +42,7 @@ export function PartView({ part, frame, stop = true, arrived = 1 }: { part: Scre
     );
   }
   return (
-    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
+    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} data-arrives={arrives} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
       {part.content}
     </div>
   );

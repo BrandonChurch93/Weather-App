@@ -12,7 +12,7 @@
 import type { ReactNode } from 'react';
 import type { Address, Route } from '../../app/address';
 import type { Across, Down, FrameLayout, LayoutName } from '../layout/layout';
-import type { MoveNow } from '../../motion';
+import type { MoveNow, ObjectTouch, ScrollState } from '../../motion';
 import type { HandRead, TimeBarRead } from '../../motion/hand';
 
 export type { Address, Route } from '../../app/address';
@@ -139,6 +139,21 @@ export interface HoursHand {
   toNow(): void;
   read(): HandRead | null;
   nowHour(): number;
+}
+
+/** What a touched thing stands at in the frame being drawn (MOTION 9.6). */
+export interface TouchRead {
+  read(name: string): ObjectTouch | null;
+}
+
+/** The panels' scroll (MOTION 9.7). Px are CSS px of the frame. */
+export interface PanelScroll {
+  /** The panels' travel under the finger from rest, and the range they may travel. */
+  drag(px: number, minPx: number, maxPx: number): void;
+  /** The finger lifts at this speed, CSS px a second: the panels glide and stop. */
+  letGo(pxPerSecond: number): void;
+  /** Where the panels stand in the frame being drawn (`panel`), and what the scene behind is shifted by (`scene`). */
+  read(): ScrollState;
 }
 
 /** The Map's time bar, as `Runtime['timeBar']` gives it. */
@@ -392,6 +407,22 @@ export interface ScreenProps {
    * bar reads `read()` for the knob (`hoursFromNow`, `hourLit`, `playing`). Null until the picture exists.
    */
   timeBar?: TimeBar | null;
+  /**
+   * Hover and pressed (MOTION 9.6), the runtime's own, from the app's state and never the browser's hover.
+   * The frame tells the runtime what the pointer is over and what is pressed: a panel by its `data-part`
+   * name, or the staged object in front. A screen reads `touch.read(name)` for a panel it draws: null at
+   * rest, else how far it has risen (a share of its height, under 0 when pressed), its rim's brightness
+   * (1 at rest) and the ring of light from the point touched. Null until the picture exists.
+   */
+  touch?: TouchRead | null;
+  /**
+   * Scroll (MOTION 9.7), the runtime's own. A screen whose panels travel under the finger calls `drag`
+   * with the travel from rest and the range, and `letGo` with the finger's speed when it lifts; each frame
+   * it reads `read().panel` for where its panels stand (the glide and the spring at an edge are the
+   * runtime's) and never keeps a travel of its own. The scene behind follows by itself. Null until the
+   * picture exists, and on the Warning sheet and in Search, which are not such panels (9.7).
+   */
+  scroll?: PanelScroll | null;
   /**
    * The move the frame being drawn is in (kit/spec/MOTION.md 9), or null when none runs:
    * `move.move.name`, `move.from`, `move.to`, `move.state.share` (0 to 1) and a traveller by

@@ -12,17 +12,18 @@ export const VAPOUR = {
   // HALF SIZE (METHOD part 2 and 16: iPad and iPhone march at half size, enlarged with care for edges). halfSize: the
   // share of the frame's size the march is drawn at; liftDepthM: in the enlarging, a half-size pixel whose start on
   // the inner wall lies this much nearer or farther than the full-size pixel's own counts e times less.
-  halfSize: { desktop: 1, ipad: 0.5, iphone: 0.5 }, liftDepthM: 0.01,
+  halfSize: { desktop: 1, ipad: 0.5, iphone: 0.5, capture: 1 }, liftDepthM: 0.01,
   // THE MARCH'S COST. boundPad: the lobes' balls are taken this many smooth-join widths larger when the ray's stretch
   // inside them is found (the join bulges past the balls). lightHoldM: 0 finds the shade toward the light at every
   // step (METHOD part 2); above 0 the six steps are taken once and held for this length of the ray. stopLight: the
   // march stops when less than this share of the light comes through.
-  boundPad: 1, lightHoldM: 0.014, stopLight: 0.02,
-  // longStepM, thinRamp: outside the hollow, and where the CARRIED body's share (after its ramp) is under thinRamp in
-  // both phases (what the march in fact meets there: under emptyBelow, so a long step never lands on cover) (the
-  // veils and the thin right), a step is longStepM long where the steps are shorter than that, and counts for that
-  // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step.
-  longStepM: 0.0105, thinRamp: 0.03,
+  boundPad: 1, lightHoldM: 0.018, stopLight: 0.03,
+  // longStepM, thinRamp, thickRamp: outside the hollow, and where the CARRIED body's share (after its ramp) is under
+  // thinRamp in both phases, a step is longStepM long where the steps are shorter than that, and counts for that
+  // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step. From thinRamp up to thickRamp the step
+  // shortens evenly to the march's own (ruling D136 item 4: the veils and the thin right are smooth, by veilEven and
+  // veilSoft, so they need no short steps; the thick body, where the threads are, keeps every step).
+  longStepM: 0.0105, thinRamp: 0.05, thickRamp: 0.45,
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
   hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, // METHOD part 2; the share is a starting number
   marchLenM: 0.34, sigmaPerM: 260, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
@@ -34,17 +35,17 @@ export const VAPOUR = {
   // unit of x), with a billowed top (levelBump, from one still low read) fading over levelBand either side; it is
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
-  levelMid: -0.2, levelSlope: 0.75, levelBump: 0.4, levelBand: 0.25,
-  rightShare: 0.36, rightFrom: -0.6, rightTo: 0.3,
+  levelMid: -0.2, levelSlope: 0.6, levelBump: 0.4, levelBand: 0.25,
+  rightShare: 0.6, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.3, veilTop: 0.9,
+  veil: 0.24, veilTop: 0.9,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
   // place the flow brought them from, so the mass's own edge rolls and the reads are wound into curled filaments.
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
-  depthStretch: 2, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. Piece 7 had it at 1 against the strokes; back at 2 in piece 8, where the eddies bend what it draws out
+  depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
   coreKeep: 0.75, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
@@ -54,7 +55,7 @@ export const VAPOUR = {
   // veilSoft: where the body is thin that band is this much wider at each end (in full at no body, not at all from
   // `soft` up), so the veil is cut softly. A hard cut left islands of vapour in the veil thinner than one step of the
   // march: a ray caught one with a step or with none, and the wisp's edge showed as dots (the stipple).
-  veilSoft: 0.3,
+  veilSoft: 0.6,
   // veilEven: where the body is thin the fine read is drawn toward its mean by this share (in full at no body, not at
   // all from soft up). A thin wisp is crossed by a few steps only, and the fine read's 1.9 mm cells between those few
   // steps showed as dots on the wisp's edge (ruling D130); the thick body's many steps even them out by themselves.
@@ -72,14 +73,14 @@ export const VAPOUR = {
   veilFoot: -0.1,
   // THE FILAMENTS (ruling D92: a slow, smooth, THIN body, seen through, with fine bright filaments on it). The body
   // carries a thin haze everywhere and, along the thin lines of a second, finer carried read (the threads, B, at
-  // fineScale: one tile 75 mm, 64 cells of 1.2 mm), filaments filGain times as full. The fine read is drawn out
-  // fineStretch times along the eye's way, so its sheets stand edge on and show as lines 2 to 4 px wide (1 in piece 7
-  // against the strokes; 4 again in piece 8, bent by the eddies). filGain 0.32 with haze 0.026 (0.12 with 0.045
-  // before): the same mean, more of it in the threads; the comb's number went from 0.69 to 0.83 of the picture's by
-  // it (lab/vapour/comb-measure.py, ruling D130's holding number). The larger
+  // fineScale: one tile 0.27 m, 64 cells of 4.2 mm), filaments filGain times as full. The fine read is drawn out
+  // fineStretch times along the eye's way, so its sheets stand edge on and show as lines 2 to 4 px wide (4 in piece 8,
+  // which the lead's eye read as fanned brush strokes; ruling D136 item 1). Piece 9: fineScale 0.45 (one tile 0.27 m,
+  // cells of 4.2 mm, wider than a march step, so the march no longer steps over them and they need little stretch),
+  // fineStretch 2, filGain 0.22 with haze 0.035: soft billows in place of thin parallel lines. The larger
   // carried read opens gaps through all of it (gapDepth). fineMean: the fine read's mean share, as the six steps
   // toward the light count it (MEASURED on the texture: 0.190 for 0.35 to 0.9; 0.104 for 0.5 to 0.9).
-  fineScale: 0.8, fineStretch: 4, filLow: 0.35, filHigh: 0.9, haze: 0.026, filGain: 0.32, gapDepth: 1.0, fineMean: 0.19,
+  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.035, filGain: 0.22, gapDepth: 1.0, fineMean: 0.19,
 
   // THE FLOW (MOTION 2.4: a stream that rolls slowly, rising in the middle and sinking along the walls, 10 to 20 mm/s).
   // rolls: each is [middle x, middle y (the sculpture's own box, -1 to 1), radius (in half widths), speed at that
@@ -94,8 +95,8 @@ export const VAPOUR = {
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
   rolls: [
-    [-0.37, -0.17, 0.28, 0.019], [0.4, -0.17, 0.28, -0.016],
-    [-0.63, -0.44, 0.13, -0.016], [0.0, -0.39, 0.15, 0.015], [-0.2, 0.39, 0.13, -0.015], [0.3, 0.44, 0.12, 0.0145], [-0.8, 0.0, 0.1, 0.0145], [0.73, -0.28, 0.12, 0.0145],
+    [-0.37, -0.17, 0.28, 0.016], [0.4, -0.17, 0.28, -0.014],
+    [-0.63, -0.44, 0.13, -0.014], [0.0, -0.39, 0.15, 0.013], [-0.2, 0.39, 0.13, -0.013], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
   windSeconds: 2.5,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
@@ -103,7 +104,9 @@ export const VAPOUR = {
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
   // tile tileM / eddyScale). The carried pattern passes through the bends, so its threads are curled where it goes
   // and the mass's edge is lumped; the bends stand still, so the loop closes as before.
-  eddyLargeM: 0.03, eddySmallM: 0.012, eddyScale: 0.9,
+  eddyLargeM: 0.045, eddySmallM: 0.02, eddyScale: 0.9,
+  bumpCarry: 0.6, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
+  shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
   bodyCarry: 0.7, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
   phaseTurns: 1, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
@@ -128,20 +131,20 @@ export const VAPOUR = {
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
   lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.05, shadeDepth: 5, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.05, shadeDepth: 7.5, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 6 on the thin body, so the side away from the light is in shade though the body is seen through
  
   // coverShade: FITTED. Where strands lie one behind another along the eye's way, each is lit less by this share of
   // the cover already passed, so merged strands do not add up to white (the core).
   coverShade: 0.6,
-  // sunGain 12.3: FITTED on the tenth join's sun (main 011a70a: uSunCol 2.077, 0.869, 0.194), so the left third
-  // stands within 15 of the picture's 173 143 139; REFIT when the sun moves again (ruling D130). zenithShare 300 was
-  // fitted on the same join for the left and middle thirds' blue.
+  // sunGain 21, skyGain 0.7, zenithShare 270: FITTED on the twelfth join's light (main d8b1e65), so the left third
+  // stands within 15 of the picture's 173 143 139; REFIT when the sun moves again (ruling D130). On the tenth join
+  // (011a70a, uSunCol 2.077, 0.869, 0.194) they were 12.3, 1.0 and 300.
   // Before the join: sunGain 6 with sigmaPerM 260 (12.5 with 130 through piece 4), FITTED on the old sun so the core is not white. With the thinner
   // body the light had to be so strong that every place with any cover stood at the top of the tone curve; twice the
   // cover with half the light leaves the edges seen through and the core below white.
-  sunGain: 12.3, sunFloor: 0.02, skyGain: 1.0, zenithShare: 300, horizonShare: 0.15, seaShare: 0.4,
+  sunGain: 21, sunFloor: 0.02, skyGain: 0.7, zenithShare: 270, horizonShare: 0.15, seaShare: 0.4,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
