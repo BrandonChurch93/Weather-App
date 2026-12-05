@@ -126,34 +126,60 @@ export function crescentOutline(): Point[] {
 /** The middle line of the crescent, horn to horn: shares of the span. The body is swept along it and the gleam follows it. */
 export function crescentMiddle(shape: MoonShape = MOON): Point[] {
   const a = shape.tiltDeg * RAD, out: Point[] = [];
-  for (let k = 0; k <= MOON.sweepSteps; k++) { const t = Math.PI + a + (k / MOON.sweepSteps - 0.5) * 2 * MOON.halfDeg * RAD; out.push([MOON.arc * Math.cos(t), MOON.arc * Math.sin(t)]); }
+  for (let k = 0; k <= MOON.sweepSteps; k++) { const t = Math.PI + a + (k / MOON.sweepSteps - 0.5) * 2 * (shape.halfDeg ?? MOON.halfDeg) * RAD; out.push([MOON.arc * Math.cos(t), MOON.arc * Math.sin(t)]); }
   return out;
 }
 /** How a crescent leans (its horns' line against upright, degrees) and its half thickness at the middle (share of the span). */
-export interface MoonShape { readonly tiltDeg: number; readonly thick: number; /** Over 1: thickest below the middle, the upper horn longer and thinner. */ readonly skew?: number }
+export interface MoonShape { readonly tiltDeg: number; readonly thick: number; /** Over 1: thickest below the middle, the upper horn longer and thinner. */ readonly skew?: number; /** Where given: half the sweep of its middle line, degrees, in place of the moon's own. */ readonly halfDeg?: number }
 /** The crescent's half thickness at a share of its way from horn to horn, share of the span. */
 export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * Math.pow(u, shape.skew ?? 1)), MOON.sharp));
 /** The crescent: a round body swept along its middle line, thickest at its middle and drawn to a point at each horn, so the glass has a curved face to bend and light by. */
 export const crescentMesh = (spanM: number, shape: MoonShape = MOON): FamilyMesh => taperTube(scaled(crescentMiddle(shape), spanM), (u) => spanM * crescentHalf(u, shape), MOON.sides, MOON.flat);
 
 /** A star's shape: its points, the long and short points' reach, its waist between them and how far its middle stands out, shares of the span. */
-export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number }
+export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number; /** Where given: each point is a slender taper: widest (`wide`, half its width on the longest point, share of the span) at the share `at` of its reach, and a shorter point narrower by its share of the longest to the power `power`. The waist is then the notch between two points. */ readonly taper?: { readonly at: number; readonly wide: number; readonly power: number; /** Where given the star is round: each pair of facing points one round spindle of this many sides and steps along it, so its outline is a true outline from any side and the dress's fade at the outline holds on a star that stands turned on the ring (a flat gem's outline fades only seen square on). */ readonly sides?: number; readonly steps?: number } }
 /** One star about its own middle: its outline lies in the plane that faces the camera and its faces rise to a point in front and behind (a cut gem), long and short points by turns. */
 export function starMesh(spanM: number, shape: StarShape = STARS.list): FamilyMesh {
+  if (shape.taper?.sides) return roundStar(spanM, shape);
   const n = shape.points * 2, P: number[] = [], N: number[] = [], I: number[] = [];
+  const put = (x: number, y: number): void => { const l = Math.hypot(x, y) || 1; P.push(x * spanM, y * spanM, 0); N.push(x / l, y / l, 0); };
   for (let k = 0; k < n; k++) {
-    const r = k % 2 === 1 ? shape.waist : shape.reach ? shape.reach[(k / 2) % shape.reach.length] : (k / 2) % 2 === 0 ? shape.long : shape.short, t = Math.PI / 2 + (TURN * k) / n;
-    P.push(r * spanM * Math.cos(t), r * spanM * Math.sin(t), 0); N.push(Math.cos(t), Math.sin(t), 0);
+    const t = Math.PI / 2 + (TURN * k) / n, c = Math.cos(t), s = Math.sin(t);
+    if (k % 2 === 1) { put(shape.waist * c, shape.waist * s); continue; }
+    const long = (k / 2) % 2 === 0, r = shape.reach ? shape.reach[(k / 2) % shape.reach.length] : long ? shape.long : shape.short;
+    const taper = shape.taper;
+    if (!taper) { put(r * c, r * s); continue; }
+    // A slender point (D206 item 4): widest at a share of its reach, running from there to a sharp tip.
+    const w = taper.wide * (r / shape.long) ** taper.power, f = taper.at * r;
+    put(f * c + w * s, f * s - w * c); put(r * c, r * s); put(f * c - w * s, f * s + w * c);
   }
+  const m = P.length / 3;
   P.push(0, 0, shape.depth * spanM, 0, 0, -shape.depth * spanM); N.push(0, 0, 1, 0, 0, -1);
-  for (let k = 0; k < n; k++) { const j = (k + 1) % n; I.push(n, k, j, n + 1, j, k); }
-  const gem = outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(n + 2).fill(shape.waist * spanM), along: new Float32Array(n + 2) });
+  for (let k = 0; k < m; k++) { const j = (k + 1) % m; I.push(m, k, j, m + 1, j, k); }
+  const gem = outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(m + 2).fill(shape.waist * spanM), along: new Float32Array(m + 2) });
   if (!shape.heart) return gem;
   // The bead at the heart stands on the gem's front point, half sunk in it.
   const heart = ball(shape.heart * spanM, 8, 4);
   for (let i = 2; i < heart.positions.length; i += 3) heart.positions[i] += shape.depth * spanM;
   return merge([gem, heart]);
 }
+
+/** The round star (D206 items 1 and 4): each pair of facing points is one spindle through the middle, round in section, widest at the taper's share of its reach and running from there to a sharp tip; a bead at the heart where the shape names one. */
+function roundStar(spanM: number, shape: StarShape): FamilyMesh {
+  const taper = shape.taper!, sides = taper.sides!, steps = taper.steps ?? 4, half = shape.points / 2, bodies: FamilyMesh[] = [];
+  for (let k = 0; k < half; k++) {
+    const t = Math.PI / 2 + (TURN * k) / shape.points, c = Math.cos(t), s = Math.sin(t);
+    const r = shape.reach ? shape.reach[k % shape.reach.length] : k % 2 === 0 ? shape.long : shape.short;
+    const w = taper.wide * (r / shape.long) ** taper.power, f = taper.at * r, middle = Math.min(w, shape.waist);
+    const path: Point[] = [];
+    for (let i = 0; i <= steps; i++) { const d = (2 * i / steps - 1) * r; path.push([d * c * spanM, d * s * spanM]); }
+    bodies.push(taperTube(path, (u) => { const d = Math.abs(2 * u - 1) * r; return spanM * Math.max(w * STAR_TIP, d >= f ? (w * (r - d)) / (r - f) : middle + ((w - middle) * d) / f); }, sides, STAR_FLAT));
+  }
+  if (shape.heart) bodies.push(ball(shape.heart * spanM, 8, 4));
+  return merge(bodies);
+}
+/** The round star's tip, a share of its widest (a point of no width has no face to light), and how far its section is pressed toward the camera. */
+const STAR_TIP = 0.12, STAR_FLAT = 0.8;
 
 /** One wind ribbon's path, shares of the span: a straight run from its tail, then a curl that winds inward. */
 export function ribbonPath(index: number): Point[] {
