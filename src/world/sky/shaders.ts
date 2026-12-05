@@ -56,23 +56,27 @@ vec4 skyCloud(vec3 d, vec3 air, float soft){
   float still = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
   fine = mix(still, fine, ${f(DECK.billowShare)});
   float field = mix(n, n * ${f(1 - DECK.fineShare)} + fine * ${f(DECK.fineShare)}, 1.0 - soft);
-  float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, dist); // 1 in the shower's own cloud, 0 past its rim
+  // The shower's cloud ends nearest on the sun's side: its rim is measured part round, part as a front toward the sun's bearing.
+  float toward = mix(dist, max(dot(p, s), 0.0), ${f(DECK.frontShare)});
+  float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, toward); // 1 in the shower's own cloud, 0 past its front
   float cover = mix(${f(DECK.cover * DECK.coverBands)}, ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick);
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick);
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
-  float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, 0.012, d.y);
+  float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
   float mu = dot(d, uSunDir);
   float g = ${f(DECK.sunForward)};
   float fwd = (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
-  vec3 col = uSunCol * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd)
-    + skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  vec3 under = skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  vec3 col = uSunCol * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd) + under;
   // The air between the eye and the cloud: it takes the cloud's blue out first and puts the air's own colour in.
   vec3 through = exp(-(SKY_RAYLEIGH + SKY_HAZE) * dist / ${f(AIR.scaleHeightM / 1000)});
-  col = col * through + air * (1.0 - through);
+  // The air under the shower's cloud stands in its shade: only the part of the way that lies past the front is sunlit.
+  float shade = clamp(${f((DECK.rimKm + DECK.thickWithinKm) / 2)} / max(toward, 0.001), 0.0, 1.0) * ${f(DECK.shadeShare)};
+  col = col * through + mix(air, under, shade) * (1.0 - through);
   return vec4(col, hide);
 }
 vec3 skyBlend(vec3 d, float soft){

@@ -62,9 +62,11 @@ export const DECK = {
   depth: 2.6, slantCap: 7,
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
-  throughShare: 0.12, underGain: 0.6, underShare: 0.012,
+  throughShare: 0.17, underGain: 0.08, horizonFade: 0.005, underShare: 0.02,
+  // How far the rim is a front on the sun's side (1) and not a ring (0), and the share of the air under the cloud that is in its shade.
+  frontShare: 0.7, shadeShare: 0.1,
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
-  sunForward: 0.62, sunEven: 0.03, sunPeak: 0.5, shutOut: 5, thickShut: 0.94,
+  sunForward: 0.62, sunEven: 0.03, sunPeak: 0.8, shutOut: 5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
   curve: 0.0109,
