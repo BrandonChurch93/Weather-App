@@ -38,3 +38,8 @@
 .playFace { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; }
 .knob { position: absolute; border-radius: 50%; background: #fff; transform: translate(-50%, -50%); }
 .barLabel { position: absolute; white-space: nowrap; transform: translateX(-50%); }
+
+/* The Map's chips: the dot, the leader and the glass label in one row, the dot at the part's own edge. */
+.chip { display: flex; align-items: center; white-space: nowrap; }
+.chipDot { display: block; flex: none; border-radius: 50%; }
+.chipLabel { display: flex; flex: none; align-items: center; box-sizing: border-box; text-shadow: none; -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%); }
