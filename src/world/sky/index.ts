@@ -1,9 +1,9 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, fills, hazeDepth, sunAfterAir, sunShare, visibilityKmOf } from './air';
+import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunAfterAir, sunShare } from './air';
 import { DECK } from './constants';
 
-export { exposureOf, fills, sunAfterAir, skyAir, airMass, hazeDepth, visibilityKmOf } from './air';
+export { exposureOf, fills, sunAfterAir, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
@@ -19,7 +19,7 @@ export interface SkyState {
   loop01: number;
   /** The place's height in metres; the Showcase place's where none is given. */
   heightM?: number;
-  /** The set's `air.visibility`, miles; the named setting's where none is given. */
+  /** The set's `air.visibility`, miles. It moves the far air round the kind's clear-air number (D78); the kind's number where none is given. */
   visibilityMiles?: number | null;
   /** The kind on the screen, for the break in the cloud; the Showcase's kind where none is given. */
   kind?: string | null;
@@ -45,7 +45,7 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
 export function setSky(u: SkyUniforms, state: SkyState): void {
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
-  const visibilityKm = visibilityKmOf(state.visibilityMiles);
+  const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
   const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm);
   put(u.uSunCol, sunAfterAir(state.sunAltitudeDeg, heightM, visibilityKm));
   // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.

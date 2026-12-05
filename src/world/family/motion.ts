@@ -44,12 +44,14 @@ export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * lo
  * bead of water there, and is back under the cloud as the next cycle starts.
  */
 export function dropAt(lane: number, loop: number): { fall: number; size: number } {
-  const u = fract(DROPS.cycles * loop + DROPS.lanes[lane].start);
+  const u = fract(DROPS.cycles * loop - DROPS.lanes[lane].start);
   const ease = (x: number) => x * x * (3 - 2 * x);
   if (u < DROPS.swellShare) return { fall: 0, size: ease(u / DROPS.swellShare) };
-  const f = (u - DROPS.swellShare) / DROPS.fallShare;
+  // It hangs, whole, under the cloud: the picture's pose.
+  if (u < DROPS.swellShare + DROPS.holdShare) return { fall: 0, size: 1 };
+  const f = (u - DROPS.swellShare - DROPS.holdShare) / DROPS.fallShare;
   if (f < 1) return { fall: f * f, size: 1 };
-  const rest = (u - DROPS.swellShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.fallShare);
+  const rest = (u - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare);
   return { fall: 1, size: 1 - ease(rest) };
 }
 
