@@ -13,7 +13,7 @@ import { dropMesh, merge, ringMesh, triangleCount, type FamilyMesh, type Scale }
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, dropBodyMesh, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
-import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf } from './motion';
+import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
 import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, MOON_GLASS, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
@@ -66,13 +66,15 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number):
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
   const tear = scale === 'small';
   return [...pieces.map((piece): Piece => ({
-    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: dressOf(piece, scale),
+    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: tear && piece.place === 'drop' ? clearDress(scale, (spanM * TEAR.height) / 2) : dressOf(piece, scale),
     pose: (moment) => {
       if (piece.place === 'drop') {
         // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2).
-        const lane = DROPS.lanes[piece.lane], state = dropAt(piece.lane, moment.loop), size = state.size * fadeAtFoot(state.fall);
+        // At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
+        const lane = DROPS.lanes[piece.lane], state = tear ? tearAt(piece.lane, moment.loop) : dropAt(piece.lane, moment.loop), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
-        const h = tear ? TEAR.height : DROPS.heightShare * lane.reach, foot = places.cloud[1] + DROPS.intoCloudShare - cloud.heightM / spanM / 2;
+        const under = places.cloud[1] - cloud.heightM / spanM / 2;
+        const h = tear ? TEAR.height : DROPS.heightShare * lane.reach, foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
       }
       const p = places[piece.place];
@@ -254,7 +256,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         // METHOD part 11: `full glass` on iPad, `light glass` on iPhone; bent by the tube's own radius, under the glass's floor (the world's builder's word, Dec 5, 2026, 7:38 AM MT).
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
         tubeM = radius * RING.tubeShare;
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), { ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube) }, base.makeTranslation(cx, cy, cz));
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), { ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: milky(radius * RING.tubeBody.massTimes, RING.tubeBody) }, base.makeTranslation(cx, cy, cz));
       }
       for (const hour of hours) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];

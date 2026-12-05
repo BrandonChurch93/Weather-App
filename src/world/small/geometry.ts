@@ -133,17 +133,22 @@ export function crescentMiddle(): Point[] {
 export const crescentMesh = (spanM: number): FamilyMesh => taperTube(scaled(crescentMiddle(), spanM), (u) => spanM * Math.max(MOON.hornShare, MOON.thick * Math.pow(Math.sin(Math.PI * u), MOON.sharp)), MOON.sides, MOON.flat);
 
 /** A star's shape: its points, the long and short points' reach, its waist between them and how far its middle stands out, shares of the span. */
-export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number }
+export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number }
 /** One star about its own middle: its outline lies in the plane that faces the camera and its faces rise to a point in front and behind (a cut gem), long and short points by turns. */
 export function starMesh(spanM: number, shape: StarShape = STARS.list): FamilyMesh {
   const n = shape.points * 2, P: number[] = [], N: number[] = [], I: number[] = [];
   for (let k = 0; k < n; k++) {
-    const r = k % 2 === 1 ? shape.waist : (k / 2) % 2 === 0 ? shape.long : shape.short, t = Math.PI / 2 + (TURN * k) / n;
+    const r = k % 2 === 1 ? shape.waist : shape.reach ? shape.reach[(k / 2) % shape.reach.length] : (k / 2) % 2 === 0 ? shape.long : shape.short, t = Math.PI / 2 + (TURN * k) / n;
     P.push(r * spanM * Math.cos(t), r * spanM * Math.sin(t), 0); N.push(Math.cos(t), Math.sin(t), 0);
   }
   P.push(0, 0, shape.depth * spanM, 0, 0, -shape.depth * spanM); N.push(0, 0, 1, 0, 0, -1);
   for (let k = 0; k < n; k++) { const j = (k + 1) % n; I.push(n, k, j, n + 1, j, k); }
-  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(n + 2).fill(shape.waist * spanM), along: new Float32Array(n + 2) });
+  const gem = outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(n + 2).fill(shape.waist * spanM), along: new Float32Array(n + 2) });
+  if (!shape.heart) return gem;
+  // The bead at the heart stands on the gem's front point, half sunk in it.
+  const heart = ball(shape.heart * spanM, 8, 4);
+  for (let i = 2; i < heart.positions.length; i += 3) heart.positions[i] += shape.depth * spanM;
+  return merge([gem, heart]);
 }
 
 /** One wind ribbon's path, shares of the span: a straight run from its tail, then a curl that winds inward. */

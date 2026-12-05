@@ -54,7 +54,11 @@ export const MIRRORED = 'mirrored';
 export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
-export const TEAR = { height: 0.22 } as const;
+export const TEAR = {
+  height: 0.22,
+  /** MOTION 4.4 `drops` at the small size: `Drops fall and fade. No bead, no ring.` So a lane's drop does not hang as the family's does at platform size: it comes in over the first `appear` of its cycle just under the cloud (`gap` of the span under its foot) and falls for the rest. The three lanes let go `apart` of a cycle after one another, so the three stand at three heights as the picture's do and no more than one is ever fading or coming in. */
+  appear: 0.1, apart: 1 / 3, gap: 0.03,
+} as const;
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
@@ -76,8 +80,8 @@ export const STARS = {
   at: [[-0.25, 0.27], [0.22, 0.26], [0.02, 0.0], [-0.27, -0.25], [0.27, -0.23]] as const,
   /** The list's star (Desktop 01's hours list): eight points, four long and four a little shorter, cut like a gem. */
   list: { points: 8, long: 0.18, short: 0.15, waist: 0.065, depth: 0.07 },
-  /** The ring's sparkle (iPad 01 and iPhone 01): four points, the upright pair the longer, MEASURED by eye about 1.5 to 1; five to an hour, spread wider than the list's. */
-  ring: { points: 4, long: 0.27, short: 0.16, waist: 0.065, depth: 0.08 },
+  /** The ring's sparkle (iPad 01 and iPhone 01): a gem of eight points (the lead's eye, D154): the upright pair the longest, the level pair about two thirds of them (MEASURED by eye about 1.5 to 1), four short ones between, and a round bead at the heart; five to an hour, spread wider than the list's. */
+  ring: { points: 8, long: 0.3, short: 0.19, waist: 0.07, depth: 0.07, reach: [0.3, 0.115, 0.19, 0.115, 0.3, 0.115, 0.19, 0.115] as const, heart: 0.045 },
   ringAt: [[-0.3, 0.22], [0.12, 0.34], [0.36, 0.02], [-0.1, -0.08], [0.16, -0.36]] as const,
   long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
@@ -137,9 +141,11 @@ export const RING = {
   /** The ring's moon (iPad 01: a warm pearl): soft masses set along the crescent's own middle line (`along`, shares of the way from horn to horn), each `massTimes` of the moon's radius wide, so the belly is full and the horns run out to clear glass: a shaded body, not one flat colour (piece 3). The sun's share is high and the fill's low so the pearl takes the sun's warm colour of `light()`. */
   moon: { along: [0.25, 0.5, 0.75] as const, massTimes: 0.45, depthAcross: 5, noise: 0, bright: 0.06, cover: 0.9, sun: 25, blur: 0.8, rim: 10, rimThin: 1.2 },
   /** The ring's sparkle (iPad 01: a bright core, the arms running out to clear points): one soft mass about the star's waist, thick at the middle and gone by the tips. */
-  sparkle: { massTimes: 0.6, depthAcross: 5, noise: 0, bright: 0.11, cover: 0.9, sun: 20, blur: 0.8, rim: 4, rimThin: 1.5 },
+  sparkle: { massTimes: 1.1, depthAcross: 5, noise: 0, bright: 0.11, cover: 0.9, sun: 20, blur: 0.8, rim: 4, rimThin: 1.5 },
   /** The tube's own glass: mostly the sky's soft light and little image, with a strong bright line, as iPad 01's pale tube. */
   tube: { blur: 0.85, rim: 4, rimThin: 1 },
+  /** The tube's and the ticks' body (D154: a thick clear tube with solid ticks): one even pale mass through the whole ring, `massTimes` of the ring's radius wide so it is the same all the way round, thin enough (`depthAcross` of that mass) that the tube is fuller along its middle than at its edges and the thin ticks are paler than the tube, and `cover` the most it hides of what is behind. */
+  tubeBody: { massTimes: 4, depthAcross: 110, bright: 0.05, cover: 0.25, sun: 1 },
   /** The NOW mark's light: a ball brighter than everything on the ring (a stand-in for a point of light, as the gleam's bead is). */
   markLook: { depthAcross: 6, bright: 1.5, cover: 1, sun: 8, blur: 1, rim: 2 },
   /** The NOW mark's ball as tube radii (iPad 01: the ball is wider than the tube and sits on it), where the ring's tube is drawn. */
