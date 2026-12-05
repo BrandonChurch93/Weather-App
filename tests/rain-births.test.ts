@@ -1,0 +1,117 @@
+// When the rain is born (kit/spec/MOTION.md 9.1, 9.2, law M11). "Nothing new is born from the object once `unform`
+// starts; what is already in the air finishes its fall at its own speed." "Nothing in the air is removed."
+// The births are a pure function of the one frame: a drop born before the births stopped is found again on any frame
+// asked alone, and none is born after. With nobody saying otherwise the rain is today's, number for number.
+import { describe, expect, it } from 'vitest';
+import type { WorldObject } from '../src/core/frame';
+import { GLASS } from '../src/world/glass/settings';
+import type { Lobe } from '../src/world/glass/shape';
+import { BIRTHS_WHOLE, bornAtRate, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
+import { RAIN } from '../src/world/weather/settings';
+import { rainUniforms, updateRainUniforms, updateRainWeather, veilPerM } from '../src/world/weather/setup';
+import { SLOT } from '../src/world/weather/shaders';
+import { buildSlots } from '../src/world/weather/slots';
+
+const LOOP_S = 8;
+const at = { bars: 3, loopSeconds: LOOP_S };
+const rain = (values: Record<string, unknown>, arrival?: Record<string, unknown>): WorldObject =>
+  ({ id: 'world.rain', part: 'rain', unit: 'm', at: { position: [0, 0, 0], rotation: [0, 0, 0], scale: 1 }, box: [1, 1, 1], values, arrival }) as unknown as WorldObject;
+const lobes: Lobe[] = [[0, 0.4, 0, 0.3]];
+const slots = buildSlots(7, 400, lobes, GLASS.smoothK, RAIN, 9.81, 0.5).list;
+const own = () => rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+
+describe('the births of the rain', () => {
+  it('is today\'s rain with nobody saying otherwise: no object, or one born whole with no arrival at the list\'s rate', () => {
+    for (const object of [undefined, rain({ rateMmH: RAIN.rate.listMmH, born: 1 }), rain({})]) {
+      const u = own();
+      expect(u.uBirths.value.toArray()).toEqual([0, 0, 0, 1]);
+      updateRainUniforms(u, { visibilityM: 9000, windFromDeg: null, windMph: null, headingDeg: null });
+      const births = updateRainWeather(u, object, at);
+      expect(births).toEqual(BIRTHS_WHOLE);
+      expect(u.uBirths.value.toArray()).toEqual([0, 0, 0, 1]);
+      expect(u.uVeil.value.x).toBe(veilPerM(9000));
+      for (const loop of [0, 0.3, 0.77]) expect(slots.every((slot) => slotBorn(slot, loop, LOOP_S, births))).toBe(true);
+    }
+  });
+
+  it('finds a drop born before the births stopped on any frame asked alone, and none born after', () => {
+    const stopLoop = 0.4; // the births stop at this share of the loop
+    const keptAt = (sinceS: number) => {
+      const loop = (stopLoop + sinceS / LOOP_S) % 1, births = { ...BIRTHS_WHOLE, stoppedS: sinceS };
+      return new Set(slots.map((slot, id) => (slotBorn(slot, loop, LOOP_S, births) ? id : -1)).filter((id) => id >= 0));
+    };
+    const times = [1.3, 0.2, 0.9, 0.05, 0.6]; // asked in no order: there is no memory between them
+    for (const since of times) {
+      const loop = (stopLoop + since / LOOP_S) % 1, kept = keptAt(since);
+      slots.forEach((slot, id) => {
+        const ageAtStop = slotAgeS(slot, loop, LOOP_S) - since; // under 0: born after the stop
+        expect(kept.has(id)).toBe(ageAtStop >= 0);
+      });
+      // the same drops as on an earlier frame, less nothing: a drop kept now was kept then
+      const earlier = keptAt(since / 2);
+      for (const id of kept) expect(earlier.has(id)).toBe(true);
+    }
+    // a drop in the air when the births stopped is still drawn until it lands: its age only grows
+    const inAir = slots.findIndex((slot) => { const age = slotAgeS(slot, stopLoop, LOOP_S); return age > 0.1 && age < RAIN.hangShownS; });
+    expect(inAir).toBeGreaterThanOrEqual(0);
+    expect(keptAt(0.3).has(inAir)).toBe(true);
+    // long after, nothing: every drop of the loop was born after the stop
+    expect(slots.some((slot) => slotBorn(slot, 0.1, LOOP_S, { ...BIRTHS_WHOLE, stoppedS: Infinity }))).toBe(false);
+  });
+
+  it('starts the births when they are said to start: nothing older than the start is in the air', () => {
+    const startLoop = 0.25;
+    for (const since of [0, 0.4, 1.1]) {
+      const loop = (startLoop + since / LOOP_S) % 1, births = { ...BIRTHS_WHOLE, startedS: since };
+      slots.forEach((slot) => expect(slotBorn(slot, loop, LOOP_S, births)).toBe(slotAgeS(slot, loop, LOOP_S) <= since));
+    }
+  });
+
+  it('reads the frame\'s object: the stage\'s beats first, then the arrival, then the value born', () => {
+    const beatS = LOOP_S / 8;
+    expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.25 * RAIN.births.unformBeats * beatS, 9);
+    expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
+    expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
+    expect(rainBirths(rain({ born: 0 }), at).stoppedS).toBe(Infinity);
+    expect(rainBirths(rain({ born: 0 }, { way: 'form', share: 0.3, weatherBorn: false }), at).startedS).toBe(0);
+    expect(rainBirths(rain({ born: 1 }, { way: 'form', share: 0.75, weatherBorn: true }), at).startedS).toBeCloseTo(0.25 * RAIN.births.formBeats * beatS, 9);
+    expect(rainBirths(rain({ born: 1, bornStartedBeats: 3 }), at).startedS).toBeCloseTo(3 * beatS, 9);
+    // the drops in the air keep their count while the mover holds born at 0
+    expect(rainBirths(rain({ born: 0, rateMmH: RAIN.rate.listMmH }, { way: 'unform', share: 0.1, weatherBorn: false }), at).countK).toBe(1);
+  });
+
+  it('takes the rate from the frame by MOTION 2.2\'s table, and thins the list for a lower one by the slot\'s own rank', () => {
+    for (const [rate, born] of RAIN.rate.table) expect(bornAtRate(rate)).toBe(born);
+    expect(rateK(RAIN.rate.listMmH)).toBe(1);
+    expect(rateK(15)).toBeCloseTo(383 / 98, 9);
+    expect(rateK(null)).toBe(1);
+    const low = rainBirths(rain({ born: 1, rateMmH: 1.3 }), at);
+    expect(low.countK).toBeCloseTo(89 / 98, 9);
+    const kept = slots.filter((slot) => slotBorn(slot, 0.5, LOOP_S, low)).length / slots.length;
+    expect(Math.abs(kept - 89 / 98)).toBeLessThan(0.05);
+    const half = rainBirths(rain({ born: 0.5, rateMmH: RAIN.rate.listMmH }), at);
+    expect(Math.abs(slots.filter((slot) => slotBorn(slot, 0.5, LOOP_S, half)).length / slots.length - 0.5)).toBeLessThan(0.08);
+    // the same slots on every frame: the rank is the slot's own
+    const a = slots.map(slotRank), b = slots.map(slotRank);
+    expect(a).toEqual(b);
+    // a rate over the list's draws the list whole and says how much more was asked
+    const more = rainBirths(rain({ born: 1, rateMmH: 15 }), at);
+    expect(more.countK).toBe(1);
+    expect(more.rateK).toBeCloseTo(383 / 98, 9);
+  });
+
+  it('thins the veil as the last drops land and gathers it as the first fall', () => {
+    expect(veilShare(BIRTHS_WHOLE)).toBe(1);
+    expect(veilShare({ ...BIRTHS_WHOLE, stoppedS: RAIN.births.airShownS })).toBe(0);
+    expect(veilShare({ ...BIRTHS_WHOLE, stoppedS: Infinity })).toBe(0);
+    expect(veilShare({ ...BIRTHS_WHOLE, startedS: 0 })).toBe(0);
+    expect(veilShare({ ...BIRTHS_WHOLE, stoppedS: RAIN.births.airShownS / 2 })).toBeCloseTo(0.5, 9);
+  });
+
+  it('holds the same test in the shaders: the slot\'s age against the births, and the rank by the named mix', () => {
+    expect(SLOT).toMatch(/uniform vec4 uBirths;/);
+    expect(SLOT).toMatch(/step\(uBirths\.x, age\) \* step\(age, uLoopSec - uBirths\.y\) \* step\(uBirths\.z, slotRank\(\)\)/);
+    for (const k of RAIN.rate.rank) expect(SLOT).toContain(String(k));
+    expect(SLOT).not.toMatch(/Math\.random|Date\.now/);
+  });
+});

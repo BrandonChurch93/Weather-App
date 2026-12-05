@@ -24,7 +24,15 @@ float slotLean(){
   return clamp(uLeanK.x * way / fall, -LEAN_MOST, LEAN_MOST);
 }
 float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x + uHover.x * sin(6.2831853 * (rel + uHover.y)); }
-float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5); }
+// The births (./births.ts; MOTION 9.1, 9.2, M11): a drop is kept by its own age on this frame. It was born before
+// the births stopped (its age is no less than the seconds since), after they began, and its place in the rate's
+// order is kept. With uBirths all 0 every slot in use is live.
+uniform vec4 uBirths;
+float slotRank(){ return fract(aSlot.y * ${f(RAIN.rate.rank[0])} + aSlot.z * ${f(RAIN.rate.rank[1])} + aSlot.w * ${f(RAIN.rate.rank[2])}); }
+float slotLive(){
+  float age = slotAge();
+  return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5) * step(uBirths.x, age) * step(age, uLoopSec - uBirths.y) * step(uBirths.z, slotRank());
+}
 `;
 
 export const RAIN_VERT = /* glsl */ `
