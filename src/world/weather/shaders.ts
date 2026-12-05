@@ -1,6 +1,6 @@
 // Rain: every drop is a slot of one list, a formula of the share of the loop (kit/spec/MOTION.md 2.1, 2.2).
 import { GUARD } from '../shared/glsl';
-import { ENV } from '../light/env';
+import { ENV_PANO } from '../light/env';
 
 // Slots: one buffer, every drop a formula of its age (METHOD part 5).
 export const SLOT = /* glsl */ `
@@ -46,7 +46,7 @@ void main(){
 }`;
 
 export const RAIN_FRAG = /* glsl */ `
-${GUARD}${ENV}
+${GUARD}${ENV_PANO}
 uniform vec3 uRim; uniform float uEdge; uniform vec4 uDash;
 varying vec2 vUv; varying vec3 vInfo; varying vec4 vHead;
 void main(){

@@ -1,7 +1,7 @@
 // Glass: one code path, three routes of its own (kit/03-METHOD.md, part 1).
 // Guarded maths only: no bare pow, normalize, asin, acos or atan (kit/03-METHOD.md, part 16).
 import { GUARD } from '../shared/glsl';
-import { ENV } from '../light/env';
+import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 
 export const GLASS_VERT = /* glsl */ `
@@ -23,7 +23,7 @@ void main(){ gl_FragColor = vec4(safeNormalize(vN), length(vWp - cameraPosition)
 export function glassFrag(route: number, split: boolean): string { return /* glsl */ `
 #define ROUTE ${route}
 #define SPLIT ${split ? 1 : 0}
-${GUARD}${ENV}${VAPOUR}
+${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uWallM, uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
