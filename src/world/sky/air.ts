@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL } from './constants';
+import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -118,4 +118,34 @@ export function exposureOf(sunAltitudeDeg: number): number {
     }
   }
   return c[c.length - 1][1];
+}
+
+/** The break in the sky's cloud for a kind: its centre as a direction, the cosines of its open and closed angles, and whether there is one. */
+export function breakOf(kind: string | undefined | null, sunDirection: readonly number[]): { dir: number[]; shape: number[] } {
+  const b = BREAK[kind ?? BREAK_KIND_DEFAULT];
+  if (!b) return { dir: [0, 1, 0], shape: [2, 1.5, 0] };
+  const [x, y, z] = sunDirection;
+  const alt = Math.asin(Math.max(-1, Math.min(1, y))) + (b.upDeg * Math.PI) / 180;
+  const az = Math.atan2(x, z) + (b.rightDeg * Math.PI) / 180;
+  const dir = [Math.sin(az) * Math.cos(alt), Math.sin(alt), Math.cos(az) * Math.cos(alt)];
+  return { dir, shape: [Math.cos((b.openDeg * Math.PI) / 180), Math.cos(((b.openDeg + b.softDeg) * Math.PI) / 180), 1] };
+}
+
+/** How open the break is on a direction, 0 to 1. The same curve as the shader's skyBreak. */
+export function breakOpen(direction: readonly number[], brk: { dir: readonly number[]; shape: readonly number[] }): number {
+  const c = direction[0] * brk.dir[0] + direction[1] * brk.dir[1] + direction[2] * brk.dir[2];
+  const t = Math.max(0, Math.min(1, (c - brk.shape[1]) / (brk.shape[0] - brk.shape[1])));
+  return brk.shape[2] * t * t * (3 - 2 * t);
+}
+
+/**
+ * The share of the sun's direct light that reaches the stage through the sky's cloud, 0 to 1: all of it where the
+ * break is open at the sun, and elsewhere the share of the sun's place the cloud leaves bare (1 less the cover there).
+ * Rain cloud passes no direct beam, so a sun under full cover with no break gives exactly 0. The cloud is grey, so the
+ * share is one number for the three wavelengths.
+ */
+export function sunShare(sunDirection: readonly number[], cover: number, kind?: string | null): number {
+  const open = breakOpen(sunDirection, breakOf(kind, sunDirection));
+  const bare = 1 - Math.max(0, Math.min(1, cover * DECK.coverThick));
+  return open + (1 - open) * bare;
 }

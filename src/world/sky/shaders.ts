@@ -19,6 +19,9 @@ export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
 uniform vec3 uSunBand, uHaze;
+// The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
+// the share of the sun's direct light that reaches the stage through the cloud.
+uniform vec3 uBreakDir, uBreakShape, uSunShare;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
@@ -28,6 +31,7 @@ export const SKY = /* glsl */ `${SKY_DECLARE}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
+float skyBreak(vec3 d){ return uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
 vec3 skyMany(float mv, float ms){
@@ -71,6 +75,10 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float cover = mix(${f(DECK.cover * DECK.coverBands)}, ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick);
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick);
+  // The break: the cloud is open there, and the way toward the sun under it is lit.
+  float open = skyBreak(d);
+  dens *= 1.0 - open;
+  thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
@@ -87,7 +95,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // underside's colour; only the part past it is sunlit air.
   float c = dot(safeNormalize2(d.xz), front);
   float mu0 = dot(d, uSunDir);
-  float nearKm = min(dist, ${f(DECK.shadeFrontKm)} / max(c, 0.01) + ${f(DECK.shadeSunKm)} * smoothstep(${f(DECK.shadeSunCos[0])}, ${f(DECK.shadeSunCos[1])}, mu0));
+  float nearKm = min(dist, ${f(DECK.shadeFrontKm)} / max(c, 0.01) + ${f(DECK.shadeSunKm)} * smoothstep(${f(DECK.shadeSunCos[0])}, ${f(DECK.shadeSunCos[1])}, mu0) * (1.0 - open));
   vec3 ext = SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)};
   vec3 tn = exp(-(ext + ${f(DECK.rainPerKm)}) * nearKm);
   vec3 tf = tn * exp(-ext * (dist - nearKm));

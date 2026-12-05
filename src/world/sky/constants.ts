@@ -125,3 +125,24 @@ export const STAND_IN_NOTES = [
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
 ];
+
+// The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct
+// sun on the rain, so the cloud opens at the sun: the break's centre in degrees from the sun (to the right along the
+// horizon, and up), the angle from the centre inside which the cloud is fully open, and the further angle over which
+// its edge closes. Placed by eye against Desktop 01's bright warm patch low at screen left (the centre lies under the
+// sun, toward the horizon); starting numbers. A kind that
+// is not listed has no break. Until the frame hands the kind to the sky, the Showcase's kind is used.
+export const BREAK: Record<string, { rightDeg: number; upDeg: number; openDeg: number; softDeg: number }> = {
+  rainbow: { rightDeg: 0, upDeg: -3.5, openDeg: 2.5, softDeg: 5 },
+};
+export const BREAK_KIND_DEFAULT = 'rainbow';
+
+// The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
+// the fine wind ripple on them is never drawn one by one, yet it tilts the water, so far water returns the sky from
+// above the horizon. rippleMeanSquare is that ripple's mean square slope, FITTED to Desktop 01's sea just under the
+// horizon (still less picture, red: +46 with none, -1 at 0.0008, -112 at 0.003). For scale, STATED: an open sea's is
+// 0.003 + 0.00512 x the wind in m/s (Cox and Munk, J. Opt. Soc. Am. 44, 838, 1954), 0.0236 at the Showcase's 9 mph;
+// this sea is a small sheltered one (kit/spec/MOTION.md 2.2). rippleLengthM is the ripple's length, which sets how
+// near the eye it stops being seen one by one; a starting number. Neither follows the wind yet: the sea's pass is not
+// handed the wind.
+export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
