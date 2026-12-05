@@ -92,7 +92,7 @@ ${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
-uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
+uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec2 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
@@ -171,6 +171,21 @@ vec3 wallShapes(float s){
   float band = smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 - smoothstep(uLineWall.z, uLineWall.w, s)) * (uLineShares.z + (1.0 - uLineShares.z) * (1.0 - smoothstep(uLinePeak.x, uLinePeak.x + uLinePeak.y, s)));
   return vec3(first, band, exp(-so * so));
 }
+// The band's bright leading part alone, without its plateau.
+float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 - smoothstep(uLinePeak.x, uLinePeak.x + uLinePeak.y, s)); }
+// sunCore: the sun's hard heart on the rim, for the glow to stand round. Where the outline faces the sun's side
+// across the view ray (raised toward the top of the outline by a named share, FITTED to where the picture's two flares
+// stand) a round spot, a named half angle along the outline and a named reach into the wall, with a hard edge,
+// carries the sun's light at a named gain. Only a sun that stands ahead of the eye shows through the rim. The ONE sun of light():
+// its colour and strength, zero when it gives none.
+float sunCore(vec3 V, vec3 Ns, vec3 S, float place){
+  vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
+  vec3 at = safeNormalize(safeNormalize(side) + safeNormalize(up) * uSunCoreLift);
+  // A round spot: its distance from the heart counted along the outline (the angle, against the half angle) and into
+  // the wall (the place, against the reach), full inside and gone at 1, over a named last share.
+  float r = sqrt(max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uSunCore.y + place * place * uSunCore.z);
+  return uSunCore.x * max(dot(S, V), 0.0) * step(1e-6, dot(side, side)) * (1.0 - smoothstep(1.0 - uSunCore.w, 1.0, r));
+}
 // sunGlint: the sun's own mirror image on the outer face, where the face turns it to the eye.
 float glintLobe(vec3 rd, vec3 S){ return uSunGlint.x * safePow(max(dot(rd, S), 0.0), uSunGlint.y); }
 // The shell's own surface, lobe by lobe, so a seam between two lobes is as sharp as the shape and not as the mesh.
@@ -216,6 +231,7 @@ void main(){
 #endif
   float seamAt = 0.0;
   float sunFar = 0.0;
+  float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
 #if ROUTE == 0
   // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
@@ -250,9 +266,13 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
   float place = wallPlace(ci, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
   // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
   // and the first line keeps its named share.
-  shp *= mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt);
-  shp.yz *= whole;
-  float sunShare = uSunShares.x * shp.x * step(place, 1.0) + uSunShares.y * shp.y + uSunShares.z * shp.z + uSunShares.w * (1.0 - smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place));
+  vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);
+  // The sun's light is many times the sky's: its lines take the thin parts of the shapes alone (the first line's
+  // crisp part, the band's leading peak, the second line), so no shoulder or plateau of them clips to a pale band
+  // and the wall stays clear between its lines on the sun's side too.
+  vec3 thin = vec3(firstCrisp(place), wallPeak(place), shp.z) * keep;
+  shp *= keep;
+  float sunShare = uSunShares.x * thin.x * step(place, 1.0) + uSunShares.y * thin.y + uSunShares.z * thin.z + uSunShares.w * (1.0 - smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place));
   // Which side of the body the pixel stands on: the face's direction across the view ray (up at the top of the
   // outline, level at its sides, down under it), whatever the face's lean toward the eye.
   vec3 Ns = safeNormalize(N - V * dot(N, V));
@@ -263,6 +283,7 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
   look = wallLook(V, Ns, place); face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));
+  sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);
   sunFar = uSunFar.x * safePow(max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0), uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0);
   if(dot(dc, dc) < 0.5){
     // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
@@ -335,7 +356,7 @@ ${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
     refl2 = env(ro) * uSheen;
   }
 #endif
-  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);
+  vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
   gl_FragColor = vec4(col, 1.0);
 }`; }

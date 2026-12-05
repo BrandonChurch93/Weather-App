@@ -48,11 +48,17 @@ export function wallShapes(place: number): { first: number; wall: number; second
   };
 }
 
-/** sunLine's share at a place on the wall. */
+/** The band's bright leading part alone, without its plateau (wallPeak). */
+export function wallPeak(place: number): number {
+  const b = GLASS.lineWall, k = GLASS.linePeak;
+  return smooth(b[0], b[1], place) * (1 - smooth(k.to, k.to + k.soft, place));
+}
+
+/** sunLine's share at a place on the wall: the thin parts of the shapes alone (the first line's crisp part, the band's leading peak, the second line), so the sun's many times brighter light clips no shoulder to a pale band. */
 export function lineShare(place: number): number {
   const k = wallShapes(place);
   const at = GLASS.lineSecond.at, s = GLASS.sunLine;
-  return s.first * k.first * (place <= 1 ? 1 : 0) + s.wall * k.wall + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
+  return s.first * firstCrisp(place) * (place <= 1 ? 1 : 0) + s.wall * wallPeak(place) + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
 }
 
 /** How much of the sky's line a face carries, by its direction across the view ray (up is 1): all where it looks up, its named shares at the sides and under the body. */
@@ -88,6 +94,18 @@ export function skyLine(dome: V3, place: number, there: V3 = dome, face = 1, dow
 export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   const t = dot(S, V), across = norm([S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t]);
   const k = GLASS.sunLine.gain * GLASS.sunLine.far * Math.pow(Math.max(-dot(Ns, across), 0), GLASS.sunLine.farTight) * wallShapes(place).first * (firstCrisp(place) + (1 - firstCrisp(place)) * GLASS.sunLine.farShoulder) * (place <= 1 ? 1 : 0);
+  return [sun[0] * k, sun[1] * k, sun[2] * k];
+}
+
+/** sunCore: the sun's hard heart on the rim (see ./shaders.ts): view ray V, the face's direction across it Ns, the way to the sun S, the place on the wall. */
+export function sunCore(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
+  const c = GLASS.sunCore, t = dot(S, V), side: V3 = [S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t];
+  if (dot(side, side) < 1e-6) return [0, 0, 0];
+  const sn = norm(side), up = norm([-V[0] * V[1], 1 - V[1] * V[1], -V[2] * V[1]]);
+  const at = norm([sn[0] + up[0] * c.lift, sn[1] + up[1] * c.lift, sn[2] + up[2] * c.lift]);
+  const rad = Math.PI / 180;
+  const half = c.halfDeg * rad, r = Math.sqrt(Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + (place * place) / (c.reach * c.reach));
+  const k = c.gain * Math.max(t, 0) * (1 - smooth(1 - c.edge, 1, r));
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
