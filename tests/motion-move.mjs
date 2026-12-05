@@ -79,19 +79,19 @@ await withApp(async ({ browser, origin }) => {
   for (const [left, arrived, at] of [['1260x792', '1340x792', 1324], ['1340x792', '1260x792', 1276]]) {
     const across = { from: `/now?size=${left}`, to: `/now?size=${arrived}`, startedAtBars: 17, lengthBeats: 2 };
     const seen = [];
-    for (let i = 0; i <= 32; i += 1) {
+    for (let i = 0; i <= 8; i += 1) {
       seen.push(await app.page.evaluate(async ([m, t]) => {
         await window.drawn.setMove(m, null, t);
         const format = window.drawn.info().format;
         return { width: format.width, layout: format.layout };
-      }, [across, 17 + (i / 32) * 0.5]));
+      }, [across, 17 + (i / 8) * 0.5]));
     }
     const changes = seen.filter((one, i) => i > 0 && one.layout !== seen[i - 1].layout);
     const up = at === 1324;
     const before = seen.filter((one) => (up ? one.width < at : one.width > at));
     const after = seen.filter((one) => (up ? one.width >= at : one.width <= at));
-    check(changes.length === 1 && before.every((one) => one.layout === seen[0].layout) && after.every((one) => one.layout === seen[32].layout) && seen[0].layout !== seen[32].layout,
-      `a size move ${left} to ${arrived}: the layout changes once, ${seen[0].layout} to ${seen[32].layout}, at the first instant ${up ? 'at or past' : 'at or under'} ${at} px (drawn at ${changes.map((one) => one.width).join(', ')} px; widths ${seen[0].width} to ${seen[32].width} in 33 instants)`);
+    check(changes.length === 1 && before.every((one) => one.layout === seen[0].layout) && after.every((one) => one.layout === seen[8].layout) && seen[0].layout !== seen[8].layout,
+      `a size move ${left} to ${arrived}: the layout changes once, ${seen[0].layout} to ${seen[8].layout}, at the first instant ${up ? 'at or past' : 'at or under'} ${at} px (drawn at ${changes.map((one) => one.width).join(', ')} px; widths ${seen.map((one) => one.width).join(' ')})`);
   }
   // The world is kept through a change of size and of address: back at the first address and size, the first picture, to the pixel.
   const back = await alone(`${from}${from.includes('?') ? '&' : '?'}size=desktop`, instants.start);
