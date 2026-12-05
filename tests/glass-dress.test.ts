@@ -107,6 +107,14 @@ describe('glass dressed on any closed mesh', () => {
     expect(asked.indexOf('float seamOwn = seamAt;')).toBeGreaterThan(asked.indexOf('seamAt = max(seamAt, bodyBeside);'));
     expect(asked.indexOf('float seamOwn = seamAt;')).toBeLessThan(asked.indexOf('seamAt *= 1.0 - uOneShell.x;'));
     expect(asked.indexOf('float oc = ')).toBeGreaterThan(asked.indexOf('float seamOwn = seamAt;'));
+    // The cover is the body's outline's alone: kept whole where the body still stands further along the sight, and
+    // where the point is not on the lobes' shape. Only the text that asks for a cover pays for the steps.
+    expect(asked).toContain('left = max(left, step(0.0, bd));');
+    expect(asked).toContain('seamOwn = max(seamOwn, max(beyond, smoothstep(');
+    expect(asked.indexOf('seamOwn = max(seamOwn, max(beyond,')).toBeLessThan(asked.indexOf('float oc = '));
+    expect(glassFrag(0, true)).not.toContain('float beyond = ');
+    expect(GLASS.outlineBeyond.steps * GLASS.outlineBeyond.stepM).toBeGreaterThan(GLASS.outlineBeyond.chordM);
+    expect(GLASS.outlineBeyond.steps).toBeLessThanOrEqual(16);
     expect(GLASS.outlineCoverPx).toBeGreaterThan(0); expect(GLASS.outlineCoverPx).toBeLessThanOrEqual(2);
     // Nothing asked: the text as before, for every body.
     for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'solid', false, { small: true })]) expect(src).not.toContain('float oc = ');

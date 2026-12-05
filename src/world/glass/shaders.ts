@@ -258,6 +258,15 @@ const EDGE_COVER = /* glsl */ `
 // through as a thin line inside it. It reads the picture behind, so the mirror's text must not ask for it.
 // On the large cloud the turn is the surface's own (Nown: the one shell's face stands in from the mesh's outline and
 // does not come to nothing on it) and the seam is the one kept before the one shell took the wall's seams away.
+// The cover is the body's outline's alone. Where the body still stands further along the sight (a lobe's outline or a
+// join's round before another lobe) the picture behind the glass is not what is behind that point: a named few steps
+// along the sight ask the lobes' own shape, and the cover is kept whole where one of them is inside it after the sight
+// has left the body once, or is inside it further on than the chord of a sight at the body's own outline.
+// A point the steps onto the lobes' shape did not bring onto it (the mesh stands a little outside the shape in a
+// notch) has no turn of the shape's to read: it keeps its cover whole too.
+const OUTLINE_BEYOND = /* glsl */ `
+  { float beyond = 0.0; float left = 0.0; for(int i = 1; i <= ${GLASS.outlineBeyond.steps}; i++){ float bt = ${GLASS.outlineBeyond.stepM.toFixed(4)} * float(i); float bd = lobeSdf((uInvModel * vec4(Wp + V * bt, 1.0)).xyz); left = max(left, step(0.0, bd)); beyond = max(beyond, max(left, step(${GLASS.outlineBeyond.chordM.toFixed(4)}, bt)) * smoothstep(0.0, ${GLASS.outlineBeyond.softM.toFixed(4)}, -bd)); } seamOwn = max(seamOwn, max(beyond, smoothstep(0.0, ${GLASS.outlineBeyond.softM.toFixed(4)}, abs(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz))))); }
+`;
 const outlineCover = (px: number, ownShape: boolean): string => /* glsl */ `  { float oq = dot(${ownShape ? 'Nown' : 'N'}, V); oq *= oq; float oc = max(clamp(oq / max(fwidth(oq) * ${px.toFixed(2)}, 1e-6), 0.0, 1.0), ${ownShape ? 'seamOwn' : 'seamAt'}); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc); }
 `;
 const MIRROR_COVER = /* glsl */ `
@@ -634,7 +643,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
   seamAt = max(seamAt, bodyBeside);
   float seamOwn = seamAt; // kept for the outline's cover: a lobe's own outline before another lobe is no outline of the body
-  seamAt *= 1.0 - uOneShell.x; // one shell: no lobe's edge inside the body is a wall's edge, so none is a seam of the wall
+${own.outlinePx ? OUTLINE_BEYOND.slice(1) : ''}  seamAt *= 1.0 - uOneShell.x; // one shell: no lobe's edge inside the body is a wall's edge, so none is a seam of the wall
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
   vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;

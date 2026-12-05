@@ -193,6 +193,12 @@ export const GLASS = {
   // (lab/glass/outline-partial.py) 4.4 % with none, 30.6 % at 1, the approved picture 43.5 %; the frame's time the same.
   // With the one shell (piece 15) the cover reads the surface's own turn (the shell's face gave 17.2 %): 28.4 % at 1.
   outlineCoverPx: 1,
+  // The cover is kept from a point whose sight still passes through the body further on (a join's round before another
+  // lobe showed the picture behind as dark dashes, seen at 4x, Dec 5, 2026): steps of stepM metres along the sight,
+  // the body counted as there once the lobes' shape is softM inside, where the sight has left the body before or
+  // the step is further than chordM. chordM is longer than the chord of a sight half a pixel inside the body's own
+  // outline (about 0.028 m on the flattest lobe at Desktop), so the true outline keeps its cover.
+  outlineBeyond: { steps: 15, stepM: 0.0125, chordM: 0.04, softM: 0.002 },
   chosen: 'full',
 };
 
