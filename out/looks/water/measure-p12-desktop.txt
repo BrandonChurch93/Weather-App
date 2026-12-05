@@ -1,5 +1,5 @@
 picture: references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png
-ours:    out/work/stills/q10-desktop.png
+ours:    out/work/stills/q11-desktop.png
 measure                            picture    ours   ratio
 left +10 px brightness               0.424   0.386    0.91
 left +10 px red / blue               1.443   1.203    0.83
@@ -83,18 +83,18 @@ leftWide share of streak pixels in streaks over 100 px   0.000   0.000    -
 leftWide longest streak px            28.5    35.5    1.25
 mirror FRI height / plate width       0.22    0.17    0.78
 mirror FRI width / plate width        1.27    0.60    0.47
-mirror TUE height / plate width       0.09    0.05    0.51
-mirror TUE width / plate width        0.96    0.35    0.36
-under FRI red less beside            0.044   0.023    0.52
-under FRI light / beside              0.97    1.11    1.15
+mirror TUE height / plate width       0.09    0.00    0.00
+mirror TUE width / plate width        0.96    0.00    0.00
+under FRI red less beside            0.044   0.031    0.71
+under FRI light / beside              0.97    1.25    1.29
 plate FRI rim light                  0.315   0.063    0.20
-under TUE red less beside            0.019  -0.007   -0.34
-under TUE light / beside              0.98    0.96    0.98
-plate TUE rim light                  0.165   0.054    0.33
+under TUE red less beside            0.019  -0.004   -0.23
+under TUE light / beside              0.98    0.99    1.02
+plate TUE rim light                  0.165   0.053    0.32
 lower foot light (x 12-1396, y 750  0.0539  0.0537    1.00
 lower foot blue / red                 4.25    4.03    0.95
-lower between light (x 285-301, y   0.1321  0.0747    0.57
-lower between blue / red              3.13    2.29    0.73
+lower between light (x 285-301, y   0.1321  0.0751    0.57
+lower between blue / red              3.13    2.27    0.73
 lower underCloud light (x 614-630,  0.1457  0.0628    0.43
 lower underCloud blue / red           2.08    2.80    1.34
 lower farLeft light (x 2-92, y 640  0.1273  0.0629    0.49

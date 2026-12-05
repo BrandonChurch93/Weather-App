@@ -273,11 +273,6 @@ export const WATER = {
   // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
   // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
   plateEdge: 0.05,
-  // `plateShareLeast` (D200): the least share the tight read is moved by the waves. A plate touches the water, so by
-  // the mirror's law alone the waves do not move its image at all and it stood as a thin unbroken line, 0.06 of
-  // the plate's width tall under FRI where approved Desktop 01 Now has 0.22. FITTED to that picture
-  // (tests/water-measure.mjs, mirror FRI and TUE).
-  plateShareLeast: 0.25,
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
   // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was
