@@ -264,7 +264,7 @@ async function record() {
       const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
       const skill = flag('prompt-fallback') ? { made: false, why: 'the fallback was asked for (--prompt-fallback)', tries: [] } : promptBySkill();
       for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
-      const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos,setsar=1`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-an', '-movflags', '+faststart', part0];
+      const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-an', '-movflags', '+faststart', part0];
       if (skill.made) {
         const folder = join(WORK, 'prompt', `preview-${number}-skill`);
         rmSync(folder, { recursive: true, force: true });
@@ -272,7 +272,7 @@ async function record() {
         const kept = skill.frames.filter((_, i) => i % every === 0);
         kept.forEach((name, i) => symlinkSync(join(skill.folder, name), join(folder, `${String(i).padStart(6, '0')}.png`)));
         run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.png'), ...encode], { cwd: ROOT });
-        promptRecord = { madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: kept.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, checks: skill.checks, file: relative(ROOT, part0) };
+        promptRecord = { madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: kept.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, steps: skill.steps, checks: skill.checks, file: relative(ROOT, part0) };
         say(`Part 0, the prompt opening: ${skill.frames.length} frames at ${skill.width}x${skill.height} by ${skill.madeBy}, under ${relative(ROOT, skill.folder)}; ${kept.length} of them in ${relative(ROOT, part0)}`);
       } else {
         say(`Part 0: ${skill.why}. Building the named fallback: a plain dark prompt and build-step page.`);
@@ -349,7 +349,7 @@ async function record() {
   const seconds = total / fps;
   const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
   if (music) args.push('-i', MUSIC, '-af', `atrim=0:${seconds},asetpts=PTS-STARTPTS`, '-c:a', 'aac', '-b:a', '192k');
-  args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos,setsar=1`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p',
+  args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos:out_range=tv,setsar=1,format=yuv420p`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv',
     '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
   run('ffmpeg', args, { cwd: ROOT });
 
@@ -357,6 +357,7 @@ async function record() {
   const video = probe.streams.find((stream) => stream.codec_type === 'video');
   const audio = probe.streams.find((stream) => stream.codec_type === 'audio') ?? null;
   if (Number(video.nb_read_frames) !== total) throw new Error(`The file holds ${video.nb_read_frames} frames; ${total} were recorded.`);
+  if (video.pix_fmt !== 'yuv420p') throw new Error(`The file's pixel format is ${video.pix_fmt}, not yuv420p.`);
   if (video.width !== SIZE.width || video.height !== SIZE.height) throw new Error(`The file is ${video.width}x${video.height}, not ${SIZE.width}x${SIZE.height}.`);
 
   writeJson(RECORD, recordOf(info, {
