@@ -20,7 +20,7 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
-import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, courteous, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { mapNote, pressureStepsOf } from './fields';
 import { parsePlaces, type Places } from './places';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
@@ -219,6 +219,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return;
     }
     const first = !isHeld(held.get(key));
+    // When the hold of the readings ends the page is told, whether or not a reply lands then.
+    if (first) void options.wait(STATION_HOLD_MS).then(() => (arriving !== null ? tell() : undefined));
     const raw = await liveSet(places, outside, options.wait, {
       dataRepo: outsideBytes !== null,
       leftAlone,
@@ -400,7 +402,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     } catch {
       return make(address, 'live:none', true);
     }
-    const set = now.values;
+    // A number shown and changed a moment later is worse than a number a moment late: a place's readings wait
+    // for its stations while those calls are in flight and the round is younger than 2.0 s (D55).
+    const young = lastMs - now.worldMs < STATION_HOLD_MS;
+    const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
     return {

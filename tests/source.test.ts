@@ -4,7 +4,7 @@ import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
-import { ALLOWED_HOSTS, CEILING_WINDOW_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
+import { ALLOWED_HOSTS, CEILING_WINDOW_MS, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -238,6 +238,57 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     const late = source.values(address, RECORDED_AT);
     expect(late.get('now.temp')?.text).toBe('36°');
     expect(late.get('hour[2].temp')?.text).toMatch(/°$/);
+  });
+  it('holds a reading for its station up to 2.0 s, so no number shows and then changes; after that the next step of the ladder shows', async () => {
+    // A clock the test moves: `wait` ends when the clock reaches its time.
+    const run = async (lateMs: number) => {
+      let nowMs = RECORDED_AT;
+      const timers: { at: number; done: () => void }[] = [];
+      const waitOnClock = (ms: number) => new Promise<void>((done) => timers.push({ at: nowMs + ms, done }));
+      const to = async (ms: number) => {
+        nowMs = RECORDED_AT + ms;
+        for (const timer of timers.splice(0)) if (timer.at <= nowMs) timer.done(); else timers.push(timer);
+        await settle();
+      };
+      // The nearest station (KBJC, 36°) answers late; the others at once (the ladder then gives 30°).
+      const outside = async (a: string) => {
+        if (a.includes('/stations/KBJC/')) await waitOnClock(lateMs);
+        return answer(a);
+      };
+      const source = createSource(config, address, { outside, wait: waitOnClock, livePlaces: denver });
+      const seen = new Set<string>();
+      const look = () => {
+        const v = source.values(address, nowMs);
+        seen.add(v.get('now.temp')?.text ?? 'none');
+        return v;
+      };
+      source.onChange(look);
+      const whole = source.load(address, nowMs);
+      await settle();
+      return { source, seen, look, to, whole };
+    };
+    // Late by 250 ms: the page waits, then shows the station's own number. The ladder's next number, 30°, is never shown.
+    const quick = await run(250);
+    expect(quick.look().get('now.temp')).toBeUndefined();
+    expect(quick.look().state).toBe('loading');
+    expect(quick.look().get('hour[2].temp')?.text).toMatch(/°$/);
+    expect(quick.look().get('place.name')?.text).toBe('Denver');
+    expect(quick.look().get('wind.speed')).toBeUndefined();
+    await quick.to(250);
+    await quick.whole;
+    expect(quick.look().get('now.temp')?.text).toBe('36°');
+    expect([...quick.seen].sort()).toEqual(['36°', 'none']);
+    // Late by 3 s: at 1.9 s still waiting; at 2.0 s the next station's reading shows; at 3 s the nearest takes its place.
+    const slow = await run(3000);
+    await slow.to(1900);
+    expect(slow.look().get('now.temp')).toBeUndefined();
+    await slow.to(STATION_HOLD_MS);
+    expect(slow.look().get('now.temp')?.text).toBe('30°');
+    expect(slow.look().state).toBeNull();
+    expect([...slow.seen].sort()).toEqual(['30°', 'none']);
+    await slow.to(3000);
+    await slow.whole;
+    expect(slow.look().get('now.temp')?.text).toBe('36°');
   });
   it('`storm-ended`: a storm on screen that leaves the warnings keeps its last facts and is called ended', async () => {
     // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).

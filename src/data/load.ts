@@ -294,6 +294,30 @@ export function callGuard(ceiling: (host: string) => number, nowMs: () => number
   };
 }
 
+/** A reading waits this long for the stations before a lower step of the ladder, or the grid, shows in its place (D55). */
+export const STATION_HOLD_MS = 2000;
+/** The names that wait: every value a station's reading feeds. The forecast's hours and days do not wait. */
+export const WAITS_FOR_STATION = /^(now|hour\[0\]|wind|hum|pres|air)\./;
+
+/** True while a call for a station's reading of the place has not answered yet (a call that failed has answered). */
+export function stationsInFlight(set: RawSet, placeId: string): boolean {
+  const there = (file: string): boolean => file in set.files;
+  if (!there(path.point(placeId))) return true;
+  if (read(set.files, path.point(placeId), parsePoint) === null) return false;
+  if (!there(path.stations(placeId))) return true;
+  const ladder = (read(set.files, path.stations(placeId), parseStations) ?? []).slice(0, LADDER_STATIONS);
+  return ladder.some((station) => !there(path.obs(station.id)) || !there(path.obsList(station.id)));
+}
+
+/** The set with the readings of the given places left out: they wait for their stations. */
+export function withheld(set: SetValues, waiting: readonly string[]): SetValues {
+  if (waiting.length === 0) return set;
+  return {
+    ...set,
+    places: set.places.map((place) => (waiting.includes(place.id) ? { ...place, values: Object.fromEntries(Object.entries(place.values).filter(([name]) => !WAITS_FOR_STATION.test(name))) } : place)),
+  };
+}
+
 /** One request at a time per address, and the two retries of 2.4. No header is added to a call. A host that is left alone (the ceiling) is not tried again. */
 export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
