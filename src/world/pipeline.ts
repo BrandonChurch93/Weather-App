@@ -145,11 +145,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uLoop: { value: 0 }, uNoise: { value: noise },
   };
   const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
+  const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
   const vapU = {
     uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM },
-    uVShrink: { value: VAPOUR.shrink }, uLobeK: { value: GLASS.smoothK },
+    uVShrink: { value: VAPOUR.shrink }, uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) }, uVWisp: { value: new THREE.Vector2(VAPOUR.wispLow, VAPOUR.wispHigh) }, uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) }, uLobeK: { value: GLASS.smoothK },
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
@@ -185,7 +186,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Glass: one code path, three routes of its own.
   const glassU = {
     ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: new THREE.Vector2(rtW, rtH) }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uIor: { value: GLASS.ior }, uGlint: { value: GLASS.sunGlint }, uGlintTight: { value: GLASS.sunGlintTight }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    uWall: { value: GLASS.wallShare }, uIor: { value: GLASS.ior }, uGlint: { value: GLASS.sunGlint }, uGlintTight: { value: GLASS.sunGlintTight }, uCore: { value: GLASS.sunCore }, uCoreTight: { value: GLASS.sunCoreTight }, uInner: { value: GLASS.innerMirror }, uMirror: { value: GLASS.mirrorGain }, uNormalStep: { value: GLASS.normalStepM }, uRimGuide: { value: GLASS.rimGuide }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop'), uniforms: glassU });
@@ -243,7 +244,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const sPost = single(new THREE.Mesh(quad, postMat));
 
   const momentMin = parseInstant(kind.testTime) / 60000;
-  const model = new THREE.Matrix4(), tmp = new THREE.Matrix4();
+  const tmp = new THREE.Matrix4();
   let last = { triangles: 0, calls: 0 };
   const place = opts.place ?? SHOWCASE_PLACE;
   let moon: StageMoon | null = null; // a readout for info() only; the moon is not drawn yet
@@ -299,7 +300,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } else {
       // 3. Everything that is not glass, then the inside of the hollow thing.
       pass(rtBehind, sBg, cam, true); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
-      if (route !== 'light') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
+      // The full route reads its own vapour inside the glass pass, so it is left out of the picture behind.
+      if (route !== 'light' && route !== 'full') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
       // 4. The picture so far is copied; the glass reads it at the bent place.
       copyMat.uniforms.uTex.value = rtBehind.texture; pass(rtScene, sCopy, cam, true);
       if (route === 'full') { cloudMesh.material = backMat; pass(rtBack, sCloud, cam, true); }
