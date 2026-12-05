@@ -137,6 +137,9 @@ export const GLASS = {
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
   // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
   lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6 },
+  // The vapour's half-size route keeps each start's distance from the eye less (the middle's distance less this share
+  // of the sculpture's width), so a start reads about this share of the width and a place with no start, 0, reads far.
+  vapourKey: { backShare: 1 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape

@@ -153,7 +153,8 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
     // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU } });");
+    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU, ...halfU } });");
+    expect(pipeline.split('...touchU').length - 1).toBe(1); // the vapour's two small draws carry no touch
     expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
     expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);
   });

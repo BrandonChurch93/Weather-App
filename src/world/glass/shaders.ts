@@ -188,6 +188,14 @@ export interface GlassOwn {
   body?: number;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
+  /**
+   * The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the vapour's seam, D109). Left out:
+   * the glass marches its own vapour where it stands. 'march': this text draws the march alone, premultiplied colour
+   * and cover, from the same start on the inner wall and the same bent ray as the glass, into a smaller target.
+   * 'key': it draws in red how far from the eye that start lies, metres, less uVHalfRef (0 where the ray enters no hollow).
+   * 'lift': the glass reads the two with vapourLift in place of marching.
+   */
+  vapour?: 'march' | 'key' | 'lift';
 }
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
@@ -200,9 +208,11 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define SOLID ${body === 'solid' ? 1 : 0}
 #define OWN_SHAPE ${ownShape ? 1 : 0}
 #define SPLIT ${split ? 1 : 0}
+#define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
@@ -439,7 +449,11 @@ void main(){
 #if ROUTE == 0
   // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
   // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
+#if VAPOUR_AT >= 2
+  vec2 suv = gl_FragCoord.xy / uVHalfSize; // drawn into the smaller target: the pixel's place in it is its place in the frame
+#else
   vec2 suv = gl_FragCoord.xy / uRT;
+#endif
   vec4 bk = texture2D(uBack, suv);
 #if OWN_SHAPE == 1
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
@@ -525,7 +539,15 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #if ROUTE == 1
     trans = env(dc);
 #if OWN_SHAPE == 1
+#if VAPOUR_AT == 2
+    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+#elif VAPOUR_AT == 3
+    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+#elif VAPOUR_AT == 1
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+#else
     vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+#endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
 #endif
     path += t1;
@@ -571,7 +593,15 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     // The glass's own inside is read where it is, from the inner wall (as the light route reads it), and only the
     // world behind is read far off: the inside keeps its true size (the check glass-bend).
 #if OWN_SHAPE == 1
+#if VAPOUR_AT == 2
+    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy)); gl_FragColor = vp; return;
+#elif VAPOUR_AT == 3
+    vec4 vp = vec4(length(P2 - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); gl_FragColor = vp; return;
+#elif VAPOUR_AT == 1
+    vec4 vp = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(P2 - cameraPosition) - uVHalfRef);
+#else
     vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+#endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
 #endif
 #endif
@@ -592,5 +622,11 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
+#if VAPOUR_AT == 2
+  gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
+#elif VAPOUR_AT == 3
+  gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
+#else
   gl_FragColor = vec4(col, 1.0);
+#endif
 }`; }
