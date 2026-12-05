@@ -3,7 +3,7 @@
 // the air and the lower it stands, and less red where it meets the sky's cloud than at the eye.
 import { describe, expect, it } from 'vitest';
 import { AIR, DECK } from '../src/world/sky/constants';
-import { hazeDepth, sunAfterAir, visibilityKmOf } from '../src/world/sky/air';
+import { hazeDepth, sunAfterAir, sunDirect, visibilityKmOf } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 
 const HEIGHT_M = 1609;
@@ -39,8 +39,8 @@ describe('sky-haze', () => {
     // D78: in an air kind the reading is the far air; in the others the kind's clear-air number moved by the reading.
     setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0, visibilityMiles: 9, kind: 'haze' });
     const km = visibilityKmOf(9);
-    expect(u.uSunCol.value).toEqual(sunAfterAir(7.5, HEIGHT_M, km));
-    expect(u.uSunBand.value).toEqual(sunAfterAir(7.5, HEIGHT_M, km, DECK.baseKm));
+    expect(u.uSunCol.value).toEqual(sunDirect(7.5, HEIGHT_M, km));
+    expect(u.uSunBand.value).toEqual(sunDirect(7.5, HEIGHT_M, km, DECK.baseKm));
     expect(u.uHaze.value).toEqual(hazeDepth(km));
   });
 });

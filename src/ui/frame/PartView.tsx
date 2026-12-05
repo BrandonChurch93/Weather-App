@@ -24,11 +24,14 @@ export function placeStyle(at: Place, frame: FrameLayout): CSSProperties {
   };
 }
 
-export function PartView({ part, frame, stop = true }: { part: ScreenPart; frame: FrameLayout; stop?: boolean }) {
-  const style = placeStyle(part.at, frame);
+/** `arrived`: how far the part has come in the opening, 0 to 1 (src/ui/frame/opening.ts); 1 or left out, it stands. */
+export function PartView({ part, frame, stop = true, arrived = 1 }: { part: ScreenPart; frame: FrameLayout; stop?: boolean; arrived?: number }) {
+  const placed = placeStyle(part.at, frame);
+  const style = arrived < 1 ? { ...placed, opacity: arrived } : placed;
+  const arriving = arrived < 1 ? arrived.toFixed(3) : undefined;
   if (part.press) {
     return (
-      <div className={styles.part} style={style} data-part={part.name} data-group={part.group}>
+      <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving}>
         <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} stop={stop} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
           {part.content}
         </Press>
@@ -36,7 +39,7 @@ export function PartView({ part, frame, stop = true }: { part: ScreenPart; frame
     );
   }
   return (
-    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
+    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} data-arriving={arriving} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
       {part.content}
     </div>
   );

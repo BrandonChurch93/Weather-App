@@ -180,7 +180,9 @@ export function barLabels(clock: string | undefined, every: number): { step: num
 }
 
 /** The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then the hour). */
-export function stampWords(step: number, clock: string | undefined, date: string | undefined): string | undefined {
+export function stampWords(step: number, clock: string | undefined, date: string | undefined, fileTime?: string): string | undefined {
+  // R49: at NOW a rain file 20 to 60 minutes old shows under its own time, "UPDATED · 7:20 PM".
+  if (step === 0 && fileTime !== undefined) return copy.mapStamp(copy.stampLabel.updated, fileTime);
   if (clock === undefined) return undefined;
   if (step === 0) return copy.mapStamp(copy.nowLabel, clock);
   const h0 = firstHour(clock);

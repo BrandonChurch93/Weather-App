@@ -185,6 +185,41 @@ describe('The Map', () => {
     expect(named(map.parts(props(FRAMES.iphone, day)), 'time-bar')!.at.width).toBe(353);
   });
 
+  it('on Short gives the iPhone arrangement in the frame\'s own px: the text in the left column, the bar on the foot and no wider than 353 px (SCREENS.md 2)', () => {
+    expect(map.not ?? []).not.toContain('short');
+    for (const size of [[667, 375], [560, 320], [926, 428]] as const) {
+      const frame = frameLayout(size[0], size[1]);
+      expect(frame.layout).toBe('short');
+      const parts = map.parts(props(size, words(day)));
+      expect(parts.map((p) => p.name).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+      for (const part of parts) expect(part.at.space, part.name).toBe('frame');
+      const bar = named(parts, 'time-bar')!.at;
+      expect(bar.width).toBeLessThanOrEqual(353);
+      expect(bar.x + bar.width!).toBeLessThanOrEqual(size[0] - 12);
+      expect(bar.y + bar.height!).toBe(size[1] - 12);
+      expect(named(parts, 'layer-row')!.at.y).toBe(bar.y - 38);
+      const head = named(parts, 'headline')!.at;
+      expect(head.x + head.width!).toBe(300);
+      // The title block and the headline block stand under the tab pill (12 px from the top, 44 px tall).
+      expect(named(parts, 'place')!.at.y).toBeGreaterThanOrEqual(12 + 44 + 8);
+      expect(head.y).toBeGreaterThan(named(parts, 'place')!.at.y);
+      const legend = named(parts, 'own:legend')!.at;
+      expect(legend.x + MAP_PLACES.iphone.legend.width).toBe(size[0] - 12);
+      expect(legend.x).toBeGreaterThanOrEqual(300);
+    }
+  });
+
+  it('writes the UPDATED stamp with the rain file\'s own time at NOW on the rain layer, only while the state is stale and the value map gives the time (R49)', () => {
+    const old = { ...words(day), updated: (of: string) => (of === 'rain' ? value('7:20 PM') : undefined) } as unknown as Values;
+    const stale = { name: 'stale' } as Partial<ScreenProps['state']>;
+    expect(stampWords(0, '7:42 PM', 'Thursday, June 18', '7:20 PM')).toBe('UPDATED · 7:20 PM');
+    expect(stampWords(3, '7:42 PM', 'Thursday, June 18', '7:20 PM')).toBe('FORECAST · THU 11 PM');
+    expect(textOf(named(map.parts(props(FRAMES.desktop, old, {}, [], stale)), 'headline'))).toContain('UPDATED · 7:20 PM');
+    expect(textOf(named(map.parts(props(FRAMES.desktop, old)), 'headline'))).toContain('NOW · 7:42 PM');
+    expect(textOf(named(map.parts(props(FRAMES.desktop, old, { layer: 'wind' }, [], stale)), 'headline'))).toContain('NOW · 7:42 PM');
+    expect(textOf(named(map.parts(props(FRAMES.desktop, words(day), {}, [], stale)), 'headline'))).toContain('NOW · 7:42 PM');
+  });
+
   it('gives Glance the headline block alone', () => {
     const parts = map.parts(props(FRAMES.glance, words(day)));
     expect(parts.map((p) => p.name)).toEqual(['headline']);
