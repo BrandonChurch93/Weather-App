@@ -238,7 +238,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/scenes/settings.ts",
-      "sha256": "c4d914d564865be2a054d62a210fedc8cee3605289af225589349e0745a71da4",
+      "sha256": "003cc452e4a3bf7f9fe7606b0098603690692a87083992e237b3357625afdb5f",
       "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
     },
     {

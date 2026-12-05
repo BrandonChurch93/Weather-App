@@ -13,7 +13,8 @@ const UNIT = 'tonight';
 export default defineScene({
   unit: UNIT,
   parts: ['sky', 'light', 'water', 'ribbon', 'hour-sculptures'],
-  stage({ address, format, config }) {
+  stage(input) {
+    const { address, format, config } = input;
     const layout = format.layout;
     const heroes = cameraConfig(config).heroes;
     const rest = screenRest(config, UNIT, layout);
@@ -28,7 +29,7 @@ export default defineScene({
     const rise = Math.max(0, (rest.box.y1 - rest.box.y0) * mPerPx - tube - hour);
     const foot = (x: number) => hover + rise * ((x - lowestX) / reach) ** 2;
 
-    const objects: WorldObject[] = worldOf(address, config);
+    const objects: WorldObject[] = worldOf(input);
     const length = (frameWidthM * OVERRUN_SHARE) / SEGMENTS;
     for (let index = 0; index < SEGMENTS; index += 1) {
       const x = (index + 0.5 - SEGMENTS / 2) * length;

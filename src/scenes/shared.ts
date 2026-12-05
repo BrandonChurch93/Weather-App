@@ -4,6 +4,8 @@
 import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { ObjectValue, Vec3, WorldAir, WorldObject } from '../core/frame';
+import type { SceneInput } from './contract';
+import { kindInView, worldWeather } from './now/weather';
 import { SHOWCASE_KIND, WORLD_SKY_ID, WORLD_WATER_ID } from './settings';
 
 const NO_TURN: Vec3 = [0, 0, 0];
@@ -39,11 +41,13 @@ export function box(unit: string, id: string, part: string, centre: Vec3, size: 
 
 /**
  * The world's own objects, the same on every screen of one kind (D47): the
- * sky and the water. They belong to the kind in view, not to the screen, and
- * carry nothing of the screen's name. The kind's weather joins them here,
- * read from the one list of src/scenes/now/, once that list is given.
+ * sky, the water and the kind's weather. They belong to the kind in view,
+ * not to the screen, and carry nothing of the screen's name, so a move
+ * between two screens holds each as one object. The weather is read from the
+ * one list of src/scenes/now/ (`worldWeather`), staged about the origin as
+ * the kind's Now stages it; this is the one place it is called.
  */
-export function worldOf(address: Address, config: AppConfig): WorldObject[] {
-  const unit = kindOf(address, config).name;
-  return [box(unit, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(unit, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0])];
+export function worldOf(input: SceneInput): WorldObject[] {
+  const unit = kindInView(input);
+  return [box(unit, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(unit, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0]), ...worldWeather(input)];
 }

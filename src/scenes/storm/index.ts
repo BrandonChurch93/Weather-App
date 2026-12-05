@@ -14,7 +14,8 @@ const UNIT = 'storm';
 export default defineScene({
   unit: UNIT,
   parts: ['sky', 'light', 'water', 'storm-sculpture', 'rain', 'rod', 'map-slab'],
-  stage({ address, format, config }) {
+  stage(input) {
+    const { address, format, config } = input;
     const layout = format.layout;
     const heroes = cameraConfig(config).heroes;
     const seen = screenRest(config, UNIT, layout);
@@ -25,7 +26,7 @@ export default defineScene({
     const hover = heroes.storm.hoverM;
     const rodBox = seen.seen.rodBox;
 
-    const objects: WorldObject[] = worldOf(address, config);
+    const objects: WorldObject[] = worldOf(input);
     objects.push(box(UNIT, 'storm.slab', 'map-slab', [0, SLAB_TOP_M / 2, 0], [config.sizes[layout].width * mPerPx * SLAB_OVERRUN, SLAB_TOP_M, SLAB_DEPTH_M], {}, [0, SLAB_TURN_DEG, 0]));
     objects.push(box(UNIT, 'storm.sculpture', 'storm-sculpture', [0, SLAB_TOP_M + hover + heroes.storm.heightM / 2, 0], [width, heroes.storm.heightM, width * SCULPTURE_DEPTH_SHARE], { phase: 0 }));
     objects.push(box(UNIT, 'storm.curtain', 'rain', [0, SLAB_TOP_M + hover / 2, 0], [width * CURTAIN_WIDTH_SHARE, hover, width * CURTAIN_DEPTH_SHARE], { gapM: hover }));
