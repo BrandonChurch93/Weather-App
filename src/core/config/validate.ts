@@ -191,7 +191,7 @@ export function validateConfig(config: Json, facts: ConfigFacts = {}, options: V
         fails.push(`Kind ${kind} has no kinds.${kind}.testTime.`);
       }
       if (has('units') && !unitIds.has(kind)) fails.push(`Kind ${kind} has no unit in units.`);
-      if (facts.showcaseSets && !facts.showcaseSets.has(kind)) fails.push(`Kind ${kind} has no set in data/showcase/.`);
+      if (facts.showcaseSets && !facts.showcaseSets.has(kind)) fails.push(`Kind ${kind} has no set in data/showcase/kinds/.`);
     }
     const byKind = at(camera, 'heading.byKind');
     if (isObject(byKind)) {
