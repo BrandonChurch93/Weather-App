@@ -1,0 +1,88 @@
+// node tests/motion-move.mjs [--from /now?kind=rainbow] [--to /now?kind=thunderstorm]
+// The pixel proof of a move (MOTION 9, law M11), on the built app in capture:
+// one instant of one move drawn twice gives the same pixels, whatever was drawn between;
+// the end of the move is the arrived address drawn alone; through a size move the frame follows.
+// Saves the start, the middle and the end side by side under out/looks/motion/.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { readJson } from '../tools/lib/facts.mjs';
+
+const arg = (name, fallback) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at > 0 ? process.argv[at + 1] : fallback;
+};
+const config = readJson('config/showcase.json');
+const format = formatFor(config, 'desktop');
+const from = arg('from', '/now?kind=rainbow');
+const to = arg('to', '/now?kind=thunderstorm');
+/** The bar the move starts on, off zero so that the weather's own time is seen to run through it. */
+const STARTED_AT_BARS = 3;
+const folder = 'out/looks/motion';
+const work = 'out/work/motion';
+mkdirSync(folder, { recursive: true });
+mkdirSync(work, { recursive: true });
+const failures = [];
+const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+
+await withApp(async ({ browser, origin }) => {
+  const app = await openCapture(browser, origin, format);
+  const draw = (move, bars) => app.page.evaluate(async ([m, t]) => {
+    await window.drawn.setMove(m, null, t);
+    return { hash: await window.drawn.pixelHash(), info: window.drawn.info(), move: window.drawn.readout('move', t) };
+  }, [move, bars]);
+  const move = { from, to, startedAtBars: STARTED_AT_BARS };
+  const first = await draw(move, STARTED_AT_BARS);
+  const named = first.info.move;
+  check(named !== null, `the runtime names the move at its start: ${named ? named.name : 'none'}`);
+  // The move's end, from the runtime's own answer.
+  const lengthBars = first.move.state.endBars - STARTED_AT_BARS;
+  const instants = { start: STARTED_AT_BARS, middle: STARTED_AT_BARS + lengthBars / 2, end: STARTED_AT_BARS + lengthBars };
+  const hashes = {};
+  for (const [name, bars] of Object.entries(instants)) {
+    const one = await draw(move, bars);
+    hashes[name] = one.hash;
+    await app.page.screenshot({ path: join(work, `${name}.png`), type: 'png' });
+    console.log(`${name}: bars ${bars}, share ${one.info.move ? one.info.move.share : 'done'}, pixels ${one.hash.slice(0, 16)}`);
+  }
+  // The same instants again, in another order: the same pixels.
+  for (const name of ['middle', 'end', 'start', 'middle']) {
+    const again = await draw(move, instants[name]);
+    check(again.hash === hashes[name], `${name} drawn again gives the same pixels (${again.hash.slice(0, 16)})`);
+  }
+  check(hashes.start !== hashes.middle && hashes.middle !== hashes.end, 'the start, the middle and the end are three different pictures');
+  // The ends are the two addresses drawn alone at the same times.
+  const alone = async (address, bars) => app.page.evaluate(async ([a, t]) => {
+    await window.drawn.setAddress(a, null, t);
+    return window.drawn.pixelHash();
+  }, [address, bars]);
+  check((await alone(to, instants.end)) === hashes.end, 'the end of the move is the arrived address drawn alone');
+  check((await alone(from, instants.start)) === hashes.start, 'the start of the move is the left address drawn alone');
+  // A size move: the frame follows from one size to the other.
+  const sizes = [];
+  const step = { from: '/now?size=iphone', to: '/now?size=ipad', startedAtBars: 15, lengthBeats: 2 };
+  for (const share of [0, 0.5, 1]) {
+    const bars = 15 + share * 0.5;
+    const size = await app.page.evaluate(async ([m, t]) => {
+      await window.drawn.setMove(m, null, t);
+      const canvas = document.querySelector('canvas');
+      return { width: canvas.style.width, height: canvas.style.height, hash: await window.drawn.pixelHash() };
+    }, [step, bars]);
+    sizes.push(size);
+    console.log(`size move at ${share}: ${size.width} x ${size.height}, pixels ${size.hash.slice(0, 16)}`);
+  }
+  const px = (text) => Number(String(text).replace('px', ''));
+  check(px(sizes[0].width) === config.sizes.iphone.width && px(sizes[2].width) === config.sizes.ipad.width, 'a size move starts at the left size and ends at the arrived size');
+  check(px(sizes[1].width) > px(sizes[0].width) && px(sizes[1].width) < px(sizes[2].width), 'and its middle is between the two');
+  check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
+  check(app.outside.length === 0, 'nothing was called outside the page');
+  await app.close();
+  writeFileSync(join(work, 'record.json'), JSON.stringify({ from, to, startedAtBars: STARTED_AT_BARS, lengthBars, instants, hashes, sizes, move: named }, null, 2));
+});
+
+const look = join(folder, 'Weather App - Move start middle end - desktop 1200.jpg');
+execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', join(work, 'start.png'), '-i', join(work, 'middle.png'), '-i', join(work, 'end.png'),
+  '-filter_complex', 'hstack=inputs=3,scale=1200:-2:flags=lanczos', '-q:v', '3', look]);
+console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
+if (failures.length > 0) { console.error(`${failures.length} failed`); process.exit(1); }
