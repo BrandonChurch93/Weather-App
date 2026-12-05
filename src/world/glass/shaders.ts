@@ -219,6 +219,14 @@ const EDGE_COVER = /* glsl */ `
 // before it (so the cover above stays off and no new uniform is needed); on every other it is zero or more and the
 // alpha stays 1. It reads nothing of the frame. (Asked by the family's builder, whose plates' and icons' images in the
 // sea kept stair-stepped outlines; the figure is its own to change.)
+// A large body's cover at its outline (the lead's piece 14, Dec 5, 2026: the target gives no partial cover, so the
+// outline stood stepped by one device pixel). The face fades into the picture behind over its last `px` pixels by the
+// square of its turn to the eye, which falls to nothing at the outline in step with the distance to it (the small
+// bodies' own measure, EDGE_COVER). Only where no part of the body stands behind the point (seamAt, the seams' own
+// measure): a lobe's outline before another lobe keeps its whole pixel, or the picture behind the body would show
+// through as a thin line inside it. It reads the picture behind, so the mirror's text must not ask for it.
+const outlineCover = (px: number): string => /* glsl */ `  { float oq = dot(N, V); oq *= oq; float oc = max(clamp(oq / max(fwidth(oq) * ${px.toFixed(2)}, 1e-6), 0.0, 1.0), seamAt); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc); }
+`;
 const MIRROR_COVER = /* glsl */ `
   if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }
 `;
@@ -249,6 +257,8 @@ export interface GlassOwn {
    * 'lift': the glass reads the two with vapourLift in place of marching.
    */
   vapour?: 'march' | 'key' | 'lift';
+  /** A large body's cover at its outline, device pixels (outlineCover). Left out or 0: none, the text as before. Never for a text drawn into the mirror. */
+  outlinePx?: number;
 }
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
@@ -717,6 +727,6 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}  gl_FragColor = vec4(col, 1.0);
 #endif
 }`; }

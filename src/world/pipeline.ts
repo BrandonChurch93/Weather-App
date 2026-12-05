@@ -304,7 +304,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uVHalf: { value: rtVapourHalf ? rtVapourHalf.texture : null }, uVHalfKey: { value: rtVapourKey ? rtVapourKey.texture : null },
     uVHalfSize: { value: new THREE.Vector2(...halfPx()) }, uVHalfRef: { value: 0 },
   };
-  const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop', 'shell', true, vapourHalf ? { vapour: 'lift' } : {}), uniforms: { ...glassU, ...touchU, ...halfU } });
+  const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop', 'shell', true, { ...(vapourHalf ? { vapour: 'lift' as const } : {}), outlinePx: GLASS.outlineCoverPx }), uniforms: { ...glassU, ...touchU, ...halfU } });
   const halfMarchMat = vapourHalf ? mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, false, 'shell', true, { vapour: 'march' }), uniforms: { ...glassU, ...halfU } }) : null;
   const halfKeyMat = vapourHalf ? mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, false, 'shell', true, { vapour: 'key' }), uniforms: { ...glassU, ...halfU } }) : null;
   const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false), side: THREE.BackSide, uniforms: { ...glassU, uVSteps: { value: Math.max(8, Math.round(baseSteps / 2)) } } });

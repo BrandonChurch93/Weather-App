@@ -80,6 +80,21 @@ describe('glass dressed on any closed mesh', () => {
     expect(() => pieceCount(new Float32Array([0, -1, 1]), 3)).toThrow(/whole number/);
   });
 
+  it('fades a large body into the picture behind at its outline only where asked, and never before its own body', () => {
+    const asked = glassFrag(0, true, 'shell', true, { outlinePx: GLASS.outlineCoverPx });
+    // The cover is the square of the face's turn to the eye over its own change across a pixel; seamAt keeps a
+    // lobe's outline whole where another lobe stands behind it (the picture behind would show through as a line).
+    expect(asked).toContain(`float oc = max(clamp(oq / max(fwidth(oq) * ${GLASS.outlineCoverPx.toFixed(2)}, 1e-6), 0.0, 1.0), seamAt); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc);`);
+    expect(asked.indexOf('float oc = ')).toBeGreaterThan(asked.indexOf('seamAt = max(seamAt, bodyBeside);'));
+    expect(GLASS.outlineCoverPx).toBeGreaterThan(0); expect(GLASS.outlineCoverPx).toBeLessThanOrEqual(2);
+    // Nothing asked: the text as before, for every body.
+    for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'solid', false, { small: true })]) expect(src).not.toContain('float oc = ');
+    // The mirror is drawn before the picture behind the glass is: its text asks for none.
+    const pipe = readFileSync(join(__dirname, '../src/world/pipeline.ts'), 'utf8');
+    expect(pipe).toContain('const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false), side: THREE.BackSide,');
+    expect(pipe.split('outlinePx').length - 1).toBe(1);
+  });
+
   it('names the pixel\'s place in the frame before any route reads it (the single route lifting the smaller vapour)', () => {
     for (const route of [0, 1, 2, 3]) for (const vapour of [undefined, 'lift', 'march', 'key'] as const) {
       const src = glassFrag(route, false, 'shell', true, vapour ? { vapour } : {});
