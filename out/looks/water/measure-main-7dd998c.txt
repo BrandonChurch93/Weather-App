@@ -1,0 +1,59 @@
+picture: references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png
+ours:    /tmp/main_f600.png
+measure                            picture    ours   ratio
+left +10 px brightness               0.424   0.451    1.06
+left +10 px red / blue               1.443   1.339    0.93
+left +20 px brightness               0.435   0.447    1.03
+left +20 px red / blue               1.440   1.288    0.89
+left +40 px brightness               0.405   0.479    1.18
+left +40 px red / blue               1.434   1.326    0.92
+left +80 px brightness               0.250   0.190    0.76
+left +80 px red / blue               1.074   0.857    0.80
+left +120 px brightness              0.166   0.171    1.03
+left +120 px red / blue              0.748   0.812    1.09
+left +160 px brightness              0.126   0.229    1.81
+left +160 px red / blue              0.539   1.003    1.86
+left +200 px brightness              0.075   0.031    0.41
+left +200 px red / blue              0.293   0.065    0.22
+left +240 px brightness              0.063   0.039    0.61
+left +240 px red / blue              0.246   0.103    0.42
+left +280 px brightness              0.050   0.024    0.48
+left +280 px red / blue              0.227   0.028    0.12
+right +40 px brightness              0.097   0.094    0.96
+right +40 px red / blue              0.119   0.247    2.07
+right +80 px brightness              0.073   0.079    1.07
+right +80 px red / blue              0.088   0.195    2.22
+right +120 px brightness             0.072   0.063    0.87
+right +120 px red / blue             0.089   0.138    1.54
+right +160 px brightness             0.060   0.049    0.81
+right +160 px red / blue             0.075   0.092    1.22
+right +200 px brightness             0.064   0.038    0.59
+right +200 px red / blue             0.196   0.059    0.30
+right +240 px brightness             0.063   0.042    0.66
+right +240 px red / blue             0.241   0.071    0.29
+right +280 px brightness             0.051   0.026    0.52
+right +280 px red / blue             0.222   0.030    0.14
+left mean brightness                 0.176   0.239    1.36
+left band contrast                   0.192   0.604    3.15
+left band height px                      4       6    1.50
+left band length px                     28      64    2.29
+left edge (95th row step)            0.399   1.007    2.52
+right mean brightness                0.068   0.056    0.83
+right band contrast                  0.079   0.167    2.12
+right band height px                     4       6    1.50
+right band length px                    22      36    1.64
+right edge (95th row step)           0.136   0.223    1.64
+far mean brightness                  0.372   0.362    0.97
+far band contrast                    0.040   0.141    3.54
+far band height px                       6       2    0.33
+far band length px                      38      40    1.05
+far edge (95th row step)             0.047   0.487   10.26
+low mean brightness                  0.053   0.049    0.91
+low band contrast                    0.052   0.817   15.82
+low band height px                      10       4    0.40
+low band length px                     410       6    0.01
+low edge (95th row step)             0.069   1.326   19.34
+mirror FRI height / plate width       0.22    0.59    2.67
+mirror FRI width / plate width        1.27    1.38    1.09
+mirror TUE height / plate width       0.18    0.49    2.77
+mirror TUE width / plate width        0.96    1.36    1.42

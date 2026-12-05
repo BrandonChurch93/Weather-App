@@ -20,8 +20,9 @@ import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
 import { buildSlots, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
-import { rainUniforms } from './weather/setup';
+import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
+import { waveTrains } from './water/trains';
 import { backgroundFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG } from './light/bow';
@@ -44,7 +45,7 @@ export interface PipelineConfig {
   sizes: Record<Layout, { width: number; height: number; pixelRatio: number }>;
   tiers: { budgets: Record<Layout, Record<Level, { pixelRatioCap: number }>> };
   kinds: { rainbow: { testTime: string; windFromDeg: number; headingDeg: number } };
-  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number };
+  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number; plates?: Record<Layout, { distanceM: number }> };
   world: { sculptureWidthM: number; sculptureLowM: number };
   motion: { liveBeatSeconds: number };
   look: { grain: { sd: number }; dither: { steps: number } };
@@ -225,7 +226,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
   const slotU = {
     uLoopSec: { value: loopSec }, uS: { value: MOTION.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
-    uLeanK: { value: RAIN.leanDegTimesMm }, uCount: { value: slotsInUse }, uHover: { value: hover },
+    uLeanK: { value: new THREE.Vector2() }, uCount: { value: slotsInUse }, uHover: { value: hover },
   };
   const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; return m; };
   const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true };
@@ -234,21 +235,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
   // Sky and sea.
-  const rnd = (i: number) => { const x = Math.sin((seed % 9973) * 0.137 + i * 12.9898) * 43758.5453; return x - Math.floor(x); };
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const waves: THREE.Vector4[] = [], wavePh: number[] = [];
-  for (let i = 0; i < WATER.trains; i++) {
-    const lam = WATER.longestM * Math.pow(0.62, i);
-    const k = (2 * Math.PI) / lam;
-    const spread = rad(WATER.spreadDeg[0] + (WATER.spreadDeg[1] - WATER.spreadDeg[0]) * rnd(i)) * (i % 2 ? -1 : 1) * (i === 0 ? 0.3 : 1);
-    const a = windTo + spread;
-    const period = (2 * Math.PI) / Math.sqrt(MOTION.g * k + 7.3e-5 * k * k * k) / MOTION.S;
-    waves.push(new THREE.Vector4(Math.sin(a) * k, -Math.cos(a) * k, WATER.slopeAmp * Math.pow(lam / WATER.longestM, 0.25), Math.max(1, Math.round(loopSec / period))));
-    wavePh.push(rnd(i + 40) * 6.2831853);
-  }
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S);
+  const waves = trains.map((t) => new THREE.Vector4(t.kx, t.kz, t.slope, t.turns)), wavePh = trains.map((t) => t.phase);
+  const groups = trains.map((t) => new THREE.Vector4(t.gx, t.gz, t.groupTurns, t.groupPhase));
+  const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(WATER.trains), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh }, uGroup: { value: groups }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uGroupDepth: { value: WATER.groupDepth } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -287,7 +281,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     g.instanceCount = slotCount; return g;
   };
   const rainGeo = inst(unit);
-  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame }) } });
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, lean: slotU.uLeanK });
+  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRain = single(new THREE.Mesh(rainGeo, rainMat));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { ...slotU, uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: v3(RINGS.heightM) }, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM } } });
@@ -429,6 +424,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     updateVapourUniforms(vapOwn, { kind: frame.air.kind ?? undefined });
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
+    updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg });
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;

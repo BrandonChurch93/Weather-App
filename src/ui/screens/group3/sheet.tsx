@@ -10,7 +10,8 @@ import { Press } from '../../controls/Press';
 import { typeClass } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
-import { SHEET, SHEET_CLOSE_TOP, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, SHEET_UP_TOP, STORM_PLACES, type Group3Layout } from './places';
+import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
@@ -54,12 +55,6 @@ function Cross({ size }: { size: number }): ReactNode {
   );
 }
 
-/** Where a sheet let go at `at` comes to rest (R30): 'closed' past the closing line, raised when nearer the raised place, else at rest. `up` is under 0. */
-export function sheetRest(at: number, up: number, shut: number): number | 'closed' {
-  if (at > shut) return 'closed';
-  return at < up / 2 ? up : 0;
-}
-
 /** The stop Tab goes to among `count` stops inside the dialog when focus is on stop `on` (-1: on none of them), or null when the browser's own step stays inside. */
 export function nextStop(count: number, on: number, back: boolean): number | null {
   if (count === 0) return -1;
@@ -76,7 +71,7 @@ function sheetStops(sheet: HTMLElement | null): HTMLElement[] {
 }
 
 export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: number) => number }): ReactNode {
-  const { values, state, nav, layout, px } = props;
+  const { values, state, nav, layout, px, frame } = props;
   const at = SHEET[layout];
   const facts = state.bare ? [] : stormFacts(values, false);
   const parts = state.bare ? [] : warningParts(values);
@@ -91,9 +86,10 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const [drag, setDrag] = useState(0);
   const held = useRef<{ pointer: number; from: number; start: number } | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const rest = at.box.top;
-  const up = px(SHEET_UP_TOP - rest);
-  const shut = px(SHEET_CLOSE_TOP - rest);
+  // The three tops of R30 are the frame's (`src/ui/frame/sheet.ts`), in px of this frame.
+  const rest = sheetTop(frame, 'rest');
+  const up = sheetTop(frame, 'raised') - rest;
+  const drags = frame.layout === 'iphone' && at.grab !== undefined;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -119,7 +115,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     };
   }, [nav]);
 
-  const grip = at.grab
+  const grip = drags
     ? {
         onPointerDown: (event: ReactPointerEvent<HTMLSpanElement>): void => {
           held.current = { pointer: event.pointerId, from: event.clientY, start: drag };
@@ -128,19 +124,19 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
         onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>): void => {
           const hold = held.current;
           if (hold === null || hold.pointer !== event.pointerId) return;
-          setDrag(Math.max(up, hold.start + event.clientY - hold.from));
+          setDrag(sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top - rest);
         },
         onPointerUp: (event: ReactPointerEvent<HTMLSpanElement>): void => {
           const hold = held.current;
           if (hold === null || hold.pointer !== event.pointerId) return;
           held.current = null;
-          const rests = sheetRest(Math.max(up, hold.start + event.clientY - hold.from), up, shut);
-          if (rests === 'closed') close();
-          else setDrag(rests);
+          const goes = sheetLetGo(frame, sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top);
+          if (goes === 'closed') close();
+          else setDrag(goes === 'raised' ? up : 0);
         },
         onPointerCancel: (): void => {
           held.current = null;
-          setDrag(sheetRest(drag, up, shut) === up ? up : 0);
+          setDrag(sheetLetGo(frame, rest + drag) === 'raised' ? up : 0);
         },
       }
     : null;

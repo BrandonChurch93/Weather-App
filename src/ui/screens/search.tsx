@@ -4,13 +4,14 @@
 // under the field; iPhone sets them down the screen with a hairline between.
 import { controlPlaces } from '../controls/places';
 import { copy } from '../copy';
-import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
-import { isRecent, resultRows, type ResultRow } from './group4/slot';
+import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
 const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
+/** The location row (R31): the `pin` glyph is the world's and stands in the first GLYPH px; the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
+const ASK = { glyph: 24, gap: 8 };
 const QUIET = { fontWeight: 500, color: 'rgb(255 255 255 / 0.74)' } as const;
 
 /** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
@@ -24,6 +25,27 @@ function Name({ name, typed }: { name: string; typed: string }) {
   );
 }
 
+export interface ResultRow {
+  /** The place the row opens. */
+  place: string;
+  name: Value;
+  state?: Value;
+  temp?: Value;
+}
+
+/** The rows of Search, six at most, in the order the value map gives them. A row with no name is not a row. */
+export function resultRows(values: Values): ResultRow[] {
+  const ids = values.ids('result');
+  const out: ResultRow[] = [];
+  for (let i = 0; i < Math.min(6, values.count('result')); i += 1) {
+    const name = values.get(`result[${i}].name`);
+    const place = ids[i];
+    if (!name || place === undefined) break;
+    out.push({ place, name, state: values.get(`result[${i}].state`), temp: values.get(`result[${i}].temp`) });
+  }
+  return out;
+}
+
 const spokenRow = (row: ResultRow): string => `${[row.name.spoken, row.state?.spoken, row.temp?.spoken].filter(Boolean).join(', ')}. ${copy.readAloud.opens(copy.screen.now)}`;
 
 function parts(props: ScreenProps): ScreenPart[] {
@@ -35,8 +57,11 @@ function parts(props: ScreenProps): ScreenPart[] {
   const said = state.slot === 'list' ? state.words : [];
   const rows = state.name === 'no-match' ? [] : resultRows(values);
   const typed = address.q ?? '';
-  const recent = typed === '' && rows.length > 0 && isRecent(values);
+  const recent = typed === '' && rows.length > 0 && values.recent === true;
   const go = (row: ResultRow) => () => nav.go('now', { place: row.place });
+  // Until location is on, the first row of the empty list asks for it (R31, R37); a state's words take its place.
+  const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
+  const asks = ask ? 1 : 0;
   const out: ScreenPart[] = [];
 
   if (wide) {
@@ -46,9 +71,9 @@ function parts(props: ScreenProps): ScreenPart[] {
     const x = field.x;
     const y = field.y + field.height + 8 * s;
     const lead = said.length * 22 + (recent ? 22 : 0);
-    const inside = lead + rows.length * WIDE.step;
+    const inside = lead + (rows.length + asks) * WIDE.step;
     // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
-    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length + asks > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
     out.push({
       name: 'title',
       at: { x, y, width: fieldWidth, height, space: 'frame' },
@@ -63,16 +88,30 @@ function parts(props: ScreenProps): ScreenPart[] {
           {said.map((line, i) => (
             <Put key={line} frame={frame} x={18} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
           ))}
-          {recent ? <Put frame={frame} x={18} y={16 + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+          {recent ? <Put frame={frame} x={18} y={16 + said.length * 22 + asks * WIDE.step}><T role="label">{copy.search.recent}</T></Put> : null}
         </Box>
       ),
     });
+    if (ask) {
+      out.push({
+        name: 'own:location',
+        group: 'rows',
+        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        press: () => nav.askLocation(),
+        spoken: copy.search.useMyLocation,
+        content: (
+          <Box fill>
+            <Put frame={frame} x={WIDE.left + ASK.glyph + ASK.gap} y={WIDE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
+          </Box>
+        ),
+      });
+    }
     rows.forEach((row, i) => {
       const lit = i === 0;
       out.push({
         name: `own:row:${i}`,
         group: 'rows',
-        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + i * WIDE.step) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + (i + asks) * WIDE.step) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
         press: go(row),
         spoken: spokenRow(row),
         content: (
@@ -107,15 +146,30 @@ function parts(props: ScreenProps): ScreenPart[] {
         {said.map((line, i) => (
           <Put key={line} frame={frame} y={PHONE.name + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
         ))}
-        {recent ? <Put frame={frame} y={PHONE.name + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+        {recent ? <Put frame={frame} y={PHONE.name + said.length * 22 + (asks * step) / s}><T role="label">{copy.search.recent}</T></Put> : null}
       </Box>
     ),
   });
+  if (ask) {
+    out.push({
+      name: 'own:location',
+      group: 'rows',
+      at: { x: left, y: top, width, height: PHONE.height * s, space: 'frame' },
+      press: () => nav.askLocation(),
+      spoken: copy.search.useMyLocation,
+      content: (
+        <Box fill>
+          <Put frame={frame} x={ASK.glyph + ASK.gap} y={PHONE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
+          {rows.length > 0 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
+        </Box>
+      ),
+    });
+  }
   rows.forEach((row, i) => {
     out.push({
       name: `own:row:${i}`,
       group: 'rows',
-      at: { x: left, y: top + lead + i * step, width, height: PHONE.height * s, space: 'frame' },
+      at: { x: left, y: top + lead + (i + asks) * step, width, height: PHONE.height * s, space: 'frame' },
       press: go(row),
       spoken: spokenRow(row),
       content: (
