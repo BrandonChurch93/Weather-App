@@ -17,6 +17,9 @@ export interface VapourContext {
   kind?: string;
 }
 export type VapourUniforms = Record<string, THREE.IUniform>;
+/** The sculpture's arrival, the three numbers of `WorldArrival` (src/core/frame.ts): how far the glass is clear, how far the vapour stands, the object's opacity. Each 0 to 1; all 1 at rest. */
+export interface VapourArrival { glass: number; vapour: number; opacity: number }
+const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.min(Math.max(n, 0), 1) : 1);
 
 export function buildVapourNoise(seed: number): THREE.Data3DTexture {
   const size = VAPOUR.noise.size;
@@ -43,6 +46,7 @@ export function vapourUniforms(ctx: VapourContext): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   return {
     uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
+    uVArrival: { value: new THREE.Vector3(1, 1, 1) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
     uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
@@ -53,8 +57,11 @@ export function vapourUniforms(ctx: VapourContext): VapourUniforms {
 }
 
 /** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
-export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number }): void {
+export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string; loopSeconds?: number; arrival?: VapourArrival | null }): void {
   kindVec(frame.kind, u.uVKind.value as THREE.Vector4);
+  // The object's arrival, as the frame carries it (WorldArrival in src/core/frame.ts). None: the object stands whole.
+  const a = frame.arrival;
+  (u.uVArrival.value as THREE.Vector3).set(a ? clamp01(a.glass) : 1, a ? clamp01(a.vapour) : 1, a ? clamp01(a.opacity) : 1);
   // The loop's length in seconds, where the drawer knows it (in the film a loop is 2 bars of the music): the flow keeps its metres a second.
   if (frame.loopSeconds !== undefined) u.uVLoopSec.value = frame.loopSeconds;
 }
