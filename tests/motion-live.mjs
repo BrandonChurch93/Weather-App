@@ -12,6 +12,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { GATE_OFF } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const arg = (name, fallback) => {
@@ -54,7 +55,7 @@ async function openLive(browser, origin, address) {
   await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`${origin}/#${address}`, { waitUntil: 'load' });
+  await page.goto(`${origin}/?${GATE_OFF}#${address}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
   await page.evaluate(() => window.drawn.ready);
   const step = async (ms = STEP_MS) => {

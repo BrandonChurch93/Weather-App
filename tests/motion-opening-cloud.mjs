@@ -9,7 +9,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { steps } from './motion-steps.mjs';
+import { GATE_OFF, steps } from './motion-steps.mjs';
 
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
 const LIMIT_MINUTES = 6;
@@ -38,7 +38,7 @@ async function openLive(browser, origin, address) {
   await page.clock.pauseAt(NOW);
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`${origin}/#${address}`, { waitUntil: 'load' });
+  await page.goto(`${origin}/?${GATE_OFF}#${address}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
   await page.evaluate(() => window.drawn.ready);
   const step = async (beats) => {
