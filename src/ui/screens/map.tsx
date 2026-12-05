@@ -165,7 +165,8 @@ const map: ScreenDefinition = {
           now.chips,
           layout,
           scale,
-          frame.layout === 'desktop',
+          // On Desktop a chip under the pointer shows its note: the pointer is the runtime's to say, never the browser's hover.
+          (id) => frame.layout === 'desktop' && (props.touch?.read(`chip:${id}`) ?? null) !== null,
           (chip) => {
             // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
             if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);

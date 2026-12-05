@@ -259,7 +259,7 @@ describe('the chips as parts', () => {
   it('each is one control of the group `chips`, hung on its dot, and draws its name, value and note in that order', () => {
     const chips = place('desktop', 'rain', DESKTOP_09);
     const pressed: string[] = [];
-    const parts = chipParts(chips, 'desktop', 1, true, (chip) => pressed.push(chip.id));
+    const parts = chipParts(chips, 'desktop', 1, () => false, (chip) => pressed.push(chip.id));
     expect(parts.map((part) => part.name)).toEqual(chips.map((chip) => `chip:${chip.id}`));
     for (const [at, part] of parts.entries()) {
       const chip = chips[at]!;
@@ -278,6 +278,25 @@ describe('the chips as parts', () => {
     // The storm chip's label stands at the end of its 28 px leader.
     const storm = chips.find((chip) => chip.kind === 'storm')!;
     expect(storm.label.x - storm.dot.x).toBeCloseTo(CHIP_FROM_DOT.storm, 6);
+  });
+});
+
+describe('a chip under the pointer (section 4, Chips; MOTION 9.6)', () => {
+  it('shows its note while the app says the pointer is over it, and the chip that carries its note is the same drawing', () => {
+    // Cloud: every city has its sky's word, the selected chip carries it and another keeps it for the pointer.
+    const values = valuesOf(DESKTOP_09.map(([id]) => id));
+    const input = inputOf('desktop', 'rain', DESKTOP_09);
+    const chips = placeChips({ ...input, words: (id) => chipWords('cloud', id, values, input.kind(id), false) });
+    const markup = (over: string | null, id: string): string => {
+      const part = chipParts(chips, 'desktop', 1, (one) => one === over, () => undefined).find((one) => one.name === `chip:${id}`)!;
+      return renderToStaticMarkup(createElement(Fragment, null, part.content));
+    };
+    expect(markup(null, 'chicago-il')).not.toContain('data-chip-note');
+    expect(markup('chicago-il', 'chicago-il')).toContain('data-chip-note');
+    expect(markup('chicago-il', 'phoenix-az')).not.toContain('data-chip-note');
+    expect(markup('denver-co', 'denver-co')).toBe(markup(null, 'denver-co'));
+    // The drawing asks the browser for no hover of its own.
+    expect(markup('chicago-il', 'chicago-il')).not.toMatch(/onpointer|:hover/i);
   });
 });
 
@@ -335,7 +354,7 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     const move = chipsNow(first.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01);
     const rested = chipsNow(move.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + CHIP_REST_BEATS * BEAT);
     const quarter = chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + (CHIP_REST_BEATS + CHIP_FADE_BEATS / 4) * BEAT);
-    const parts = chipParts(quarter.chips, 'desktop', 1, true, () => undefined, quarter.fade);
+    const parts = chipParts(quarter.chips, 'desktop', 1, () => false, () => undefined, quarter.fade);
     const markup = (name: string): string => renderToStaticMarkup(createElement(Fragment, null, parts.find((part) => part.name === name)!.content));
     expect(parts[0]!.name).toBe('own:chip-leaving:denver-co');
     expect(parts[0]!.press).toBeUndefined();
@@ -349,7 +368,7 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     expect(markup('chip:omaha-ne')).toContain('data-chip-fade="0.25"');
     expect(markup('chip:atlanta-ga')).not.toContain('opacity');
     // With no fade the parts are the chips alone.
-    expect(chipParts(quarter.chips, 'desktop', 1, true, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
+    expect(chipParts(quarter.chips, 'desktop', 1, () => false, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
   });
 });
 
@@ -392,8 +411,8 @@ describe('the dots\' swell (MOTION 11, City chips)', () => {
 
   it('is drawn on the dot alone: the dot grows about its middle, the label and the part\'s place stay', () => {
     const chips = place('desktop', 'rain', DESKTOP_09);
-    const still = chipParts(chips, 'desktop', 1, true, () => undefined, undefined, motion(7));
-    const swollen = chipParts(chips, 'desktop', 1, true, () => undefined, undefined, motion(7 + CHIP_SWELL.beats / 8));
+    const still = chipParts(chips, 'desktop', 1, () => false, () => undefined, undefined, motion(7));
+    const swollen = chipParts(chips, 'desktop', 1, () => false, () => undefined, undefined, motion(7 + CHIP_SWELL.beats / 8));
     const markup = (parts: typeof still): string => renderToStaticMarkup(createElement(Fragment, null, parts[0]!.content));
     expect(markup(still)).not.toContain('scale(');
     expect(markup(swollen)).toContain(`transform:scale(${1 + CHIP_SWELL.by})`);
