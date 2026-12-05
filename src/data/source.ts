@@ -20,7 +20,7 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
-import { ALERTS_ADDRESS, DATA_REPO, courteous, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, courteous, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { mapNote, pressureStepsOf } from './fields';
 import { parsePlaces, type Places } from './places';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
@@ -56,6 +56,8 @@ export interface SourceOptions {
   places?: () => Promise<unknown | null>;
   /** Live: reads the bytes of a picture of the data repo (FIELDS, 6.6). With it, Live reads the data repo: STORMS, the aurora grid, and the `pres` steps on Pressure. Left out: Live reads the forecast source alone. */
   outsideBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
+  /** The most calls to one host in any 60 seconds. Left out (the app leaves it out): twice the most a lawful minute asks (`ceilingOf`). */
+  ceiling?: (host: string) => number;
   /** The device's store: the saved places, and POINT and STATIONS kept 7 days per place (2.4). Left out: nothing is kept. */
   kept?: Kept | null;
   /** Live: true while the device gives its position. */
@@ -99,7 +101,21 @@ function withoutRecorded(address: Readonly<Address>): Address {
 export function createSource(config: AppConfig, loadedAt: Readonly<Address>, options: SourceOptions = {}): Source {
   const shipped = options.shipped ?? shippedReader;
   const sameOrigin = options.sameOrigin ?? null;
-  const outside = options.outside ?? null;
+  function livePlaces(): readonly LivePlace[] {
+    return options.livePlaces ?? readSavedPlaces(options.kept);
+  }
+  // The app's own clock, as last handed in. The ceiling counts by it.
+  let lastMs = 0;
+  // Every call of Live to an outside host passes the ceiling (D55). Past it the host is left alone for 60 seconds.
+  const guard = callGuard(
+    (host) => options.ceiling?.(host) ?? ceilingOf(host, livePlaces().length),
+    () => lastMs,
+  );
+  const givenOutside = options.outside ?? null;
+  const outside: typeof givenOutside = givenOutside === null ? null : async (address) => (guard.allow(address) ? givenOutside(address) : null);
+  const givenBytes = options.outsideBytes ?? null;
+  const outsideBytes: typeof givenBytes = givenBytes === null ? null : async (address) => (guard.allow(address) ? givenBytes(address) : null);
+  const leftAlone = (address: string): boolean => guard.stopped(new URL(address).host);
   const held = new Map<string, Held>();
   const loading = new Map<string, Promise<void>>();
   const listeners = new Set<() => void>();
@@ -123,7 +139,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let alertsAsked: number | null = null;
   let alertsRunning = false;
   let placesRead: Places | null = null;
-  const livePlaces = (): readonly LivePlace[] => options.livePlaces ?? readSavedPlaces(options.kept);
+
   let cache: { key: string; values: SourceValues } | null = null;
 
   /** PLACES, read once and only when a set holds a warning: a storm's place, the next town, the names in its words. */
@@ -204,7 +220,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     const first = !isHeld(held.get(key));
     const raw = await liveSet(places, outside, options.wait, {
-      dataRepo: options.outsideBytes !== undefined && options.outsideBytes !== null,
+      dataRepo: outsideBytes !== null,
+      leftAlone,
       kept: options.kept ?? null,
       nowMs: worldMs,
       // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
@@ -217,6 +234,13 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     });
     arriving = null;
     refuseAuthored(raw);
+    // The ceiling was met during the round: what is shown stays, and the round is asked again once the host may be asked.
+    if (guard.stopped(NWS_HOST)) {
+      log('The ceiling on calls to api.weather.gov was met: it is left alone for 60 seconds.');
+      if (!first) return;
+      held.set(key, { way: 'live', id: null, raw, values: remember(setValues(raw, 'live', { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null })), fetchedMs: worldMs });
+      return;
+    }
     asked = worldMs;
     alertsAsked = worldMs;
     // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
@@ -252,10 +276,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (outside === null || options.wait === undefined) return;
     alertsRunning = true;
     alertsAsked = worldMs;
-    void courteous(outside, options.wait)(ALERTS_ADDRESS)
+    void courteous(outside, options.wait, leftAlone)(ALERTS_ADDRESS)
       .then(async (reply) => {
         const found = held.get(key);
-        if (!isHeld(found)) return;
+        if (!isHeld(found) || (reply === null && guard.stopped(NWS_HOST))) return;
         const files = { ...found.raw.files, [path.alerts]: reply };
         readAgain(key, worldMs, { gazetteer: await placesFor({ ...found.raw, files }) }, files);
         tell();
@@ -268,13 +292,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
   function askSteps(key: string, worldMs: number): void {
     const found = held.get(key);
-    const bytes = options.outsideBytes ?? null;
+    const bytes = outsideBytes;
     if (!isHeld(found) || outside === null || bytes === null) return;
     held.set(key, { ...found, steps: 'asked' });
     void pressureStepsOf(livePlaces(), worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
       .then((pressureSteps) => {
         const now = held.get(key);
         if (!isHeld(now)) return;
+        // Left alone mid-read: the steps are asked again later.
+        if (guard.stopped(DATA_REPO_HOST)) return void held.set(key, { ...now, steps: undefined });
         held.set(key, { ...now, steps: 'read' });
         readAgain(key, now.made?.instantMs ?? worldMs, { pressureSteps });
         tell();
@@ -285,12 +311,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   /** Live, on the Map: the list of the data repo, for the two notes of the map (D49). Asked again when it is 5 minutes old. */
   function askMap(key: string, worldMs: number): void {
     const found = held.get(key);
-    if (!isHeld(found) || outside === null || options.wait === undefined || (options.outsideBytes ?? null) === null) return;
+    if (!isHeld(found) || outside === null || options.wait === undefined || outsideBytes === null) return;
     held.set(key, { ...found, map: found.map === undefined ? 'asked' : found.map, mapMs: worldMs });
-    void courteous(outside, options.wait)(`${DATA_REPO}index.json`)
+    void courteous(outside, options.wait, leftAlone)(`${DATA_REPO}index.json`)
       .then((list) => {
         const now = held.get(key);
-        if (!isHeld(now)) return;
+        if (!isHeld(now) || (list === null && guard.stopped(DATA_REPO_HOST))) return;
         held.set(key, { ...now, map: mapNote(list, worldMs), mapMs: worldMs });
         cache = null;
         tell();
@@ -302,6 +328,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const key = setKeyOf(address);
     const found = held.get(key);
     if (found && 'failed' in found && key.startsWith('recorded:')) return load(withoutRecorded(address), worldMs);
+    if (worldMs !== undefined) lastMs = worldMs;
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
     // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
     if (key === 'live' && worldMs === undefined) return loading.get(key) ?? Promise.resolve();
@@ -326,6 +353,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       } catch (error) {
         held.set(key, held.get(key) ?? { failed: String((error as Error).message) });
         log(`${key}: ${String((error as Error).message)}`);
+        // A Live round that is refused is not asked again on the next read, only when the set is next due.
+        if (key === 'live' && worldMs !== undefined) asked = worldMs;
       } finally {
         loading.delete(key);
       }
@@ -342,16 +371,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   function values(address: Readonly<Address>, worldMs: number): SourceValues {
     const key = keyOf(address);
     const live = key === 'live';
+    if (live) lastMs = worldMs;
+    // A host that met its ceiling is asked nothing for 60 seconds (D55); what is held goes on showing.
+    const quiet = live && guard.stopped(NWS_HOST);
+    const repoQuiet = live && guard.stopped(DATA_REPO_HOST);
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
-    if (live && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
+    if (live && !quiet && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
     const found = held.get(key);
     if (live && isHeld(found)) {
-      if (!loading.has(key) && !alertsRunning && alertsAsked !== null && worldMs - alertsAsked >= ALERTS_REFRESH_MS) askAlerts(key, worldMs);
-      if (Math.floor(worldMs / MINUTE_MS) !== Math.floor((found.made?.instantMs ?? worldMs) / MINUTE_MS)) readAgain(key, worldMs);
-      if (address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
-      if (address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
+      if (!quiet && !loading.has(key) && !alertsRunning && alertsAsked !== null && worldMs - alertsAsked >= ALERTS_REFRESH_MS) askAlerts(key, worldMs);
+      if (found.made && Math.floor(worldMs / MINUTE_MS) !== Math.floor((found.made.instantMs ?? worldMs) / MINUTE_MS)) readAgain(key, worldMs);
+      if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
+      if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
     if (live && arriving !== null && !isHeld(found)) return makeArriving(address);
     if (cache !== null && cache.key === cacheKey) return cache.values;
     const made = make(address, key, live);
@@ -392,8 +425,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         count: () => 0,
         ids: () => [],
         mode: live ? 'live' : 'showcase',
-        state: address.state ?? (failed ? (live ? 'offline' : null) : 'loading'),
-        down: null,
+        // The weather service is left alone (the ceiling) and nothing is held: the source cannot be asked.
+        state: address.state ?? (live && guard.stopped(NWS_HOST) ? 'source-down' : failed ? (live ? 'offline' : null) : 'loading'),
+        down: live && guard.stopped(NWS_HOST) ? 'forecast' : null,
         locationOn: live ? options.locationOn === true : true,
         recorded: null,
         instantMs: null,
@@ -404,7 +438,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
-    const mapDown = address.route === 'map' && (note === 'radar' || (note === 'rain-map' && address.layer === 'rain')) ? note : null;
+    // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
+    const quiet = live && guard.stopped(NWS_HOST);
+    const repoQuiet = live && guard.stopped(DATA_REPO_HOST);
+    const mapDown = address.route === 'map' ? (repoQuiet || note === 'radar' ? 'radar' : note === 'rain-map' && address.layer === 'rain' ? note : null) : null;
     const stormAsked = address.route === 'storm' || address.route === 'warning';
     // `storm-ended` (12.1): the storm of the address was shown, ALERTS answered, and it is no longer among the
     // warnings (its end has passed, or its newest message cancels it: 8.1). Its last facts stay.
@@ -422,9 +459,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : (slot.state ?? (mapDown !== null ? 'source-down' : ended !== null ? 'storm-ended' : noStorm ? 'no-storm' : null))),
+      state: address.state ?? (live && offline ? 'offline' : quiet ? 'source-down' : (slot.state ?? (mapDown !== null ? 'source-down' : ended !== null ? 'storm-ended' : noStorm ? 'no-storm' : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
-      down: place?.down[0] ?? (slot.state === null ? mapDown : null),
+      down: place?.down[0] ?? (quiet ? 'forecast' : slot.state === null ? mapDown : null),
       locationOn: live ? options.locationOn === true : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,

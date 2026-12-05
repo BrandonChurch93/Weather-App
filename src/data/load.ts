@@ -7,6 +7,7 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
+import { PRESSURE_STEPS } from './fields';
 import { parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormValuesWith } from './storm';
 import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
@@ -230,14 +231,77 @@ export interface LivePlace extends SetPlace {
 /** Waits the given milliseconds. Injected, so this module holds no timer. */
 export type Wait = (ms: number) => Promise<void>;
 
-/** One request at a time per address, and the two retries of 2.4. No header is added to a call. */
-export function courteous(readJson: ReadJson, wait: Wait): ReadJson {
+// ---- the ceiling on calls to one host (D55) ----
+
+/** The window the ceiling counts in, and how long a host is left alone once the ceiling is met. */
+export const CEILING_WINDOW_MS = 60 * 1000;
+/** The ceiling is the most a lawful minute can ask, times this. */
+export const CEILING_TIMES = 2;
+/** A call and the two retries of 2.4 (5 s, 30 s) can all fall inside one minute. */
+export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
+/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
+export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
+/** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
+export const ALERTS_A_MINUTE = 2;
+/** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
+export const REPO_CALLS_A_MINUTE = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+export const NWS_HOST = new URL(NWS).host;
+export const DATA_REPO_HOST = new URL(DATA_REPO).host;
+
+/** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
+export function lawfulMinute(host: string, places: number): number {
+  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL;
+  if (host === DATA_REPO_HOST) return REPO_CALLS_A_MINUTE * TRIES_A_CALL;
+  return 0;
+}
+export const ceilingOf = (host: string, places: number): number => CEILING_TIMES * lawfulMinute(host, places);
+
+export interface CallGuard {
+  /** Counts a call about to be made. False: the ceiling is met and the call is not to be made. */
+  allow(address: string): boolean;
+  /** True while a host is left alone. */
+  stopped(host: string): boolean;
+}
+
+/**
+ * No more calls to one host in any 60 seconds than its ceiling. Once met, nothing more is asked of that host
+ * for 60 seconds. The time is the app's own clock, handed in: a loop inside one turn sees one instant and is
+ * stopped all the same.
+ */
+export function callGuard(ceiling: (host: string) => number, nowMs: () => number): CallGuard {
+  const made = new Map<string, number[]>();
+  const until = new Map<string, number>();
+  const stopped = (host: string): boolean => {
+    const end = until.get(host);
+    return end !== undefined && nowMs() < end;
+  };
+  return {
+    stopped,
+    allow(address) {
+      const host = new URL(address).host;
+      if (stopped(host)) return false;
+      const now = nowMs();
+      const times = (made.get(host) ?? []).filter((at) => now - at < CEILING_WINDOW_MS && at <= now);
+      if (times.length >= ceiling(host)) {
+        until.set(host, now + CEILING_WINDOW_MS);
+        made.set(host, []);
+        return false;
+      }
+      times.push(now);
+      made.set(host, times);
+      return true;
+    },
+  };
+}
+
+/** One request at a time per address, and the two retries of 2.4. No header is added to a call. A host that is left alone (the ceiling) is not tried again. */
+export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
   const once = async (address: string): Promise<unknown | null> => {
     if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
     let reply = await readJson(address).catch(() => null);
     for (const ms of RETRY_WAITS_MS) {
-      if (reply !== null) break;
+      if (reply !== null || leftAlone?.(address)) break;
       await wait(ms);
       reply = await readJson(address).catch(() => null);
     }
@@ -287,6 +351,8 @@ export interface LiveOptions {
   onReply?: (set: RawSet) => void;
   /** True: STORMS and the aurora grid are read from the data repo (6.6). */
   dataRepo?: boolean;
+  /** True for an address whose host is left alone (the ceiling): it is not tried again. */
+  leftAlone?: (address: string) => boolean;
   /** The device's store and the instant: POINT and STATIONS of a place are then asked once in 7 days. */
   kept?: Kept | null;
   nowMs?: number;
@@ -294,7 +360,7 @@ export interface LiveOptions {
 
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
-  const ask = courteous(readJson, wait);
+  const ask = courteous(readJson, wait, options.leftAlone);
   const files: Record<string, unknown> = {};
   const set: RawSet = { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
   const take = async (file: string, address: string): Promise<void> => {

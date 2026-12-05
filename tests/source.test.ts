@@ -4,7 +4,7 @@ import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
-import { ALLOWED_HOSTS, DATA_REPO, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
+import { ALLOWED_HOSTS, CEILING_WINDOW_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -369,6 +369,140 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await off.load(address, RECORDED_AT);
     off.values(address, RECORDED_AT);
     expect(called.includes(`${DATA_REPO}index.json`)).toBe(false);
+  });
+  it('the ceiling (D55): twice the most a lawful minute asks of a host, by the sum DATA gives', () => {
+    // One place: POINT, STATIONS, GRID, HOURLY, FORECAST and OBS and OBSLIST of 4 stations = 13; ALERTS twice; each tried 3 times.
+    expect(lawfulMinute(NWS_HOST, 1)).toBe((13 + 2) * 3);
+    expect(ceilingOf(NWS_HOST, 1)).toBe(90);
+    expect(ceilingOf(NWS_HOST, 3)).toBe(2 * (3 * 13 + 2) * 3);
+    expect(ceilingOf(NWS_HOST, 0)).toBe(90);
+    // The data repo: STORMS, aurora, the list twice, two meta files, 9 pictures = 15, each tried 3 times.
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(90);
+    expect(ceilingOf('example.com', 3)).toBe(0);
+  });
+  it('the ceiling holds against a loop inside one turn, and the host is asked again 60 seconds on', async () => {
+    let now = 1000;
+    const guard = callGuard(() => 90, () => now);
+    let reached = 0;
+    // A reader that answers in the same turn, and a caller that asks again from inside each answer: the loop of Dec 5.
+    const reader = (address: string): unknown => {
+      if (!guard.allow(address)) return null;
+      reached += 1;
+      return reached < 5000 ? reader(address) : null;
+    };
+    reader('https://api.weather.gov/alerts/active');
+    for (let i = 0; i < 5000; i += 1) reader('https://api.weather.gov/points/1,2');
+    expect(reached).toBe(90);
+    expect(guard.stopped('api.weather.gov')).toBe(true);
+    expect(guard.stopped('brandonchurch93.github.io')).toBe(false);
+    now += CEILING_WINDOW_MS - 1;
+    expect(guard.allow('https://api.weather.gov/points/1,2')).toBe(false);
+    now += 1;
+    expect(guard.allow('https://api.weather.gov/points/1,2')).toBe(true);
+    // Calls spread over time are counted in any 60 seconds, not from a fixed start.
+    const spread = callGuard(() => 3, () => now);
+    for (const at of [0, 30000, 59000]) {
+      now = at;
+      expect(spread.allow('https://api.weather.gov/a')).toBe(true);
+    }
+    now = 61000;
+    expect(spread.allow('https://api.weather.gov/a')).toBe(true);
+    now = 62000;
+    expect(spread.allow('https://api.weather.gov/a')).toBe(false);
+  });
+  it('past the ceiling the source asks nothing more of the host for 60 seconds, keeps what it shows, says `source-down`, and the page still reads', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    // A full round of one place is 14 calls. The first passes whole; the ceiling is then set under a round.
+    let most = 14;
+    const source = createSource(config, address, { outside, wait, livePlaces: denver, ceiling: () => most });
+    let told = 0;
+    source.onChange(() => {
+      told += 1;
+      void source.values(address, RECORDED_AT);
+    });
+    await source.load(address, RECORDED_AT);
+    expect(called.length).toBe(14);
+    expect(source.values(address, RECORDED_AT).state).toBeNull();
+    expect(source.values(address, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+    // Five minutes on the set is due again. A page gone wrong reads the values 5,000 times in that instant.
+    most = 5;
+    const later = RECORDED_AT + 5 * 60 * 1000;
+    for (let i = 0; i < 5000; i += 1) void source.values(address, later);
+    await settle();
+    await source.load(address, later);
+    for (let i = 0; i < 5000; i += 1) void source.values(address, later + 1000);
+    await settle();
+    expect(called.length).toBe(14 + 5);
+    const stopped = source.values(address, later + 1000);
+    expect(stopped.state).toBe('source-down');
+    expect(stopped.down).toBe('forecast');
+    expect(stopped.get('now.temp')?.text).toBe('36°');
+    expect(stopped.get('place.time')?.text).toBe('11:44 PM');
+    expect(stopped.get('places.headline')?.text ?? '').not.toBe('');
+    // Sixty seconds after the ceiling was met the host is asked again, and the state clears.
+    most = 14;
+    void source.values(address, later + CEILING_WINDOW_MS);
+    await settle();
+    await source.load(address, later + CEILING_WINDOW_MS);
+    expect(called.length).toBe(14 + 5 + 14);
+    expect(source.values(address, later + CEILING_WINDOW_MS).state).toBeNull();
+    expect(told).toBeGreaterThan(0);
+  });
+  it('a first round cut short by the ceiling shows what landed and is asked again when the host may be asked', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver, ceiling: () => 6 });
+    source.onChange(() => void source.values(address, RECORDED_AT));
+    await source.load(address, RECORDED_AT);
+    for (let i = 0; i < 1000; i += 1) void source.values(address, RECORDED_AT + i);
+    await settle();
+    expect(called.length).toBe(6);
+    const v = source.values(address, RECORDED_AT + 1000);
+    expect(v.state).toBe('source-down');
+    expect(v.down).toBe('forecast');
+    expect(v.get('place.name')?.text).toBe('Denver');
+    void source.values(address, RECORDED_AT + CEILING_WINDOW_MS);
+    await settle();
+    expect(called.length).toBe(12);
+  });
+  it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
+    const called: string[] = [];
+    const fails = (a: string) => a.includes('/gridpoints/') && !a.endsWith('/stations');
+    const outside = async (a: string) => {
+      called.push(a);
+      return fails(a) ? null : answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    void source.values(address, RECORDED_AT + 59 * 1000);
+    await settle();
+    expect(called.length).toBeLessThanOrEqual(lawfulMinute(NWS_HOST, 1));
+    expect(called.filter(fails).length).toBe(9);
+    expect(source.log().join(' ')).not.toContain('ceiling');
+    expect(source.values(address, RECORDED_AT + 59 * 1000).down).toBe('forecast');
+  });
+  it('a Live round that is refused is not asked again on every read', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      const reply = answer(a);
+      return a.includes('/alerts/') && reply !== null ? { ...(reply as object), authored: true } : reply;
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    const round = called.length;
+    for (let i = 0; i < 200; i += 1) {
+      void source.values(address, RECORDED_AT + i);
+      await settle();
+    }
+    expect(called.length).toBe(round);
   });
   it('reads STORMS and the aurora grid from the data repo only when it is given a reader for its pictures, and the `pres` steps only on Pressure', async () => {
     const called: string[] = [];
