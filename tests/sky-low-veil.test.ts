@@ -71,11 +71,11 @@ describe('the low veil past the front', () => {
   });
 
   it('is lit by the one sun of the sky, stands only where the kind has a break, and is written as a sum', () => {
-    const body = SKY.slice(SKY.indexOf('vec4 skyLow(vec3 d){'), SKY.indexOf('vec3 skyBlend('));
+    const body = SKY.slice(SKY.indexOf('vec4 skyLow(vec3 d){'), SKY.indexOf('vec3 skyGlow('));
     expect(body).toContain('return vec4(skyBandSun() * lobe, (1.0 - exp(-');
     expect(body).toContain('* uBreakShape.z);');
     expect(SKY.split('uSunBand').length - 1).toBe(2);
-    expect(SKY).toContain('return sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up);');
+    expect(SKY).toContain('return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);');
     expect(LOW_VEIL.depth).toBeLessThan(1);
   });
 

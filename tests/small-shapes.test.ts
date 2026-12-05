@@ -2,9 +2,9 @@
 // its faces turn outward, and every code this piece draws has its pieces at both scales.
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { arrowMesh, ball, crescentMesh, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
+import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { piecesOf } from '../src/world/small';
-import { DRAWN_CODES, LAB_BOXES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, LAB_BOXES, LIST_CLOUD, MOON_SHAPES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -74,5 +74,20 @@ describe('the small things: shapes', () => {
   });
   it('the stand-ins flag themselves', () => {
     expect([STAND_IN_SMALL_SHAPES, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY]).toEqual([true, true, true, true]);
+  });
+  it('dresses the list-size cloud in its own pale glass and leaves the ring\'s cloud to the family (D164)', () => {
+    for (const code of ['I12', 'I03', 'I09']) {
+      const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
+      expect(list.dress.milk?.cover, code).toBe(LIST_CLOUD.cover);
+      expect(list.dress.milk?.lobes.length, code).toBe(LIST_CLOUD.at.length);
+      expect(ring.dress.milk?.cover, code).not.toBe(LIST_CLOUD.cover);
+    }
+  });
+  it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
+    expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual(['moon1']);
+    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1', 'beadmoon']);
+    // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
+    const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
+    for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
   });
 });
