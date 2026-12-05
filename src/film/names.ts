@@ -18,8 +18,8 @@ export interface CaptureNames {
   noInterface: boolean;
   /** Hours the hour ring stands ahead of now; null when it stands on now. */
   ahead: number | null;
-  /** The control touched and what the touch does, as the cue sheet names it; null when nothing is touched. */
-  touch: { control: 'ring' | 'now'; state: string } | null;
+  /** The control touched and the touch's state, in the words of src/app/address.ts; null when nothing is touched. */
+  touch: { control: 'ring' | 'now'; state: 'down' | 'drag' | 'up' } | null;
 }
 
 export function captureNames(frame: number): CaptureNames {
@@ -31,7 +31,7 @@ export function captureNames(frame: number): CaptureNames {
     opening: inOpening ? round((motionBars(frame) - motionBars(arrive)) * BEATS_PER_BAR) : null,
     noInterface: state.address !== null && !state.interface,
     ahead: state.hoursAhead > 0 ? round(state.hoursAhead) : null,
-    touch: touch ? { control: touch.kind === 'drag' ? 'ring' : 'now', state: touch.kind } : null,
+    touch: touch ? { control: touch.kind === 'drag' ? 'ring' : 'now', state: touch.kind === 'drag' ? (frame === cueFrame('hand:close') ? 'down' : 'drag') : 'down' } : null,
   };
 }
 

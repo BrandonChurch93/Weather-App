@@ -1,0 +1,45 @@
+// Now on iPad: numbers are px of the reference frame (1194 x 834).
+import type { ScreenPart, ScreenProps } from '../contract';
+import { Box, Put, T, WithUnit } from '../shared/Type';
+import { heroPart, placePart, readings, weekRow, type ReadingName } from './desktop';
+import { ringType } from './ring';
+
+const AT: Record<ReadingName, { x: number; y: number; right: boolean }> = {
+  wind: { x: 914, y: 139, right: false },
+  humidity: { x: 1040, y: 139, right: true },
+  pressure: { x: 914, y: 194, right: false },
+  sun: { x: 1040, y: 194, right: true },
+};
+const WIDTH = 110;
+
+function readingBlock(props: ScreenProps): ScreenPart[] {
+  const { frame, nav } = props;
+  return readings(props).map((r) => {
+    const at = AT[r.name];
+    const x = at.right ? WIDTH : 0;
+    const align = at.right ? 'right' : 'left';
+    return {
+      name: `reading:${r.name}` as const,
+      at: { x: at.x, y: at.y, width: WIDTH, height: 44 },
+      press: () => nav.go(r.name),
+      spoken: r.spoken,
+      content: (
+        <Box fill>
+          <Put frame={frame} x={x} y={1} align={align}><T role="label">{r.label}</T></Put>
+          <Put frame={frame} x={x} y={18.5} align={align}><WithUnit text={r.value.text} before={r.before} /></Put>
+        </Box>
+      ),
+    };
+  });
+}
+
+export function ipadParts(props: ScreenProps): ScreenPart[] {
+  const { frame } = props;
+  return [
+    ...placePart(props, { x: 44, y: 43 }, 'canonical', 27.5),
+    ...heroPart(props, { x: 44, y: 136 }, { numeral: -16.5, condition: 148, feels: 187.5, note: 231, inset: 11.5 }),
+    ...ringType(props, { cx: frame.x(598), cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: frame.px(183), mark: [frame.px(22), frame.px(-14.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
+    ...readingBlock(props),
+    ...weekRow(props, { first: 190, step: 136.9, y: 751, width: 110, height: 48, form: 'line', rows: [5, 24.5, 0] }),
+  ];
+}

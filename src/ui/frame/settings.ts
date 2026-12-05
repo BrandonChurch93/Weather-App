@@ -2,6 +2,8 @@
 // beside the name. Where it gives none, the name is marked "start" and the
 // report lists it so the interface sheet can take it (D26).
 
+import { placeId } from '../../data/places';
+
 /** The screen under Search is dimmed evenly to this share of its brightness on Desktop and iPad (SCREENS.md, screen 15; "a starting number", MOTION.md 7.6). */
 export const SEARCH_DIM_BRIGHTNESS = 0.72;
 
@@ -24,16 +26,9 @@ export const REVIEW_TIMES: readonly { name: string; minutes: number }[] = [
 ];
 
 /** The eleven anchor cities (kit/spec/DATA.md, the chips; D27 of the Planner), by the ids the address takes. */
-export const ANCHOR_PLACES: readonly { id: string; name: string }[] = [
-  { id: 'denver-co', name: 'Denver' },
-  { id: 'atlanta-ga', name: 'Atlanta' },
-  { id: 'phoenix-az', name: 'Phoenix' },
-  { id: 'chicago-il', name: 'Chicago' },
-  { id: 'new-york-ny', name: 'New York' },
-  { id: 'seattle-wa', name: 'Seattle' },
-  { id: 'miami-fl', name: 'Miami' },
-  { id: 'dallas-tx', name: 'Dallas' },
-  { id: 'los-angeles-ca', name: 'Los Angeles' },
-  { id: 'san-francisco-ca', name: 'San Francisco' },
-  { id: 'minneapolis-mn', name: 'Minneapolis' },
+const ANCHORS: readonly (readonly [name: string, state: string])[] = [
+  ['Denver', 'CO'], ['Atlanta', 'GA'], ['Phoenix', 'AZ'], ['Chicago', 'IL'], ['New York', 'NY'], ['Seattle', 'WA'],
+  ['Miami', 'FL'], ['Dallas', 'TX'], ['Los Angeles', 'CA'], ['San Francisco', 'CA'], ['Minneapolis', 'MN'],
 ];
+/** The ids are the data module's own (`placeId` of src/data/places.ts): the data owns them. */
+export const ANCHOR_PLACES: readonly { id: string; name: string }[] = ANCHORS.map(([name, state]) => ({ id: placeId(name, state), name }));

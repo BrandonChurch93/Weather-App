@@ -189,7 +189,7 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
       commit(onlyItsOwn(next), 'push');
     },
     load(next) {
-      const parsed = parseAddress(next, config);
+      const parsed = parseAddress(next, config, address.mode);
       address = { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data };
       if (address.route !== 'search') underSearch = null;
       remember();
