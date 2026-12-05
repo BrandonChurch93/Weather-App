@@ -3,7 +3,9 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
+import { markParts, type Mark, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
+import { SUN_MARKS } from './reading/places';
 
 const sun: ScreenDefinition = {
   route: 'sun',
@@ -17,7 +19,16 @@ const sun: ScreenDefinition = {
     const until = values.get('sun.until');
     // No such event in the next 24 hours: the reading is hidden and the line says so.
     const line = time !== undefined ? until?.text : values.get('sun.next') !== undefined ? (toSunrise ? copy.noSunrise : copy.noSunset) : undefined;
-    return readingParts(props, {
+    // The two times at the feet of the arch: the sunrise at the left, the sunset at the right. An absent time leaves its foot bare.
+    const places = SUN_MARKS[props.frame.layout as MarkLayout];
+    const rise = values.get('sun.rise');
+    const set = values.get('sun.set');
+    const marks: Mark[] = [];
+    if (places !== undefined && !props.state.bare) {
+      if (rise !== undefined) marks.push({ id: 'rise', text: rise.text, place: places.rise });
+      if (set !== undefined) marks.push({ id: 'set', text: set.text, place: places.set });
+    }
+    const parts = readingParts(props, {
       page: 'sun',
       label: toSunrise ? copy.readingLabel.sunrise : copy.readingLabel.sunset,
       reading: time,
@@ -35,6 +46,7 @@ const sun: ScreenDefinition = {
             { label: copy.factLabel.lastLight, values: [values.get('sun.last_light')] },
           ],
     });
+    return [...parts, ...markParts(props, 'sun', marks)];
   },
 };
 

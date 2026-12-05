@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "efd059ab08ba5aee783937dc7f83b96b890db53fb04f6b809851ba1c0152c0fb",
+      "sha256": "48fdcd836007a0b9a1142673f36c19b950ac00c5cda904d079fcd864868e5021",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "4c4e1f2f05c7de0773a00da7d0b957aef0590be480ad3742420e3b17125d0b8d",
+      "sha256": "555fd0be69034f813f1768db74724d91679745cc4cebc7825a8767e80ed4f835",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -70,7 +70,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sun.tsx",
-      "sha256": "4890958e32f2ee27893718a43d291765707d28489488585670d09b3b8894ec99",
+      "sha256": "022378297e79cc9918062599f2457379212793cb6885685a03dc2bab1beeb745",
       "says": "The screen of the route /sun: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -84,50 +84,50 @@
     {
       "name": "screen-map",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "67548fd08f31338f5066992bc5b361dcb171eac2aae69b6f5a7a0305d098793f",
-      "says": "The flat stand-in of the route /map: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "b290b9e07508aa667b9477533845555b69aaebad6b36f478e80a344d10f87d43",
+      "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
       "name": "screen-storm",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "bd374c554a0bc84a51f32e281d64d99652b0aa1ae8ec18511dd685060157d1d4",
-      "says": "The flat stand-in of the route /storm: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "dc6ebddc919756b17ca80edc09e1f7649e75757640faeed3a7d32e530259a63a",
+      "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
       "name": "screen-warning",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "970c123be396afbe67e10fadf7f2fd52e260c9b4ccad4c0130deba3c3b5310ca",
-      "says": "The flat stand-in of the route /warning: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "25a5f6c1c1255be97667131c43aef8f2b5a7696d10dfe495e27c2714119eff7f",
+      "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
       "name": "screen-search",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "550c846d699148d2f2a0d0ac677725c0a09ad68504a10cdb6820bb95797be86c",
-      "says": "The flat stand-in of the route /search: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "8484654112e8b73ee3e24b763e2c6e91e260a85378d3b435db2977a173f2507f",
+      "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
       "name": "screen-places",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "e112dad570f6c2a8b87e9f1453702eae843fb34be586fc10b3953b5461101ea8",
-      "says": "The flat stand-in of the route /places: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "368d5ee3a5812a7e22477b898d85af95653b1e444038baf3eda3301d3b0b41a5",
+      "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots and the word Sources on the foot line, each read from the value map by name."
     },
     {
       "name": "screen-sources",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "69ac6e6020fed7594b000f723c100d8bb9c2b1b75606b71224ba2d689920011b",
-      "says": "The flat stand-in of the route /sources: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "ca78149bcd8530c2dacdbbc39bac4eeb8b298f77b24565208a8be4884812df39",
+      "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
       "name": "controls-flat",
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "264c0d5c6818ec8cfa4107700a56257b896247aa7e2b4e8a506b974d323293cf",
+      "sha256": "1a9bc30f86d16f6ff2d5f1f46793ac379f7c1f832ff28661f4a012ff0c138ad4",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -916,10 +916,10 @@
     {
       "name": "pitched-view",
       "unit": "world",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "0bbc143fc143a751f9bdb5d7606882551792fc46884d4859746e98a73bf34fef",
-      "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Stand-in: the pipeline's sky and sea are made for a level camera, so this view is drawn by the stand-in drawer alone, with the plain sky and sea of the stand-ins."
+      "sha256": "01f0037f6f00d23b39dbe69e07fcb3ac1fc09d24646375fe56e4ab0993ddb163",
+      "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     }
   ]
 }

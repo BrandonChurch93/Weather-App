@@ -414,3 +414,24 @@ Each point names both places. This sheet resolves none of them.
 | Q18 | The way back. On 44.1 the interface arrives by `form` at desktop size while the pane starts to narrow in the same 2 beats; R05 says a part that is new fades in during the second half. The pane's row names only the widening cues | `kit/spec/FILM.md`, Part 8, `closeups` | `kit/spec/SCREENS.md`, Changing size; `kit/spec/MOTION.md`, 10. The film-only objects |
 | Q19 | Every film camera number is a starting number, and the shot plan's are marked "chosen" (0.55 m, a push of 1% a bar); the final ones are the builder's, per shot | `kit/spec/FILM.md`, The film's own camera | `cut/SHOTS.md`, Shot 2: `home:phone` |
 | Q20 | The results of Phase 0 measures (a) to (d) are UNKNOWN to this sheet. MEASURED by search on Dec 5, 2026: `kit/PROGRESS.md` holds no line with `any-frame`. Whether a layered still hand passes as a real hand is UNKNOWN until it is made and seen in motion | `kit/03-METHOD.md`, 17. The film machinery | `kit/PROGRESS.md`, whole file |
+
+## 11. The screens' scenes: what SCREENS section 4 asks and is not staged
+
+This section is the stager's (`src/scenes/`, branch `agent/stage`), kept here by the lead's word of 2:11 AM MT, Dec 5, 2026. Each line becomes a part for the builder named when that builder starts. What is staged today is in `src/scenes/<screen>/index.ts`; every object named below is absent from the frame, not drawn as a stand-in.
+
+| Screen | Asked by `kit/spec/SCREENS.md` section 4 | Staged today (MEASURED by reading the scene's file) | Builder |
+|---|---|---|---|
+| Tonight | "a warm glow that stands on the ribbon at the time of sunrise" | the ribbon and the hour sculptures only | plates |
+| Sun | "a glass sun" on the arch, at the share of the day that has passed | `sun.arch.top` (part `arch`) only | instruments |
+| Wind | "an arrow that points where the wind is going"; wind moving through the ring | `wind.ring` (part `instrument-ring`) only | instruments |
+| Pressure | "tick marks and a needle" (R20) | `pressure.ring` (part `instrument-ring`) only | instruments |
+| Moon | "glass stars beside it" | `moon.ball` (part `moon-ball`) only | instruments |
+| Map | storm cells, "one over each warned storm, with a violet glow" | `map.slab` and one cloud, `map.cloud.denver` | plates |
+| Places | the weather inside each dome | empty domes on their plates (`values.kind` null) | icons |
+| Now | a mark at the hour a pointer or the film touches on the ring | the point is given (`ringHourPoint` in `src/scenes/ring.ts`); no object marks it | ring |
+
+Settled on Dec 5, 2026, and no longer open: Search (screen 15) shows the screen underneath on Desktop and iPad and no object of any screen on iPhone; the world's own objects stay in the frame there while `NO_SCENE_KEEPS_WORLD` holds, so a plain dark screen is the interface's to lay over them (`sceneAddress`, `hasScene` in `src/scenes/index.ts`; test in `tests/stage.test.ts`).
+
+UNKNOWN: whether the horizon of the drawn world stands within `framing.horizonPx` (2 px) of each screen's `horizonY`. STATED from code only: the camera of every screen is solved from `horizonY`. One try at a reading on Dec 5, 2026, and it is not a measure: on world-only stills through the world's pipeline (Moon and Places, three layouts, head of `agent/stage` with the world's `bc567f1`), the row of the greatest step in brightness down a column 3% in from each edge was read. MEASURED: Moon desktop gave rows 644.0 and 662.5 CSS px at the two edges against `horizonY` 552; Moon iPad 690.5 and 637.0 against 565; Moon iPhone 565.0 and 560.3 against 519; Places desktop 269.0 at both against 492. The two edges disagree and the rows are those of waves, cloud and the stand-ins, not of the horizon: the sea fades into the sky with no hard line at the showcase moment. Before the pipeline the stand-in drawer drew no sea, so there was nothing to read.
+
+A true measure needs the world to publish the horizon's row for the frame (`window.drawn.info().world`), or a diagnostic view that draws it as a line.

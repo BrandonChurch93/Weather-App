@@ -33,14 +33,17 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   });
   const from = left + COLUMN * s + 20 * s;
   const room = frame.W - frame.margin - from;
-  for (let k = 1; k <= 6 && k < values.count('hour'); k += 1) {
+  // Two controls keep 8 px between their boxes (SCREENS 9): a row shows as many as stand 52 px apart in its room, six hours and seven days at most.
+  const fits = (most: number, width: number) => Math.max(1, Math.min(most, Math.floor((width + 8 * s) / (52 * s))));
+  const hours = fits(6, room);
+  for (let k = 1; k <= hours && k < values.count('hour'); k += 1) {
     const label = values.get(`hour[${k}].label`);
     const temp = values.get(`hour[${k}].temp`);
     if (!label || !temp) continue;
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      at: { x: from + ((k - 0.5) * room) / 6, y: 68 * s, width: 44 * s, height: 44 * s, space: 'frame', hang: ['centre', 'top'] },
+      at: { x: from + ((k - 0.5) * room) / hours, y: 68 * s, width: 44 * s, height: 44 * s, space: 'frame', hang: ['centre', 'top'] },
       press: () => nav.go('tonight'),
       spoken: `${label.spoken}, ${temp.spoken}`,
       content: (
@@ -51,7 +54,19 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       ),
     });
   }
-  out.push(...weekRow(props, { first: from + room / 14, step: room / 7, y: frame.H - 60 * s, width: 50 * s, height: 44 * s, form: 'line', rows: [4, 22, 0], inFrame: true }));
+  // The seven days stand in one row along the foot (SCREENS 2, Short layout): the whole width of the frame where the
+  // row clears the readings by 8 px, day over high and low on one line; on a lower frame the row keeps to the right of
+  // the left column, the low under the high.
+  const readingsFoot = top + (190 + 52 + 44) * s;
+  const footY = frame.H - 60 * s;
+  if (footY >= readingsFoot + 8 * s) {
+    const across = frame.W - 2 * frame.margin;
+    const step = across / 7;
+    out.push(...weekRow(props, { first: frame.margin + step / 2, step, y: footY, width: Math.min(80 * s, step - 8 * s), height: 44 * s, form: 'line', rows: [4, 22, 0], inFrame: true }));
+  } else {
+    const days = fits(7, room);
+    out.push(...weekRow(props, { first: from + room / (2 * days), step: room / days, y: frame.H - 70 * s, width: 44 * s, height: 58 * s, form: 'stack', rows: [3, 20, 40], inFrame: true, days }));
+  }
   return out;
 }
 

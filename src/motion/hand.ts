@@ -152,6 +152,19 @@ export function handScripted(script: HandScript, nowBars: MotionBars): HandRead 
   };
 }
 
+/**
+ * The hours held ahead by the address (capture's `ahead=<hours>`, src/app/address.ts):
+ * the point of light and the sky both stand `hoursAhead` on from now, at rest.
+ */
+export function handHeld(nowHour: number, hoursAhead: number): HandRead {
+  return { shownHour: nowHour + hoursAhead, skyHour: nowHour + hoursAhead, skyHoursFromNow: hoursAhead, atNow: hoursAhead === 0, settling: false, returning: false, vapour: false };
+}
+
+/** The Map's time bar held ahead by the address: the knob stands `hoursAhead` from NOW, at rest. */
+export function timeBarHeld(hoursAhead: number): TimeBarRead {
+  return { hoursFromNow: hoursAhead, hourLit: Math.floor(hoursAhead), playing: false };
+}
+
 /** What a frame reads of the hand at `nowBars`. */
 export function handRead(hand: Hand, nowBars: MotionBars): HandRead {
   const at = handAdvance(hand, nowBars);

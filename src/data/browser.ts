@@ -3,12 +3,12 @@
 // This file names no global: the app passes them, so a test passes fakes.
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
-import { DATA_REPO, type Kept, type ReadJson, type Wait } from './load';
+import { DATA_REPO, type Kept, type ReadAnswer, type ReadJson, type Wait } from './load';
 import { shippedPictureAddress } from './shipped';
 import type { SourceOptions } from './source';
 
 /** As much of `fetch` as is used. */
-export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; status?: number; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
 /** The data repo's `index.json` is checked again with its host on every read, never trusted from a cached copy (6.6, D47). Every other call honours the cache headers it was sent: the browser's own cache does that, and no call here turns it off (2.4). */
 const recheck = (address: string): { cache: 'no-cache' } | undefined => (address === `${DATA_REPO}index.json` ? { cache: 'no-cache' } : undefined);
 /** The app's one live clock (src/core/time.ts, InjectedClock). */
@@ -43,6 +43,18 @@ export function outsideReader(fetchOf: Fetch): ReadJson {
 }
 
 /** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
+/** Reads an address of a source and gives the status with the body: POINT for the device's position, where a 404 is itself the answer (12.6). */
+export function outsideAnswerReader(fetchOf: Fetch): ReadAnswer {
+  return async (address) => {
+    try {
+      const reply = await fetchOf(address, recheck(address));
+      return { status: reply.status ?? (reply.ok ? 200 : 0), body: await reply.json().catch(() => null) };
+    } catch {
+      return null;
+    }
+  };
+}
+
 export function outsideBytesReader(fetchOf: Fetch): (address: string) => Promise<Uint8Array | null> {
   return async (address) => {
     try {
@@ -94,7 +106,7 @@ export interface BrowserParts {
 }
 
 /** The options of `createSource` for a page in a browser. */
-export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept'> {
+export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
   const live = parts.clock !== null && parts.nextFrame !== null;
   return {
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
@@ -102,6 +114,7 @@ export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOr
     outside: live ? outsideReader(parts.fetch) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
     outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
+    answer: live ? outsideAnswerReader(parts.fetch) : null,
     kept: live ? (parts.kept ?? null) : null,
   };
 }

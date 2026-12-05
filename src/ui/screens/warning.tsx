@@ -1,7 +1,43 @@
-// STAND-IN (`screen-warning` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
-import { standInScreen } from './standIn';
+// Screen 14, Warning (kit/spec/SCREENS.md, section 4): the warning in the
+// weather service's own words on a glass sheet over the Storm page. The
+// sheet is one part, a dialog, and holds its own close control; the storm
+// behind it is the world's.
 
-export const STAND_IN = true;
+import { copy } from '../copy';
+import type { ScreenDefinition } from './contract';
+import { SHEET, type Group3Layout } from './group3/places';
+import { Sheet } from './group3/sheet';
 
-export default standInScreen('warning', 'Warning');
+/** The Short and Glance layouts: the sheet fills the frame under the top row, inside the margin. */
+const SHORT_TOP = 60;
+
+const warning: ScreenDefinition = {
+  route: 'warning',
+  title: copy.screen.warning,
+  standIn: false,
+  parts(props) {
+    const { frame, values } = props;
+    const reference = frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone';
+    const layout: Group3Layout = reference ? (frame.layout as Group3Layout) : 'iphone';
+    const box = SHEET[layout].box;
+    const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
+    const tornado = /tornado/i.test(values.get('storm.event')?.text ?? '');
+    return [
+      {
+        name: 'own:sheet',
+        title: true,
+        role: 'dialog',
+        spoken: tornado ? copy.readAloud.warning.tornado : copy.readAloud.warning.severeThunderstorm,
+        // On iPhone the sheet runs from its top to the foot of the frame, at the frame's own width.
+        at: !reference
+          ? { x: 0, y: SHORT_TOP, width: frame.W, height: Math.max(0, frame.H - SHORT_TOP), space: 'frame', from: ['left', 'top'] }
+          : layout === 'iphone'
+            ? { x: 0, y: frame.y(box.top, 'top'), width: frame.W, height: Math.max(0, frame.H - frame.y(box.top, 'top')), space: 'frame', from: ['left', 'top'] }
+            : { x: box.left, y: box.top, width: box.width, height: box.height, from: ['left', 'top'] },
+        content: <Sheet {...props} layout={layout} px={px} />,
+      },
+    ];
+  },
+};
+
+export default warning;
