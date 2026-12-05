@@ -35,7 +35,7 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
-uniform vec2 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, and its share there, this layout's
+uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
@@ -163,7 +163,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
     // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
     float nearPlate = ownSoft * (1.0 - behind) * (1.0 - smoothstep(${WATER.columnUnderReach[0].toFixed(4)}, ${WATER.columnUnderReach[1].toFixed(4)}, share));
-    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own);
+    // D210: water behind the plates carries no tight image (a wave there, turned to the eye, read the plate's glass
+    // from behind as dark dashes over the bodies).
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
@@ -173,7 +175,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
-    if(rowShare > 0.0) col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), rowShare);
+    // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
+    // upright under the horizon, one texel wide, and stood as ticks.
+    if(rowShare > 0.0) col = mix(col, skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), rowShare);
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

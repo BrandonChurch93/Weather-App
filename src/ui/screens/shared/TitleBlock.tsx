@@ -16,7 +16,7 @@ export interface TitleRows {
 export const TITLE_ROWS: Record<'desktop' | 'ipad' | 'iphone', TitleRows> = {
   desktop: { title: 2, place: 39.5, sentence: 76, step: 22 },
   ipad: { title: 2, place: 39.5, sentence: 75.5, step: 22 },
-  iphone: { title: 1, place: 30, sentence: 59.5, step: 20 },
+  iphone: { title: 2, place: 31.5, sentence: 61.5, step: 19 },
 };
 
 /** Two parts: `title` (the title over the place line, carrying the screen's title) and `headline` (the sentence). */
