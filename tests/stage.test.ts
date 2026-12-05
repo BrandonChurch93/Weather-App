@@ -214,7 +214,7 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'moon', unit: 'moon', hero: ['moon-ball'], logged: { desktop: 'the ball is ruled a true circle of camera.heroes.ball.widthM; the picture\'s box is taller than wide', ipad: 'the same' } },
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
-  { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same, and the far row\'s top stands above the horizon in the picture' } },
+  { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same; one row of two (D79), where the picture has two rows' } },
   { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
 ];
 
@@ -557,6 +557,55 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
         expect(inside.at.position[0]).toBe(dome.at.position[0]);
       }
     }
+  });
+});
+
+describe('iPhone Places (D79): one row of two domes at the near row\'s size and place, paged sideways', () => {
+  const placesAt = (path: string, layout: Layout, ids: readonly string[] | null) => {
+    const size = config.sizes[layout];
+    return stageFrame({
+      address: parseAddress(path, config),
+      format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: Date.parse(config.showcase.moment),
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values: ids === null ? null : { get: () => undefined, count: () => 0, ids: (of) => (of === 'place' ? ids : []) },
+      config,
+    });
+  };
+  const SAVED = ['denver-co', 'seattle-wa', 'new-york-ny', 'miami-fl', 'chicago-il'];
+
+  it('stages two plates and two domes in one row, the same glass as Desktop (the dome 1.39 m), with no far row', () => {
+    const frame = placesAt('/places', 'iphone', null);
+    const domes = frame.objects.filter((object) => object.part === 'domes');
+    const plates = frame.objects.filter((object) => object.part === 'dome-plates');
+    expect(domes.length).toBe(2);
+    expect(plates.length).toBe(2);
+    for (const object of [...domes, ...plates]) {
+      expect(object.values.row).toBe(0);
+      expect(object.at.position[2]).toBe(0);
+    }
+    const desktop = placesAt('/places', 'desktop', null).objects.find((object) => object.id === 'places.dome.0')!;
+    for (const dome of domes) expect(dome.box).toEqual(desktop.box);
+    expect(domes[0].box[1]).toBeCloseTo(1.39, 2);
+    if (process.env.STAGE_OFFSETS) {
+      for (const plate of plates) {
+        const left = seenAt(frame, [plate.at.position[0] - plate.box[0] / 2, 0, 0]);
+        const right = seenAt(frame, [plate.at.position[0] + plate.box[0] / 2, 0, 0]);
+        console.log(`places iphone ${plate.id}: seen x ${left.x.toFixed(1)} to ${right.x.toFixed(1)}, ${(right.x - left.x).toFixed(1)} wide, on the water at row ${left.y.toFixed(1)}`);
+      }
+    }
+  });
+
+  it('a page holds two places, counted on from the page before: the same list that gives Desktop its five', () => {
+    const slots = (path: string, layout: Layout) => placesAt(path, layout, SAVED).objects.filter((object) => object.part === 'domes').map((object) => [object.values.slot, object.values.place]);
+    expect(slots('/places', 'iphone')).toEqual([[0, 'denver-co'], [1, 'seattle-wa']]);
+    expect(slots('/places?page=2', 'iphone')).toEqual([[2, 'new-york-ny'], [3, 'miami-fl']]);
+    expect(slots('/places?page=3', 'iphone')).toEqual([[4, 'chicago-il'], [5, null]]);
+    expect(slots('/places', 'desktop').map(([, place]) => place)).toEqual(SAVED);
+    // The glass does not move from page to page: the same ids, boxes and places stand, only what they hold changes.
+    const pose = (path: string) => placesAt(path, 'iphone', SAVED).objects.filter((object) => object.part === 'domes').map((object) => [object.id, object.at.position, object.box]);
+    expect(pose('/places?page=2')).toEqual(pose('/places'));
   });
 });
 

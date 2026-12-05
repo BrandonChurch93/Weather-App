@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT } from './constants';
+import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -15,6 +15,21 @@ export function airShare(heightM: number): number {
 export function visibilityKmOf(visibilityMiles?: number | null): number {
   if (visibilityMiles === undefined || visibilityMiles === null || !(visibilityMiles > 0)) return AIR.visibilityKm;
   return visibilityMiles >= AIR.visibilityCapMiles ? AIR.visibilityAtCapKm : visibilityMiles * 1.609344;
+}
+
+/**
+ * D78. The visibility of the far air, km, for a kind and the set's reading in miles: the kind's clear-air number moved
+ * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air.
+ */
+export function farVisibilityKm(kind?: string | null, visibilityMiles?: number | null): number {
+  const k = kind ?? BREAK_KIND_DEFAULT;
+  const has = visibilityMiles !== undefined && visibilityMiles !== null && visibilityMiles > 0;
+  if (FAR_AIR.airKinds.includes(k)) return visibilityKmOf(has ? visibilityMiles : null);
+  const clear = FAR_AIR.clearKm[k] ?? FAR_AIR.clearDefaultKm;
+  if (!has) return clear;
+  const own = FAR_AIR.ownMiles[k] ?? FAR_AIR.ownDefaultMiles;
+  const share = Math.pow(Math.min(visibilityMiles as number, AIR.visibilityCapMiles) / own, FAR_AIR.follow);
+  return clear * Math.min(FAR_AIR.thinEnd, Math.max(FAR_AIR.thickEnd, share));
 }
 
 /**
