@@ -148,7 +148,10 @@ vec3 skyUnderLit(vec3 d, out vec3 even){
   float sunTan = max(uSunDir.y, 0.01) / sqrt(max(1.0 - uSunDir.y * uSunDir.y, 1e-4));
   float reach = max(${f(DECK.fieldEdgeKm)} - ${f(DECK.baseKm)} / sunTan, 0.0);
   float gainOn = dot(d.xz, safeNormalize2(uSunDir.xz)) - max(d.y, 0.0) / sunTan;
-  float litFrom = reach / max(gainOn, reach / ${f(DECK.fieldEdgeKm)});
+  // The lit air begins reach / gainOn from the eye, and no farther than the field's edge. Written as a choice so that
+  // nothing is divided by nothing: once the sun is so low that reach is 0, a sight line turned from the sun (gainOn 0
+  // or less) takes the field's edge, as it does for every reach above 0.
+  float litFrom = gainOn * ${f(DECK.fieldEdgeKm)} > reach ? reach / gainOn : ${f(DECK.fieldEdgeKm)};
   vec3 past = (exp(-ext * min(way, litFrom)) - exp(-ext * way)) / max(whole, vec3(1e-4));
   vec3 clear = max(past, vec3(skyBreak(d)));
   // The rest of what the layer lets through has been thrown about inside the bands and comes down from all sides.
@@ -327,8 +330,16 @@ vec3 skyGlow(vec3 d){
   float el = safeAtan(max(d.y, 0.0), length(d.xz)) * ${f(180 / Math.PI)};
   // One smooth fall up and to both sides, with no flat top and no end: the distance from the glow's foot in its own
   // two measures, to the power LOW_GLOW.fall.
-  float r = length(vec2(az / max(uLowGlow.y, 1e-2), el / max(uLowGlow.z, 1e-2)));
+  // Toward the left of its foot the fall along the horizon is longer by the layout's leftReach (uLowGlowHide.z).
+  float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));
+  float r = length(vec2(az / max(reach, 1e-2), el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
+  // The bank's far streaks lie dark across the light (D169): long thin bars, steady in time, one every streakEveryDeg
+  // up from streakAtDeg; a slow field bends them along the horizon. Each takes a share of the glow.
+  float bend = texture(uNoise, vec3(az / ${f(LOW_GLOW.streakLongDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.19)).r - 0.5;
+  float turn = (el - ${f(LOW_GLOW.streakAtDeg)}) / ${f(LOW_GLOW.streakEveryDeg)} + bend * ${f(LOW_GLOW.streakBend)};
+  float bars = smoothstep(${f(LOW_GLOW.streakEdge[0])}, ${f(LOW_GLOW.streakEdge[1])}, cos(6.2831853 * turn)) * smoothstep(-0.5, -0.3, turn);
+  body *= 1.0 - uLowGlowHide.y * bars;
   return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z);
 }
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored

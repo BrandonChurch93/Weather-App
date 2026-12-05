@@ -64,7 +64,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
   put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
   // How much of the glow the bank's cloud on the line of sight hides (the first number; the other two are not used).
-  put(u.uLowGlowHide, glow ? [glow.behindCloud, 0, 0] : [0, 0, 0]);
+  put(u.uLowGlowHide, glow ? [glow.behindCloud, glow.streaks, glow.leftReach] : [0, 0, 1]);
 }
 
 /** The exposure of the last pass for this sun height. */
