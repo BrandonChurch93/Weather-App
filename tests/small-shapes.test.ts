@@ -5,7 +5,7 @@ import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/fam
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { clearDress, piecesOf } from '../src/world/small';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, LIST_CLOUD, MOON_SHAPES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, LIST_CLOUD, MOON_SHAPES, SILVER, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -97,5 +97,12 @@ describe('the small things: shapes', () => {
     expect(clearDress('small', SPAN).edgeCoverPx).toBe(EDGE_PX);
     expect(MOON_SHAPES.ringMedium.skew).toBeGreaterThan(1);
     expect(MOON_SHAPES.ringMedium.size).toBeLessThan(1);
+  });
+  it('lights its pale bodies by the horizon, not by the vapour\'s zenith fill, and cuts its stars in facets (D185)', () => {
+    for (const fill of [SILVER.cloud, SILVER.thin, SILVER.moon]) expect(fill[1] * 0.2).toBeGreaterThan(fill[0] * 0.016);
+    expect(clearDress('small', SPAN).milk?.fill).toEqual(SILVER.thin);
+    const star = piecesOf('I07', SPAN, 'small', 30)!.find((piece) => piece.key === 'star')!;
+    expect(star.dress.milk?.fill).toEqual(SILVER.thin);
+    expect(star.dress.milk?.facet).toBeGreaterThan(0);
   });
 });

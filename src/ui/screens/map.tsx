@@ -14,7 +14,7 @@ import { chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3
 import { chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
-import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
+import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
 import { moved } from './shared/move';
@@ -92,10 +92,11 @@ const map: ScreenDefinition = {
     ];
     if (frame.layout === 'glance') return parts;
 
+    const title = mapTitle(address.view, phone, values.get('place.state'));
     parts.push({
       name: 'place',
       at: place.title,
-      content: <TitleBlock title={mapTitle(address.view, phone, values.get('place.state'))} date={date} at={at.title} px={px} />,
+      content: <TitleBlock title={title} date={date} at={at.title} px={px} map={mapSpoken(title, layer)} />,
     });
     parts.push({
       name: 'layer-row',
