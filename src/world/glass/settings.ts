@@ -9,7 +9,7 @@ export const GLASS = {
   // 26 px wide on the left, top and right lobes, whose radii are about 110, 175 and 120 px (0.24, 0.16 and 0.22 of the
   // radius). The width is the same on a small lobe and a large one, so the wall is one thickness, as blown glass has:
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
-  wallM: 0.0145,
+  wallM: 0.011,
   wallShare: 0.24,
   // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
@@ -80,11 +80,21 @@ export const GLASS = {
   // of a wall of 17 px, where the top's has fallen to its plateau).
   // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
-  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
-  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.12, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
-  lineWall: [0.49, 0.63, 0.76, 0.88],
-  linePeak: { to: 0.64, soft: 0.16, plateau: 0.2 },
+  // Piece 15 (the lead's D195: a thin wall, a bright line, a narrow darker band, a second line). MEASURED on
+  // Desktop 01 across the right lobe's side (row 520): the first line 150 over 6 px, the band between at 118 (the
+  // sky beside it 51), the second line 148 at 21 px, then the clear dark body; and on the sun's side the dips at 127
+  // and 155 and the second line at 220. So: the wall is thinner (wallM 0.0145 to 0.011, thickest on top), the sky's
+  // band between the lines is all but left out (skyLine.wall 0.7 to 0.1; the sun's keeps its own), the band's shape
+  // is its leading peak alone (no plateau), the wall's floor of sky light stands higher (lineFirst.floor 0.03 to
+  // 0.16: the band between is darker, not dark), the second line stands full (skyLine.second 1 to 3, sunLine.second
+  // 0.8 to 3), the sun's light keeps a floor through the wall on its own side (sunLine.floor 0 to 0.3), and the
+  // far side's wall is warm with the sun come through the body (far 0.6 to 1, farTight 3 to 2, farFill 0.02 to
+  // 0.08, farFillTight 12 to 4). The sun's colour is light()'s; nothing here has a colour of its own.
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 3, floor: 0.3, far: 1.0, farTight: 2, farShoulder: 0.8, farFill: 0.08, farReach: 0.4, farFillTight: 4, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
+  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.1, second: 3, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
+  lineFirst: { from: 0.07, soft: 0.12, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.16 },
+  lineWall: [0.42, 0.56, 0.6, 0.72],
+  linePeak: { to: 0.58, soft: 0.1, plateau: 0 },
   lineSecond: { at: 1.22, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
@@ -108,16 +118,16 @@ export const GLASS = {
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 3.5, middle: 0.15, tight: 2.5 },
+  faceSky: { lod: 4.0, gain: 2, middle: 0.15, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
   // wall its share over the wall itself; rim how fast it falls from the rim inward (it has no share in the middle of
   // a face: the picture's lobes are clear deep blue in their middles, 26, 51, 84 high in the top lobe).
-  faceSun: { gain: 1.7, tight: 12, wall: 1.6, rim: 5 },
+  faceSun: { gain: 2.6, tight: 12, wall: 1.6, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
-  faceBand: { gain: 3.5, to: 1.7, soft: 0.8, side: 0.4 },
+  faceBand: { gain: 3.5, to: 1.7, soft: 0.8, side: 0 },
   // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
   // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
   faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
@@ -127,7 +137,9 @@ export const GLASS = {
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
-  wallPool: { low: 1.1, top: 0.88, swell: 0.45, leanPerM: 0.5 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  // Piece 15: thickest at the top, as the picture's is (its second line 31 px in on the top lobe, 21 to 22 px at the
+  // two sides), and no thicker on the far side than on the sun's (leanPerM 0.5 to -0.1: MEASURED 21 px against 22).
+  wallPool: { low: 1.1, top: 1.16, swell: 0.45, leanPerM: -0.1 }, wallWave: [17.0, 11.0, 23.0, 1.3],
   // lineBreak: the inner lines (the wall's own and the second) are broken, as the picture's are: `share` is what is
   // left of them where they break off, `scale` the breaking waves' count against the wall's own waves, `from` and `to`
   // the part of those waves' product (0 to 1, a half where either wave is at rest) over which they come back to full.

@@ -36,6 +36,19 @@ describe('glass dressed on any closed mesh', () => {
     expect(glassFrag(1, false, 'solid', false)).toContain('vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);');
   });
 
+  it('may give the lit rim two shares, the sun\'s line\'s and the sky\'s line\'s, each 1 where the dress names none', () => {
+    const src = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
+    expect(src).toContain('own.uBodyRim = { value: new THREE.Vector2(opts.rimSun ?? 1, opts.rimSky ?? 1) };');
+    const bodied = glassFrag(1, false, 'solid', false, { small: true, body: 0 });
+    expect(bodied).toContain('uniform vec2 uBodyRim;');
+    // shares of the two lines of light(): the sun's stays the sun's, the sky's the sky's, and neither lights by itself
+    expect(bodied).toContain('sunShare = (safePow(sunShare, uBodyThin) * uBodyRead.z + tube) * uBodyRim.x; skyShare = (safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35) * uBodyRim.y;');
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 0, fire: true })).toContain('sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z * uBodyRim.x; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z * uBodyRim.y;');
+    // a clear small solid and the large cloud know nothing of it
+    expect(glassFrag(1, false, 'solid', false, { small: true })).not.toContain('uBodyRim');
+    expect(glassFrag(0, true)).not.toContain('uBodyRim');
+  });
+
   it('softens a small body\'s outline in the sea by the blend, reading nothing of the frame', () => {
     const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
     expect(dress).toContain('const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;');
