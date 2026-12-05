@@ -706,6 +706,27 @@ await withApp(async ({ browser, origin }) => {
     console.log(`calls: a first visit opens as ${key.first}; a key ${Math.round(key.msIn)} ms in ends it (${key.before} before, ${key.after} after); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
 
+  // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
+  // staging Wind, as it stood, and the interface tells the same screen underneath.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    await page.waitForFunction(() => window.drawn.info().framesDrawn > 1, null, { timeout: 120000 });
+    const stagedBy = () => page.evaluate(() => window.drawn.info().world.last?.stagedBy ?? null);
+    const before = await stagedBy();
+    await page.keyboard.press('/');
+    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'search');
+    const drawnAt = await page.evaluate(() => window.drawn.info().framesDrawn);
+    await page.waitForFunction((n) => window.drawn.info().framesDrawn > n + 1, drawnAt, { timeout: 180000 });
+    const after = await stagedBy();
+    const told = await page.evaluate(() => document.querySelector('[data-under]')?.dataset.under ?? null);
+    record.under = { before, after, told };
+    if (before === null || after !== before) failures.push(`under: Search over Wind is staged by ${after}, Wind was staged by ${before}`);
+    if (told !== 'wind') failures.push(`under: the interface tells ${told} under Search, wanted wind`);
+    for (const problem of problems) failures.push(`under: ${problem}`);
+    await context.close();
+    console.log(`under: Search opened over Wind on a live page: the world is staged by ${after} (before: ${before}), the interface tells ${told} underneath`);
+  }
+
   // `drawer=standins`: only a capture address may ask for the stand-in drawer (the film tool's fast pass).
   {
     const drawerAt = async (url) => {
