@@ -45,6 +45,7 @@ const FRAMES = join(WORK, 'film-frames', `preview-${number}${every !== cut.previ
 const LOG = join(PREVIEWS, `${NAME}.log`);
 const OUT = join(PREVIEWS, `${NAME}.mp4`);
 const RECORD = join(PREVIEWS, `${NAME}.json`);
+const OUT_WITH_PROMPT = join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
 const PROGRESS = join(FRAMES, 'progress.json');
 const PANES = join(FRAMES, 'panes');
 const STILLS = join(WORK, 'stills');
@@ -454,6 +455,36 @@ async function record() {
   if (video.pix_fmt !== 'yuv420p') throw new Error(`The file's pixel format is ${video.pix_fmt}, not yuv420p.`);
   if (video.width !== SIZE.width || video.height !== SIZE.height) throw new Error(`The file is ${video.width}x${video.height}, not ${SIZE.width}x${SIZE.height}.`);
 
+  // The With Prompt cut: Part 0, then a hard cut to frame 0 of the body. The prompt section is silent and the music
+  // starts on the first frame after it (kit/03-METHOD.md, Sound and music; kit/spec/FILM.md, The two cuts).
+  let withPromptRecord = null;
+  if (withPrompt && promptRecord) {
+    const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
+    const promptFrames = promptRecord.previewFrames;
+    const promptSeconds = promptFrames / fps;
+    const join2 = ['-v', 'error', '-y', '-i', part0, '-i', OUT];
+    const graph = ['[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]'];
+    if (music) graph.push(`[1:a]adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
+    join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
+    if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
+    join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
+      '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
+    run('ffmpeg', join2, { cwd: ROOT });
+    const joined = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,nb_read_frames,start_time:format=duration,size', '-of', 'json', OUT_WITH_PROMPT]));
+    const joinedVideo = joined.streams.find((stream) => stream.codec_type === 'video');
+    const joinedAudio = joined.streams.find((stream) => stream.codec_type === 'audio') ?? null;
+    if (Number(joinedVideo.nb_read_frames) !== promptFrames + total) throw new Error(`The With Prompt cut holds ${joinedVideo.nb_read_frames} frames; Part 0 has ${promptFrames} and the body ${total}.`);
+    if (joinedVideo.width !== SIZE.width || joinedVideo.height !== SIZE.height || joinedVideo.pix_fmt !== 'yuv420p') throw new Error(`The With Prompt cut is ${joinedVideo.width}x${joinedVideo.height} ${joinedVideo.pix_fmt}.`);
+    withPromptRecord = {
+      file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames,
+      seconds: (promptFrames + total) / fps, promptSeconds,
+      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null } : null,
+      musicNote: music ? 'the prompt section is silent; the music starts on the first frame after it' : 'silent: no music was laid on the body in this run',
+      bytes: Number(joined.format.size),
+    };
+    say(`made: ${relative(ROOT, OUT_WITH_PROMPT)} (${promptFrames} frames of Part 0, then ${total} of the body${music ? `; the music starts at ${promptSeconds.toFixed(3)} s` : '; silent'})`);
+  }
+
   writeJson(RECORD, recordOf(info, {
     file: relative(ROOT, OUT),
     preview: Number(number),
@@ -472,6 +503,7 @@ async function record() {
     cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
     film: { build: buildHash, realData: film.realData, cuts: film.cuts },
     prompt: promptRecord ?? 'not recorded in this run (add --prompt)',
+    withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     secondsToMake: (Date.now() - started) / 1000,
