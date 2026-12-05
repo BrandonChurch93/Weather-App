@@ -16,7 +16,7 @@ import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, FIRST_PLACE, formatAddress, type Address } from './address';
+import { chooseWriteForm, FIRST_PLACE, type Address } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createStore, windowHost } from './store';
 
@@ -68,7 +68,9 @@ function start(): void {
     return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
-  const reducedMotion = address.mode !== 'capture' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The device's reduced motion setting: read once, and again when it changes. Never in capture.
+  const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = reducedQuery !== null && reducedQuery.matches;
 
   let resolveReady: () => void = () => undefined;
   let rejectReady: (error: unknown) => void = () => undefined;
@@ -115,6 +117,7 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            moving={runtime ? runtime.moveNow() : null}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -160,10 +163,22 @@ function start(): void {
       // The interface follows the address the film sets, then the picture is drawn.
       async setAddress(next, worldTime, motionTime) {
         store.load(next);
-        worldKey = worldKeyOf(store.address());
         // Capture purity: the values of the address are held before the frame is drawn.
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
+        takeTime(live);
+        flushSync(render);
+      },
+      // Any instant of a move: the picture is drawn, then the interface stands on the address the move
+      // leaves until its half and on the one it arrives at from there, with the move in `props.move`.
+      async setMove(move, worldTime, motionTime) {
+        store.load(move.from);
+        await source.load(store.address());
+        store.load(move.to);
+        await source.load(store.address());
+        await live.drawn.setMove(move, worldTime, motionTime);
+        const moving = live.moveNow();
+        if (moving !== null && moving.state.share < 0.5) store.load(move.from);
         takeTime(live);
         flushSync(render);
       },
@@ -175,15 +190,27 @@ function start(): void {
       },
     };
 
-    // The address is the one holder of state: when the review menu or a link changes what the
-    // picture is made from (place, kind, time, size, data), the picture is told; the frame is drawn again.
-    let worldKey = worldKeyOf(store.address());
+    // The address is the one holder of state. Live and autopilot: a change of it (a tap, a link, the
+    // review menu) starts its move at the motion time of the frame it lands on (MOTION 9, M11).
+    let sizeKey = `${frameWidth()}x${frameHeight()}`;
+    if (reducedQuery !== null) {
+      live.setReducedMotion(reducedMotion);
+      reducedQuery.addEventListener('change', () => {
+        reducedMotion = reducedQuery.matches;
+        live.setReducedMotion(reducedMotion);
+        render();
+      });
+    }
     store.subscribe(() => {
       const now = store.address();
-      const key = worldKeyOf(now);
-      if (key !== worldKey && address.mode !== 'capture') {
-        worldKey = key;
-        void live.drawn.setAddress(formatAddress(now), null, frameTime?.motionBars ?? 0);
+      if (address.mode !== 'capture') {
+        // A size the review menu sets: the canvas takes the frame's new size.
+        const key = `${frameWidth()}x${frameHeight()}`;
+        if (key !== sizeKey && isSized()) {
+          sizeKey = key;
+          live.resize(frameWidth(), frameHeight(), window.devicePixelRatio);
+        }
+        live.follow(now);
       }
       // The set of the address is asked for; `onChange` draws again when it arrives.
       void source.load(now);
@@ -229,10 +256,6 @@ function start(): void {
 }
 
 /** The parts the device covers, read from the safe area the browser reports. */
-/** The parts of the address the picture is made from. */
-function worldKeyOf(address: Address): string {
-  return [address.place, address.kind, address.time, address.size.name, address.data, address.recorded, address.diag].join('|');
-}
 
 function deviceInsets(): Insets {
   const probe = document.createElement('div');

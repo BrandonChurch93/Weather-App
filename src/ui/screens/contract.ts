@@ -12,6 +12,7 @@
 import type { ReactNode } from 'react';
 import type { Address, Route } from '../../app/address';
 import type { Across, Down, FrameLayout, LayoutName } from '../layout/layout';
+import type { MoveNow } from '../../motion';
 
 export type { Address, Route } from '../../app/address';
 export type { Across, Down, FrameLayout, Insets, LayoutName, PhoneBands } from '../layout/layout';
@@ -282,6 +283,14 @@ export interface ScreenProps {
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
+  /**
+   * The move the frame being drawn is in (kit/spec/MOTION.md 9), or null when none runs:
+   * `move.move.name`, `move.from`, `move.to`, `move.state.share` (0 to 1) and a traveller by
+   * name, `move.state.travels.find((one) => one.name === 'tab-pill')`. A part that arrives or
+   * leaves reads its own share here and never runs a timer or a CSS transition of its own.
+   * The frame always gives it; it is optional only so that props built by hand in a test stay valid.
+   */
+  move?: MoveNow | null;
 }
 
 /** One screen. The default export of `src/ui/screens/<route>.tsx`. */
