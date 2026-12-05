@@ -20,7 +20,7 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { utcOffsetMinutes, zoneClockMinutes } from './zones';
-import { AuthoredError, parsePoint } from './parse';
+import { AuthoredError, isAuthored, parsePoint } from './parse';
 import { stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { mapNote, pressureStepsOf, windsAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeId, searchPlaces, type Places } from './places';
@@ -51,11 +51,15 @@ export interface SourceValues extends Values, SceneValues {
   instantMs: number | null;
 }
 
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+
 export interface SourceOptions {
   /** Reads a file that ships with the app. Left out: the shipped sets of this build. */
   shipped?: ReadJson;
   /** Reads a file of the app's own origin by its path from the root, for a recorded day. Left out: no recorded day can play. */
   sameOrigin?: ReadJson | null;
+  /** Reads the bytes of a picture of the app's own origin by its path from the root: the map fields a recorded day holds under `fields/`. Left out: a recorded day plays without its fields. */
+  sameOriginBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** Live: reads an address of a source (section 2). Left out: Live gives `offline` and calls nothing. */
   outside?: ReadJson | null;
   /** Live: waits between retries. Needed with `outside`. */
@@ -227,11 +231,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** FIELDS of a set in a folder: the `wind` layer at the centre of each storm's polygon (3.9). Absent files give nothing. */
-  const windsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+  const windsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null, way: 'showcase' | 'recorded' = 'showcase') => {
     if (readBytes === null) return null;
     try {
       const manifest = parseManifest(raw.manifest, raw.files);
-      const points = stormCentres(raw, 'showcase');
+      const points = stormCentres(raw, way);
       if (manifest.instantMs === null || points.length === 0) return null;
       return await windsAt(points, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
     } catch {
@@ -297,7 +301,34 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     try {
       refuseAuthored(raw);
-      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', { gazetteer: await placesFor(raw) }), fetchedMs: null });
+      // The day's own map fields (10.12), under `fields/` at the paths the data repo publishes them: the same
+      // readers as the showcase day's. A day recorded before the fields were published holds none, and a step
+      // the index names but the folder does not keep is skipped (6.5). An authored file is not a recorded one.
+      // Only a file the day's manifest lists is asked for: a path the folder does not keep is never fetched.
+      const kept = new Set<string>();
+      const listed = isObject(raw.manifest) && Array.isArray(raw.manifest.files) ? raw.manifest.files : [];
+      for (const file of listed) if (isObject(file) && typeof file.path === 'string') kept.add(`${folder}/${file.path}`);
+      const real: ReadJson = async (address) => {
+        if (!kept.has(address)) return null;
+        const got = await sameOrigin!(address);
+        if (!isAuthored(got)) return got;
+        log(`recorded=${id} holds an authored field file (${address}): not read (10.1).`);
+        return null;
+      };
+      const given = kept.has(`${folder}/fields/index.json`) ? (options.sameOriginBytes ?? null) : null;
+      const bytes: typeof given = given === null ? null : async (address) => (kept.has(address) ? given(address) : null);
+      held.set(key, {
+        way: 'recorded',
+        id,
+        raw,
+        values: setValues(raw, 'recorded', {
+          gazetteer: await placesFor(raw),
+          pressureSteps: await stepsFor(raw, folder, real, bytes),
+          stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
+          mapRead: await mapFor(raw, folder, real, bytes),
+        }),
+        fetchedMs: null,
+      });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
       held.set(key, { failed: 'authored' });
