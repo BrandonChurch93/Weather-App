@@ -82,7 +82,10 @@ export const PLATE = {
   // The lead's D145 (plates dark slabs with a thin line, nearly gone on iPhone): the rolled rim wider (0.05 to 0.085 of the
   // width), the foot rounder (0.25 to 0.45 of the thickness) and the lines broader (rimThin 7 to 3, rim 8 to 5), so the rim
   // reads thick, bright and round and the wall is a dark band between two bright ones, not one flat band.
-  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 3.5, rimThin: 3,
+  // The lead's D178 (the top uneven as the picture's, one ripple in place of the even rings; the wall back up): one broad
+  // wave across the top (`ripple`), the top's mirror and dew moved with it, the wall's light up (`edgeTimes`). By eye and by
+  // the plate's row fixed to the plate (not the top's edge). The drops on the top and the far rim's dots are NOT made yet.
+  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.8, rim: 3.5, rimThin: 3,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -90,7 +93,7 @@ export const PLATE = {
    * approved Desktop 01, mean of the seven: top 2.75, wall 1.37, rim line 3.46 times the sea beside). A starting number.
    */
   tintAcross: [0.35, 0.1, 0.0],
-  ripple: { slope: 0.05, waveShare: 0.1, reachShare: 0.45 },
+  ripple: { slope: 0.05, waveShare: 0.3, reachShare: 0.45 },
   /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
   roundReachM: 0.06,
   /**
@@ -159,7 +162,7 @@ export const SUN = {
    * through the body alone is reckoned, its denser skin counted `skinTimes`). Starting numbers, fitted by eye and by
    * the thirds of icons/platform I01.
    */
-  amberAcross: [0.1, 0.9, 6.0],
+  amberAcross: [0.1, 1.05, 9.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
@@ -194,7 +197,10 @@ export const SUN = {
    *   line, its amount and the power that thins it to the shell's width.
    */
   // The lead's D165 (the ring thin and warm, not a grey band; the rays to the bound; the hot point): the body wider in the ball (0.57 to 0.63), the inner light's share in the clear glass up and reaching the rays' tips (`root` 0.1 to 0.2, `rootReach` 0.2 to 0.5), the core tighter and stronger (`coreReach` 0.4 to 0.25, `coreLeast` 0.25 to 0.12, `glow` 6 to 9), the rays' lines 15 to 20. One inner light still: no lamp of the rays' own.
-  bodyShare: 0.63, skinShare: 0.2, skinTimes: 3, glow: 9.0, glowLow: 0.2, glowReach: 0.32, coreReach: 0.25, coreLeast: 0.12, climb: 3.0, root: 0.2, rootReach: 0.5, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 20, rayRimThin: 1.0,
+  // The lead's D178 (a clear shell with a dark red line at its edge over a hot amber core and one crisp glint): the skin
+  // deeper (`skinTimes`), the core tighter and lower (`coreReach`, `coreLeast`), the amber's blue taken harder (`amberAcross`),
+  // the ball's own line up (`rim`). By eye and by I01's thirds; starting numbers.
+  bodyShare: 0.63, skinShare: 0.12, skinTimes: 5, glow: 6.5, glowLow: 0.2, glowReach: 0.32, coreReach: 0.25, coreLeast: 0.12, climb: 3.0, root: 0.15, rootReach: 0.5, blur: 1, glint: 40, glintPower: 2500, dome: 0.05, rim: 20, rayRimThin: 1.0,
   /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
   rayReachM: 0.012, ballRim: 1.2, ballRimThin: 3,
 } as const;
@@ -263,15 +269,25 @@ export const CLOUD = {
    * The lead's D165 (the rim a broad clear band with thin lines, the mass opaque enough to be the palest thing in
    * the row): `cover` 0.9, the masses to 0.9 of their lobes and 0.92 of the way out, the fill refitted to the
    * picture's ABSOLUTE means (approved Desktop 01) while the sea is not the picture's; MEASURED in the report.
+   * - `billow`: the lead's D178 (form before fit: a soft billowed vapour, not a flat card): the masses' near face is
+   *   lit by its own normal, its slope times this, so each lobe is a round billow with a crease where two meet.
+   * - `shade`: the body's own shade, how many times the sun of light() is taken to 1/e on the side of the body away
+   *   from it, across the sight; the sky's fill stays there, so the far side is blue grey (no light of the family's own).
+   *   With them the sun's share is up and the fill down, by eye for form; the means are NOT fitted here (D178: the
+   *   one refit comes on the sixteenth join's tree).
    * The vapour fills the hollow only: the glass holds it inside the tube's inner line (see `tube`).
    */
-  milk: { rimShare: 0.0, softShare: 0.9, leastShare: 0.12, drawIn: 0.92, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 1, smokeBright: 0.05, sun: 0.33, fill: [4.8, 1.2, 0.3], sunBeside: 2.0, fillBeside: [2.7, 1.3, 0.3], thinBright: 0.3, rimSoft: 0.4, facet: 0, smokeThinBright: 9, smokeSun: 0.02, smokeFill: [6.0, 1.7, 0] },
+  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 1.5, smokeBright: 0.05, sun: 4.2, fill: [0.8, 0.25, 0.12], sunBeside: 5.0, fillBeside: [0.7, 0.35, 0.12], thinBright: 0.3, rimSoft: 0.25, facet: 0, billow: 1.1, shade: 2.5, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.02, smokeFill: [6.0, 1.7, 0] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
   rim: 35, rimThin: 10,
-  /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye. */
-  tube: { inShare: 0.3, amount: 0.35, wideShare: 0.02, bandShare: 0.0 },
+  /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye.
+   * The lead's D178 (the rim as pale glass at the picture's widths, no empty ring lobe): `widthShare` is the rim's one
+   * width as a share of the cloud's width (I12: 0.054 left, 0.068 right, 0.059 top, 0.024 foot), so the hollow is every
+   * lobe drawn in by it and not each lobe's own ring; `footShare` its share on faces that look down, `sideLean` how
+   * much wider it is at the right than the left, `joinShare` how round the hollow's join between two lobes is. */
+  tube: { inShare: 0.3, amount: 0.35, wideShare: 0.02, bandShare: 0.03, widthShare: 0.056, footShare: 0.6, sideLean: 0.3, joinShare: 0.045 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
