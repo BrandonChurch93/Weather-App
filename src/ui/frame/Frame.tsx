@@ -13,7 +13,7 @@ import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { ScreenDefinition, ScreenProps, Values } from '../screens/contract';
+import type { HoursHand, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -21,6 +21,7 @@ import { SearchDim } from './dim';
 import { PartView } from './PartView';
 import { Review, type ReviewProps } from './Review';
 import { routeDrawn, stateView } from './states';
+import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
 import styles from './Frame.module.css';
 
 export interface FrameProps {
@@ -36,6 +37,9 @@ export interface FrameProps {
   reducedMotion: boolean;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
+  /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
+  hours?: HoursHand | null;
+  timeBar?: TimeBar | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -101,7 +105,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
@@ -118,9 +122,35 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const places = controlPlaces(frame, route, backTo !== null);
   const searching = route === 'search';
 
+  // SCREENS 4 has the field open Search when it takes the focus; SCREENS 9 puts the field in the Tab order
+  // ahead of the content and the bottom row. Both hold only if a focus that arrives by Tab does not open
+  // Search (else the keyboard never passes the field): walked to, the field wears the ring and opens Search
+  // at Enter, Down, or the first letter typed. A pointer and "/" open it at once, as before.
+  const walked = useRef(false);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      walked.current = event.key === 'Tab';
+    };
+    const onPointer = () => {
+      walked.current = false;
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      if (event.target === field.current && store.address().route !== 'search' && (event.key === 'Enter' || event.key === 'ArrowDown')) {
+        event.preventDefault();
+        fromField.current = true;
+        store.nav.openSearch();
+        return;
+      }
       if (event.key === 'Escape') {
         if (typing) (event.target as HTMLElement).blur();
         store.escape();
@@ -151,6 +181,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   // The control the focus was on before it went to the search field: the field opens Search by taking focus.
   const cameFrom = useRef<string | null>(null);
+  /** True when Search was opened from the field while the field already held the focus (walked to by Tab). */
+  const fromField = useRef(false);
   const onFocusCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
     if (event.target !== field.current) return;
     const before = event.relatedTarget instanceof HTMLElement ? event.relatedTarget.dataset.control : undefined;
@@ -180,7 +212,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (OVER.includes(route)) {
       const held = activeAtChange.current;
-      opener.current = { route, control: held === FIELD ? cameFrom.current : held };
+      // Opened from the field itself after a walk to it by Tab: the field is the control that opened Search.
+      opener.current = { route, control: held === FIELD ? (fromField.current ? FIELD : cameFrom.current) : held };
+      fromField.current = false;
       if (route === 'search') {
         // The field holds the focus for as long as Search is open (the round button of iPhone opens it without one).
         if (field.current && active !== field.current) field.current.focus({ preventScroll: true });
@@ -193,7 +227,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     if (OVER.includes(before) && opener.current?.route === before) {
       const control = opener.current.control;
       opener.current = null;
-      const back = control ? root.current?.querySelector<HTMLElement>(`:scope > [data-part] [data-control="${CSS.escape(control)}"]`) : null;
+      const back = control === FIELD ? field.current : control ? root.current?.querySelector<HTMLElement>(`:scope > [data-part] [data-control="${CSS.escape(control)}"]`) : null;
+      if (back === field.current) walked.current = true; // The focus comes back to the field; it does not open Search again.
       if (back) back.focus({ preventScroll: true });
       else toTitle();
       return;
@@ -227,7 +262,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     time: { motionBars, worldMinutes },
     reducedMotion,
     move: moving,
+    hours,
+    timeBar,
   };
+  // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
+  // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
+  const hand = route === 'now' && hours ? hours.read() : null;
+  const knob = route === 'map' && timeBar ? timeBar.read() : null;
   // Glance: the showcase, the temperature and the condition, nothing else: Now's parts, whatever the route.
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
@@ -240,8 +281,12 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
 
+  // The film's touch (`touch=<control>,<state>`, capture only): the control marked `data-touch` wears its pressed look while the finger is down.
+  const touch = store.address().touch;
+  const touched = touch !== null && touch.state !== 'up' ? touch.control : null;
+
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -275,8 +320,14 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
             words={copy.searchField}
             value={address.q}
             inUse={searching}
-            onOpen={store.nav.openSearch}
-            onType={(text) => (searching ? store.nav.set({ q: text }, 'replace') : undefined)}
+            onOpen={() => (walked.current ? undefined : store.nav.openSearch())}
+            onType={(text) => {
+              if (!searching) {
+                fromField.current = true;
+                store.nav.openSearch();
+              }
+              store.nav.set({ q: text }, 'replace');
+            }}
             field={field}
           />
         </div>

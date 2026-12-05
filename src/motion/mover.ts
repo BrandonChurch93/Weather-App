@@ -136,7 +136,7 @@ export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
     const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
-    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share >= 0.5 ? 1 : 0) : sky?.place ?? travelPlace(state);
+    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : sky?.place ?? travelPlace(state);
     const to = of(leg.to);
     value = value === to ? value : value + (to - value) * place;
   }

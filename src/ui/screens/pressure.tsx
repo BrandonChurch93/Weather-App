@@ -3,7 +3,9 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
+import { markParts, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
+import { PRESSURE_MARKS } from './reading/places';
 
 const pressure: ScreenDefinition = {
   route: 'pressure',
@@ -11,7 +13,9 @@ const pressure: ScreenDefinition = {
   standIn: false,
   parts(props) {
     const { values } = props;
-    return readingParts(props, {
+    const places = PRESSURE_MARKS[props.frame.layout as MarkLayout];
+    const marks = places === undefined ? [] : (['low', 'high'] as const).map((end) => ({ id: end, text: copy.pressureMark[end], place: places[end] }));
+    const parts = readingParts(props, {
       page: 'pressure',
       label: copy.readingLabel.pressure,
       reading: values.get('pres.value'),
@@ -23,6 +27,7 @@ const pressure: ScreenDefinition = {
       ],
       chart: 'pres',
     });
+    return [...parts, ...markParts(props, 'pressure', marks)];
   },
 };
 

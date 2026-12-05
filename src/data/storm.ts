@@ -76,6 +76,23 @@ export function sentenceCase(text: string, names: readonly string[] = []): strin
   for (const name of names) if (name) out = out.replace(new RegExp(`\\b${escapeForPattern(name)}\\b`, 'gi'), name);
   return out;
 }
+const titleCase = (name: string): string => name.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, lead: string, letter: string) => lead + letter.toUpperCase());
+/**
+ * The place names a warning's own words give, for a text sent in capitals: the towns of "LOCATIONS IMPACTED
+ * INCLUDE ..." and the place the storm "WAS LOCATED OVER" (or near, or so many miles from). They keep a capital
+ * with no place list at hand; the place list, where it is given, has the last word on each name's form.
+ */
+export function namesInWords(description: string | null): string[] {
+  if (description === null || /[a-z]/.test(description)) return [];
+  // "ST. MARYS": the stop of a short form is not the end of a sentence.
+  const text = rejoin(description).replace(/\b(ST|MT|FT)\./g, '$1\u0001');
+  const names: string[] = [];
+  const list = /(?:LOCATIONS IMPACTED INCLUDE|THIS WARNING INCLUDES)\s+([^.]+)\./.exec(text);
+  if (list) names.push(...list[1]!.split(/,\s*|\s+AND\s+/));
+  const located = /\bLOCATED\s+([^,.]+)[,.]/.exec(text);
+  if (located) for (const part of located[1]!.split(/\s+TO\s+/)) names.push(part.replace(/^.*\b(?:OVER|NEAR|OF|FROM)\s+/, ''));
+  return names.map((name) => name.replace(/\u0001/g, '.').trim()).filter((name) => /^[A-Z][A-Z .'-]+$/.test(name)).map(titleCase);
+}
 /** The county names of `areaDesc`: "DeKalb, GA; Fulton, GA". */
 const countiesOf = (areaDesc: string | null): string[] => (areaDesc ?? '').split(';').map((part) => part.split(',')[0]!.trim()).filter((name) => name !== '');
 
@@ -111,7 +128,7 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     put('storm.hail', u.writeHail(hail), hail, u.speakHail(hail));
     put('storm.hail_name', u.hailName(hail), hail);
   }
-  const keep = [...countiesOf(w.areaDesc), ...names];
+  const keep = [...namesInWords(w.description), ...countiesOf(w.areaDesc), ...names];
   if (w.description !== null) {
     // A paragraph may open with the bullet mark the source sets before it.
     const paragraphs = w.description.split(/\n\s*\n/).map((p) => p.trim().replace(/^\*\s+/, '')).filter((p) => p !== '');

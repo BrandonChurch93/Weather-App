@@ -236,25 +236,17 @@ describe('stageMove: one staging from two and a move', () => {
     // A kind with no fall of its own is not touched.
     expect(motion.stageMove(light, heavy, motion.moveState(kind, 0, 0.5, { film: true })).objects.find((one) => one.id === 'world.sky')?.values.born).toBeUndefined();
   });
-  it('reduced motion: a fade, nothing travels, the camera stands at one end or the other, the weather stays', () => {
+  it('reduced motion (D53): no travel and no pose between; the frame is the old one at the start and the new one whole from the first frame after', () => {
     const fade = motion.reducedMove(move);
-    const cameras = new Set<string>();
     for (let f = 0; f <= 60; f += 1) {
       const bars = 2 + f / 240;
       const a = madeUp(from, bars);
       const b = madeUp(to, bars);
       const staged = motion.stageMove(a, b, motion.moveState(fade, 2, bars, { film: true }));
-      cameras.add(JSON.stringify(staged.camera));
-      expect(staged.objects.find((one) => one.id === WEATHER)).toEqual(b.objects.find((one) => one.id === WEATHER));
-      for (const one of staged.objects) {
-        const home = [...a.objects, ...b.objects].filter((item) => item.id === one.id);
-        expect(home.some((item) => JSON.stringify(item.at) === JSON.stringify(one.at))).toBe(true);
-        if (one.arrival) expect(one.arrival.way).toBe('fade');
-      }
+      // The runtime holds the last picture as a still and fades this frame in over it (src/capture/still.ts): nothing here is between the two.
+      expect(staged).toBe(f === 0 ? a : b);
+      for (const one of staged.objects) expect(one.arrival).toBeUndefined();
     }
-    expect(cameras.size).toBe(2);
-    const quarter = motion.stageMove(madeUp(from, 2.0625), madeUp(to, 2.0625), motion.moveState(fade, 2, 2.0625, { film: true }));
-    expect(quarter.objects.find((one) => one.id === 'now.own')?.arrival?.opacity).toBeCloseTo(0.5, 12);
   });
 });
 
