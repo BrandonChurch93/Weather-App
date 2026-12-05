@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK } from './constants';
+import { AIR, BANK, DECK, LOW_VEIL } from './constants';
 import { SHELL, depths } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
@@ -13,6 +13,7 @@ const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
 const hazeMean = (1 - Math.exp(-DECK.baseKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / DECK.baseKm);
 const frontTurn = (DECK.frontFromSunDeg * Math.PI) / 180;
+const lowTurn = (LOW_VEIL.fromSunDeg * Math.PI) / 180;
 // The cover from the data, parted into masses and the thin bands in the gaps between them.
 const massCover = DECK.cover * DECK.massShare;
 // The bank's three waves: across (v, right of the sun's bearing) and toward the sun (u), per km, and a phase from the seed.
@@ -21,6 +22,16 @@ const bankWaves = BANK.waveKm.map((km, i) => {
   const frac = (BANK.seed.rainbow * BANK.seedSteps[i]!) % 1;
   return { kv: ((2 * Math.PI) / km) * Math.sin(turn), ku: ((2 * Math.PI) / km) * Math.cos(turn), phase: 2 * Math.PI * frac };
 });
+/**
+ * The low veil over a sky, in plain numbers (the last line of the shader's skyBlend): sky the light there without
+ * it, sun the sun where it meets the sky's cloud, mu the cosine of the angle from the sun, taken the share the veil
+ * takes of what passes through it (1 - exp(-depth)), far what the low air before the veil passes.
+ */
+export function lowVeilOver(sky: readonly number[], sun: readonly number[], mu: number, taken: number, far: readonly number[]): number[] {
+  const g = LOW_VEIL.forward;
+  const lobe = (0.0795775 * (1 - g * g)) / Math.pow(1 + g * g - 2 * g * mu, 1.5);
+  return sky.map((v, i) => v * (1 - far[i]! * taken) + sun[i]! * lobe * far[i]! * taken);
+}
 /** The bank's weight at a place in the sun's frame (v across, u toward the sun, km): the shader's skyBank, in plain numbers. */
 export function bankAt(v: number, u: number): number {
   const b = bankWaves.reduce((sum, w) => sum + Math.cos(w.kv * v + w.ku * u + w.phase), 0) / bankWaves.length;
@@ -168,6 +179,8 @@ vec3 skyAir(vec3 d){
   vec3 air = skyAirLit(d, vec3(1.0), vec3(0.0), loss);
   return air - loss * skyLowSeen(d.y);
 }
+// The sun where it meets the sky's own cloud.
+vec3 skyBandSun(){ return uSunBand; }
 // The bank: where the layer's cover is gathered. A slow field of three long waves laid in the sun's frame (their
 // phases come from the kind's seed), steady in time; 1 inside the bank, 0 in the clear.
 float skyBank(vec2 p){
@@ -233,7 +246,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
   float sunIn = safePow(skyThrough(), inField), sunBare = safePow(skyBare(), inField);
   // The sun where it meets the layer (its colour carries the fitted low sun reddening of light(), see AIR.lowSunAir).
-  vec3 sunOn = uSunBand;
+  vec3 sunOn = skyBandSun();
   // What comes straight from the sun is thrown on toward the eye that faces it; what the layer has already thrown
   // about lights the cloud evenly.
   vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
@@ -281,6 +294,26 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   under = veil;
   return vec4(col, hide);
 }
+// The low veil (D140): thin cloud and haze low toward the sun, past the shower's front. The sight line meets it
+// rangeKm out, at the height its slope and the Earth's curve give. Returns the light it throws once forward per unit
+// of what it takes (the sun x its lobe at the angle), and the share it takes of what passes through it.
+vec4 skyLow(vec3 d){
+  float y = max(d.y, 0.0);
+  float h = ${f(LOW_VEIL.rangeKm)} * y / sqrt(max(1.0 - y * y, 1e-4)) + ${f((LOW_VEIL.rangeKm * LOW_VEIL.rangeKm) / (2 * (AIR.earthRadiusM / 1000)))};
+  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 c = vec2(s.x * ${f(Math.cos(lowTurn))} - s.y * ${f(Math.sin(lowTurn))}, s.x * ${f(Math.sin(lowTurn))} + s.y * ${f(Math.cos(lowTurn))});
+  vec2 b = safeNormalize2(d.xz);
+  float ang = safeAtan(c.x * b.y - c.y * b.x, dot(c, b)) * ${f(180 / Math.PI)}; // degrees from the veil's middle, along the horizon
+  float foot = smoothstep(${f(LOW_VEIL.coreDeg + LOW_VEIL.rightSoftDeg)}, ${f(LOW_VEIL.coreDeg)}, ang) * smoothstep(${f(-LOW_VEIL.coreDeg - LOW_VEIL.leftFallDeg)}, ${f(-LOW_VEIL.coreDeg)}, ang);
+  // Its top is uneven: the height of the top changes along the veil.
+  float rag = texture(uNoise, vec3(ang * ${f((LOW_VEIL.rangeKm * Math.PI) / 180 / LOW_VEIL.ragTileKm)}, 0.37, 0.83)).r;
+  float top = ${f(LOW_VEIL.topKm)} + ${f(2 * LOW_VEIL.topRagKm)} * (rag - 0.5);
+  float body = smoothstep(top, top - ${f(LOW_VEIL.topSoftKm)}, h) * smoothstep(${f(LOW_VEIL.baseKm - LOW_VEIL.baseSoftKm)}, ${f(LOW_VEIL.baseKm)}, h);
+  float mu = dot(d, uSunDir);
+  float g = ${f(LOW_VEIL.forward)};
+  float lobe = 0.0795775 * (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
+  return vec4(skyBandSun() * lobe, (1.0 - exp(-${f(LOW_VEIL.depth)} * body * foot)) * uBreakShape.z);
+}
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 even;
@@ -296,7 +329,13 @@ vec3 skyBlend(vec3 d, float soft){
   air = mix(air, under, shade);
   float mu = max(dot(d, uSunDir), 0.0);
   vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  return mix(air + disc, cloud.rgb, cloud.a);
+  vec3 sky = mix(air + disc, cloud.rgb, cloud.a);
+  // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
+  // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
+  // the air's own light on the way to it stays as it was.
+  vec4 low = skyLow(up);
+  vec3 far = exp(-skyLowExt() * ${f(LOW_VEIL.rangeKm)});
+  return sky * (1.0 - far * low.a) + low.rgb * far * low.a;
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 `;

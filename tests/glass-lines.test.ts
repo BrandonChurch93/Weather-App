@@ -19,6 +19,7 @@ const SUN = [1, 0.6, 0.35] as const;
 describe('the glass\'s bright lines', () => {
   const EDGE = 0, BAND = (GLASS.lineWall[1] + GLASS.linePeak.to) / 2, SECOND = GLASS.lineSecond.at;
   const DARK = (GLASS.lineWall[3] + GLASS.lineSecond.at - GLASS.lineSecond.width * 2) / 2; // between the band and the second line
+  const DARK_SUN = (GLASS.sunLine.bandTo + GLASS.sunLine.bandSoft + GLASS.lineSecond.at - GLASS.lineSecond.width * 2) / 2; // the same for the sun's wider band
 
   it('give exactly zero when the body of light gives none', () => {
     const S = sunAt(-38, 7.5);
@@ -28,27 +29,34 @@ describe('the glass\'s bright lines', () => {
     expect(sunCore([0, 0, 0], V, LEFT, S, EDGE).map(Math.abs)).toEqual([0, 0, 0]);
   });
 
-  it('carry the sun\'s hard heart as one small spot on the rim toward the sun, with a hard edge', () => {
+  it('carry the sun\'s heart as one small soft spot in the rim toward the sun: a long tail, gone at its bound', () => {
     const S = sunAt(-38, 7.5), c = GLASS.sunCore;
     // where the spot stands: the sun's side across the view ray, raised by the named share of the up direction
     const t = S[0] * V[0] + S[1] * V[1] + S[2] * V[2], side = [S[0] - V[0] * t, S[1] - V[1] * t, 0], sl = Math.hypot(side[0]!, side[1]!);
     const raw = [side[0]! / sl, side[1]! / sl + c.lift, 0], rl = Math.hypot(raw[0]!, raw[1]!), at = [raw[0]! / rl, raw[1]! / rl, 0] as const;
     const turned = (byDeg: number) => [at[0] * Math.cos(byDeg * deg) - at[1] * Math.sin(byDeg * deg), at[0] * Math.sin(byDeg * deg) + at[1] * Math.cos(byDeg * deg), 0] as const;
     // full at its heart: the gain times the sun, times how far ahead of the eye the sun stands
-    expect(sunCore(SUN, V, at, S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    const FALL = (q: number) => 1 / ((1 + c.tight * q) * (1 + c.tight * q)); // the long tail, of the squared distance
+    expect(sunCore(SUN, V, at, S, c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     expect(c.gain * SUN[0]).toBeGreaterThan(10); // many times white, so it clips and the glow stands round it
-    // a hard edge: still full at half its radius, gone at its radius, along the outline and into the wall
-    expect(sunCore(SUN, V, turned(c.halfDeg * (1 - c.edge) * 0.99), S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 6);
-    expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
-    expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
-    expect(sunCore(SUN, V, at, S, c.reach * 1.01)[0]).toBe(0);
-    expect(c.reach).toBeLessThan(1); // it stays in the wall
+    // a soft spot: a long-tailed fall of the distance from its middle, along the outline and into the wall, with no step in it
+    expect(sunCore(SUN, V, turned(c.halfDeg * 0.5), S, c.at)[0] / (c.gain * t * SUN[0] * FALL(0.25))).toBeCloseTo(1, 3); // the chord for the angle
+    expect(sunCore(SUN, V, at, S, c.at + c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
+    expect(sunCore(SUN, V, at, S, c.at - c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
+    let last = sunCore(SUN, V, at, S, c.at)[0];
+    for (let i = 1; i <= 100; i++) { const now = sunCore(SUN, V, turned(c.halfDeg * i / 100), S, c.at)[0]; expect(now).toBeLessThanOrEqual(last); expect(last - now).toBeLessThan(0.5 * c.gain * t * SUN[0]); last = now; }
+    // gone at its bound, along the outline and into the wall
+    expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
+    expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
+    expect(sunCore(SUN, V, at, S, c.at + c.reach * 1.01)[0]).toBe(0);
+    expect(c.at + c.reach).toBeLessThan(1); // it stays in the wall
+    expect(c.at).toBeLessThanOrEqual(c.reach); // and it reaches the outline
     // one spot: nothing on the far side, nothing under the body, nothing from a sun behind the eye
     expect(sunCore(SUN, V, RIGHT, S, EDGE)[0]).toBe(0);
     expect(sunCore(SUN, V, [0, -1, 0], S, EDGE)[0]).toBe(0);
     expect(sunCore(SUN, V, at, [-S[0], S[1], -S[2]], EDGE)[0]).toBe(0);
     // it moves with the sun: the sun on the right, the spot on the right
-    expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     const src = glassFrag(0, true);
     expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);');
     expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
@@ -77,11 +85,15 @@ describe('the glass\'s bright lines', () => {
     expect(rr).toBeGreaterThan(10 * rl);
     expect(ll).toBeCloseTo(rr, 9);
     expect(lineLobe(V, LEFT, sunLeft)).toBeGreaterThan(10 * lineLobe(V, [0, 1, 0], sunLeft));
-    // the sun behind the body comes out in one narrow line on the side away from it, and nowhere past the first line
+    // the sun behind the body comes out in one narrow line on the side away from it; past the first line only a faint
+    // warm fill of the wall is left (piece 11), and nothing at all past the wall
     expect(sunFar(SUN, V, RIGHT, sunLeft, EDGE)[0]).toBeGreaterThan(0.5 * GLASS.sunLine.gain * GLASS.sunLine.far * SUN[0]);
     expect(sunFar(SUN, V, LEFT, sunLeft, EDGE)[0]).toBe(0);
     expect(sunFar(SUN, V, LEFT, sunRight, EDGE)[0]).toBeCloseTo(sunFar(SUN, V, RIGHT, sunLeft, EDGE)[0], 9);
-    expect(sunFar(SUN, V, RIGHT, sunLeft, BAND)[0]).toBe(0);
+    expect(sunFar(SUN, V, RIGHT, sunLeft, BAND)[0]).toBeGreaterThan(0);
+    expect(sunFar(SUN, V, RIGHT, sunLeft, BAND)[0]).toBeLessThan(0.1 * sunFar(SUN, V, RIGHT, sunLeft, EDGE)[0]);
+    expect(sunFar(SUN, V, RIGHT, sunLeft, 1.01)[0]).toBe(0);
+    expect(sunFar(SUN, V, LEFT, sunLeft, BAND)[0]).toBe(0);
   });
 
   it('read as a thick wall: a first line at the outline, the wall\'s band, a darker line, the second line where the hollow begins, all with soft edges', () => {
@@ -92,8 +104,10 @@ describe('the glass\'s bright lines', () => {
     expect(wallShapes(BAND).wall).toBeCloseTo(1, 9);
     expect(wallShapes(SECOND).second).toBeCloseTo(1, 9);
     for (const share of [lineShare, skyShare]) {
-      expect(share(DARK)).toBeLessThan(0.5 * share(BAND));
-      expect(share(DARK)).toBeLessThan(0.5 * share(SECOND));
+      // the sun's own band is the wider one (it ends at its own named place), so its dark line is the narrower
+      const dark = share === lineShare ? DARK_SUN : DARK;
+      expect(share(dark)).toBeLessThan(0.5 * share(BAND));
+      expect(share(dark)).toBeLessThan(0.5 * share(SECOND));
       // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart
       // (the desktop picture draws about 1,500 px to the metre at the sculpture, so a wall of wallM is about 20 px)
       const px = Math.round(GLASS.wallM * 1500);
@@ -115,8 +129,8 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true), dressed = glassFrag(0, true, 'shell', false);
     expect(Number.isInteger(GLASS.ontoShape) && GLASS.ontoShape >= 1).toBe(true);
     expect(src).toContain(`for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }`);
-    expect(src).toContain('float bodyBehind = behindLobes(Wp, V) - 2.0 * R * ci;');
-    expect(src).toContain('float bodyBeside = besideLobes(Wp + No * (inM * uSeamOut.x + uSeamOut.y), V, length(Wp - cameraPosition));');
+    expect(src).toContain('float bodyBehind = behindLobes(Wp, V);');
+    expect(src).toContain('float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));');
     expect(src).toContain('vec3 Nb = lobeNormal(P3);');
     // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
     const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));
@@ -166,7 +180,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
     expect(src).toContain('vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }');
     expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
-    expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.y, N.z)), uSkyDome.x); }');
+    expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.z, N.z)), uSkyDome.x); }');
     expect(src).toContain('env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir)');
     expect(src).not.toMatch(/sunGlow|sunDisc|uRimGuide/);
   });
@@ -190,7 +204,7 @@ describe('the glass\'s bright lines', () => {
     expect(GLASS.lineBreak.share).toBeLessThan(0.5);
     // warm and bright on the faces turned to the sun, the sky alone on those turned away
     const lit = faceSky(SKY, SUN, V, toSun, S, 0.05, 3), far = faceSky(SKY, SUN, V, away, S, 0.05, 3), sky = faceSky(SKY, NONE, V, away, S, 0.05, 3);
-    expect(lit[0]).toBeGreaterThan(2 * far[0]);
+    expect(lit[0]).toBeGreaterThan(1.5 * far[0]); // (2 before piece 11: the pale band now carries the sky's light far into the hollow on every side)
     expect(far[2]).toBeCloseTo(sky[2], 3);
     // the middle of a lobe is clear: seen straight on and far inside the second line, the sun adds nothing to the face
     expect(faceSunShare(1, 12)).toBe(0);
@@ -222,7 +236,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);');
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
     expect(src).toContain('vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);');
-    expect(src).toContain('vec3 thin = vec3(firstCrisp(place), wallPeak(place), shp.z) * keep;');
+    expect(src).toContain('vec3 thin = vec3(firstCrisp(place), mix(wallPeak(place), smoothstep(uLineWall.x, uLineWall.y, place) * (1.0 - smoothstep(uSunWide.x, uSunWide.x + uSunWide.y, place)), uLinePeak.z), shp.z) * keep;');
     expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 

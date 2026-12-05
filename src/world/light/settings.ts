@@ -23,3 +23,9 @@ export const ROUGH = { coneTan: 0.7, centreWeight: 2, fullBy: 4 };
 // The small lights of the scene itself that light() carries beside the sun: at most this many. STATED by the family's
 // builder: one for each sun body of the week at the Showcase (FRI, SAT, SUN, WED).
 export const NEAR = { count: 4 } as const;
+
+// The sky read over a span of height (skySpan in env.ts, for the sea's far read): how many reads of the panorama's
+// blurred copy stand up and down the span. A starting number: five reads under a bell leave no step where the span
+// is 12 texels of that copy or less (a span of 0.09 in the sine of the height is 11.5 of its 128 rows).
+export const SPAN = { taps: 5 } as const;
+
