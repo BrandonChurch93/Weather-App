@@ -142,10 +142,12 @@ export function makeVapourModel(scene: ModelScene) {
       const dn = density(p, loop); const foldHere = fold, creaseHere = crease, bumpHere = bump;
       if (dn > VAPOUR.emptyBelow) {
         let far = 0;
+        const rzs = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], sf = VAPOUR.shadeFlat * (C[2] - p[2]) / rzs;
+        const ps: Vec3 = [p[0] + ray[0] * sf, p[1] + ray[1] * sf, p[2] + ray[2] * sf]; // the long shade is measured flat along the ray (shadeFlat)
         for (const L of scene.lobes) {
-          const oc = [p[0] - L[0], p[1] - L[1], p[2] - L[2]], Rk = L[3] * VAPOUR.shrink;
+          const oc = [ps[0] - L[0], ps[1] - L[1], ps[2] - L[2]], Rk = L[3] * VAPOUR.shrink;
           const b = oc[0] * ld[0] + oc[1] * ld[1] + oc[2] * ld[2], hh = b * b - (oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2]) + Rk * Rk;
-          if (hh > 0) far = Math.max(far, Math.sqrt(hh) - b);
+          if (hh > 0) far = Math.max(far, (Math.sqrt(hh) - b) * Math.min(hh / (Rk * Rk * VAPOUR.shadeGraze + 1e-6), 1));
         }
         far = Math.max(far + VAPOUR.shadeRoughM * (bumpHere - 0.5), 0);
         const tauL = far * sigma * VAPOUR.shadeMean * Math.pow(far / VAPOUR.shadeLenM, VAPOUR.shadeBow);
