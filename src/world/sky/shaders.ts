@@ -11,11 +11,15 @@ const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 const D = depths(SHOWCASE_PLACE.heightM);
 const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 
-export const SKY = /* glsl */ `
+// The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
+export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uDeep;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
+`;
+
+export const SKY = /* glsl */ `${SKY_DECLARE}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_HAZE = ${v3(D.haze)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};

@@ -87,8 +87,16 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 ];
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
+/**
+ * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
+ * horizon is the water's own short function), so its rows are twice as fine as a whole sphere's would be.
+ * softWidth and softHeight are the first blurred copy (a quarter of the size, its smaller copies below it);
+ * softLods is how many halvings a roughness of 1 reads. Starting numbers.
+ */
+export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
+
 export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
-  'panorama: worked out per ray in the shader, not a drawn texture; its blurred copies are 5 fixed taps',
+  'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
 ];
