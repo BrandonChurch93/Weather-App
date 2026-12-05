@@ -21,6 +21,7 @@ import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, type ViewCalls } from './pointer';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -142,6 +143,9 @@ function start(): void {
     return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
+  // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
+  writeTextSize(document.documentElement, address.mode === 'capture');
+  if (address.mode !== 'capture') window.addEventListener('resize', () => writeTextSize(document.documentElement, false));
   // The device's reduced motion setting: read once, and again when it changes. Never in capture.
   const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedQuery !== null && reducedQuery.matches;
