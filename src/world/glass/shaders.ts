@@ -64,7 +64,14 @@ void main(){
     vec3 dor = refract(dr, -N3r, uIor);
     if(dot(dor, dor) < 0.5) dor = reflect(dr, -N3r);
     // STAND-IN for the light carried round inside the wall and let out at the rim (edge-lit glass): a share of the sun's glow, not a traced path.
-    trans = env(dor) + sunDisc(dor) + sunGlow(dg) * uRimGuide;
+    // Where that ray leaves toward the far side it shows the picture behind, bent, as the rest of the glass does;
+    // where it is thrown back toward the eye's side it shows the sky or the sea there.
+    vec3 seen = env(dor);
+#if ROUTE != 1
+    vec2 uvr = proj(P3r + dor * uReach);
+    if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+#endif
+    trans = seen + sunDisc(dor) + sunGlow(dg) * uRimGuide;
     path += t1;
   } else {
 #if ROUTE == 1
