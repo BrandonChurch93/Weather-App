@@ -9,6 +9,7 @@ export const VAPOUR = /* glsl */ `
 uniform vec4 uLobe[NL];
 uniform mat4 uInvModel;
 uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK; uniform vec2 uVDeep, uVWisp; uniform vec3 uVGain;
+uniform float uVSunStep, uVShade;
 float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 float vapourDensity(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz;
@@ -37,10 +38,10 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
     vec3 p = ro + rd * ds * (float(i) + jitter);
     float dn = vapourDensity(p);
     if(dn > 0.002){
-      float tau = 0.0; float sl = 0.006;
+      float tau = 0.0; float sl = uVSunStep;
       for(int j = 0; j < 6; j++){ tau += vapourDensity(p + uSunDir * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
       float Tl = max(exp(-tau * uVSigma), uVDeep.x * exp(-tau * uVSigma * uVDeep.y));
-      vec3 L = uSunCol * Tl * (uVGain.x * phase + uVGain.y) + (uZenithLight * 1.5 + uHorizonLight * 0.5 + uSeaUp) * uVGain.z * mix(0.6, 1.0, Tl);
+      vec3 L = uSunCol * Tl * (uVGain.x * phase + uVGain.y) + (uZenithLight * 1.5 + uHorizonLight * 0.5 + uSeaUp) * uVGain.z * mix(uVShade, 1.0, Tl);
       float a = 1.0 - exp(-dn * uVSigma * ds);
       col += T * a * L; T *= 1.0 - a;
     }
