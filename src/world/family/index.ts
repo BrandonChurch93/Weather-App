@@ -72,7 +72,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, rayMirror: SUN.rayMirror };
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun };
   return solid;
 }
