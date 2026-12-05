@@ -11,9 +11,10 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  handAdvance, handAt, handDrag, handLetGo, handRead, handToNow, loopAt, timeBarAt, timeBarPlay,
+  breathing, cameraTurned, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarPlay,
+  liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  READOUT_NAMES, type Hand, type HandRead, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  READOUT_NAMES, type EventCue, type EventMove, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -70,6 +71,10 @@ export interface DrawnInfo {
   address: string;
   /** The move the frame is in, or null: its name in the table, its two ends and the share of its time done. */
   move: { name: string; from: string; to: string; share: number } | null;
+  /** The events running in the frame (MOTION M6): the kind's schedule or the film's cues, and `bow.shoot` in a move that brings the rainbow. */
+  events: RunningEvent[];
+  /** The real seconds one bar lasts in what was drawn last: the live bar, or the loop's own (`loop.barSeconds`) after `loopFrame`. */
+  barSeconds: number;
   framesDrawn: number;
   world: object;
 }
@@ -84,6 +89,8 @@ export interface DrawnInfo {
 export interface HoursHand { drag(fingerHour: number, lastHour: number): void; letGo(): void; toNow(): void; read(): HandRead | null; nowHour(): number }
 /** The Map's time bar (MOTION 8.2), live: `play` starts one play on the next beat. */
 export interface TimeBar { play(): void; read(): TimeBarRead }
+/** Turning the view (MOTION 12.9): a drag in CSS px from where it began; on release the camera goes back to rest. A finger never turns it. */
+export interface ViewHand { drag(acrossPx: number, downPx: number, pointer?: Pointer): void; release(): void; read(): ViewTurn }
 
 /** One move, as capture is told it: two addresses as `setAddress` takes them, and the bar the move starts on. */
 export interface DrawnMove {
@@ -119,6 +126,15 @@ export interface Drawn {
   /** Live: the hours' hand and the Map's time bar, for the interface's ring and bar. A jump in capture clears both. */
   hours: HoursHand;
   timeBar: TimeBar;
+  /** Turning the view. Held until released, in capture too: a capture run that drags must release or call `view.drag(0, 0)`. */
+  view: ViewHand;
+  /**
+   * The film's cues for events (M6). Not null: the natural schedule is held off and only these fire, each on its bar.
+   * Null: the schedule again. Held until set again.
+   */
+  setCues(cues: readonly EventCue[] | null): void;
+  /** The film's hours (`hand:turn`, `hand:now`): the scripted hand, added to the address's own instant on every frame drawn. Null: none. Held until set again. */
+  setHand(script: Omit<HandScript, 'nowHour'> | null): void;
   /** The numbers the motion tests need, by name, at a motion time in bars. */
   readout(name: string, motionTime: number): unknown;
   setFormat(format: { width: number; height: number; pixelRatio?: number }): Promise<void>;
@@ -233,6 +249,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const bar = address.route === 'map' ? timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion }).hoursFromNow : 0;
     return (hand ? handRead(hand, motionBars).skyHoursFromNow : 0) + bar;
   };
+  // The film's cues and its scripted hand, held until set again; the moves the events are told of; the turned view.
+  let cues: readonly EventCue[] | null = null;
+  let handScript: Omit<HandScript, 'nowHour'> | null = null;
+  let eventMoves: EventMove[] = [];
+  let events: RunningEvent[] = [];
+  let turn: ViewTurn = VIEW_AT_REST;
+  let turnReleasedAt: number | null = null;
+  /** Reduced motion as the page asked for it: a jump takes this, never what an earlier move was told. */
+  let reducedAsked = false;
+  let barSeconds = liveSecondsOfBars(1);
+  const scripted = (): HandRead | null => (handScript ? handScripted({ ...handScript, nowHour: minutesOfLocalDay(worldStartNow(), PLACE_UTC_OFFSET_MINUTES) / 60 }, motionBars) : null);
+  /** Capture: the address's own instant, with the film's hours when it turns them. */
+  const captureWorldMs = (): number => worldStartNow() + (scripted()?.skyHoursFromNow ?? 0) * HOUR_MS;
   const nowHour = (): number => minutesOfLocalDay(nowMs, PLACE_UTC_OFFSET_MINUTES) / 60;
   /** The world time's start through the moves running: it glides from one state's to the next and never steps. */
   const worldStartNow = (): number => moverNumber(mover, motionBars, (shown) => worldStartOf(shown.address));
@@ -296,6 +325,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     });
     return { ...stageShown(moverTarget(mover)), camera: staged.camera, air: staged.air, objects: staged.objects };
   };
+  /** The moves the events are told of: those running, and those ended less than one schedule ago. */
+  const tellEventsOfMoves = () => {
+    for (const leg of mover.legs) {
+      const state = legState(leg, motionBars);
+      const known = eventMoves.find((one) => one.startBars === leg.startedAtBars && one.spec === leg.move);
+      if (known) known.endBars = state.endBars;
+      else eventMoves.push({ startBars: leg.startedAtBars, endBars: state.endBars, spec: leg.move, fromKind: stageShown(leg.from).air.kind, toKind: stageShown(leg.to).air.kind, reduced: leg.move.name === 'reduced-fade' });
+    }
+    eventMoves = movesRemembered(eventMoves, motionBars);
+  };
+  /**
+   * The frame as drawn: the staged frame with the camera's own life on it
+   * (breathing, 12.10, and a turned view, 12.9) and the events of the frame
+   * beside it for the drawers that read them.
+   */
+  const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[] } => {
+    const frame = frameNow();
+    tellEventsOfMoves();
+    events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
+    const camera = cameraTurned(cameraWithDrift(frame.camera, breathing(motionBars, mover.reducedMotion)), viewHand.read());
+    return { ...frame, camera, events };
+  };
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
     return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
@@ -316,7 +367,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       heavy!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
-      world!.draw(frameNow());
+      world!.draw(drawnFrame());
     }
     renderer.gl.finish();
     framesDrawn += 1;
@@ -379,6 +430,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     diagnostic,
     address: formatAddress(address),
     move: moveInfo(),
+    events,
+    barSeconds,
     framesDrawn,
     world: worldInfo(),
   });
@@ -393,7 +446,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     toNow() {
       if (hand) hand = handToNow(hand, motionBars);
     },
-    read: () => (hand ? handRead(hand, motionBars) : null),
+    read: () => scripted() ?? (hand ? handRead(hand, motionBars) : null),
     nowHour,
   };
   const timeBar: TimeBar = {
@@ -403,19 +456,41 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     read: () => timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion }),
   };
 
+  const viewHand: ViewHand = {
+    drag(acrossPx, downPx, pointer = 'mouse') {
+      turn = viewUnderDrag(acrossPx, downPx, pointer);
+      turnReleasedAt = null;
+    },
+    release() {
+      if (turnReleasedAt === null) turnReleasedAt = motionBars;
+    },
+    read: () => (turnReleasedAt === null ? turn : viewAfterRelease(turn, turnReleasedAt, motionBars, mover.reducedMotion)),
+  };
   const drawn: Drawn = {
     hours,
     timeBar,
+    view: viewHand,
+    setCues(next) {
+      cues = next;
+    },
+    setHand(script) {
+      handScript = script;
+    },
     ready: Promise.resolve(),
     info,
     async frame(n) {
       const times = timesAtFrame(n, captureClock());
       frameNumber = n;
       motionBars = times.motionBars;
-      worldMs = times.worldMs;
+      // D50 (kit/spec/MOTION.md, M2 and the ruling in 2.1): in the film world time is held at the address's own instant on every frame; only a cue moves it.
+      worldMs = worldStart();
+      nowMs = worldMs;
+      worldMs = captureWorldMs();
       // A film frame is a function of its number alone: no move and no layout is carried in from an earlier call.
       before = null;
-      mover = moverAt(shownOf(address));
+      mover = moverAt(shownOf(address), reducedAsked);
+      eventMoves = [];
+      barSeconds = liveSecondsOfBars(1);
       draw();
       await shown();
     },
@@ -432,7 +507,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = motionTime;
       // A jump: no move, and the hour shown is the address's.
-      mover = moverAt(shownOf(address));
+      mover = moverAt(shownOf(address), reducedAsked);
+      eventMoves = [];
+      barSeconds = liveSecondsOfBars(1);
       hand = null;
       timeBarPlayedAt = null;
       worldMs = worldTime === null ? worldStart() : parseInstant(worldTime);
@@ -448,6 +525,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       before = null;
       hand = null;
       timeBarPlayedAt = null;
+      eventMoves = [];
+      barSeconds = liveSecondsOfBars(1);
       mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
       // The frame follows the move: between two sizes the canvas goes from one to the other as the camera does, in whole CSS px.
       const wide = address.size.width === null ? css.width : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!));
@@ -461,7 +540,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       before = moveNow(mover, motionBars) !== null && from.size.width !== null && from.size.height !== null ? frameLayoutOf(from.size.width, from.size.height) : null;
       // One world draws every instant of a move, a size move too: only the renderer is resized.
       fit();
-      worldMs = worldTime === null ? worldStartNow() : parseInstant(worldTime);
+      worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
       await shown();
     },
@@ -469,6 +548,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     async loopFrame(this: Drawn, n) {
       const at = loopAt(n, address.size.name ?? `${css.width}x${css.height}`);
       await this.setMove(at.move, null, at.motionBars);
+      barSeconds = at.barSeconds;
       frameNumber = at.frame;
       return at;
     },
@@ -485,11 +565,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           return moveNow(mover, motionTime);
         case 'hours':
           // The hours' hand at that motion time: null while it rests on now.
-          return hand ? handRead(hand, motionTime) : null;
+          return handScript ? handScripted({ ...handScript, nowHour: nowHour() }, motionTime) : hand ? handRead(hand, motionTime) : null;
+        case 'events':
+          // The events of the frame drawn last; another time is asked of the same moves and cues.
+          return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
+        case 'view':
+          return viewHand.read();
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
@@ -519,7 +604,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = motionAtSeconds(seconds, config.motion.liveBeatSeconds);
       // A change of the address or of the layout starts its move at this frame's motion time.
-      mover = moverFollow(mover, shownOf(address), motionBars);
+      // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
+      mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });
       nowMs = worldStartNow() + seconds * 1000;
       worldMs = nowMs + hoursFromNow() * HOUR_MS;
       draw();
@@ -530,7 +616,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = times.frame;
       motionBars = times.motionBars;
       mover = moverFollow(mover, shownOf(address), motionBars);
-      worldMs = worldStartNow() + times.worldMs;
+      // The film's world time is held (D50): the frame number moves motion time alone.
+      nowMs = worldStartNow();
+      worldMs = nowMs;
       draw();
     },
     follow(next) {
@@ -543,6 +631,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       address = { ...next, mode: address.mode };
     },
     setReducedMotion(reducedMotion) {
+      reducedAsked = reducedMotion;
       mover = moverReducedMotion(mover, reducedMotion);
     },
     moveNow: () => moveNow(mover, motionBars),

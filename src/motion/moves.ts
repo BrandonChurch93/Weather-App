@@ -10,8 +10,7 @@ import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } fro
 import {
   ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
   OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
-  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SKY_HOURS_PER_BEAT, TAB_BEATS,
-} from './settings';
+  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SKY_HOURS_PER_BEAT, TAB_BEATS, KIND_SHORT_BEATS } from './settings';
 
 export type MoveName =
   | 'opening-first' | 'opening-later' | 'opening-film' | 'kind-to-kind' | 'place-to-place' | 'screen-to-screen'
@@ -149,6 +148,15 @@ export function reverseMove(move: MoveSpec): MoveSpec {
   return {
     ...move, from: move.to, to: move.from,
     travels: move.travels.map((one) => ({ name: one.name, word: swap(one.word), fromBeat: move.lengthBeats - one.toBeat, toBeat: move.lengthBeats - one.fromBeat })),
+  };
+}
+
+/** The short form of a kind change under the finger (9.5): 2 beats, cloud over and move, then clear. */
+export function kindShortMove(from: string, to: string): MoveSpec {
+  return {
+    ...MOVES['kind-to-kind'], from, to, lengthBeats: KIND_SHORT_BEATS,
+    travels: [t('old-glass-clouds-over', 'swell', 0, 1), t('vapour-moves', 'swell', 0, 1), t('new-glass-clears', 'swell', 1, KIND_SHORT_BEATS), t('sky-light-water', 'swell', 0, KIND_SHORT_BEATS)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: 'kit/spec/MOTION.md, 9.5 Dragging the hours',
   };
 }
 
