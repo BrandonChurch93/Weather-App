@@ -1,0 +1,114 @@
+// The sea with the sky above it in one full-frame pass, the rings stamped into a slope texture, the crowns.
+import { GUARD } from '../shared/glsl';
+import { ENV } from '../light/env';
+import { SLOT } from '../weather/shaders';
+
+export function backgroundFrag(nw: number): string { return /* glsl */ `
+#define NW ${nw}
+${GUARD}${ENV}
+varying vec2 vUv;
+uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix;
+uniform sampler2D uRings, uMirror; uniform vec3 uRingRect;
+uniform vec4 uWave[NW]; uniform float uWavePh[NW];
+void main(){
+  vec2 px = vec2(vUv.x * uRes.x, (1.0 - vUv.y) * uRes.y);
+  vec3 d = safeNormalize(vec3((px.x - uCam.y) / uCam.x, (uCam.z - px.y) / uCam.x, -1.0));
+  vec3 col;
+  if(d.y >= 0.0){ col = skyColor(d); }
+  else {
+    float t = -uCamPos.y / min(d.y, -1e-5);
+    vec3 p = uCamPos + d * t;
+    float foot = t * uPix / max(-d.y, 1e-4);
+    vec2 sl = vec2(0.0);
+    for(int i = 0; i < NW; i++){
+      vec2 k = uWave[i].xy; float kk = length(k);
+      float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
+      float w = exp(-0.08 * kk * kk * foot * foot);
+      sl += (k / kk) * uWave[i].z * sin(ph) * w;
+    }
+    vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
+    if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
+      vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
+      sl += texture2D(uRings, ruv).xy * e.x * e.y;
+    }
+    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
+    vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
+    float c = max(dot(-d, n), 0.0);
+    float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
+    vec3 refl = skyColor(r);
+    vec2 muv = vUv + vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
+    vec4 m = texture2D(uMirror, muv);
+    refl = refl * (1.0 - m.a) + m.rgb;
+    col = uDeep * (1.0 - F) + refl * F;
+    col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}`; }
+
+export const RING_VERT = /* glsl */ `
+${GUARD}${SLOT}
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight;
+varying vec2 vP; varying vec4 vRing;
+void main(){
+  float land = slotAge() - uHang - aSlot2.w;
+  int cls = aSlot.w >= 2.0 ? 2 : (aSlot.w >= 1.2 ? 1 : 0);
+  float reach = uReach[cls]; float life = uLife[cls];
+  float ar = land * uS;
+  vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
+  vP = position.xy * 2.0 * reach;
+  vRing = vec4(ar, reach, uCrests[cls], uHeight[cls] * (1.0 - smoothstep(0.5 * life, life, ar)));
+  float live = slotLive() * step(0.0, land) * step(ar, life);
+  gl_Position = live > 0.5 ? vec4((c + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+
+export const RING_FRAG = /* glsl */ `
+${GUARD}
+uniform float uRingSpeed, uCrestGap;
+varying vec2 vP; varying vec4 vRing;
+void main(){
+  float r = length(vP); float ar = vRing.x;
+  float rf = 0.004 + uRingSpeed * ar;        // the front
+  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, 0.25, ar));
+  float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
+  float inside = step(0.0, u) * step(u, 1.0);
+  float uu = clamp(u, 0.0, 1.0);
+  float ph = 6.2831853 * vRing.z * safePow(uu, 0.75);   // crests tightest at the leading edge
+  float dph = 6.2831853 * vRing.z * 0.75 * safePow(max(uu, 0.02), -0.25) / Lp;
+  float envl = sin(3.14159265 * uu) * (0.75 + 0.35 * sin(ph * 0.37 + 1.3));   // unequal crests
+  float amp = vRing.w * sqrt(0.01 / max(r, 0.01)) * smoothstep(vRing.y, 0.6 * vRing.y, r);
+  float slope = amp * envl * sin(ph) * dph * inside;
+  gl_FragColor = vec4(safeNormalize2(vP) * slope, 0.0, 1.0);
+}`;
+
+export const CROWN_VERT = /* glsl */ `
+${GUARD}${SLOT}
+uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // r0, r1, h0, h1
+varying vec3 vWp, vN; varying float vA;
+void main(){
+  float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
+  float k = clamp(ac / uCrownLife, 0.0, 1.0);
+  vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
+  float rad = mix(cz.x, cz.y, aSlot2.y) * (0.4 + 0.6 * sqrt(k));
+  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * k);
+  float yy = position.y + 0.5;
+  float ang = safeAtan(position.z, position.x);
+  float pts = 1.0 + 0.3 * yy * cos(ang * 7.0 + aSlot2.y * 6.0);
+  float flare = 1.0 + 0.5 * yy;
+  vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
+  vec3 wp = vec3(c.x + position.x * rad * flare, yy * hh * pts, c.y + position.z * rad * flare);
+  vWp = wp; vN = vec3(position.x, 0.35, position.z); vA = 1.0 - smoothstep(0.75, 1.0, k);
+  float live = slotLive() * step(1.2, aSlot.w) * step(0.0, land) * step(ac, uCrownLife);
+  gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+
+export const CROWN_FRAG = /* glsl */ `
+${GUARD}${ENV}
+varying vec3 vWp, vN; varying float vA;
+void main(){
+  vec3 V = safeNormalize(vWp - cameraPosition); vec3 N = safeNormalize(vN);
+  if(dot(N, V) > 0.0) N = -N;
+  float F = 0.02 + 0.98 * safePow(1.0 - max(dot(-V, N), 0.0), 5.0);
+  vec3 col = env(reflect(V, N)) * (F + 0.2) + env(refract(V, N, 0.75)) * (1.0 - F) * 0.8;
+  float a = 0.85 * vA;
+  gl_FragColor = vec4(col * a, a);
+}`;

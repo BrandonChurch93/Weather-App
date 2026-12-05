@@ -1,0 +1,92 @@
+// Glass: one code path, three routes of its own (kit/03-METHOD.md, part 1).
+// Guarded maths only: no bare pow, normalize, asin, acos or atan (kit/03-METHOD.md, part 16).
+import { GUARD } from '../shared/glsl';
+import { ENV } from '../light/env';
+import { VAPOUR } from './vapour';
+
+export const GLASS_VERT = /* glsl */ `
+attribute float aRadius;
+varying vec3 vWp, vN; varying float vR;
+void main(){
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vWp = wp.xyz; vN = mat3(modelMatrix) * normal; vR = aRadius;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}`;
+
+export const BACK_FRAG = /* glsl */ `
+${GUARD}
+varying vec3 vWp, vN; varying float vR;
+void main(){ gl_FragColor = vec4(safeNormalize(vN), length(vWp - cameraPosition)); }`;
+
+// ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
+// no picture). 2: single surface with one copy of the picture (the named fallback).
+export function glassFrag(route: number, split: boolean): string { return /* glsl */ `
+#define ROUTE ${route}
+#define SPLIT ${split ? 1 : 0}
+${GUARD}${ENV}${VAPOUR}
+varying vec3 vWp, vN; varying float vR;
+uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight; uniform vec3 uAbsorb;
+// The low sun as a light with a shape: a wide warm glow round its place, seen only in the glass.
+vec3 sunGlow(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * uGlint * safePow(mu, uGlintTight); }
+vec2 proj(vec3 p){ vec4 c = uViewProj * vec4(p, 1.0); return c.xy / max(c.w, 1e-5) * 0.5 + 0.5; }
+bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
+void main(){
+  vec3 V = safeNormalize(vWp - cameraPosition);
+  vec3 N = safeNormalize(vN);
+  float ci = max(dot(-V, N), 0.0);
+  float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
+  vec3 rd = reflect(V, N);
+  vec3 refl = env(rd) + sunGlow(rd);
+  float R = max(vR, 0.02); float w = uWall * R; float Ri = R - w;
+  vec3 C = vWp - N * R;
+  vec3 dg = refract(V, N, 1.0 / uIor);
+  float b = R * dot(N, dg);
+  float t1 = -b - sqrt(max(b * b - (R * R - Ri * Ri), 0.0));
+  vec3 P2 = vWp + dg * t1; vec3 N2 = (P2 - C) / Ri;
+  vec3 dc = refract(dg, N2, uIor);
+  float path = t1; vec3 trans;
+  if(dot(dc, dc) < 0.5){
+    // The ray stays in the wall and comes out further round: the rim's second line.
+    vec3 r2 = reflect(V, N2);
+    trans = env(r2) + sunGlow(r2) + sunGlow(dg);
+    path += t1 + 6.0 * w;
+  } else {
+#if ROUTE == 1
+    trans = env(dc);
+    vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
+    trans = trans * (1.0 - vp.a) + vp.rgb;
+    path += t1;
+#elif ROUTE == 2
+    vec2 uv = proj(P2 + dc * uReach);
+    trans = inFrame(uv) ? texture2D(uBehind, uv).rgb : env(dc);
+    path += t1;
+#else
+    vec2 suv = gl_FragCoord.xy / uRT;
+    vec4 bk = texture2D(uBack, suv);
+    float cav = max(bk.a - length(vWp - cameraPosition) - 2.0 * w, 0.0);
+    vec3 P3 = P2 + dc * cav;
+    vec4 bk3 = texture2D(uBack, proj(P3)); if(bk3.a < 0.001) bk3 = bk;
+    vec3 Nb = dot(bk3.xyz, bk3.xyz) > 0.01 ? safeNormalize(bk3.xyz) : dc;
+    if(dot(Nb, dc) < 0.0) Nb = -Nb;
+    vec3 dg2 = refract(dc, -Nb, 1.0 / uIor);
+    float b2 = Ri * dot(Nb, dg2);
+    float t2 = -b2 + sqrt(max(b2 * b2 + (R * R - Ri * Ri), 0.0));
+    vec3 P4 = P3 + dg2 * t2; vec3 N4 = safeNormalize(P4 - (P3 - Nb * Ri));
+    vec3 dout = refract(dg2, -N4, uIor);
+    if(dot(dout, dout) < 0.5) dout = reflect(dg2, -N4);
+    path += t2;
+    vec2 uv = proj(P4 + dout * uReach);
+    if(inFrame(uv)){
+#if SPLIT == 1
+      vec2 dv = (uv - suv) * uSplit;
+      trans = vec3(texture2D(uBehind, uv - dv).r, texture2D(uBehind, uv).g, texture2D(uBehind, uv + dv).b);
+#else
+      trans = texture2D(uBehind, uv).rgb;
+#endif
+    } else { trans = env(dout); }
+#endif
+  }
+  vec3 col = mix(trans * exp(-uAbsorb * path), refl, F);
+  gl_FragColor = vec4(col, 1.0);
+}`; }
