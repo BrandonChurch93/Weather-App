@@ -3,7 +3,7 @@
 import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { DROPS } from '../family/settings';
-import { BOLT_GLOW, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BOLT_GLOW, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, RING, STARS, SUNSET, TEAR, WIND, REDUCED } from './settings';
 
 const TURN = 2 * Math.PI;
 export const fract = (x: number): number => x - Math.floor(x);
@@ -26,6 +26,9 @@ export function ribbonPasses(windMph: number | null): number {
   return WIND.passes.find((step) => windMph <= step.upToMph)!.passes;
 }
 
+/** A fog bar's slide, share of the span: each bar opposite to its neighbour, once a loop (MOTION 4.4 `bars`). */
+export const barSlide = (index: number, loop: number, reduced = false): number => (index % 2 ? -1 : 1) * FOG.slide * (reduced ? REDUCED.barsShare : 1) * Math.sin(TURN * loop);
+
 /** A star's size against its rest: each a fifth of a loop after the last (MOTION 4.4 `stars`). */
 export const starSwell = (index: number, loop: number): number => 1 + STARS.swell * Math.sin(TURN * (loop - index * STARS.apart));
 
@@ -37,10 +40,11 @@ export function needleSwingDeg(px: number): number {
   return Math.min(Math.max(GAUGE.quiverDeg, least), Math.max(most, GAUGE.quiverDeg));
 }
 /** The needle's turn from its mark, degrees. */
-export const needleDeg = (loop: number, px: number): number => needleSwingDeg(px) * Math.sin(TURN * loop * ((MOTION.loopBars * MOTION.beatsPerBar) / GAUGE.beatsPerQuiver));
+export const needleDeg = (loop: number, px: number, reduced = false): number => (reduced ? 0 : needleSwingDeg(px)) * Math.sin(TURN * loop * ((MOTION.loopBars * MOTION.beatsPerBar) / GAUGE.beatsPerQuiver));
 
 /** How far the sunset's arrow has sunk, as a share of the glyph's width (0 to 1.5 px down and back, once per 4 beats). */
-export function arrowSink(loop: number, px: number): number {
+export function arrowSink(loop: number, px: number, reduced = false): number {
+  if (reduced) return 0;
   const cycles = (MOTION.loopBars * MOTION.beatsPerBar) / SUNSET.beatsPerSink;
   return (-(SUNSET.sinkPx / px) * (1 - Math.cos(TURN * loop * cycles))) / 2;
 }
@@ -49,12 +53,29 @@ export function arrowSink(loop: number, px: number): number {
 export const fadeAtFoot = (fall: number): number => (fall < 0.8 ? 1 : Math.max(0, (1 - fall) / 0.2));
 
 /** The size of the bolt's glow against its full size: it swells and falls once per 2 beats and never goes out. */
-export const boltGlow = (loop: number): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * ((MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell)));
+export const boltGlow = (loop: number, reduced = false): number => BOLT_GLOW.rest + BOLT_GLOW.swell * (0.5 - 0.5 * Math.cos(TURN * loop * (reduced ? 1 : (MOTION.loopBars * MOTION.beatsPerBar) / BOLT_GLOW.beatsPerSwell)));
 
 /** A lane's drop at the small size (MOTION 4.4 `drops`: fall and fade, no bead): it comes in under the cloud over the first `appear` of its cycle and falls, ever faster, for the rest; the lanes a third of a cycle apart. The family's count of cycles a loop. */
-export function tearAt(lane: number, loop: number): { fall: number; size: number } {
-  const u = fract(DROPS.cycles * loop - lane * TEAR.apart);
+export function tearAt(lane: number, loop: number, reduced = false): { fall: number; size: number } {
+  const u = fract(lanePeriods(reduced) * loop - lane * TEAR.apart);
   if (u < TEAR.appear) { const x = u / TEAR.appear; return { fall: 0, size: x * x * (3 - 2 * x) }; }
   const f = (u - TEAR.appear) / (1 - TEAR.appear);
   return { fall: f * f, size: 1 };
+}
+
+/** The NOW mark's light against its rest: fullest on beat 1 of every bar and back to rest by the bar's middle (MOTION 7.1: its light swells on beat 1 of every bar, by `RING.mark.swell`). With the frame's reduced-motion word it swells once per loop (7.1, Reduced motion). */
+export const markSwell = (motionBars: number, reduced = false): number => 1 + RING.mark.swell * (0.5 + 0.5 * Math.cos(TURN * (reduced ? motionBars / MOTION.loopBars : motionBars)));
+/** Where the ring's running light stands, in turns clockwise from the top: once round the tick marks per loop (MOTION 7.1, Ambient). */
+export const runnerTurn = (motionBars: number): number => fract(motionBars / MOTION.loopBars);
+
+/** The lanes' cycles a loop: the family's count, and half of it with the reduced-motion word (MOTION 4.4 `drops`: lane period doubles). A whole number, so the loop closes: an odd count stays as it is. */
+export const lanePeriods = (reduced: boolean): number => (reduced && DROPS.cycles % 2 === 0 ? DROPS.cycles / 2 : DROPS.cycles);
+/** A light that shows once per loop where a thing stands still under the reduced-motion word (MOTION 4.5: the needle's tip, the half sun): 0 at the loop's seam, 1 at its middle. */
+export const onceALoop = (loop: number): number => 0.5 - 0.5 * Math.cos(TURN * loop);
+/** How many times the NOW mark's light is at its fullest in one loop: one per bar, or one with the reduced-motion word (MOTION 7.1). Counted on the formula itself, at `steps` instants a bar. */
+export function swellsALoop(reduced: boolean, steps = 16): number {
+  const n = MOTION.loopBars * steps, at = (i: number) => markSwell((((i % n) + n) % n) / steps, reduced);
+  let count = 0;
+  for (let i = 0; i < n; i++) if (at(i) > at(i - 1) && at(i) >= at(i + 1)) count++;
+  return count;
 }
