@@ -24,7 +24,7 @@ import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
-import { ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
+import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
@@ -195,7 +195,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
   const sNone = new THREE.Scene();
   const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
-  const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
+  let ringPx = ringSizePx(layout, level, rtW); // follows the drawn width (D183), kept in step by resize
   const rtRings = mkRT(ringPx, ringPx, false);
 
   // The cloud.
@@ -264,7 +264,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S);
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout]);
   // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
   const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
   const rtSea = new THREE.WebGLRenderTarget(WATER.tilePx, WATER.tilePx, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });
@@ -277,7 +277,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout]), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSkySpan: { value: WATER.skySpan[layout] }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector2(...WATER.horizonRow[layout]) }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -584,6 +584,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
     glowRT.forEach(([a, b], i) => { const [w, h] = glowSize(i); a.setSize(w, h); b.setSize(w, h); });
     bgMat.uniforms.uRes.value.set(width, height);
+    // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
+    const ringTo = ringSizePx(layout, level, rtW);
+    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; }
   }
 
   function drawPart(part: BuiltPart, pass: PartPass) {

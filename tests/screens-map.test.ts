@@ -8,7 +8,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
@@ -241,6 +241,37 @@ describe('The Map', () => {
     expect(stamp(old, { layer: 'wind' })).toContain('NOW · 7:42 PM');
     expect(stamp(forecast, { layer: 'cloud' })).toContain('NOW · 7:42 PM');
     expect(stamp(old, { step: 3 })).toContain('FORECAST · THU 11 PM');
+  });
+
+  it.each(REFERENCE)('gives the map its own stop on %s: the title block, named as the picture, marked for the frame (O16)', (layout) => {
+    // SCREENS, section 4: "arrow keys pan when the map has focus"; section 9, names read aloud: map, picture,
+    // "Map of the United States, rain" (title and layer). The frame reads `data-map-focus` and pans by the arrows there.
+    for (const layer of LAYERS) {
+      const parts = map.parts(props(FRAMES[layout], words(day), { layer, view: '39.00,-98.00,58.00' }));
+      const stops = parts.flatMap((part) => html(part).match(/<[^>]*data-map-focus=""[^>]*>/g) ?? []);
+      expect(stops).toHaveLength(1);
+      expect(html(named(parts, 'place'))).toContain(stops[0]);
+      expect(stops[0]).toContain('tabindex="0"');
+      expect(stops[0]).toContain('role="img"');
+      expect(stops[0]).toContain(`aria-label="Map of the United States, ${layer}"`);
+      // The title's words and the date stay words on the page beside the stop, not inside it.
+      expect(textOf(named(parts, 'place'))).toContain(copy.mapTitle.wide);
+    }
+    // The stop is in the title's part and no part of the Map covers the scene for it: no part is added.
+    const names = map.parts(props(FRAMES[layout], words(day))).map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort();
+    expect(names).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+  });
+
+  it('names a region with "the" and California without, by the view', () => {
+    const stop = (view: string): string => html(named(map.parts(props(FRAMES.desktop, words(day), { view })), 'place')).match(/aria-label="([^"]*)"[^>]*data-map-focus/)?.[1] ?? '';
+    expect(stop('47.00,-121.00,12.00')).toBe(`Map of the ${copy.mapTitle.region.northwest}, rain`);
+    expect(stop('36.50,-119.50,10.00')).toBe(`Map of ${copy.mapTitle.region.california}, rain`);
+    expect(mapSpoken(copy.mapTitle.wide, 'wind')).toBe('Map of the United States, wind');
+  });
+
+  it('gives Glance no stop of the map', () => {
+    const parts = map.parts(props(FRAMES.glance, words(day)));
+    expect(parts.map(html).join('')).not.toContain('data-map-focus');
   });
 
   it('gives Glance the headline block alone', () => {

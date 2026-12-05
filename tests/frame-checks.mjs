@@ -9,6 +9,7 @@
 //   - screen 15: the screen underneath is behind Search on Desktop and iPad, a plain dark ground on iPhone;
 //   - SCREENS.md 10: the review menu, every setting as an address query, on the three layouts; never in capture;
 //   - Addresses: the frame's time is what the interface reads in capture.
+//   - SCREENS "Moving the map": the Map's fingers tell the runtime's hand, and the rested view is written by replace.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -679,6 +680,216 @@ await withApp(async ({ browser, origin }) => {
     if (keptInCapture.length > 0) failures.push(`pointer: a capture page kept ${keptInCapture.join(', ')} on the device`);
     await capture.context.close();
     console.log(`pointer: a mouse drag on the scene turns the view (${record.pointer.turned}) and the lift lets it back to rest; a press from a control does not; the visit is kept live and nothing in capture`);
+  }
+
+  // The Map's fingers (SCREENS, "Moving the map"; O16; src/app/mapFingers.ts), on a live Desktop page: what a drag, a
+  // pinch, the wheel, a double tap and the keys on the Map's scene tell the runtime's hand for the Map's view
+  // (`MapHand`, read off `window.drawn.map`), and when the view goes into the address. The hand here is the check's
+  // own, stood on `window.drawn.map`: it writes down what it is told and answers `read()` as the check sets it, so
+  // the lines measure the frame's side alone and stand before and after the runtime has its hand. The fingers of
+  // the pinch are the browser's own touch points (`Input.dispatchTouchEvent`). The device's own pixels: at a
+  // quarter of them the browser's emulation hands the page a wheel notch of 100 as 400 (MEASURED, Dec 5, 2026).
+  {
+    const preset = config.sizes.desktop;
+    const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+    // The opening is ended by a key, and the lines wait for it and for no move.
+    await page.keyboard.press('Shift');
+    await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
+    const told = (what, got, want) => {
+      if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    };
+    // A point of the scene with room round it, in px of the frame and of the window.
+    const scene = await page.evaluate(() => {
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      const free = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        return el !== null && el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null;
+      };
+      for (let y = 0.35; y < 0.8; y += 0.05) {
+        for (let x = 0.3; x < 0.7; x += 0.05) {
+          const at = { x: Math.round(frame.left + frame.width * x), y: Math.round(frame.top + frame.height * y) };
+          if ([[0, 0], [-100, 0], [100, 0], [40, 20]].every(([dx, dy]) => free(at.x + dx, at.y + dy))) return { ...at, left: frame.left, top: frame.top };
+        }
+      }
+      return null;
+    });
+    record.mapFingers = { scene };
+    if (!scene) failures.push('map fingers: no point of the scene with 100 px free on either side was found on the Map');
+    else {
+      const inFrame = (x, y) => ({ x: x - scene.left, y: y - scene.top });
+      await page.evaluate(() => {
+        window.__calls = [];
+        window.__read = null;
+        const view = window.drawn.view;
+        const drag = view.drag.bind(view);
+        view.drag = (...all) => {
+          window.__calls.push(['view.drag', ...all]);
+          drag(...all);
+        };
+      });
+      const calls = () => page.evaluate(() => {
+        const got = window.__calls;
+        window.__calls = [];
+        return got;
+      });
+      const hasHand = await page.evaluate(() => Boolean(window.drawn.map));
+      record.mapFingers.runtimeHand = hasHand;
+      const touchAction = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction);
+      if (!hasHand) {
+        // No hand yet: a drag on the Map's scene turns the view as on every screen, and the frame keeps the browser's own touch.
+        await page.mouse.move(scene.x, scene.y);
+        await page.mouse.down();
+        await page.mouse.move(scene.x + 40, scene.y + 20);
+        await page.mouse.up();
+        record.mapFingers.noHand = await calls();
+        if (!record.mapFingers.noHand.some((one) => one[0] === 'view.drag')) failures.push(`map fingers: with no hand a drag on the Map's scene did not turn the view (${JSON.stringify(record.mapFingers.noHand)})`);
+        record.mapFingers.touchActionNoHand = await touchAction();
+        if (record.mapFingers.touchActionNoHand === 'none') failures.push('map fingers: with no hand the frame already takes every touch from the browser (touch-action none)');
+      }
+      // The hand, made by the check on `window.drawn.map`: it writes down what it is told and answers `read()` as the check sets it.
+      await page.evaluate(() => {
+        window.drawn.map = {
+          drag: (px, scale, about) => window.__calls.push(['drag', px.x, px.y, scale, about]),
+          letGo: () => window.__calls.push(['letGo']),
+          nudge: (pan, zoom, about) => window.__calls.push(['nudge', pan.x, pan.y, zoom, about]),
+          read: () => window.__read,
+        };
+      });
+      // A mouse drag: the travel since the press, scale 1, about nothing; then the hand is let go. The view is not turned (R10).
+      await page.mouse.move(scene.x, scene.y);
+      await page.mouse.down();
+      await page.mouse.move(scene.x + 40, scene.y + 20);
+      await page.mouse.up();
+      const drag = await calls();
+      record.mapFingers.drag = drag;
+      if (drag.some((one) => one[0] === 'view.drag')) failures.push('map fingers: with the hand a drag on the Map still turned the view');
+      told('a drag of 40, 20', drag.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, null]);
+      told('the lift', drag[drag.length - 1], ['letGo']);
+      // The wheel, one notch away: one step in about the pointer.
+      await page.mouse.wheel(0, -100);
+      await page.waitForFunction(() => window.__calls.length > 0, null, { timeout: 30000 }).catch(() => undefined);
+      const wheel = await calls();
+      record.mapFingers.wheel = wheel;
+      told('a wheel notch', wheel, [['nudge', 0, 0, 1, inFrame(scene.x + 40, scene.y + 20)]]);
+      // A double tap: one step in about the point. (Its two presses are two drags of nothing, let go.)
+      await page.mouse.dblclick(scene.x, scene.y);
+      const double = (await calls()).filter((one) => one[0] === 'nudge');
+      record.mapFingers.doubleTap = double;
+      told('a double tap', double, [['nudge', 0, 0, 1, inFrame(scene.x, scene.y)]]);
+      // The keys: + and - wherever the focus is; an arrow only inside the element the screen marks `data-map-focus`.
+      await page.keyboard.press('+');
+      await page.keyboard.press('-');
+      await page.keyboard.press('ArrowLeft');
+      const keys = await calls();
+      record.mapFingers.keys = keys;
+      told('+, - and an arrow with the focus off the map', keys, [['nudge', 0, 0, 1, null], ['nudge', 0, 0, -1, null]]);
+      const focus = await page.evaluate(() => {
+        let el = document.querySelector('[data-map-focus]');
+        const own = el !== null;
+        if (!own) {
+          // The screen marks none yet: the check marks the Map's title, so the frame's side is still measured.
+          el = document.querySelector('[data-interface] [data-title]');
+          if (el) {
+            el.setAttribute('data-map-focus', '');
+            el.setAttribute('tabindex', '-1');
+          }
+        }
+        if (el) el.focus();
+        return { own, focused: el !== null && (document.activeElement === el || el.contains(document.activeElement)) };
+      });
+      record.mapFingers.focus = focus;
+      if (!focus.focused) failures.push('map fingers: nothing of the Map could take the focus for the arrow keys');
+      else {
+        for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await page.keyboard.press(key);
+        const arrows = await calls();
+        record.mapFingers.arrows = arrows;
+        told('the four arrows with the focus on the map', arrows, [['nudge', -1, 0, 0, null], ['nudge', 1, 0, 0, null], ['nudge', 0, -1, 0, null], ['nudge', 0, 1, 0, null]]);
+      }
+      // With the hand the frame takes every touch from the browser (set after a frame, before a touch begins).
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction === 'none', null, { timeout: 120000 }).catch(() => undefined);
+      record.mapFingers.touchAction = await touchAction();
+      if (record.mapFingers.touchAction !== 'none') failures.push(`map fingers: on the Map with the hand the frame's touch-action is ${record.mapFingers.touchAction}, not none`);
+      // A pinch by two fingers, 100 px apart then 200: the travel of their middle is nothing, the scale 2 about the
+      // middle. One finger lifts: nothing jumps. The other lifts: let go. No finger is cancelled by the browser.
+      await page.evaluate(() => {
+        window.__cancelled = 0;
+        window.addEventListener('pointercancel', () => { window.__cancelled += 1; }, true);
+      });
+      const cdp = await context.newCDPSession(page);
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+      const middle = inFrame(scene.x, scene.y);
+      await touch('touchStart', [[1, scene.x - 50, scene.y]]);
+      await touch('touchStart', [[1, scene.x - 50, scene.y], [2, scene.x + 50, scene.y]]);
+      for (const out of [60, 80, 100]) await touch('touchMove', [[1, scene.x - out, scene.y], [2, scene.x + out, scene.y]]);
+      // The browser hands the fingers' moves to the page in its own frames: each read waits for what it is to find.
+      const heard = (found) => page.waitForFunction(found, null, { timeout: 30000 }).catch(() => undefined);
+      await heard(() => window.__calls.some((one) => one[0] === 'drag' && one[3] === 2));
+      const pinched = await calls();
+      await touch('touchEnd', [[2, scene.x + 100, scene.y]]);
+      await heard(() => window.__calls.length > 0);
+      const oneLeft = await calls();
+      await touch('touchEnd', []);
+      await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+      const lifted = await calls();
+      record.mapFingers.pinch = { pinched, oneLeft, lifted, cancelled: await page.evaluate(() => window.__cancelled) };
+      if (pinched.some((one) => one[0] === 'view.drag')) failures.push('map fingers: a pinch on the Map turned the view');
+      told('the first finger', pinched[0], ['drag', 0, 0, 1, null]);
+      told('two fingers 100 px apart moved to 200', pinched.filter((one) => one[0] === 'drag').pop(), ['drag', 0, 0, 2, middle]);
+      told('one finger lifted', oneLeft, [['drag', 0, 0, 2, middle]]);
+      told('the last finger lifted', lifted.pop(), ['letGo']);
+      if (record.mapFingers.pinch.cancelled > 0) failures.push(`map fingers: the browser took ${record.mapFingers.pinch.cancelled} finger(s) of the pinch for itself (pointercancel)`);
+      await cdp.detach();
+      // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
+      const hrefNow = () => page.evaluate(() => decodeURIComponent(window.location.href));
+      const length = await page.evaluate(() => window.history.length);
+      await page.evaluate(() => { window.__read = { view: '41.5,-98,20', held: false, restedBeats: 0.2 }; });
+      const frames = await page.evaluate(() => window.drawn.info().framesDrawn);
+      await page.waitForFunction((n) => window.drawn.info().framesDrawn >= n + 2, frames, { timeout: 120000 });
+      const early = await hrefNow();
+      if (early.includes('view=')) failures.push(`map fingers: a view rested 0.2 beats was written into the address (${early})`);
+      await page.evaluate(() => { window.__read = { view: '41.5,-98,20', held: false, restedBeats: 0.5 }; });
+      await page.waitForFunction(() => window.location.href.includes('view='), null, { timeout: 120000 }).catch(() => undefined);
+      const rested = { href: await hrefNow(), length: await page.evaluate(() => window.history.length) };
+      record.mapFingers.rested = rested;
+      if (!rested.href.includes('view=41.5,-98,20')) failures.push(`map fingers: a view rested half a beat was not written into the address (${rested.href})`);
+      if (rested.length !== length) failures.push(`map fingers: the rested view was written by a new entry (history ${length} to ${rested.length}), not by replace`);
+      // Leaving by the Places tab with a view the address does not hold yet: the Map's own entry takes it, and Back finds it.
+      const tab = await page.evaluate(() => {
+        const el = document.querySelector('[data-control="tab-places"]') ?? [...document.querySelectorAll('[data-part="tab-pill"] a, [data-part="tab-pill"] button')].find((one) => /places/i.test(`${one.textContent} ${one.getAttribute('href') ?? ''}`));
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      if (!tab) failures.push('map fingers: no Places tab was found on the Map');
+      else {
+        await page.evaluate(() => { window.__read = { view: '40,-100,25', held: false, restedBeats: 0.1 }; });
+        await page.mouse.click(tab.x, tab.y);
+        const left = await page.waitForFunction(() => window.location.href.includes('places'), null, { timeout: 30000 }).then(() => true, () => false);
+        if (!left) failures.push(`map fingers: a tap on the Places tab did not leave the Map (${await hrefNow()})`);
+        await page.evaluate(() => { window.__read = null; });
+        await page.goBack();
+        await page.waitForFunction(() => window.location.href.includes('map'), null, { timeout: 30000 }).catch(() => undefined);
+        const back = await hrefNow();
+        record.mapFingers.back = back;
+        if (!back.includes('view=40,-100,25')) failures.push(`map fingers: after leaving the Map by the Places tab, Back did not find the view it was left on (${back})`);
+        // Off the Map the frame gives the browser its touch again.
+        await page.goForward();
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction !== 'none', null, { timeout: 120000 }).catch(() => undefined);
+        record.mapFingers.touchActionOff = await touchAction();
+        if (record.mapFingers.touchActionOff === 'none') failures.push('map fingers: off the Map the frame still takes every touch from the browser');
+      }
+      console.log(`map fingers: with a hand on the page a drag tells ${JSON.stringify(drag.filter((one) => one[0] === 'drag').pop())} and lets go, the view not turned; a wheel notch, a double tap, + and - nudge; the arrows only with the focus on the map (${focus.own ? 'the screen\'s own data-map-focus' : 'marked by the check: the screen marks none yet'}); a pinch scales by ${JSON.stringify(pinched.filter((one) => one[0] === 'drag').pop()?.[3])} with no finger cancelled; the rested view is written by replace at half a beat; Back after the Places tab finds ${record.mapFingers.back ?? 'nothing'}; touch-action ${record.mapFingers.touchAction} on the Map, ${record.mapFingers.touchActionOff ?? 'unread'} off it`);
+    }
+    for (const problem of problems) failures.push(`map fingers: ${problem}`);
+    await context.close();
   }
 
   // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the
