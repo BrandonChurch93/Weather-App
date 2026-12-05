@@ -30,7 +30,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_SLAB, PROOF_PIXEL } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -394,8 +394,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     pointerPlace = place;
     pointerMovedAt = motionBars;
   };
-  // The opening (9.3): live it counts from the runtime's first frame, motion bar 0; in capture the address holds its beat.
+  // The opening (9.3): live it counts from the first frame a visitor has seen, not from the making of the page's clock: what the
+  // page costs before its first picture is no part of the opening. The count stands at 0 until a live frame starts after
+  // `OPENING_COUNTS_AFTER_FRAMES` were drawn (the first frame's own cost is paid by then). In capture the address holds its beat.
   let openingForm: OpeningForm | null = address.mode === 'capture' ? null : options.opening ?? null;
+  /** The motion bar the live opening counts from, and the live frames drawn so far. */
+  let openingZeroBars = 0;
+  let liveFramesDrawn = 0;
   let openingDataAt: number | null = null;
   let openingWasRead = false;
   /** The opening as the events are told of it. */
@@ -406,7 +411,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       return address.opening === null ? null : openingAt({ form: 'first', beats: address.opening, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
     }
     if (openingForm === null) return null;
-    const beats = beatsOfBars(motionBars);
+    const beats = beatsOfBars(Math.max(motionBars - openingZeroBars, 0));
     // Data on hand on the first frame the opening is read was there from the start: the turn is in time, as written. Data that comes later comes on its own beat.
     if (openingDataAt === null && dataOnHand()) openingDataAt = openingWasRead ? beats : 0;
     openingWasRead = true;
@@ -414,8 +419,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (read === null) openingForm = null;
     return read;
   };
-  /** The bar the opening began on: live 0; in capture the bar that many beats before the frame. */
-  const openingStartBars = (read: OpeningRead) => (address.mode === 'capture' ? motionBars - barsOfBeats(read.beats) : 0);
+  /** The bar the opening began on: live the bar its count starts from; in capture the bar that many beats before the frame. */
+  const openingStartBars = (read: OpeningRead) => (address.mode === 'capture' ? motionBars - barsOfBeats(read.beats) : openingZeroBars);
   let blueHeld: { pixels: Uint8Array; width: number; height: number } | null = null;
   const bluePicture = (width: number, height: number): Uint8Array => {
     if (!blueHeld || blueHeld.width !== width || blueHeld.height !== height) {
@@ -1030,6 +1035,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const seconds = clock.seconds();
       frameNumber = null;
       motionBars = motionAtSeconds(seconds, config.motion.liveBeatSeconds);
+      if (openingForm !== null && liveFramesDrawn <= OPENING_COUNTS_AFTER_FRAMES) openingZeroBars = motionBars;
+      liveFramesDrawn += 1;
       // A change of the address or of the layout starts its move at this frame's motion time.
       // Under the finger on the hours a kind changes in its short form, one change at a time (9.5).
       mover = moverFollow(mover, shownOf(address), motionBars, { underFinger: hand !== null && hand.dragging });

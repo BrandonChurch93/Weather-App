@@ -20,6 +20,11 @@ const VIEWPORT = { width: 704, height: 396 };
 const BLUE = [0x0b, 0x1f, 0x4a];
 /** The key the frame keeps the last visit under on the device (src/app/main.tsx). */
 const KEPT_VISITED = 'visited';
+/** The step (from 0) the opening's count starts on: the second frame, the first that starts after one was drawn. */
+const COUNT_STARTS_ON_STEP = 1;
+/** A slow page, in beats of the page's clock (1 s a beat live): to its first frame, and from there to its second. */
+const SLOW_BOOT_BEATS = 5;
+const SLOW_FRAME_BEATS = 3;
 const NOW = new Date('2026-12-04T19:00:01Z');
 const ADDRESS = '/now?kind=rainbow';
 const began = Date.now();
@@ -72,6 +77,10 @@ const line = (one) => {
 async function steps(app, count, beats, show = true) {
   const list = [];
   for (let i = 0; i < count; i += 1) { const one = await app.step(beats); list.push(one); if (show) console.log(line(one)); }
+  // The opening counts from the first frame that starts after one was drawn (src/capture/settings.ts, OPENING_COUNTS_AFTER_FRAMES):
+  // `since` is the beats from that frame, the step the count starts on.
+  const zero = list[Math.min(COUNT_STARTS_ON_STEP, list.length - 1)];
+  for (const one of list) { one.since = Math.max(one.beats - zero.beats, 0); one.zeroBars = zero.bars; }
   return list;
 }
 const rising = (list) => list.every((value, i) => i === 0 || value >= list[i - 1] - 1e-9);
@@ -91,22 +100,31 @@ await withApp(async ({ browser, origin }) => {
   }
   const run = first.filter((one) => one.opening !== null);
   const length = run[run.length - 1].opening.lengthBeats;
-  check(run[0].opening.form === 'first' && Math.abs(run[0].opening.beats - run[0].beats) < 1e-9, `a fresh device opens as a first launch, counted from motion bar 0 (beats ${run[0].opening.beats} on bar ${run[0].bars})`);
+  check(run[0].opening.form === 'first' && run.every((one) => Math.abs(one.opening.beats - one.since) < 1e-9), `a fresh device opens as a first launch, counted from the second frame drawn and not from the page's clock (beats ${run.slice(0, 3).map((one) => one.opening.beats).join(', ')} on bars ${run.slice(0, 3).map((one) => one.bars).join(', ')})`);
   check(run[0].opening.blue === 1 && run[0].offBlue === 0, `the first frame is the icon's blue (#0b1f4a) on every one of ${run[0].pixels} pixels (off it: ${run[0].offBlue})`);
   check(rising(run.map((one) => -one.opening.blue)) && rising(run.map((one) => one.opening.sculpture)), `the blue only opens (${run.map((one) => one.opening.blue.toFixed(2)).join(' ')}) and the sculpture only comes`);
   const open = first.find((one) => one.opening === null);
-  check(open !== undefined && open.beats >= length && open.beats - 0.5 < length, `the opening is ${length} beats: it ends on the step at beat ${open ? open.beats : 'none'}`);
+  check(open !== undefined && open.since >= length && open.since - 0.5 < length, `the opening is ${length} beats: it ends on the step at beat ${open ? open.since : 'none'} of its count`);
   check(first.filter((one) => one.opening === null).every((one) => one.offBlue / one.pixels > 0.99), 'after it no frame is the blue');
   const data = run.find((one) => one.opening.state === 'opening');
   console.log(`     data on hand from beat ${data ? data.opening.beats : 'never'}; the weather starts at beat ${data ? data.opening.weatherAtBeats : 'none'}; the bow's launch is at beat ${data ? data.opening.bowLaunchAtBeats : 'none'}`);
   const bow = first.find((one) => one.events.some((name) => /bow\.shoot/.test(name)));
-  check(data !== undefined && bow !== undefined && bow.beats >= data.opening.bowLaunchAtBeats && bow.beats - 0.5 < data.opening.bowLaunchAtBeats + 1e-9, `the bow's shot runs from the step at beat ${bow ? bow.beats : 'none'} (launch at ${data ? data.opening.bowLaunchAtBeats : 'none'})`);
+  check(data !== undefined && bow !== undefined && bow.since >= data.opening.bowLaunchAtBeats && bow.since - 0.5 < data.opening.bowLaunchAtBeats + 1e-9, `the bow's shot runs from the step at beat ${bow ? bow.since : 'none'} (launch at ${data ? data.opening.bowLaunchAtBeats : 'none'})`);
   const inside = [...new Set(run.flatMap((one) => one.events))];
   check(inside.every((name) => /bow\.shoot/.test(name)), `no event of the schedule runs inside the opening: only what the arrival brings (${inside.join(', ') || 'none'})`);
   const order = ['condition', 'readings', 'hours', 'week', 'tab-pill'];
   const lastParts = run.filter((one) => one.opening.state === 'opening').map((one) => order.map((name) => one.opening.parts[name]));
   check(lastParts.every((parts) => rising(parts.map((n) => -n))) && lastParts.some((parts) => parts[0] > parts[4]), 'the interface\'s parts come in their order, the condition first and the tab pill last');
   console.log(`     the interface on the first frame: ${first[0].partsSeen} of ${first[0].parts} parts seen (it reads the opening's end today, not each part's share)`);
+
+  // ---- A page that costs seconds before its first picture, and a first picture that costs seconds: no beat of the opening is spent.
+  app = await openLive(browser, origin);
+  const slow = [await app.step(SLOW_BOOT_BEATS), await app.step(SLOW_FRAME_BEATS), await app.step(0.5)];
+  errors.push(...app.errors);
+  await app.close();
+  check(slow.every((one) => one.opening !== null) && slow[0].opening.beats === 0 && slow[1].opening.beats === 0 && slow[0].offBlue === 0 && slow[1].offBlue === 0 && Math.abs(slow[2].opening.beats - 0.5) < 1e-9 && slow[2].opening.blue === 1,
+    `a page ${SLOW_BOOT_BEATS} s to its first frame and ${SLOW_FRAME_BEATS} s to its second: both are the blue at beat ${slow.slice(0, 2).map((one) => one.opening ? one.opening.beats : 'none').join(', ')}, and a half beat on the opening stands at beat ${slow[2].opening ? slow[2].opening.beats : 'none'} (motion bars ${slow.map((one) => one.bars).join(', ')})`);
+  lap('a slow page');
 
   // ---- A press ends it; a key ends it.
   for (const [name, act] of [['a press on the scene', (page) => page.mouse.click(VIEWPORT.width / 2, VIEWPORT.height * 0.3)], ['a key', (page) => page.keyboard.press('Shift')]]) {
@@ -116,7 +134,7 @@ await withApp(async ({ browser, origin }) => {
     const after = await steps(app, 2, 0.5, false);
     errors.push(...app.errors);
     await app.close();
-    check(before[3].opening !== null && after[0].opening === null && after[0].offBlue / after[0].pixels > 0.99 && after[1].address === before[0].address, `${name} at beat ${before[3].beats} ends the opening: the next frame has none and is the screen (${(100 * after[0].offBlue / after[0].pixels).toFixed(0)}% off the blue; before it ${(100 * before[3].offBlue / before[3].pixels).toFixed(0)}%), the address unchanged`);
+    check(before[3].opening !== null && after[0].opening === null && after[0].offBlue / after[0].pixels > 0.99 && after[1].address === before[0].address, `${name} at beat ${before[3].since} ends the opening: the next frame has none and is the screen (${(100 * after[0].offBlue / after[0].pixels).toFixed(0)}% off the blue; before it ${(100 * before[3].offBlue / before[3].pixels).toFixed(0)}%), the address unchanged`);
   }
   lap('a press, a key');
 
@@ -128,8 +146,8 @@ await withApp(async ({ browser, origin }) => {
   await app.close();
   const laterRun = later.filter((one) => one.opening !== null);
   const laterOpen = later.find((one) => one.opening === null);
-  check(laterRun.length > 0 && laterRun[0].opening.form === 'later' && laterRun[laterRun.length - 1].opening.lengthBeats === 2 && laterOpen !== undefined && laterOpen.beats === 2, `31 minutes away: a later launch, 2 beats, over on the step at beat ${laterOpen ? laterOpen.beats : 'none'}`);
-  const early = later.flatMap((one) => one.scheduled).filter((one) => one.startBars < 2 / 4);
+  check(laterRun.length > 0 && laterRun[0].opening.form === 'later' && laterRun[laterRun.length - 1].opening.lengthBeats === 2 && laterOpen !== undefined && laterOpen.since === 2, `31 minutes away: a later launch, 2 beats, over on the step at beat ${laterOpen ? laterOpen.since : 'none'} of its count`);
+  const early = later.flatMap((one) => one.scheduled).filter((one) => one.startBars < later[0].zeroBars + 2 / 4);
   check(later.some((one) => one.opening === null) && early.length === 0, `after it nothing the schedule began before its end comes up half run (${early.map((one) => `${one.name} from bar ${one.startBars}`).join(', ') || 'none'}; running after it: ${[...new Set(later.filter((one) => one.opening === null).flatMap((one) => one.events))].join(', ') || 'none'})`);
   app = await openLive(browser, origin, { visitedMinutesAgo: 5 });
   const back = await steps(app, 2, 0.25, false);
@@ -147,7 +165,7 @@ await withApp(async ({ browser, origin }) => {
   const reducedRun = reduced.filter((one) => one.opening !== null && one.opening.state === 'opening');
   const reducedOpen = reduced.find((one) => one.opening === null);
   const reducedLength = reducedRun.length > 0 ? reducedRun[reducedRun.length - 1].opening.lengthBeats : null;
-  check(reducedRun.length > 0 && reducedOpen !== undefined && reducedOpen.beats >= reducedLength && reducedOpen.beats - 0.25 < reducedLength, `reduced: the opening is one fade, ${reducedLength} beat(s) with data on hand from beat ${reducedRun.length > 0 ? reducedRun[0].opening.weatherAtBeats : 'none'}, over on the step at beat ${reducedOpen ? reducedOpen.beats : 'none'}`);
+  check(reducedRun.length > 0 && reducedOpen !== undefined && reducedOpen.since >= reducedLength && reducedOpen.since - 0.25 < reducedLength, `reduced: the opening is one fade, ${reducedLength} beat(s) with data on hand from beat ${reducedRun.length > 0 ? reducedRun[0].opening.weatherAtBeats : 'none'}, over on the step at beat ${reducedOpen ? reducedOpen.since : 'none'}`);
   check(reducedRun.every((one) => Math.abs(one.opening.blue - (1 - Math.min(one.opening.beats, 1))) < 1e-9 && Math.abs(one.opening.sky - (1 - one.opening.blue)) < 1e-9), `reduced: the blue falls evenly over 1 beat (${reducedRun.map((one) => one.opening.blue.toFixed(2)).join(' ')})`);
   check(rising(reducedRun.map((one) => one.far)) && reducedRun[0].far < reduced[reduced.length - 1].far, `reduced: every frame is further from the blue than the one before (mean distance a pixel ${reduced.map((one) => one.far.toFixed(1)).join(' ')})`);
   check(reducedRun.every((one) => new Set(Object.values(one.opening.parts)).size === 1 && one.move === null), 'reduced: nothing travels: every part comes at one share, with the fade, and no move runs');
