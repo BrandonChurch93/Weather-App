@@ -27,6 +27,8 @@ export interface IconPiece {
   slabM?: number;
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
+  /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, its inner light (at full strength across `acrossM`), and the balls of its white body with its brightness. */
+  blur?: number; rim?: number; glow?: number; milk?: { lobes: readonly (readonly [number, number, number, number])[]; widthM: number; bright: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
@@ -36,10 +38,14 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
   const sun = (share: number): IconPiece[] => {
     const acrossM = 2 * spanM * share * SUN.ballShare;
     return scale === 'small'
-      ? [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM })]
-      : [piece('ball', 'sun', SUN.ballBody, 'amber', sunBallMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM }), piece('rays', 'sun', 'solid', null, sunRaysMesh(spanM * share, scale), { reachM: SMALL_GLASS.fingerReachM })];
+      ? [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM, blur: SUN.blur, glow: SUN.glow })]
+      : [piece('ball', 'sun', SUN.ballBody, 'amber', sunBallMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM, blur: SUN.blur, glow: SUN.glow }), piece('rays', 'sun', 'solid', null, sunRaysMesh(spanM * share, scale), { reachM: SMALL_GLASS.fingerReachM, blur: SUN.rayBlur, rim: SUN.rayRim })];
   };
-  const cloud = (share: number, smoke = false) => piece('cloud', 'cloud', 'shell', smoke ? 'smoke' : null, cloudMesh(spanM * share, scale));
+  // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
+  const cloud = (share: number, smoke = false) => {
+    const mesh = cloudMesh(spanM * share, scale);
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, milk: { lobes: mesh.lobes, widthM: spanM * share, bright: smoke ? CLOUD.milk.smokeBright : CLOUD.milk.bright } });
+  };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
   if (code === 'I12') return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, scale === 'small'
@@ -63,6 +69,13 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
   if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / piece.acrossM!) as [number, number, number];
+  if (piece.blur !== undefined) solid.blur = piece.blur;
+  if (piece.rim !== undefined) solid.rim = piece.rim;
+  if (piece.glow !== undefined && piece.acrossM) solid.glow = { rgb: [piece.glow, piece.glow, piece.glow], acrossM: piece.acrossM, low: SUN.glowLow };
+  if (piece.milk) {
+    const widest = Math.max(...piece.milk.lobes.map((lobe) => lobe[3])) * CLOUD.milk.ballShare;
+    solid.milk = { lobes: piece.milk.lobes.map((lobe) => [lobe[0], lobe[1], lobe[2], lobe[3] * CLOUD.milk.ballShare] as const), sigmaPerM: CLOUD.milk.depthAcross / (2 * widest), tileM: piece.milk.widthM * CLOUD.milk.tileShare, noise: CLOUD.milk.noise, bright: piece.milk.bright };
+  }
   return solid;
 }
 
@@ -122,7 +135,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
         const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
         const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
-        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM });
+        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM });
         model.makeTranslation(at.x, at.y, at.z).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         one.dress.draw(pass, model);
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };

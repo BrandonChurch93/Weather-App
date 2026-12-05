@@ -71,6 +71,9 @@ export function plateMesh(widthM: number, thickM: number): FamilyMesh {
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
+  // The side wall: flat glass between the foot's rounding and the rolled rim, so it is seen through as a slab and only the two roundings carry lines.
+  const lip = Math.min(a, rr) * PLATE.wallLipShare;
+  if (h - rr - lip > -(h - a) + lip) profile.push([R, -(h - a) + lip, flat], [R, h - rr - lip, flat]);
   // The rolled rim: a round bead from the side wall over its crown and down to the dish.
   const end = Math.PI - Math.asin(1 - dish / rr);
   const half = PLATE.rimSteps / 2;
@@ -207,13 +210,14 @@ export function boltMesh(heightM: number): FamilyMesh {
  * The small cloud: the large cloud's own lobe builder, at the large cloud's size, welded to shared vertices and scaled
  * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
  */
-export function cloudMesh(widthM: number, scale: Scale): FamilyMesh & { heightM: number } {
+export function cloudMesh(widthM: number, scale: Scale): FamilyMesh & { heightM: number; lobes: [number, number, number, number][] } {
   const built = cloudBuilt(scale), k = widthM / built.width;
   const mesh = { positions: built.mesh.positions.map((v) => v * k), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along };
-  return { ...mesh, heightM: built.height * k };
+  // The balls the cloud is made of, in the mesh's own space: what its white body is summed through (METHOD part 2, no march).
+  return { ...mesh, heightM: built.height * k, lobes: built.lobes.map((L) => [L[0] * k, L[1] * k, L[2] * k, L[3] * k]) };
 }
 
-const builtClouds = new Map<Scale, { mesh: FamilyMesh; width: number; height: number }>();
+const builtClouds = new Map<Scale, { mesh: FamilyMesh; width: number; height: number; lobes: Lobe[] }>();
 function cloudBuilt(scale: Scale) {
   const kept = builtClouds.get(scale);
   if (kept) return kept;
@@ -242,7 +246,7 @@ function cloudBuilt(scale: Scale) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let v = 0; v < R.length; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
   for (let v = 0; v < R.length; v++) { P[v * 3] -= (x0 + x1) / 2; P[v * 3 + 1] -= (y0 + y1) / 2; P[v * 3 + 2] -= (z0 + z1) / 2; }
-  const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 };
+  const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 , lobes: lobes.map((L): Lobe => [L[0] - (x0 + x1) / 2, L[1] - (y0 + y1) / 2, L[2] - (z0 + z1) / 2, L[3]]) };
   builtClouds.set(scale, made);
   return made;
 }
