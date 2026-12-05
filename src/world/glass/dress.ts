@@ -45,7 +45,7 @@ export interface GlassDressOptions {
   /** A solid only: the share of the sky's dome a slab's flat face scatters to the eye (its beads and film); GLASS.slabDew where none is given. */
   slabDew?: number;
   /** A solid slab only: the light the slab leads out by its edge: the share of the sky's dome a face that looks sideways shows, and the share of that at the slab's foot. None where not given. */
-  slabEdge?: { share: number; footShare: number };
+  slabEdge?: { share: number; footShare: number; times?: number };
   /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
   slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
@@ -68,7 +68,7 @@ export interface GlassDressOptions {
    * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; /** The least share of the sky the clear glass outside the ball (the rays) mirrors; 0 or unset: Fresnel alone. */ rayMirror?: number };
   /**
    * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
    * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
@@ -120,7 +120,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
     own.uSlabMirror = { value: opts.slabMirror ?? GLASS.slabMirror };
     own.uSlabDew = { value: opts.slabDew ?? GLASS.slabDew };
-    own.uSlabEdge = { value: new THREE.Vector2(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1) };
+    own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
   }
   const inverse = new THREE.Matrix4();
@@ -133,6 +133,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uFireBody = { value: new THREE.Vector4(f.bodyShare, f.skinShare, f.skinTimes, f.low) };
       own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
       own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
+      own.uFireRay = { value: f.rayMirror ?? 0 };
     }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };

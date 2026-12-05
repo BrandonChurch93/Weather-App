@@ -684,6 +684,8 @@ export const copy = {
     ringAtRest: (clockTime: string): string => `Now, ${clockTime}`,
     /** hour ring, its value, while the hours are turned: "Showing 11 PM". */
     ringTurned: (hour: string): string => `Showing ${hour}`,
+    /** hour ring, its keys, said after what it opens. */
+    ringKeys: 'Left and Right turn the hours',
     /** the word NOW, while the hours are turned, button. */
     returnToNow: 'Now. Returns to the weather now.',
     /** week row or week pillars, list: "This week". */

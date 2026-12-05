@@ -19,7 +19,7 @@ export const GLASS = {
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
-  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the four reads of the test stand this many pixels apart
+  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the test's answer fades over this many pixels (the large cloud asks its lobes; a dressed mesh takes four reads this far apart)
   seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
@@ -62,44 +62,65 @@ export const GLASS = {
   // The shapes by the picture's top profile, in walls from the outline (a wall is about 27 px of the desktop picture):
   // the first line full to 0.07 with a shoulder to 0.28, a dip at the sky's own value, the band rising at 0.44 to its
   // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
+  // Since the lead's D93 (the wall as clear glass between thin bright lines) the numbers below are no longer those
+  // places: the band rises over 0.52 to 0.64 and falls over 0.86 to 0.96, the second line stands at 1.25, a wall is
+  // about 20 px of the desktop picture, and the sun's light takes only the thin parts of the three shapes (the first
+  // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
   // linePeak: the band's bright leading part ends at `to`, falling over `soft` to the `plateau` share.
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
   // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
   // much of the first line's shoulder it keeps (0 is the crisp part alone).
-  sunLine: { gain: 8.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.5, wall: 1.2, second: 0.8, floor: 0.08, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
-  skyLine: { gain: 6.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
-  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.25, to: 0.28, toSoft: 0.1, floor: 0.03 },
-  lineWall: [0.38, 0.5, 0.62, 0.74],
-  linePeak: { to: 0.56, soft: 0.06, plateau: 0.2 },
-  lineSecond: { at: 1.15, width: 0.05 },
-  sunGlint: { gain: 250.0, tight: 400.0 },
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 1.2, second: 0.8, floor: 0, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  skyLine: { gain: 30, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
+  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.4, to: 0.3, toSoft: 0.1, floor: 0 },
+  lineWall: [0.52, 0.64, 0.86, 0.96],
+  linePeak: { to: 0.68, soft: 0.12, plateau: 0.45 },
+  lineSecond: { at: 1.25, width: 0.06 },
+  // sunCore: the sun's hard heart on the rim (the two flares), a round spot: gain is the sun's light there (many times
+  // white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it takes, reach how far
+  // into the wall it stands (in walls), edge the last share of its radius over which it falls (a hard edge), lift how
+  // far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED to
+  // where the picture's two flares stand).
+  sunCore: { gain: 700, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
+  sunGlint: { gain: 30, tight: 400.0 },
+  // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
+  // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
+  // the ring's own half width as a share of that radius.
+  touchRing: { gain: 0.3, reach: 0.6, wide: 0.035 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 3.5, middle: 0.02, tight: 2.5 },
+  faceSky: { lod: 4.0, gain: 3.5, middle: 0.08, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
-  // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is.
-  faceSun: { gain: 1.4, tight: 4.0 },
+  // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
+  // wall its share over the wall itself; rim how fast it falls from the rim inward (it has no share in the middle of
+  // a face: the picture's lobes are clear deep blue in their middles, 26, 51, 84 high in the top lobe).
+  faceSun: { gain: 2, tight: 12, wall: 0.05, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
-  faceBand: { gain: 0.3, to: 1.55, soft: 0.35 },
-  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0.3, under: 0.2, seam: 0.0 },
+  faceBand: { gain: 0.5, to: 1.85, soft: 0.35 },
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0, under: 0.2, seam: 0.0 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
-  wallLens: { bend: 0.8, own: 0.5 },
+  wallLens: { bend: 0.8, own: 0.3 },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase).
-  wallPool: { low: 1.5, top: 0.85, swell: 0.3 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  wallPool: { low: 1.1, top: 1.0, swell: 0.45 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  // lineBreak: the inner lines (the wall's own and the second) are broken, as the picture's are: `share` is what is
+  // left of them where they break off, `scale` the breaking waves' count against the wall's own waves, `from` and `to`
+  // the part of those waves' product (0 to 1, a half where either wave is at rest) over which they come back to full.
+  lineBreak: { share: 0.1, scale: 1.5, from: 0.42, to: 0.58 },
   // How far the lines' width follows the face's turn: 0 keeps one width all round, 1 gives the width of a face of
   // radius refM everywhere (so a tighter face draws them thinner and a slower one wider).
-  wallTurn: { refM: 0.1, share: 0.3 },
+  wallTurn: { refM: 0.1, share: 0.5 },
   curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
   meshDetail: 44, // starting number
+  ontoShape: 2, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
   chosen: 'full',
 };

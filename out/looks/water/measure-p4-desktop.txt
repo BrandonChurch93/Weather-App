@@ -1,0 +1,70 @@
+picture: references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png
+ours:    out/work/stills/p4j-desktop.png
+measure                            picture    ours   ratio
+left +10 px brightness               0.424   0.459    1.08
+left +10 px red / blue               1.443   1.200    0.83
+left +20 px brightness               0.435   0.470    1.08
+left +20 px red / blue               1.440   1.207    0.84
+left +40 px brightness               0.405   0.459    1.13
+left +40 px red / blue               1.434   1.220    0.85
+left +80 px brightness               0.250   0.340    1.36
+left +80 px red / blue               1.074   1.065    0.99
+left +120 px brightness              0.166   0.219    1.32
+left +120 px red / blue              0.748   0.868    1.16
+left +160 px brightness              0.126   0.193    1.53
+left +160 px red / blue              0.539   0.897    1.67
+left +200 px brightness              0.075   0.052    0.70
+left +200 px red / blue              0.293   0.402    1.37
+left +240 px brightness              0.063   0.058    0.92
+left +240 px red / blue              0.246   0.436    1.77
+left +280 px brightness              0.050   0.048    0.95
+left +280 px red / blue              0.227   0.369    1.62
+right +40 px brightness              0.097   0.097    1.00
+right +40 px red / blue              0.119   0.299    2.52
+right +80 px brightness              0.073   0.080    1.09
+right +80 px red / blue              0.088   0.277    3.15
+right +120 px brightness             0.072   0.062    0.85
+right +120 px red / blue             0.089   0.262    2.92
+right +160 px brightness             0.060   0.048    0.80
+right +160 px red / blue             0.075   0.274    3.67
+right +200 px brightness             0.064   0.044    0.69
+right +200 px red / blue             0.196   0.290    1.48
+right +240 px brightness             0.063   0.044    0.69
+right +240 px red / blue             0.241   0.330    1.37
+right +280 px brightness             0.051   0.052    1.02
+right +280 px red / blue             0.222   0.369    1.66
+left mean brightness                 0.176   0.214    1.21
+left band contrast                   0.192   0.174    0.91
+left band height px                      4       4    1.00
+left band length px                     28      42    1.50
+left edge (95th row step)            0.399   0.231    0.58
+right mean brightness                0.068   0.059    0.86
+right band contrast                  0.079   0.061    0.78
+right band height px                     4       8    2.00
+right band length px                    22      30    1.36
+right edge (95th row step)           0.136   0.067    0.49
+far mean brightness                  0.372   0.383    1.03
+far band contrast                    0.040   0.029    0.71
+far band height px                       6       6    1.00
+far band length px                      38      50    1.32
+far edge (95th row step)             0.047   0.028    0.60
+low mean brightness                  0.053   0.049    0.92
+low band contrast                    0.048   0.076    1.59
+low band height px                      10      12    1.20
+low band length px                     138      42    0.30
+low edge (95th row step)             0.069   0.080    1.17
+mirror FRI height / plate width       0.22    0.27    1.22
+mirror FRI width / plate width        1.27    1.36    1.07
+mirror TUE height / plate width       0.09    0.25    2.85
+mirror TUE width / plate width        0.96    1.36    1.43
+lower foot light (x 12-1396, y 750  0.0539  0.0541    1.01
+lower foot blue / red                 4.25    2.62    0.62
+lower between light (x 285-301, y   0.1321  0.2561    1.94
+lower between blue / red              3.13    0.73    0.23
+lower underCloud light (x 614-630,  0.1457  0.1201    0.82
+lower underCloud blue / red           2.08    0.91    0.44
+lower farLeft light (x 2-92, y 640  0.1273  0.1663    1.31
+lower farLeft blue / red              1.85    1.21    0.66
+column: underCloud / farLeft          1.14    0.72    0.63
+column: underCloud / between          1.10    0.47    0.43
+lower windows: {"foot":{"x0":12,"x1":1396,"y0":750,"y1":788},"between":{"x0":285,"x1":301,"y0":640,"y1":656},"underCloud":{"x0":614,"x1":630,"y0":640,"y1":656},"farLeft":{"x0":2,"x1":92,"y0":640,"y1":656}}

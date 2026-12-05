@@ -6,6 +6,7 @@ import type { ScreenDefinition } from './contract';
 import { markParts, type Mark, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { SUN_MARKS } from './reading/places';
+import { moved } from './shared/move';
 
 const sun: ScreenDefinition = {
   route: 'sun',
@@ -50,4 +51,4 @@ const sun: ScreenDefinition = {
   },
 };
 
-export default sun;
+export default moved(sun);

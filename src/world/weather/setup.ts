@@ -24,11 +24,12 @@ export function rainUniforms(o: RainSetup) {
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
     uTail: { value: new THREE.Vector3(RAIN.hair.tail, RAIN.hair.hang, RAIN.hair.share) },
     uFine: { value: new THREE.Vector3(RAIN.streak.light, RAIN.streak.zenith, RAIN.streak.wide) },
-    uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM) },
+    uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
     uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide, 0) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck) },
-    uSeen: { value: RAIN.hangSeen }, uLeadSky: { value: new THREE.Vector2(RAIN.lead.sky, RAIN.lead.cover) }, uBreak: { value: new THREE.Vector3(...RAIN.lead.parts) },
+    uSeen: { value: RAIN.hangSeen }, uLeadSky: { value: new THREE.Vector3(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white) }, uBreak: { value: new THREE.Vector3(...RAIN.lead.parts) },
     uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
+    uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky, RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector2(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
   };
@@ -41,4 +42,11 @@ export interface RainAir extends LeanAir { visibilityM?: number | null }
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   const lean = rainLean(air);
   u.uLeanK.value.set(lean[0], lean[1]);
+  u.uVeil.value.x = veilPerM(air.visibilityM);
+}
+
+/** The veil's dimming a metre of the sculpture's rain, from the frame's visibility (D78): 3.912 * scale / visibility. */
+export function veilPerM(visibilityM: number | null | undefined): number {
+  const seen = visibilityM == null || !(visibilityM > 0) ? RAIN.veil.clearM : visibilityM;
+  return (3.912 * RAIN.veil.scale) / seen;
 }

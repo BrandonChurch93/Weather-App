@@ -5,6 +5,7 @@ import { typeClass } from '../type';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { T } from './shared/Type';
+import { moved } from './shared/move';
 
 const TOP = { desktop: 124, ipad: 118, iphone: 120 } as const;
 const COLUMN = 560;
@@ -40,7 +41,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     at: { x, y: top, width, height: Math.max(44, foot - top), space: 'frame' },
     content: (
       <div data-credits="" tabIndex={0} role="group" aria-label={copy.sources} style={{ width: '100%', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: BETWEEN * s }}>
-        {first !== null ? <p className={body} data-first-line="" style={{ margin: 0, color: '#fff', lineHeight: 1.4 }}>{first}</p> : null}
+        {first !== null ? <p className={body} data-first-line="" style={{ margin: 0, ['--type-white' as string]: 1, lineHeight: 1.4 }}>{first}</p> : null}
         {creditLines().map((paragraph) => (
           <p key={paragraph[0]} className={body} data-credit="" style={{ margin: 0, lineHeight: 1.4 }}>
             {paragraph.map((line, i) => (
@@ -61,4 +62,4 @@ const sources: ScreenDefinition = {
   parts,
 };
 
-export default sources;
+export default moved(sources);

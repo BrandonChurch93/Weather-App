@@ -5,6 +5,7 @@ import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { DayColumn } from './shared/DayColumn';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
+import { moved } from './shared/move';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -47,4 +48,4 @@ const week: ScreenDefinition = {
   parts,
 };
 
-export default week;
+export default moved(week);

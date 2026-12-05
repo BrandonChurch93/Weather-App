@@ -1,0 +1,24 @@
+picture: references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png
+ours:    out/work/stills/p4j-ipad.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.243   0.261    1.08
+nearLeft band contrast               0.249   0.246    0.99
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 30      60    2.00
+nearLeft edge (95th row step)        0.299   0.297    0.99
+nearRight mean brightness            0.081   0.101    1.25
+nearRight band contrast              0.146   0.160    1.10
+nearRight band height px                 6       6    1.00
+nearRight band length px                44      50    1.14
+nearRight edge (95th row step)       0.142   0.147    1.04
+lower foot light (x 12-1182, y 792  0.0453  0.0505    1.11
+lower foot blue / red                 4.12    2.73    0.66
+lower between light (x 249-265, y   0.1121  0.0953    0.85
+lower between blue / red              3.20    0.94    0.29
+lower underCloud light (x 521-537,  0.1231  0.1740    1.41
+lower underCloud blue / red           3.46    0.74    0.21
+lower farLeft light (x 2-92, y 712  0.0908  0.0510    0.56
+lower farLeft blue / red              3.84    2.51    0.65
+column: underCloud / farLeft          1.36    3.41    2.52
+column: underCloud / between          1.10    1.83    1.66
+lower windows: {"foot":{"x0":12,"x1":1182,"y0":792,"y1":830},"between":{"x0":249,"x1":265,"y0":712,"y1":727},"underCloud":{"x0":521,"x1":537,"y0":712,"y1":727},"farLeft":{"x0":2,"x1":92,"y0":712,"y1":727}}
