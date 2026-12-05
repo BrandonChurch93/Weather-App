@@ -44,6 +44,8 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
         writeJson(job.record, recordOf(info, {
           what: job.what, file: relative(ROOT, job.png), fileSha256: sha256(readFileSync(job.png)), pixelSha256, reuseKey: job.key, distHash: distHash(),
           asked: { size: job.draw.size, scale: job.draw.scale, route: job.draw.route, query: job.draw.query, before: job.draw.before ?? [], frame: job.frame },
+          // The events running in the frame and those its drawers were handed: the proof that a cued event (a `before` step) played.
+          events: info.events ?? [], eventsDrawn: info.eventsDrawn ?? [],
           ...job.extra, browser: { executablePath, version, flags: LAUNCH_FLAGS }, outsideCalls: app.outside.length, pageErrors: app.errors.length,
         }));
         drawn += 1;
