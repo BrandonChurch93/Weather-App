@@ -35,6 +35,8 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
+uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
+uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
@@ -78,6 +80,10 @@ void main(){
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
     vec2 sl = (slA * (uChop.x / float(FOOTA)) + slB * (uChop.y / float(FOOTB))) / ${WATER.tileGain.toFixed(2)};
+    // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
+    // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
+    vec2 acrossV = vec2(-along.y, along.x); acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);
+    sl += along * (uCrest * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
@@ -177,7 +183,13 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
     // upright under the horizon, one texel wide, and stood as ticks.
-    if(rowShare > 0.0) col = mix(col, skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), rowShare);
+    if(rowShare > 0.0) {
+      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z)));
+      // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
+      // sea keeps a clear navy edge (see settings, horizonRowWarm).
+      float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
+      col = mix(col, row, rowShare * mix(uHorizonWarm.z, 1.0, warm));
+    }
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

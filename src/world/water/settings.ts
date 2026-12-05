@@ -187,7 +187,21 @@ export const WATER = {
   // streak (1.0 by 0.33 against 3.33 by 0.67 and 1.67 by 0.67). iPad's stand: with its fine set at 0.8 and its long
   // set's fall at -1.6, -1.3 and -1.0 the count stood 2.50, 2.17 and 1.58 of the picture's with the median streak
   // smaller and the long bands back, so nothing was taken.
-  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [5.6, 1.8] },
+  // D227 (piece 14): iPhone's sets from 5.6 and 1.8 to 2.7 and 0.9 with the short crests (`crestAcross`, below),
+  // which add to the slope that shows. FITTED to approved iPhone 01 Now (near left then near right, ours over the
+  // picture's): largest swell on screen 0.81 and unsteady (the right's measure jumps between 19 and 65 px), streaks
+  // per 1000 px2 1.14 and 0.85, median streak 2.33 by 0.67 against 3.33 by 0.67 and 1.33 by 0.33 against 1.67 by
+  // 0.67, brightest 1% 0.91 and 1.21.
+  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [2.7, 0.9] },
+  // D227, the short crests. Seen from an eye as low as ours only a face's turn along the view moves what it mirrors
+  // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
+  // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
+  // swell with short crests and dark hollows". The picture's sea is drawn as from higher up, where a face turned
+  // across the view shows too. `crestAcross`: the share of a face's turn across the view, toward the sun's side,
+  // that is read as a turn away from the eye, by layout; so the waves that run across the view show, slanted on
+  // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
+  // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
+  crestAcross: { desktop: 0, ipad: 0, iphone: 1.0 },
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -204,7 +218,10 @@ export const WATER = {
   // picture's). FITTED to approved Desktop 01 Now, iPad 01 Now and iPhone 01 Now on main fd0befc.
   // D210: iPhone's long set from -1.6 to -0.3 with its longest wave at 1.4 m (`swellM`): the slope goes to the long
   // swell, which is what the picture's near water is made of. FITTED to approved iPhone 01 Now.
-  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-0.3, -1.0] },
+  // D227: iPhone's long set from -0.3 to 0.0 (every wave of the set as steep as the next) with `crestAcross`: at
+  // -0.3 the near left's swell stood 0.74 of the picture's and the near right's 0.56, at 0.0 0.81 and at the ruler's
+  // end, at 0.4 both at the ruler's end and too broad by eye. FITTED to approved iPhone 01 Now.
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [0.0, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
@@ -244,7 +261,15 @@ export const WATER = {
   // at 53, 50, 81 against the picture's 10, 34, 60): the share is FITTED down for those two.
   // `horizonRowUp` (D210): the height the row is read at, in the ray's height (it was a bare 0.004). The row is
   // read from the sky's soft copy: from the sharp copy one row of the panorama stood as upright ticks, a texel wide.
-  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
+  // D227 (piece 14): the pictures' sea pales to a lilac and rose band under the horizon where the low sky glows
+  // (Desktop 01 Now's left and middle, iPad 01 Now's left) and stays navy to a clear edge where the low sky is cool
+  // (both pictures' right). With the short reach the far sea gave back too little of the low sky: water over the
+  // sky above it stood at 0.68, 0.72, 0.82 of the picture's on Desktop and 0.35, 0.53, 0.73 on iPad's far left
+  // (MEASURED, tests/water-measure.mjs on main 63db178). The reach and share of Desktop and iPad are FITTED to
+  // those two pictures. `horizonRowWarm`: the row's red over blue where its share begins and where it is whole;
+  // `horizonRowCool`: the part of the share a cool row keeps. Both FITTED to the same two pictures.
+  horizonRow: { desktop: [0.05, 0.45], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
+  horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
