@@ -22,6 +22,9 @@ import { backgroundFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG } from './light/bow';
 import { POST_FRAG } from './light/post';
+import { moonInStage, sunInStage, type StageMoon } from './light/bodies';
+import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
+import type { Place } from '../data/astro';
 import { SKY_STANDIN } from './sky/settings';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
@@ -49,6 +52,8 @@ export interface PipelineOptions {
   pixelRatio: number;
   layout?: Layout;
   level?: Level;
+  /** The place whose sky this is; the Showcase place where none is given. */
+  place?: Place;
   /** 'full' | 'single' | 'light' | 'three-transmission' | 'none' (the lab's baseline). */
   glassRoute?: string;
   /** Capture draws at the full pixel ratio and step count. */
@@ -240,15 +245,21 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const momentMin = parseInstant(kind.testTime) / 60000;
   const model = new THREE.Matrix4(), tmp = new THREE.Matrix4();
   let last = { triangles: 0, calls: 0 };
+  const place = opts.place ?? SHOWCASE_PLACE;
+  let moon: StageMoon | null = null; // a readout for info() only; the moon is not drawn yet
+  let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
   function state(bars: number, worldMin: number | undefined) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
-    // STAND-IN sun: the DATA.md section 5 place, moved by a straight line of world time.
-    const alt = rad(Math.max(-18, SKY_STANDIN.sunAltDeg + SKY_STANDIN.altDegPerMinute * ((worldMin ?? momentMin) - momentMin)));
-    const rel = rad(SKY_STANDIN.sunAzDeg - kind.headingDeg);
-    sunDir.set(Math.sin(rel) * Math.cos(alt), Math.sin(alt), -Math.cos(rel) * Math.cos(alt));
+    // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
+    const ms = (worldMin ?? momentMin) * 60000;
+    const sun = sunInStage(ms, place, kind.headingDeg);
+    moon = moonInStage(ms, place, kind.headingDeg);
+    sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
+    sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
+    const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
     const turn = rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (p + hover.y - 0.25));
@@ -308,6 +319,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     return {
       triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, slots: slotCount, slotsInUse,
+      sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }

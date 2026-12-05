@@ -1,9 +1,8 @@
 // Named settings of the sky.
 
 // STAND-IN sky. The planned sky is the air model of kit/03-METHOD.md part 4 with the true sun.
-// Until it exists the sun stands where kit/spec/DATA.md section 5 puts it at the moment.
+// The sun's place is no longer part of it: it comes from src/data/astro (../light/bodies.ts).
 export const SKY_STANDIN = {
-  sunAzDeg: 294, sunAltDeg: 7.5, altDegPerMinute: -0.186,
   sunCol: [3.4, 1.55, 0.62], zenith: [0.004, 0.009, 0.05], mid: [0.01, 0.026, 0.13],
   horizonSun: [1.0, 0.33, 0.2], horizonFar: [0.035, 0.045, 0.15],
   cloudSun: [0.55, 0.17, 0.22], cloudFar: [0.02, 0.022, 0.07],

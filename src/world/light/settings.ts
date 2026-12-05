@@ -8,3 +8,9 @@ export const BOW = {
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock
+
+// The place of Showcase mode (kit/spec/DATA.md 1 and 10.10: Denver, Colorado), used where the caller hands no place.
+export const SHOWCASE_PLACE = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609 };
+
+// Under this the sun no longer moves the bow's circle (the end of twilight).
+export const SUN_LOWEST_DEG = -18;

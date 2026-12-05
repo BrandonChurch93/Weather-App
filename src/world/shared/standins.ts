@@ -2,7 +2,6 @@
 
 export const STAND_INS = [
   'sky: analytic dusk gradient with noise streaks, not the air model of METHOD part 4',
-  'sun position: the DATA.md section 5 figure moved by a straight line of world time, not Astronomy Engine',
   'bow colours: six blended colours (the named fallback), not the baked strip of METHOD part 8',
   'bow strength: constant with shimmer, not rain met along the ray times sunlight',
   'wind waves: 8 trains summed in the shader, not the 64-wave spectrum texture',
@@ -11,6 +10,7 @@ export const STAND_INS = [
 ];
 
 export const NOT_BUILT = [
+  'the moon in the sky (its place and phase are worked out; nothing draws it)', 'sky colour that follows the sun\'s height',
   'light thrown on the water (caustic)', 'bloom', 'far softening (camera.farSoftPx)',
   'beads that run on the glass, seed bubbles', 'mist veil under the cloud', 'half-size vapour on iPad and iPhone',
   'the platforms and the hour ring (not part of the test scene)',
