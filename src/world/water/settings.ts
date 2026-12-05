@@ -49,7 +49,7 @@ export const WATER = {
   // and iPad 01 are choppy (tests/water-measure.mjs, the windows left and right on Desktop, nearLeft and nearRight
   // with --layout iphone and --layout ipad: band contrast, height and length). The gain is on what is drawn alone:
   // the far read keeps the wind's own slope, so the far water near the horizon does not change with it.
-  chop: { desktop: [1.7, 1.7], ipad: [2.6, 1.6], iphone: [7, 4] },
+  chop: { desktop: [1.0, 1.55], ipad: [1.6, 1.2], iphone: [4.6, 2.0] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
@@ -61,6 +61,12 @@ export const WATER = {
   // approved Desktop 01 Now (window far: the picture's bands are 6 px tall with soft edges; a wave two to four px
   // long was drawn as hard lines 2 px tall).
   footSoft: 6,
+  // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
+  // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
+  // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
+  // bands (Desktop's window left 42 px long against the picture's 28, iPhone's near left 30 against 22). The slope
+  // is the mean of `footTaps` reads along the view over the footprint.
+  footTaps: 4,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
@@ -82,11 +88,15 @@ export const WATER = {
   // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.7, columnFromM: [0.008, 0.014], columnLevel: 3,
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.014], columnLevel: 3,
   // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
   // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
   // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so
   // one number serves the sculpture and the small bodies. FITTED by eye to approved Desktop 01 Now.
+  // D116: per layout, FITTED to the pictures (tests/water-measure.mjs, the line column: the water under the cloud at
+  // the plates' row over the same row far left; Desktop 01 has 1.14, iPad 01 1.36, iPhone 01 1.18). One number
+  // cannot meet Desktop and iPad: with 0.7 on all three Desktop stood at 0.72 and iPad at 3.41.
+  columnDim: { desktop: 1.0, ipad: 0.35, iphone: 0.7 },
   // Water behind a thing cannot mirror it. A thing at the plates' row has its image in the rows below the row where
   // the plates meet the water, so water behind the plates does not read those rows: the read fades out over
   // `columnRowSoft` of the frame's height below that row, for water from the plates' depth to `columnBehind` of it
@@ -111,13 +121,18 @@ export const WATER = {
   underDark: 0.75, underReachM: 0.008, platesMost: 8,
   // Toward the frame's foot the water stops being a mirror of the sky sooner than Fresnel's law alone gives (LOOK:
   // the sheet "deepens to navy ... toward the bottom"). The sky's share of the mirror, and the columns' with it,
-  // falls to `steepLeast` of itself as the cosine between the view and the face seen goes from steepFall[0] to
-  // steepFall[1]; a plate's tight image keeps its whole share. FITTED to approved Desktop 01 Now, window left
+  // falls toward `steepLeast` of itself once the cosine between the view and the face seen passes steepFall[0],
+  // to 1 / e of the way for each steepFall[1] more; a plate's tight image keeps its whole share. FITTED to approved Desktop 01 Now, window left
   // (x 12 to 92): the water's light over the sky's at the same count of rows from the horizon is 0.72 at 10 rows,
   // 0.68 at 80, 0.35 at 160, 0.27 at 240 and 0.18 at 280 in the picture, where Fresnel alone gave 0.82, 0.65, 0.79,
   // 0.59 and 0.39; the picture's last rows are the body colour alone, the same at the left as at the right.
-  steepFall: { desktop: [0.02, 0.2], ipad: [0.06, 0.18], iphone: [0.08, 0.24] }, steepLeast: 0,
+  // D116: the fall is that curve and no S between two cosines. With the S the left's light by row stood at 1.36,
+  // 1.32 and 1.53 times the picture's at 80, 120 and 160 rows under the horizon and at 0.70 at 200: a pale band
+  // between the horizon and the plates with a hard foot, where the picture's light falls away evenly.
+  steepFall: { desktop: [0.035, 0.055], ipad: [0.07, 0.05], iphone: [0.08, 0.115] }, steepLeast: 0,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
-  deep: [0.023, 0.025, 0.044],
+  // D116: the frame's foot is this colour alone (with the sky's share and the whole mirror off the foot stood
+  // unchanged at 10.4, 14.0, 26.8 of 255 against the picture's 7.1, 14.8, 29.2), so its red comes down.
+  deep: [0.0115, 0.0187, 0.0343],
 };

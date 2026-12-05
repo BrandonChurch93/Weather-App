@@ -24,6 +24,7 @@ void main(){
 export function backgroundFrag(levels: number): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
+#define FOOT ${WATER.footTaps}
 ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
@@ -32,7 +33,8 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
-uniform vec2 uSteep;       // the cosines between which the sky's share falls toward the frame's foot, this layout's
+uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
+uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
@@ -61,7 +63,17 @@ void main(){
     float top = float(NL - 1);
     float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
     float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
-    vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) * uChop.x + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5) * uChop.y) / ${WATER.tileGain.toFixed(2)};
+    // A pixel's footprint on the water is long along the view and one pixel across it. The drawn slope is the mean
+    // of FOOT reads along the view over the footprint's length, each from the level whose texel is the step between
+    // two reads, so a ripple is softened along the view alone and its short crests keep their ends (see settings).
+    vec2 along = safeNormalize2(d.xz); float reach = foot * ${WATER.footSoft.toFixed(2)}; float pace = reach / float(FOOT);
+    float tapA = clamp(log2(max(pace / uTile.z, 1.0)), 0.0, top), tapB = clamp(log2(max(pace / uTile.w, 1.0)), 0.0, top);
+    vec2 sl = vec2(0.0);
+    for(int j = 0; j < FOOT; j++){
+      vec2 q = p.xz + along * (((float(j) + 0.5) / float(FOOT) - 0.5) * reach);
+      sl += (textureLod(uSea, q * uTile.x, tapA).rg - 0.5) * uChop.x + (textureLod(uSea, q * uTile.y, tapB).ba - 0.5) * uChop.y;
+    }
+    sl /= float(FOOT) * ${WATER.tileGain.toFixed(2)};
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
@@ -92,8 +104,8 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
-    float steep = 1.0 - ${(1 - WATER.steepLeast).toFixed(4)} * smoothstep(uSteep.x, uSteep.y, c);
-    vec3 refl = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under) * steep;
+    float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
+    vec3 sky = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -121,11 +133,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float rim = max(uStand.x - uRow.y, 1e-4);
     float high = clamp((rim - tz) / rim, 0.0, 1.0);
     vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
-    m = mix(m, soft / max(sum, 1e-4) * (${WATER.columnDim.toFixed(4)} * steep), max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own));
+    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
-    refl = refl * (1.0 - m.a) + m.rgb;
-    col = uDeep * (1.0 - F) + refl * F;
+    // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
+    // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
+    // A mirrored thing keeps the whole share and covers the water's colour by it.
+    float Fs = F * steep;
+    col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
   }
   gl_FragColor = vec4(col, 1.0);
