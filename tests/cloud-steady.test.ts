@@ -31,10 +31,12 @@ describe('cloud-steady', () => {
     }
     expect(seam / count).toBeLessThan(2 * (inside / count) + 2);
   });
-  it('each ray starts at an offset from a pattern that reads the pixel alone, the same on every frame', () => {
-    const ign = GLSL.match(/float ign\(vec2 p\)\{[^}]*\}/)?.[0] ?? '';
+  it('each ray starts at an offset from a pattern of the pixel and the frame\'s share of the loop: the same frame, the same pixels', () => {
+    const ign = GLSL.match(/float ign\(vec2 p\)\{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(ign).not.toBe('');
-    expect(ign).not.toMatch(/uLoop|uTime|uFrame|uSeed/);
+    expect(ign).not.toMatch(/uTime|uFrame|uSeed/);
+    expect(ign).toMatch(/uLoop \* \d+\.0;/); // a whole number of turns a loop, so the loop's last frame meets its first
+    expect(Number.isInteger(VAPOUR.jitterTurns)).toBe(true);
     expect(VAPOUR_FRAG).toMatch(/marchVapour\(vWp, V, uVSteps, ign\(gl_FragCoord\.xy\)\)/);
     expect(GLSL).toMatch(/float\(i\) \+ jitter/);
   });

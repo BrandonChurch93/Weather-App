@@ -23,10 +23,12 @@ export const MEASURE = {
   minArea: 6, // px: smaller patches are grain
   minLong: 4, // px: shorter patches are grain
   leanFrom: 2.5, // a mark has a lean when it is this many times longer than wide
+  // The iPad's and the iPhone's windows were laid over approved iPad 01 and iPhone 01 and looked at: each stands
+  // under the belly, clear of the word NOW, of the hour ring and of the ring's icons. The bow crosses the right one.
   layouts: {
     desktop: { folder: 'desktop', width: 2816, height: 1584, windows: { left: [1080, 815, 1280, 995], middle: [1300, 815, 1500, 995], right: [1520, 815, 1720, 995] } },
-    ipad: { folder: 'ipad', width: 2388, height: 1668, windows: { left: [960, 880, 1100, 1040], middle: [1120, 880, 1260, 1040], right: [1280, 880, 1420, 1040] } },
-    iphone: { folder: 'iphone', width: 1179, height: 2556, windows: { left: [380, 1500, 500, 1680], middle: [520, 1500, 640, 1680], right: [660, 1500, 780, 1680] } },
+    ipad: { folder: 'ipad', width: 2388, height: 1668, windows: { left: [1030, 880, 1150, 1010], middle: [1160, 880, 1280, 1010], right: [1290, 880, 1410, 1010] } },
+    iphone: { folder: 'iphone', width: 1179, height: 2556, windows: { left: [450, 1500, 550, 1650], middle: [560, 1500, 660, 1650], right: [670, 1500, 770, 1650] } },
   },
 };
 
@@ -81,8 +83,8 @@ export function marksIn(image, box, scale = 1) {
       }
     }
     if (px.length < MEASURE.minArea * scale * scale) continue;
-    let mx = 0, my = 0, sl = 0, sg = 0;
-    for (const p of px) { mx += p % w; my += Math.floor(p / w); sl += L[p]; sg += ground[p]; }
+    let mx = 0, my = 0, sl = 0, sg = 0, red = 0, blue = 0;
+    for (const p of px) { mx += p % w; my += Math.floor(p / w); sl += L[p]; sg += ground[p]; const i = ((Math.floor(p / w) + y0) * image.width + (p % w) + x0) * 3; red += image.rgb[i]; blue += image.rgb[i + 2]; }
     mx /= px.length; my /= px.length;
     let xx = 0, yy = 0, xy = 0;
     for (const p of px) { const dx = (p % w) - mx, dy = Math.floor(p / w) - my; xx += dx * dx; yy += dy * dy; xy += dx * dy; }
@@ -94,14 +96,14 @@ export function marksIn(image, box, scale = 1) {
     const long = hi - lo + 1;
     if (long < MEASURE.minLong * scale) continue;
     const wide = px.length / long;
-    marks.push({ x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4) });
+    marks.push({ x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
   }
   return marks;
 }
 
 export function summary(marks) {
   const leans = marks.map((m) => m.lean).filter((v) => v !== null);
-  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)) };
+  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
 }
 
 /** Every window of a layout, read from one image. Lengths are in px of the approved picture's size. */
@@ -154,7 +156,7 @@ export function rimCrossings(image, layout = 'desktop') {
 }
 
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
-const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)})`;
+const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)}`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

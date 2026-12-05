@@ -14,7 +14,6 @@ export interface ModelScene {
   kind?: string;
 }
 
-const TAU = 6.2831853;
 const smoothstep = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const hg = (mu: number, g: number) => (1 - g * g) / (12.566 * Math.pow(Math.max(1 + g * g - 2 * g * mu, 1e-6), 1.5));
@@ -41,48 +40,55 @@ export function makeVapourModel(scene: ModelScene) {
     for (const L of scene.lobes) d = smin(d, Math.hypot(p[0] - L[0], p[1] - L[1], p[2] - L[2]) - L[3] * VAPOUR.shrink, scene.lobeK);
     return d;
   };
-  const place = (p: Vec3, loop: number): { q: Vec3; e: number } => {
-    const fx = p[0] - C[0], fy = p[1] - C[1], fz = p[2] - C[2];
-    const e = Math.hypot(fx / R[0], fy / R[1], fz / R[2]);
-    const tw = VAPOUR.swirlTurn * Math.exp(-e * e * VAPOUR.swirlTight);
-    const cs = Math.cos(tw), sn = Math.sin(tw);
-    const q: Vec3 = [(cs * fx - sn * fy) / VAPOUR.tileM, (sn * fx + cs * fy) / VAPOUR.tileM, fz / VAPOUR.tileM];
-    VAPOUR.flow.forEach((w, i) => {
-      for (let s = 0; s < w.strokes; s++) {
-        const ph = 0.37 * i + loop * w.turns;
-        const ax = TAU * (q[0] * w.waves + ph), ay = TAU * (q[1] * w.waves + ph), az = TAU * (q[2] * w.waves + ph);
-        q[0] += w.amp * (Math.sin(az) + Math.cos(ay)); q[1] += w.amp * (Math.sin(ax) + Math.cos(az)); q[2] += w.amp * (Math.sin(ay) + Math.cos(ax));
-      }
-    });
-    return { q, e };
+  const fr = (x: number) => x - Math.floor(x);
+  /** The flow, metres a second in x and y, at a place of the sculpture's own box (-1 to 1). No divergence. */
+  const vel = (u: Vec3): [number, number] => {
+    const px = Math.PI * u[0], py = 0.5 * Math.PI * u[1], k = R[0] / R[1];
+    const a = VAPOUR.eddyWaves[0] * Math.PI * u[0] + 0.9 + VAPOUR.eddyDepth * u[2], b = VAPOUR.eddyWaves[1] * Math.PI * u[1] + 0.4;
+    return [
+      VAPOUR.rollMps * 0.5 * k * Math.sin(px) * Math.sin(py) + VAPOUR.eddyMps * k * (VAPOUR.eddyWaves[1] / VAPOUR.eddyWaves[0]) * Math.sin(a) * Math.cos(b),
+      VAPOUR.rollMps * Math.cos(px) * Math.cos(py) - VAPOUR.eddyMps * Math.cos(a) * Math.sin(b),
+    ];
+  };
+  const unit = (p: Vec3): Vec3 => [(p[0] - C[0]) / R[0], (p[1] - C[1]) / R[1], (p[2] - C[2]) / R[2]];
+  /** Where the flow brought this place from, tau seconds ago. */
+  const back = (p: Vec3, tau: number): Vec3 => {
+    const q: Vec3 = [p[0], p[1], p[2]], h = tau / VAPOUR.backSteps;
+    for (let s = 0; s < VAPOUR.backSteps; s++) { const v = vel(unit(q)); q[0] -= v[0] * h; q[1] -= v[1] * h; }
+    return q;
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
-  const body = (q: Vec3, e: number): number => {
-    const cover = kind.fill * (VAPOUR.coverMid + (VAPOUR.coverEdge - VAPOUR.coverMid) * smoothstep(VAPOUR.massEdge[0], VAPOUR.massEdge[1], e));
-    const s = VAPOUR.baseScale;
-    const base = noise(q[0] * s + 0.13, q[1] * s + 0.41, q[2] * s + 0.77, 0);
-    return Math.min(Math.max((base - (1 - cover)) / Math.max(cover, 1e-3), 0), 1);
+  const still = (p: Vec3): number => { const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
+  const body = (u: Vec3, n0: number): number => {
+    const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
+    const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
+    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
+    const veil = VAPOUR.veil * (1 - smoothstep(level, VAPOUR.veilTop, u[1]));
+    return Math.min(Math.max(Math.max(b * VAPOUR.bodyMax, veil) * kind.fill, 0), 1);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
-  function density(p: Vec3, loop: number): number {
+  function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     const d = hollow(p);
     if (d > 0) return 0;
-    const { q, e } = place(p, loop);
-    const b = body(q, e);
+    const n0 = still(p);
+    const b = body(unit(p), n0);
     if (b <= 0) return 0;
-    const my = q[1] - loop * VAPOUR.riseTiles;
-    const wisp = noise(q[0], my, q[2], 1), mr = noise(q[0], my, q[2], 0);
-    const s = VAPOUR.fineScale;
-    const fine = noise(q[0] * s + 0.37 + loop * VAPOUR.crossTiles, q[1] * s, q[2] * s + 0.11, 1);
-    const eat = VAPOUR.erodeWisp * wisp + VAPOUR.erodeThread * (1 - Math.abs(2 * mr - 1)) + VAPOUR.erodeFine * fine;
-    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b - VAPOUR.erode * eat * (1 - b));
+    const part = (x: number, y: number, z: number) => VAPOUR.erodeWisp * noise(x, y, z, 1) + VAPOUR.erodeThread * (1 - Math.abs(2 * noise(x, y, z, 0) - 1));
+    const rs = VAPOUR.rollScale / VAPOUR.tileM, cs = VAPOUR.carryScale / VAPOUR.tileM;
+    let eat = VAPOUR.stillShare * part(p[0] * rs + 0.61, p[1] * rs + 0.27, p[2] * rs + 0.05);
+    const f0 = fr(loop * VAPOUR.phaseTurns + VAPOUR.phaseSpread * n0);
+    for (let k = 0; k < 2; k++) {
+      const fk = fr(f0 + 0.5 * k);
+      const q = back(p, (fk - 0.5) * loopSeconds);
+      eat += (1 - VAPOUR.stillShare) * (1 - Math.abs(2 * fk - 1)) * part(q[0] * cs, q[1] * cs, q[2] * cs);
+    }
+    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b - VAPOUR.erode * smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, eat) * (1 - b));
   }
   /** The body alone, as the six steps toward the light read it. */
-  function coarse(p: Vec3, loop: number): number {
+  function coarse(p: Vec3): number {
     const d = hollow(p);
     if (d > 0) return 0;
-    const { q, e } = place(p, loop);
-    const b = body(q, e);
+    const b = body(unit(p), still(p));
     return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b - VAPOUR.erode * VAPOUR.coarseErode * 0.5 * (1 - b));
   }
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */
@@ -90,6 +96,9 @@ export function makeVapourModel(scene: ModelScene) {
     const sigma = VAPOUR.sigmaPerM * kind.dense, ds = VAPOUR.marchLenM / steps;
     const col = [0, 0, 0]; let T = 1;
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
+    const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;
+    const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend, Lt.sunDir[2] * (1 - bend)];
+    const ll = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const ld: Vec3 = [lm[0] / ll, lm[1] / ll, lm[2] / ll];
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
       if (i >= steps || T < 0.02) break;
@@ -100,7 +109,7 @@ export function makeVapourModel(scene: ModelScene) {
         let tau = 0; const sl = VAPOUR.sunStepM;
         for (let j = 0; j < VAPOUR.lightSteps; j++) {
           const r = sl * (j + 0.5) * (1 + 0.5 * j);
-          tau += coarse([p[0] + Lt.sunDir[0] * r, p[1] + Lt.sunDir[1] * r, p[2] + Lt.sunDir[2] * r], loop) * sl * (1 + j);
+          tau += coarse([p[0] + ld[0] * r, p[1] + ld[1] * r, p[2] + ld[2] * r]) * sl * (1 + j);
         }
         tau *= sigma;
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
@@ -117,5 +126,5 @@ export function makeVapourModel(scene: ModelScene) {
     }
     return [col[0], col[1], col[2], 1 - T];
   }
-  return { density, coarse, march, noise, middle: C, half: R };
+  return { density, coarse, march, noise, vel, unit, middle: C, half: R };
 }

@@ -1,0 +1,59 @@
+// The lean of the rain follows the data (kit/spec/MOTION.md M7; 2.3, Lean of rain; 3.0, Side of the wind; 3.6, Numbers).
+import { describe, expect, it } from 'vitest';
+import config from '../config/showcase.json';
+import { leanTan, rainLean, terminalMS } from '../src/world/weather/lean';
+import { RAIN } from '../src/world/weather/settings';
+import { rainUniforms, updateRainUniforms } from '../src/world/weather/setup';
+import { SLOT } from '../src/world/weather/shaders';
+
+const G = 9.81, FALL = 0.23;
+const deg = (tan: number) => (Math.atan(tan) * 180) / Math.PI;
+const kind = config.kinds.rainbow;
+const moment = { windFromDeg: kind.windFromDeg, windMph: kind.windMph, headingDeg: kind.headingDeg };
+
+describe('the lean of the rain', () => {
+  it('at the showcase moment (W 9 mph, heading 332) leans to screen right: about 15 degrees at 1.2 mm, 6 at 3 mm', () => {
+    const lean = rainLean(moment);
+    expect(lean[0]).toBeCloseTo(0.88, 2);
+    expect(lean[1]).toBeCloseTo(2.7, 2);
+    expect(Math.abs(deg(leanTan(1.2, FALL, lean, G)) - 15)).toBeLessThan(1.5);
+    expect(Math.abs(deg(leanTan(3, FALL, lean, G)) - 6)).toBeLessThan(1.5);
+  });
+
+  it('matches the law of 2.3 before the across-screen share: 16 and 6 degrees at 9 mph, 43 and 21 at 17 mph', () => {
+    const whole = (mph: number): [number, number] => [1, rainLean({ windFromDeg: 270, windMph: mph, headingDeg: 0 })[1]];
+    expect(Math.abs(deg(leanTan(1.2, FALL, whole(9), G)) - 16)).toBeLessThan(1.5);
+    expect(Math.abs(deg(leanTan(3, FALL, whole(9), G)) - 6)).toBeLessThan(1.5);
+    expect(Math.abs(deg(leanTan(1.2, FALL, whole(17), G)) - 43)).toBeLessThan(2.5);
+    expect(Math.abs(deg(leanTan(3, FALL, whole(17), G)) - 21)).toBeLessThan(2.5);
+  });
+
+  it('flips its side when the wind flips its side, and a small drop leans more than a big one', () => {
+    const right = rainLean(moment), left = rainLean({ ...moment, windFromDeg: (moment.windFromDeg + 180) % 360 });
+    expect(leanTan(1.2, FALL, right, G)).toBeGreaterThan(0);
+    expect(leanTan(1.2, FALL, left, G)).toBeCloseTo(-leanTan(1.2, FALL, right, G), 9);
+    expect(leanTan(0.6, FALL, right, G)).toBeGreaterThan(leanTan(1.2, FALL, right, G));
+    expect(leanTan(1.2, FALL, right, G)).toBeGreaterThan(leanTan(3, FALL, right, G));
+  });
+
+  it('is zero under 3 mph, with no wind in the frame, and never over the cap', () => {
+    expect(RAIN.calmMph).toBe(3);
+    expect(leanTan(1.2, FALL, rainLean({ ...moment, windMph: 2.9 }), G)).toBe(0);
+    expect(leanTan(1.2, FALL, rainLean({ ...moment, windMph: 0 }), G)).toBe(0);
+    expect(leanTan(1.2, FALL, rainLean({ ...moment, windMph: null }), G)).toBe(0);
+    expect(deg(leanTan(0.5, FALL, rainLean({ ...moment, windFromDeg: 242, windMph: 60 }), G))).toBeLessThanOrEqual(RAIN.leanMostDeg + 1e-9);
+  });
+
+  it('reaches the shader from the frame\'s air: the holder the slots read is written each frame, and the law is in the slots\' text', () => {
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 1, focalPx: 1000 });
+    expect(u.uLeanK.value.x).toBe(0);
+    updateRainUniforms(u, moment);
+    expect(u.uLeanK.value.x).toBeCloseTo(rainLean(moment)[0], 6);
+    expect(u.uLeanK.value.y).toBeCloseTo(rainLean(moment)[1], 6);
+    updateRainUniforms(u, { ...moment, windMph: 1 });
+    expect(u.uLeanK.value.y).toBe(0);
+    expect(SLOT).toMatch(/float way = w \* T - q \* log\(1\.0 \+ w \* T \/ q\);/);
+    expect(SLOT).toMatch(/return clamp\(uLeanK\.x \* way \/ fall, -LEAN_MOST, LEAN_MOST\);/);
+    expect(terminalMS(1)).toBeCloseTo(4.0, 1);
+  });
+});

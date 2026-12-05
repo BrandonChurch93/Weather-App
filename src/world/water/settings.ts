@@ -10,7 +10,16 @@ export const RINGS = {
 
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
-  lowR: [0.003, 0.0075], lowH: [0.003, 0.006], tallR: [0.01, 0.0175], tallH: [0.008, 0.015], // same
+  // The crown's radius at its foot and its height, in metres, low and tall. The low crown is at the approved
+  // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
+  // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
+  // MOTION 2.2's numbers.
+  lowR: [0.007, 0.0115], lowH: [0.009, 0.014], tallR: [0.01, 0.0175], tallH: [0.008, 0.015],
+  // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
+  // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
+  sun: 0.15, sky: 0.3,
+  // How much of what is behind it the sheet covers where it is seen square on.
+  sheet: 0.12,
 };
 
 export const WATER = {

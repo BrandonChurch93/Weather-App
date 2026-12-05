@@ -282,19 +282,18 @@ describe('group 3 files', () => {
 });
 
 describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
-  it('comes to rest where R30 says: at rest, raised, or closed past top 500', async () => {
-    const { sheetRest } = await import('../src/ui/screens/group3/sheet');
-    const { SHEET, SHEET_CLOSE_TOP, SHEET_UP_TOP } = await import('../src/ui/screens/group3/places');
-    expect([SHEET.iphone.box.top, SHEET_UP_TOP, SHEET_CLOSE_TOP]).toEqual([371, 104, 500]);
-    const up = SHEET_UP_TOP - 371;
-    const shut = SHEET_CLOSE_TOP - 371;
-    expect(sheetRest(0, up, shut)).toBe(0);
-    expect(sheetRest(60, up, shut)).toBe(0);
-    expect(sheetRest(129, up, shut)).toBe(0);
-    expect(sheetRest(130, up, shut)).toBe('closed');
-    expect(sheetRest(-100, up, shut)).toBe(0);
-    expect(sheetRest(-140, up, shut)).toBe(up);
-    expect(sheetRest(up, up, shut)).toBe(up);
+  it('takes the three tops of R30 from the frame, and its own box rests at the first', async () => {
+    const { SHEET_TOPS } = await import('../src/ui/frame/sheet');
+    const { SHEET, SHEET_GRIP } = await import('../src/ui/screens/group3/places');
+    expect(SHEET.iphone.box.top).toBe(SHEET_TOPS.rest);
+    expect(SHEET_TOPS).toEqual({ rest: 371, raised: 104, close: 500 });
+    // The strip that takes the drag is a 44 px target and ends left of the close button.
+    expect(SHEET_GRIP.height).toBeGreaterThanOrEqual(44);
+    expect(SHEET_GRIP.rightIn).toBeGreaterThanOrEqual(SHEET.iphone.closeIn + SHEET.iphone.close);
+    const sheet = html(warning.parts(props('iphone', day, 'warning'))[0]);
+    expect(sheet).toContain('data-sheet-grip=""');
+    expect(sheet).toContain('data-sheet-at="rest"');
+    expect(html(warning.parts(props('desktop', day, 'warning'))[0])).not.toContain('data-sheet-grip');
   });
 
   it('keeps Tab inside the dialog', async () => {
