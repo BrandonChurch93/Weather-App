@@ -1,6 +1,7 @@
 // node lab/glass/route-move.mjs [size] : Now, then the Map (a screen with no sculpture), then Now again, each drawn
 // by the built app in capture at one motion time.
-// Says how many pipelines the world made through the walk (1: kept through a screen with no sculpture) and whether
+// Says how many pipelines the world made through the walk (1: kept through a screen with no sculpture), how many
+// programs the renderer holds after each screen (the same count: none linked anew) and whether
 // Now drawn after the Map is, to the pixel, Now drawn before it. Run `npm run build` first.
 import { formatFor, openCapture, withApp } from '../../tools/lib/browser.mjs';
 import { readJson } from '../../tools/lib/facts.mjs';
@@ -21,9 +22,9 @@ await withApp(async ({ browser, origin }) => {
       return { hash, info: window.drawn.info() };
     }, [`${route}?size=${size}`, AT_BARS]);
     const p = pipelineOf(one.info);
-    seen.push({ route, made: p.made ?? null, drawCalls: p.drawCalls ?? null, ms: Math.round(Number(process.hrtime.bigint() - began) / 1e6), hash: one.hash.slice(0, 16) });
+    seen.push({ route, made: p.made ?? null, drawCalls: p.drawCalls ?? null, programs: p.programs ?? null, ms: Math.round(Number(process.hrtime.bigint() - began) / 1e6), hash: one.hash.slice(0, 16) });
   }
   const errors = app.errors;
   await app.close();
-  console.log(JSON.stringify({ size, frames: seen, madeAtEnd: seen[2].made, nowAgainIsNow: seen[0].hash === seen[2].hash, errors }, null, 1));
+  console.log(JSON.stringify({ size, frames: seen, madeAtEnd: seen[2].made, nowAgainIsNow: seen[0].hash === seen[2].hash, programsHeld: seen.map((one) => one.programs), errors }, null, 1));
 });
