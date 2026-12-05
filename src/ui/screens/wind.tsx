@@ -3,7 +3,21 @@
 
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
+import { markParts, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
+import { WIND_MARKS } from './reading/places';
+
+const SIDES = ['north', 'east', 'south', 'west'] as const;
+
+/**
+ * The sides of the ring the wind comes from: "W" lights west, "NW" north and
+ * west, and a three-letter point ("WNW") the side it leans to, its first letter.
+ */
+export function litSides(short: string | undefined): readonly (typeof SIDES)[number][] {
+  if (short === undefined) return [];
+  const letters = short.length === 3 ? short.slice(0, 1) : short;
+  return SIDES.filter((side) => letters.includes(copy.windMark[side]));
+}
 
 const wind: ScreenDefinition = {
   route: 'wind',
@@ -16,7 +30,10 @@ const wind: ScreenDefinition = {
     // The line is the direction in words; in calm air it reads "Calm".
     const point = dir !== undefined ? (copy.compass.short as readonly string[]).indexOf(dir.text) : -1;
     const line = speed !== undefined && speed.raw === 0 ? copy.calm : point >= 0 ? copy.windFrom.canonical(copy.compass.word[point]!) : undefined;
-    return readingParts(props, {
+    const lit = speed !== undefined && speed.raw === 0 ? [] : litSides(dir?.text);
+    const places = WIND_MARKS[props.frame.layout as MarkLayout];
+    const marks = places === undefined ? [] : SIDES.map((side) => ({ id: side, text: copy.windMark[side], place: places[side], lit: lit.includes(side) }));
+    const parts = readingParts(props, {
       page: 'wind',
       label: copy.readingLabel.wind,
       reading: speed,
@@ -29,6 +46,7 @@ const wind: ScreenDefinition = {
       ],
       chart: 'wind',
     });
+    return [...parts, ...markParts(props, 'wind', marks)];
   },
 };
 

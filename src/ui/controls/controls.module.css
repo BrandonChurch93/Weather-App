@@ -20,6 +20,28 @@
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
 }
+/*
+ * Hover and pressed (D24; MOTION 9.6): a control of type brightens to full white under the pointer and dims
+ * to 80% while pressed. A control that is a glass panel brightens too; nothing rises or sinks. `data-state`
+ * is set by the app (Press.tsx), never by the browser's own hover.
+ */
+.press[data-state='hover'],
+.press[data-state='hover'] * {
+  color: rgb(255 255 255) !important;
+}
+.press[data-state='pressed'],
+.press[data-state='pressed'] * {
+  color: rgb(255 255 255 / var(--pressed-white, 0.8)) !important;
+}
+.press[data-glass][data-state='hover']::before,
+.press[data-glass][data-state='pressed']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(255 255 255 / var(--glass-hover, 0.08));
+  pointer-events: none;
+}
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
 .press:focus-visible::after,
 .pill:has(> .field:focus-visible) {

@@ -32,10 +32,7 @@ describe('the contract lines of Dec 5', () => {
     expect(short.length).toBeGreaterThan(0);
     expect(short.length).toBeLessThanOrEqual(long.length);
   });
-  // The value map holds the short form (`Written.short`) but its slot does not hand it on yet (`pick` in
-  // src/data/load.ts gives text, spoken and raw only). Told to the value map's builder on Dec 5, 2026,
-  // 2:05 AM MT; this turns red the day it is handed on, and `it.fails` goes.
-  it.fails('`Value.short` is given where the value has a short form', async () => {
+  it('`Value.short` is given where the value has a short form', async () => {
     const { values } = await valuesAt('/wind?mode=capture');
     expect(values.get('wind.gust')?.text).toBe('17 mph');
     expect(values.get('wind.gust')?.short).toBe('17');

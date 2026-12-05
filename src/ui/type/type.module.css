@@ -28,6 +28,8 @@
   --type-unit: 13;
   --type-label: 12;
   --type-chance-of-rain: 13;
+  --type-reading-tracking: -0.035;
+  --type-reading-unit-gap: 8;
 }
 
 .ipad {
@@ -48,6 +50,8 @@
   --type-unit: 13;
   --type-label: 12;
   --type-chance-of-rain: 13;
+  --type-reading-tracking: -0.035;
+  --type-reading-unit-gap: 8;
 }
 
 .iphone {
@@ -68,6 +72,8 @@
   --type-unit: 11;
   --type-label: 11;
   --type-chance-of-rain: 12;
+  --type-reading-tracking: -0.035;
+  --type-reading-unit-gap: 5.5;
 }
 
 /* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */
@@ -108,6 +114,8 @@
   line-height: 1;
   font-weight: 300;
   color: rgb(255 255 255);
+  letter-spacing: calc(var(--type-reading-tracking) * 1em);
+  font-variant-numeric: proportional-nums;
 }
 
 .readingUnit {
@@ -115,7 +123,7 @@
   line-height: 1;
   font-weight: 300;
   color: rgb(255 255 255 / 0.74);
-  margin-left: calc(3px * var(--type-s));
+  margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
 
 .headline {
@@ -216,7 +224,10 @@
 
 /* "%" on a reading sits 1 px after the number. */
 
-.unit.percent,
-.readingUnit.percent {
+.unit.percent {
   margin-left: calc(1px * var(--type-s));
+}
+
+.readingUnit.percent {
+  margin-left: calc((1 - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
