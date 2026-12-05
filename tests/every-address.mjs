@@ -19,7 +19,12 @@ if (process.argv.includes('--build')) {
 }
 
 const config = readJson('config/showcase.json');
-const OUT = join(ROOT, 'out', 'work', 'addresses');
+// By default every capture address is opened with `diag=interface` (D19): no world is built or drawn,
+// so the check is fast and reads the interface alone. `--world` opens the same addresses over the world.
+const WORLD = process.argv.includes('--world');
+const CAPTURE = WORLD ? 'mode=capture' : 'mode=capture&diag=interface';
+const OUT_NAME = WORLD ? 'addresses-world' : 'addresses';
+const OUT = join(ROOT, 'out', 'work', OUT_NAME);
 mkdirSync(OUT, { recursive: true });
 
 const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
@@ -101,7 +106,7 @@ await withApp(async ({ browser, origin }) => {
     for (const screen of SCREENS) {
       const label = `${size} ${screen.name}`;
       const fail = (text) => failures.push(`${label}: ${text}`);
-      const query = ['mode=capture', `size=${size}`, screen.query].filter(Boolean).join('&');
+      const query = [CAPTURE, `size=${size}`, screen.query].filter(Boolean).join('&');
       const { page, context, problems } = await openAt(size, `/index.html?${query}#/${screen.route}`);
       const seen = await page.evaluate(readPage);
       const info = await page.evaluate(() => window.drawn.info());
@@ -174,7 +179,7 @@ await withApp(async ({ browser, origin }) => {
 
     // The same screen as a real path, where the host sends every path to the app.
     {
-      const { page, context, problems } = await openAt(size, `/map?mode=capture&size=${size}&layer=wind`);
+      const { page, context, problems } = await openAt(size, `/map?${CAPTURE}&size=${size}&layer=wind`);
       const seen = await page.evaluate(readPage);
       if (seen.route !== 'map' || problems.length > 0) failures.push(`${size} /map as a real path: drew ${seen.route}; ${problems.join('; ')}`);
       // Taps: the Places tab, then the Now tab; the address is written in the form seen at load.
@@ -185,7 +190,7 @@ await withApp(async ({ browser, origin }) => {
     }
     // An address the app does not know draws Now.
     {
-      const { page, context } = await openAt(size, `/index.html?mode=capture&size=${size}#/nowhere`);
+      const { page, context } = await openAt(size, `/index.html?${CAPTURE}&size=${size}#/nowhere`);
       const seen = await page.evaluate(readPage);
       if (seen.route !== 'now' || seen.lit !== 'Now') failures.push(`${size} unknown address: drew ${seen.route}`);
       await context.close();
@@ -194,7 +199,7 @@ await withApp(async ({ browser, origin }) => {
 
   // The layout comes from the frame, not the window: 393 x 852 px inside a 2000 px window draws the iPhone layout.
   {
-    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=393x852#/', { width: 2000, height: 1200 });
+    const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=393x852#/`, { width: 2000, height: 1200 });
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'iphone' || !near(seen.frame.width, 393)) failures.push(`393 x 852 in a 2000 px window: ${seen.layout}, ${seen.frame.width} wide`);
     record.inWideWindow = seen.layout;
@@ -202,18 +207,18 @@ await withApp(async ({ browser, origin }) => {
   }
   // size= by WxH: Desktop at 200% zoom draws Short; iPad upright draws iPhone at s 1.40.
   {
-    const { page, context } = await openAt('desktop', '/index.html?mode=capture&size=704x396#/');
+    const { page, context } = await openAt('desktop', `/index.html?${CAPTURE}&size=704x396#/`);
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'short') failures.push(`704 x 396: ${seen.layout}`);
     await context.close();
-    const upright = await openAt('ipad', '/index.html?mode=capture&size=834x1194#/', { width: 834, height: 1194 });
+    const upright = await openAt('ipad', `/index.html?${CAPTURE}&size=834x1194#/`, { width: 834, height: 1194 });
     const tall = await upright.page.evaluate(readPage);
     if (tall.layout !== 'iphone' || !near(tall.scale, 1.4, 0.005)) failures.push(`834 x 1194: ${tall.layout} at ${tall.scale}`);
     await upright.context.close();
   }
   // chrome=1 draws the status bar and the home bar on iPhone, with world time and no AM or PM; without it neither is drawn.
   {
-    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=iphone&chrome=1#/');
+    const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&chrome=1#/`);
     const seen = await page.evaluate(readPage);
     const homeBar = await page.evaluate(() => {
       const el = document.querySelector('[data-chrome="home-bar"]');
@@ -227,13 +232,13 @@ await withApp(async ({ browser, origin }) => {
     await page.screenshot({ path: join(OUT, 'iphone-01-now-chrome.png'), type: 'png' });
     record.chrome = { statusBar: seen.statusBar, homeBar };
     await context.close();
-    const plain = await openAt('iphone', '/index.html?mode=capture&size=iphone#/');
+    const plain = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/`);
     if (await plain.page.evaluate(() => document.querySelector('[data-chrome]') !== null)) failures.push('device bars drawn without chrome=1');
     await plain.context.close();
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
   {
-    const { page, context, problems } = await openAt('desktop', '/index.html?mode=capture&size=desktop#/wind');
+    const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=desktop#/wind`);
     const where = () => page.evaluate(() => `${document.querySelector('[data-interface]').dataset.route} ${location.pathname}${location.hash}`);
     const steps = [];
     await page.keyboard.press('/');
@@ -251,7 +256,7 @@ await withApp(async ({ browser, origin }) => {
     await page.goBack();
     steps.push(await where());
     // R09: with the bottom row in focus, Right moves one page along it and the focus stays in the row.
-    await page.goto(`${origin}/index.html?mode=capture&size=desktop#/wind`);
+    await page.goto(`${origin}/index.html?${CAPTURE}&size=desktop#/wind`);
     await page.reload({ waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
     await page.focus('[data-control="page:wind"]');
@@ -278,7 +283,7 @@ await withApp(async ({ browser, origin }) => {
     for (const size of list) {
       const [W, H] = size.split('x').map(Number);
       for (const route of ['wind', '']) {
-        const { page, context, problems } = await openAt('desktop', `/index.html?mode=capture&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
+        const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
         const seen = await page.evaluate(readPage);
         const label = `${size} /${route}`;
         record.frameList[label] = { layout: seen.layout, scale: seen.scale, targets: seen.targets.length };
@@ -332,7 +337,7 @@ await withApp(async ({ browser, origin }) => {
   }
   // setAddress moves the interface with the picture.
   {
-    const { page, context } = await openAt('ipad', '/index.html?mode=capture&size=ipad#/');
+    const { page, context } = await openAt('ipad', `/index.html?${CAPTURE}&size=ipad#/`);
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
     if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
@@ -347,4 +352,4 @@ if (failures.length > 0) {
   console.error(`every-address: ${failures.length} failed`);
   process.exit(1);
 }
-console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/addresses/, no console error`);
+console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/${OUT_NAME}/, ${WORLD ? 'over the world' : 'diag=interface'}, no console error`);
