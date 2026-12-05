@@ -175,47 +175,61 @@ void main(){
 
 export const CROWN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // r0, r1, h0, h1
-varying vec3 vWp, vN; varying float vA; varying vec3 vSpray;
+uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // the core's radius r0, r1; the high beads' rise h0, h1
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
   float k = clamp(ac / uCrownLife, 0.0, 1.0);
   vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
-  float rad = mix(cz.x, cz.y, aSlot2.y) * (0.4 + 0.6 * sqrt(k));
-  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * (${CROWN.rise[0].toFixed(3)} + ${CROWN.rise[1].toFixed(3)} * k)); // thrown up: it is still in the air as it fades
-  float yy = position.y + 0.5;
-  float ang = safeAtan(position.z, position.x);
-  float pts = 1.0 + 0.3 * yy * cos(ang * 7.0 + aSlot2.y * 6.0);
-  float flare = 1.0 + ${CROWN.flare.toFixed(3)} * yy * (0.5 + k); // thrown up and out
+  float core = mix(cz.x, cz.y, aSlot2.y); float rise = mix(cz.z, cz.w, aSlot2.z);
+  // A crown is a burst of beads (the lead's ruling D107), each thrown its own way from the hit. It is drawn on one
+  // card that faces the eye and stands on the sea: wide enough for the farthest bead at the crown's end, tall enough
+  // for the highest. The card is the front half of the pipeline's ring of faces, laid flat.
+  float halfW = ${CROWN.burst.outMS[1].toFixed(3)} * uCrownLife + core + ${CROWN.burst.sizeM[1].toFixed(4)};
+  float tall = rise + 2.0 * ${CROWN.burst.sizeM[1].toFixed(4)} + core;
+  vec3 right = safeNormalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
-  vec3 wp = vec3(c.x + position.x * rad * flare, yy * hh * pts, c.y + position.z * rad * flare);
-  vWp = wp; vN = vec3(position.x, 0.35, position.z); vA = 1.0 - smoothstep(0.75, 1.0, k);
-  vSpray = vec3(ang, yy, aSlot2.y);
+  float qx = position.x * halfW; float qy = (position.y + 0.5) * tall;
+  vec3 wp = vec3(c.x, 0.0, c.y) + right * qx + vec3(0.0, qy, 0.0);
+  vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
+  vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
+  vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
   float live = slotLive() * step(${CROWN.fromMm.toFixed(3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
-varying vec3 vWp, vN; varying float vA; varying vec3 vSpray;
+varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall;
 void main(){
-  vec3 V = safeNormalize(vWp - cameraPosition); vec3 N = safeNormalize(vN);
-  if(dot(N, V) > 0.0) N = -N;
-  float F = 0.02 + 0.98 * safePow(1.0 - max(dot(-V, N), 0.0), 5.0);
-  vec3 col = env(reflect(V, N)) * (F + 0.2) + env(refract(V, N, 0.75)) * (1.0 - F) * 0.8;
-  // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it.
-  Light crownLight = light(vWp, N);
-  col += 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
-  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z)))));
-  // A crown is a burst of beads thrown up and out, not a sheet: the sheet shows only as a faint film, and the beads
-  // stand in cells around it and up it, each at a seeded place in its cell, some cells empty.
-  vec2 cell = vec2(vSpray.x / 6.2831853 * ${CROWN.beads[0].toFixed(1)} + vSpray.z * 7.0, vSpray.y * ${CROWN.beads[1].toFixed(1)});
-  vec2 id = floor(cell);
-  float h1 = fract(dot(id, vec2(0.1031, 0.11369)) + vSpray.z * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
-  float h2 = fract(h1 * 61.7 + 0.37);
-  vec2 at = fract(cell) - 0.5 - (vec2(h1, h2) - 0.5) * 0.6;
-  float beadR = ${CROWN.beads[2].toFixed(3)} * (0.6 + 0.8 * h2);
-  float beadOn = smoothstep(beadR, beadR * 0.4, length(at)) * step(${CROWN.beads[3].toFixed(3)}, h1);
-  float a = vA * clamp(${CROWN.sheet.toFixed(3)} * (0.3 + F) + 0.9 * beadOn, 0.0, 0.9);
+  if(vBurst.w < -1e-3) discard; // the back half of the ring of faces lies behind the card
+  vec2 q = vBurst.xy; float t = vBurst.z; float g = vFall.x;
+  // Each bead's direction, speed and size come from the drop's own seed (no clock, no Math.random): it leaves the
+  // hit at its own angle and speed (rises and falls
+  // back under g, and is gone when it meets the sea again. A few beads are thrown high.
+  float beads = 0.0; float glint = 0.0;
+  for(int i = 0; i < ${CROWN.burst.beads}; i++){
+    float h1 = fract((float(i) + 1.0) * 0.1031 + vSeed.x * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
+    float h2 = fract(h1 * 61.7 + 0.37 + vSeed.y); float h3 = fract(h1 * 113.3 + 0.71);
+    float h4 = fract(h2 * 47.9 + 0.13); float h5 = fract(h3 * 71.3 + 0.57);
+    float high = step(h4, ${CROWN.burst.highShare.toFixed(3)});
+    float ang = 6.2831853 * h1;
+    float up = vSeed.w * mix(mix(${CROWN.burst.upShare[0].toFixed(3)}, ${CROWN.burst.upShare[1].toFixed(3)}, h2), mix(${CROWN.burst.highUp.toFixed(3)}, 1.0, h2), high);
+    float away = mix(${CROWN.burst.outMS[0].toFixed(3)}, ${CROWN.burst.outMS[1].toFixed(3)}, h3) * mix(1.0, ${CROWN.burst.highOut.toFixed(3)}, high);
+    float y = up * t - 0.5 * g * t * t;
+    vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${CROWN.burst.tilt.toFixed(3)});
+    float rad = mix(${CROWN.burst.sizeM[0].toFixed(4)}, ${CROWN.burst.sizeM[1].toFixed(4)}, h5 * h5);
+    float on = smoothstep(rad, rad * 0.35, length(q - at)) * step(0.0, y) * mix(${CROWN.burst.dim.toFixed(3)}, 1.0, h5);
+    glint = mix(glint, h5, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
+  }
+  // The hit itself: a dense white core of broken water, squat on the sea, that thins as the beads fly.
+  vec2 cq = vec2(q.x, (q.y - ${CROWN.burst.core[1].toFixed(3)} * vSeed.z) / ${CROWN.burst.core[1].toFixed(3)}) / max(vSeed.z, 1e-5);
+  float core = smoothstep(1.0, 0.45, length(cq)) * ${CROWN.burst.core[0].toFixed(3)} * (1.0 - ${CROWN.burst.core[2].toFixed(3)} * clamp(t / ${CROWN.lifeS.toFixed(3)}, 0.0, 1.0));
+  // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
+  // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
+  Light crownLight = light(vWp, vec3(0.0, 1.0, 0.0));
+  vec3 col = 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
+  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, max(glint, step(beads, core)));
+  float a = vFall.y * clamp(max(beads, core), 0.0, 0.95);
   gl_FragColor = vec4(col * a, a);
 }`;
