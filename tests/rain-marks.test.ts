@@ -31,6 +31,17 @@ describe('the rain\'s marks', () => {
     expect(RAIN_VERT).toContain('uStreak');
   });
 
+  it('leads with the long bright streak: a heavy drop draws one of its own length, and the specks sit dimmer', () => {
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
+    expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
+    expect(RAIN.bead.fromMm).toBeLessThanOrEqual(RAIN.lead.fromMm); // every long streak ends in a bead
+    expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
+    expect(RAIN.streak.speck).toBeLessThan(1);
+    expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]); // the long streak takes more of the sun than a speck
+    expect(RAIN.hangSeen).toBeGreaterThan(0); expect(RAIN.hangSeen).toBeLessThan(1);
+  });
+
   it('keeps the phone at the 3,920 marks its frame was measured at', () => {
     expect(Math.round(RAIN.bornPerShownSecond * 8 * RAIN.iphoneCount)).toBe(3920);
   });

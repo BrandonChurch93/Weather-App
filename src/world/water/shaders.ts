@@ -176,7 +176,7 @@ void main(){
   float k = clamp(ac / uCrownLife, 0.0, 1.0);
   vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
   float rad = mix(cz.x, cz.y, aSlot2.y) * (0.4 + 0.6 * sqrt(k));
-  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * k);
+  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * (${CROWN.rise[0].toFixed(3)} + ${CROWN.rise[1].toFixed(3)} * k)); // thrown up: it is still in the air as it fades
   float yy = position.y + 0.5;
   float ang = safeAtan(position.z, position.x);
   float pts = 1.0 + 0.3 * yy * cos(ang * 7.0 + aSlot2.y * 6.0);
@@ -200,14 +200,14 @@ void main(){
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it.
   Light crownLight = light(vWp, N);
   col += 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
-  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z))));
+  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z)))));
   // A crown is a burst of beads thrown up and out, not a sheet: the sheet shows only as a faint film, and the beads
   // stand in cells around it and up it, each at a seeded place in its cell, some cells empty.
   vec2 cell = vec2(vSpray.x / 6.2831853 * ${CROWN.beads[0].toFixed(1)} + vSpray.z * 7.0, vSpray.y * ${CROWN.beads[1].toFixed(1)});
   vec2 id = floor(cell);
   float h1 = fract(dot(id, vec2(0.1031, 0.11369)) + vSpray.z * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
   float h2 = fract(h1 * 61.7 + 0.37);
-  vec2 at = fract(cell) - 0.5 - (vec2(h1, h2) - 0.5) * 0.5;
+  vec2 at = fract(cell) - 0.5 - (vec2(h1, h2) - 0.5) * 0.6;
   float beadR = ${CROWN.beads[2].toFixed(3)} * (0.6 + 0.8 * h2);
   float beadOn = smoothstep(beadR, beadR * 0.4, length(at)) * step(${CROWN.beads[3].toFixed(3)}, h1);
   float a = vA * clamp(${CROWN.sheet.toFixed(3)} * (0.3 + F) + 0.9 * beadOn, 0.0, 0.9);
