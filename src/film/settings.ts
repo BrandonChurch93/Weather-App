@@ -187,6 +187,23 @@ export const DESK_ROOM = {
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
+  /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
+  stand: { neck: { x: 925, y: 645, width: 70, height: 240 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  /**
+   * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
+   * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
+   */
+  pools: {
+    strength: 0.2,
+    reach: 1.5,
+    depth: 0.16,
+    colours: { clear_night: [86, 110, 170], northern_lights: [80, 210, 160], thunderstorm: [120, 132, 176] } as Record<string, readonly [number, number, number]>,
+  },
+  /**
+   * Lightning lights the room: whole on the frame of `desk:strike`, weaker on the three glows, each gone in `beats`.
+   * The film's own light on its own room; the lightning itself is the app's event on the three screens.
+   */
+  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '214,224,255', strength: 0.3 },
 } as const;
 
 /** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */
