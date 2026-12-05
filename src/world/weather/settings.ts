@@ -6,7 +6,7 @@ const BORN_AT_GAIN_3 = 98;
 // The density gain, tuned (MOTION 2.2, Count: "a density gain of 3, a starting number"). It is held here as the gain
 // over the table's 3. Tuned against approved Desktop 01 with tests/rain-measure.mjs: at 1 the still held 64 marks in
 // the three windows where the picture holds 289.
-const GAIN_OVER_TABLE = 10;
+const GAIN_OVER_TABLE = 27;
 
 export const RAIN = {
   bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE, crownShare: 0.12, tallShare: 0.008,
@@ -14,26 +14,28 @@ export const RAIN = {
   // Where the oval's middle stands against the sculpture's middle, in metres. The wind carries the fall to screen
   // right (MOTION 2.3), so the oval stands a little upwind for the fall to stand under the cloud. Fitted with
   // tests/rain-measure.mjs to Desktop 01's count in the left and the right window.
-  areaMidM: [-0.04, 0],
+  areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
   // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
   windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
-  iphoneCount: 0.5, // MOTION 2.1, iPhone
+  // MOTION 2.1, iPhone: half the marks at the gain of 10 the phone's frame was measured at (3,920 marks), kept.
+  iphoneCount: 0.5 * 10 / GAIN_OVER_TABLE,
   edgeShare: 0.8, // the seen width as a share of the drawn card (its soft edge is half gone there)
   // The sun's light on a mark, MOTION 3.6 (every drop rim-lit from the sun's side): the share of light().sun a
   // bead's sun side takes, and the share a hair or a speck takes (narrower than a pixel, it shows the mean of its rim).
-  sunRim: [4.0, 0.1],
+  sunRim: [4.0, 0.03],
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
-  gain: 0.65, skyShare: 3.3,
+  gain: 0.52, skyShare: 1.1,
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.0, 0.012, 0.5],
   // Rain is drawn only where nothing nearer than this share of the far plane stands: never over the front of glass.
+  // The limit, in the words of PARTS: a drop nearer to the eye than a glass body would be hidden behind it.
   behindAll: 1e-5,
   // Two kinds of mark, as the approved pictures have them (the lead's ruling, Dec 5).
   // The hair: the thread of water a drop draws out of its bead on the belly. It hangs from the belly down to the drop
@@ -46,13 +48,27 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
-  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 0.5, tail: 0.6, tailShutter: 0.3 },
+  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.45, share: 0.12 },
+  // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
+  // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
+  // while the shutter is open. Its light against the light the floor's law leaves it (a drop at the floor is a lens
+  // that gathers the sky; fitted to the picture's lift by the measure), and how many times the zenith's fill counts in its
+  // colour beside the horizon's (the zenith's fill is deep blue and a thirtieth of the horizon's) (the picture's marks are cool on the right, away from the sun).
+  // Then its seen width against the floor (the picture's streaks are 2.2 px of 2816 wide, a tenth over 1 CSS px).
+  // The streak's length goes by the drop's size: `shutterShare` is the share at the median drop of `atMm`, it grows
+  // by e to the `grow` for each mm over that, to at most `most` times the share. MEASURED on Desktop 01 with
+  // tests/rain-measure.mjs: the marks' median length is 7 px, a quarter are over 12 px and a sixth over 20 px.
+  streak: { shutterShare: 0.21, atMm: 0.73, grow: 3.0, most: 10, light: 2.0, zenith: 11.0, wide: 1.2 },
+  // Under the belly the cloud hides the sky from a drop: the share of the sky's fill a drop has as it lets go, and
+  // the metres of fall over which the whole sky opens to it. So the fall does not crowd under the belly: the
+  // picture holds as many marks in the lower half of each window as in the upper.
+  skyOpen: [0.7, 0.1],
   // The bead: a drop of this many mm and over (the drops that raise a crown, MOTION 2.2) is drawn as a fat teardrop,
   // round end down, this many times its own width (the picture's beads are 3 to 7 mm, MOTION 2.1). Its dark side
   // keeps this share of its light, and it covers this share of what is behind it.
   // The shutter draws a bead's body out by this share of the way it goes (a fat drop holds its shape; a full share
   // reads as a cone, not a teardrop); the rest of the way is its hair-thin tail.
-  bead: { fromMm: 1.2, draw: 3.4, dark: 0.3, cover: 0.6, shutterShare: 0.3 },
+  bead: { fromMm: 1.2, draw: 2.4, dark: 0.3, cover: 0.6 },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,

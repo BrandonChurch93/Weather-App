@@ -14,12 +14,20 @@ export const CROWN = {
   // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
   // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
   // MOTION 2.2's numbers.
-  lowR: [0.007, 0.0115], lowH: [0.009, 0.014], tallR: [0.01, 0.0175], tallH: [0.008, 0.015],
+  lowR: [0.007, 0.0115], lowH: [0.012, 0.02], tallR: [0.01, 0.0175], tallH: [0.008, 0.015],
   // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
   // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
-  sun: 0.15, sky: 0.3,
+  sun: 2.0, sky: 1.0,
   // How much of what is behind it the sheet covers where it is seen square on.
-  sheet: 0.12,
+  sheet: 0.08,
+  // The spray (the lead's ruling, Dec 5): the beads of a crown stand in this many cells around it and this many up
+  // it, each of this radius in cells, and a cell holds a bead when its seeded number is over the last number.
+  beads: [26, 4, 0.3, 0.45],
+  // How far the lip is thrown out past the foot, as a share of the radius, at the crown's end.
+  flare: 0.9,
+  // The smallest drop that raises a crown, in mm. Desktop 01 holds about 11 crowns at once; at 2,450 drops born a
+  // shown second and a crown's 0.22 shown seconds, that is one drop in fifty: 1.8 mm and over.
+  fromMm: 1.8,
 };
 
 export const WATER = {
