@@ -1,4 +1,4 @@
-// npm run still -- --size desktop|ipad|iphone|3840x2160|WxH [--frame 0] [--out name] [--edge 1200]
+// npm run still -- --size desktop|ipad|iphone|3840x2160|WxH [--frame 0] [--out name] [--edge 1200] [--route places]
 // Draws one frame of the built app in capture and saves a PNG under out/work/
 // with a record beside it. `--edge` also saves a copy that many px on its longest edge.
 import { execFileSync } from 'node:child_process';
@@ -13,13 +13,14 @@ const size = arg('size', 'desktop');
 const frame = Number(arg('frame', '0'));
 const edge = arg('edge');
 const diag = arg('diag');
+const route = arg('route');
 const format = formatFor(config, size);
-const name = arg('out', `still-${size}-f${String(frame).padStart(5, '0')}${diag ? `-${diag}` : ''}`);
+const name = arg('out', `still-${size}${route ? `-${route.replace(/[^a-z0-9]+/gi, '-')}` : ''}-f${String(frame).padStart(5, '0')}${diag ? `-${diag}` : ''}`);
 const folder = join(WORK, 'stills');
 mkdirSync(folder, { recursive: true });
 
 await withApp(async ({ browser, origin, executablePath, version }) => {
-  const app = await openCapture(browser, origin, format, diag ? `diag=${diag}` : '');
+  const app = await openCapture(browser, origin, format, diag ? `diag=${diag}` : '', route ?? '');
   const started = process.hrtime.bigint();
   await app.page.evaluate((n) => window.drawn.frame(n), frame);
   const seconds = Number(process.hrtime.bigint() - started) / 1e9;
