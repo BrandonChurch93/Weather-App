@@ -218,9 +218,14 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec2 q = vec2(dot(p, vec2(-along.y, along.x)), dot(p, along));
   vec2 qs = vec2(dot(s, vec2(-along.y, along.x)), dot(s, along)); // one km toward the sun, in the bands' frame
   float n = texture(uNoise, vec3(q.x / ${f(DECK.tileAcrossKm)}, q.y / ${f(DECK.tileAlongKm)}, 0.31)).r;
+  // A low sight line runs a long way through the layer (its thickness over the line's slope), so it averages away
+  // every band shorter than that run and only the layer's long swells are left: toward the horizon the bands' field
+  // goes over to the same field read farBandTimes as large. The streaks stay broad there, not hair lines.
+  float farRun = 1.0 - exp(-${f(DECK.topKm - DECK.baseKm)} / (y + ${f(DECK.curve)}) / ${f(DECK.farBandRunKm)});
+  n = mix(n, texture(uNoise, vec3(q.x / ${f(DECK.tileAcrossKm * DECK.farBandTimes)}, q.y / ${f(DECK.tileAlongKm * DECK.farBandLongTimes)}, 0.67)).r, farRun);
   float fine = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, uLoop)).g;
   float still = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
-  fine = mix(0.5, mix(still, fine, ${f(DECK.billowShare)}), 1.0 - soft);
+  fine = mix(0.5, mix(still, fine, ${f(DECK.billowShare)}), (1.0 - soft) * (1.0 - farRun)); // the long run averages the fine wisps away too
   float field = n * ${f(1 - DECK.fineShare)} + fine * ${f(DECK.fineShare)};
   // The shower's cloud ends nearest on the sun's side: its rim is measured part round, part as a front toward the sun's bearing.
   vec2 front = vec2(s.x * ${f(Math.cos(frontTurn))} - s.y * ${f(Math.sin(frontTurn))}, s.x * ${f(Math.sin(frontTurn))} + s.y * ${f(Math.cos(frontTurn))});
@@ -332,13 +337,23 @@ vec3 skyGlow(vec3 d){
   // two measures, to the power LOW_GLOW.fall.
   // Toward the left of its foot the fall along the horizon is longer by the layout's leftReach (uLowGlowHide.z).
   float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));
-  float r = length(vec2(az / max(reach, 1e-2), el / max(uLowGlow.z, 1e-2)));
+  // Where the light is the longer to the left (leftReach over 1) its short right side thins out the slower the
+  // farther: past endFrom of its reach the distance along the horizon counts by its root, so the light has no end one
+  // can point at (D190). The measure is unbroken at the foot and at endFrom.
+  float ra = abs(az) / max(reach, 1e-2);
+  ra = mix(ra, sqrt(max(ra, 0.0)), step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(${f(LOW_GLOW.endFrom[0])}, ${f(LOW_GLOW.endFrom[1])}, ra));
+  float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
   // The bank's far streaks lie dark across the light (D169): long thin bars, steady in time, one every streakEveryDeg
   // up from streakAtDeg; a slow field bends them along the horizon. Each takes a share of the glow.
   float bend = texture(uNoise, vec3(az / ${f(LOW_GLOW.streakLongDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.19)).r - 0.5;
   float turn = (el - ${f(LOW_GLOW.streakAtDeg)}) / ${f(LOW_GLOW.streakEveryDeg)} + bend * ${f(LOW_GLOW.streakBend)};
   float bars = smoothstep(${f(LOW_GLOW.streakEdge[0])}, ${f(LOW_GLOW.streakEdge[1])}, cos(6.2831853 * turn)) * smoothstep(-0.5, -0.3, turn);
+  // The bars are broken along the horizon into many short streaks (D190): a second steady field opens gaps in them.
+  bars *= smoothstep(${f(LOW_GLOW.streakBreak[0])}, ${f(LOW_GLOW.streakBreak[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.streakBreakDeg)}, el / ${f(LOW_GLOW.streakTallDeg)}, 0.61)).r);
+  // Under and between the bars thin wisps of the same cloud lie across the light, down to the horizon (D190).
+  float wisps = smoothstep(${f(LOW_GLOW.wisp[0])}, ${f(LOW_GLOW.wisp[1])}, texture(uNoise, vec3(az / ${f(LOW_GLOW.wispLongDeg)}, el / ${f(LOW_GLOW.wispTallDeg)}, 0.43)).r);
+  bars = max(bars, wisps * ${f(LOW_GLOW.wispShare)});
   body *= 1.0 - uLowGlowHide.y * bars;
   return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z);
 }

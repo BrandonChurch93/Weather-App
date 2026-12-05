@@ -5,10 +5,10 @@
 
 import type { ReactNode } from 'react';
 import { copy } from '../../copy';
-import { typeClass, unitClass } from '../../type';
+import { typeClass, unitClass, whiteAt } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { splitUnit } from '../shared/words';
-import { CHART_COLUMNS, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** A large value with its unit beside it. */
@@ -148,7 +148,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         const side = px(lit ? DOT_LIT : DOT);
         return (
           <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
-            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]) }} aria-hidden="true" data-chart-value="">
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style }} aria-hidden="true" data-chart-value="">
               {column.value.text}
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
