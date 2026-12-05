@@ -1,6 +1,8 @@
 // One glass path for every body (kit/03-METHOD.md): a dressed mesh is drawn by the large cloud's own shader, with the
 // body and the grade as switches, and carries the same bright lines. Held on the shader's text; a drawn frame of a
 // dressed ball and disc was looked at by hand and is listed as still to do as a check.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS_PASSES } from '../src/world/glass/dress';
@@ -24,6 +26,13 @@ describe('glass dressed on any closed mesh', () => {
 
   it('is drawn in the sea\'s mirror, the back pass and the glass pass', () => {
     expect([...GLASS_PASSES]).toEqual(['mirror', 'glass-back', 'glass']);
+  });
+
+  it('may name its own share of the sky\'s mirror image, and keeps the glass\'s where it names none', () => {
+    const src = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
+    expect(src).toContain('if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };');
+    expect(src).toContain('const uniforms = { ...u, ...own };'); // the body's own numbers stand over the published ones
+    expect(glassFrag(1, false, 'solid', false)).toContain('vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);');
   });
 
   it.todo('a dressed solid ball and disc on a drawn frame (heavy, for --full)');
