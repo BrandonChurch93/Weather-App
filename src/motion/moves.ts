@@ -187,6 +187,8 @@ export function moveEndBars(move: MoveSpec, startedAtBars: MotionBars): MotionBa
 
 export interface TravellerState { name: string; share: Share; place: Share; glass: GlassState | null }
 export interface MoveState {
+  /** The move's name in the table. */
+  move: MoveName;
   running: boolean;
   done: boolean;
   /** The share of the move's time that has passed, 0 to 1. */
@@ -223,6 +225,7 @@ export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: Mo
   });
   const started = since >= 0;
   return {
+    move: move.name,
     running: started && share < 1,
     done: share >= 1,
     share,
