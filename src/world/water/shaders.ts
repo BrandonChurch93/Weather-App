@@ -21,10 +21,11 @@ void main(){
   gl_FragColor = vec4(a, b) * ${WATER.tileGain.toFixed(2)} + 0.5;
 }`; }
 
-export function backgroundFrag(levels: number): string { return /* glsl */ `
+export function backgroundFrag(levels: number, footTaps: readonly number[] = WATER.footTaps.desktop): string { return /* glsl */ `
 #define NL ${levels}
 #define TAPS ${WATER.columnTaps}
-#define FOOT ${WATER.footTaps}
+#define FOOTA ${footTaps[0]}
+#define FOOTB ${footTaps[1]}
 ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
@@ -63,17 +64,17 @@ void main(){
     float top = float(NL - 1);
     float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
     float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
-    // A pixel's footprint on the water is long along the view and one pixel across it. The drawn slope is the mean
-    // of FOOT reads along the view over the footprint's length, each from the level whose texel is the step between
-    // two reads, so a ripple is softened along the view alone and its short crests keep their ends (see settings).
-    vec2 along = safeNormalize2(d.xz); float reach = foot * ${WATER.footSoft.toFixed(2)}; float pace = reach / float(FOOT);
-    float tapA = clamp(log2(max(pace / uTile.z, 1.0)), 0.0, top), tapB = clamp(log2(max(pace / uTile.w, 1.0)), 0.0, top);
-    vec2 sl = vec2(0.0);
-    for(int j = 0; j < FOOT; j++){
-      vec2 q = p.xz + along * (((float(j) + 0.5) / float(FOOT) - 0.5) * reach);
-      sl += (textureLod(uSea, q * uTile.x, tapA).rg - 0.5) * uChop.x + (textureLod(uSea, q * uTile.y, tapB).ba - 0.5) * uChop.y;
-    }
-    sl /= float(FOOT) * ${WATER.tileGain.toFixed(2)};
+    // A pixel's footprint on the water is long along the view and one pixel across it. Each set's slope is the mean
+    // of its reads along the view over the footprint's length (FOOTA for the long set, FOOTB for the fine), each
+    // from the level whose texel is the step between two reads, so a wave is softened along the view alone and its
+    // short crests keep their ends (see settings, footTaps). With one read it is the read at the footprint's level.
+    vec2 along = safeNormalize2(d.xz); float reach = foot * ${WATER.footSoft.toFixed(2)};
+    float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
+    float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
+    vec2 slA = vec2(0.0), slB = vec2(0.0);
+    for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
+    for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
+    vec2 sl = (slA * (uChop.x / float(FOOTA)) + slB * (uChop.y / float(FOOTB))) / ${WATER.tileGain.toFixed(2)};
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
     vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
