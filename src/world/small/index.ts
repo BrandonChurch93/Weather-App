@@ -32,10 +32,10 @@ export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
   const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
   return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
 }
-const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number }) => ({ lobes: [[0, 0, 0, massM] as const], sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun });
-export function pearlDress(scale: Scale, acrossM: number, look: typeof PEARL | typeof RING.pearl = PEARL): GlassDressOptions {
-  const warm = look === RING.pearl ? { absorbPerM: [RING.warmAcross[0] / acrossM, RING.warmAcross[1] / acrossM, RING.warmAcross[2] / acrossM] as const } : {};
-  return { ...clearDress(scale), ...warm, blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look) };
+const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun });
+type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number };
+export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };
 }
 export function beadDress(scale: Scale, radiusM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number } = BEAD): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, milk: milky(radiusM * 4, look) };
@@ -89,7 +89,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
   const clear = clearDress(scale), pale = clearDress(scale, spanM);
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px);
-  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, mesh: () => crescentMesh(spanM * share), dress: where === 'ring' ? pearlDress(scale, spanM * share * MOON.outer, RING.pearl) : clearDress(scale), pose: still(x, y, z) });
+  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, mesh: () => crescentMesh(spanM * share), dress: where === 'ring' ? pearlDress(scale, spanM * share * MOON.outer, RING.moon, RING.moon.along.map((u): Point => { const p = pointOn(crescentMiddle(), u); return [p[0] * spanM * share, p[1] * spanM * share]; })) : clearDress(scale), pose: still(x, y, z) });
   if (code === 'I06' || code === 'clear-night') {
     const path = crescentMiddle().map((p): Point => [p[0] + MOON.at[0], p[1] + MOON.at[1]]);
     return [moon(1, ...MOON.at), bead('moon', spanM, px, scale, MOON.gleamShare, follow(path, () => MOON.passes, MOON.outer * MOON.depthShare))];
@@ -97,7 +97,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'I07') {
     // Each star swells in its turn (the stand-in for its core's light).
     const shape = where === 'ring' ? STARS.ring : STARS.list;
-    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.pearl : PEARL), pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
+    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.sparkle : PEARL), pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
   }
   if (code === 'I09') {
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
@@ -250,7 +250,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         // METHOD part 11: `full glass` on iPad, `light glass` on iPhone; bent by the tube's own radius, under the glass's floor (the world's builder's word, Dec 5, 2026, 7:38 AM MT).
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
         tubeM = radius * RING.tubeShare;
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), { ...clearDress('medium'), grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube) }, base.makeTranslation(cx, cy, cz));
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), { ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube) }, base.makeTranslation(cx, cy, cz));
       }
       for (const hour of hours) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
@@ -259,8 +259,9 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         readout.push(shop.draw(pass, base, hour.id, typeof hour.values.code === 'string' ? hour.values.code : '', spanM, (spanM * frame.camera.focalPx) / far, 'ring'));
       }
       for (const mark of pass.objects.filter((object) => object.values.mark === true && here(object))) {
-        const r = (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
-        shop.plain(pass, `mark|${Math.round(r * MICRO)}`, () => ball(r, 12, 6), beadDress('small', r, RING.markLook), base.makeTranslation(...mark.at.position));
+        const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
+        const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
+        shop.plain(pass, `mark|${Math.round(r * MICRO)}`, () => ball(r, 12, 6), beadDress('small', r, RING.markLook), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
       }
       if (pass.name === 'glass') last = readout;
     },

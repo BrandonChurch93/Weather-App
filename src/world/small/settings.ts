@@ -127,17 +127,21 @@ export const SUNSET = {
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
 export const RING = {
-  tubeShare: 6 / 183, steps: 96, sides: 8,
+  tubeShare: 7 / 183, steps: 96, sides: 8,
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
-  ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.007 },
-  /** The ring's pearl bodies (its moons and sparkles): brighter and fuller than the list's, as iPad 01 shows them. */
-  pearl: { massTimes: 1.5, depthAcross: 1, noise: 0, bright: 0.6, cover: 0.8, sun: 3, blur: 0.8, rim: 6, rimThin: 1.5 },
-  /** What a ring pearl takes of red, green and blue across its own width: the warm cream of iPad 01's moons. MEASURED by eye. */
-  warmAcross: [0, 0.12, 0.4],
+  ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.009 },
+  /** The ring's moon (iPad 01: a warm pearl): soft masses set along the crescent's own middle line (`along`, shares of the way from horn to horn), each `massTimes` of the moon's radius wide, so the belly is full and the horns run out to clear glass: a shaded body, not one flat colour (piece 3). The sun's share is high and the fill's low so the pearl takes the sun's warm colour of `light()`. */
+  moon: { along: [0.25, 0.5, 0.75] as const, massTimes: 0.45, depthAcross: 5, noise: 0, bright: 0.06, cover: 0.9, sun: 25, blur: 0.8, rim: 10, rimThin: 1.2 },
+  /** The ring's sparkle (iPad 01: a bright core, the arms running out to clear points): one soft mass about the star's waist, thick at the middle and gone by the tips. */
+  sparkle: { massTimes: 0.6, depthAcross: 5, noise: 0, bright: 0.11, cover: 0.9, sun: 20, blur: 0.8, rim: 4, rimThin: 1.5 },
+  /** The tube's own glass: mostly the sky's soft light and little image, with a strong bright line, as iPad 01's pale tube. */
+  tube: { blur: 0.85, rim: 6, rimThin: 1 },
   /** The NOW mark's light: a ball brighter than everything on the ring (a stand-in for a point of light, as the gleam's bead is). */
-  markLook: { depthAcross: 6, bright: 5, cover: 1, sun: 0.3, blur: 1, rim: 2 },
+  markLook: { depthAcross: 6, bright: 6, cover: 1, sun: 2, blur: 1, rim: 2 },
+  /** The NOW mark's ball as tube radii (iPad 01: the ball is wider than the tube and sits on it), where the ring's tube is drawn. */
+  markTubes: 1.6,
   /** How far in front of the ring's middle plane the hour sculptures stand, in tube radii, so they sit on the tube as iPad 01 shows them and are not cut by it. */
   frontTubes: 2.5,
 } as const;
