@@ -8,10 +8,11 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
+import { loopBars } from '../src/motion/clock';
 import { mapCityPoints } from '../src/scenes/map/chips';
 import { CHIP_DOT } from '../src/ui/screens/group3/chips';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -304,6 +305,21 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
     expect(read('cloud')).toBe('Atlanta|96%');
   });
 
+  it('the storm chip\'s violet dot and leader stand on Rain only (the pictures win on look, D159 and D170 f)', () => {
+    // Approved Desktop 09 and iPad 09 (Map Rain) draw Atlanta's dot violet at the end of a 28 px leader. Approved Desktop
+    // 10, 11, 12 and iPad 10, 11, 12 (Temperature, Wind, Cloud) draw the same city with a white dot and a plain label,
+    // where SCREENS section 4 would keep the violet dot on every layer. A look, not a behaviour: the tap still opens Storm.
+    for (const size of [FRAMES.desktop, FRAMES.ipad]) {
+      const chip = (layer: string): string => html(named(map.parts(props(size, words(day), { layer })), 'chip:atlanta-ga'));
+      expect(chip('rain')).toContain('data-chip-kind="storm"');
+      expect(chip('rain')).toContain('data-chip-leader');
+      for (const layer of ['temperature', 'wind', 'cloud']) {
+        expect(chip(layer), layer).toContain('data-chip-kind="plain"');
+        expect(chip(layer), layer).not.toContain('data-chip-leader');
+      }
+    }
+  });
+
   it('a tap: a storm chip opens Storm, the selected chip opens Now, any other makes its city the place in view and the map stays open', () => {
     const went: unknown[][] = [];
     const set: unknown[] = [];
@@ -342,3 +358,33 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
   });
 });
 
+describe('the knob\'s light at rest (MOTION 11, Time bar)', () => {
+  it('swells on beat 1 of each bar and is at rest for the bar\'s other beats', () => {
+    expect(knobSwell(0, false)).toBe(0);
+    expect(knobSwell(0.125, false)).toBeCloseTo(1, 9);
+    expect(knobSwell(0.0625, false)).toBeCloseTo(0.5, 9);
+    for (const bars of [0.25, 0.5, 0.75, 0.99]) expect(knobSwell(bars, false)).toBe(0);
+    for (const bars of [0.03, 0.125, 0.2]) expect(knobSwell(bars + 1, false)).toBeCloseTo(knobSwell(bars, false), 9);
+  });
+
+  it('with reduced motion swells once a loop', () => {
+    const loop = loopBars();
+    expect(knobSwell(0.125, true)).toBeCloseTo(1, 9);
+    for (let bar = 1; bar < loop; bar += 1) expect(knobSwell(bar + 0.125, true)).toBe(0);
+    expect(knobSwell(loop + 0.125, true)).toBeCloseTo(1, 9);
+  });
+
+  it('widens the ring of light round the knob and says so, and the knob itself keeps its size', () => {
+    const at = MAP_PLACES.desktop.bar;
+    const ring = (at.halo - at.knob) / 2;
+    const barAt = (motionBars: number): string => html(named(map.parts({ ...props(FRAMES.desktop, day), time: { motionBars, worldMinutes: 0 } } as ScreenProps), 'time-bar'));
+    const rest = barAt(0.5);
+    expect(rest).toContain(`box-shadow:0 0 0 ${ring}px`);
+    expect(rest).not.toContain('data-knob-swell');
+    const full = barAt(0.125);
+    expect(full).toContain(`box-shadow:0 0 0 ${ring * (1 + KNOB_SWELL.by)}px`);
+    expect(full).toContain('data-knob-swell="1"');
+    const knob = (bar: string): string => /<span[^>]*data-knob=""[^>]*>/.exec(bar)![0].replace(/box-shadow:[^;"]*/, '').replace(/ data-knob-swell="[^"]*"/, '');
+    expect(knob(full)).toBe(knob(rest));
+  });
+});

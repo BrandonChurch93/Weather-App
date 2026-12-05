@@ -10,7 +10,7 @@ import { LAYOUT_RULES } from '../layout/layout';
 import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
-import { chipRoom, group3Layout, mapBlockPlaces } from './group3/chipRoom';
+import { chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
 import { chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
@@ -23,7 +23,7 @@ import { moved } from './shared/move';
 const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 } as const;
 const ONE = { lineHeight: 1 } as const;
 /** The pitch of the lines of a line that wraps under the headline (iPhone), as a share of its size. */
-const LINE_PITCH = 1.36;
+const LINE_PITCH = MAP_LINE_PITCH;
 
 /**
  * The chips' placing that stands, from one frame to the next (`group3/chipRest.ts`), kept by the app's own
@@ -76,7 +76,7 @@ const map: ScreenDefinition = {
       </span>
     );
     // Where the blocks stand: the same places the chips keep clear of. Short: the same blocks in the frame's own px.
-    const place = mapBlockPlaces(frame);
+    const place = mapBlockPlaces(frame, { line });
     const parts: ScreenPart[] = [
       {
         name: 'headline',
@@ -128,6 +128,7 @@ const map: ScreenDefinition = {
           track={trackPaint(dayRuns(values.get('place.time'), values.get('sun.rise'), values.get('sun.set'), clock))}
           spoken={stepSpoken(step, clock, date)}
           motionBars={time.motionBars}
+          reduced={props.reducedMotion}
           onStep={(next) => nav.set({ step: next }, 'replace')}
         />
       ),
@@ -165,7 +166,8 @@ const map: ScreenDefinition = {
           now.chips,
           layout,
           scale,
-          frame.layout === 'desktop',
+          // On Desktop a chip under the pointer shows its note: the pointer is the runtime's to say, never the browser's hover.
+          (id) => frame.layout === 'desktop' && (props.touch?.read(`chip:${id}`) ?? null) !== null,
           (chip) => {
             // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
             if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);
@@ -173,6 +175,7 @@ const map: ScreenDefinition = {
             else nav.set({ place: chip.id });
           },
           now.fade,
+          { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
         ),
       );
     } else {
