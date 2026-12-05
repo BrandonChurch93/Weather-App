@@ -21,6 +21,7 @@ export function rainUniforms(o: RainSetup) {
     uHead: { value: new THREE.Vector2(RAIN.head, RAIN.bead.shutterShare) },
     uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
+    uTail: { value: new THREE.Vector2(RAIN.hair.tail, RAIN.hair.tailShutter) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
   };

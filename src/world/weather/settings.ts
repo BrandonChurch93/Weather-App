@@ -29,7 +29,7 @@ export const RAIN = {
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
-  gain: 1.0, skyShare: 4.0,
+  gain: 0.65, skyShare: 3.3,
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.0, 0.012, 0.5],
@@ -43,13 +43,15 @@ export const RAIN = {
   // `lenFullMm` and over (a heavier drop draws a longer thread, and by MOTION 2.3 it leans less, so the long hairs
   // hang nearly straight and end in beads, as the picture's do), times a seeded share between `lenVary` and 1.
   // Then the shown seconds it takes to thin away once it has let go; the share of its light left at its lower end and the power of the
-  // fade downward; its light against a bead's.
-  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 0.5 },
+  // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
+  // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
+  // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
+  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 0.5, tail: 0.6, tailShutter: 0.3 },
   // The bead: a drop of this many mm and over (the drops that raise a crown, MOTION 2.2) is drawn as a fat teardrop,
   // round end down, this many times its own width (the picture's beads are 3 to 7 mm, MOTION 2.1). Its dark side
   // keeps this share of its light, and it covers this share of what is behind it.
-  // The shutter draws a bead out by this share of the way it goes (a fat drop holds its shape; a full share reads
-  // as a cone, not a teardrop).
+  // The shutter draws a bead's body out by this share of the way it goes (a fat drop holds its shape; a full share
+  // reads as a cone, not a teardrop); the rest of the way is its hair-thin tail.
   bead: { fromMm: 1.2, draw: 3.4, dark: 0.3, cover: 0.6, shutterShare: 0.3 },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.

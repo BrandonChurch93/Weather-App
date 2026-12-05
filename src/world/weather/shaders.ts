@@ -29,7 +29,7 @@ float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uHead; uniform vec4 uHair, uHairLen, uBead, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uHead, uTail; uniform vec4 uHair, uHairLen, uBead, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec2 vKind;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
@@ -47,9 +47,10 @@ void main(){
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW); float wdt = seen / uEdge;
+  c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
   // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
   float shut = uG * tr * uS * uShutter;
-  float taper = max(shut * mix(1.0, uHead.y, bead), uHead.x * seen) * (1.0 - hang);
+  float taper = max(shut * uHead.y * bead, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
   // until the drop has fallen the hair's own length; then it lets go of the belly and falls behind the drop, thinning
@@ -57,7 +58,9 @@ void main(){
   float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, aSlot.w)) * mix(uHairLen.w, 1.0, aSlot2.y);
   float tLet = sqrt(2.0 * own / uG) / uS; // the shown seconds from let-go to the hair's break
   float back = smoothstep(0.0, uHair.y, fallAge - tLet);
-  float hairLen = min(drop, own * (1.0 - back)) * pathK * (1.0 - hang);
+  // Once the hair has thinned away, what is left behind the drop is the way it goes while the shutter is open: a
+  // short tail that fades (METHOD part 5).
+  float hairLen = min(drop, max(own * (1.0 - back), shut * uTail.y)) * pathK * (1.0 - hang);
   float hairOn = step(1e-5, hairLen);
   float len = max(max(headLen, wdt), 0.5 * seen + hairLen);
   vec2 off = side * (position.x * wdt) + axis * ((position.y - 0.5) * len + 0.5 * seen);
@@ -71,7 +74,7 @@ void main(){
   vUv = position.xy + 0.5; vInfo = vec4(len / wdt, D / seen, aSlot2.z, lit);
   // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
   // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
-  vHead = vec4(taper / wdt, 0.5 * uHair.x * minW / wdt, hairOn * (1.0 - back), back);
+  vHead = vec4(taper / wdt, 0.5 * uHair.x * minW / wdt, hairOn * mix(uTail.x, 1.0, 1.0 - back), back);
   vKind = vec2(bead, hang);
   float live = slotLive() * step(drop, y0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0), 1.0) : vec4(2.0, 2.0, 2.0, 1.0);

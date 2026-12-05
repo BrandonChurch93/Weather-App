@@ -23,10 +23,12 @@ export const MEASURE = {
   minArea: 6, // px: smaller patches are grain
   minLong: 4, // px: shorter patches are grain
   leanFrom: 2.5, // a mark has a lean when it is this many times longer than wide
+  // The iPad's and the iPhone's windows were laid over approved iPad 01 and iPhone 01 and looked at: each stands
+  // under the belly, clear of the word NOW, of the hour ring and of the ring's icons. The bow crosses the right one.
   layouts: {
     desktop: { folder: 'desktop', width: 2816, height: 1584, windows: { left: [1080, 815, 1280, 995], middle: [1300, 815, 1500, 995], right: [1520, 815, 1720, 995] } },
-    ipad: { folder: 'ipad', width: 2388, height: 1668, windows: { left: [960, 880, 1100, 1040], middle: [1120, 880, 1260, 1040], right: [1280, 880, 1420, 1040] } },
-    iphone: { folder: 'iphone', width: 1179, height: 2556, windows: { left: [380, 1500, 500, 1680], middle: [520, 1500, 640, 1680], right: [660, 1500, 780, 1680] } },
+    ipad: { folder: 'ipad', width: 2388, height: 1668, windows: { left: [1030, 880, 1150, 1010], middle: [1160, 880, 1280, 1010], right: [1290, 880, 1410, 1010] } },
+    iphone: { folder: 'iphone', width: 1179, height: 2556, windows: { left: [450, 1500, 550, 1650], middle: [560, 1500, 660, 1650], right: [670, 1500, 770, 1650] } },
   },
 };
 

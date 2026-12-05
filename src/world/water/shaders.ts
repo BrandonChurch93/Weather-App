@@ -3,6 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_WATER } from '../sky/constants';
 import { SLOT } from '../weather/shaders';
+import { CROWN } from './settings';
 
 export function backgroundFrag(nw: number): string { return /* glsl */ `
 #define NW ${nw}
@@ -123,6 +124,11 @@ void main(){
   if(dot(N, V) > 0.0) N = -N;
   float F = 0.02 + 0.98 * safePow(1.0 - max(dot(-V, N), 0.0), 5.0);
   vec3 col = env(reflect(V, N)) * (F + 0.2) + env(refract(V, N, 0.75)) * (1.0 - F) * 0.8;
-  float a = 0.85 * vA;
+  // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it.
+  Light crownLight = light(vWp, N);
+  col += 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
+  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z))));
+  // A crown is a thin sheet of water: clear where it is seen square on, bright at its edges and its lip.
+  float a = vA * clamp(${CROWN.sheet.toFixed(3)} + F, 0.0, 0.9);
   gl_FragColor = vec4(col * a, a);
 }`;
