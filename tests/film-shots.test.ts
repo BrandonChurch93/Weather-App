@@ -1,0 +1,103 @@
+// The film's shots (the lead's D29): a state for every frame of the body, from the part that holds it.
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { readJson, ROOT } from './helpers';
+
+interface FilmBlock { promptText: string; realDataLine: string; realDataShot: string; realDataDay: string | null }
+const film = readJson<{ film: FilmBlock }>('config/showcase.json').film;
+const recorded = readdirSync(join(ROOT, 'data', 'recorded')).filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort();
+// The film page is handed these two by `npm run film`; the tests hand in the same two from the files.
+const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_BLOCK__: film, __FILM_RECORDED__: days });
+hand();
+import { parseAddress, ROUTES } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE } from '../src/film/settings';
+import { SHOT_STATES, shotState, streetFrame } from '../src/film/shots';
+import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
+
+const config = readJson<AppConfig>('config/showcase.json');
+
+describe('film-shots', () => {
+  it('there is one shot file for each part of the cut list', () => {
+    expect(Object.keys(SHOT_STATES).sort()).toEqual(CUTLIST.parts.map((part) => part.id).sort());
+  });
+
+  it('the stand-in frames are the sizes of the config', () => {
+    for (const name of ['desktop', 'ipad', 'iphone'] as const) {
+      expect(APP_FRAMES[name]).toEqual({ width: config.sizes[name].width, height: config.sizes[name].height });
+    }
+    expect(REAL_DATA_LINE.sizePx).toBeGreaterThanOrEqual(48);
+  });
+
+  it('every frame of the body has a state in its own part and shot, and an address the app reads back', () => {
+    for (let frame = 0; frame < FILM_FRAMES; frame += 1) {
+      const state = shotState(frame);
+      expect(state.frame).toBe(frame);
+      expect(state.part).toBe(partAt(frame).id);
+      expect(state.shot).toBe(shotAt(frame).shot);
+      expect(state.layer.standIns.length).toBeGreaterThan(0);
+      if (state.address === null) {
+        expect(state.camera.pane).toBeNull();
+        continue;
+      }
+      const address = parseAddress(state.address, config);
+      expect((ROUTES as readonly string[]).includes(state.address.split('?')[0].slice(1))).toBe(true);
+      expect(address.size.width).toBe(state.appFrame!.width);
+      expect(address.size.height).toBe(state.appFrame!.height);
+      const kind = new URL(state.address, 'http://app.invalid/').searchParams.get('kind');
+      if (kind !== null) expect(address.kind).toBe(kind);
+      // The pane keeps the shape of the app's frame.
+      const pane = state.camera.pane!;
+      expect(pane.width / pane.height).toBeCloseTo(state.appFrame!.width / state.appFrame!.height, 6);
+    }
+  });
+
+  it('each close-up shot shows the kind the cut list gives it', () => {
+    for (const shot of CUTLIST.shots.filter((s) => s.kind)) {
+      const state = shotState(shot.from_frame);
+      expect(new URL(state.address!, 'http://app.invalid/').searchParams.get('kind')).toBe(shot.kind);
+      expect(Object.keys(config.kinds)).toContain(shot.kind);
+    }
+  });
+
+  it('the joins that are not cuts meet: the push ends on the whole height, the widening on the whole frame', () => {
+    expect(shotState(cueFrame('sizes:phone')).camera.pane!.height).toBe(FILM_PAGE.height);
+    expect(shotState(cueFrame('sizes:phone')).address).toContain('size=iphone');
+    expect(shotState(cueFrame('sizes:ipad')).address).toContain('size=ipad');
+    expect(shotState(cueFrame('sizes:desktop')).address).toContain('size=desktop');
+    expect(shotState(cueFrame('sizes:desktop')).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
+    expect(shotState(cueFrame('closeups:desktop')).camera.pane).toEqual({ x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height });
+    expect(shotState(cueFrame('closeups:ipad')).address).toContain('size=ipad');
+    expect(shotState(cueFrame('closeups:iphone')).address).toContain('size=iphone');
+    expect(shotState(cueFrame('closeups:iphone')).camera.pane!.height).toBe(FILM_PAGE.height);
+    // Into the screen and out of it, the pane never jumps by more than a twentieth of the frame from one frame to the next.
+    for (const [from, to] of [[cueFrame('hand:push'), cueFrame('sizes:desktop')], [cueFrame('closeups:desktop'), cueFrame('return:hand')], [cueFrame('desk:dive'), cueFrame('closeups:sunny') - 1]]) {
+      for (let frame = from + 1; frame <= to; frame += 1) {
+        const a = shotState(frame - 1).camera.pane!;
+        const b = shotState(frame).camera.pane!;
+        expect(Math.abs(b.width - a.width) / a.width).toBeLessThan(0.05);
+      }
+    }
+  });
+
+  it('the street is a card named as a stand-in, and the app is not in the picture there', () => {
+    for (let frame = 0; frame < cueFrame('home:phone'); frame += 1) {
+      const state = shotState(frame);
+      expect(state.address).toBeNull();
+      expect(state.layer.street).toEqual(streetFrame(frame));
+      expect(state.layer.street!.standIn).toBe(true);
+      expect(state.layer.street!.label).toContain('stand-in');
+    }
+  });
+
+  it('the icon on the home screen carries the app\'s short name and swells until it fills the pane', () => {
+    const tap = shotState(cueFrame('home:tap'));
+    expect(tap.layer.icon!.labelKey).toBe('app.shortName');
+    expect(tap.layer.icon!.swell).toBe(0);
+    const last = shotState(cueFrame('opens:arrive') - 1);
+    expect(last.layer.icon!.swell).toBeGreaterThan(0.99);
+    expect(shotState(cueFrame('opens:arrive')).layer.icon).toBeNull();
+    expect(shotState(cueFrame('opens:arrive')).address).toContain('size=iphone');
+  });
+});

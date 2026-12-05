@@ -1,0 +1,98 @@
+// SCREENS.md 5: each of the eleven states, forced by `state=`, shows exactly
+// the words of the table on the screen that carries them, and the data note
+// of R49. The words are compared with the specification's own, written out
+// here, so a slip in the copy table or in the frame both fail.
+import { describe, expect, it } from 'vitest';
+import type { Route } from '../src/app/address';
+import { routeDrawn, STATE_NAMES, stateView } from '../src/ui/frame/states';
+import type { Value, Values } from '../src/ui/screens/contract';
+
+const value = (text: string): Value => ({ text, spoken: text, raw: text });
+const values = (state: string | null, more: Partial<Values> = {}, stored = false): Values => ({
+  get: (name) => (stored && name === 'now.temp' ? value('64°') : stored && name === 'storm.until' ? value('11:00 PM EDT') : undefined),
+  count: () => 0,
+  ids: () => [],
+  mode: 'showcase',
+  state,
+  ...more,
+});
+const ROUTES: Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources'];
+const at = (route: Route, state: string, more: Partial<Values> = {}, stored = false) => stateView({ route, state }, values(state, more, stored));
+const wordsOn = (state: string, more: Partial<Values> = {}, stored = false) =>
+  Object.fromEntries(ROUTES.map((route) => [route, at(route, state, more, stored).words] as const).filter(([, words]) => words.length > 0));
+const updated: Partial<Values> = { updated: (of) => value(of === 'storm' ? '9:20 PM EDT' : '6:12 PM') };
+
+describe('the eleven states of section 5', () => {
+  it('are eleven, by the names `state=` takes', () => {
+    expect(STATE_NAMES).toEqual(['first-open', 'loading', 'location-off', 'outside-us', 'offline', 'stale', 'source-down', 'no-storm', 'no-places', 'no-match', 'storm-ended']);
+  });
+  it('an unknown name, or none, is no state', () => {
+    expect(at('now', 'spinner').name).toBeNull();
+    expect(stateView({ route: 'now', state: null }, values(null))).toEqual({ name: null, words: [], slot: null, note: null, bare: false });
+  });
+  it('first-open and loading: "Reading the sky." where the condition (Now) or the headline (Map, Places) goes', () => {
+    for (const state of ['first-open', 'loading']) {
+      expect(wordsOn(state)).toEqual({ now: ['Reading the sky.'], map: ['Reading the sky.'], places: ['Reading the sky.'] });
+      expect(at('now', state).slot).toBe('condition');
+      expect(at('map', state).slot).toBe('headline');
+    }
+    expect(at('now', 'first-open').bare).toBe(true);
+    expect(at('now', 'loading').bare).toBe(false);
+  });
+  it('location-off and outside-us: one line of plain type in Search', () => {
+    expect(wordsOn('location-off')).toEqual({ search: ['Location is off. Search a city instead.'] });
+    expect(wordsOn('outside-us')).toEqual({ search: ['No forecast for where you are. Search a city instead.'] });
+    expect(at('search', 'outside-us').slot).toBe('list');
+  });
+  it('offline: the note with stored data, two lines on Now with none', () => {
+    expect(wordsOn('offline')).toEqual({ now: ['No connection.', 'The weather returns when you are back online.'] });
+    expect(at('now', 'offline').slot).toBe('hero');
+    expect(wordsOn('offline', updated, true)).toEqual({});
+    expect(at('now', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
+    expect(at('wind', 'offline', updated, true).note).toBe('No connection · Updated 6:12 PM');
+  });
+  it('stale: the Updated words on a reading, two lines when Now has no value left', () => {
+    expect(at('wind', 'stale', updated, true).note).toBe('Updated 6:12 PM');
+    expect(at('storm', 'stale', updated, true).note).toBe('Updated 9:20 PM EDT');
+    expect(wordsOn('stale')).toEqual({ now: ['No weather for this place right now.', 'Trying again.'] });
+  });
+  it('source-down: one of the four notes, also on the Map', () => {
+    const notes = { forecast: 'Forecast unavailable', 'rain-map': 'Rain map unavailable', radar: 'Radar unavailable', warnings: 'Warnings unavailable' } as const;
+    for (const [down, note] of Object.entries(notes)) {
+      expect(at('now', 'source-down', { down: down as keyof typeof notes }, true).note).toBe(note);
+      expect(at('map', 'source-down', { down: down as keyof typeof notes }, true).note).toBe(note);
+    }
+    expect(wordsOn('source-down', { down: 'forecast' }, true)).toEqual({});
+  });
+  it('R49: Search, Places and the Sources page show no note, in any state', () => {
+    for (const state of STATE_NAMES) for (const route of ['search', 'places', 'sources'] as Route[]) expect(at(route, state, { ...updated, down: 'radar' }, true).note).toBeNull();
+  });
+  it('no-storm: "Quiet everywhere." on Places, and a Storm or Warning address draws the Map', () => {
+    expect(wordsOn('no-storm')).toEqual({ places: ['Quiet everywhere.'] });
+    expect(routeDrawn('storm', 'no-storm')).toBe('map');
+    expect(routeDrawn('warning', 'no-storm')).toBe('map');
+    expect(routeDrawn('storm', 'stale')).toBe('storm');
+  });
+  it('no-places: one line with location on, two with location off', () => {
+    expect(wordsOn('no-places')).toEqual({ places: ['No places yet.', 'Search a city to add it here.'] });
+    expect(wordsOn('no-places', { locationOn: true })).toEqual({ places: ['Search a city to add it here.'] });
+    expect(at('places', 'no-places', { locationOn: true }).slot).toBe('line');
+  });
+  it('no-match: two lines of plain type in the list', () => {
+    expect(wordsOn('no-match')).toEqual({ search: ['No city by that name.', 'Try a city in the United States.'] });
+  });
+  it('storm-ended: "Ended 11:00 PM EDT" in place of the end line, on Storm and Warning', () => {
+    expect(wordsOn('storm-ended', {}, true)).toEqual({ storm: ['Ended 11:00 PM EDT'], warning: ['Ended 11:00 PM EDT'] });
+    expect(at('storm', 'storm-ended', {}, true).slot).toBe('end-line');
+  });
+  it('no state uses an exclamation mark, and every sentence ends in a full stop', () => {
+    for (const state of STATE_NAMES) {
+      for (const route of ROUTES) {
+        const view = at(route, state, { ...updated, down: 'forecast' }, true);
+        const bare = at(route, state);
+        for (const line of [...view.words, ...bare.words, view.note ?? '']) expect(line).not.toMatch(/!/);
+        for (const line of bare.words) expect(line).toMatch(/\.$/);
+      }
+    }
+  });
+});
