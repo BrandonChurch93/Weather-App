@@ -209,7 +209,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define OWN_SHAPE ${ownShape ? 1 : 0}
 #define SPLIT ${split ? 1 : 0}
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
-${GUARD}${ENV_PANO}${VAPOUR}
+${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;

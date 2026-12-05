@@ -19,12 +19,18 @@ describe('glass-vapour-half', () => {
   });
 
   it('the three texts are the one glass with one define, so the start and the ray are the same in all', () => {
-    const strip = (t: string) => t.replace(/#define VAPOUR_AT \d/, '');
+    const strip = (t: string) => t.replace(/#define VAPOUR_AT \d\n/, '').replace('#define VAPOUR_HALF\n', '');
     const plain = strip(glassFrag(0, false));
     for (const vapour of ['march', 'key', 'lift'] as const) expect(strip(glassFrag(0, false, 'shell', true, { vapour }))).toBe(plain);
     expect(glassFrag(0, false, 'shell', true, { vapour: 'lift' })).toContain('#define VAPOUR_AT 1');
     expect(glassFrag(0, false, 'shell', true, { vapour: 'march' })).toContain('#define VAPOUR_AT 2');
     expect(glassFrag(0, false, 'shell', true, { vapour: 'key' })).toContain('#define VAPOUR_AT 3');
+    // The vapour's word for its step rule stands in the small march alone, before the vapour's text.
+    const march = glassFrag(0, false, 'shell', true, { vapour: 'march' });
+    expect(march.indexOf('#define VAPOUR_HALF\n')).toBeGreaterThan(0);
+    expect(march.indexOf('#define VAPOUR_HALF\n')).toBeLessThan(march.indexOf('vec4 marchVapour('));
+    for (const vapour of ['key', 'lift'] as const) expect(glassFrag(0, false, 'shell', true, { vapour })).not.toContain('#define VAPOUR_HALF');
+    expect(glassFrag(0, true)).not.toContain('#define VAPOUR_HALF');
   });
 
   it('the march, the key and the lift stand at the same two places, each from the start on the inner wall', () => {
