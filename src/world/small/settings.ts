@@ -62,11 +62,18 @@ export const TEAR = {
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
-export const FROST = { massTimes: 3, depthAcross: 1.2, bright: 1, cover: 0.3, sun: 1.5 } as const;
+export const FROST = { massTimes: 3, depthAcross: 1.2, bright: 0.15, cover: 0.45, sun: 18 } as const;
+/** The list-size cloud's own pale glass (the lead's D164, item 1: Desktop 01's hour rows show it cream clear glass with white lights, the palest thing of its row). Its soft masses stand side by side across the body: where (shares of the body's width, from its middle), how wide (share of its width), and the body's look. */
+export const LIST_CLOUD = { at: [[-0.27, -0.08], [0, 0.1], [0.27, -0.08]] as const, massTimes: 0.24, depthAcross: 3, noise: 0, bright: 0.2, cover: 0.38, sun: 4.1, blur: 0.3, rim: 8, rimThin: 1.2 } as const;
+/** The drop's warm inner light (D164, item 3): one soft mass low in the body, where (shares of the span) and its look. */
+export const DROP_LIGHT = { at: [0.1, -0.33] as const, massTimes: 0.45, depthAcross: 2.5, noise: 0, bright: 0.05, cover: 0.7, sun: 36, blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
 export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.09, cover: 0.85, sun: 10, blur: 0.6, rim: 6, rimThin: 1.5 } as const;
 /** The small moon of clear dark glass (Desktop 01's hours list, iPhone 01's ring): a strong warm bright line, wide enough to read at 30 px, and a thin warm body along the crescent's middle line for the inner shading. The sun's share is high and the fill's low so the body takes the sun's colour of `light()` (piece 3). */
-export const MOON_GLASS = { along: [0.25, 0.5, 0.75] as const, massTimes: 0.45, depthAcross: 2, noise: 0, bright: 0.05, cover: 0.06, sun: 25, blur: 0.3, rim: 12, rimThin: 0.6 } as const;
+/** The small moon's glass (Desktop 01's list, iPhone 01's ring): a clear body with a warm line on the sun's side (D164, item 2). Its soft masses stand along the outer outline, `out` half thicknesses from the middle line, so only their inner half falls in the body. */
+export const MOON_GLASS = { along: [0.04, 0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.46, 0.52, 0.58, 0.64, 0.7, 0.76, 0.82, 0.88, 0.94] as const, out: 1.0, massTimes: 0.165, depthAcross: 4, noise: 0, bright: 0.1, cover: 0.85, sun: 30, blur: 0.3, rim: 4, rimThin: 1.0 } as const;
+/** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. */
+export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.17 }, ringMedium: { tiltDeg: 26, thick: 0.2 }, ringSmall: { tiltDeg: 28, thick: 0.17 } } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
 export const BEAD = { depthAcross: 6, bright: 0.3, cover: 0.6, sun: 10, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
 
@@ -74,7 +81,7 @@ export const BEAD = { depthAcross: 6, bright: 0.3, cover: 0.6, sun: 10, blur: 1,
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
   /** The swept body (piece 2): its middle line's radius and half its sweep, its half thickness at the middle, the power that draws it to the horns, a horn's least half thickness, how flat its section is, and its steps. */
   arc: 0.42, halfDeg: 112, thick: 0.17, sharp: 0.7, hornShare: 0.012, flat: 0.6, sides: 8, sweepSteps: 16,
-  behindShare: 0.62, at: [0.02, 0, 0] as const, gleamShare: 0.045, passes: 1 } as const;
+  behindShare: 0.68, at: [0.02, 0, 0] as const, gleamShare: 0.045, passes: 1 } as const;
 /** The stars (I07). MEASURED by eye on Free stars: five stars of eight points, four long and four short. */
 export const STARS = {
   at: [[-0.25, 0.27], [0.22, 0.26], [0.02, 0.0], [-0.27, -0.25], [0.27, -0.23]] as const,
@@ -88,7 +95,7 @@ export const STARS = {
   swell: 0.15, apart: 1 / 5, coreShare: 0.05,
 } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
-export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.14, 0.08] as const, moonAt: [0.2, 0.17, -0.08] as const, cloudSpan: 0.95, slide: 0.3, passes: 1, gleamShare: 0.08 } as const;
+export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.25, 0.15, -0.08] as const, cloudSpan: 1.09, slide: 0.3, passes: 1, gleamShare: 0.08 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
 export const BOLT_GLOW = { share: 0.07, rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
@@ -139,7 +146,7 @@ export const RING = {
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
   ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.009 },
   /** The ring's moon (iPad 01: a warm pearl): soft masses set along the crescent's own middle line (`along`, shares of the way from horn to horn), each `massTimes` of the moon's radius wide, so the belly is full and the horns run out to clear glass: a shaded body, not one flat colour (piece 3). The sun's share is high and the fill's low so the pearl takes the sun's warm colour of `light()`. */
-  moon: { along: [0.25, 0.5, 0.75] as const, massTimes: 0.45, depthAcross: 5, noise: 0, bright: 0.06, cover: 0.9, sun: 25, blur: 0.8, rim: 10, rimThin: 1.2 },
+  moon: { along: [0.25, 0.5, 0.75] as const, out: 0, massTimes: 0.45, depthAcross: 5, noise: 0, bright: 0.06, cover: 0.9, sun: 25, blur: 0.8, rim: 10, rimThin: 1.2 },
   /** The ring's sparkle (iPad 01: a bright core, the arms running out to clear points): one soft mass about the star's waist, thick at the middle and gone by the tips. */
   sparkle: { massTimes: 1.1, depthAcross: 5, noise: 0, bright: 0.11, cover: 0.9, sun: 20, blur: 0.8, rim: 4, rimThin: 1.5 },
   /** The tube's own glass: mostly the sky's soft light and little image, with a strong bright line, as iPad 01's pale tube. */

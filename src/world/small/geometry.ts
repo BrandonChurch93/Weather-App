@@ -124,13 +124,17 @@ export function crescentOutline(): Point[] {
   return out.map((p) => [p[0] * ca - p[1] * sa, p[0] * sa + p[1] * ca]);
 }
 /** The middle line of the crescent, horn to horn: shares of the span. The body is swept along it and the gleam follows it. */
-export function crescentMiddle(): Point[] {
-  const a = MOON.tiltDeg * RAD, out: Point[] = [];
+export function crescentMiddle(shape: MoonShape = MOON): Point[] {
+  const a = shape.tiltDeg * RAD, out: Point[] = [];
   for (let k = 0; k <= MOON.sweepSteps; k++) { const t = Math.PI + a + (k / MOON.sweepSteps - 0.5) * 2 * MOON.halfDeg * RAD; out.push([MOON.arc * Math.cos(t), MOON.arc * Math.sin(t)]); }
   return out;
 }
+/** How a crescent leans (its horns' line against upright, degrees) and its half thickness at the middle (share of the span). */
+export interface MoonShape { readonly tiltDeg: number; readonly thick: number }
+/** The crescent's half thickness at a share of its way from horn to horn, share of the span. */
+export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * u), MOON.sharp));
 /** The crescent: a round body swept along its middle line, thickest at its middle and drawn to a point at each horn, so the glass has a curved face to bend and light by. */
-export const crescentMesh = (spanM: number): FamilyMesh => taperTube(scaled(crescentMiddle(), spanM), (u) => spanM * Math.max(MOON.hornShare, MOON.thick * Math.pow(Math.sin(Math.PI * u), MOON.sharp)), MOON.sides, MOON.flat);
+export const crescentMesh = (spanM: number, shape: MoonShape = MOON): FamilyMesh => taperTube(scaled(crescentMiddle(shape), spanM), (u) => spanM * crescentHalf(u, shape), MOON.sides, MOON.flat);
 
 /** A star's shape: its points, the long and short points' reach, its waist between them and how far its middle stands out, shares of the span. */
 export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number }

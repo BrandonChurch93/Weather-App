@@ -12,9 +12,9 @@ import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { arrowMesh, ball, dropBodyMesh, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
+import { arrowMesh, ball, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
-import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, MOON_GLASS, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -55,7 +55,14 @@ const follow = (path: readonly Point[], passes: (moment: Moment) => number, z: n
 };
 
 /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). */
-function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number): Piece[] {
+/** The list-size cloud's own pale glass (D164, item 1): the family's cloud body, dressed here as the small tear is; its soft masses are placed by the body's own width. */
+function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOptions {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
+  const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  return pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide]));
+}
+function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where): Piece[] {
   const places = PLACES[code] as Readonly<Record<string, readonly [number, number, number]>>;
   const pieces = iconPieces(code, spanM, scale);
   const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
@@ -64,9 +71,9 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number):
   if (code === 'I03') { const c = PLACES.I03.cloud; more.push(bead('cloud', spanM, px, scale, NIGHT_CLOUD.gleamShare, follow([[c[0] - NIGHT_CLOUD.slide, c[1]], [c[0] + NIGHT_CLOUD.slide, c[1]]], () => NIGHT_CLOUD.passes, c[2] + 0.2))); }
   if (code === 'I17') { const b = PLACES.I17.bolt; more.push(bead('bolt', spanM, px, scale, BOLT_GLOW.share, (moment) => ({ x: b[0], y: b[1], z: b[2] + 0.1, size: boltGlow(moment.loop) }))); }
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
-  const tear = scale === 'small';
+  const tear = scale === 'small', pale = tear && where === 'box';
   return [...pieces.map((piece): Piece => ({
-    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: tear && piece.place === 'drop' ? clearDress(scale, (spanM * TEAR.height) / 2) : dressOf(piece, scale),
+    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: tear && piece.place === 'drop' ? clearDress(scale, (spanM * TEAR.height) / 2) : pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale),
     pose: (moment) => {
       if (piece.place === 'drop') {
         // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2).
@@ -89,15 +96,20 @@ export type Where = 'box' | 'ring';
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
 export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box'): Piece[] | null {
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
-  const clear = clearDress(scale), pale = clearDress(scale, spanM);
-  if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px);
+  const pale = clearDress(scale, spanM);
+  if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where);
+  const shape = where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall;
   const moon = (share: number, x: number, y: number, z: number): Piece => {
     // iPad 01's ring moon is a warm pearl; the small moon (Desktop 01's list, iPhone 01's ring) is clear dark glass with a warm rim.
-    const look = where === 'ring' && scale === 'medium' ? RING.moon : MOON_GLASS, middle = crescentMiddle();
-    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share), dress: pearlDress(scale, spanM * share * MOON.outer, look, look.along.map((u): Point => { const p = pointOn(middle, u); return [p[0] * spanM * share, p[1] * spanM * share]; })), pose: still(x, y, z) };
+    const pearl = where === 'ring' && scale === 'medium', look = pearl ? RING.moon : MOON_GLASS, middle = crescentMiddle(shape);
+    // Each soft mass stands on the middle line (the pearl) or out past the outer outline (the clear moon's warm line on the sun's side).
+    const at = look.along.map((u): Point => { const p = pointOn(middle, u), far = (MOON.arc + look.out * crescentHalf(u, shape)) / MOON.arc; return [p[0] * far * spanM * share, p[1] * far * spanM * share]; });
+    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share, shape), dress: pearlDress(scale, spanM * share * MOON.outer, look, at), pose: still(x, y, z) };
   };
   if (code === 'I06' || code === 'clear-night') {
-    const path = crescentMiddle().map((p): Point => [p[0] + MOON.at[0], p[1] + MOON.at[1]]);
+    // iPad 01's ring moon has no gleam (D164, item 2).
+    if (where === 'ring' && scale === 'medium') return [moon(1, ...MOON.at)];
+    const path = crescentMiddle(shape).map((p): Point => [p[0] + MOON.at[0], p[1] + MOON.at[1]]);
     return [moon(1, ...MOON.at), bead('moon', spanM, px, scale, MOON.gleamShare, follow(path, () => MOON.passes, MOON.outer * MOON.depthShare))];
   }
   if (code === 'I07') {
@@ -110,7 +122,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const c = NIGHT_CLOUD.cloudAt, slide: Point[] = [[c[0] - NIGHT_CLOUD.slide, c[1]], [c[0] + NIGHT_CLOUD.slide, c[1]]];
     return [
       moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt),
-      { key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...c) },
+      { key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? listCloudDress(cloudPiece.mesh, scale) : dressOf(cloudPiece, scale), pose: still(...c) },
       bead('cloud', spanM, px, scale, NIGHT_CLOUD.gleamShare, follow(slide, () => NIGHT_CLOUD.passes, c[2] + 0.2)),
     ];
   }
@@ -122,7 +134,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   }
   if (code === 'drop') {
     return [
-      { key: 'drop', mesh: () => dropBodyMesh(spanM), dress: clear, pose: still() },
+      { key: 'drop', mesh: () => dropBodyMesh(spanM), dress: pearlDress(scale, spanM * DROP.widest, DROP_LIGHT, [[DROP_LIGHT.at[0] * spanM, DROP_LIGHT.at[1] * spanM]]), pose: still() },
       bead('drop', spanM, px, scale, DROP.gleamShare, follow([DROP.from, DROP.to], () => DROP.passes, DROP.widest)),
     ];
   }
