@@ -90,7 +90,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(of('I17', 'cloud').milk!.bright).toBeLessThan(of('I12', 'cloud').milk!.bright);
   });
 
-  it('ruling D80, the small bodies\' glass: every solid bends by its true radius, the ball\'s amber is told along its own chord, the bolt and the plate are slabs', () => {
+  it('ruling D80, the small bodies\' glass: every solid bends by its true radius, the ball\'s amber is told along its own chord, the plate is a slab', () => {
     const span = 0.05, of = (code: 'I01' | 'I12' | 'I17', name: string) => dressOf(iconPieces(code, span, 'medium').find((piece) => piece.name === name)!, 'medium');
     for (const one of [of('I01', 'ball'), of('I01', 'rays'), of('I12', 'drop0'), of('I17', 'bolt')]) {
       expect(one).toMatchObject({ body: 'solid', grade: 'full', floorM: SMALL_GLASS.floorM });
@@ -100,7 +100,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     const ball = of('I01', 'ball'), middle = 2 * span * SUN.aloneShare * SUN.ballShare;
     ball.absorbPerM!.forEach((v, c) => expect(v * middle).toBeCloseTo(SUN.amberAcross[c], 6));
     expect(ball.reachM).toBe(SMALL_GLASS.ballReachM); expect(of('I01', 'rays').reachM).toBe(SMALL_GLASS.fingerReachM);
-    expect(of('I17', 'bolt').slabM).toBeCloseTo(span * BOLT.heightShare * BOLT.depthShare, 9);
+    // The bolt is a thick solid that bends by half its narrowest arm.
+    expect(of('I17', 'bolt').slabM).toBeUndefined(); expect(boltMesh(span * BOLT.heightShare).radius[0]).toBeCloseTo((span * BOLT.heightShare * BOLT.narrowShare) / 2, 6);
     // A flat face carries the flat radius, so the glass reads it as a slab's; the plate's rolled rim keeps its own.
     const plate = plateMesh(0.1, 0.012);
     let flats = 0, rounds = 0;
@@ -109,19 +110,20 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(PLATE.body).toBe('solid');
   });
 
-  it('glass with a body (the lead\'s ruling of 3:48 AM): the cloud is clear glass with a white body summed through its own balls, the ball keeps no image and glows, nothing else glows', () => {
+  it('glass with a body (the lead\'s ruling of 3:48 AM): the cloud is clear glass with a white body summed through its own balls, the ball keeps no image and glows, nothing but the sun glows', () => {
     const span = 0.05, of = (code: 'I01' | 'I12' | 'I17', name: string) => dressOf(iconPieces(code, span, 'medium').find((piece) => piece.name === name)!, 'medium');
     const cloud = of('I12', 'cloud'), mesh = cloudMesh(span * CLOUD.aloneShare, 'medium');
     expect(cloud.body).toBe('solid'); expect(cloud.milk!.lobes.length).toBe(CLOUD.lobes.length);
     // Each ball of the body is its lobe less the clear rim, and lies inside the mesh's box.
-    cloud.milk!.lobes.forEach((ball, n) => { expect(ball[3]).toBeCloseTo(mesh.lobes[n][3] * CLOUD.milk.ballShare, 9); expect(Math.abs(ball[0]) + ball[3]).toBeLessThan(span * CLOUD.aloneShare / 2); });
-    expect(CLOUD.milk.ballShare).toBeLessThan(1);
+    cloud.milk!.lobes.forEach((ball, n) => { expect(ball[3]).toBeCloseTo(mesh.lobes[n][3] - span * CLOUD.aloneShare * CLOUD.milk.rimShare, 9); expect(ball[3]).toBeGreaterThan(0); expect(Math.abs(ball[0]) + ball[3]).toBeLessThan(span * CLOUD.aloneShare / 2); });
     // Across the widest ball's middle the light is taken to 1/e `depthAcross` times.
     expect(cloud.milk!.sigmaPerM * 2 * Math.max(...cloud.milk!.lobes.map((ball) => ball[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
     const ball = of('I01', 'ball');
     expect(ball.blur).toBe(1); expect(ball.glow!.rgb[0]).toBe(SUN.glow); expect(ball.glow!.acrossM).toBeCloseTo(2 * span * SUN.aloneShare * SUN.ballShare, 9);
     expect(STAND_IN_SUN_GLOW).toBe(true);
-    for (const one of [cloud, of('I17', 'cloud'), of('I01', 'rays'), of('I12', 'drop0'), of('I17', 'bolt')]) expect(one.glow).toBeUndefined();
+    // The rays carry the same one light, less of it; nothing that is not the sun carries any.
+    expect(of('I01', 'rays').glow!.rgb[0]).toBeLessThan(ball.glow!.rgb[0]);
+    for (const one of [cloud, of('I17', 'cloud'), of('I12', 'drop0'), of('I17', 'bolt')]) expect(one.glow).toBeUndefined();
     // The shader carries a body's words only where a dress names one.
     const clear = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true });
     expect(clear).not.toContain('uBodyRead'); expect(clear).not.toContain('uMilk');

@@ -183,7 +183,7 @@ export function ears(outline: readonly (readonly [number, number])[]): number[] 
 /** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
 export function boltMesh(heightM: number): FamilyMesh {
   const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
-  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill(SMALL_GLASS.flatRadiusM), along: new Float32Array(n * 2) };
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill((heightM * BOLT.narrowShare) / 2), along: new Float32Array(n * 2) };
   for (let i = 0; i < n; i++) {
     const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
     // The outline's outward direction at a corner: the mean of its two edges' outward normals.

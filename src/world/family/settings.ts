@@ -134,9 +134,15 @@ export const SUN = {
    * one inner light of the family (METHOD line 73: the sun sculpture's glow) and is a stand-in while it is not entered
    * in light(): see STAND_IN_SUN_GLOW.
    */
-  blur: 1, glow: 0.5, glowLow: 0.8,
+  blur: 1, glow: 0.8, glowLow: 0.8,
   /** The rays: clear thick glass that takes the sky's colours and keeps no picture of the sea's lines (`rayBlur`), with brighter edges (`rayRim`, times the glass's own lines). */
-  rayBlur: 0.5, rayRim: 3,
+  rayBlur: 0.5, rayRim: 6,
+  /**
+   * The same one light is led into the rays, which are of one glass with the ball: `rayGlow` times the ball's glow,
+   * coloured by the amber it crossed on the way (`rayGlowPath` of the ball's middle). A reading of the ruling (one
+   * inner light for the sun, none for anything else); it stands under STAND_IN_SUN_GLOW with the ball's.
+   */
+  rayGlow: 0.3, rayGlowPath: 0.25,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
@@ -168,15 +174,16 @@ export const CLOUD = {
   smokeAcross: [1.0, 1.0, 0.9],
   /**
    * The cloud's white body (METHOD part 11: clouds by the formula of part 2, no march; the lead's ruling of 3:48 AM,
-   * Dec 5). The cloud is a solid of clear glass with a body inside: each of its balls, this share of its lobe (the
-   * rest is the clear rim), filled with vapour whose thickness along the ray is summed by formula. `depthAcross`: how
+   * Dec 5). The cloud is a solid of clear glass with a body inside: each of its balls, less the clear rim (`rimShare`
+   * of the cloud's width, the same all round so the balls stay one mass), filled with vapour whose thickness along the
+   * ray is summed by formula. `depthAcross`: how
    * many times the light is taken to 1/e across the widest ball's middle. `tileShare`, `noise`: the one noise read's
    * tile as a share of the cloud's width and how deep it eats. `bright`: times the light, the white cloud's and the
    * thunder cloud's (starting numbers, set by eye against icons/platform I12 and I17).
    */
-  milk: { ballShare: 0.8, depthAcross: 3.5, tileShare: 0.9, noise: 0.5, bright: 1, smokeBright: 0.22 },
+  milk: { rimShare: 0.03, depthAcross: 1.6, tileShare: 0.5, noise: 0.8, bright: 0.35, smokeBright: 0.05 },
   /** The clear rim's bright lines, times the glass's own. */
-  rim: 4,
+  rim: 1.5,
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -195,6 +202,8 @@ export const DROPS = {
    * hang, as icons/platform I12 shows them, for three tenths of every cycle.
    */
   cycles: 2, swellShare: 0.2, holdShare: 0.5, fallShare: 0.2,
+  /** A drop is clear glass that keeps half of what it reads as soft light, with brighter edges (times the glass's own lines). */
+  blur: 0.4, rim: 3,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 
@@ -209,6 +218,8 @@ export const BOLT = {
   narrowShare: 0.2,
   /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
   pulsesPerLoop: 2,
+  /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
+  blur: 0.8, rim: 4,
 } as const;
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
