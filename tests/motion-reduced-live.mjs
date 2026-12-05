@@ -9,7 +9,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps } from './motion-steps.mjs';
+import { dataOnHand, GATE_OFF, steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -55,7 +55,11 @@ async function openLive(browser, origin, address, reduced) {
       };
     });
   };
-  const go = (hash) => page.evaluate((to) => { window.location.hash = to; }, hash);
+  // A change of address, and its values on hand before the next step: they come when they are read, not on a beat of the page's clock.
+  const go = async (hash) => {
+    await page.evaluate((to) => { window.location.hash = to; }, hash);
+    return dataOnHand(page, hash.slice(1).replace(/^\/now/, '/'));
+  };
   const reducedSeen = () => page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return { page, errors, step, go, reducedSeen, close: () => context.close() };
 }

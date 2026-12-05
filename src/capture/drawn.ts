@@ -1047,13 +1047,19 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           const read = mapHandRead(state, motionTime);
           return { view: mapViewText(read.view), held: read.held, moving: read.moving, restedBeats: read.restedBeats, to: mapViewText(state.to) };
         }
+        case 'data': {
+          // Whether the values of the state the page is going to are on hand. They come when they are read, not on a beat of
+          // the page's clock: a page stepped by hand waits for them here, so that a run is the same run every time.
+          const to = moverTarget(mover).address;
+          return { address: formatAddress(to), onHand: options.values ? options.values(to, worldMs) !== null : true };
+        }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
           return faceDrawn;
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'map', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
