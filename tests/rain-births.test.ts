@@ -9,7 +9,7 @@ import type { Lobe } from '../src/world/glass/shape';
 import { BIRTHS_REDUCED, BIRTHS_WHOLE, bornAtRate, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms, updateRainUniforms, updateRainWeather, veilPerM } from '../src/world/weather/setup';
-import { SLOT } from '../src/world/weather/shaders';
+import { RAIN_VERT, SLOT, VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
 import { buildSlots } from '../src/world/weather/slots';
 
 const LOOP_S = 8;
@@ -138,6 +138,16 @@ describe('the births of the rain', () => {
     expect(veilShare({ ...BIRTHS_WHOLE, stoppedS: Infinity })).toBe(0);
     expect(veilShare({ ...BIRTHS_WHOLE, startedS: 0 })).toBe(0);
     expect(veilShare({ ...BIRTHS_WHOLE, stoppedS: RAIN.births.airShownS / 2 })).toBeCloseTo(0.5, 9);
+  });
+
+  it('stands on the sculpture\'s axis until it is given a place, and the fall, its mirror and the veil read the one holder', () => {
+    const u = own();
+    expect(u.uPlace.value.toArray()).toEqual([0, 0]);
+    for (const text of [RAIN_VERT, VEIL_VERT, VEIL_FRAG]) expect(text).toMatch(/uniform vec2 uPlace;/);
+    expect(RAIN_VERT).toMatch(/vec4\(c \+ vec3\(off, 0\.0\) \+ place, 1\.0\)/);
+    expect(VEIL_FRAG).toMatch(/vec3 eye = cameraPosition - place;/);
+    // the eye is read once, at the place: nothing else in the veil's light reads the camera past it
+    expect(VEIL_FRAG.match(/cameraPosition/g)?.length).toBe(1);
   });
 
   it('holds the same test in the shaders: the slot\'s age against the births, and the rank by the named mix', () => {
