@@ -23,6 +23,7 @@ export const MEASURE = {
   minArea: 6, // px: smaller patches are grain
   minLong: 4, // px: shorter patches are grain
   leanFrom: 2.5, // a mark has a lean when it is this many times longer than wide
+  tail: [20, 40], // px of the approved picture: the long streaks, the marks that lead the eye, are counted over each
   // The iPad's and the iPhone's windows were laid over approved iPad 01 and iPhone 01 and looked at: each stands
   // under the belly, clear of the word NOW, of the hour ring and of the ring's icons. The bow crosses the right one.
   layouts: {
@@ -101,9 +102,14 @@ export function marksIn(image, box, scale = 1) {
   return marks;
 }
 
+// The upper tail: the marks longer than `px`, their count, their mean brightness over the ground behind them, their
+// mean width and their mean red over blue. The median of all marks hides these; they are the picture's leading mark.
+const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : NaN);
+function tailOf(marks, px) { return { px, count: marks.length, bright: mean(marks.map((m) => m.bright)), wide: mean(marks.map((m) => m.wide)), warm: mean(marks.map((m) => m.warm)), long: mean(marks.map((m) => m.long)) }; }
+
 export function summary(marks) {
   const leans = marks.map((m) => m.lean).filter((v) => v !== null);
-  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
+  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
 }
 
 /** Every window of a layout, read from one image. Lengths are in px of the approved picture's size. */
@@ -157,6 +163,7 @@ export function rimCrossings(image, layout = 'desktop') {
 
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
 const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)}`;
+const tailLine = (s) => s.tail.map((t) => `over ${t.px} px: ${String(t.count).padStart(2)}, mean ${f(t.long)} px long, ${f(t.wide, 2)} px wide, ${f(t.bright, 2)} x ground, red over blue ${f(t.warm, 2)}`).join(' | ');
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -168,11 +175,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const target = measure(picture, layout);
   console.log(`The picture (${layout}): ${picture.slice(ROOT.length + 1)}`);
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
+  for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
   let mine = null;
   if (still) {
     mine = measure(still, layout);
     console.log(`The still: ${still}`);
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
+    for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
     console.log('The still against the picture (count, length, width, lean, brightness over ground):');
     for (const [name, s] of Object.entries(mine)) {
       const t = target[name];

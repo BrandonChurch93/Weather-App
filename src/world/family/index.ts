@@ -9,7 +9,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
 import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
@@ -27,34 +27,31 @@ export interface IconPiece {
   slabM?: number;
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
-  /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, its inner light (at full strength across `acrossM`), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; glow?: number; glowRgb?: readonly [number, number, number]; milk?: { lobes: readonly (readonly [number, number, number, number])[]; widthM: number; bright: number };
+  /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
+  blur?: number; rim?: number; rimThin?: number; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
 export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
-  // The sun: at medium size an amber solid ball in its darker ring and clear solid rays; at small size one amber mesh, one draw.
-  const sun = (share: number): IconPiece[] => {
-    // The ball's light as it reaches the rays: through a share of the ball's amber.
-    const rayLight = SUN.amberAcross.map((v) => Math.exp(-v * SUN.rayGlowPath)) as [number, number, number];
-    const acrossM = 2 * spanM * share * SUN.ballShare;
-    return scale === 'small'
-      ? [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM, blur: SUN.blur, glow: SUN.glow })]
-      : [piece('ball', 'sun', SUN.ballBody, 'amber', sunBallMesh(spanM * share, scale), { acrossM, reachM: SMALL_GLASS.ballReachM, blur: SUN.blur, glow: SUN.glow }), piece('rays', 'sun', 'solid', null, sunRaysMesh(spanM * share, scale), { reachM: SMALL_GLASS.fingerReachM, blur: SUN.rayBlur, rim: SUN.rayRim, acrossM: 2 * spanM * share * SUN.rayFootShare[scale], glow: SUN.glow * SUN.rayGlow, glowRgb: rayLight })];
-  };
+  // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
+  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SMALL_GLASS.fingerReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   const cloud = (share: number, smoke = false) => {
     const mesh = cloudMesh(spanM * share, scale);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, milk: { lobes: mesh.lobes, widthM: spanM * share, bright: smoke ? CLOUD.milk.smokeBright : CLOUD.milk.bright } });
+    // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
+    const W = spanM * share, M = CLOUD.milk;
+    const soft = (lobe: readonly [number, number, number, number]) => M.softShare * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * M.drawIn, lobe[1] * M.drawIn, lobe[2] * M.drawIn, soft(lobe)] as const), depthAcross: M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: M.sun } });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
   if (code === 'I12') return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, scale === 'small'
     ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
-    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
-  // The bolt: a thick clear solid with bright edges.
-  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(spanM * BOLT.heightShare), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim })];
+    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
+  // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
+  const boltM = spanM * BOLT.heightShare;
+  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: { masses: [[0, 0, 0, boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun } })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
@@ -70,14 +67,13 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
-  if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / piece.acrossM!) as [number, number, number];
+  // The sun's amber is told across its body's own middle (the body is `SUN.bodyShare` of the ball).
+  if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / (piece.acrossM! * (piece.fire ? SUN.bodyShare : 1))) as [number, number, number];
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
-  if (piece.glow !== undefined && piece.acrossM) solid.glow = piece.glowRgb ? { rgb: [piece.glow * piece.glowRgb[0], piece.glow * piece.glowRgb[1], piece.glow * piece.glowRgb[2]], acrossM: piece.acrossM } : { rgb: [piece.glow, piece.glow, piece.glow], acrossM: piece.acrossM, low: SUN.glowLow };
-  if (piece.milk) {
-    const rim = piece.milk.widthM * CLOUD.milk.rimShare, widest = Math.max(...piece.milk.lobes.map((lobe) => lobe[3])) - rim;
-    solid.milk = { lobes: piece.milk.lobes.map((lobe) => [lobe[0], lobe[1], lobe[2], lobe[3] - rim] as const), sigmaPerM: CLOUD.milk.depthAcross / (2 * widest), tileM: piece.milk.widthM * CLOUD.milk.tileShare, noise: CLOUD.milk.noise, bright: piece.milk.bright };
-  }
+  if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
+  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun };
   return solid;
 }
 
@@ -137,7 +133,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
         const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
         const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
-        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM });
+        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare }, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare } });
         model.makeTranslation(at.x, at.y, at.z).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         one.dress.draw(pass, model);
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };

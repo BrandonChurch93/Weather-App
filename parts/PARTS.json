@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "2664e9c6bfd69887c67d01170b06bcbf43f76939e4af59c5babefcdf68e48887",
+      "sha256": "15974d4c9625b5c8142a2c474ae29af7d894ee5666c65ea4e057af4800e070c2",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "5276cf5572c180f5ba84fdd4e2ecae7ee9c3cfa9d9da14ca6e7bc0ed60ef583d",
+      "sha256": "8f13327f40890271d116de217fe9f72dcb36c101e6b6936350a9a6163090e7af",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "d8083e7624159c0c33ac5bda91e967199294bf8a05032c703c561bee503adb11",
+      "sha256": "6566e866d4fe8c0b872779c67177420e2fd664b313142aed9bdb6b122a172d2b",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -231,7 +231,7 @@
       "state": "stand-in",
       "file": "src/world/family/settings.ts",
       "sha256": "e6b78b700198f6e42b5080bb9d2f8dc6bc45bd0f5e3f7ddf513975ea0adb14f5",
-      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SUN_DRAWS (the sun takes more draws than the table's), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
+      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired), STAND_IN_SUN_GLOW (the sun's inner glow is a number of the family's own until light() carries it, so the plate and the water do not receive it yet). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",

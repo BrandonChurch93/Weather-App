@@ -391,7 +391,18 @@ await withApp(async ({ browser, origin }) => {
     await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
     const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
     await page.evaluate(() => window.drawn.timeBar.play());
-    const moved = await page.waitForFunction(() => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    // Counted in drawn frames, not in seconds (the lead's merge fix, O9): with the hand on its way back to now, the first two
+    // frames of the move to the Map took 10 s and 19 s in this machine's software drawing, and the interface reads the bar a
+    // frame late, so a wait of 30 s ended before the knob was read. The knob must have left NOW within twelve frames.
+    const moved = await page.evaluate(() => new Promise((done) => {
+      let left = 12;
+      const step = () => {
+        if (Number(document.querySelector('[data-interface]').dataset.timeBar) > 0) done(true);
+        else if (left-- > 0) requestAnimationFrame(step);
+        else done(false);
+      };
+      requestAnimationFrame(step);
+    }));
     record.timeBar = { atRest: knobAtRest, moved };
     if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
     if (!moved) failures.push('time bar: after play() the knob never left NOW');
