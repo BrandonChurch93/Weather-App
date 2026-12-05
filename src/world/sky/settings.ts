@@ -1,11 +1,27 @@
-// Named settings of the sky.
+// Named settings of the sky (./constants.ts), and the values the world's pipeline copies into its uniforms.
+import { loadConfig } from '../../core/config';
+import { parseInstant } from '../../core/time';
+import { sunPosition } from '../../data/astro';
+import { SHOWCASE_PLACE } from '../light/settings';
+import { exposureOf, fills, sunAfterAir } from './air';
 
-// STAND-IN sky. The planned sky is the air model of kit/03-METHOD.md part 4 with the true sun.
-// The sun's place is no longer part of it: it comes from src/data/astro (../light/bodies.ts).
-export const SKY_STANDIN = {
-  sunCol: [3.4, 1.55, 0.62], zenith: [0.004, 0.009, 0.05], mid: [0.01, 0.026, 0.13],
-  horizonSun: [1.0, 0.33, 0.2], horizonFar: [0.035, 0.045, 0.15],
-  cloudSun: [0.55, 0.17, 0.22], cloudFar: [0.02, 0.022, 0.07],
-  zenithLight: [0.04, 0.06, 0.17], horizonLight: [0.14, 0.09, 0.15], seaUp: [0.012, 0.016, 0.04],
-  exposure: 0.8,
-};
+export { AIR, DECK, FILL, EXPOSURE_CURVE, STAND_IN_NOTES } from './constants';
+
+/**
+ * The light's values at the showcase moment (`showcase.moment`), from the air model. The name is the one the
+ * world's pipeline reads today; it is no longer a stand-in's colours. Once the pipeline calls `skyUniforms`
+ * and `setSky` (./index.ts) these follow the sun at every instant and this export goes.
+ * `zenith` to `cloudFar` are no longer read by the sky's shader; they are kept so the pipeline's copy holds.
+ */
+function atShowcaseMoment() {
+  const at = sunPosition(parseInstant(loadConfig().showcase.moment), SHOWCASE_PLACE);
+  const fill = fills(at.altitudeDeg, SHOWCASE_PLACE.heightM);
+  return {
+    sunCol: sunAfterAir(at.altitudeDeg, SHOWCASE_PLACE.heightM) as number[],
+    zenith: fill.zenith as number[], mid: fill.zenith as number[], horizonSun: fill.horizon as number[], horizonFar: fill.horizon as number[],
+    cloudSun: fill.horizon as number[], cloudFar: fill.zenith as number[],
+    zenithLight: fill.zenith as number[], horizonLight: fill.horizon as number[], seaUp: fill.seaUp as number[],
+    exposure: exposureOf(at.altitudeDeg),
+  };
+}
+export const SKY_STANDIN = atShowcaseMoment();

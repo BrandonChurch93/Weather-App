@@ -209,4 +209,21 @@ export interface WorldFrame {
   /** Back to front: a later panel lies on an earlier one (the inner pill on the tab pill, the dim over the screen under Search). Empty until the interface gives them. */
   panels: readonly WorldPanel[];
   icons: readonly WorldIcon[];
+  /** The events running in this frame (the runtime's, `src/motion/events.ts`); absent where the runtime gives none. No drawer has to read it. */
+  events?: readonly WorldEvent[];
+}
+
+/** One event running in a frame, as the runtime hands it to the world. */
+export interface WorldEvent {
+  /** The kit's name: `gust`, `drip`, `sunbreak`, `bow.shoot`, or a cue name of the film. */
+  name: string;
+  /** 0 to 1 of the event's own length. */
+  share: number;
+  startBars: MotionBars;
+  /** 1, or 0.5 under reduced motion. */
+  strength: number;
+  /** Where it comes from: the natural schedule, a cue of the film, or a move. */
+  by: 'schedule' | 'cue' | 'move';
+  /** True when reduced motion turns `bow.shoot` into a fade. */
+  fade: boolean;
 }

@@ -234,13 +234,15 @@ export interface WeekRow {
   rows: readonly [number, number, number];
   /** True when first, step, y, width and height are already px of the frame (the phone's bands). */
   inFrame?: boolean;
+  /** How many days the row shows where it has no room for seven. */
+  days?: number;
 }
 
 /** The week's labels: one control a day, each opening This week. */
 export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
   const { frame, values, nav } = props;
   const out: ScreenPart[] = [];
-  for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
+  for (let d = 0; d < (row.days ?? 7) && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);
     if (!name) continue;
     const high = values.get(`day[${d}].high`);

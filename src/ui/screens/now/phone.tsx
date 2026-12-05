@@ -40,11 +40,13 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
   if (!bands) return desktopParts(props);
   const s = frame.s;
   const fit = bands.heroNumeral / (112 * s);
+  const weekStep = (frame.W - 2 * frame.margin - 31.4 * s) / 6;
   return [
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
     ...ringType(props, { cx: frame.W / 2 - 1.5 * s, cy: bands.ringTop + bands.ringHeight / 2, rx: bands.ringRadius + 48 * s, ry: bands.ringRadius + 39 * s, sides: 9 * s, radius: bands.ringRadius, mark: [17 * s, -20.5 * s], hours: [1, 3, 5, 7, 9, 11] }),
-    ...weekRow(props, { first: frame.margin + 20 * s, step: (frame.W - 2 * frame.margin - 31.4 * s) / 6, y: bands.weekTop + bands.weekHeight - 59 * s, width: 45 * s, height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
+    // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
+    ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];
 }
