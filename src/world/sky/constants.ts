@@ -8,10 +8,26 @@ export const AIR = {
   scaleHeightM: 8500,
   // Earth's mean radius, m. STATED: https://en.wikipedia.org/wiki/Earth_radius .
   earthRadiusM: 6371000,
-  // Haze (Mie) optical depth overhead in clean air after rain, and its fall with wavelength (Angstrom exponent 1.3). A starting number.
-  hazeDepth: [0.03, 0.04, 0.053],
+  // The three channels' wavelengths, nm (Hillaire 2020's).
+  wavelengthsNm: [680, 550, 440],
+  // Haze from the visibility. STATED: Koschmieder, extinction at 550 nm = 3.912 / visibility,
+  // https://en.wikipedia.org/wiki/Visibility . The air's own (Rayleigh) part of it is taken off; the rest is haze.
+  koschmieder: 3.912,
+  // How haze falls with wavelength (Angstrom exponent). STATED: about 1.3 for continental haze,
+  // https://en.wikipedia.org/wiki/Angstrom_exponent . A starting number.
+  hazeAngstrom: 1.3,
+  // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
+  // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
+  // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
+  // low sun's slant way crosses. config/showcase.json carries no visibility by kind; when it does, this reads it.
+  visibilityKm: 70,
+  // The set shows 10 miles for 10 or more, so a reading at the cap is only a floor: there the air is taken as this clear, km.
+  // A starting number.
+  visibilityAtCapKm: 40, visibilityCapMiles: 10,
   // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
   hazeForward: 0.76,
+  // The haze lies low: its scale height, km (a boundary layer of 1 to 2 km). Starting number.
+  hazeLayerKm: 1.5,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
@@ -62,9 +78,18 @@ export const DECK = {
   depth: 2.6, slantCap: 7,
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
-  throughShare: 0.17, underGain: 0.08, horizonFade: 0.005, underShare: 0.02,
+  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
   // How far the rim is a front on the sun's side (1) and not a ring (0), and the share of the air under the cloud that is in its shade.
-  frontShare: 0.7, shadeShare: 0.1,
+  frontShare: 0.7,
+  // The front faces this many degrees round from the sun's bearing (the shower stands to the east and north of the eye,
+  // open to the west). Fitted to Desktop 01.
+  frontFromSunDeg: -16,
+  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, the
+  // further km of shade on the bearing of the hidden sun and the cosines between which it comes in, and the rain's
+  // grey veil per km. Fitted to Desktop 01.
+  shadeFrontKm: 2, shadeSunKm: 8, shadeSunCos: [0.9, 0.985], rainPerKm: 0.02,
+  // The rain's own light: the underside's colour times rainUnder and this share of the horizon's light. Fitted to Desktop 01.
+  rainUnder: 2.3, rainShare: 0.06,
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
   sunForward: 0.62, sunEven: 0.03, sunPeak: 0.8, shutOut: 5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
@@ -100,3 +125,24 @@ export const STAND_IN_NOTES = [
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
 ];
+
+// The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct
+// sun on the rain, so the cloud opens at the sun: the break's centre in degrees from the sun (to the right along the
+// horizon, and up), the angle from the centre inside which the cloud is fully open, and the further angle over which
+// its edge closes. Placed by eye against Desktop 01's bright warm patch low at screen left (the centre lies under the
+// sun, toward the horizon); starting numbers. A kind that
+// is not listed has no break. Until the frame hands the kind to the sky, the Showcase's kind is used.
+export const BREAK: Record<string, { rightDeg: number; upDeg: number; openDeg: number; softDeg: number }> = {
+  rainbow: { rightDeg: 0, upDeg: -3.5, openDeg: 2.5, softDeg: 5 },
+};
+export const BREAK_KIND_DEFAULT = 'rainbow';
+
+// The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
+// the fine wind ripple on them is never drawn one by one, yet it tilts the water, so far water returns the sky from
+// above the horizon. rippleMeanSquare is that ripple's mean square slope, FITTED to Desktop 01's sea just under the
+// horizon (still less picture, red: +46 with none, -1 at 0.0008, -112 at 0.003). For scale, STATED: an open sea's is
+// 0.003 + 0.00512 x the wind in m/s (Cox and Munk, J. Opt. Soc. Am. 44, 838, 1954), 0.0236 at the Showcase's 9 mph;
+// this sea is a small sheltered one (kit/spec/MOTION.md 2.2). rippleLengthM is the ripple's length, which sets how
+// near the eye it stops being seen one by one; a starting number. Neither follows the wind yet: the sea's pass is not
+// handed the wind.
+export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
