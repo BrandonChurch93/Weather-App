@@ -16,6 +16,134 @@
       "file": "src/app/settings.ts",
       "sha256": "7cd6787e4fcfbd4fce52b070ce3a17e41bbe6a74c6158e0cdeab71a88cf10d3f",
       "says": "World time is turned into the local hour with one fixed offset (Denver in summer) until src/data/ gives each place its own clock."
+    },
+    {
+      "name": "screen-now",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/now.tsx",
+      "sha256": "75c0e36d2859eda6ba0f20a128bb7abc10b49bb9fcb692b1e16fee750941d1b7",
+      "says": "The flat stand-in of the route /: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-tonight",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/tonight.tsx",
+      "sha256": "cc76363df6fc048b07b719b91be44c68521f449877365dd7e5e8ff6bc309fb3a",
+      "says": "The flat stand-in of the route /tonight: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-week",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/week.tsx",
+      "sha256": "0b72eb608202e29a629fdd15441caba63bc9f8b490da8480c71966ae670dc4cb",
+      "says": "The flat stand-in of the route /week: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-wind",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/wind.tsx",
+      "sha256": "38b4959e0588f9d8f0dc1d85139dc61f75fc7a42a7ea15b3bbbdb0e55885190c",
+      "says": "The flat stand-in of the route /wind: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-humidity",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/humidity.tsx",
+      "sha256": "52696917fd9b9829a4d9aa005a3ce9db93b6bb649a20de05c27bf6b32d8ce876",
+      "says": "The flat stand-in of the route /humidity: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-pressure",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/pressure.tsx",
+      "sha256": "8237b60979586e0ce909186f145a033267cfe79ce61e02012ee51e1016f1a2d6",
+      "says": "The flat stand-in of the route /pressure: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-sun",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/sun.tsx",
+      "sha256": "902ed26179557a9448760f37957b297aa70038e258d6969ba351d0df18b5dd92",
+      "says": "The flat stand-in of the route /sun: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-moon",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/moon.tsx",
+      "sha256": "3c99a1e2eed714e013b46bdd26d9d3dd08e650c791d50bae1a0095d27f7e35cc",
+      "says": "The flat stand-in of the route /moon: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-map",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/map.tsx",
+      "sha256": "67548fd08f31338f5066992bc5b361dcb171eac2aae69b6f5a7a0305d098793f",
+      "says": "The flat stand-in of the route /map: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-storm",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/storm.tsx",
+      "sha256": "bd374c554a0bc84a51f32e281d64d99652b0aa1ae8ec18511dd685060157d1d4",
+      "says": "The flat stand-in of the route /storm: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-warning",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/warning.tsx",
+      "sha256": "970c123be396afbe67e10fadf7f2fd52e260c9b4ccad4c0130deba3c3b5310ca",
+      "says": "The flat stand-in of the route /warning: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-search",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/search.tsx",
+      "sha256": "550c846d699148d2f2a0d0ac677725c0a09ad68504a10cdb6820bb95797be86c",
+      "says": "The flat stand-in of the route /search: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-places",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/places.tsx",
+      "sha256": "e112dad570f6c2a8b87e9f1453702eae843fb34be586fc10b3953b5461101ea8",
+      "says": "The flat stand-in of the route /places: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "screen-sources",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/screens/sources.tsx",
+      "sha256": "69ac6e6020fed7594b000f723c100d8bb9c2b1b75606b71224ba2d689920011b",
+      "says": "The flat stand-in of the route /sources: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+    },
+    {
+      "name": "controls-flat",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/controls/standIn.ts",
+      "sha256": "2b3dba5aaf56fcd911af33e50f989379e5006332b13c1a3def7740c0e64a9176",
+      "says": "The shared controls are in their true places with their true sizes, words and behaviour; their glass is a flat fill, their type is the system's and the search glyph is a plain ring and stroke."
+    },
+    {
+      "name": "values-slot",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/frame/values.ts",
+      "sha256": "f0eaf7531604266767df26bf719eb688a90f77b761c17005f410d4ed990108cc",
+      "says": "The slot the screens read their values through is empty until the value map of src/data/ is wired into the frame."
     }
   ]
 }
