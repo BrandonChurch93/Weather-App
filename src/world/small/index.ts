@@ -27,9 +27,9 @@ export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressO
 
 const still = (x = 0, y = 0, z = 0): Piece['pose'] => () => ({ x, y, z, turn: 0, size: 1 });
 
-/** The dresses of this folder's own bodies. */
+/** The dresses of this folder's own bodies. Each fades into what is behind it over the family's fitted `SMALL_GLASS.edgeCoverPx` at its outline (the stair-steps; the world's builder's word, Dec 5, 2026, 7:38 AM MT). */
 export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
-  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
+  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
   return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
 }
 const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun });
