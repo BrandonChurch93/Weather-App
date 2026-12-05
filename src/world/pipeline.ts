@@ -31,7 +31,7 @@ import { plateDiscs, standDepths } from './water/stand';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, type BowRun } from './light/bow';
-import { POST_FRAG } from './light/post';
+import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
@@ -120,6 +120,18 @@ export const BUILT_PARTS = {
   rain: ['mirror', 'behind', 'front'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
+/**
+ * The layers drawn alone (kit/04-LOOK.md, 9. Diagnostic views; kit/03-METHOD.md, the readouts of MOTION's tests):
+ * `diag=<name>` in capture draws these parts only, in their own passes, same camera and same size, every other
+ * part left out, on black, put out as the view `raw` is. `layer-weather` is the falling weather (the part `rain`:
+ * the drops and their veil, both states' in a move, as the frame draws them); the rings and the crowns are the
+ * part `water` and are not in it. `layer-glass` is the sculpture's glass with its vapour. The sky and the sea are
+ * one draw, so `layer-sky` and `layer-water` are not here yet.
+ */
+export const LAYER_VIEWS: ReadonlyMap<string, readonly BuiltPart[]> = new Map<string, readonly BuiltPart[]>([
+  ['layer-weather', ['rain']],
+  ['layer-glass', ['glass']],
+]);
 /** In `behind` the stand-ins are drawn after these, so the sky does not cover them. */
 const BEFORE_STAND_INS: readonly string[] = ['sky', 'light'];
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -413,6 +425,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
     uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
+  // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
+  const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
+  const sRaw = single(new THREE.Mesh(quad, rawMat));
   // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
   // size of the one before. No config for it, or a strength of zero, draws none of it.
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
@@ -649,7 +664,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
     const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg }, near: nearU }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
-    const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name));
+    // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
+    const view = frame.format.diagnostic;
+    const layer = view === null ? undefined : LAYER_VIEWS.get(view);
+    const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name) && (layer === undefined || (!d.standIn && (layer as readonly string[]).includes(d.part ?? ''))));
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
@@ -675,10 +693,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     call('over', rtScene, false);
     // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
-    drawGlow(r);
+    // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
+    const plain = view === RAW_VIEW || layer !== undefined;
+    if (!plain) drawGlow(r);
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
-    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(sPost, cam);
+    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
     last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
@@ -686,7 +706,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
-      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
+      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
@@ -699,7 +719,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function dispose() {
     [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
-    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, cutMat, blurMat].forEach((m) => m.dispose());
+    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
     [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
