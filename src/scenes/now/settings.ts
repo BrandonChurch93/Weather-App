@@ -20,12 +20,21 @@ export const PLATE_THICK_SHARE = 0.12;
 export const ICON_SIDE_SHARE = 0.42;
 export const ICON_GAP_SHARE = 0.18;
 
-/** The air's fields the value map carries, and the value name of each (kit/spec/DATA.md 3.12; units as the value map's keeper gave them, Dec 5, 2026: degrees F, mph, compass degrees the wind comes from, percent, miles). */
+/**
+ * The air's fields the value map carries and the value names of each, the
+ * first that is there winning (kit/spec/DATA.md 3.12 and the scene-only names
+ * of src/data/README.md; units as the value map's keeper gave them, Dec 5,
+ * 2026: degrees F, mph, compass degrees the wind comes from, percent, miles,
+ * inches an hour, the snow's word).
+ */
 export const AIR_FROM_VALUES = {
-  temperatureF: 'now.temp',
-  windMph: 'wind.speed',
-  gustMph: 'wind.gust',
-  windFromDeg: 'wind.dir',
-  humidityPct: 'hum.value',
-  visibilityM: 'hum.visibility',
+  temperatureF: ['now.temp'],
+  windMph: ['wind.speed'],
+  gustMph: ['wind.gust'],
+  windFromDeg: ['wind.dir'],
+  humidityPct: ['hum.value'],
+  cloudCoverPct: ['air.cover'],
+  visibilityM: ['air.visibility', 'hum.visibility'],
+  rateMmH: ['air.rain'],
+  snowWord: ['air.snow'],
 } as const;

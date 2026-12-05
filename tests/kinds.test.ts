@@ -10,6 +10,8 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { CameraConfig } from '../src/scenes/camera';
 import type { SceneDefinition as Scene, Staged } from '../src/scenes/contract';
 import { loopBars } from '../src/motion/clock';
+import { worldWeather } from '../src/scenes/now/weather';
+import { airOfValues } from '../src/scenes/now/stage';
 import { WORLD_SKY, WORLD_WATER, WORLD_THINGS, isWorldId, worldObjectsOf, worldThingsOf } from '../src/scenes/now/world';
 import { readJson } from './helpers';
 
@@ -158,7 +160,7 @@ describe('the kinds on Now', () => {
   });
 
   it('the air takes the figures the values carry and keeps the config\'s where a value is absent', () => {
-    const held: Record<string, number | string> = { 'now.temp': 55.994, 'wind.speed': 4.0016, 'wind.dir': 270, 'hum.value': 98, 'hum.visibility': 0.2485484768949336, 'now.kind': 'fog' };
+    const held: Record<string, number | string> = { 'now.temp': 55.994, 'wind.speed': 4.0016, 'wind.dir': 270, 'hum.value': 98, 'hum.visibility': 0.2485484768949336, 'now.kind': 'fog', 'air.cover': 100 };
     const values = { get: (name: string) => (name in held ? { raw: held[name] } : undefined), count: () => 0, ids: () => [] };
     const fog = scenes.get('fog')!;
     const size = config.sizes.desktop;
@@ -179,7 +181,32 @@ describe('the kinds on Now', () => {
     // Absent in the values: the gust stays the config's; the value map has no name for cover, rate or the snow's word.
     expect(air.gustMph).toBe(config.kinds.fog.gustMph);
     expect(air.rateMmH).toBe(config.kinds.fog.rateMmH ?? null);
-    expect(air.cloudCoverPct).toBeNull();
+    expect(air.cloudCoverPct).toBe(100);
+    expect(air.snowWord).toBeNull();
+    expect(airOfValues({ ...values, get: (name: string) => ({ 'air.rain': { raw: 0.5 }, 'air.snow': { raw: 'moderate' }, 'air.visibility': { raw: 1 } })[name] } as never)).toEqual({ visibilityM: 1609.344, rateMmH: 12.7, snowWord: 'moderate' });
+    expect(airOfValues(null)).toEqual({});
+  });
+
+  it('worldWeather gives every screen the kind\'s world objects beyond the sky and the water, the same on every route', () => {
+    for (const kind of Object.keys(config.kinds)) {
+      for (const layout of LAYOUTS) {
+        const size = config.sizes[layout];
+        const input = (path: string) => ({
+          address: parseAddress(path, config),
+          format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final' as const, capture: true, diagnostic: null },
+          motionBars: 0,
+          worldMs: Date.parse(config.showcase.moment),
+          place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+          values: null,
+          config,
+        });
+        const onNow = stage(scenes.get(kind)!, layout, `/now?kind=${kind}`).objects.filter((object) => isWorldId(object.id) && object.id !== WORLD_SKY && object.id !== WORLD_WATER);
+        for (const path of [`/now?kind=${kind}`, `/tonight?kind=${kind}`, `/week?kind=${kind}`, `/map?kind=${kind}`, `/storm?kind=${kind}`]) {
+          expect(JSON.stringify(worldWeather(input(path) as never)), `${kind} ${layout} ${path}`).toBe(JSON.stringify(onNow));
+        }
+      }
+    }
+    expect(worldWeather({ address: parseAddress('/tonight', config), format: { layout: 'desktop', width: 1408, height: 792, pixelRatio: 2, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: 0, place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: null, config } as never).map((object) => object.id)).toEqual(['world.rain']);
   });
 
   it.todo('each kind\'s own set gives its air through src/data/source.ts (createSource, source.scene): waits for agent/values on main');

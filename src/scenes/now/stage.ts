@@ -9,7 +9,7 @@
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
 import { restCamera } from '../camera';
-import { M_PER_MILE } from '../../data/units';
+import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -63,20 +63,27 @@ export interface NowKind {
   own(context: NowContext): WorldObject[];
 }
 
+/** What turns a value's raw number into the air's unit: miles to metres, inches an hour to mm an hour. */
+const AIR_SCALE: Readonly<Record<string, number>> = { visibilityM: M_PER_MILE, rateMmH: MM_PER_INCH };
+
 /**
  * The air's figures the place's values carry (the kind's set in Showcase
- * mode), by the value names of kit/spec/DATA.md 3.12. A value that is there
- * takes the place of the config's figure; one that is absent leaves it. The
- * value map has no name for sky cover, rain rate or the snow's word, so those
- * stay the config's. Its raw numbers are US units; visibility is in miles.
+ * mode), by the names of `AIR_FROM_VALUES`. A value that is there takes the
+ * place of the config's figure; one that is absent leaves it. The value map's
+ * raw numbers are US units: visibility in miles, the rain's rate in inches an
+ * hour; the air carries metres and mm an hour.
  */
 export function airOfValues(values: SceneInput['values']): Partial<WorldAir> {
   if (!values) return {};
-  const air: Record<string, number> = {};
-  for (const [field, name] of Object.entries(AIR_FROM_VALUES)) {
-    const raw = values.get(name)?.raw;
-    if (typeof raw !== 'number' || !Number.isFinite(raw)) continue;
-    air[field] = field === 'visibilityM' ? raw * M_PER_MILE : raw;
+  const air: Record<string, number | string> = {};
+  for (const [field, names] of Object.entries(AIR_FROM_VALUES)) {
+    for (const name of names) {
+      const raw = values.get(name)?.raw;
+      if (field === 'snowWord' ? typeof raw === 'string' : typeof raw === 'number' && Number.isFinite(raw)) {
+        air[field] = typeof raw === 'number' ? raw * (AIR_SCALE[field] ?? 1) : (raw as string);
+        break;
+      }
+    }
   }
   return air;
 }
