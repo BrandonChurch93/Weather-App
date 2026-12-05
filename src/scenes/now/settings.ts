@@ -9,8 +9,23 @@ export const SCULPTURE_DEPTH_SHARE = 0.5;
 
 /** The hours marked on the ring, one box each, at their clock positions. */
 export const RING_HOURS = 12;
-/** An hour's box: across the ring, along it and through it, as shares of the ring's radius. */
-export const RING_HOUR_BOX = [0.07, 0.16, 0.07] as const;
+/**
+ * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
+ * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the
+ * ring. MEASURED on approved iPad 01 and iPhone 01 (Dec 5, 2026, the ring unwrapped about its fitted circle and read against a grid,
+ * to about 2 px): the twelve are 41 to 60 px across and 41 to 62 px high on iPad (ring radius 182 px: 0.23 to 0.34, most near 0.29)
+ * and 19 to 33 px across, 27 to 40 px high on iPhone (radius 121 px: 0.16 to 0.33, most near 0.26). One real size for both layouts:
+ * 0.27 of the radius, 0.059 m, seen 49 px on iPad and 32 px on iPhone. The depth is half the side, as the sculpture's is.
+ */
+export const RING_HOUR_BOX = [0.27, 0.27, 0.135] as const;
+/**
+ * The ring's own glass, for its builder (`ringStaged` in `src/scenes/ring.ts` hands these on in metres). MEASURED on the same two
+ * pictures: the band is a round tube 10 to 11 px thick on iPad and 6 to 7 px on iPhone (0.055 of the radius); on its inner side it
+ * carries a tick every 6 degrees, 60 to the turn, 12 px long on iPad and 7 to 8 px on iPhone (0.065 of the radius).
+ */
+export const RING_TUBE_SHARE = 0.055;
+export const RING_TICKS = 60;
+export const RING_TICK_SHARE = 0.065;
 
 /**
  * The mark on the ring (kit/spec/SCREENS.md screen 1: the point of light, the ring's hand): its box across the ring, along it and through
