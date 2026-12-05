@@ -3,14 +3,15 @@
 // the frame's own px. The ring is a clock face that never turns, so the point
 // is a formula of the layout and the time alone; the film's `touch=ring` and
 // the pointer both read it here, and the stage places the ring from the same
-// config figures (`camera.ring`).
+// config figures (`camera.ring`), or on the circle the frame itself names
+// (`format.ring`, O13) on a window that is none of the reference frames.
 
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFormat, WorldFrame } from '../core/frame';
 import type { WorldInstantMs } from '../core/time';
 import { MINUTES_PER_DAY } from '../core/settings';
 import { minutesOfLocalDay } from '../core/time';
-import { cameraConfig, frameScale } from './camera';
+import { cameraConfig, frameScale, ringOnFrame } from './camera';
 import { RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TICKS, RING_TUBE_SHARE } from './now/settings';
 
 const RAD = Math.PI / 180;
@@ -40,6 +41,9 @@ export function ringPointAt(config: AppConfig, format: WorldFormat, nowMinutes: 
   const scale = frameScale(config, format);
   const minutes = nowMinutes + hoursAhead * MINUTES_PER_HOUR;
   const clockDeg = (WHOLE_TURN_DEG * (((minutes % FACE_MINUTES) + FACE_MINUTES) % FACE_MINUTES)) / FACE_MINUTES;
+  // Where the frame says the interface's ring stands (`format.ring`, O13), the point is on that circle: the stage's camera puts the world's ring there too.
+  const on = ringOnFrame(config, format);
+  if (on && on.given) return { x: on.x + on.radiusPx * Math.sin(clockDeg * RAD), y: on.y - on.radiusPx * Math.cos(clockDeg * RAD), clockDeg };
   return {
     x: (seen.x + seen.radiusPx * Math.sin(clockDeg * RAD)) * scale,
     y: (seen.y - seen.radiusPx * Math.cos(clockDeg * RAD)) * scale,
