@@ -70,6 +70,8 @@ export interface SceneInput {
    * own choice, and Now stands the ring's mark at the time now. Agreed with the runtime's keeper, Dec 5, 2026.
    */
   hourTouched?: number | null;
+  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is: no staging reads it. */
+  reducedMotion?: boolean;
   /** The interface's panels and icon boxes for this frame; empty until it gives them. */
   panels?: readonly WorldPanel[];
   icons?: readonly WorldIcon[];
