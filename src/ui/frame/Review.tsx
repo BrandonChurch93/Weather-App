@@ -25,9 +25,10 @@ const WORDS = {
   place: 'Place',
   placeId: 'Place id',
   screen: 'Screen',
-  layer: 'Map layer',
+  // Two labels are words the copy file holds already: read there, typed once (SCREENS section 7, line 40).
+  layer: copy.readAloud.layerRow,
   data: 'Data',
-  showcase: 'Showcase',
+  showcase: copy.dayMode.showcase,
   live: 'Live',
   chrome: 'Device bars',
   state: 'State',

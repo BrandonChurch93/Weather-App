@@ -6,6 +6,13 @@
 //   each mouse or pen move over the frame:  view.point(xPx, yPx)   CSS px from the frame's top left
 //   the mouse or pen leaves the frame:      view.pointAway()
 //   the first press or key while the opening runs:  endOpening()
+// Hover and pressed (MOTION 9.6), in the shapes agreed with the keeper by message on Dec 5, 2026, 4:31 AM MT
+// (`TouchHand` of src/capture/drawn.ts, on main since the ninth join):
+//   a mouse or pen over the frame:  touch.hover(the panel under it, else touch.under(xPx, yPx)), once a frame,
+//     when the pointer moved; over the review menu or the dim behind Search, and off the frame: touch.hover(null)
+//   a press, mouse, pen or finger:  touch.press(the panel, else touch.under(xPx, yPx), xPx, yPx); none when neither
+//   the press ends:                 touch.release()
+// A panel's name is its `data-part`. A finger has no hover.
 // This file holds no listener and no element: the app hands it plain events, so it is tested without a page.
 // In capture the app wires none of it (a frame is its address alone).
 
@@ -16,6 +23,14 @@ export interface ViewCalls {
   /** Since `agent/motion` `7a77ace`; a runtime without them is not pointed at. */
   point?(xPx: number, yPx: number): void;
   pointAway?(): void;
+}
+
+/** The runtime's calls for hover and pressed (`TouchHand` of src/capture/drawn.ts). */
+export interface TouchCalls {
+  under(xPx: number, yPx: number): string | null;
+  hover(id: string | null): void;
+  press(id: string, xPx: number, yPx: number): void;
+  release(): void;
 }
 
 /** What the hand reads of a pointer event. */
@@ -40,6 +55,10 @@ export interface PointerHandOptions {
   /** True while the opening runs (`info().opening` is not null). */
   opening(): boolean;
   endOpening(): void;
+  /** The runtime's touch hand, or null while the picture does not exist. Left out: no hover and no pressed. */
+  touch?(): TouchCalls | null;
+  /** The name of the panel the event's target is in (its `data-part`), or null: none. */
+  partOf?(target: unknown): string | null;
 }
 
 export interface PointerHand {
@@ -53,6 +72,8 @@ export interface PointerHand {
   key(): void;
   /** True while a press on the scene is held. */
   pressed(): boolean;
+  /** Once a frame, before the picture is drawn: the hover follows where the pointer has come to since the last frame. */
+  frame(): void;
 }
 
 /** A pen points as a mouse does; a finger has no hover. */
@@ -63,14 +84,39 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
   const endOpening = () => {
     if (options.opening()) options.endOpening();
   };
+  // Hover and pressed (9.6). `pointed` is where a mouse or pen has come to and has not been answered yet.
+  let pointed: { x: number; y: number; target: unknown } | 'away' | null = null;
+  let hovered: string | null = null;
+  let touching: number | null = null;
+  /** The thing at a point: the panel the target is in; on the scene, the staged object in front; else none. */
+  const thingAt = (touch: TouchCalls, x: number, y: number, target: unknown): string | null => {
+    const part = options.partOf?.(target) ?? null;
+    if (part !== null) return part;
+    return options.onScene(target) ? touch.under(x, y) : null;
+  };
   return {
     down(event) {
       endOpening();
+      const touch = options.touch?.() ?? null;
+      if (touch !== null && touching === null && (event.button ?? 0) === 0) {
+        const frame = options.frame();
+        const x = event.clientX - frame.left;
+        const y = event.clientY - frame.top;
+        const thing = thingAt(touch, x, y, event.target);
+        if (thing !== null) {
+          touching = event.pointerId;
+          touch.press(thing, x, y);
+        }
+      }
       // One press at a time: a second finger changes nothing. Only the main button, and only on the scene.
       if (press !== null || (event.button ?? 0) !== 0 || !options.onScene(event.target)) return;
       press = { id: event.pointerId, x: event.clientX, y: event.clientY, kind: pointerKind(event.pointerType) };
     },
     move(event) {
+      if (pointerKind(event.pointerType) === 'mouse') {
+        const frame = options.frame();
+        pointed = { x: event.clientX - frame.left, y: event.clientY - frame.top, target: event.target };
+      }
       const view = options.view();
       if (view === null) return;
       if (pointerKind(event.pointerType) === 'mouse') {
@@ -80,18 +126,40 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       if (press !== null && event.pointerId === press.id) view.drag(event.clientX - press.x, event.clientY - press.y, press.kind);
     },
     up(event) {
+      if (touching !== null && event.pointerId === touching) {
+        touching = null;
+        options.touch?.()?.release();
+      }
       if (press === null || event.pointerId !== press.id) return;
       press = null;
       options.view()?.release();
     },
     leave(event) {
-      if (pointerKind(event.pointerType) === 'mouse') options.view()?.pointAway?.();
+      if (pointerKind(event.pointerType) !== 'mouse') return;
+      pointed = 'away';
+      options.view()?.pointAway?.();
+    },
+    frame() {
+      const touch = options.touch?.() ?? null;
+      if (touch === null || pointed === null) return;
+      const thing = pointed === 'away' ? null : thingAt(touch, pointed.x, pointed.y, pointed.target);
+      pointed = null;
+      if (thing === hovered) return;
+      hovered = thing;
+      touch.hover(thing);
     },
     key() {
       endOpening();
     },
     pressed: () => press !== null,
   };
+}
+
+// ---- scroll (MOTION 9.7) ----
+
+/** A finger's speed in px a second as the runtime takes it, px a beat: a bar is four beats and lasts `barSeconds`. */
+export function pxPerBeat(pxPerSecond: number, barSeconds: number): number {
+  return (pxPerSecond * barSeconds) / 4;
 }
 
 // ---- the opening (MOTION 9.3) ----

@@ -74,9 +74,10 @@ export function makeVapourModel(scene: ModelScene) {
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
   let fold = 0; // the eaten share at the last place read
+  let carry: Vec3 = [0, 0, 0]; // how far the flow has brought the body at the last place read
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     const d = hollow(p);
-    fold = 0;
+    fold = 0; carry = [0, 0, 0];
     if (d > 0) return 0;
     const n0 = still(p);
     const cs = VAPOUR.carryScale / VAPOUR.tileM;
@@ -87,7 +88,8 @@ export function makeVapourModel(scene: ModelScene) {
     for (let k = 0; k < 2; k++) {
       const fk = fr(f0 + 0.5 * k);
       const q0 = back(p, VAPOUR.windSeconds + (fk - 0.5) * loopSeconds); const q: Vec3 = [q0[0] + bend[0], q0[1] + bend[1], q0[2] + bend[2]];
-      const bc = VAPOUR.bodyCarry; const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0);
+      const bc = VAPOUR.bodyCarry; const cr = noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 0);
+      const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry);
       const thread = noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 2);
       const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1); const thin = VAPOUR.veilSoft * thinS;
       const eat = smoothstep(VAPOUR.eatLow - thin, VAPOUR.eatHigh + thin, VAPOUR.erodeWisp * noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 1) + VAPOUR.erodeThread * (1 - thread));
@@ -95,6 +97,7 @@ export function makeVapourModel(scene: ModelScene) {
       const fil0 = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, noise(q[0] * fs + 0.37, q[1] * fs + 0.11, q[2] * fs / VAPOUR.fineStretch + 0.59, 2));
       const fil = fil0 + (VAPOUR.fineMean - fil0) * VAPOUR.veilEven * thinS;
       const w = 1 - Math.abs(2 * fk - 1);
+      const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
       fold += w * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
       dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
     }
@@ -104,7 +107,7 @@ export function makeVapourModel(scene: ModelScene) {
   function coarse(p: Vec3): number {
     const d = hollow(p);
     if (d > 0) return 0;
-    const b = body(unit(p), still(p));
+    const pc: Vec3 = [p[0] + carry[0], p[1] + carry[1], p[2] + carry[2]]; const b = body(unit(pc), still(pc));
     return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b) * (1 - VAPOUR.gapDepth * VAPOUR.coarseErode * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * VAPOUR.fineMean);
   }
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */

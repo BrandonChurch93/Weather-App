@@ -44,7 +44,11 @@ await withApp(async ({ browser, origin }) => {
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
     await page.clock.install({ time: START });
     await page.clock.pauseAt(new Date(START.getTime() + 1000));
-    await page.goto(`${origin}/index.html#${address}`, { waitUntil: 'load' });
+    // `debug=shaders`: this is the one check in which a live page tells a broken program (three's checks are off
+    // on a live page otherwise, src/core/renderer.ts).
+    // `gate=off`: the page's time is stepped here, and every step must draw (src/app/frameGate.ts holds a tick back
+    // while the card is still drawing, which under a stepped clock would lose the step).
+    await page.goto(`${origin}/index.html?debug=shaders&gate=off#${address}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     let passed = 0;
@@ -56,7 +60,7 @@ await withApp(async ({ browser, origin }) => {
         const hash = await window.drawn.pixelHash();
         const info = window.drawn.info();
         const face = document.querySelector('[data-interface]');
-        return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null };
+        return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
       });
     };
     return { page, context, problems, step, passed: () => passed };
@@ -70,6 +74,7 @@ await withApp(async ({ browser, origin }) => {
   check(!at.opening && at.move === null, `the live page stands past its opening with no move (bar ${at.bars})`);
 
   const play = async (name, start, route) => {
+    const from = at.route;
     await start();
     // Half beats while the move runs, 24 at most.
     const frames = [];
@@ -83,9 +88,16 @@ await withApp(async ({ browser, origin }) => {
     check(moving.length > 1, `${name}: a move plays (${moving.length} frames in it${moving[0] ? `, "${moving[0].move.name}"` : ''})`);
     check(rising, `${name}: its share only rises (${shares.length ? `${shares[0].toFixed(3)} to ${shares[shares.length - 1].toFixed(3)}` : 'no frames'})`);
     check(frames[frames.length - 1].move === null, `${name}: the move ends`);
-    check(moving.some((frame) => frame.told === frame.move.name), `${name}: the interface is told the same move while it runs`);
-    // The interface is drawn after the picture, so it hears of the end a frame later.
+    // The interface is drawn in the picture's own frame (D114): every frame of the move tells it the same move at the same share.
+    const together = frames.filter((frame) => frame.told === (frame.move?.name ?? null) && frame.toldShare === (frame.move?.share ?? null) && frame.toldBars === frame.bars);
+    check(together.length === frames.length, `${name}: the interface holds the picture's own move, share and bar in ${together.length} of ${frames.length} frames`);
+    // D120: the interface stands on the address the move leaves until its half, and on the one it arrives at from there.
+    const leaving = moving.filter((frame) => frame.move.share < 0.5);
+    const arriving = moving.filter((frame) => frame.move.share >= 0.5);
+    check(leaving.length > 0 && leaving.every((frame) => frame.route === from), `${name}: the interface stands on ${from} in the move's first half (${leaving.length} frames: ${[...new Set(leaving.map((frame) => frame.route))].join(', ')})`);
+    check(arriving.length > 0 && arriving.every((frame) => frame.route === route), `${name}: the interface stands on ${route} in its second half (${arriving.length} frames: ${[...new Set(arriving.map((frame) => frame.route))].join(', ')})`);
     const arrived = await live.step(beatMs / 2);
+    at = arrived;
     check(arrived.told === null && arrived.move === null, `${name}: the interface is told no move once it has ended`);
     check(arrived.route === route, `${name}: the interface stands on ${route}`);
     await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
