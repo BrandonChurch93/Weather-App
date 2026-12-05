@@ -4,12 +4,19 @@
 
 // No look round has judged these shapes yet; that is a score, not a stand-in (the lead's D235: a stand-in is an unlit
 // placeholder or a code path standing for a seam not made), so no flag says it. The flags below name code paths.
-/** STAND-IN, flagged: the glass dress takes no light of its own per draw, so a gleam, a band of light and a swelling core are a small bright bead of glass that travels or swells, not light inside the body. */
-export const STAND_IN_GLEAM_BEAD = true;
-/** STAND-IN, flagged: each piece of an icon is one draw (over the one draw of METHOD part 11's table), as the family's drops are. */
-export const STAND_IN_PIECE_DRAWS = true;
-/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the full motion is drawn. */
-export const STAND_IN_REDUCED_MOTION = false;
+// Struck Dec 5, 2026: the bead of glass that stood for a light inside a body (every gleam, sliding light and swelling
+// core is now a light of the glass's own, `GLEAM`), and a draw a piece on the hour ring (every hour sculpture is 2 draws
+// or fewer, METHOD part 15's figure for Medium; tests/small-shapes.test.ts holds it).
+/**
+ * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
+ * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
+ * draws: I03 (sun and cloud), I09 (moon and cloud), I12 (cloud and drops), I17 (cloud and bolt), I27 (cloud and bars),
+ * `gauge` (dial and needle), `sunset` (frame with arrow, and dome). Their pieces are two bodies of different glass (two
+ * milk bodies, or a fire); one draw needs one shared body look, a fit against the pictures (Phase 4, unit `icons`).
+ */
+export const STAND_IN_ICON_BOX_DRAWS = true;
+/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the full motion is drawn and the once-a-loop forms of MOTION 7.1 and 2.1 are not made (the lead's ruling of Dec 5, 2026, 1:19 PM MT: a seam not made). */
+export const STAND_IN_REDUCED_MOTION = true;
 
 /** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
 export const ICON_BOX_PART = 'icon-boxes';
@@ -84,8 +91,25 @@ export const DROP_LIGHT = { at: [0.12, -0.28] as const, massTimes: 0.3, depthAcr
 export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.4, cover: 0.85, sun: 0.4, fill: SILVER.star, facet: 0.6, blur: 0.6, rim: 0.7, rimThin: 1.5 } as const;
 /** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. `skew` over 1 puts the thickest place below the middle and draws the upper horn longer and thinner (iPad 01); `size` is the moon's share of its span (iPad 01's moon is 92 px tall where a whole span drew 101: MEASURED). */
 export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.1, skew: 1, size: 1.08, halfDeg: 96 }, /** The Moon page's title glyph: a fuller crescent than the list's (MEASURED Dec 5, 2026 on Desktop 08 Moon: 14 px across its middle of 36 high, 0.39; the list's shape drew 9, 0.25). */ title: { tiltDeg: 16, thick: 0.172, skew: 1, size: 1.08, halfDeg: 96 }, ringMedium: { tiltDeg: 26, thick: 0.2, skew: 1.3, size: 0.92 }, ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 1 } } as const;
-/** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
-export const BEAD = { depthAcross: 6, bright: 0.3, cover: 0.6, sun: 10, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
+/**
+ * The lights inside the bodies (the glass's own `inner` lights, given anew for each draw; no bead of glass). `amount`:
+ * in times of the body's sun of light() (so a gleam is the scene's light, dim in a dim scene); `radius`: the light's soft
+ * radius and `half`: half a band's length, shares of the span. `moon` (MOTION 4.4; the lead's D206): a soft band that
+ * slides along the crescent's outer rim line, `rim` of the way from its middle line to its outline, never a round dot.
+ * `star`: the core at a star's heart, which rises and falls. `cloud`: the light that crosses the cloud. `bolt`: the
+ * bolt's own glow (the kit says it glows: `own`, its colour in linear light, not the sun's). `wind`, `drop`: the light
+ * that runs along a ribbon and down the drop's flank. Starting numbers, by eye on Desktop 01 at frame 600.
+ */
+export const GLEAM = {
+  moon: { amount: 0.5, radius: 0.03, half: 0.16, rim: 0.8 },
+  star: { amount: 0.7, radius: 0.02 },
+  cloud: { amount: 0.5, radius: 0.1, half: 0.05 },
+  bolt: { amount: 1, radius: 0.12, own: [1.6, 1.6, 2.0] as const },
+  wind: { amount: 1, radius: 0.045, half: 0.07 },
+  drop: { amount: 0.6, radius: 0.035, half: 0.04 },
+} as const;
+/** The list-size cloud (D164 item 1): three soft masses in the family's cloud body, where each stands as a share of the body's width, and their pale glass. */
+export const LIST_CLOUD = { at: [[-0.24, 0.0], [0.03, 0.17], [0.27, 0.0]] as const, massTimes: 0.13, depthAcross: 3, noise: 0, bright: 0.26, cover: 0.45, sun: 3.5, fill: SILVER.cloud, blur: 0.3, rim: 5, rimThin: 0.5 } as const;
 
 /** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,

@@ -3,9 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
-import { clearDress, piecesOf } from '../src/world/small';
+import { clearDress, piecesOf, type Moment } from '../src/world/small';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, RIM_LIGHT, SILVER, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, LIST_CLOUD, SILVER, SMALL_PX, STAND_IN_ICON_BOX_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -73,22 +73,45 @@ describe('the small things: shapes', () => {
     expect(volume(turned)).toBeGreaterThan(0);
     for (let v = 0; v < moon.positions.length; v += 3) { expect(turned.positions[v]).toBe(-moon.positions[v]); expect(turned.positions[v + 1]).toBe(moon.positions[v + 1]); }
   });
-  it('the stand-ins flag themselves: the bead for a light inside a body, and a draw a piece (D235)', () => {
-    expect([STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS]).toEqual([true, true]);
+  it('every hour sculpture is 2 draws or fewer at both scales (METHOD part 15, Medium), and a piece is a draw', () => {
+    for (const [scale, px] of [['medium', 96], ['small', 40]] as const) for (const code of DRAWN_CODES) {
+      expect(piecesOf(code, SPAN, scale, px, 'ring')!.length, `ring ${scale} ${code}`).toBeLessThanOrEqual(2);
+    }
+  });
+  it('the icon boxes over 1 draw flag themselves, and the flag names the truth: the one-look icons are 1 draw, the two-look ones 2', () => {
+    expect(STAND_IN_ICON_BOX_DRAWS).toBe(true);
+    const draws = (code: string): number => piecesOf(code, SPAN, 'small', 30)!.length;
+    for (const code of ['I01', 'I06', 'I07', 'clear-night', 'wind', 'I25', 'drop']) expect(draws(code), code).toBe(1);
+    for (const code of ['I03', 'I09', 'I12', 'I17', 'I27', 'gauge', 'sunset']) expect(draws(code), code).toBe(2);
+  });
+  it('no light is a bead of glass: every gleam, sliding light and swelling core is a light the body holds for the draw', () => {
+    const moment = { loop: 0.3, px: 30, windMph: 9 } as Moment;
+    for (const [code, key, count] of [['I06', 'moon1.08', 1], ['I07', 'star', 5], ['I09', 'cloud', 1], ['I03', 'cloud', 1], ['I17', 'bolt', 1], ['wind', 'ribbons', 3], ['drop', 'drop', 1]] as const) {
+      const pieces = piecesOf(code, SPAN, 'small', 30)!, piece = pieces.find((one) => one.key === key)!;
+      expect(pieces.some((one) => one.key.startsWith('bead')), code).toBe(false);
+      expect(piece.dress.inner, code).toBeDefined();
+      const lights = piece.lights!(moment);
+      expect(lights.length, code).toBe(count);
+      for (const light of lights) { expect(light.amount).toBeGreaterThan(0); expect(light.radiusM).toBeGreaterThanOrEqual((1.5 / 2 / 30) * SPAN - 1e-12); }
+    }
+    // The moon's gleam is a band along the rim line, never a ball (D206): it has a length, longer than it is wide.
+    const gleam = piecesOf('I06', SPAN, 'small', 30)![0].lights!(moment)[0];
+    expect(Math.hypot(...gleam.along!)).toBeGreaterThan(2 * gleam.radiusM);
+    // Only the bolt's light is its own colour (the kit says it glows); the others are the scene's sun.
+    expect(piecesOf('I17', SPAN, 'small', 30)!.find((one) => one.key === 'bolt')!.dress.inner!.own).toBeDefined();
+    expect(piecesOf('I06', SPAN, 'small', 30)![0].dress.inner!.own).toBeUndefined();
   });
   it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
       const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
-      expect(list.dress.milk?.bright, code).toBe(RIM_LIGHT.cloud.bright);
-      expect(list.dress.milk?.lobes.length, code).toBeGreaterThan(RIM_LIGHT.cloud.bins / 2);
-      expect(ring.dress.milk?.lobes.length ?? 0, code).toBeLessThan(RIM_LIGHT.cloud.bins / 2);
-      expect(list.dress.milk?.thinBright, code).toBe(RIM_LIGHT.cloud.body.thinBright);
-      expect(list.dress.milk?.sunEven, code).toBe(RIM_LIGHT.cloud.body.sunEven);
+      expect(list.dress.milk?.bright, code).toBe(LIST_CLOUD.bright);
+      expect(list.dress.milk?.lobes.length, code).toBe(LIST_CLOUD.at.length);
+      expect(ring.dress.milk?.bright, code).not.toBe(LIST_CLOUD.bright);
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
     expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual([`moon${MOON_SHAPES.ringMedium.size}`]);
-    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1.08', 'beadmoon']);
+    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1.08']);
     // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
