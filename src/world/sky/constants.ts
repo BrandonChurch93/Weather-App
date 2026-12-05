@@ -1,0 +1,92 @@
+// Named settings of the sky and the air. Each carries its source. A starting number may be tuned beside the pictures.
+
+/** The air (kit/03-METHOD.md part 4). Channels are red 680 nm, green 550 nm, blue 440 nm, as in Hillaire 2020. */
+export const AIR = {
+  // Rayleigh optical depth of the whole air overhead at sea level. STATED: Bucholtz 1995, table 5 (0.0403, 0.0965, 0.2437).
+  rayleighDepthSeaLevel: [0.0403, 0.0965, 0.2437],
+  // The air's scale height, m. STATED: https://en.wikipedia.org/wiki/Scale_height (about 8.5 km for Earth's lower air).
+  scaleHeightM: 8500,
+  // Earth's mean radius, m. STATED: https://en.wikipedia.org/wiki/Earth_radius .
+  earthRadiusM: 6371000,
+  // Haze (Mie) optical depth overhead in clean air after rain, and its fall with wavelength (Angstrom exponent 1.3). A starting number.
+  hazeDepth: [0.03, 0.04, 0.053],
+  // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
+  hazeForward: 0.76,
+  // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
+  ozoneDepth: [0.0098, 0.0282, 0.0013],
+  // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
+  // (manyTimesPath) is thrown again, evenly. Two Rayleigh scatterings make it a much deeper blue than the once-scattered
+  // sky; it is the only light under thick cloud, and with ozone on the long way it gives the dusk its blue and the
+  // horizon its rose (METHOD part 4). Starting numbers, standing for Hillaire 2020's second table until the tables are built.
+  manyTimesShare: 1.3, manyTimesPath: 0.35,
+  // The sun above the air, in the scene's own unit. Set so the direct light at the showcase moment is the size the
+  // glass and the rain were tuned against (the stand-in's red channel, 3.4).
+  sunAboveAir: 6.0,
+  // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
+  // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
+  twilightFall: 46,
+  // The sun's half width, 0.2666 degrees, as cosines of the disc's edge and of its soft rim. STATED: MOTION 2.3 (0.5 degrees wide).
+  discCos: [0.999985, 0.99999],
+  // The disc's brightness over the direct light: kept from the stand-in the glass's glints were tuned against.
+  discGain: 60,
+  // The glow round the disc breathes 3 percent, one cycle a loop. STATED: MOTION 2.3.
+  glowBreath: 0.03,
+};
+
+/**
+ * The sky's own cloud (METHOD part 4: a layer between 1.5 and 4 km whose cover is the data's cloud cover).
+ * Here it is one flat layer met by the ray, not yet the marched layer: see STAND_IN_NOTES.
+ */
+export const DECK = {
+  baseKm: 1.5, topKm: 4, // METHOD part 4
+  // Cloud cover of the showcase hour, 0 to 1 (light rain with sun: mostly cloudy with the west open). A starting
+  // number until the frame hands the data's cover to the sky.
+  cover: 0.72,
+  // The shower's own cloud is thick overhead and thins toward its rim; past the rim only bands stand. km. Starting numbers.
+  thickWithinKm: 5, rimKm: 16,
+  // Bands lie along the wind aloft. The wind is from 270 and the sun stands at 294 at the moment, so the bands' long
+  // axis is 24 degrees from the sun's bearing. Starting number until the frame hands the heading to the sky.
+  bandFromSunDeg: 24,
+  // Size of the band pattern across and along its long axis, km a tile of the noise. Starting numbers.
+  tileAcrossKm: 11, tileAlongKm: 48, fineTileKm: 5.5,
+  // How much the fine noise breaks the bands, and how much of it billows inside a loop (MOTION 2.3: billow, no drift).
+  fineShare: 0.3, billowShare: 0.5,
+  edgeSoft: 0.1,
+  // The noise's values crowd round a half: a cover of c puts the cloud's edge at 0.5 - (c - 0.5) x fieldSpread. A starting number.
+  fieldSpread: 0.6,
+  // Cover inside the shower's own cloud and in the bands past its rim, as shares of the cover number. Starting numbers.
+  coverThick: 1.35, coverBands: 0.8, bandDensity: 0.6,
+  // In the bands past the rim the sun is shut out this share as fast as in the thick cloud, so a band has a dark heart and lit edges.
+  bandShut: 0.6,
+  // Extinction through the layer, per unit of density overhead; the slant path is capped. Starting numbers.
+  depth: 2.6, slantCap: 7,
+  // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
+  // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
+  throughShare: 0.12, underGain: 0.6, underShare: 0.012,
+  // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
+  sunForward: 0.62, sunEven: 0.03, sunPeak: 0.5, shutOut: 5, thickShut: 0.94,
+  // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
+  // distance to the horizon at that height, sqrt(2 R h) = 138 km).
+  curve: 0.0109,
+};
+
+/** The fill lights' sources. */
+export const FILL = {
+  // The sea throws back this share of what falls on it. STATED: https://en.wikipedia.org/wiki/Albedo (open ocean 0.06).
+  seaAlbedo: 0.06,
+};
+
+/**
+ * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
+ * Only the row nearest the showcase moment (7.5 degrees) is set beside the pictures; the others are starting numbers.
+ */
+export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
+  [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.3],
+];
+
+/** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
+export const STAND_IN_NOTES = [
+  'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
+  'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
+  'panorama: worked out per ray in the shader, not a drawn texture; its blurred copies are 5 fixed taps',
+];

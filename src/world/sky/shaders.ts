@@ -1,29 +1,87 @@
-// The sky as GLSL. STAND-IN: an analytic dusk gradient with noise streaks, not the air model of
-// kit/03-METHOD.md part 4. Declares the uniforms of the one light (see ../light/env.ts).
+// The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
+// lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
+// Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
+import { AIR, DECK } from './constants';
+import { SHELL, depths } from './air';
+import { SHOWCASE_PLACE } from '../light/settings';
 
-// The one light and the sky and sea every part reads (STAND-IN sky; see settings.js).
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
+// The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
+const D = depths(SHOWCASE_PLACE.heightM);
+const band = (DECK.bandFromSunDeg * Math.PI) / 180;
+
 export const SKY = /* glsl */ `
-uniform vec3 uSunDir, uSunCol, uZenith, uMidSky, uHorizonSun, uHorizonFar, uCloudSun, uCloudFar, uDeep;
+uniform vec3 uSunDir, uSunCol, uDeep;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
-vec3 skyColor(vec3 d){
-  float y = max(d.y, 0.0);
-  float side = 0.5 + 0.5 * dot(safeNormalize2(d.xz), safeNormalize2(uSunDir.xz));
-  float s3 = side * side * side; s3 = s3 * s3 * side; // sun side, narrow
-  vec3 hor = mix(uHorizonFar, uHorizonSun, s3);
-  vec3 c = mix(uZenith, uMidSky, exp(-y * 2.6));
-  c = mix(c, hor, exp(-y * 13.0) * 0.92);
-  c += hor * 0.05 * exp(-y * 3.5);
-  float mu = max(dot(d, uSunDir), 0.0);
-  float mu2 = mu * mu; float mu8 = mu2 * mu2 * mu2 * mu2;
-  c += uSunCol * (0.05 * mu8 + 0.5 * safePow(mu, 300.0));
-  c += uSunCol * 60.0 * smoothstep(0.99997, 0.99999, mu);
-  vec2 q = d.xz / (y + 0.15);
-  float n = texture(uNoise, vec3(q.x * 0.045, q.y * 0.17, 0.31)).r;
-  float n2 = texture(uNoise, vec3(q.x * 0.13 + 0.5, q.y * 0.5, uLoop)).g;
-  float cover = smoothstep(0.5, 0.72, n * 0.82 + n2 * 0.18) * exp(-y * 1.6) * smoothstep(0.0, 0.05, y);
-  c = mix(c, mix(uCloudFar, uCloudSun, s3), cover * 0.7);
-  return c;
+const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
+const vec3 SKY_HAZE = ${v3(D.haze)};
+const vec3 SKY_OZONE = ${v3(D.ozone)};
+float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
+float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
+// Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
+vec3 skyMany(float mv, float ms){
+  vec3 tau = SKY_RAYLEIGH + SKY_HAZE;
+  return ${f(AIR.manyTimesShare / (4 * Math.PI))} * (1.0 - exp(-SKY_RAYLEIGH * ms * ${f(AIR.manyTimesPath)})) * SKY_RAYLEIGH / tau * (1.0 - exp(-tau * mv));
 }
+vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * 0.5)); }
+// The clear air: one even layer, light scattered once in closed form, and the light scattered many times.
+vec3 skyAir(vec3 d){
+  float mv = skyAirMass(d.y), ms = skyAirMass(uSunDir.y);
+  float mu = dot(d, uSunDir);
+  float pr = 0.0596831 * (1.0 + mu * mu);
+  float g = ${f(AIR.hazeForward)};
+  float breath = 1.0 + ${f(AIR.glowBreath)} * sin(6.28318530718 * uLoop);
+  float pm = 0.1193662 * ((1.0 - g * g) * (1.0 + mu * mu)) / ((2.0 + g * g) * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)) * breath;
+  vec3 tau = SKY_RAYLEIGH + SKY_HAZE;
+  vec3 a = exp(-tau * ms), b = exp(-tau * mv);
+  float dm = mv - ms;
+  vec3 slab = abs(dm) > 0.02 ? mv * (a - b) / dm : tau * mv * a;
+  vec3 once = (SKY_RAYLEIGH * pr + SKY_HAZE * pm) / tau * slab;
+  return skyOzone(mv, ms) * (once + skyMany(mv, ms));
+}
+// The sky's own cloud, met where the ray crosses its base. Returns its colour and how much of the sky it hides.
+// soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
+vec4 skyCloud(vec3 d, vec3 air, float soft){
+  float y = max(d.y, 0.0);
+  vec2 p = d.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm)}; // km from overhead, Earth's curve keeps it finite
+  float dist = length(p);
+  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 along = vec2(s.x * ${f(Math.cos(band))} - s.y * ${f(Math.sin(band))}, s.x * ${f(Math.sin(band))} + s.y * ${f(Math.cos(band))});
+  vec2 q = vec2(dot(p, vec2(-along.y, along.x)), dot(p, along));
+  float n = texture(uNoise, vec3(q.x / ${f(DECK.tileAcrossKm)}, q.y / ${f(DECK.tileAlongKm)}, 0.31)).r;
+  float fine = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, uLoop)).g;
+  float still = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
+  fine = mix(still, fine, ${f(DECK.billowShare)});
+  float field = mix(n, n * ${f(1 - DECK.fineShare)} + fine * ${f(DECK.fineShare)}, 1.0 - soft);
+  float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, dist); // 1 in the shower's own cloud, 0 past its rim
+  float cover = mix(${f(DECK.cover * DECK.coverBands)}, ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick);
+  float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
+  float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick);
+  float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
+  float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, 0.012, d.y);
+  // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
+  float mu = dot(d, uSunDir);
+  float g = ${f(DECK.sunForward)};
+  float fwd = (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
+  float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
+  float ms = skyAirMass(uSunDir.y);
+  vec3 col = uSunCol * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd)
+    + skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  // The air between the eye and the cloud: it takes the cloud's blue out first and puts the air's own colour in.
+  vec3 through = exp(-(SKY_RAYLEIGH + SKY_HAZE) * dist / ${f(AIR.scaleHeightM / 1000)});
+  col = col * through + air * (1.0 - through);
+  return vec4(col, hide);
+}
+vec3 skyBlend(vec3 d, float soft){
+  vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
+  vec3 air = skyAir(up);
+  vec4 cloud = skyCloud(up, air, soft);
+  float mu = max(dot(d, uSunDir), 0.0);
+  vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  return mix(air + disc, cloud.rgb, cloud.a);
+}
+vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 `;
