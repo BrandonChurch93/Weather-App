@@ -11,9 +11,10 @@ export const FALLBACK_UNIT = 'rainbow';
 
 /**
  * The unit whose world a route shows; null is Now's own, the kind's unit.
- * Warning lies over the Storm page and Search over Now and move nothing
- * (kit/spec/MOTION.md 12.6); behind Sources are the sky and the water of
- * Places with no domes (kit/spec/SCREENS.md 4, the Sources page).
+ * Warning lies over the Storm page and moves nothing (kit/spec/MOTION.md
+ * 12.6); behind Sources are the sky and the water of Places with no domes
+ * (kit/spec/SCREENS.md 4, the Sources page). Search has no unit of its own:
+ * it shows the screen underneath (`sceneAddress` in src/scenes/index.ts).
  */
 export const ROUTE_UNITS: Readonly<Record<Route, string | null>> = {
   now: null,
@@ -32,9 +33,9 @@ export const ROUTE_UNITS: Readonly<Record<Route, string | null>> = {
   sources: 'places',
 };
 
-/** The camera's near and far planes in metres, as the heavy test scene has them. */
+/** The camera's near and far planes in metres. The far plane is the number agreed with the world's builder: its sky and sea are drawn from each pixel's ray and reach the horizon whatever it is. */
 export const CAMERA_NEAR_M = 0.05;
-export const CAMERA_FAR_M = 400;
+export const CAMERA_FAR_M = 4000;
 
 /** The three stagings. A window that is none of them takes the one whose shape is nearest. */
 export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
@@ -57,3 +58,12 @@ export const WORLD_ID_PREFIX = 'world.';
 export const WORLD_SKY_ID = 'world.sky';
 export const WORLD_WATER_ID = 'world.water';
 export const WORLD_LIGHT_ID = 'world.light';
+
+/**
+ * Whether Search has a scene behind it (kit/spec/SCREENS.md, screen 15, the row Behind): on Desktop and iPad the
+ * screen underneath, not moved; on iPhone a plain dark screen, no scene.
+ */
+export const SEARCH_HAS_SCENE: Readonly<Record<Layout, boolean>> = { desktop: true, ipad: true, iphone: false };
+
+/** The screen under Search when the address names none: Search loaded by its address alone stands over Now (SCREENS 15). */
+export const SEARCH_STANDS_OVER: Route = 'now';

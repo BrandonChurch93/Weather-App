@@ -15,8 +15,6 @@ import { LAYOUTS, SCREENS, config, cornersOf, framing, heroBox, ruled, ruledBox,
 
 /** `<screen number> <layout>` to why it is over, and what it waits on. */
 const OVER: Record<string, string> = {
-  '2 iphone': "Tonight: the highest hour sculpture's top stands 8.9 px under the box's top: the stand-in tube reaches its full rise only at the frame's far edge and the last hour stands half a pitch inside it. Waits on the stager's one line in src/scenes/tonight/index.ts (the rise divided by the square of the last hour's share of the reach)",
-  '16 ipad': "Places: the domes' tops stand 34 px under the box's top: the two pictures ask heights 10% apart and the stand-in's 1.30 m fits desktop. Waits on the stager's `DOME_HEIGHT_SHARE` for a dome 1.39 m tall (the lead's ruling D56), which leaves 18 px on desktop and 15 on iPad, inside both tolerances",
 };
 for (const n of [9, 10, 11, 12]) {
   OVER[`${n} desktop`] = "the Map's slab is a plain box 3.0 m wide, which the camera of 12.7 sees 92 px past the box on the left and 169 on the right (10 and 18 at top and bottom); the states' outline narrows to the south and is not staged. Waits on the states' outline";

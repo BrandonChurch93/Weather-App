@@ -6,7 +6,8 @@
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldFrame } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
-import { FALLBACK_UNIT, ROUTE_UNITS, SHOWCASE_KIND, STAGINGS } from './settings';
+import type { Address } from '../app/address';
+import { FALLBACK_UNIT, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, STAGINGS } from './settings';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -37,14 +38,32 @@ export function sceneOf(unit: string): SceneDefinition | undefined {
 }
 
 /**
+ * The address whose screen the scene is of. Search shows the screen underneath, not moved (kit/spec/SCREENS.md,
+ * screen 15): `input.under` is that screen's address; with none given, Search stands over Now for the address in view.
+ */
+export function sceneAddress(input: Pick<SceneInput, 'address' | 'under'>): Address {
+  if (input.address.route !== 'search') return input.address;
+  const under = input.under && input.under.route !== 'search' ? input.under : null;
+  return under ?? { ...input.address, route: SEARCH_STANDS_OVER };
+}
+
+/** Whether the address has a scene on this layout: Search on iPhone has none, a plain dark screen (SCREENS 15). */
+export function hasScene(input: Pick<SceneInput, 'address' | 'format' | 'config'>): boolean {
+  if (input.address.route !== 'search') return true;
+  return SEARCH_HAS_SCENE[stagingOf(input.format.layout, input.format.width, input.format.height, input.config)];
+}
+
+/**
  * The unit an address shows. Now shows its kind's unit, or the showcase
  * moment's when it names none. Every other route shows that screen's unit;
- * Warning, Search and Sources show the world that stands behind them
- * (`ROUTE_UNITS`). The kind still reaches the scene through `address.kind`.
+ * Warning and Sources show the world that stands behind them (`ROUTE_UNITS`)
+ * and Search the unit of the screen underneath. The kind still reaches the
+ * scene through `address.kind`.
  */
-export function unitOf(input: Pick<SceneInput, 'address'>): string {
-  const behind = ROUTE_UNITS[input.address.route];
-  return behind ?? input.address.kind ?? SHOWCASE_KIND;
+export function unitOf(input: Pick<SceneInput, 'address' | 'under'>): string {
+  const address = sceneAddress(input);
+  const behind = ROUTE_UNITS[address.route];
+  return behind ?? address.kind ?? SHOWCASE_KIND;
 }
 
 /**
@@ -72,7 +91,10 @@ export function stagingOf(layoutName: string, width: number, height: number, con
 export function stageFrame(input: SceneInput): WorldFrame {
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
-  const staged = scene.stage(input);
+  // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
+  const staged = scene.stage({ ...input, address: sceneAddress(input) });
+  // No scene: the camera and the air stay the screen's underneath (nothing to move to), and no object is drawn.
+  const objects = hasScene(input) ? staged.objects : [];
   return {
     format: input.format,
     motionBars: input.motionBars,
@@ -82,7 +104,7 @@ export function stageFrame(input: SceneInput): WorldFrame {
     stagedBy: scene.unit,
     camera: staged.camera,
     air: staged.air,
-    objects: staged.objects,
+    objects,
     panels: input.panels ?? [],
     icons: input.icons ?? [],
   };
