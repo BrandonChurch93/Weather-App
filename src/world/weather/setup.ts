@@ -31,6 +31,7 @@ export function rainUniforms(o: RainSetup) {
     uSeen: { value: RAIN.hangSeen }, uBeadOwn: { value: RAIN.bead.apart }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
     uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
     uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
+    uFoot: { value: new THREE.Vector4(RAIN.lead.foot.share, RAIN.lead.foot.wide[0], RAIN.lead.foot.wide[1], RAIN.lead.lightBy) }, uSpeckShut: { value: RAIN.streak.speckShutter }, uSpeckRound: { value: new THREE.Vector2(RAIN.streak.speckRound, RAIN.streak.speckTail) },
     uPartBend: { value: new THREE.Vector2(RAIN.lead.parts.bend[0], RAIN.lead.parts.bend[1]) },
     uPart: { value: new THREE.Vector4(RAIN.lead.parts.share[0], RAIN.lead.parts.share[1], RAIN.lead.parts.wide[0], RAIN.lead.parts.wide[1]) },
     uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },

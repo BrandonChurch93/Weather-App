@@ -57,7 +57,8 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    expect(RAIN.bead.fromMm).toBeLessThanOrEqual(RAIN.lead.fromMm);
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0); expect(RAIN.lead.foot.share).toBeLessThan(1); // a share of the streaks end in a bead (piece 8)
+    expect(RAIN.lead.foot.wide[1]).toBeLessThanOrEqual(2); // no wider than about twice its streak (D155)
     // A bead is its own mark, fewer than the streaks (D155).
     expect(RAIN.bead.apart).toBeGreaterThan(0); expect(RAIN.bead.apart).toBeLessThan(0.5);
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest

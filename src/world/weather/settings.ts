@@ -44,7 +44,7 @@ export const RAIN = {
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
-  gain: 0.45, skyShare: 0.15,
+  gain: 0.5, skyShare: 0.15,
   // `hide`: the share of its cover with which a mark hides what stands behind it. A drop is a lens, not a screen: it
   // adds the light it gathers. MEASURED on Desktop 01 (tests/rain-measure.mjs, its own light's red over blue): the
   // picture's marks add the same cream on the pink sky of the left window and on the blue of the right (1.14, 1.15,
@@ -91,7 +91,7 @@ export const RAIN = {
   // the `grow` for each mm over that, to at most `most` times, and it is never shorter than the open shutter draws
   // it. A speck has only what the shutter draws: a dot. Then the share of its light a speck keeps beside the long
   // streaks (D96: the specks are the quieter second voice).
-  streak: { shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 0.6, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.2,
+  streak: { speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 1.0, light: 1.6, zenith: 2.0, horizon: 1.35, wide: 1.2,
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
@@ -113,7 +113,13 @@ export const RAIN = {
   // a px or two and the string reads as one line); `softFloors`: the soft end of a part, in floors.
     // `sky`: how many times a speck's share of the sky it gathers; `cover`: how much of what is behind it it covers,
   // against a speck (a rod of water as wide as the floor hides its ground; a speck is a fraction of the floor).
-  lead: { fromMm: 1.0, fullMm: 1.25, wide: 0.8, sun: 0.2, sky: 2.2, cover: 2.0, top: [0.8, 0.7],
+  // `foot`: the share of the long streaks that end in a round bead of the streak's own light, and the bead's half
+  // width as a multiple of the line's, least and most by the streak's seed (the lead's order, piece 8: the foot a
+  // bead for a share of them, uneven, never a ball on every one).
+  lead: { fromMm: 0.45, fullMm: 1.05, wide: 1.05, sun: 0.2, sky: 2.2, cover: 2.0, top: [0.6, 0.45], foot: { share: 0.4, wide: [1.3, 2.0] },
+    // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
+    // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
+    lightBy: 0.3,
     // The long streak's width on each layout, as a multiple of `wide` (D117, item 4). MEASURED with
     // tests/rain-measure.mjs: the approved iPhone's long streaks are 4.2 to 5.5 px wide and soft, the iPad's 3.2 to
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
