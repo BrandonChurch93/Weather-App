@@ -178,7 +178,8 @@ export const GLASS = {
   // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
   // thin: the crease's line stands where the two nearest lobes' faces are equally far, over this share of smoothK.
-  fold: { reach: 2.5, sky: 0.8, sun: 0.6, thin: 0.21 },
+  // Piece 15: wider and fainter (thin 0.21 to 0.4, sky 0.8 to 0.5, sun 0.6 to 0.5): at 0.21 the line read as a drawn wire.
+  fold: { reach: 2.5, sky: 0.5, sun: 0.5, thin: 0.4 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
@@ -190,6 +191,7 @@ export const GLASS = {
   // The large cloud's cover at its outline, device pixels: the width its face fades into the picture behind by
   // (outlineCover in shaders.ts). MEASURED on a Desktop still, Dec 5, 2026: the outline's crossings that are partial
   // (lab/glass/outline-partial.py) 4.4 % with none, 30.6 % at 1, the approved picture 43.5 %; the frame's time the same.
+  // With the one shell (piece 15) the cover reads the surface's own turn (the shell's face gave 17.2 %): 28.4 % at 1.
   outlineCoverPx: 1,
   chosen: 'full',
 };

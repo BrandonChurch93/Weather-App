@@ -256,7 +256,9 @@ const EDGE_COVER = /* glsl */ `
 // bodies' own measure, EDGE_COVER). Only where no part of the body stands behind the point (seamAt, the seams' own
 // measure): a lobe's outline before another lobe keeps its whole pixel, or the picture behind the body would show
 // through as a thin line inside it. It reads the picture behind, so the mirror's text must not ask for it.
-const outlineCover = (px: number): string => /* glsl */ `  { float oq = dot(N, V); oq *= oq; float oc = max(clamp(oq / max(fwidth(oq) * ${px.toFixed(2)}, 1e-6), 0.0, 1.0), seamAt); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc); }
+// On the large cloud the turn is the surface's own (Nown: the one shell's face stands in from the mesh's outline and
+// does not come to nothing on it) and the seam is the one kept before the one shell took the wall's seams away.
+const outlineCover = (px: number, ownShape: boolean): string => /* glsl */ `  { float oq = dot(${ownShape ? 'Nown' : 'N'}, V); oq *= oq; float oc = max(clamp(oq / max(fwidth(oq) * ${px.toFixed(2)}, 1e-6), 0.0, 1.0), ${ownShape ? 'seamOwn' : 'seamAt'}); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc); }
 `;
 const MIRROR_COVER = /* glsl */ `
   if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }
@@ -631,6 +633,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
   float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
   seamAt = max(seamAt, bodyBeside);
+  float seamOwn = seamAt; // kept for the outline's cover: a lobe's own outline before another lobe is no outline of the body
   seamAt *= 1.0 - uOneShell.x; // one shell: no lobe's edge inside the body is a wall's edge, so none is a seam of the wall
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
@@ -799,6 +802,6 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx, ownShape) : ''}  gl_FragColor = vec4(col, 1.0);
 #endif
 }`; }

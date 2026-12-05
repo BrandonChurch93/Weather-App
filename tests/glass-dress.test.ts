@@ -100,8 +100,13 @@ describe('glass dressed on any closed mesh', () => {
     const asked = glassFrag(0, true, 'shell', true, { outlinePx: GLASS.outlineCoverPx });
     // The cover is the square of the face's turn to the eye over its own change across a pixel; seamAt keeps a
     // lobe's outline whole where another lobe stands behind it (the picture behind would show through as a line).
-    expect(asked).toContain(`float oc = max(clamp(oq / max(fwidth(oq) * ${GLASS.outlineCoverPx.toFixed(2)}, 1e-6), 0.0, 1.0), seamAt); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc);`);
-    expect(asked.indexOf('float oc = ')).toBeGreaterThan(asked.indexOf('seamAt = max(seamAt, bodyBeside);'));
+    expect(asked).toContain(`float oc = max(clamp(oq / max(fwidth(oq) * ${GLASS.outlineCoverPx.toFixed(2)}, 1e-6), 0.0, 1.0), seamOwn); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc);`);
+    // The turn is the surface's own (the one shell's face does not come to nothing on the mesh's outline), and the
+    // seam is the one kept before the one shell took the wall's seams away.
+    expect(asked).toContain('{ float oq = dot(Nown, V); oq *= oq;');
+    expect(asked.indexOf('float seamOwn = seamAt;')).toBeGreaterThan(asked.indexOf('seamAt = max(seamAt, bodyBeside);'));
+    expect(asked.indexOf('float seamOwn = seamAt;')).toBeLessThan(asked.indexOf('seamAt *= 1.0 - uOneShell.x;'));
+    expect(asked.indexOf('float oc = ')).toBeGreaterThan(asked.indexOf('float seamOwn = seamAt;'));
     expect(GLASS.outlineCoverPx).toBeGreaterThan(0); expect(GLASS.outlineCoverPx).toBeLessThanOrEqual(2);
     // Nothing asked: the text as before, for every body.
     for (const src of [glassFrag(0, true), glassFrag(1, false), glassFrag(0, false, 'solid', false), glassFrag(1, false, 'solid', false, { small: true })]) expect(src).not.toContain('float oc = ');
