@@ -1,0 +1,38 @@
+// The type of the interface: the roles of kit/spec/SCREENS.md, section 8,
+// the classes the three layouts read, and the wait for the font.
+
+import styles from './type.module.css';
+import type { TypeLayout, TypeRoleName } from './roles';
+
+export * from './roles';
+export * from './settings';
+export * from './legibility';
+export { typeFontReady, TYPE_WEIGHTS, fontRequest } from './font';
+
+/**
+ * The class that gives a layout its sizes. Put it on the frame, or on any
+ * element that holds type. The frame sets `--s` (the scale s of section 2)
+ * on the same element or above it; unset, s is 1.
+ */
+export function layoutClass(layout: TypeLayout): string {
+  return styles[layout]!;
+}
+
+export interface TypeOptions {
+  /** The chosen word of a row; NOW and TODAY among the labels. */
+  lit?: boolean;
+}
+
+/** The classes of one piece of type in a role. */
+export function typeClass(role: TypeRoleName, options: TypeOptions = {}): string {
+  return [styles.type, styles[role], options.lit ? styles.lit : ''].filter(Boolean).join(' ');
+}
+
+/**
+ * The classes of a unit after its number: "mph", "in", "%". `reading` is
+ * the larger unit beside the large value on a reading page. `percent` sets
+ * the sign 1 px after the number instead of 3.
+ */
+export function unitClass(options: { reading?: boolean; percent?: boolean } = {}): string {
+  return [styles.type, options.reading ? styles.readingUnit : styles.unit, options.percent ? styles.percent : ''].filter(Boolean).join(' ');
+}

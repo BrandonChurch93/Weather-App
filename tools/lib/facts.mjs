@@ -40,7 +40,8 @@ export function gatherFacts({ hashPictures = false } = {}) {
     const sheet = JSON.parse(readFileSync(cues, 'utf8'));
     facts.cueParts = (sheet.scenes ?? []).flatMap((scene) => (scene.cues ?? []).map((cue) => String(cue.id).split(':')[0]));
   }
-  const sets = join(ROOT, 'data', 'showcase');
+  // kit/spec/DATA.md, 10.1: `data/showcase/kinds/<showcase key>/` holds each of the 25 kinds; `day/` holds the showcase day.
+  const sets = join(ROOT, 'data', 'showcase', 'kinds');
   if (existsSync(sets)) {
     facts.showcaseSets = new Set(readdirSync(sets).map((name) => name.replace(/\.json$/, '')));
   }
