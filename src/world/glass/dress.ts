@@ -40,8 +40,21 @@ export interface GlassDressOptions {
   slabM?: number;
   /** A solid only: how far behind a slab's far face the picture is read, metres; GLASS.slabReachM where none is given. */
   slabReachM?: number;
+  /** A solid only: the least share of the sky's mirror on a slab's flat face (Fresnel's own where that is more); GLASS.slabMirror where none is given. */
+  slabMirror?: number;
+  /** A solid only: the share of the sky's dome a slab's flat face scatters to the eye (its beads and film); GLASS.slabDew where none is given. */
+  slabDew?: number;
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
   reachM?: number;
+  // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
+  /** A solid only: the share of what is seen through the body that is the sky's and the sea's soft light and no image (0 clear, 1 no image survives). */
+  blur?: number;
+  /** A solid only: the bright lines' amount on this body (the lit rim); 1 where none is given. */
+  rim?: number;
+  /** A solid only: an inner light, added along the path through the body and filtered by the glass's own colour: its colour at full strength and the path, metres, it reaches that strength across. `low`: how much lower than the body's middle the light sits, as a share (0 even, 1 none at the very top). Only what the kit says glows may name one (METHOD line 73). */
+  glow?: { rgb: readonly [number, number, number]; acrossM: number; low?: number };
+  /** A solid only: a white body by formula (METHOD part 2, no march): balls in the mesh's own space (x, y, z, radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0 none, 1 all), and its brightness. */
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number };
 }
 
 export interface GlassDress {
@@ -77,12 +90,25 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
-  const small = opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined);
-  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}) };
+  const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.glow !== undefined || opts.milk !== undefined);
+  const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
     own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
+    own.uSlabMirror = { value: opts.slabMirror ?? GLASS.slabMirror };
+    own.uSlabDew = { value: opts.slabDew ?? GLASS.slabDew };
+  }
+  const inverse = new THREE.Matrix4();
+  if (bodied) {
+    own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.glow?.low ?? 0) };
+    own.uBodyGlow = { value: new THREE.Vector4(...(opts.glow?.rgb ?? [0, 0, 0]), opts.glow?.acrossM ?? 1) };
+    if (opts.milk) {
+      own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };
+      own.uMilk = { value: new THREE.Vector4(opts.milk.sigmaPerM, opts.milk.tileM, opts.milk.noise, opts.milk.bright) };
+      own.uInvModelOwn = { value: inverse };
+    }
   }
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
@@ -110,6 +136,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     object.material = materials(u)[pass.name as GlassPass];
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);
+    if (opts.milk) inverse.copy(object.matrix).invert();
     renderer.render(scene, pass.camera);
     return true;
   }
