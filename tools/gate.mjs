@@ -286,9 +286,10 @@ async function phaseTwo() {
     else {
       const tests = timed(() => node('tools/test.mjs', ...names));
       const every = there('out/work/motion/every.json') ? readJson('out/work/motion/every.json') : null;
-      const owed = every && Array.isArray(every.notCovered) ? `; not covered by a scene of its own: ${every.notCovered.length}` : '';
+      const list = (value) => (Array.isArray(value) ? `${value.length}${value.length ? ` (${value.join(', ')})` : ''}` : 'not written');
+      const owed = every ? `; kinds on the fallback scene, not their own: ${list(every.kindsOnTheFallbackScene)}; routes staged as Now, not their own: ${list(every.routesStagedAsNow)}` : '; out/work/motion/every.json was not written';
       say(tests.status === 0 ? 'PASS' : 'FAIL', `every kind by \`?kind=\`, every route and every move staged without a stop in the weather, in Node and no browser (npm run test -- ${names.join(' ')})`,
-        tests.status === 0 ? `${passed(tests.text) ?? 'all'} tests, ${tests.seconds}${owed} (out/work/motion/every.json)` : `exit ${tests.status}, ${tests.seconds}`);
+        tests.status === 0 ? `${passed(tests.text) ?? 'all'} tests, ${tests.seconds}${owed}` : `exit ${tests.status}, ${tests.seconds}`);
     }
   }
   // In a browser, on the built app: the keeper's list, each a script that opens one browser, one at a time.
