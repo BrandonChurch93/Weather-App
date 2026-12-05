@@ -47,9 +47,9 @@ const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
  * and written in the record; the run goes on. When the case passes, the run says so: take it off this list.
  */
-const EXPECTED_FAILS = [
-  { case: 'recorded day', waitsOn: 'the runtime keeper\'s fix (src/capture/drawn.ts): with `?recorded=<id>` world time is the manifest\'s instant, not the showcase moment (kit/spec/DATA.md 48; the lead\'s ruling, Dec 5, 2026, 2:05 AM MT)' },
-];
+// Empty since Dec 5, 2026, 3:31 AM MT: the case `recorded day` (shot 6) passes on main 4a332a9, MEASURED in the run of
+// Preview 02 (world time 2026-12-05T06:39:00.000Z, the manifest's instant). A recorded day off its instant stops the run.
+const EXPECTED_FAILS = [];
 const SELF = fileURLToPath(import.meta.url);
 function refuse(line) {
   console.error(`${line} Nothing was started. \`npm run film -- --help\` lists what the tool takes.`);
@@ -701,7 +701,7 @@ async function record() {
     timings,
     appDrawnBy: APP_DRAWN_BY,
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
-    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
+    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },
     outsideCalls: outside,
