@@ -54,10 +54,23 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
   );
 }
 
+/** The Back pill's chevron, a shape (the approved pictures), in the word's own colour so it brightens and dims with it. */
+function Chevron({ s }: { s: number }) {
+  const { backChevron: wide, backChevronTall: tall, backStroke: stroke } = CONTROL;
+  const half = stroke / 2;
+  return (
+    <svg className={styles.glyph} width={wide * s} height={tall * s} viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" data-standin="glyph" data-chevron="">
+      <path d={`M${wide - half} ${half} L${half} ${tall / 2} L${wide - half} ${tall - half}`} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** `word` is the tab's own word ("Now"): the pill is read aloud by it, without a sign (D27). */
 export function BackPill({ s, word, onBack }: { s: number; word: string; onBack: () => void }) {
   const height = CONTROL.pillHeight * s;
   return (
-    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
+    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${CONTROL.backRight * s}px 0 ${CONTROL.backLeft * s}px`, gap: CONTROL.backGap * s }}>
+      <Chevron s={s} />
       <span className={typeClass('rowWord', { lit: true })}>{word}</span>
     </Press>
   );

@@ -21,6 +21,7 @@ import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { createPointerHand, openingFor, type ViewCalls } from './pointer';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 
 /**
@@ -37,6 +38,8 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
+/** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
+const KEPT_VISITED = 'visited';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -242,6 +245,18 @@ function start(): void {
     });
   }
 
+  // Which launch this is (MOTION 9.3): the instant the app was last open is kept on the device and written again
+  // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
+  const opening = address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
+  if (address.mode === 'live') {
+    const visited = () => kept.set(KEPT_VISITED, String(realInstantMs()));
+    visited();
+    window.addEventListener('pagehide', visited);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') visited();
+    });
+  }
+
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (!canvas || runtime) return;
     try {
@@ -257,6 +272,14 @@ function start(): void {
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
+        // The shapes agreed with the runtime's keeper and the values' owner (Dec 5, 2026, 3:03 AM MT), spread in
+        // so they stand before and after the runtime's type holds them: which launch this is (never in capture,
+        // where the address holds the opening's beat); the screen under Search; a recorded day's instant.
+        ...({
+          opening: capture ? null : opening,
+          under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
+          recordedInstant: (id: string): string | null => (source as { recordedInstant?: (id: string) => string | null }).recordedInstant?.(id) ?? null,
+        } as object),
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
@@ -358,6 +381,34 @@ function start(): void {
     }
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
+
+    // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
+    // `drawn` as they stand. A runtime without `view.point` or `endOpening` is called for neither.
+    {
+      const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
+      const frameElement = canvas.parentElement ?? canvas;
+      const hand = createPointerHand({
+        view: () => {
+          const view = calls.view;
+          return view && view.drag && view.release && view.point && view.pointAway ? (view as ViewCalls) : null;
+        },
+        // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
+        onScene: (target) => target instanceof Element && target.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null,
+        frame: () => frameElement.getBoundingClientRect(),
+        opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
+        endOpening: () => calls.endOpening?.(),
+      });
+      frameElement.addEventListener('pointerdown', hand.down);
+      frameElement.addEventListener('pointermove', hand.move);
+      frameElement.addEventListener('pointerleave', hand.leave);
+      // A drag that leaves the frame goes on, and ends wherever the pointer lifts.
+      window.addEventListener('pointermove', (event) => {
+        if (hand.pressed() && !(event.target instanceof Node && frameElement.contains(event.target))) hand.move(event);
+      });
+      window.addEventListener('pointerup', hand.up);
+      window.addEventListener('pointercancel', hand.up);
+      window.addEventListener('keydown', hand.key, true);
+    }
 
     if (!sized) {
       window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));

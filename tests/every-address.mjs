@@ -33,15 +33,15 @@ mkdirSync(OUT, { recursive: true });
 const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const ALL_SCREENS = [
   { name: '01-now', route: '', tab: 'Now', back: null },
-  { name: '02-tonight', route: 'tonight', tab: 'Now', back: '‹ Now' },
-  { name: '03-week', route: 'week', tab: 'Now', back: '‹ Now' },
-  ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: '‹ Now', row: route })),
+  { name: '02-tonight', route: 'tonight', tab: 'Now', back: 'Now' },
+  { name: '03-week', route: 'week', tab: 'Now', back: 'Now' },
+  ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: 'Now', row: route })),
   ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
-  { name: '13-storm', route: 'storm', tab: 'Map', back: '‹ Map' },
-  { name: '14-warning', route: 'warning', tab: 'Map', back: '‹ Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
+  { name: '13-storm', route: 'storm', tab: 'Map', back: 'Map' },
+  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
   { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill'] },
   { name: '16-places', route: 'places', tab: 'Places', back: null },
-  { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
+  { name: '17-sources', route: 'sources', tab: 'Places', back: 'Places' },
 ];
 const SHORT_SCREENS = ['01-now', '04-wind', '09-map-rain'];
 const SCREENS = SHORT ? ALL_SCREENS.filter((screen) => SHORT_SCREENS.includes(screen.name)) : ALL_SCREENS;
@@ -67,6 +67,7 @@ const readPage = () => {
     tabPill: part('tab-pill'),
     lit: face.querySelector('[data-part="tab-pill"] [aria-current="page"]')?.textContent ?? null,
     backPill: part('back-pill'),
+    chevron: face.querySelector('[data-part="back-pill"] svg[data-chevron]') !== null,
     search: part('search-field'),
     searchWords: face.querySelector('[data-part="search-field"] input')?.getAttribute('placeholder') ?? face.querySelector('[data-part="search-field"] button')?.getAttribute('aria-label') ?? null,
     bottomRow: part('bottom-row'),
@@ -158,6 +159,7 @@ await withApp(async ({ browser, origin }) => {
       } else if (!seen.backPill) fail('no Back pill');
       else {
         if (seen.backPill.text !== screen.back) fail(`Back pill reads ${seen.backPill.text}`);
+        if (!seen.chevron) fail('the Back pill draws no chevron');
         if (!near(seen.backPill.x, preset.marginPx) || !near(seen.backPill.y, top) || !near(seen.backPill.height, 44)) fail(`Back pill at ${seen.backPill.x}, ${seen.backPill.y}, ${seen.backPill.height} tall`);
       }
       // The search field or the round button.
@@ -356,7 +358,7 @@ await withApp(async ({ browser, origin }) => {
     const { page, context } = await openAt('ipad', `/index.html?${CAPTURE}&size=ipad#/`);
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
-    if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    if (seen.route !== 'storm' || seen.backPill?.text !== 'Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
     // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
     const faces = () => page.evaluate(() => document.querySelectorAll('[data-interface]').length);
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad&ui=0', null, 0));

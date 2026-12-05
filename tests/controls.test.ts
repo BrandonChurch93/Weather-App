@@ -2,7 +2,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { nearestControl } from '../src/ui/controls/Press';
@@ -163,5 +163,19 @@ describe('the field in use (approved 15)', () => {
   it('the typed word stops 8 px short of the disc', () => {
     expect(fieldPaddingRight(false)).toBe(16);
     expect(fieldPaddingRight(true)).toBe(13 + 18 + 8);
+  });
+});
+
+describe('the Back pill (approved 02, 04, 13)', () => {
+  it('draws its chevron as a shape and reads the tab\'s word alone', () => {
+    const pill = renderToStaticMarkup(createElement(BackPill, { s: 1, word: copy.tab.now, onBack: () => undefined }));
+    expect(pill).toContain('data-chevron');
+    expect(pill).not.toContain('‹');
+    expect(pill.replace(/<[^>]+>/g, '')).toBe(controlName('back.now'));
+  });
+  it('the measured sizes: chevron 6.5 x 11 px from 16.5 px in, the word 9 px after it, 18 px to the pill\'s end', () => {
+    expect(CONTROL).toMatchObject({ backLeft: 16.5, backChevron: 6.5, backChevronTall: 11, backStroke: 2, backGap: 9, backRight: 18 });
+    // Approved Desktop 04: the pill starts at x 50 and the word at x 82.
+    expect(50 + CONTROL.backLeft + CONTROL.backChevron + CONTROL.backGap).toBe(82);
   });
 });

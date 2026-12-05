@@ -22,6 +22,10 @@ export const CONTROL = {
    *  wide (x 1327 to 1345, y 63 to 81), 13 px from the field's right edge, rgb 100 103 120 on the field's 21 25 51:
    *  white at 34%; its cross 6.5 px wide, 1.5 px thick, rgb 13 18 44. Its 44 px target is the field's right end. */
   clearDisc: 18, clearInset: 13, clearWhite: 0.34, clearCross: 6.5, clearStroke: 1.5, clearCrossColour: 'rgb(13 18 44)',
+  /** The Back pill: a chevron drawn as a shape, then the tab's word. MEASURED on approved Desktop 04, 13 and 02 (pill
+   *  from x 50): the chevron 6.5 x 11 px with a 2 px round stroke at x 66.5 to 73, y 66.5 to 77.5; the word from x 82;
+   *  the pill ends 18 px after the word (131 for "Now", 130 for "Map"). */
+  backLeft: 16.5, backChevron: 6.5, backChevronTall: 11, backStroke: 2, backGap: 9, backRight: 18,
   searchButton: 44,
   /** iPhone Search (screen 15): the field is 289 px wide from the left margin; "Cancel" stands at its right, 8 px clear (SCREENS.md 9). */
   searchPhone: 289,
