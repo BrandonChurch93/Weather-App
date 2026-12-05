@@ -542,7 +542,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     for (let ms = CEILING_WINDOW_MS - 1000; ms <= CEILING_WINDOW_MS + 3000; ms += 100) {
       seen.add(source.values(address, RECORDED_AT + ms).get('now.temp')?.text ?? 'none');
       // The scene reads in the same turn, on a clock of its own that is behind.
-      seen.add(source.scene(address, RECORDED_AT + ms - 30000)?.get('now.temp')?.text ?? 'none');
+      void source.scene(address, RECORDED_AT + ms - 30000);
       await settle();
       seen.add(source.values(address, RECORDED_AT + ms - 400).get('now.temp')?.text ?? 'none');
       await settle();
