@@ -367,9 +367,9 @@ function start(): void {
   };
   /**
    * Numbers that land late (O20, D222): how the page's clock has taken the values of the state in view, on the frame
-   * drawn last (the runtime's `late(address)`, read once the runtime has it; without it nothing is ever late).
+   * drawn last (the runtime's `late(address)`).
    */
-  const lateNow = (): LateRead => (runtime ? lateRead((runtime as unknown as { late?: (at: Address) => unknown }).late?.(shownAddress())) : NEVER_LATE);
+  const lateNow = (): LateRead => (runtime ? lateRead(runtime.late(shownAddress())) : NEVER_LATE);
   /**
    * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
    * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
@@ -389,8 +389,8 @@ function start(): void {
     const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
-    // them, so its icons are the screen's without them (the runtime's `instant.late`, read once it gives it).
-    const taken = lateRead((instant as { late?: unknown }).late).taken;
+    // them, so its icons are the screen's without them (the runtime's `instant.late`).
+    const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const { panels, icons } = faceWith(frame, at, under, taken ? stated : valuesBefore(stated), instant.motionBars, instant.worldMinutes, instant.move, instant.opening, otherSide(instant.move, at, instant.worldMs));
     return { panels: panelsForCanvas(panels), icons };
@@ -402,7 +402,7 @@ function start(): void {
   const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
     if (at.route !== 'places') return null;
     const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
-    const taken = lateRead((instant as { late?: unknown }).late).taken;
+    const taken = lateRead(instant.late).taken;
     const stated = source.values(at, instant.worldMs);
     const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
     return placesSeen(props, SCREENS.places.parts);
