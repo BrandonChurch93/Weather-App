@@ -58,10 +58,10 @@ export const VAPOUR = {
   leftShare: 0.2, leftFrom: -0.5, leftTo: -0.9,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.285, veilTop: 0.75,
+  veil: 0.285, veilTop: 0.74,
   // veilLean (piece 15, ruling D207 iii): the veil's top stands this much higher a unit of x, so it ends lower on the
   // left: the picture's upper left lobe is clear glass above its puff, and its upper right holds thin smoke.
-  veilLean: 0.35,
+  veilLean: 0.2,
   // THE MOUND (piece 15, the same ruling): the level stands moundHigh higher at moundX, falling off as a bell
   // moundWide wide: the picture's body rises as one tall puff into the upper lobe (it reaches the box's top fifth at
   // x -0.38 to 0.11, MEASURED on the picture), where a level billowed alone left only veil.
