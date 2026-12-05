@@ -3,6 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_WATER } from '../sky/constants';
 import { SLOT } from '../weather/shaders';
+import { WATER } from './settings';
 
 export function backgroundFrag(nw: number): string { return /* glsl */ `
 #define NW ${nw}
@@ -11,6 +12,16 @@ varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror; uniform vec3 uRingRect;
 uniform vec4 uWave[NW]; uniform float uWavePh[NW];
+uniform vec4 uGroup[NW];   // xy: the group wave's vector, z: its turns in the loop, w: its phase
+uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
+uniform float uGroupDepth;
+// How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
+float standShare(float tz){
+  float near = clamp((uStand.x - tz) / max(uStand.x, 1e-4), 0.0, 1.0);
+  float mid = clamp((uStand.y - tz) / max(uStand.y, 1e-4), 0.0, 1.0);
+  float s = mix(near, mid, smoothstep(uStand.x * (1.0 - uStand.z), uStand.x * (1.0 + uStand.w), tz));
+  return mix(s, 1.0, smoothstep(uStand.y * (1.0 - uStand.z), uStand.y * (1.0 + uStand.z), tz));
+}
 void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
@@ -26,9 +37,13 @@ void main(){
     for(int i = 0; i < NW; i++){
       vec2 k = uWave[i].xy; float kk = length(k);
       float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
-      float w = exp(-0.08 * kk * kk * foot * foot);
-      sl += (k / kk) * uWave[i].z * sin(ph) * w;
-      lost += 0.5 * uWave[i].z * uWave[i].z * (1.0 - w * w);
+      float w = exp(-${WATER.footFade.toFixed(4)} * kk * kk * foot * foot);
+      // The train's slope swells and fades in groups: a slower wave of its own, a whole number of turns in the loop.
+      float grp = 1.0 + uGroupDepth * sin(dot(uGroup[i].xy, p.xz) - 6.28318530718 * uGroup[i].z * uLoop + uGroup[i].w);
+      float a = uWave[i].z * grp;
+      // Crests sharper than troughs: the second harmonic in step with the first (a Stokes wave's slope).
+      sl += (k / kk) * a * (sin(ph) + a * sin(2.0 * ph)) * w;
+      lost += 0.5 * a * a * (1.0 - w * w);
     }
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
@@ -50,7 +65,8 @@ void main(){
     float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
     vec3 refl = skyColor(r);
-    vec2 muv = vUv + vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
+    float share = standShare(dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)));
+    vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
     vec4 m = texture2D(uMirror, muv);
     refl = refl * (1.0 - m.a) + m.rgb;
     col = uDeep * (1.0 - F) + refl * F;
