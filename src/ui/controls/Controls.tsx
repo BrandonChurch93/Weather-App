@@ -58,7 +58,7 @@ export function BackPill({ s, word, onBack }: { s: number; word: string; onBack:
   const height = CONTROL.pillHeight * s;
   return (
     <Press part="back" onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
-      <span className={typeClass('line')}>{word}</span>
+      <span className={typeClass('rowWord', { lit: true })}>{word}</span>
     </Press>
   );
 }
@@ -90,7 +90,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, field }: S
       <SearchGlyph size={18 * s} />
       <input
         ref={field}
-        className={`${typeClass('line')} ${styles.field}`}
+        className={`${typeClass('rowWord', { lit: true })} ${styles.field}`}
         type="search"
         role="searchbox"
         aria-label={words}
@@ -103,6 +103,15 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, field }: S
       />
       <span className={styles.targetUnder} data-target="" />
     </label>
+  );
+}
+
+/** "Cancel" at the right of the field on iPhone Search: a word, in the row word type (D26), with a 44 px target. */
+export function CancelWord({ word, onCancel }: { word: string; onCancel: () => void }) {
+  return (
+    <Press part="cancel" onPress={onCancel} className={styles.word} style={{ width: '100%', height: '100%' }}>
+      <span className={typeClass('rowWord', { lit: true })}>{word}</span>
+    </Press>
   );
 }
 

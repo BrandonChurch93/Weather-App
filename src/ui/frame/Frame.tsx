@@ -3,10 +3,10 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import type { Route } from '../../app/address';
-import { READING_PAGES, type Store, type Tab } from '../../app/store';
-import { BackPill, BottomRow, SearchButton, SearchField, TabPill } from '../controls/Controls';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
+import { LAYERS, type Route } from '../../app/address';
+import { BACK_TREE, READING_PAGES, type Store, type Tab } from '../../app/store';
+import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
 import { nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
@@ -16,7 +16,9 @@ import type { ScreenDefinition, ScreenProps, Values } from '../screens/contract'
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
+import { SearchDim } from './dim';
 import { PartView } from './PartView';
+import { Review, type ReviewProps } from './Review';
 import { routeDrawn, stateView } from './states';
 import styles from './Frame.module.css';
 
@@ -31,7 +33,21 @@ export interface FrameProps {
   worldMinutes: number;
   motionBars: number;
   reducedMotion: boolean;
+  /** The 25 kinds and the recorded days on hand, for the review menu. */
+  kinds?: readonly string[];
+  recordedDays?: readonly string[];
 }
+
+/** The 16 screens and the Sources page, as the review menu lists them. */
+const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): ReviewProps['screens'][number][] =>
+  route === 'map'
+    ? LAYERS.map((layer) => ({ id: `map:${layer}`, route, layer, title: `${SCREENS.map.title}, ${copy.layer[layer]}` }))
+    : [{ id: route, route, title: SCREENS[route].title }],
+);
+
+/** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
+const OVER: readonly Route[] = ['search', 'warning'];
+const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
   { id: 'now', word: copy.tab.now },
@@ -82,7 +98,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
@@ -116,15 +132,70 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     return () => window.removeEventListener('keydown', onKey);
   }, [store]);
 
-  // When a screen opens, focus goes to its title (SCREENS.md 9). Search keeps the field.
-  const opened = useRef<Route | null>(null);
+  // R48: with `review=1` set, the backquote key hides and shows the menu.
+  const [menuShown, setMenuShown] = useState(true);
+  const reviewing = address.review && address.mode !== 'capture' && address.mode !== 'autopilot';
   useEffect(() => {
-    const inRow = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-part="bottom-row"]') !== null;
-    if (opened.current !== null && opened.current !== route && route !== 'search' && !inRow) {
-      if (field.current && document.activeElement === field.current) field.current.blur();
-      root.current?.querySelector<HTMLElement>('[data-title]')?.focus({ preventScroll: true });
-    }
+    if (!reviewing) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== '`' || event.target instanceof HTMLInputElement) return;
+      event.preventDefault();
+      setMenuShown((shown) => !shown);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [reviewing]);
+
+  // The control the focus was on before it went to the search field: the field opens Search by taking focus.
+  const cameFrom = useRef<string | null>(null);
+  const onFocusCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
+    if (event.target !== field.current) return;
+    const before = event.relatedTarget instanceof HTMLElement ? event.relatedTarget.dataset.control : undefined;
+    cameFrom.current = before ?? null;
+  };
+
+  // What held the focus at the moment the address changed, read before the page is drawn again
+  // (a control that leaves the page loses the focus with it).
+  const activeAtChange = useRef<string | null>(null);
+  useEffect(
+    () =>
+      store.subscribe(() => {
+        const active = document.activeElement;
+        activeAtChange.current = active instanceof HTMLElement ? (active === field.current ? FIELD : active.dataset.control ?? null) : null;
+      }),
+    [store],
+  );
+
+  // When a screen opens, focus goes to its title (SCREENS.md 9). Search keeps the field.
+  // When a sheet or Search closes, focus returns to the control that opened it.
+  const opened = useRef<Route | null>(null);
+  const opener = useRef<{ route: Route; control: string | null } | null>(null);
+  useEffect(() => {
+    const before = opened.current;
     opened.current = route;
+    if (before === null || before === route) return;
+    const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (OVER.includes(route)) {
+      const held = activeAtChange.current;
+      opener.current = { route, control: held === FIELD ? cameFrom.current : held };
+      if (route === 'search') {
+        // The field holds the focus for as long as Search is open (the round button of iPhone opens it without one).
+        if (field.current && active !== field.current) field.current.focus({ preventScroll: true });
+        return;
+      }
+    }
+    if (active?.closest('[data-part="bottom-row"]')) return; // The arrow keys of the bottom row keep the focus in the row.
+    if (field.current && active === field.current) field.current.blur();
+    const toTitle = () => root.current?.querySelector<HTMLElement>(':scope > [data-title]')?.focus({ preventScroll: true });
+    if (OVER.includes(before) && opener.current?.route === before) {
+      const control = opener.current.control;
+      opener.current = null;
+      const back = control ? root.current?.querySelector<HTMLElement>(`:scope > [data-part] [data-control="${CSS.escape(control)}"]`) : null;
+      if (back) back.focus({ preventScroll: true });
+      else toTitle();
+      return;
+    }
+    toTitle();
   }, [route]);
 
   // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
@@ -158,9 +229,31 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
+  // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
+  const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
+  const underAddress = searching && wide ? store.underAddress() : null;
+  const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
+  const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
+  const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
 
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-scale={frame.s.toFixed(4)}>
+      {underAddress && underDefinition && underPlaces ? (
+        <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          {underPlaces.backPill && underBack ? (
+            <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
+              <BackPill s={frame.s} word={copy.backTo(copy.tab[underBack as Tab])} onBack={() => undefined} />
+            </div>
+          ) : null}
+          <ScreenHost key={underDefinition.route} definition={underDefinition} props={{ ...screenProps, address: underAddress, state: stateView(underAddress, values) }} />
+          {underPlaces.bottomRow ? (
+            <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
+              <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
           <BackPill s={frame.s} word={copy.backTo(copy.tab[backTo as Tab])} onBack={store.nav.back} />
@@ -184,6 +277,11 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           />
         </div>
       ) : null}
+      {places.cancel ? (
+        <div key="cancel" className={styles.part} style={boxStyle(places.cancel)} data-part="own:cancel">
+          <CancelWord word={copy.action.cancel} onCancel={store.nav.closeSearch} />
+        </div>
+      ) : null}
       {places.searchButton ? (
         <div key="search-field" className={styles.part} style={boxStyle(places.searchButton)} data-part="search-field">
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
@@ -194,6 +292,17 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         <div key="bottom-row" className={styles.part} style={boxStyle(places.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
         </div>
+      ) : null}
+      {reviewing && menuShown ? (
+        <Review
+          frame={frame}
+          address={address}
+          screens={REVIEW_SCREENS}
+          kinds={kinds}
+          savedPlaces={values.ids('place')}
+          recordedDays={recordedDays}
+          onChange={store.review}
+        />
       ) : null}
       {address.chrome && frame.layout === 'iphone' ? (
         <>

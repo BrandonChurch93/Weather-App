@@ -79,7 +79,16 @@ describe('the other layouts', () => {
     expect(places.searchButton).toMatchObject({ x: 704 - 12 - 44, y: 12, width: 44 });
   });
   it('Glance has no controls', () => {
-    expect(controlPlaces(frameLayout(300, 300), 'now', false)).toEqual({ tabPill: null, backPill: null, searchField: null, searchButton: null, bottomRow: null });
+    expect(controlPlaces(frameLayout(300, 300), 'now', false)).toEqual({ tabPill: null, backPill: null, searchField: null, searchButton: null, cancel: null, bottomRow: null });
+  });
+  it('iPhone Search: the field 289 px wide from the left margin, "Cancel" at its right, 8 px clear, ending on the right margin', () => {
+    const places = controlPlaces(frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 }), 'search', false);
+    expect(places.searchField).toEqual({ x: 20, y: 60, width: 289, height: 44, centred: false });
+    expect(places.cancel).toEqual({ x: 20 + 289 + 8, y: 60, width: 56, height: 44, centred: false });
+    const cancel = places.cancel ?? { x: 0, width: 0 };
+    expect(cancel.x + (cancel.width ?? 0)).toBe(393 - 20);
+    expect(places.searchButton).toBeNull();
+    expect(places.tabPill).toBeNull();
   });
   it('controls scale with s and never ask for a target under 44 px', () => {
     const small = frameLayout(1300, 634);

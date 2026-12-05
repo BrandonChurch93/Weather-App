@@ -1,0 +1,165 @@
+// The film page (the lead's D28, D30). It mounts the app whole, in `capture`,
+// by loading the app's own entry, then puts the film's layer under and over
+// the app's frame and extends `window.drawn` on this page only:
+// `film()`, `filmState(frame)`, `frame(n)` for a frame of the body and
+// `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
+
+import { moveAt, motionBars, type FilmMove } from './moves';
+import type { Drawn, DrawnInfo } from '../capture/drawn';
+import { loadConfig } from '../core/config';
+import { filmBlock, realDataDay, recordedDays } from './config';
+import { createLayer } from './layer';
+import { APP_PIXELS_CAP, CUTS, FILM_PAGE, REAL_DATA_SCREEN } from './settings';
+import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
+import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
+
+export interface FilmDescription {
+  schema: 'weather-app/film 1';
+  cutList: string;
+  name: string;
+  fps: number;
+  /** The body: frames, seconds. */
+  frames: number;
+  seconds: number;
+  page: { width: number; height: number };
+  parts: { id: string; from_frame: number; to_frame: number; frames: number }[];
+  shots: { shot: number; starts_on: string; part: string; from_frame: number; to_frame: number; frames: number; kind: string | null }[];
+  cues: number;
+  bars: number;
+  preview: { fps: number; frames: number; film_frames_per_preview_frame: number };
+  prompt: { frames: number; seconds: number; textKey: 'film.promptText'; lastTypingFrame: number; madeBy: string };
+  cuts: { name: string; frames: number; seconds: number; parts: string[] }[];
+  realData: { shot: string; screen: string; day: string | null; recordedDays: string[]; lineShown: boolean };
+}
+
+export interface FilmDrawn extends Drawn {
+  film(): FilmDescription;
+  filmState(frame: number): ShotState & { timeline: TimelineAt; move: FilmMove | null; motionBars: number };
+  /** Draws frame n of Part 0, the prompt opening (With Prompt cut only). */
+  promptFrame(n: number): Promise<void>;
+  promptState(frame: number): PromptState;
+  /** The words the film's layer has on the page now. */
+  filmTexts(): string[];
+  info(): DrawnInfo & { film: { frame: number | null; part: string | null; shot: number | null; promptFrame: number | null } };
+}
+
+const shown = () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+
+function describe(): FilmDescription {
+  const clock = promptClock();
+  const body = CUTLIST.parts.map((part) => part.id);
+  const day = realDataDay();
+  return {
+    schema: 'weather-app/film 1',
+    cutList: CUTLIST_SCHEMA,
+    name: loadConfig().name,
+    fps: FILM_FPS,
+    frames: FILM_FRAMES,
+    seconds: FILM_FRAMES / FILM_FPS,
+    page: { ...FILM_PAGE },
+    parts: CUTLIST.parts.map(({ id, from_frame, to_frame, frames }) => ({ id, from_frame, to_frame, frames })),
+    shots: CUTLIST.shots.map(({ shot, starts_on, part, from_frame, to_frame, frames, kind }) => ({ shot, starts_on, part, from_frame, to_frame, frames, kind: kind ?? null })),
+    cues: CUTLIST.cues.length,
+    bars: CUTLIST.bars.length,
+    preview: { ...CUTLIST.preview },
+    prompt: { frames: clock.frames, seconds: clock.frames / FILM_FPS, textKey: 'film.promptText', lastTypingFrame: clock.lastTypingFrame, madeBy: 'the named fallback: a plain dark prompt and build-step page (the skill makes its own frames in `npm run film -- --prompt`)' },
+    cuts: [
+      { name: CUTS[0], frames: clock.frames + FILM_FRAMES, seconds: (clock.frames + FILM_FRAMES) / FILM_FPS, parts: ['prompt', ...body] },
+      { name: CUTS[1], frames: FILM_FRAMES, seconds: FILM_FRAMES / FILM_FPS, parts: body },
+    ],
+    realData: { shot: filmBlock().realDataShot, screen: REAL_DATA_SCREEN, day, recordedDays: recordedDays(), lineShown: day !== null },
+  };
+}
+
+async function start(): Promise<void> {
+  const stage = document.getElementById('film')!;
+  const under = document.getElementById('film-under')!;
+  const over = document.getElementById('film-over')!;
+  const appBox = document.getElementById('film-app')!;
+  document.documentElement.style.cssText = 'margin:0;background:#000;';
+  document.body.style.cssText = 'margin:0;background:#000;overflow:hidden;';
+  stage.style.cssText = `position:absolute;left:0;top:0;width:${FILM_PAGE.width}px;height:${FILM_PAGE.height}px;overflow:hidden;background:#000;`;
+  for (const element of [under, over]) element.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+  appBox.style.cssText = 'position:absolute;left:0;top:0;transform-origin:0 0;visibility:hidden;';
+  // No interface where the film shows the world alone: the film hides it from outside; the app is not told.
+  const style = document.createElement('style');
+  style.textContent = '#film-app[data-interface="off"] [data-frame="app"] > :not(canvas){visibility:hidden !important;}';
+  document.head.appendChild(style);
+
+  // The app reads its mode and size from the address it is loaded at: the film page is always `capture`.
+  const query = new URLSearchParams(window.location.search);
+  query.set('mode', 'capture');
+  if (!query.get('size')) query.set('size', 'desktop');
+  window.history.replaceState(null, '', `${window.location.pathname}?${query.toString()}`);
+
+  // The app, whole: its own entry, the same modules a visitor's page mounts.
+  await import('../app/main');
+  const appReady = window.drawn.ready;
+
+  const config = loadConfig();
+  const layer = createLayer(under, over, { shortName: config.app.shortName });
+  let filmFrame: number | null = null;
+  let promptFrameNow: number | null = null;
+  let addressNow: string | null = null;
+  let ratioNow: number | null = null;
+
+  const ready = appReady.then(() => {
+    const app = window.drawn;
+
+    const showApp = async (state: ShotState, n: number) => {
+      if (state.address === null || state.appFrame === null || state.camera.pane === null) {
+        appBox.style.visibility = 'hidden';
+        return;
+      }
+      const pane = state.camera.pane;
+      const k = pane.height / state.appFrame.height;
+      // The app is drawn at the size it is shown, never enlarged, up to the cap of the close-up stand-in.
+      const ratio = Math.round(window.devicePixelRatio * Math.min(k, (APP_PIXELS_CAP * FILM_PAGE.width) / state.appFrame.width) * 1000) / 1000;
+      if (ratio !== ratioNow) {
+        await app.setFormat({ width: state.appFrame.width, height: state.appFrame.height, pixelRatio: ratio });
+        ratioNow = ratio;
+        addressNow = null;
+      }
+      if (state.address !== addressNow) {
+        await app.setAddress(state.address, null, 0);
+        addressNow = state.address;
+      }
+      await app.frame(n);
+      appBox.style.width = `${state.appFrame.width}px`;
+      appBox.style.height = `${state.appFrame.height}px`;
+      appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${k})`;
+      appBox.dataset.interface = state.interface ? 'on' : 'off';
+      appBox.style.visibility = 'visible';
+    };
+
+    const film: FilmDrawn = {
+      ...app,
+      ready,
+      film: describe,
+      filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame), move: moveAt(frame), motionBars: motionBars(frame) }),
+      promptState: (frame) => promptState(frame),
+      filmTexts: () => layer.textsOnPage(),
+      info: () => ({ ...app.info(), film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
+      async frame(n) {
+        const state = shotState(n);
+        await showApp(state, n);
+        layer.draw(state);
+        filmFrame = n;
+        promptFrameNow = null;
+        await shown();
+      },
+      async promptFrame(n) {
+        const state = promptState(n);
+        appBox.style.visibility = 'hidden';
+        layer.drawPrompt(state);
+        filmFrame = null;
+        promptFrameNow = n;
+        await shown();
+      },
+    };
+    window.drawn = film;
+  });
+  ready.catch(() => undefined);
+}
+
+void start();
