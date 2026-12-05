@@ -10,7 +10,9 @@ import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
-import { GLASS, CLOUD_LOBES, VAPOUR } from './glass/settings';
+import { GLASS, CLOUD_LOBES } from './glass/settings';
+import { VAPOUR } from './vapour/settings';
+import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { publishGlass } from './glass/dress';
@@ -31,6 +33,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from '.
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, setSky, skyUniforms } from './sky';
 import { createPanorama } from './sky/panorama';
+import { registerFamilyParts } from './family';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -250,7 +253,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Glass: one code path, three routes of its own.
   const glassU = {
     ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: new THREE.Vector2(rtW, rtH) }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunLineSecond: { value: new THREE.Vector2(GLASS.sunLineSecond.gain, GLASS.sunLineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(GLASS.sunLine.first, GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) }, uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, GLASS.skyLine.wall, GLASS.skyLine.second, GLASS.skyLine.inside) }, uSeamLine: { value: GLASS.seamLine }, uCurve: { value: new THREE.Vector3(GLASS.curveStepM, GLASS.curveShare[0], GLASS.curveShare[1]) }, uSkyDome: { value: new THREE.Vector2(GLASS.skyLine.lod, GLASS.skyLine.lift) }, uLineFirst: { value: new THREE.Vector3(GLASS.lineFirst.from, GLASS.lineFirst.to, GLASS.lineFirst.floor) }, uLineWall: { value: new THREE.Vector4(...GLASS.lineWall) }, uLineSecond: { value: new THREE.Vector2(GLASS.lineSecond.at, GLASS.lineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop'), uniforms: glassU });
@@ -455,6 +458,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   function info(): Record<string, unknown> {
     return {
+      horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
       triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
@@ -519,4 +523,5 @@ export function registerWorldParts(register: (name: string, factory: PartFactory
       dispose() {},
     }));
   }
+  registerFamilyParts(register);
 }

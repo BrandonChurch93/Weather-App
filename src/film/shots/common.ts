@@ -57,6 +57,8 @@ export interface FilmLayer {
   glow: number | null;
   /** The desk's surface, carried by the camera. */
   surface: Rect | null;
+  /** The desk's own objects: the monitor's stand, each screen's light on the desk, the room lit by lightning (0 to 1). */
+  desk: { stand: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
   stage: { corner: number } | null;
   /** Flat boxes for devices that carry no app yet. */
@@ -168,7 +170,7 @@ export function widening(u: number): { size: string; width: number; height: numb
 }
 
 export function emptyLayer(): FilmLayer {
-  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, stage: null, devices: [], touch: null, line: null, standIns: [] };
+  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, devices: [], touch: null, line: null, standIns: [] };
 }
 
 export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {

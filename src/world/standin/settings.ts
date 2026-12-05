@@ -22,6 +22,11 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   domes: 'still',
   'dome-plates': 'still',
   'map-slab': 'still',
+  'wind-arrow': 'still',
+  'pressure-needle': 'still',
+  'pressure-ticks': 'still',
+  'arch-sun': 'still',
+  'sunrise-glow': 'still',
   // The kinds' own parts on Now (from stager_kinds).
   'sunny-horizon-cloud': 'still',
   overcast: 'still',
@@ -72,6 +77,15 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   rod: 0xe6e6e6,
   'map-slab': 0x6f9f8f,
   'map-clouds': 0xeeeeee,
+  // The objects of SCREENS section 4 staged as named stand-ins (kit/sheets/stage.md section 11).
+  'sunrise-glow': 0xf6a04a,
+  'arch-sun': 0xf7c948,
+  'wind-arrow': 0x7fd0e8,
+  'pressure-needle': 0xe86a5a,
+  'pressure-ticks': 0xf4efe4,
+  'moon-stars': 0xfff4c8,
+  'storm-cells': 0x9a6fe0,
+  'dome-weather': 0xf2c14e,
   // The kinds' own parts on Now (from stager_kinds).
   'sunny-rays': 0xf7dc8a,
   'sunny-orb': 0xf2c14e,
@@ -176,6 +190,9 @@ export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
   'tornado-funnel': 'cone',
   'full-moon-sphere': 'sphere',
   'moon-ball': 'sphere',
+  'sunrise-glow': 'sphere',
+  'arch-sun': 'sphere',
+  'storm-cells': 'sphere',
   'sunny-orb': 'sphere',
   'haze-orb': 'sphere',
   'smoke-orb': 'sphere',
@@ -193,3 +210,6 @@ export const RING_TUBE_SHARE = 0.04;
 
 /** A round shape's brightness from its foot to its top, as shares of the part's colour, so its form can be read. */
 export const ROUND_SHADES = [0.6, 1] as const;
+
+/** The ground the stand-in drawer clears to when it draws a frame alone (`drawer: 'standins'` in src/world/index.ts): black. */
+export const ALONE_GROUND_COLOUR = 0x000000;

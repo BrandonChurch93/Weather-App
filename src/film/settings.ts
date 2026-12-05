@@ -128,7 +128,7 @@ export type CutName = (typeof CUTS)[number];
  * (src/film/names.ts). False until src/app/address.ts carries them: an address name the app does not know is the
  * app's to refuse, and the film is not to find that out on a whole run.
  */
-export const ADDRESS_NAMES_IN_THE_APP = false;
+export const ADDRESS_NAMES_IN_THE_APP = true;
 
 /**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so
@@ -138,6 +138,23 @@ export const ADDRESS_NAMES_IN_THE_APP = false;
  * that branch is in main.
  */
 export const SET_MOVE_CARRIES_THE_FRAME = false;
+
+/** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
+export const HAND_HOURS = 3;
+
+/**
+ * True when the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready
+ * (src/film/events.ts). False until the runtime's keeper and the film have settled what a cue carries, and the
+ * runtime's branch is in main.
+ */
+export const EVENT_CUES_IN_THE_APP = false;
+
+/**
+ * True when the app's `drawn` carries `setHand` and the film hands it the hours of `hand:close` to `hand:now`
+ * once at ready: the drag and the way back are then the app's own motion, and the film leaves `ahead=` out of the
+ * address (the two would add). False until the runtime's branch is in main.
+ */
+export const HAND_SCRIPT_IN_THE_APP = false;
 
 /**
  * The film's own camera at rest and on its moves: the starting numbers of kit/spec/FILM.md, The film's own camera
@@ -170,6 +187,23 @@ export const DESK_ROOM = {
   surface: { x: -1920, y: 880, width: 5760, height: 1400 },
   surfaceColour: '#0b0d12',
   edgeColour: '#1a1e27',
+  /** The monitor's stand: a neck from its lower edge to the desk and a foot on it, in the film px of the desk at rest. */
+  stand: { neck: { x: 925, y: 645, width: 70, height: 240 }, foot: { x: 800, y: 872, width: 320, height: 18 }, colour: '#15181f' },
+  /**
+   * Each screen's light on the desk beneath it: a soft pool as wide as `reach` times the screen and `depth` of that
+   * deep, in a flat colour for the kind on the screens (the app's own colours are not read by the film).
+   */
+  pools: {
+    strength: 0.2,
+    reach: 1.5,
+    depth: 0.16,
+    colours: { clear_night: [86, 110, 170], northern_lights: [80, 210, 160], thunderstorm: [120, 132, 176] } as Record<string, readonly [number, number, number]>,
+  },
+  /**
+   * Lightning lights the room: whole on the frame of `desk:strike`, weaker on the three glows, each gone in `beats`.
+   * The film's own light on its own room; the lightning itself is the app's event on the three screens.
+   */
+  flash: { strikeCue: 'desk:strike', glowCues: ['desk:glow', 'desk:glow2', 'desk:glow3'], strike: 1, glow: 0.35, beats: 0.5, colour: '214,224,255', strength: 0.3 },
 } as const;
 
 /** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */

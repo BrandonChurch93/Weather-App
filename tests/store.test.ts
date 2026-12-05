@@ -243,3 +243,31 @@ describe('"Use my location" (R31)', () => {
     expect(store.address().route).toBe('search');
   });
 });
+
+describe('the places last opened (R31)', () => {
+  it('a place the visitor puts in view is the newest; one already in the list moves to the front; six at most', () => {
+    const { store } = open('/');
+    expect(store.opened()).toEqual([]);
+    store.nav.go('now', { place: 'seattle-wa' });
+    store.nav.go('now', { place: 'atlanta-ga' });
+    expect(store.opened()).toEqual(['atlanta-ga', 'seattle-wa']);
+    store.nav.go('now', { place: 'seattle-wa' });
+    expect(store.opened()).toEqual(['seattle-wa', 'atlanta-ga']);
+    for (const place of ['a-aa', 'b-bb', 'c-cc', 'd-dd', 'e-ee']) store.nav.go('now', { place });
+    expect(store.opened()).toEqual(['e-ee', 'd-dd', 'c-cc', 'b-bb', 'a-aa', 'seattle-wa']);
+  });
+  it('a change of screen with the same place adds nothing, and the place the page loaded with is not one', () => {
+    const { store } = open('/wind?place=boise-id');
+    store.nav.go('map');
+    store.nav.openSearch();
+    store.nav.closeSearch();
+    expect(store.opened()).toEqual([]);
+  });
+  it('the list the device kept is taken once, without repeats, six at most', () => {
+    const { store } = open('/');
+    store.seedOpened(['a-aa', 'b-bb', 'a-aa', 'c-cc', 'd-dd', 'e-ee', 'f-ff', 'g-gg']);
+    expect(store.opened()).toEqual(['a-aa', 'b-bb', 'c-cc', 'd-dd', 'e-ee', 'f-ff']);
+    store.nav.go('now', { place: 'c-cc' });
+    expect(store.opened()).toEqual(['c-cc', 'a-aa', 'b-bb', 'd-dd', 'e-ee', 'f-ff']);
+  });
+});

@@ -12,6 +12,7 @@ import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { createStandInDrawer } from './standin';
+import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 
 const RAD = Math.PI / 180;
@@ -66,10 +67,19 @@ export interface PartDrawer {
 
 export type PartFactory = (context: PartContext) => PartDrawer;
 
+/**
+ * Who draws the frame. `pipeline`: the world's frame pipeline, the stand-in drawer inside it for the parts not built
+ * yet (the app, always). `standins`: the stand-in drawer alone, every object a flat stand-in on a plain ground and no
+ * pipeline made at all; for previews on a machine with no graphics card (the film's blockout), never for a final.
+ */
+export type WorldDrawer = 'pipeline' | 'standins';
+
 export interface WorldOptions {
   renderer: WebGLRenderer;
   config: AppConfig;
   seed: number;
+  /** Absent: `pipeline`. */
+  drawer?: WorldDrawer;
 }
 
 export interface World {
@@ -112,7 +122,9 @@ export function createWorld(options: WorldOptions): World {
   const { renderer } = options;
   const context: PartContext = { renderer, config: options.config, seed: options.seed };
   const standIn = createStandInDrawer(context);
-  const pipeline = createFramePipeline(context);
+  const drawnBy: WorldDrawer = options.drawer ?? 'pipeline';
+  // The stand-in drawer alone makes no pipeline: none of its programs or targets is built.
+  const pipeline = drawnBy === 'pipeline' ? createFramePipeline(context) : null;
   const built = new Map<string, PartDrawer>();
   let last: { unit: string; stagedBy: string; objects: number; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
@@ -137,6 +149,25 @@ export function createWorld(options: WorldOptions): World {
         else byPart.set(object.part, [...(byPart.get(object.part) ?? []), object]);
       }
       renderer.info.reset();
+      if (!pipeline) {
+        // The stand-in drawer alone: one clear, then every object of the frame in the one pass `behind`, to the bound target.
+        const autoClear = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.setClearColor(ALONE_GROUND_COLOUR, 1);
+        renderer.clear(true, true, false);
+        standIn.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects, camera });
+        renderer.autoClear = autoClear;
+        last = {
+          unit: frame.unit,
+          stagedBy: frame.stagedBy,
+          objects: frame.objects.length,
+          builtParts: [],
+          standInParts: [...new Set(frame.objects.map((object) => object.part))].sort(),
+          calls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+        };
+        return;
+      }
       // The pipeline owns the targets and the pass order; the stand-ins are drawn in `behind`, right after the sky.
       // It takes any camera: a view with no horizon row (the Map, pitched down) goes the same way.
       // Every registered drawer is handed over, also with no object: the bow and the light draw from the air and the instant.
@@ -154,9 +185,9 @@ export function createWorld(options: WorldOptions): World {
         triangles: renderer.info.render.triangles,
       };
     },
-    info: () => ({ world: 'stage', registered: builtParts(), last, pipeline: pipeline.info() }),
+    info: () => ({ world: 'stage', drawer: drawnBy, registered: builtParts(), last, pipeline: pipeline ? pipeline.info() : null }),
     dispose() {
-      pipeline.dispose();
+      pipeline?.dispose();
       standIn.dispose();
       for (const drawer of built.values()) drawer.dispose();
       built.clear();

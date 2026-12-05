@@ -1,0 +1,585 @@
+{
+ "smooth": 6.0,
+ "size": 0.035,
+ "layouts": {
+  "desktop": {
+   "files": 16,
+   "summary": {
+    "top left": {
+     "n": 16,
+     "mean": 0.988,
+     "sd": 0.167,
+     "median": 0.978,
+     "below1": 8
+    },
+    "top right": {
+     "n": 16,
+     "mean": 0.724,
+     "sd": 0.517,
+     "median": 0.612,
+     "below1": 15
+    },
+    "middle left": {
+     "n": 1,
+     "mean": 0.676,
+     "sd": null,
+     "median": 0.676,
+     "below1": 1
+    },
+    "middle right": {
+     "n": 2,
+     "mean": 0.226,
+     "sd": 0.033,
+     "median": 0.226,
+     "below1": 2
+    },
+    "foot left": {
+     "n": 8,
+     "mean": 1.048,
+     "sd": 0.136,
+     "median": 1.089,
+     "below1": 3
+    },
+    "foot right": {
+     "n": 8,
+     "mean": 0.815,
+     "sd": 0.092,
+     "median": 0.835,
+     "below1": 8
+    }
+   },
+   "rows": [
+    {
+     "file": "Weather App - Desktop 01 Now - 2816x1584.png",
+     "top left": 1.005,
+     "top right": 0.669,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 0.916,
+     "foot right": 0.922
+    },
+    {
+     "file": "Weather App - Desktop 02 Tonight - 2816x1584.png",
+     "top left": 0.951,
+     "top right": 2.697,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 0.804,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 03 This Week - 2816x1584.png",
+     "top left": 1.062,
+     "top right": 0.691,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.201,
+     "foot right": 0.688
+    },
+    {
+     "file": "Weather App - Desktop 04 Wind - 2816x1584.png",
+     "top left": 0.881,
+     "top right": 0.605,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 05 Humidity - 2816x1584.png",
+     "top left": 0.892,
+     "top right": 0.648,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 06 Pressure - 2816x1584.png",
+     "top left": 0.894,
+     "top right": 0.618,
+     "middle left": 0.676,
+     "middle right": 0.193,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 07 Sun - 2816x1584.png",
+     "top left": 0.838,
+     "top right": 0.629,
+     "middle left": null,
+     "middle right": 0.259,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 08 Moon - 2816x1584.png",
+     "top left": 0.922,
+     "top right": 0.692,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 09 Map Rain - 2816x1584.png",
+     "top left": 1.158,
+     "top right": 0.398,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.165,
+     "foot right": 0.77
+    },
+    {
+     "file": "Weather App - Desktop 10 Map Temperature - 2816x1584.png",
+     "top left": 0.658,
+     "top right": 0.566,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.056,
+     "foot right": 0.83
+    },
+    {
+     "file": "Weather App - Desktop 11 Map Wind - 2816x1584.png",
+     "top left": 0.81,
+     "top right": 0.498,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.182,
+     "foot right": 0.839
+    },
+    {
+     "file": "Weather App - Desktop 12 Map Cloud - 2816x1584.png",
+     "top left": 1.048,
+     "top right": 0.482,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.121,
+     "foot right": 0.853
+    },
+    {
+     "file": "Weather App - Desktop 13 Storm - 2816x1584.png",
+     "top left": 1.147,
+     "top right": 0.583,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 14 Warning - 2816x1584.png",
+     "top left": 1.147,
+     "top right": 0.583,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - Desktop 15 Search - 2816x1584.png",
+     "top left": 1.009,
+     "top right": 0.723,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 0.941,
+     "foot right": 0.944
+    },
+    {
+     "file": "Weather App - Desktop 16 Places - 2816x1584.png",
+     "top left": 1.386,
+     "top right": 0.502,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": 0.675
+    }
+   ]
+  },
+  "ipad": {
+   "files": 16,
+   "summary": {
+    "top left": {
+     "n": 16,
+     "mean": 1.009,
+     "sd": 0.219,
+     "median": 0.938,
+     "below1": 9
+    },
+    "top right": {
+     "n": 16,
+     "mean": 0.779,
+     "sd": 0.565,
+     "median": 0.681,
+     "below1": 15
+    },
+    "middle left": {
+     "n": 0,
+     "mean": null,
+     "sd": null,
+     "median": null,
+     "below1": 0
+    },
+    "middle right": {
+     "n": 3,
+     "mean": 0.238,
+     "sd": 0.015,
+     "median": 0.228,
+     "below1": 3
+    },
+    "foot left": {
+     "n": 11,
+     "mean": 1.186,
+     "sd": 0.436,
+     "median": 1.177,
+     "below1": 2
+    },
+    "foot right": {
+     "n": 11,
+     "mean": 0.759,
+     "sd": 0.13,
+     "median": 0.835,
+     "below1": 11
+    }
+   },
+   "rows": [
+    {
+     "file": "Weather App - iPad 01 Now - 2388x1668.png",
+     "top left": 1.009,
+     "top right": 0.677,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.223,
+     "foot right": 0.835
+    },
+    {
+     "file": "Weather App - iPad 02 Tonight - 2388x1668.png",
+     "top left": 0.816,
+     "top right": 2.939,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.037,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPad 03 This Week - 2388x1668.png",
+     "top left": 0.943,
+     "top right": 0.685,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 0.847,
+     "foot right": 0.726
+    },
+    {
+     "file": "Weather App - iPad 04 Wind - 2388x1668.png",
+     "top left": 0.892,
+     "top right": 0.639,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPad 05 Humidity - 2388x1668.png",
+     "top left": 0.897,
+     "top right": 0.703,
+     "middle left": null,
+     "middle right": 0.26,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPad 06 Pressure - 2388x1668.png",
+     "top left": 0.919,
+     "top right": 0.656,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPad 07 Sun - 2388x1668.png",
+     "top left": 0.934,
+     "top right": 0.695,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 0.294,
+     "foot right": 0.436
+    },
+    {
+     "file": "Weather App - iPad 08 Moon - 2388x1668.png",
+     "top left": 0.916,
+     "top right": 0.759,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPad 09 Map Rain - 2388x1668.png",
+     "top left": 1.256,
+     "top right": 0.411,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.192,
+     "foot right": 0.869
+    },
+    {
+     "file": "Weather App - iPad 10 Map Temperature - 2388x1668.png",
+     "top left": 0.62,
+     "top right": 0.509,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.063,
+     "foot right": 0.839
+    },
+    {
+     "file": "Weather App - iPad 11 Map Wind - 2388x1668.png",
+     "top left": 0.752,
+     "top right": 0.489,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.177,
+     "foot right": 0.866
+    },
+    {
+     "file": "Weather App - iPad 12 Map Cloud - 2388x1668.png",
+     "top left": 1.07,
+     "top right": 0.581,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.147,
+     "foot right": 0.858
+    },
+    {
+     "file": "Weather App - iPad 13 Storm - 2388x1668.png",
+     "top left": 1.346,
+     "top right": 0.694,
+     "middle left": null,
+     "middle right": 0.228,
+     "foot left": 1.98,
+     "foot right": 0.675
+    },
+    {
+     "file": "Weather App - iPad 14 Warning - 2388x1668.png",
+     "top left": 1.346,
+     "top right": 0.694,
+     "middle left": null,
+     "middle right": 0.228,
+     "foot left": 1.9,
+     "foot right": 0.675
+    },
+    {
+     "file": "Weather App - iPad 15 Search - 2388x1668.png",
+     "top left": 1.008,
+     "top right": 0.74,
+     "middle left": null,
+     "middle right": null,
+     "foot left": 1.182,
+     "foot right": 0.885
+    },
+    {
+     "file": "Weather App - iPad 16 Places - 2388x1668.png",
+     "top left": 1.415,
+     "top right": 0.591,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": 0.685
+    }
+   ]
+  },
+  "iphone": {
+   "files": 16,
+   "summary": {
+    "top left": {
+     "n": 16,
+     "mean": 1.207,
+     "sd": 0.12,
+     "median": 1.241,
+     "below1": 1
+    },
+    "top right": {
+     "n": 16,
+     "mean": 0.786,
+     "sd": 0.166,
+     "median": 0.74,
+     "below1": 14
+    },
+    "middle left": {
+     "n": 5,
+     "mean": 2.495,
+     "sd": 3.112,
+     "median": 1.315,
+     "below1": 2
+    },
+    "middle right": {
+     "n": 5,
+     "mean": 0.934,
+     "sd": 0.967,
+     "median": 0.517,
+     "below1": 4
+    },
+    "foot left": {
+     "n": 0,
+     "mean": null,
+     "sd": null,
+     "median": null,
+     "below1": 0
+    },
+    "foot right": {
+     "n": 0,
+     "mean": null,
+     "sd": null,
+     "median": null,
+     "below1": 0
+    }
+   },
+   "rows": [
+    {
+     "file": "Weather App - iPhone 01 Now - 1179x2556.png",
+     "top left": 1.096,
+     "top right": 0.689,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 02 Tonight - 1179x2556.png",
+     "top left": 0.889,
+     "top right": 1.306,
+     "middle left": 0.453,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 03 This Week - 1179x2556.png",
+     "top left": 1.297,
+     "top right": 0.75,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 04 Wind - 1179x2556.png",
+     "top left": 1.101,
+     "top right": 0.709,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 05 Humidity - 1179x2556.png",
+     "top left": 1.141,
+     "top right": 0.709,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 06 Pressure - 1179x2556.png",
+     "top left": 1.08,
+     "top right": 0.746,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 07 Sun - 1179x2556.png",
+     "top left": 1.199,
+     "top right": 0.699,
+     "middle left": 1.315,
+     "middle right": 0.395,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 08 Moon - 1179x2556.png",
+     "top left": 1.226,
+     "top right": 0.733,
+     "middle left": 8.667,
+     "middle right": 2.859,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 09 Map Rain - 1179x2556.png",
+     "top left": 1.365,
+     "top right": 0.699,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 10 Map Temperature - 1179x2556.png",
+     "top left": 1.27,
+     "top right": 0.77,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 11 Map Wind - 1179x2556.png",
+     "top left": 1.273,
+     "top right": 0.767,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 12 Map Cloud - 1179x2556.png",
+     "top left": 1.256,
+     "top right": 0.724,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 13 Storm - 1179x2556.png",
+     "top left": 1.263,
+     "top right": 0.818,
+     "middle left": null,
+     "middle right": null,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 14 Warning - 1179x2556.png",
+     "top left": 1.263,
+     "top right": 0.818,
+     "middle left": 1.476,
+     "middle right": 0.585,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 15 Search - 1179x2556.png",
+     "top left": 1.194,
+     "top right": 1.061,
+     "middle left": 0.564,
+     "middle right": 0.316,
+     "foot left": null,
+     "foot right": null
+    },
+    {
+     "file": "Weather App - iPhone 16 Places - 1179x2556.png",
+     "top left": 1.393,
+     "top right": 0.577,
+     "middle left": null,
+     "middle right": 0.517,
+     "foot left": null,
+     "foot right": null
+    }
+   ]
+  }
+ }
+}

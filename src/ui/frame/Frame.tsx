@@ -35,6 +35,12 @@ export interface FrameProps {
   worldMinutes: number;
   motionBars: number;
   reducedMotion: boolean;
+  /**
+   * The layout the frame came from, for R04's give. Left out (a visitor's window): the layout the frame last had.
+   * Given (capture): null for an address alone, so a frame is a function of its address; inside a move between
+   * two sizes, the layout the move left (D58).
+   */
+  layoutFrom?: LayoutName | null;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
@@ -105,15 +111,15 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
   const { top, right, bottom, left } = insets;
   const frame: FrameLayout = useMemo(
-    () => frameLayout(W, H, { top, right, bottom, left }, before.current),
-    [W, H, top, right, bottom, left],
+    () => frameLayout(W, H, { top, right, bottom, left }, layoutFrom === undefined ? before.current : layoutFrom),
+    [W, H, top, right, bottom, left, layoutFrom],
   );
   before.current = frame.layout;
 

@@ -6,14 +6,17 @@
 import { defineScene } from '../contract';
 import { cameraConfig, screenRest } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { RING_DEPTH_SHARE } from '../instruments.settings';
+import { ARROW_LENGTH_SHARE, ARROW_THICK_SHARE, RING_DEPTH_SHARE } from '../instruments.settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'wind';
 
+const HALF_TURN_DEG = 180;
+const FULL_TURN_DEG = 360;
+
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'instrument-ring'],
+  parts: ['sky', 'light', 'water', 'instrument-ring', 'wind-arrow'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -24,6 +27,14 @@ export default defineScene({
     const point = seen.boxWithPoints && seen.box ? (seen.boxWithPoints.y1 - seen.box.y1) * place.mPerPx : 0;
     const objects = worldOf(input);
     objects.push(box(UNIT, 'wind.ring', 'instrument-ring', at(place, ring.hoverM + point + ring.heightM / 2), [ring.widthM, ring.heightM, ring.widthM * RING_DEPTH_SHARE], { phase: 0, pointM: point }));
+    // The arrow that points where the wind is going (SCREENS section 4), a named stand-in: a bar through the ring's middle in the ring's
+    // plane, north up and east to the right, turned to `towardDeg` (the bearing the wind comes from, `wind.deg`, and half a turn); with no
+    // value it points up with `towardDeg` null. The wind moving through the ring is the world's vapour and is not staged here.
+    const from = input.values?.get('wind.deg')?.raw;
+    const towardDeg = typeof from === 'number' ? (from + HALF_TURN_DEG) % FULL_TURN_DEG : null;
+    const length = ring.widthM * ARROW_LENGTH_SHARE;
+    const thick = ring.widthM * ARROW_THICK_SHARE;
+    objects.push(box(UNIT, 'wind.arrow', 'wind-arrow', at(place, ring.hoverM + point + ring.heightM / 2), [thick, length, thick], { towardDeg, fromDeg: typeof from === 'number' ? from : null }, [0, 0, -(towardDeg ?? 0)]));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },
 });
