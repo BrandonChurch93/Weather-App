@@ -426,6 +426,8 @@ function start(): void {
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
+      // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
+      ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
