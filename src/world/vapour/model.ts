@@ -88,17 +88,20 @@ export function makeVapourModel(scene: ModelScene) {
       const bc = VAPOUR.bodyCarry; const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0);
       const thread = noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 2);
       const eat = smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, VAPOUR.erodeWisp * noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 1) + VAPOUR.erodeThread * (1 - thread));
-      fold += (1 - Math.abs(2 * fk - 1)) * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
-      dn += (1 - Math.abs(2 * fk - 1)) * (b - VAPOUR.erode * eat * (1 - VAPOUR.coreKeep * b));
+      const fs = VAPOUR.fineScale / VAPOUR.tileM;
+      const fil = smoothstep(VAPOUR.filLow, VAPOUR.filHigh, noise(q[0] * fs + 0.37, q[1] * fs + 0.11, q[2] * fs / VAPOUR.fineStretch + 0.59, 2));
+      const w = 1 - Math.abs(2 * fk - 1);
+      fold += w * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
+      dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
     }
-    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(dn);
+    return smoothstep(0, -VAPOUR.wallSoftM, d) * dn;
   }
   /** The body alone, as the six steps toward the light read it. */
   function coarse(p: Vec3): number {
     const d = hollow(p);
     if (d > 0) return 0;
     const b = body(unit(p), still(p));
-    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b - VAPOUR.erode * VAPOUR.coarseErode * 0.5 * (1 - b));
+    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b) * (1 - VAPOUR.gapDepth * VAPOUR.coarseErode * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * VAPOUR.fineMean);
   }
   /** The march: premultiplied colour and cover along one ray (object space; the model stands at rest). */
   function march(ro: Vec3, rd: Vec3, steps: number, jitter: number, loop: number, Lt: ModelLight): [number, number, number, number] {

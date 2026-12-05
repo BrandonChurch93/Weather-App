@@ -70,10 +70,10 @@ describe('cloud-steady', () => {
     const shares: string[] = [];
     for (const first of [0.05, 0.37, 0.7]) { // three pairs round the loop, each must pass
       const a = cover(first), b = cover(first + 0.67 / MOTION.loopBars);
-      let differ = 0, sum = 0;
-      for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 0.1) differ++; sum += a[i]; }
-      shares.push(`${(100 * differ / a.length).toFixed(1)}%`);
-      expect(sum / a.length).toBeGreaterThan(0.1); // there is vapour to hold
+      let differ = 0, stands = 0;
+      for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 0.1) differ++; if (a[i] > 0.1) stands++; }
+      shares.push(`${(100 * differ / a.length).toFixed(1)}% (vapour stands on ${(100 * stands / a.length).toFixed(1)}%)`);
+      expect(stands / a.length).toBeGreaterThan(0.1); // there is vapour to hold: its cover is over 0.1 on more than a tenth of the box (ruling D92: a thin body, so not the mean cover)
       expect(differ / a.length).toBeLessThanOrEqual(0.15);
     }
     console.log(`cloud-steady, the model: two instants 0.67 bars apart, the cover differs by more than 0.1 on ${shares.join(', ')} of the box (three pairs)`);

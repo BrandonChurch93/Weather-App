@@ -70,10 +70,12 @@ float vapourDensity(vec3 p){
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, n0, fill);
     vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
-    vFold += (1.0 - abs(2.0 * fk - 1.0)) * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
-    dn += (1.0 - abs(2.0 * fk - 1.0)) * (body - ${f(V.erode)} * eat * (1.0 - ${f(V.coreKeep)} * body));
+    float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, vNoise(q * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59)).b);
+    float w = 1.0 - abs(2.0 * fk - 1.0);
+    vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
+    dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(dn);
+  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * dn;
 }
 // The same body without its carried reads, for the six steps toward the light.
 float vapourCoarse(vec3 p){
@@ -81,8 +83,7 @@ float vapourCoarse(vec3 p){
   float d = vHollow(pl);
   if(d > 0.0) return 0.0;
   float body = vBody((pl - uVMassC) / uVMassR, vStill(pl), vKind().z);
-  float dn = body - ${f(V.erode * V.coarseErode * 0.5)} * (1.0 - body);
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(dn);
+  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
 float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)); }
 // The pattern each ray's first step is offset by: a hash of the pixel with its four neighbours' mean taken away (no
