@@ -122,9 +122,35 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const places = controlPlaces(frame, route, backTo !== null);
   const searching = route === 'search';
 
+  // SCREENS 4 has the field open Search when it takes the focus; SCREENS 9 puts the field in the Tab order
+  // ahead of the content and the bottom row. Both hold only if a focus that arrives by Tab does not open
+  // Search (else the keyboard never passes the field): walked to, the field wears the ring and opens Search
+  // at Enter, Down, or the first letter typed. A pointer and "/" open it at once, as before.
+  const walked = useRef(false);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      walked.current = event.key === 'Tab';
+    };
+    const onPointer = () => {
+      walked.current = false;
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      if (event.target === field.current && store.address().route !== 'search' && (event.key === 'Enter' || event.key === 'ArrowDown')) {
+        event.preventDefault();
+        fromField.current = true;
+        store.nav.openSearch();
+        return;
+      }
       if (event.key === 'Escape') {
         if (typing) (event.target as HTMLElement).blur();
         store.escape();
@@ -155,6 +181,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   // The control the focus was on before it went to the search field: the field opens Search by taking focus.
   const cameFrom = useRef<string | null>(null);
+  /** True when Search was opened from the field while the field already held the focus (walked to by Tab). */
+  const fromField = useRef(false);
   const onFocusCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
     if (event.target !== field.current) return;
     const before = event.relatedTarget instanceof HTMLElement ? event.relatedTarget.dataset.control : undefined;
@@ -184,7 +212,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (OVER.includes(route)) {
       const held = activeAtChange.current;
-      opener.current = { route, control: held === FIELD ? cameFrom.current : held };
+      // Opened from the field itself after a walk to it by Tab: the field is the control that opened Search.
+      opener.current = { route, control: held === FIELD ? (fromField.current ? FIELD : cameFrom.current) : held };
+      fromField.current = false;
       if (route === 'search') {
         // The field holds the focus for as long as Search is open (the round button of iPhone opens it without one).
         if (field.current && active !== field.current) field.current.focus({ preventScroll: true });
@@ -197,7 +227,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     if (OVER.includes(before) && opener.current?.route === before) {
       const control = opener.current.control;
       opener.current = null;
-      const back = control ? root.current?.querySelector<HTMLElement>(`:scope > [data-part] [data-control="${CSS.escape(control)}"]`) : null;
+      const back = control === FIELD ? field.current : control ? root.current?.querySelector<HTMLElement>(`:scope > [data-part] [data-control="${CSS.escape(control)}"]`) : null;
+      if (back === field.current) walked.current = true; // The focus comes back to the field; it does not open Search again.
       if (back) back.focus({ preventScroll: true });
       else toTitle();
       return;
@@ -289,8 +320,14 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
             words={copy.searchField}
             value={address.q}
             inUse={searching}
-            onOpen={store.nav.openSearch}
-            onType={(text) => (searching ? store.nav.set({ q: text }, 'replace') : undefined)}
+            onOpen={() => (walked.current ? undefined : store.nav.openSearch())}
+            onType={(text) => {
+              if (!searching) {
+                fromField.current = true;
+                store.nav.openSearch();
+              }
+              store.nav.set({ q: text }, 'replace');
+            }}
             field={field}
           />
         </div>

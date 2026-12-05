@@ -9,6 +9,7 @@ import { NoWebGL2Error } from '../core/renderer';
 import { createRuntime, type Drawn, type DrawnInfo, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
+import { HERE } from '../data/load';
 import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
@@ -49,6 +50,20 @@ const kept = {
     }
   },
 };
+
+/** The device's position, or null when it is refused, absent, or not given in 10 s. */
+const devicePosition = (): Promise<{ latitude: number; longitude: number } | null> =>
+  new Promise((done) => {
+    if (!('geolocation' in navigator)) {
+      done(null);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (at) => done({ latitude: at.coords.latitude, longitude: at.coords.longitude }),
+      () => done(null),
+      { timeout: 10000 },
+    );
+  });
 
 declare global {
   interface Window {
@@ -148,10 +163,18 @@ function start(): void {
       // The device's store (the saved places, and what Live keeps per place): never in capture.
       kept: liveClock ? kept : undefined,
     }),
+    // The device's position, asked only when the visitor asks ("Use my location", R31); never in capture.
+    position: liveClock ? devicePosition : undefined,
     // Live asks for the first place until PLACES and the saved places exist.
     livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
   });
   const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
+
+  // "Use my location": Live only. `here` opens Now on the device's place; any other answer is a state on the values.
+  store.onAskLocation(() => {
+    if (!liveClock || address.data !== 'live') return;
+    void source.locate(worldMs()).then((answer) => (answer === 'here' ? store.nav.go('now', { place: HERE }) : render()));
+  });
 
   const render = () => {
     root.render(

@@ -202,6 +202,12 @@ export interface Navigation {
   closeSearch(): void;
   /** The address `go` would write, for a real link (`<a href>`). */
   href(route: Route, change?: AddressChange): string;
+  /**
+   * "Use my location" (R31): asks the device for its position, once, because the visitor asked. The answer
+   * comes back through the address and the values: Now opens on the place `here`, or `values.state` is
+   * `location-off`, `outside-us` or `source-down` until the next ask. In capture nothing is asked.
+   */
+  askLocation(): void;
 }
 
 // ------------------------------------------------------------------ the parts
