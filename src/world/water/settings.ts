@@ -52,14 +52,14 @@ export const CROWN = {
   // the middle of its place, as a share of the place.
   burst: {
     parts: 10, blobs: 3, outMS: [0.07, 0.4], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
-    sizeM: [0.0008, 0.0016], tilt: 0.5, dim: 0.45, most: 0.9,
+    sizeM: [0.0008, 0.0016], tilt: 0.5, dim: 0.65, most: 0.9,
     fine: { cellMS: 0.07, share: 0.35, outMS: 0.25, sizeM: [0.0006, 0.0011], cover: [0.01, 0.04], stray: 0.5 },
     blobWide: [0.55, 1.0], blobTall: [1.5, 2.6], blobOutMS: 0.12, blobUp: [0.15, 0.45], blobApart: 1.8, uneven: 0.35, blobFade: 0.5,
   },
   // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
   // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
   // 1.6 mm and over.
-  fromMm: 1.6,
+  fromMm: 1.4,
 };
 
 export const WATER = {
