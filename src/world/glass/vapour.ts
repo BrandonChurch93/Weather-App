@@ -7,6 +7,8 @@ import { VAPOUR as V } from '../vapour/settings';
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
+const ROLLS_FWD = [...V.rolls].reverse().map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, -T);`).join('\n');
+const PUFFS = V.puffs.map(([x, y, z, r]) => `    vMoundOne(om, vec3(vFwd(vec2(${f(x)}, ${f(y)}) * uVMassR.xy, T), ${f(z)} * uVMassR.x), d, ${f(r * V.puffSize)} * uVMassR.x, lp, s, w);`).join('\n');
 const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
@@ -45,17 +47,11 @@ float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * 
 // The still mass: it rests on the body's floor up to a billowed level, higher on the left and thinner on the right,
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
 float vBody(vec3 u, float n0, float fill){
-  float md = (u.x - ${f(V.moundX)}) / ${f(V.moundWide)};
-  float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5) + ${f(V.moundHigh)} * exp(-md * md);
+  float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
-  // The puffs (ruling D219): the mass is round lumps, each a ball in the box's own unit made round on the picture
-  // (y by the box's height over its width); between them the body thins to puffFloor.
-  vec3 pk = vec3(1.0, uVMassR.y / uVMassR.x, ${f(V.puffDepth)}); float pd = 1e3;
-${V.puffs.map((q) => `  pd = min(pd, length((u - vec3(${f(q[0])}, ${f(q[1])}, ${f(q[2])})) * pk) / ${f(q[3] * V.puffSize)});`).join('\n')}
-  b *= mix(${f(V.puffFloor)}, 1.0, 1.0 - smoothstep(${f(1 - V.puffEdge)}, ${f(1 + V.puffEdge)}, pd));
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), max(level, ${f(V.veilFoot)}) + max(${f(V.veilTop)} + ${f(V.veilLean)} * u.x - max(level, ${f(V.veilFoot)}), 0.05), u.y)) * mix(1.0, rs, ${f(V.veilRight)});
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * mix(${f(V.leftShare)}, 1.0, smoothstep(${f(V.leftTo)}, ${f(V.leftFrom)}, u.x)), 0.0, 1.0);
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
@@ -95,9 +91,7 @@ float vapourDensityL(vec3 pl){
     float rz = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 flatWay = vRay * ((uVMassC.z - pl.z) / rz);
     vec4 c = vNoise((q + ${f(V.carryFlat)} * flatWay) * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
-    // The mass's top holds its place (topHold): above it the body's edge is not carried, so the top stands through the loop.
-    float hold = 1.0 - smoothstep(${f(V.topHold[0])}, ${f(V.topHold[1])}, (pl.y - uVMassC.y) / uVMassR.y);
-    float body = vBody((mix(pl, q, ${f(V.bodyCarry)} * hold) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)} * hold), fill);
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
     // target defines VAPOUR_HALF, and the long step is then kept for the empty stretches alone.
     #ifdef VAPOUR_HALF
@@ -113,9 +107,12 @@ float vapourDensityL(vec3 pl){
     fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
-    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r;
-    vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
-    dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
+    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS) * ${f(V.creaseShare)}; vBump += w * c.r;
+    vFold += w * mix(${f(V.foldMean)}, eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b)), mix(${f(V.threadShare)}, 1.0, thinS));
+    // The carried threads are the wisps on the mounds, not the body (ruling D234): in the full body the gaps and the
+    // filaments keep threadShare of their swing about their means; at the thin edge and in the veil they keep it all.
+    float tk = mix(${f(V.threadShare)}, 1.0, thinS);
+    dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * mix(${f(V.eatMean)}, eat, tk) * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * mix(${f(V.fineMean)}, fil, tk));
   }
   return smoothstep(0.0, -${f(V.wallSoftM)}, d) * dn;
 }
@@ -156,6 +153,35 @@ vec4 vapourLift(sampler2D halfTex, sampler2D keyTex, vec2 uv, vec2 halfSize, flo
   } }
   return ws > 1e-4 ? sum / ws : best;
 }
+// THE MOUNDS (ruling D234): the body's round puffs are made by light, not by density. Each puff is a ball; where the
+// ray meets its near face the normal is known by formula (no march, METHOD part 2), and the face is lit by how far
+// it is turned to the light: 1 turned to it, 0 turned away. Past a ball's rim its outline's normal goes on, so the
+// light grades between puffs. The nearest face rules, softly (puffSharp across, puffNearM in depth).
+vec2 vFwd(vec2 m, float T){
+${ROLLS_FWD}
+  return m;
+}
+float vMoundQ = -1e3; // how deep inside the puff it passes deepest the last ray judged ran: 1 through a middle, 0 on a rim, under 0 outside all
+void vMoundOne(vec3 om, vec3 off, vec3 d, float R, vec3 lp, inout float s, inout float w){
+  vec3 oc = om - off; float b = dot(oc, d), pp = max(dot(oc, oc) - b * b, 0.0), q = 1.0 - pp / (R * R), hgt = R * sqrt(max(q, 0.0));
+  vec3 n = (oc + d * (-b - hgt)) / max(R, sqrt(pp));
+  float wi = exp(clamp(${f(V.puffSharp)} * q + (b + hgt - dot(om, d)) / ${f(V.puffNearM)}, -40.0, 40.0));
+  s += wi * smoothstep(${f(V.puffLow)}, ${f(V.puffHigh)}, dot(n, lp)); w += wi; vMoundQ = max(vMoundQ, q);
+}
+// The puffs' middles ride the flow: each stands at its place of rest at its phase's middle and is carried through
+// the rolls for half a loop before and after it, and the two phases are blended as the body's are, so the mounds
+// turn over at the flow's own speed and the loop closes.
+float vMound(vec3 ol, vec3 d, vec3 lp){
+  float turn = uLoop * ${f(V.phaseTurns)}, sum = 0.0;
+  for(int k = 0; k < 2; k++){
+    float fk = fract(turn + 0.5 * float(k)), T = (fk - 0.5) * vLoopSec() * ${f(V.puffRide)};
+    float s = 0.0, w = 0.0; vec3 om = ol - uVMassC; vMoundQ = -1e3;
+${PUFFS}
+    // Outside every puff (past puffSkirt of a radius squared) the light is the body's own: no mound, no shade.
+    sum += (1.0 - abs(2.0 * fk - 1.0)) * mix(1.0, s / max(w, 1e-20), smoothstep(-${f(V.puffSkirt)}, 0.0, vMoundQ));
+  }
+  return sum;
+}
 // Front to back; 6 short steps toward the sun or moon at each step (METHOD part 2). Premultiplied colour, and cover.
 vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   vec4 kind = vKind(); float sigma = uVSigma * kind.x;
@@ -183,6 +209,8 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
   float tau6 = 0.0, tauL = 0.0, held = 1e3; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
+  // The mounds' light on this ray: the way to the light, turned by a share toward the eye so the near faces grade.
+  float moundS = vMound(ol, vRay, safeNormalize(ln - ${f(V.puffFace)} * vRay)), mound = mix(${f(V.puffDark)}, 1.0, moundS);
   for(int i = 0; i < 128; i++){
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
@@ -230,9 +258,9 @@ ${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's 
       float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
       float reach = max(Tl * mix(exp(-tauL), 1.0, ${f(V.shadeGlow)}), ${f(V.sunTop)} * top);
       float sky = max(pow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
-      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+      vec3 L = Lt.sun * reach * mound * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
-      L *= 1.0 - ${f(V.creaseDepth)} * crease;
+      L *= (1.0 - ${f(V.creaseDepth)} * crease) * mix(${f(V.puffFill)}, 1.0, moundS);
       float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);
       // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
       // of the ray already covered.

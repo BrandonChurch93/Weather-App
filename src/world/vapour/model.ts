@@ -66,15 +66,11 @@ export function makeVapourModel(scene: ModelScene) {
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
   const still = (p: Vec3): number => { const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
   const body = (u: Vec3, n0: number): number => {
-    const md = (u[0] - VAPOUR.moundX) / VAPOUR.moundWide;
-    const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5) + VAPOUR.moundHigh * Math.exp(-md * md);
-    const foot = Math.max(level, VAPOUR.veilFoot);
+    const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
-    let pd = 1e3; const pa = R[1] / R[0];
-    for (const q of VAPOUR.puffs) pd = Math.min(pd, Math.hypot(u[0] - q[0], (u[1] - q[1]) * pa, (u[2] - q[2]) * VAPOUR.puffDepth) / (q[3] * VAPOUR.puffSize));
-    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right * (VAPOUR.puffFloor + (1 - VAPOUR.puffFloor) * (1 - smoothstep(1 - VAPOUR.puffEdge, 1 + VAPOUR.puffEdge, pd)));
-    const veil = VAPOUR.veil * (1 - smoothstep(foot, foot + Math.max(VAPOUR.veilTop + VAPOUR.veilLean * u[0] - foot, 0.05), u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
-    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill * (VAPOUR.leftShare + (1 - VAPOUR.leftShare) * smoothstep(VAPOUR.leftTo, VAPOUR.leftFrom, u[0])), 0), 1);
+    const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
+    const veil = VAPOUR.veil * (1 - smoothstep(Math.max(level, VAPOUR.veilFoot), VAPOUR.veilTop, u[1])) * (1 + (right - 1) * VAPOUR.veilRight);
+    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill, 0), 1);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
   let fold = 0; // the eaten share at the last place read
@@ -105,9 +101,8 @@ export function makeVapourModel(scene: ModelScene) {
       const rz = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], fl = (C[2] - p[2]) / rz;
       const qc: Vec3 = [q[0] + VAPOUR.carryFlat * ray[0] * fl, q[1] + VAPOUR.carryFlat * ray[1] * fl, q[2] + VAPOUR.carryFlat * ray[2] * fl];
       const carried = (c: number) => noise(qc[0] * cs, qc[1] * cs, qc[2] * cs / VAPOUR.depthStretch, c);
-      const hold = 1 - smoothstep(VAPOUR.topHold[0], VAPOUR.topHold[1], unit(p)[1]);
-      const bc = VAPOUR.bodyCarry * hold; const cr = carried(0);
-      const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry * hold);
+      const bc = VAPOUR.bodyCarry; const cr = carried(0);
+      const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0 + (cr - n0) * VAPOUR.bumpCarry);
       const thread = carried(2);
       const thinS = 1 - Math.min(Math.max(b / VAPOUR.soft, 0), 1); const thin = VAPOUR.veilSoft * thinS;
       const eat = smoothstep(VAPOUR.eatLow - thin, VAPOUR.eatHigh + thin, VAPOUR.erodeWisp * carried(1) + VAPOUR.erodeThread * (1 - thread));
@@ -118,9 +113,10 @@ export function makeVapourModel(scene: ModelScene) {
       const fil = fil0 + (VAPOUR.fineMean - fil0) * VAPOUR.veilEven * thinS;
       const w = 1 - Math.abs(2 * fk - 1);
       const sc = w * VAPOUR.shadeCarry * VAPOUR.bodyCarry; carry = [carry[0] + sc * (q[0] - p[0]), carry[1] + sc * (q[1] - p[1]), carry[2] + sc * (q[2] - p[2])];
-      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS); bump += w * cr;
-      fold += w * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
-      dn += w * ramp(b) * (1 - VAPOUR.gapDepth * eat * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * fil);
+      crease += w * (1 - smoothstep(0, VAPOUR.creaseWide, Math.abs(fine(3) - VAPOUR.creaseAt))) * (1 - thinS) * VAPOUR.creaseShare; bump += w * cr;
+      const tk = VAPOUR.threadShare + (1 - VAPOUR.threadShare) * thinS; // the threads' swing kept: a share in the full body, all of it at the thin edge
+      fold += w * (VAPOUR.foldMean + (eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread)) - VAPOUR.foldMean) * tk);
+      dn += w * ramp(b) * (1 - VAPOUR.gapDepth * (VAPOUR.eatMean + (eat - VAPOUR.eatMean) * tk) * (1 - VAPOUR.coreKeep * b)) * (VAPOUR.haze + VAPOUR.filGain * (VAPOUR.fineMean + (fil - VAPOUR.fineMean) * tk));
     }
     return smoothstep(0, -VAPOUR.wallSoftM, d) * dn;
   }
