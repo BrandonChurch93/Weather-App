@@ -73,4 +73,15 @@ describe('film-tool', () => {
     // The guard still compares the instant after the hours are off, never the hours themselves, and lets one millisecond by.
     expect(tool.indexOf('at.worldTime = instantUnderTheHand')).toBeLessThan(tool.indexOf('Math.abs(Date.parse(first.worldTime) - Date.parse(at.worldTime)) > 1'));
   });
+
+  it('a recorded day is served to the film page from data/recorded/, a file not there is a 404, and a day the page never read stops the run', () => {
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toMatch(/path\.startsWith\('\/data\/recorded\/'\)/);
+    expect(tool).toMatch(/file = join\(RECORDED, path\.slice\('\/data\/recorded\/'\.length\)\)/);
+    expect(tool).toMatch(/if \(!there\) \{\s*response\.writeHead\(404\)/);
+    expect(tool).toContain('the film page never read data/recorded/');
+    // The day the real-data shot plays has its manifest in the folder the tool serves.
+    const day = readdirSync('data/recorded').filter((name) => /^\d{8}T\d{4}Z$/.test(name)).sort()[0];
+    expect(JSON.parse(readFileSync(`data/recorded/${day}/manifest.json`, 'utf8')).recorded).toBe(true);
+  });
 });

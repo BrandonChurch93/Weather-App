@@ -178,8 +178,11 @@ function say(line) {
   }
 }
 
+/** The repo's recorded days, served to the film page under /data/recorded/. */
+const RECORDED = join(ROOT, 'data', 'recorded');
+
 function recordedDays() {
-  const folder = join(ROOT, 'data', 'recorded');
+  const folder = RECORDED;
   return existsSync(folder) ? readdirSync(folder).filter((name) => /^\d{8}T\d{4}Z$/.test(name) && statSync(join(folder, name)).isDirectory()).sort() : [];
 }
 
@@ -240,12 +243,27 @@ const TYPES = {
 
 function serveFilm(from = FILM_BUILD) {
   const FILM_BUILD = from;
+  // Every file of a recorded day the page asked for, and whether it was there.
+  const recordedAsked = [];
   const server = createHttpServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
     // The panes' own passes are fetched by the film page from this same origin, by frame number.
     if (path.startsWith('/panes/')) file = join(PANES, path.slice('/panes/'.length));
-    else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    else if (path.startsWith('/data/recorded/')) {
+      // A recorded day is read by the app from this same origin (src/data/source.ts, RECORDED_ROOT) and the build of
+      // the film page never holds it, so it is served from the repo's own data/recorded/. A file that is not there
+      // is a 404 and never the film page: until Dec 5, 2026, 4:38 PM MT the manifest was answered with film.html,
+      // the app refused the day and played the showcase day under the real-data line (kit/spec/DATA.md 1.3).
+      file = join(RECORDED, path.slice('/data/recorded/'.length));
+      const there = file.startsWith(RECORDED) && existsSync(file) && !statSync(file).isDirectory();
+      recordedAsked.push({ path, there });
+      if (!there) {
+        response.writeHead(404);
+        response.end();
+        return;
+      }
+    } else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
     if (!existsSync(file)) {
       response.writeHead(404);
       response.end();
@@ -255,7 +273,7 @@ function serveFilm(from = FILM_BUILD) {
     createReadStream(file).pipe(response);
   });
   return new Promise((resolve) => {
-    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
+    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, recordedAsked, close: () => new Promise((done) => server.close(done)) }));
   });
 }
 
@@ -629,10 +647,14 @@ async function record() {
         if (!id) continue;
         const manifest = join('data', 'recorded', id, 'manifest.json');
         if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and data/recorded/${id}/manifest.json is not there.`);
+        // The day is played only if the page read it: world time alone does not say so (the app shows a refused
+        // day's instant too). The manifest and every file the manifest's day was asked for must have been there.
+        const asked = server.recordedAsked.filter((one) => one.path.startsWith(`/data/recorded/${id}/`));
+        if (!asked.some((one) => one.there && one.path === `/data/recorded/${id}/manifest.json`)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and the film page never read data/recorded/${id}/manifest.json: the app would play the showcase day under the real-data line (kit/spec/DATA.md 1.3).`);
         const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
         const passes = one.worldTime === wanted;
         const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
-        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, expectedFail: expected ? expected.waitsOn : null });
+        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, filesRead: asked.filter((one) => one.there).length, filesNotThere: asked.filter((one) => !one.there).map((one) => one.path), expectedFail: expected ? expected.waitsOn : null });
         if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
         else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${one.worldTime}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
         else if (!passes) throw new Error(`World time on the recorded day ${id} in shot ${shot.shot} is ${one.worldTime}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
