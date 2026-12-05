@@ -8,7 +8,7 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import { metresPerPx, restCamera } from '../camera';
+import { metresPerPx, restCamera, ringFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
@@ -178,5 +178,6 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) }));
   }
 
-  return { camera: restCamera(config, format, rest, kind.headingDeg), air, objects };
+  // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
+  return { camera: restCamera(config, format, rest, kind.headingDeg, ringFraming(config, format)), air, objects };
 }

@@ -534,3 +534,12 @@ The close-up (D126; the fourth judged still of a kind's Now). In capture, on Des
 | Fill of the frame's height, glass top to the water under it | 0.80 (the lead's, D126) | 0.829 | 0.82 |
 
 Tests: `tests/closeup.test.ts`.
+
+The ring the frame names (O13; D152, D153). `WorldFormat.ring` (`src/core/frame.ts`) is the interface's hour ring on the frame, `{ x, y, radiusPx }` in CSS px, or null. Read by `ringOnFrame` and `ringFraming` in `src/scenes/camera.ts`: where it is given and is not the config's own circle, Now's camera takes a framing (the lens by the ring's radius over `camera.ring.<layout>.seen`'s, the axis and the horizon's row by the two middles), so the world's hour ring is that circle; `ringPointAt` in `src/scenes/ring.ts` puts the point of light on it too. Nothing staged moves in metres. Absent, null, not a circle, the config's own, or on Desktop: the frame's width decides as before, and on the three reference frames not one staged number moves. It is read on Now's stage alone: no other level screen holds a ring. Until the seam fills the field, nothing changes anywhere.
+
+| iPhone at 375 by 667 (the lead's window, D152) | Middle | Radius | Camera: focal, axis, horizon's row |
+|---|---|---|---|
+| Without the word (the width decides) | 186.1, 435.1 | 114.5 | 849.24, 187.02, 475.19 |
+| With the type's ring 186.0, 364.5, r 96.5 | 186.0, 364.5 | 96.5 | 715.71, 186.80, 398.28 |
+
+MEASURED, the staged camera's own projection of the twelve hours, within 0.001 px. Tests: `tests/ring-format.test.ts`.
