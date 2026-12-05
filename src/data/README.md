@@ -22,6 +22,15 @@ Values are held by the names of DATA 3.12, each as `{ text, spoken, raw }`, with
 
 `day[d]` counts days from TODAY at 0.
 
+The group `air.*` is for scenes only. No screen shows it and it is not among the names of SCREENS or DATA 3.12. Each name is given only where the set holds a source for it; absent, `get` returns `undefined` and the scene keeps the figure of `config.kinds`.
+
+| Name | `raw` | Source |
+|---|---|---|
+| `air.cover` | percent of sky, 0 to 100 | GRID `skyCover` at the instant |
+| `air.rain` | inches an hour | OBS `precipitationLastHour`; else GRID `quantitativePrecipitation` over its span, when the span is 6 hours or fewer |
+| `air.snow` | `light`, `moderate` or `heavy` | only in the kinds `snow` and `blizzard`: the station's words, else GRID `weather` intensity (DATA 4.4, D11) |
+| `air.visibility` | miles | the same reading as `hum.visibility` |
+
 ## Ways in
 
 ```ts

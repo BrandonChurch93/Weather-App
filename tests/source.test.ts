@@ -211,3 +211,31 @@ describe('the source: the browser readers', () => {
     expect(made.outside).toBeNull();
   });
 });
+
+describe('the source: the air of a scene (air.*, for scenes only)', () => {
+  const air = async (kind: string) => {
+    const address = at(`/?mode=capture&kind=${kind}`);
+    const source = createSource(config, address);
+    await source.load(address);
+    const v = source.scene(address, INSTANT);
+    return (name: string) => v?.get(name)?.raw;
+  };
+  it('fog: 400 m of visibility in miles, a full cover, no rain rate, no snow word', async () => {
+    const raw = await air('fog');
+    expect((raw('air.visibility') as number) * 1609.344).toBeCloseTo(400, 3);
+    expect(raw('air.cover')).toBe(100);
+    expect(raw('air.rain')).toBeUndefined();
+    expect(raw('air.snow')).toBeUndefined();
+  });
+  it('snow and blizzard carry the strength word; rain does not', async () => {
+    expect((await air('snow'))('air.snow')).toBe('moderate');
+    expect((await air('blizzard'))('air.snow')).toBe('moderate');
+    expect((await air('rain'))('air.snow')).toBeUndefined();
+  });
+  it('sunny: a cover of 5 percent', async () => {
+    expect((await air('sunny'))('air.cover')).toBe(5);
+  });
+  it('a kind set whose rain amount spans days gives no rain rate: the scene keeps the figure of the kind', async () => {
+    expect((await air('heavy_rain'))('air.rain')).toBeUndefined();
+  });
+});
