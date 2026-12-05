@@ -18,8 +18,11 @@ const LINE_SHARES = [-0.6, -0.45, -0.3, -0.15, 0, 0.15, 0.3, 0.45, 0.6];
 const HELD_AT = [0.25, 0.5];
 const HELD_WITHIN = 0.2;
 
+/** How far the camera stands from the sculpture on Desktop 1 (config `camera.now.desktop.distanceM`). */
+const CAMERA_M = (config.camera as { now: { desktop: { distanceM: number } } }).now.desktop.distanceM;
+
 const ball = (kind: Ball['kind']): Ball => ({
-  kind, radiusM: BALL_RADIUS_M, wallM: GLASS.wallM, ior: GLASS.ior, cameraM: config.camera.now.desktop.distanceM, reachM: GLASS.reachM,
+  kind, radiusM: BALL_RADIUS_M, wallM: GLASS.wallM, ior: GLASS.ior, cameraM: CAMERA_M, reachM: GLASS.reachM,
 });
 const bands = (b: Ball): number[] => LINE_SHARES.map((s) => Math.floor(traceExact(b, s)!.wallX / BAND_M));
 

@@ -391,12 +391,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }
 
+  let sculptureHere = true;
   function drawPart(part: BuiltPart, pass: PartPass) {
     const r = renderer, mirrored = pass.mirrored, c = mirrored ? camMirror : cam;
     if (part === 'sky' && pass.name === 'behind') r.render(sBg, c);
-    if (part === 'rainbow' && pass.frame.air.kind === 'rainbow') r.render(sBow, c);
-    if (part === 'rain') r.render(sRain, c);
-    if (part === 'water') r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') r.render(sBow, c);
+    if (part === 'rain' && sculptureHere) r.render(sRain, c);
+    if (part === 'water' && sculptureHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'glass' && pass.objects.length > 0) {
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
       r.render(sCloud, c);
@@ -409,6 +410,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setCameras(frame, camera);
     // The sculpture stands where the frame's glass object stands; at rest that is over the origin, its low point at world.sculptureLowM.
     const glass = frame.objects.find((object) => object.part === 'glass');
+    // The rain, its rings and crowns and the bow are the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky
+    // draws no bow): a frame with no sculpture in it draws none of them.
+    sculptureHere = glass !== undefined;
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
     r.autoClear = false; r.info.autoReset = false;
