@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "2664e9c6bfd69887c67d01170b06bcbf43f76939e4af59c5babefcdf68e48887",
+      "sha256": "15974d4c9625b5c8142a2c474ae29af7d894ee5666c65ea4e057af4800e070c2",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {

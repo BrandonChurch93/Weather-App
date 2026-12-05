@@ -11,7 +11,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
 import { hourAtDown, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
-import tonight from '../src/ui/screens/tonight';
+import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
 import { diskSet, SHOWCASE } from './dataSet';
 
@@ -385,6 +385,62 @@ describe('Add on Now (SCREENS.md 4, R13)', () => {
       const place = named(at(layout, other, 'seatac-wa'), 'place')!;
       expect(pieces(place).slice(0, 2), layout).toEqual([layout === 'iphone' || layout === 'short' ? 'SeaTac' : 'SeaTac, Washington', 'Add']);
       expect(renderToStaticMarkup(createElement(Fragment, null, place.content)), layout).toContain('data-control="add"');
+    }
+  });
+});
+
+describe('the travelling label of Tonight (SCREENS.md 4, R16)', () => {
+  const points = [{ k: 0, x: 100, y: 300 }, { k: 2, x: 300, y: 340 }, { k: 4, x: 500, y: 380 }];
+  it('snaps to whole hours, the hours between two labelled points lying evenly between them', () => {
+    expect(travelAt(points, 100, 310, 1)).toEqual({ k: 0, x: 100, y: 300 });
+    expect(travelAt(points, 149, 310, 1)).toEqual({ k: 0, x: 100, y: 300 });
+    expect(travelAt(points, 151, 330, 1)).toEqual({ k: 1, x: 200, y: 320 });
+    expect(travelAt(points, 249, 330, 1)).toEqual({ k: 1, x: 200, y: 320 });
+    expect(travelAt(points, 251, 350, 1)).toEqual({ k: 2, x: 300, y: 340 });
+    expect(travelAt(points, 420, 370, 1)).toEqual({ k: 3, x: 400, y: 360 });
+    expect(travelAt(points, 549, 390, 1)).toEqual({ k: 4, x: 500, y: 380 });
+  });
+  it('answers nothing past the first and the last hour, over the band or under it', () => {
+    expect(travelAt(points, 49, 310, 1)).toBeNull();
+    expect(travelAt(points, 551, 390, 1)).toBeNull();
+    expect(travelAt(points, 200, 320 - TRAVEL.above - 1, 1)).toBeNull();
+    expect(travelAt(points, 200, 320 + TRAVEL.below + 1, 1)).toBeNull();
+    expect(travelAt(points, 200, 320 + TRAVEL.below, 1)).not.toBeNull();
+    expect(travelAt(points, 200, 320 + 2 * TRAVEL.below, 2)).not.toBeNull();
+    expect(travelAt([points[0]!], 100, 310, 1)).toBeNull();
+  });
+  it('is a part that takes no pointer and draws nothing until a pointer is on the ribbon; the labelled points stay as they are', () => {
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const parts = tonight.parts(props(FRAMES[size], day));
+      const travel = parts.find((part) => part.name === 'own:travel')!;
+      expect(travel.at).toEqual({ x: 0, y: 0, space: 'frame' });
+      const drawn = renderToStaticMarkup(createElement(Fragment, null, travel.content));
+      expect(drawn).toContain('pointer-events:none');
+      expect(drawn).toContain('aria-hidden="true"');
+      expect(drawn.replace(/<[^>]+>/g, '')).toBe('');
+      expect(travel.press).toBeUndefined();
+      expect(parts.filter((part) => part.name.startsWith('hour:')).length).toBeGreaterThanOrEqual(5);
+    }
+    expect(TRAVEL.stayBars).toBe(0.5);
+  });
+  it('a labelled point gives way only to a travelling label that would cross its type, never to its own hour', () => {
+    const point = { k: 5, x: 128, y: 404 };
+    expect(crossed(null, point, 1)).toBe(false);
+    expect(crossed({ k: 5, x: 128, y: 404 }, point, 1)).toBe(false);
+    expect(crossed({ k: 4, x: 113, y: 398 }, point, 1)).toBe(true);
+    expect(crossed({ k: 2, x: 128 - TRAVEL.apart, y: 404 }, point, 1)).toBe(false);
+    expect(crossed({ k: 2, x: 128 - TRAVEL.apart + 1, y: 404 }, point, 1)).toBe(true);
+    expect(crossed({ k: 4, x: 113, y: 404 - TRAVEL.tall }, point, 1)).toBe(false);
+    expect(crossed({ k: 3, x: 128 - 85, y: 404 }, point, 2)).toBe(true);
+    // Desktop and iPad: neighbouring hours stand 58 px or more apart, so no labelled point ever gives way there.
+    for (const size of ['desktop', 'ipad'] as const) {
+      const hours = tonight.parts(props(FRAMES[size], day)).filter((part) => part.name.startsWith('hour:'));
+      for (let i = 1; i < hours.length; i += 1) {
+        const a = hours[i - 1]!.at as { x: number };
+        const b = hours[i]!.at as { x: number };
+        const step = Number(hours[i]!.name.slice(5)) - Number(hours[i - 1]!.name.slice(5));
+        expect((b.x - a.x) / step).toBeGreaterThanOrEqual(TRAVEL.apart);
+      }
     }
   });
 });
