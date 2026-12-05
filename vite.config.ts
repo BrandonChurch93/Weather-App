@@ -65,7 +65,7 @@ function shippedConfig(): Plugin {
       }
       // The frame rate is the one film number every mode needs.
       kept.film = { fps: film.fps, previewFps: film.previewFps };
-      kept.__blocksLeftOut = BUILD_ONLY_BLOCKS.filter((name) => name !== 'film');
+      kept.__blocksLeftOut = BUILD_ONLY_BLOCKS;
       return JSON.stringify(kept);
     },
   };
