@@ -69,7 +69,7 @@ export const VAPOUR = {
     [-0.62, -0.1, -0.1, 0.19], [-0.34, -0.08, 0.1, 0.22], [-0.05, -0.1, -0.12, 0.24], [0.22, -0.12, 0.08, 0.17],
     [-0.3, 0.28, -0.05, 0.15], [-0.08, 0.3, 0.08, 0.2], [-0.1, 0.55, 0.0, 0.13],
   ],
-  puffEdge: 0.4, puffFloor: 0.35, puffDepth: 0.3, puffSize: 0.8,
+  puffEdge: 0.3, puffFloor: 0.2, puffDepth: 0.3, puffSize: 0.8,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.27, veilTop: 0.74,
