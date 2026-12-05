@@ -130,3 +130,10 @@ export const LIGHTNING_EVENT_BEATS = 2;
 /** `ring` and `crown`, cue only (2.2, 3.4): the kit names no length in beats; these are this file's own numbers. */
 export const RING_EVENT_BEATS = 2;
 export const CROWN_EVENT_BEATS = 1;
+
+/** With no data, nothing is said for 4 beats. kit/spec/SCREENS.md, section 5, the state `first-open`. */
+export const FIRST_OPEN_SILENT_BEATS = 4;
+/** When data comes to a cloud that stayed a cloud, it turns into the showcase over 2 beats. kit/spec/SCREENS.md, section 11, after R47. */
+export const FIRST_OPEN_TURN_BEATS = 2;
+/** The icon's deep blue, the working ground colour until kit/04-LOOK.md names the sky's. kit/spec/SCREENS.md, R46. Red, green, blue as bytes. */
+export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;

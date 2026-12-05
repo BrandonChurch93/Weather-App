@@ -87,6 +87,20 @@ export function answering(from: Breath, place: PointerPlace, beatsSinceMoved: Be
   const way = settle(beatsSinceMoved / ANSWER_BEATS);
   return { sideMm: from.sideMm + (to.sideMm - from.sideMm) * way, heightMm: from.heightMm + (to.heightMm - from.heightMm) * way };
 }
+/**
+ * The bound of 12.10: the drift never moves the sculpture more than `maxPx`
+ * CSS px in the frame. The sculpture stands on the stage's upright axis at the
+ * origin; a drift of the camera of d metres shifts it by d times the focal
+ * length over the camera's distance from that axis. A drift past the bound is
+ * scaled back whole, so its direction holds.
+ */
+export function driftBounded(drift: Breath, camera: { position: readonly [number, number, number]; focalPx: number }, maxPx: number): Breath {
+  const [x, , z] = camera.position;
+  const distance = Math.hypot(x, z);
+  if (distance <= 0) return drift;
+  const px = (Math.hypot(drift.sideMm, drift.heightMm) / MM_PER_M) * (camera.focalPx / distance);
+  return px <= maxPx ? drift : { sideMm: (drift.sideMm * maxPx) / px, heightMm: (drift.heightMm * maxPx) / px };
+}
 /** Breathing and answering together. The bound `camera.maxDriftPx` is in CSS px of the frame and is held by the stage, which has the camera. */
 export function cameraDrift(breath: Breath, answer: Breath): Breath {
   return { sideMm: breath.sideMm + answer.sideMm, heightMm: breath.heightMm + answer.heightMm };
