@@ -1,7 +1,7 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK } from './constants';
+import { AIR, BANK, DECK, LOW_BANK } from './constants';
 import { SHELL, depths } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
@@ -13,6 +13,7 @@ const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
 const hazeMean = (1 - Math.exp(-DECK.baseKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / DECK.baseKm);
 const frontTurn = (DECK.frontFromSunDeg * Math.PI) / 180;
+const lowTurn = (LOW_BANK.fromSunDeg * Math.PI) / 180;
 // The cover from the data, parted into masses and the thin bands in the gaps between them.
 const massCover = DECK.cover * DECK.massShare;
 // The bank's three waves: across (v, right of the sun's bearing) and toward the sun (u), per km, and a phase from the seed.
@@ -168,6 +169,8 @@ vec3 skyAir(vec3 d){
   vec3 air = skyAirLit(d, vec3(1.0), vec3(0.0), loss);
   return air - loss * skyLowSeen(d.y);
 }
+// The sun where it meets the sky's own cloud.
+vec3 skyBandSun(){ return uSunBand; }
 // The bank: where the layer's cover is gathered. A slow field of three long waves laid in the sun's frame (their
 // phases come from the kind's seed), steady in time; 1 inside the bank, 0 in the clear.
 float skyBank(vec2 p){
@@ -233,7 +236,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
   float sunIn = safePow(skyThrough(), inField), sunBare = safePow(skyBare(), inField);
   // The sun where it meets the layer (its colour carries the fitted low sun reddening of light(), see AIR.lowSunAir).
-  vec3 sunOn = uSunBand;
+  vec3 sunOn = skyBandSun();
   // What comes straight from the sun is thrown on toward the eye that faces it; what the layer has already thrown
   // about lights the cloud evenly.
   vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
@@ -281,6 +284,27 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   under = veil;
   return vec4(col, hide);
 }
+// The low bank (D131): a body of low cloud past the shower's front, in the direct sun that comes through the break.
+// The sight line meets it rangeKm out, at the height its slope and the Earth's curve give. Returns the body's own
+// light and how much of what lies behind it the body hides.
+vec4 skyLow(vec3 d){
+  float y = max(d.y, 0.0);
+  float h = ${f(LOW_BANK.rangeKm)} * y / sqrt(max(1.0 - y * y, 1e-4)) + ${f((LOW_BANK.rangeKm * LOW_BANK.rangeKm) / (2 * (AIR.earthRadiusM / 1000)))};
+  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 c = vec2(s.x * ${f(Math.cos(lowTurn))} - s.y * ${f(Math.sin(lowTurn))}, s.x * ${f(Math.sin(lowTurn))} + s.y * ${f(Math.cos(lowTurn))});
+  vec2 b = safeNormalize2(d.xz);
+  float ang = safeAtan(c.x * b.y - c.y * b.x, dot(c, b)) * ${f(180 / Math.PI)}; // degrees from the bank's middle, along the horizon
+  float foot = smoothstep(${f(LOW_BANK.coreDeg + LOW_BANK.rightSoftDeg)}, ${f(LOW_BANK.coreDeg)}, ang) * smoothstep(${f(-LOW_BANK.coreDeg - LOW_BANK.leftFallDeg)}, ${f(-LOW_BANK.coreDeg)}, ang);
+  // Its top is heaped: the height of the top changes along the bank.
+  float rag = texture(uNoise, vec3(ang * ${f((LOW_BANK.rangeKm * Math.PI) / 180 / LOW_BANK.ragTileKm)}, 0.37, 0.83)).r;
+  float top = ${f(LOW_BANK.topKm)} + ${f(2 * LOW_BANK.topRagKm)} * (rag - 0.5);
+  float body = smoothstep(top, top - ${f(LOW_BANK.topSoftKm)}, h) * smoothstep(${f(LOW_BANK.baseKm - LOW_BANK.baseSoftKm)}, ${f(LOW_BANK.baseKm)}, h);
+  float mu = dot(d, uSunDir);
+  float g = ${f(DECK.sunForward)};
+  float fwd = (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
+  vec3 col = skyBandSun() * (${f(LOW_BANK.lit)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd);
+  return vec4(col, (1.0 - exp(-${f(LOW_BANK.depth)} * body * foot)) * uBreakShape.z);
+}
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 even;
@@ -296,7 +320,11 @@ vec3 skyBlend(vec3 d, float soft){
   air = mix(air, under, shade);
   float mu = max(dot(d, uSunDir), 0.0);
   vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  return mix(air + disc, cloud.rgb, cloud.a);
+  vec3 sky = mix(air + disc, cloud.rgb, cloud.a);
+  // The low bank stands in for what lay behind it, as far as the low air before it lets it through; the air's own
+  // light on the way to it stays as it was.
+  vec4 low = skyLow(up);
+  return mix(sky, low.rgb, low.a * exp(-skyLowExt() * ${f(LOW_BANK.rangeKm)}));
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 `;

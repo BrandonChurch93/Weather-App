@@ -184,6 +184,22 @@ export const BANK = {
   waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.105, 0.143],
 } as const;
 /**
+ * D131. The low bank: a body of low cloud under the layer's base, past the shower's front, standing in the direct
+ * low sun that comes through the break ("Sun breaking through"). It is a place in the world, not a patch of the
+ * frame: a bearing from the sun, a range, a base and a top over the sea. A sight line meets it rangeKm out, at the
+ * height its slope and the Earth's curve give; what comes back is the sun's light thrown on by the body, seen through
+ * that much low air. Only a kind that has a break has it.
+ * FITTED to iPad 01 (brightest at x 0.20, its top 1.4 to 1.8 degrees up, gone at x 0.32, weaker at x 0.08):
+ * fromSunDeg, coreDeg, rightSoftDeg, leftFallDeg, topKm, lit. Starting numbers: the rest.
+ */
+export const LOW_BANK = {
+  rangeKm: 30, baseKm: 0.14, baseSoftKm: 0.08, topKm: 0.9, topSoftKm: 0.3, topRagKm: 0.3, ragTileKm: 2.5,
+  fromSunDeg: 23, coreDeg: 1.5, rightSoftDeg: 4.5, leftFallDeg: 12,
+  // depth: the body's optical depth on the sight line less the share its drops throw forward. lit: the share of the
+  // sun's light a sunlit body of that depth sends toward the eye from all sides (beside DECK.sunPeak's forward throw).
+  depth: 1.6, lit: 0.3,
+} as const;
+/**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
  * horizon is the water's own short function), so its rows are twice as fine as a whole sphere's would be.
  * softWidth and softHeight are the first blurred copy (a quarter of the size, its smaller copies below it);
