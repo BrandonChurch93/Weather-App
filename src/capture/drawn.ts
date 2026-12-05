@@ -15,7 +15,7 @@ import {
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
-  lateMet, lateNumbers, lateStaged, lateState, type Late,
+  lateMet, lateNumbers, lateStaged, lateState, type Late, type LateNumbers,
   FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
@@ -270,6 +270,12 @@ export interface Runtime {
   setReducedMotion(reducedMotion: boolean): void;
   /** The move the last frame drawn was in, for the interface's own parts. Null when none runs. */
   moveNow(): MoveNow | null;
+  /**
+   * Values that land late (O20, D222): how the page's clock has taken the values of a state, on the frame drawn last. `taken` false: the
+   * page met the state without its values and their beat has not come; the world is staged without them and the interface's numbers are
+   * not to show yet. From the beat they are taken up `share` runs 0 to 1 over 1 beat: the numbers cross over by it. Never late: taken, share 1.
+   */
+  late(address: Address): LateNumbers;
   /** The hours' hand and the Map's time bar: the same two objects as on `drawn`. */
   hours: HoursHand;
   timeBar: TimeBar;
@@ -287,7 +293,15 @@ export interface FaceSize { width: number; height: number; layout: LayoutName }
  * The instant the face is asked at: the frame's two times, the move it is in (as `moveNow()` gives it) or null, the opening as
  * `info().opening` answers for the frame (null where none runs), and the minutes of the place's local day as `info().worldTimeMinutes` answers.
  */
-export interface FaceInstant { motionBars: number; worldMs: number; move: MoveNow | null; opening: OpeningRead | null; worldMinutes: number }
+export interface FaceInstant {
+  motionBars: number; worldMs: number; move: MoveNow | null; opening: OpeningRead | null; worldMinutes: number;
+  /**
+   * The values of the address asked, as the page's clock has taken them (O20, D222; `Runtime.late`). While `taken` is false the world is
+   * staged without them, so a face that draws them then is ahead of the world; from the beat they are taken up `share` runs 0 to 1 over
+   * the numbers' beat. Never late (always in capture): `{ late: false, taken: true, takenAtBars: null, share: 1 }`.
+   */
+  late: LateNumbers;
+}
 
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
@@ -715,7 +729,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     faceAsked = true;
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
-      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes });
+      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
       return { ...frame, panels: face.panels, icons: face.icons };
     } finally {
       faceAsked = false;
@@ -1260,6 +1274,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mover = moverReducedMotion(mover, reducedMotion);
     },
     moveNow: () => moveNow(mover, motionBars),
+    late: (one) => lateNumbers(lateBy.get(formatAddress(one)), motionBars),
     hours,
     timeBar,
     map: drawn.map,
