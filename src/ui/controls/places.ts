@@ -12,7 +12,9 @@ export const CONTROL = {
   innerPillPadding: 20,
   pillInset: 4,
   searchRest: 236,
-  searchOpen: 300,
+  /** The field on Now and in use (D64, Dec 5, 2026): layout is the approved picture's to say. MEASURED on the
+   *  approved pictures 01 and 15: Desktop 300 wide (x 1058 to 1358), iPad 236 wide (x 914 to 1150), both screens. */
+  searchOpen: { desktop: 300, ipad: 236 },
   searchButton: 44,
   /** iPhone Search (screen 15): the field is 289 px wide from the left margin; "Cancel" stands at its right, 8 px clear (SCREENS.md 9). */
   searchPhone: 289,
@@ -64,7 +66,7 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
 
   if (layout === 'desktop' || layout === 'ipad') {
     const open = route === 'now' || route === 'search';
-    const width = (open ? CONTROL.searchOpen : CONTROL.searchRest) * s;
+    const width = (open ? CONTROL.searchOpen[layout] : CONTROL.searchRest) * s;
     return {
       tabPill: { x: centre, y: top, width: null, height: pill, centred: true },
       backPill: hasBack ? { x: left, y: top, width: null, height: pill, centred: false } : null,

@@ -32,6 +32,7 @@ await withApp(async ({ browser, origin }) => {
   const preset = config.sizes.desktop;
   const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
   const page = await context.newPage();
+  const first = page;
   const problems = [];
   page.on('console', (message) => {
     if (message.type() === 'error') problems.push(`console: ${message.text()}`);
@@ -61,7 +62,7 @@ await withApp(async ({ browser, origin }) => {
       return { left: box.left, top: box.top, right: box.right, bottom: box.bottom };
     }, control);
   /** The brightest pixel (its dimmest channel) in the 5 px outside the middle of each side of the box. */
-  const sides = async (box, name) => {
+  const sides = async (box, name, page = first) => {
     const clip = { x: Math.max(0, Math.floor(box.left) - 8), y: Math.max(0, Math.floor(box.top) - 8), width: Math.ceil(box.right - box.left) + 16, height: Math.ceil(box.bottom - box.top) + 16 };
     const png = await page.screenshot({ clip, ...(name ? { path: join(OUT, `${name}.png`) } : {}) });
     return page.evaluate(
@@ -148,15 +149,16 @@ await withApp(async ({ browser, origin }) => {
   record.steps.push({ key: 'Enter on back', ...up });
   check(up.route === 'now', `Enter on the Back pill opens Now (${up.route})`);
   // On Now: the tab pill, Right to "Map", Enter opens it.
-  for (let i = 0; i < 6 && (await where()).focus !== 'tab:now'; i += 1) await page.keyboard.press('Tab');
-  check((await where()).focus === 'tab:now', 'on Now, Tab reaches the tab pill');
+  // A screen that opens puts the focus on its title, which is content: the shared controls are before it in the order.
+  for (let i = 0; i < 6 && (await where()).focus !== 'tab:now'; i += 1) await page.keyboard.press('Shift+Tab');
+  check((await where()).focus === 'tab:now', 'on Now, Shift+Tab from the title reaches the tab pill');
   await step('ArrowRight', 'tab:map', 'now', 'Right in the tab pill moves the focus, not the screen');
   await page.keyboard.press('Enter');
   const map = await where();
   record.steps.push({ key: 'Enter on tab:map', ...map });
   check(map.route === 'map', `Enter on "Map" opens the Map (${map.route})`);
   // Space presses too.
-  for (let i = 0; i < 6 && !String((await where()).focus).startsWith('tab:'); i += 1) await page.keyboard.press('Tab');
+  for (let i = 0; i < 6 && !String((await where()).focus).startsWith('tab:'); i += 1) await page.keyboard.press('Shift+Tab');
   const onPill = (await where()).focus;
   await page.keyboard.press(onPill === 'tab:places' ? 'ArrowLeft' : 'ArrowRight');
   await page.keyboard.press('Space');
@@ -166,6 +168,90 @@ await withApp(async ({ browser, origin }) => {
 
   for (const problem of problems) failures.push(problem);
   await context.close();
+
+  // SCREENS 9's whole test, on every screen that is real (not a stand-in), on the three layouts: Tab walks every
+  // stop of the screen; at each the focus is on a control of the interface, the ring (the control's box and 4 px
+  // round it) is inside the frame, nothing lies over the control's centre, and the ring is white in the picture
+  // on its four sides. From Now, Enter at each stop: the screens a keyboard alone reaches.
+  const REAL = ['', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
+  const NOT_WALKED = ['map', 'storm', 'warning', 'search', 'places', 'sources'];
+  const OWN = (name) => name === 'back' || name === 'search-input' || name === 'search-button' || name.startsWith('tab:') || name.startsWith('page:');
+  record.walk = {};
+  record.findings = [];
+  record.reached = {};
+  let stopsSeen = 0;
+  for (const size of ['desktop', 'ipad', 'iphone']) {
+    const preset = config.sizes[size];
+    const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    const load = async (route) => {
+      await page.goto(`${origin}/index.html?mode=capture&diag=interface&size=${size}#/${route}`, { waitUntil: 'load' });
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+      await page.evaluate(() => window.drawn.ready);
+    };
+    const stop = () =>
+      page.evaluate(() => {
+        const el = document.activeElement;
+        const face = document.querySelector('[data-interface]');
+        if (!el || el === document.body || !face.contains(el)) return null;
+        const field = el.tagName === 'INPUT';
+        const ringed = field ? el.closest('label') : el;
+        const box = ringed.getBoundingClientRect();
+        const app = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+        const top = document.elementFromPoint((box.left + box.right) / 2, (box.top + box.bottom) / 2);
+        return {
+          name: field ? 'search-input' : el.dataset.control || el.dataset.part || el.getAttribute('aria-label') || el.tagName,
+          spoken: el.getAttribute('aria-label') || el.textContent.trim().slice(0, 40),
+          box: { left: box.left, top: box.top, right: box.right, bottom: box.bottom },
+          inside: box.left - 4 >= app.left && box.top - 4 >= app.top && box.right + 4 <= app.right && box.bottom + 4 <= app.bottom,
+          clear: top !== null && (ringed.contains(top) || top.contains(ringed)),
+          route: face.dataset.route,
+        };
+      });
+    for (const route of REAL) {
+      await load(route);
+      const stops = [];
+      for (let i = 0; i < 80; i += 1) {
+        await page.keyboard.press('Tab');
+        const at = await stop();
+        if (at === null) break;
+        const seen = at.inside ? await sides(at.box, null, page) : null;
+        const drawn = seen !== null && Object.values(seen).every((value) => value >= WHITE);
+        stops.push({ name: at.name, inside: at.inside, clear: at.clear, ring: drawn });
+        stopsSeen += 1;
+        const faults = [at.inside ? null : 'the ring is not inside the frame', at.clear ? null : 'something lies over the control', drawn ? null : `the ring is not white on four sides in the picture (${JSON.stringify(seen)})`].filter(Boolean);
+        for (const fault of faults) {
+          const text = `${size} /${route}, stop ${stops.length} (${at.name}, "${at.spoken}"): ${fault}`;
+          if (OWN(at.name)) check(false, text);
+          else record.findings.push(text);
+        }
+        if (at.route !== (route === '' ? 'now' : route)) check(false, `${size} /${route}: Tab alone changed the screen to ${at.route} at stop ${stops.length} (${at.name})`);
+      }
+      record.walk[`${size} /${route}`] = stops;
+      check(stops.length >= 2, `${size} /${route}: ${stops.length} stops by Tab: ${stops.map((one) => one.name).join(', ')}`);
+    }
+    // From Now, Enter at each stop: where a keyboard alone gets to.
+    await load('');
+    const count = record.walk[`${size} /`].length;
+    const reached = new Set(['now']);
+    for (let i = 1; i <= count; i += 1) {
+      await load('');
+      for (let k = 0; k < i; k += 1) await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      reached.add(await page.evaluate(() => document.querySelector('[data-interface]').dataset.route));
+    }
+    record.reached[size] = [...reached];
+    console.log(`${size}: from Now, Enter at each of its ${count} stops reaches: ${[...reached].join(', ')}`);
+    for (const problem of problems) failures.push(`${size}: ${problem}`);
+    await context.close();
+  }
+  record.notWalked = NOT_WALKED;
+  console.log(`walk: ${stopsSeen} stops on ${REAL.length} screens and 3 layouts; ${record.findings.length} findings on controls that are a screen's own (told, not failed here)`);
+  for (const finding of record.findings.slice(0, 12)) console.log(`  told: ${finding}`);
+  console.log(`not walked (stand-ins on this tree): ${NOT_WALKED.join(', ')}`);
 });
 
 record.failures = failures;

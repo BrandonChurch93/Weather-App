@@ -6,13 +6,13 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { COLUMNS, DOME_HEIGHT_SHARE, FAR_ROW_AS_PICTURED, FAR_ROW_SEEN, FAR_ROW_TIMES, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
+import { COLUMNS, DOME_HEIGHT_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_WIDTH_SHARE, FAR_ROW_AS_PICTURED, FAR_ROW_SEEN, FAR_ROW_TIMES, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'domes', 'dome-plates'],
+  parts: ['sky', 'light', 'water', 'domes', 'dome-plates', 'dome-weather'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -40,6 +40,10 @@ export default defineScene({
           const thick = PLATE_THICK_M * grown;
           objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, thick / 2, z], [domes.plateWidthM * grown, thick, domes.plateWidthM * grown], { index, row }));
           objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, thick + (height * grown) / 2, z], [domes.widthM * grown, height * grown, domes.widthM * grown], { index, row, kind: null }));
+          // The weather inside the dome, a named stand-in standing on the plate (settings.ts says what its `kind` waits on).
+          const inside = domes.widthM * grown * DOME_WEATHER_WIDTH_SHARE;
+          const tall = height * grown * DOME_WEATHER_HEIGHT_SHARE;
+          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, thick + tall / 2, z], [inside, tall, inside], { index, row, kind: null, phase: index / (columns * ROWS[layout]) }));
         }
       }
     }

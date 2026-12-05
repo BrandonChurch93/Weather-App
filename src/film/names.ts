@@ -7,6 +7,7 @@
 import { cueFrame } from './timeline';
 import { motionBars } from './moves';
 import { shotState } from './shots';
+import { HAND_SCRIPT_IN_THE_APP } from './settings';
 
 const BEATS_PER_BAR = 4;
 const round = (value: number) => Math.round(value * 1000) / 1000;
@@ -41,7 +42,8 @@ export function withCaptureNames(address: string, frame: number): string {
   const added: string[] = [];
   if (names.opening !== null) added.push(`opening=${names.opening}`);
   if (names.noInterface) added.push('ui=0');
-  if (names.ahead !== null) added.push(`ahead=${names.ahead}`);
+  // With the hours handed to the runtime's scripted hand, `ahead=` is left out: the two would add.
+  if (names.ahead !== null && !HAND_SCRIPT_IN_THE_APP) added.push(`ahead=${names.ahead}`);
   if (names.touch) added.push(`touch=${names.touch.control},${names.touch.state}`);
   return added.length === 0 ? address : `${address}${address.includes('?') ? '&' : '?'}${added.join('&')}`;
 }

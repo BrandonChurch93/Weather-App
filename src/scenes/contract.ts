@@ -36,6 +36,15 @@ export interface SceneValues {
   ids(of: 'city' | 'place' | 'storm'): readonly string[];
 }
 
+/**
+ * The icon code a value holds (`day[2].icon`, `hour[5].icon`: the code string of kit/spec/SCREENS.md, I01 to I39): its
+ * `raw` when that is a string, else null (the value absent, or no value map yet). A small icon carries it as `values.code`.
+ */
+export function iconCodeOf(values: SceneValues | null, name: string): string | null {
+  const raw = values?.get(name)?.raw;
+  return typeof raw === 'string' ? raw : null;
+}
+
 /** What a scene receives. */
 export interface SceneInput {
   /** The address in view: the route, the place, the kind, the layer and the rest of the state. */

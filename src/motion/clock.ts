@@ -170,8 +170,13 @@ export const EVENT_NAMES: readonly EventName[] = [
   'lightning.strike', 'lightning.glow', 'gust', 'lull', 'flare', 'ring', 'crown', 'drip', 'twinkle', 'pulse',
   'glint', 'burst', 'sheet', 'sunbreak', 'aurora.surge', 'funnel.touch', 'frost.grow', 'mercury.set', 'bow.shoot',
 ];
-/** One event line of an object's block: how many times it fires per schedule, and its written length. */
-export interface EventLine { name: EventName; timesPerSchedule: number; lengthBeats: Beats }
+/** An instant of an event that a cue of the film can stand on a beat (kit/spec/FILM.md, the column Instant). */
+export type EventInstant = 'start' | 'peak' | 'let-go' | 'overshoot' | 'touch' | 'launch' | 'landing';
+/**
+ * One event line of an object's block: how many times it fires per schedule, its written length,
+ * the beats from its start to each named instant, and whether it comes once on arrival.
+ */
+export interface EventLine { name: EventName; timesPerSchedule: number; lengthBeats: Beats; instants?: Partial<Record<EventInstant, Beats>>; arrival?: boolean }
 /** One start on the schedule: a whole beat from 0 up to the schedule's beats. */
 export interface ScheduledEvent { name: EventName; startBeat: Beats; lengthBeats: Beats }
 export interface MoveSpan { startBars: MotionBars; endBars: MotionBars }

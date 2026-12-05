@@ -66,4 +66,34 @@ describe('film-objects', () => {
     expect(shots.shotState(timeline.cueFrame('closeups:desktop')).layer.stage).toBeNull();
     expect(shots.shotState(timeline.cueFrame('closeups:ipad')).layer.stage).not.toBeNull();
   });
+
+  it('lightning lights the room on the frame of desk:strike and less on each glow, gone in half a beat', async () => {
+    const desk = await import('../src/film/shots/desk');
+    const { BEAT_FRAMES } = await import('../src/film/shots/common');
+    const strike = timeline.cueFrame('desk:strike');
+    expect(desk.deskFlash(strike - 1)).toBe(0);
+    expect(desk.deskFlash(strike)).toBe(1);
+    expect(desk.deskFlash(strike + Math.ceil(BEAT_FRAMES / 2))).toBe(0);
+    for (const id of ['desk:glow', 'desk:glow2', 'desk:glow3']) {
+      expect(desk.deskFlash(timeline.cueFrame(id) - 1)).toBe(0);
+      expect(desk.deskFlash(timeline.cueFrame(id))).toBeCloseTo(0.35, 6);
+    }
+    expect(shots.shotState(strike).layer.desk!.flash).toBe(1);
+  });
+
+  it('each of the three screens has its light on the desk, in the kind\'s colour, and the monitor has its stand', async () => {
+    const desk = await import('../src/film/shots/desk');
+    const { BAR_FRAMES } = await import('../src/film/shots/common');
+    const state = shots.shotState(timeline.cueFrame('desk:dark') + 20);
+    expect(state.layer.desk!.pools).toHaveLength(3);
+    expect(state.layer.desk!.stand).toHaveLength(2);
+    expect(state.layer.standIns).toEqual(expect.arrayContaining(['monitor stand', 'light on the desk']));
+    const lights = timeline.cueFrame('desk:lights');
+    expect(desk.deskLight(lights)).toBe('86,110,170');
+    expect(desk.deskLight(lights + Math.ceil(BAR_FRAMES))).toBe('80,210,160');
+    expect(desk.deskLight(timeline.cueFrame('desk:strike'))).toBe('120,132,176');
+    const mid = desk.deskLight(lights + Math.round(BAR_FRAMES / 2)).split(',').map(Number);
+    expect(mid[1]).toBeGreaterThan(110);
+    expect(mid[1]).toBeLessThan(210);
+  });
 });

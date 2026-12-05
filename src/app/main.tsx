@@ -13,7 +13,9 @@ import { HERE } from '../data/load';
 import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, type Insets } from '../ui/layout/layout';
+import { NO_INSETS, frameLayout, layoutOf, type Insets, type LayoutName } from '../ui/layout/layout';
+import { interfacePanels, type InterfacePanels } from '../ui/frame/panels';
+import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
@@ -32,6 +34,9 @@ export interface TouchAt extends Touch {
 }
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
+
+/** The key the places last opened are kept under on the device (R31). */
+const KEPT_OPENED = 'opened';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -106,7 +111,8 @@ function start(): void {
   const isSized = () => size().width !== null && size().height !== null;
   const sized = isSized();
   // Inside a move between two sizes the frame is the size the runtime drew (`info().format`), not either end's.
-  let between: { width: number; height: number } | null = null;
+  // There the interface lays out by that width, coming from the layout the move left (D58).
+  let between: { width: number; height: number; cameFrom: LayoutName } | null = null;
   const frameWidth = () => between?.width ?? (isSized() ? size().width! : window.innerWidth);
   const frameHeight = () => between?.height ?? (isSized() ? size().height! : window.innerHeight);
   // The insets: from the size preset under `size=`, from the device for a visitor (SCREENS.md 2, The frame).
@@ -165,10 +171,29 @@ function start(): void {
     }),
     // The device's position, asked only when the visitor asks ("Use my location", R31); never in capture.
     position: liveClock ? devicePosition : undefined,
+    // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
+    opened: liveClock ? () => store.opened() : undefined,
     // Live asks for the first place until PLACES and the saved places exist.
     livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
   });
   const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
+
+  // The places last opened are kept on the device in Live; in Showcase they last while the app is open.
+  if (liveClock && address.data === 'live') {
+    try {
+      const list: unknown = JSON.parse(kept.get(KEPT_OPENED) ?? '[]');
+      if (Array.isArray(list)) store.seedOpened(list.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)));
+    } catch {
+      // Nothing was kept.
+    }
+    let written = JSON.stringify(store.opened());
+    store.subscribe(() => {
+      const now = JSON.stringify(store.opened());
+      if (now === written) return;
+      written = now;
+      kept.set(KEPT_OPENED, now);
+    });
+  }
 
   // "Use my location": Live only. `here` opens Now on the device's place; any other answer is a state on the values.
   store.onAskLocation(() => {
@@ -189,6 +214,7 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
@@ -234,6 +260,15 @@ function start(): void {
     window.drawn = {
       // The hours' hand and the time bar on the page, for a test and the film; the runtime's own `drawn` gives the same two and wins.
       ...({ hours: live.hours, timeBar: live.timeBar } as object),
+      // The shared controls as panels and icons, for the canvas: the frame's own answer for the frame drawn,
+      // with the widths of its words from the font. A test compares it with the boxes on the page.
+      ...({
+        interfacePanels: (): InterfacePanels => {
+          const now = store.address();
+          const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
+          return interfacePanels(now, frame, now.route === 'search' ? store.underAddress().route : null, fontWordWidth(frame.layout));
+        },
+      } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
@@ -254,6 +289,7 @@ function start(): void {
       // leaves until its half and on the one it arrives at from there, with the move in `props.move`.
       async setMove(move, worldTime, motionTime) {
         store.load(move.from);
+        const left = isSized() ? { width: size().width!, height: size().height! } : null;
         await source.load(store.address());
         store.load(move.to);
         await source.load(store.address());
@@ -261,7 +297,7 @@ function start(): void {
         const moving = live.moveNow();
         if (moving !== null && moving.state.share < 0.5) store.load(move.from);
         const drawn = live.drawn.info().format;
-        between = isSized() ? { width: drawn.width, height: drawn.height } : null;
+        between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
         flushSync(render);
       },
