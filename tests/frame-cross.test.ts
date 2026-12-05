@@ -53,13 +53,23 @@ describe('where the numbers cross', () => {
     expect(crossOther(moveAt(A, B, 1.5), on(B))?.place).toBe('denver-co');
     expect(crossOther(moveAt(A, B, 1.5), on('#/?place=boise-id'))).toBeNull();
   });
-  it('no move, a move over, a move between two screens, a kind, an hour and the reduced fade cross none', () => {
+  it('no move, a move over, a move between two screens and the reduced fade cross none', () => {
     expect(numbersCrossing(null)).toBeNull();
     expect(numbersCrossing(moveAt(A, B, 4))).toBeNull();
     expect(numbersCrossing(moveAt('#/', '#/tonight', 1.5))).toBeNull();
     expect(numbersCrossing(moveAt('#/places', '#/?place=nampa-id', 1.5))).toBeNull();
-    expect(numbersCrossing(moveAt('#/?kind=rain', '#/?kind=snow', 1.5))).toBeNull();
     expect(numbersCrossing(moveAt(A, B, 0.5, true))).toBeNull();
+  });
+  it('kind to kind crosses on the vapour\'s beat, and the other side is drawn only where the screens fade a side', () => {
+    const [rain, snow] = ['#/?kind=rain', '#/?kind=snow'];
+    const moving = moveAt(rain, snow, 1.5);
+    expect(numbersCrossing(moveAt(rain, snow, 0.5))).toBe(0);
+    expect(numbersCrossing(moving)).toBeCloseTo(0.5, 6);
+    expect(numbersCrossing(moveAt(rain, snow, 2.5))).toBe(1);
+    // Two sets of words never stand whole on one another: while the screens give both sides whole, one side is drawn.
+    const faded = partShown(moving, on(rain)) < 1 || partShown(moving, on(snow)) < 1;
+    expect(crossOther(moving, on(rain))?.kind ?? null).toBe(faded ? 'snow' : null);
+    expect(crossOther(moving, on(snow))?.kind ?? null).toBe(faded ? 'rain' : null);
   });
 });
 
