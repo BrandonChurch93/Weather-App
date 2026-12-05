@@ -25,7 +25,8 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  *   streak (MEASURED on a still, Dec 5, 2026); at 0.3 m it turns over the lit water behind the row, dark above and
  *   bright at its foot, as the ball of icons/platform I01 is.
  */
-export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3 } as const;
+/** `edgeCoverPx`: over how many pixels at its outline a small body fades into what is behind it (its own cover; the lead's D127 item 4, the stair-steps). */
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3, edgeCoverPx: 1.5 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
@@ -60,9 +61,9 @@ export const PLATE = {
    * than its sea (approved Desktop 01: top (81, 96, 123), sea beside it (17, 28, 48)). A starting number set against
    * that picture's top, to be set again when the sky's band and the plate's beads are in.
    */
-  topMirror: 1.0,
+  topMirror: 0.8,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
-  topDew: 0.15,
+  topDew: 0.0,
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -76,7 +77,7 @@ export const PLATE = {
    * - `ripple`: a soft ring of ripples in the top's mirror about the middle: the most slope, the wavelength and the
    *   reach as shares of the plate's width. Starting numbers, by eye against the same two pictures.
    */
-  edgeLight: 0.7, edgeFootShare: 0.15, edgeTimes: 2.6, rim: 10, rimThin: 7,
+  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 8, rimThin: 7,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -99,6 +100,15 @@ export const PLATE = {
   steps: 64, arcSteps: 6, rimSteps: 8,
   /** MOTION 2.5: rise and sink as a share of the width, tip in degrees, 1 cycle a loop, each plate this share of a loop behind its upwind neighbour. */
   riseShare: 0.015, tipDeg: 0.8, cycles: 1, lagShare: 1 / 7,
+  /**
+   * The rise and tip are tied to the sea state (MOTION 2.5: "up to plus or minus 4% and 2 degrees"; the lead's D127 item 5,
+   * the stager's reading): straight in MOTION 2.2's wave height from the quiet sea (2 mm) to the roughest (100 mm).
+   * `seaRows`: 2.2's table, each row its wind from and to, mph, and its height from and to, mm (the first row's "up to
+   * 2 mm" read as 0 to 2; the last row's top wind is not given by the kit, 60 mph is a reading). The sea is the water
+   * builder's: when its module hands out a wave height, read that and drop these rows.
+   */
+  riseShareMost: 0.04, tipDegMost: 2, seaQuietMm: 2, seaMostMm: 100,
+  seaRows: [[0, 3, 0, 2], [4, 12, 5, 10], [13, 24, 20, 35], [25, 38, 50, 70], [39, 60, 80, 100]],
   /** The tip leads the rise by a quarter cycle: a float tips to the slope of the swell, which is steepest as it rises. */
   tipLead: 0.25,
   /** MOTION 2.5, reduced motion: rise and tip at half size. */
@@ -114,8 +124,8 @@ export const ICON = {
   spanShare: 0.68,
   /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
   gapShare: 0.06,
-  /** MOTION 2.4: `hover` as a share of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. */
-  hoverShare: 0.03, hoverCycles: 1, hoverLagShare: 1 / 7,
+  /** MOTION 2.4: `hover` at rest is plus or minus 1% of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. 7.2's 3% is the pointer's state alone, owed with the keeper's touch (the lead's D127 item 5). */
+  hoverShare: 0.01, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
   wallShare: 0.1,
 } as const;
@@ -147,7 +157,7 @@ export const SUN = {
   amberAcross: [0.1, 0.95, 4.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
-  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 },
+  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside
    * the ball an amber body with the one inner light of the family low in it (METHOD line 73: the sun sculpture's
@@ -172,9 +182,9 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.7, rootReach: 0.3, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 50, rayRimThin: 0.7, ballRim: 0.4, ballRimThin: 8,
-  /** The least share of the sky the rays mirror (the lead's piece 7: a ray's light is the sky's mirror, its lit rim and its warm root, not what is seen through it). Fitted against approved Desktop 01's rays on FRI and SUN. */
-  rayMirror: 0.5,
+  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.15, rootReach: 0.1, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 14, rayRimThin: 1.6,
+  /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
+  rayReachM: 0.012, ballRim: 0.4, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
@@ -221,11 +231,13 @@ export const CLOUD = {
    *   of light() on the side that looks to it (grey with rose, never cream). Starting numbers, set by eye and by the
    *   means of icons/platform I12 and I17.
    */
-  milk: { rimShare: 0.12, softShare: 0.86, leastShare: 0.105, drawIn: 0.58, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.3, noise: 1.0, bright: 0.24, smokeBright: 0.12, sun: 0.3 },
+  milk: { rimShare: 0.09, softShare: 1.0, leastShare: 0.105, drawIn: 0.72, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.4, noise: 0.7, bright: 0.06, smokeBright: 0.01, sun: 0.5 },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
   rim: 6, rimThin: 4,
+  /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure. Starting numbers, by eye. */
+  tube: { inShare: 0.22, amount: 9, wideShare: 0.16 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
