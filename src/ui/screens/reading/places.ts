@@ -109,33 +109,36 @@ export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
  * picture of its screen and layout as the ink of the word against the box of
  * `camera.screens.<screen>.<layout>` in the config. `centre` is the middle of
  * that box; a foot is its bottom corner. The ring and the dial stand a little
- * turned on Desktop and iPad, so west sits lower than east there.
+ * turned on Desktop and iPad, so west sits lower than east there. The side
+ * marks were measured again at full size on Desktop, iPad and iPhone 04 and 06
+ * as the ink's near edge: the left marks stood 1.0 to 1.5 px left of the
+ * pictures' and the right marks 0.7 to 0.9 px right, and now stand on them.
  */
 export const WIND_MARKS: Record<MarkLayout, Record<'north' | 'east' | 'south' | 'west', MarkPlace>> = {
   desktop: {
     north: { from: 'centre', dx: -16.5, dy: -302, edge: 'centre' },
-    east: { from: 'centre', dx: 281, dy: -3, edge: 'left' },
+    east: { from: 'centre', dx: 280.1, dy: -3, edge: 'left' },
     south: { from: 'centre', dx: -20, dy: 303, edge: 'centre' },
-    west: { from: 'centre', dx: -272.5, dy: 14, edge: 'right' },
+    west: { from: 'centre', dx: -271.5, dy: 14, edge: 'right' },
   },
   ipad: {
-    north: { from: 'centre', dx: -19, dy: -308, edge: 'centre' },
-    east: { from: 'centre', dx: 283, dy: -5, edge: 'left' },
+    north: { from: 'centre', dx: -19, dy: -307.2, edge: 'centre' },
+    east: { from: 'centre', dx: 282.3, dy: -4.1, edge: 'left' },
     south: { from: 'centre', dx: -22.5, dy: 306, edge: 'centre' },
-    west: { from: 'centre', dx: -279, dy: 13, edge: 'right' },
+    west: { from: 'centre', dx: -277.7, dy: 13, edge: 'right' },
   },
   iphone: {
-    north: { from: 'centre', dx: 1.5, dy: -137, edge: 'centre' },
-    east: { from: 'centre', dx: 132.5, dy: 0.5, edge: 'left' },
+    north: { from: 'centre', dx: 2.2, dy: -137, edge: 'centre' },
+    east: { from: 'centre', dx: 131.7, dy: 0.5, edge: 'left' },
     south: { from: 'centre', dx: 1.5, dy: 137, edge: 'centre' },
-    west: { from: 'centre', dx: -137.5, dy: 0.5, edge: 'right' },
+    west: { from: 'centre', dx: -136.2, dy: 0.5, edge: 'right' },
   },
 };
 
 export const PRESSURE_MARKS: Record<MarkLayout, Record<'low' | 'high', MarkPlace>> = {
-  desktop: { low: { from: 'centre', dx: -273, dy: 10, edge: 'right' }, high: { from: 'centre', dx: 280.5, dy: -3, edge: 'left' } },
-  ipad: { low: { from: 'centre', dx: -279, dy: 8.5, edge: 'right' }, high: { from: 'centre', dx: 282.5, dy: -5, edge: 'left' } },
-  iphone: { low: { from: 'centre', dx: -131, dy: 0, edge: 'right' }, high: { from: 'centre', dx: 132.5, dy: 0, edge: 'left' } },
+  desktop: { low: { from: 'centre', dx: -271.5, dy: 10, edge: 'right' }, high: { from: 'centre', dx: 279.6, dy: -3, edge: 'left' } },
+  ipad: { low: { from: 'centre', dx: -277.7, dy: 8.5, edge: 'right' }, high: { from: 'centre', dx: 281.8, dy: -5, edge: 'left' } },
+  iphone: { low: { from: 'centre', dx: -129.7, dy: 0, edge: 'right' }, high: { from: 'centre', dx: 131.7, dy: 0, edge: 'left' } },
 };
 
 export const SUN_MARKS: Record<MarkLayout, Record<'rise' | 'set', MarkPlace>> = {
