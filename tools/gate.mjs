@@ -3,7 +3,8 @@
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
@@ -221,19 +222,33 @@ async function phaseOne() {
 }
 // Phase 2, Engine and blockout (kit/08-BUILD-ORDER.md): the seven parts of its gate line, in its order.
 // `--long` adds the long forms (every address over the world, and the pixel proof of a move).
-// Every line that opens a browser or builds is run alone under the machine's one lock (/tmp/heavy.lock,
-// kit/agents/RULES.md), so do not run this gate under that lock yourself; `--no-lock` is for a caller that holds it.
+// Every line that runs a command (a test file, the build, a browser) is run alone under the machine's one lock
+// (/tmp/heavy.lock, kit/agents/RULES.md), so do not run this gate under that lock yourself; `--no-lock` is for a
+// caller that holds it. A line's seconds are counted from when the lock was had; the wait for it is printed apart.
 async function phaseTwo() {
   const config = readJson('config/showcase.json');
   const clean = (text) => (text || '').replace(/\x1b\[[0-9;]*m/g, '');
   const long = flag('long');
   const locked = !flag('no-lock') && run('flock', ['--version']).status === 0;
-  const heavy = (...args) => (locked ? run('flock', ['/tmp/heavy.lock', process.execPath, ...args]) : node(...args));
+  // tools/lib/held.mjs, run behind the lock, writes the instant the lock was had and then runs the script.
+  const heavy = (...args) => {
+    if (!locked) return { ...node(...args), hadLockAt: null };
+    const stamp = join(tmpdir(), `gate-held-${process.pid}.txt`);
+    rmSync(stamp, { force: true });
+    const out = run('flock', ['/tmp/heavy.lock', process.execPath, 'tools/lib/held.mjs', stamp, ...args]);
+    const hadLockAt = existsSync(stamp) ? Number(readFileSync(stamp, 'utf8')) : null;
+    rmSync(stamp, { force: true });
+    return { ...out, hadLockAt };
+  };
   // A command with the seconds it took, for the line's note: the time is a measurement, never a pass or a fail.
+  // The seconds run from when the lock was had; a wait for the lock of a second or more is printed apart.
   const timed = (call) => {
-    const began = process.hrtime.bigint();
+    const began = Date.now();
     const out = call();
-    return { ...out, status: out.status, text: clean(`${out.stdout || ''}`), seconds: `${(Number(process.hrtime.bigint() - began) / 1e9).toFixed(0)} s` };
+    const ended = Date.now();
+    const from = Number.isFinite(out.hadLockAt) && out.hadLockAt >= began ? out.hadLockAt : began;
+    const waited = Math.round((from - began) / 1000);
+    return { ...out, status: out.status, text: clean(`${out.stdout || ''}`), seconds: `${Math.round((ended - from) / 1000)} s${waited >= 1 ? ` (and ${waited} s before it, waiting for the lock)` : ''}` };
   };
   const lastLine = (text) => (text.trim().split('\n').slice(-1)[0] || '').slice(0, 200);
   const passed = (text) => (/Tests\s+.*?(\d+) passed/.exec(text) || [])[1];
@@ -246,7 +261,7 @@ async function phaseTwo() {
       say('FAIL', `the test \`${name}\` green on the three reference frames`, `${file} is not on this tree`);
       continue;
     }
-    const test = timed(() => node('tools/test.mjs', `camera-${name}`));
+    const test = timed(() => heavy('tools/test.mjs', `camera-${name}`));
     say(test.status === 0 ? 'PASS' : 'FAIL', `the test \`${name}\` green on the three reference frames (npm run test -- camera-${name})`,
       test.status === 0 ? `${passed(test.text) ?? 'all'} tests, ${test.seconds}` : `exit ${test.status}, ${test.seconds}`);
   }
@@ -284,7 +299,7 @@ async function phaseTwo() {
     const missing = names.filter((name) => !there(`tests/${name}.test.ts`));
     if (missing.length > 0) say('FAIL', 'every kind by `?kind=`, every route and every move staged without a stop in the weather, in Node', `not on this tree: ${missing.map((name) => `tests/${name}.test.ts`).join(', ')}`);
     else {
-      const tests = timed(() => node('tools/test.mjs', ...names));
+      const tests = timed(() => heavy('tools/test.mjs', ...names));
       const every = there('out/work/motion/every.json') ? readJson('out/work/motion/every.json') : null;
       const list = (value) => (Array.isArray(value) ? `${value.length}${value.length ? ` (${value.join(', ')})` : ''}` : 'not written');
       const owed = every ? `; kinds on the fallback scene, not their own: ${list(every.kindsOnTheFallbackScene)}; routes staged as Now, not their own: ${list(every.routesStagedAsNow)}` : '; out/work/motion/every.json was not written';
@@ -309,7 +324,24 @@ async function phaseTwo() {
     }
   }
   if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs` is the long form, run by `--long`');
-  say('BY HAND', 'every one of the 25 kinds by `?kind=` drawn in a browser', 'no command of this gate opens the 25 kinds over the world in a browser: run `npm run kinds-sheet` and look at the 25 in out/looks/kinds/, each with its weather');
+  // Every kind in a browser, over the world: tests/no-magenta.mjs draws every kind of config/showcase.json on Now, on
+  // the built app, and fails on a not-a-number in the last pass, a page error or a call outside. What it does not
+  // prove is in the line's note, so that no reader takes it for more.
+  {
+    const file = 'tests/no-magenta.mjs';
+    const all = Object.keys(config.kinds).length;
+    const name = `every one of the ${all} kinds drawn over the world on Now, in a browser (node ${file})`;
+    if (!there(file)) say('FAIL', name, `${file} is not on this tree`);
+    else if (!built) say('FAIL', name, 'not run: npm run build failed');
+    else {
+      const one = timed(() => heavy(file));
+      const told = /no-magenta: (\d+) kinds at (\S+), frame (\d+): (\d+) with a not-a-number, proof (\S+),/.exec(one.text);
+      const pass = one.status === 0 && told && Number(told[1]) === all && Number(told[4]) === 0 && told[5] === 'holds';
+      say(pass ? 'PASS' : 'FAIL', name, `${one.status === 0 ? '' : `exit ${one.status}: `}${lastLine(one.text)}, ${one.seconds}${told && Number(told[1]) !== all ? `; ${told[1]} kinds drawn, ${all} are in the config` : ''}`
+        + '; proven: each kind, set by its address `/?kind=` on one page at one small size, draws with no not-a-number, no page error and no call outside'
+        + '; not proven here: the three reference frames, a fresh page opened at each `?kind=`, the console\'s errors, and that each kind shows its own weather (looked at by hand: `npm run kinds-sheet`, out/looks/kinds/)');
+    }
+  }
 
   // 5. The floor round "R4 blockout" logged: a line of the log must name it; what it says is read by a person.
   {
@@ -329,7 +361,7 @@ async function phaseTwo() {
   {
     const parts = there('parts/PARTS.json') ? readJson('parts/PARTS.json').parts : [];
     const noFile = parts.filter((part) => !part.file || !there(part.file)).map((part) => part.name);
-    const test = there('tests/stand-ins.test.ts') ? timed(() => node('tools/test.mjs', 'stand-ins')) : null;
+    const test = there('tests/stand-ins.test.ts') ? timed(() => heavy('tools/test.mjs', 'stand-ins')) : null;
     const units = new Set(parts.map((part) => part.unit));
     const none = config.units.map((unit) => unit.id).filter((id) => !units.has(id));
     const pass = parts.length > 0 && noFile.length === 0 && test && test.status === 0;
@@ -346,4 +378,4 @@ async function phaseTwo() {
       owed.length === 0 ? `${config.units.length} units, each still with its frame and each clip with its length` : `${config.units.length - owed.length} of ${config.units.length} units have a frame for every still and a length for the clip; owed: ${owed.slice(0, 6).join(', ')}${owed.length > 6 ? `, and ${owed.length - 6} more` : ''}`);
   }
 }
-process.exit(failed > 0 ? 1 : 0);
+process.exit(lines.some((line) => line.state === 'FAIL') ? 1 : 0);
