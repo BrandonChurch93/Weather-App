@@ -23,12 +23,15 @@ const config = readJson('config/showcase.json');
 // so the check is fast and reads the interface alone. `--world` opens the same addresses over the world.
 const WORLD = process.argv.includes('--world');
 const CAPTURE = WORLD ? 'mode=capture' : 'mode=capture&diag=interface';
-const OUT_NAME = WORLD ? 'addresses-world' : 'addresses';
+// `--short`: three addresses on one layout and the film's names, for the default `npm run test` (the whole pass
+// takes over 60 s of browser time, and one headless browser runs at a time on a builder's machine).
+const SHORT = process.argv.includes('--short');
+const OUT_NAME = SHORT ? 'addresses-short' : WORLD ? 'addresses-world' : 'addresses';
 const OUT = join(ROOT, 'out', 'work', OUT_NAME);
 mkdirSync(OUT, { recursive: true });
 
 const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
-const SCREENS = [
+const ALL_SCREENS = [
   { name: '01-now', route: '', tab: 'Now', back: null },
   { name: '02-tonight', route: 'tonight', tab: 'Now', back: '‹ Now' },
   { name: '03-week', route: 'week', tab: 'Now', back: '‹ Now' },
@@ -40,7 +43,9 @@ const SCREENS = [
   { name: '16-places', route: 'places', tab: 'Places', back: null },
   { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
 ];
-const SIZES = ['desktop', 'ipad', 'iphone'];
+const SHORT_SCREENS = ['01-now', '04-wind', '09-map-rain'];
+const SCREENS = SHORT ? ALL_SCREENS.filter((screen) => SHORT_SCREENS.includes(screen.name)) : ALL_SCREENS;
+const SIZES = SHORT ? ['desktop'] : ['desktop', 'ipad', 'iphone'];
 
 /** Reads what the page shows: the layout, the route, the controls and every touch target. */
 const readPage = () => {
@@ -209,7 +214,7 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // The layout comes from the frame, not the window: 393 x 852 px inside a 2000 px window draws the iPhone layout.
-  {
+  if (!SHORT) {
     const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=393x852#/`, { width: 2000, height: 1200 });
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'iphone' || !near(seen.frame.width, 393)) failures.push(`393 x 852 in a 2000 px window: ${seen.layout}, ${seen.frame.width} wide`);
@@ -217,7 +222,7 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
   // size= by WxH: Desktop at 200% zoom draws Short; iPad upright draws iPhone at s 1.40.
-  {
+  if (!SHORT) {
     const { page, context } = await openAt('desktop', `/index.html?${CAPTURE}&size=704x396#/`);
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'short') failures.push(`704 x 396: ${seen.layout}`);
@@ -228,7 +233,7 @@ await withApp(async ({ browser, origin }) => {
     await upright.context.close();
   }
   // chrome=1 draws the status bar and the home bar on iPhone, with world time and no AM or PM; without it neither is drawn.
-  {
+  if (!SHORT) {
     const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&chrome=1#/`);
     const seen = await page.evaluate(readPage);
     const homeBar = await page.evaluate(() => {
@@ -248,7 +253,7 @@ await withApp(async ({ browser, origin }) => {
     await plain.context.close();
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
-  {
+  if (!SHORT) {
     const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=desktop#/wind`);
     const where = () => page.evaluate(() => `${document.querySelector('[data-interface]').dataset.route} ${location.pathname}${location.hash}`);
     const steps = [];
@@ -288,7 +293,7 @@ await withApp(async ({ browser, origin }) => {
   }
   // The frame list of section 2: on a reading page (which has every shared control) nothing is cut by the frame,
   // no two controls overlap and every control is at least 44 x 44 px.
-  {
+  if (!SHORT) {
     const list = ['360x640', '375x667', '393x852', '430x932', '834x1194', '1024x768', '1194x834', '1366x650', '1408x792', '1920x1080', '2560x1440', '3440x1440', '5120x1440', '704x396'];
     record.frameList = {};
     for (const size of list) {
@@ -321,7 +326,7 @@ await withApp(async ({ browser, origin }) => {
     }
   }
   // A visitor's frame is the whole window, and the layout follows it with 24 px of give (R04), in the live app.
-  {
+  if (!SHORT) {
     const context = await browser.newContext({ viewport: { width: 1194, height: 792 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const problems = [];
