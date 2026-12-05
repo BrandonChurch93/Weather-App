@@ -184,20 +184,22 @@ export const BANK = {
   waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.105, 0.143],
 } as const;
 /**
- * D131. The low bank: a body of low cloud under the layer's base, past the shower's front, standing in the direct
- * low sun that comes through the break ("Sun breaking through"). It is a place in the world, not a patch of the
- * frame: a bearing from the sun, a range, a base and a top over the sea. A sight line meets it rangeKm out, at the
- * height its slope and the Earth's curve give; what comes back is the sun's light thrown on by the body, seen through
- * that much low air. Only a kind that has a break has it.
- * FITTED to iPad 01 (brightest at x 0.20, its top 1.4 to 1.8 degrees up, gone at x 0.32, weaker at x 0.08):
- * fromSunDeg, coreDeg, rightSoftDeg, leftFallDeg, topKm, lit. Starting numbers: the rest.
+ * D140. The low veil: thin cloud and haze low toward the sun, past the shower's front, the sun's own glow at the
+ * left of the horizon ("Sun breaking through"). It is a place in the world, not a patch of the frame: a bearing from
+ * the sun, a range, a base and a top over the sea. A sight line meets it rangeKm out, at the height its slope and
+ * the Earth's curve give. It is thin: it does not hide the sky, it ADDS the sun's light thrown once forward
+ * (the sun x the lobe at the angle x (1 - exp(-depth))), and the sky behind is seen through it by exp(-depth).
+ * The low air between the veil and the eye takes its share of both. Only a kind that has a break has it.
+ * depth: the veil's optical depth along the sight line. forward: the g of its Henyey-Greenstein lobe (cloud drops
+ * and wet haze, 0.85: 0.35 per sr at 23 degrees from the sun against the even 0.08). Both D140's numbers.
+ * FITTED to iPad 01 (brightest at x 0.20, its top 1.4 to 1.8 degrees up, gone at x 0.32, weaker at x 0.08, and
+ * nothing of it at iPhone's left edge): fromSunDeg, coreDeg, rightSoftDeg, leftFallDeg, topKm, rangeKm.
+ * Starting numbers: the rest.
  */
-export const LOW_BANK = {
+export const LOW_VEIL = {
   rangeKm: 30, baseKm: 0.14, baseSoftKm: 0.08, topKm: 0.9, topSoftKm: 0.3, topRagKm: 0.3, ragTileKm: 2.5,
-  fromSunDeg: 23, coreDeg: 1.5, rightSoftDeg: 4.5, leftFallDeg: 12,
-  // depth: the body's optical depth on the sight line less the share its drops throw forward. lit: the share of the
-  // sun's light a sunlit body of that depth sends toward the eye from all sides (beside DECK.sunPeak's forward throw).
-  depth: 1.6, lit: 0.3,
+  fromSunDeg: 23, coreDeg: 0.75, rightSoftDeg: 2.25, leftFallDeg: 12,
+  depth: 0.43, forward: 0.85,
 } as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
