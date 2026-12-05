@@ -241,7 +241,11 @@ describe('the glass\'s bright lines', () => {
     expect(wallTurnRadius(0.3)).toBeLessThan(0.3);
     const src = glassFrag(0, true);
     expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
-    expect(src).toContain('vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
+    // A named share of the face's sky is the far wall's mirror: the side of the look turned over, so the lobe turned
+    // from the low sun carries the sun's side of the sky. A share, never the whole; the sun's own part is not in it.
+    expect(src).toContain('vec3 db = safeNormalize(vec3(-side.x, side.y * uFaceLook.y, -side.z) + V * uFaceLook.x);');
+    expect(src).toContain('vec3 sky = mix(envLod(d, uFaceSky.x), envLod(db, uFaceSky.x), uFaceLook.w) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
+    expect(GLASS.faceLook.back).toBeGreaterThan(0); expect(GLASS.faceLook.back).toBeLessThanOrEqual(0.5);
     expect(src).toContain('vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
     expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * safePow(1.0 - ci, uFaceSun.z);');
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
@@ -257,6 +261,20 @@ describe('the glass\'s bright lines', () => {
     expect(bloomWidth(0.08)).toBeLessThan(w);
     expect(BLOOM_CUT_FRAG).toContain('sum += c * (max(l - uCut.y, 0.0) / max(l, 1e-6));');
     expect(POST_FRAG).toContain('uBloom');
+  });
+
+  it('the glow\'s copies follow the drawing: never wider than the frame, the bell\'s share of the frame kept', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain('const w = Math.min(glowOwn(i), Math.max(2, Math.round(rtW / Math.pow(2, i))));');
+    expect(pipeline).toContain('const wide = glowOwn(i) / a.width;');
+    expect(pipeline).toContain('blurMat.uniforms.uStep.value.set(wide / a.width, 0);');
+    expect(pipeline).toContain('blurMat.uniforms.uStep.value.set(0, wide / a.height);');
+    // The same arithmetic by hand: a frame as wide as the copy or wider keeps the copy's own width and a step of one texel;
+    // a quarter-size frame draws its own width and steps wider by the same share.
+    const own = bloomWidth(0.04);
+    const drawn = (rtW: number) => Math.min(own, Math.max(2, Math.round(rtW)));
+    expect(drawn(1408)).toBe(own); expect(own / drawn(1408)).toBe(1);
+    expect(drawn(352)).toBe(352); expect(own / drawn(352)).toBeCloseTo(own / 352, 9); expect(own / drawn(352)).toBeGreaterThan(1);
   });
 
   it('shows through the glass a named share of the bow and draws the rest before the glass, the two making the whole', () => {
