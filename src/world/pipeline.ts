@@ -11,7 +11,7 @@ import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES, VAPOUR } from './glass/settings';
-import { fitLobes, buildCloudGeometry, type Lobe } from './glass/shape';
+import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
@@ -25,6 +25,8 @@ import { POST_FRAG } from './light/post';
 import { moonInStage, sunInStage, type StageMoon } from './light/bodies';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
+import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
+import type { WorldFrame, WorldObject } from '../core/frame';
 import { SKY_STANDIN } from './sky/settings';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
@@ -36,7 +38,7 @@ export interface PipelineConfig {
   sizes: Record<Layout, { width: number; height: number; pixelRatio: number }>;
   tiers: { budgets: Record<Layout, Record<Level, { pixelRatioCap: number }>> };
   kinds: { rainbow: { testTime: string; windFromDeg: number; headingDeg: number } };
-  camera: { now: Record<Layout, { axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number };
+  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number };
   world: { sculptureWidthM: number; sculptureLowM: number };
   motion: { liveBeatSeconds: number };
   look: { grain: { sd: number }; dither: { steps: number } };
@@ -52,6 +54,8 @@ export interface PipelineOptions {
   pixelRatio: number;
   layout?: Layout;
   level?: Level;
+  /** The sculpture's height in metres; from the layout's seen box where none is given. */
+  heightM?: number;
   /** The place whose sky this is; the Showcase place where none is given. */
   place?: Place;
   /** 'full' | 'single' | 'light' | 'three-transmission' | 'none' (the lab's baseline). */
@@ -60,15 +64,48 @@ export interface PipelineOptions {
   capture?: boolean;
 }
 
+/** One drawer and the frame's objects of its part, as the world's entry hands them to `run`. */
+export interface PipelineDrawer {
+  /** True for the one drawer of every part that has no built drawer. */
+  standIn: boolean;
+  part: string | null;
+  drawer: PartDrawer;
+  objects: readonly WorldObject[];
+}
+
+export interface FramePipeline {
+  /** Draws one frame: every pass in its one order, then the last pass into the target that was bound at the call. */
+  run(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
+  info(): object;
+  dispose(): void;
+}
+
 export interface Pipeline {
   /** `worldTimeMinutes` is minutes from the Unix epoch. */
   render(motionTimeBars: number, worldTimeMinutes?: number): void;
+  /** The same passes, drawn from a `WorldFrame` through the registered drawers. */
+  runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
+  /** Draws one built part's share of the pass whose target is bound. */
+  drawPart(part: BuiltPart, pass: PartPass): void;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
+
+/** The parts this pipeline draws, in the order they are registered, and the passes each draws in. */
+export const BUILT_PARTS = {
+  sky: ['behind'], // the sky and the sea are one draw: the sea mirrors the sky by the one light
+  light: [], // draws nothing of its own: it is the light of the frame, worked out once
+  rainbow: ['mirror', 'behind'],
+  glass: ['mirror', 'glass-back', 'glass'], // with its vapour (the part glass-cloud), marched inside the glass pass
+  water: ['stamp', 'mirror', 'front'], // rings, crowns; the sea's surface is drawn with the sky
+  rain: ['mirror', 'behind', 'front'],
+} as const satisfies Record<string, readonly PassName[]>;
+export type BuiltPart = keyof typeof BUILT_PARTS;
+/** In `behind` the stand-ins are drawn after these, so the sky does not cover them. */
+const BEFORE_STAND_INS: readonly string[] = ['sky', 'light'];
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
 
 function pickLayout(config: PipelineConfig, width: number, height: number): Layout {
@@ -124,7 +161,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rtRings = mkRT(ringPx, ringPx, false);
 
   // The cloud.
-  const lobes = fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW);
+  const seen = camCfg.box;
+  const heightM = opts.heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W; // MOTION 12.2: the box the sculpture is seen in
+  const lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
   const cloud = buildCloudGeometry(lobes, GLASS.smoothK, level === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail);
   const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
   const noise = buildNoise(seed);
@@ -251,20 +290,20 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMin: number | undefined) {
+  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0]) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
     const ms = (worldMin ?? momentMin) * 60000;
-    const sun = sunInStage(ms, place, kind.headingDeg);
-    moon = moonInStage(ms, place, kind.headingDeg);
+    const sun = sunInStage(ms, at, headingDeg);
+    moon = moonInStage(ms, at, headingDeg);
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
     const turn = rad(MOTION.turnDeg) * Math.sin(2 * Math.PI * (p + hover.y - 0.25));
-    model.makeTranslation(0, cloudCy + hv, 0).multiply(tmp.makeRotationY(turn)).multiply(tmp.makeTranslation(0, -cloudCy, 0));
+    model.makeTranslation(offset[0], offset[1] + cloudCy + hv, offset[2]).multiply(tmp.makeRotationY(turn)).multiply(tmp.makeTranslation(0, -cloudCy, 0));
     invModel.copy(model).invert();
     cloudMesh.matrix.copy(model); cloudMesh.matrixWorldNeedsUpdate = true;
     // The bow: bow.shoot fires at bar 0, beat 0 of the test clip; lit along its fixed circle.
@@ -317,6 +356,70 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
 
+  // The frame's camera, written into the two cameras this pipeline keeps (the rest view and its mirror in the water).
+  function setCameras(frame: WorldFrame, camera: THREE.Camera) {
+    const c = frame.camera;
+    const hy = c.horizonY ?? height / 2;
+    cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+    cam.matrixWorld.copy(camera.matrixWorld); cam.matrixWorldInverse.copy(camera.matrixWorldInverse); cam.position.setFromMatrixPosition(cam.matrixWorld);
+    const ox = (2 * c.axisX) / width - 1, oy = 1 - (2 * hy) / height;
+    camMirror.projectionMatrix.set((2 * c.focalPx) / width, 0, -ox, 0, 0, (-2 * c.focalPx) / height, -oy, 0, 0, 0, (c.far + c.near) / (c.near - c.far), (2 * c.far * c.near) / (c.near - c.far), 0, 0, -1, 0);
+    camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
+    camMirror.position.set(c.position[0], -c.position[1], c.position[2]); camMirror.rotation.set(0, rad(c.yawDeg), 0, 'YXZ');
+    camMirror.updateMatrix(); camMirror.updateMatrixWorld(true); camMirror.matrixWorldInverse.copy(camMirror.matrixWorld).invert();
+    viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, hy);
+    bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
+  }
+
+  function drawPart(part: BuiltPart, pass: PartPass) {
+    const r = renderer, mirrored = pass.mirrored, c = mirrored ? camMirror : cam;
+    if (part === 'sky' && pass.name === 'behind') r.render(sBg, c);
+    if (part === 'rainbow' && pass.frame.air.kind === 'rainbow') r.render(sBow, c);
+    if (part === 'rain') r.render(sRain, c);
+    if (part === 'water') r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'glass' && pass.objects.length > 0) {
+      cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
+      r.render(sCloud, c);
+    }
+  }
+
+  function runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]) {
+    const r = renderer;
+    const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
+    setCameras(frame, camera);
+    // The sculpture stands where the frame's glass object stands; at rest that is over the origin, its low point at world.sculptureLowM.
+    const glass = frame.objects.find((object) => object.part === 'glass');
+    const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
+    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
+    r.autoClear = false; r.info.autoReset = false;
+    r.setClearColor(black, 0);
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
+    const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name));
+    const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
+      r.setRenderTarget(target); if (clear) r.clear(true, true, false);
+      const mirrored = name === 'mirror';
+      for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
+    };
+    call('stamp', rtRings, true);
+    call('mirror', rtMirror, true);
+    // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
+    const behind = inPass('behind');
+    const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));
+    const standIns = behind.filter((d) => d.standIn);
+    const rest = behind.filter((d) => !d.standIn && !BEFORE_STAND_INS.includes(d.part ?? ''));
+    call('behind', rtBehind, true, [...first, ...standIns, ...rest]);
+    copyMat.uniforms.uTex.value = rtBehind.texture; r.setRenderTarget(rtScene); r.clear(true, true, false); r.render(sCopy, cam);
+    call('glass-back', rtBack, true);
+    call('glass', rtScene, false);
+    call('front', rtScene, false);
+    r.setRenderTarget(keep.target);
+    const own = r.getPixelRatio();
+    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(sPost, cam);
+    last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
+    r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
+  }
+
   function info(): Record<string, unknown> {
     return {
       triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
@@ -335,5 +438,49 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
   }
-  return { render, dispose, info, slotList };
+  return { render, runFrame, drawPart, dispose, info, slotList };
+}
+
+// The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
+const running = new WeakMap<object, Pipeline>();
+
+/**
+ * The world's pipeline at the seam (the lead's ruling D16): it owns the targets and the pass order
+ * (stamp, mirror, behind, glass-back, glass, front, then the last pass) and calls each drawer in the passes it lists.
+ * Targets are made for the frame's format and made again only when the format changes; nothing that reaches a pixel
+ * is carried from one frame to the next.
+ */
+export function createFramePipeline(context: PartContext): FramePipeline {
+  let inner: Pipeline | null = null;
+  let key = '';
+  return {
+    run(frame, camera, drawers) {
+      const f = frame.format;
+      const glass = frame.objects.find((object) => object.part === 'glass');
+      const made = [f.layout, f.width, f.height, f.pixelRatio, f.tier, f.capture, glass ? glass.box[1] : 0].join('|');
+      if (!inner || made !== key) {
+        inner?.dispose();
+        inner = createPipeline({
+          renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
+          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glass ? glass.box[1] : undefined,
+        });
+        key = made;
+      }
+      running.set(context.renderer, inner);
+      try { inner.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
+    },
+    info: () => ({ built: Object.keys(BUILT_PARTS), format: key, ...(inner ? inner.info() : {}) }),
+    dispose() { inner?.dispose(); inner = null; key = ''; },
+  };
+}
+
+/** Gives the registry this pipeline's drawers: each is a thin factory whose draw is the part's share of the pass in hand. */
+export function registerWorldParts(register: (name: string, factory: PartFactory) => void): void {
+  for (const part of Object.keys(BUILT_PARTS) as BuiltPart[]) {
+    register(part, (context) => ({
+      passes: BUILT_PARTS[part],
+      draw(pass) { running.get(context.renderer)?.drawPart(part, pass); },
+      dispose() {},
+    }));
+  }
 }
