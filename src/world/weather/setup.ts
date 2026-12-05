@@ -46,6 +46,9 @@ export function rainUniforms(o: RainSetup) {
     // The births (./births.ts): seconds since they stopped, the loop less the seconds since they began, the share of
     // the slots the rate drops, the rate's multiple. All 0 is the whole rain.
     uBirths: { value: new THREE.Vector4(0, 0, 0, 1) },
+    // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
+    // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
+    uPlace: { value: new THREE.Vector2(0, 0) },
   };
 }
 

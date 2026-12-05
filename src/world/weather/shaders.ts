@@ -39,6 +39,7 @@ export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
 uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
+uniform vec2 uPlace;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
@@ -56,7 +57,10 @@ void main(){
   vec2 axis = safeNormalize2(vec2(lean, -1.0)); vec2 side = vec2(-axis.y, axis.x);
   // The bead hangs under the belly (MOTION 2.4: the rain is born there), its top at the glass, and falls from there.
   vec3 c = vec3(aSlot.y + lean * drop, y0 - drop, aSlot.z);
-  float minW = uMinPx * length(c - cameraPosition) / uFocal;
+  // Where the rain stands (uPlace, metres from the sculpture's axis): the fall is worked out about the axis with the
+  // eye moved back by the same way, and set down at its place as it is drawn. At 0 it stands on the axis.
+  vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
+  float minW = uMinPx * length(c - eye) / uFocal;
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW * mix(uFine.z, 1.0, bead));
@@ -106,11 +110,11 @@ void main(){
   vHead = vec4(taper / wdt, 0.5 * lineW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back) * keep, back);
   // Under the belly the cloud hides the sky above a drop; the sky opens to it as it falls clear.
   vKind = vec3(bead, hang, mix(uOpen.x, 1.0, smoothstep(0.0, uOpen.y, drop)));
-  vDir = safeNormalize(c - cameraPosition);
+  vDir = safeNormalize(c - eye);
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
   float live = slotLive() * step(drop, y0);
-  gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0), 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
   // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
   // through it; what falls in front of it starts below its rim.
@@ -251,9 +255,11 @@ export const VEIL_VERT = /* glsl */ `
 ${GUARD}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform float uBehindAll;
 varying vec3 vWp;
+uniform vec2 uPlace;
 void main(){
   vec3 wp = vec3(uAreaMid.x + position.x * uVeilOval.x, (position.y + 0.5) * uVeil.y, uAreaMid.y + position.z * uVeilOval.y);
-  vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  // vWp stays about the sculpture's axis; the column is set down at its place (uPlace) as it is drawn.
+  vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp + vec3(uPlace.x, 0.0, uPlace.y), 1.0);
   gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
 }`;
 
@@ -261,15 +267,18 @@ export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
 uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
 varying vec3 vWp;
+uniform vec2 uPlace;
 void main(){
+  // The eye, about the sculpture's axis: the column stands uPlace from it, so the eye is moved back by the same way.
+  vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
   // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
   // sea and the belly.
-  vec3 d = safeNormalize(vWp - cameraPosition);
-  vec2 o = (cameraPosition.xz - uAreaMid) / uVeilOval.xy; vec2 e = d.xz / uVeilOval.xy;
+  vec3 d = safeNormalize(vWp - eye);
+  vec2 o = (eye.xz - uAreaMid) / uVeilOval.xy; vec2 e = d.xz / uVeilOval.xy;
   float qa = max(dot(e, e), 1e-9), qb = dot(o, e), qc = dot(o, o) - 1.0; float disc = qb * qb - qa * qc;
   float root = sqrt(max(disc, 0.0)); float t0 = (-qb - root) / qa, t1 = (-qb + root) / qa;
   float dy = abs(d.y) > 1e-6 ? d.y : 1e-6;
-  float ya = (0.0 - cameraPosition.y) / dy, yb = (uVeil.y - cameraPosition.y) / dy;
+  float ya = (0.0 - eye.y) / dy, yb = (uVeil.y - eye.y) / dy;
   t0 = max(max(t0, min(ya, yb)), 0.0); t1 = min(t1, max(ya, yb));
   float path = max(t1 - t0, 0.0) * step(0.0, disc);
   // The column has no edge (the lead's order, D193): the rain is densest under the cloud's middle and thins to
@@ -277,10 +286,10 @@ void main(){
   // axis and 0 on the ray that grazes its rim (1 less the square of the ray's nearest way to the axis, in the oval's
   // own units); high is the middle height of the ray's way through the column, as a share of the column's height.
   float across = clamp(disc / qa, 0.0, 1.0);
-  float high = clamp((cameraPosition.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
+  float high = clamp((eye.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
   float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
   float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w);
-  Light veilLight = light(vWp, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
+  Light veilLight = light(vWp + place, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
   // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
   vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
   // The veil is drops that throw the sky's light toward the eye: it adds its light to what stands behind it and
