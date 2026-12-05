@@ -1,0 +1,287 @@
+// The frame's own checks in a browser, apart from the slow every-address
+// check. Run alone with
+//   node tests/frame-checks.mjs            (uses dist/; add --build to build first)
+// One page to a size, moved from address to address without a reload, so
+// the heavy picture is built three times and not fifty. It checks:
+//   - SCREENS.md 5: each of the eleven states, forced by `state=`, shows exactly its words on the three frames;
+//   - SCREENS.md 9: no control without a name, the order of focus and one title on all 17 addresses;
+//     focus returns to the control that opened Search;
+//   - screen 15: the screen underneath is behind Search on Desktop and iPad, a plain dark ground on iPhone;
+//   - SCREENS.md 10: the review menu, every setting as an address query, on the three layouts; never in capture;
+//   - Addresses: the frame's time is what the interface reads in capture.
+// Stills go to out/work/frame-checks/ with a record, frame-checks.json.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { withApp } from '../tools/lib/browser.mjs';
+import { ROOT, readJson } from '../tools/lib/facts.mjs';
+
+if (process.argv.includes('--build')) {
+  const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+const config = readJson('config/showcase.json');
+const OUT = join(ROOT, 'out', 'work', 'frame-checks');
+mkdirSync(OUT, { recursive: true });
+const SIZES = ['desktop', 'ipad', 'iphone'];
+const ADDRESSES = [
+  '', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon',
+  'map?layer=rain', 'map?layer=temperature', 'map?layer=wind', 'map?layer=cloud',
+  'storm', 'warning', 'search', 'places', 'sources',
+];
+/** The exact words of SCREENS.md 5 that show with nothing stored and location off, by state and route. */
+const READING = 'Reading the sky.';
+const STATES = {
+  'first-open': { '': [READING], 'map?layer=rain': [READING], places: [READING], wind: [] },
+  loading: { '': [READING], 'map?layer=rain': [READING], places: [READING], search: [] },
+  'location-off': { search: ['Location is off. Search a city instead.'], '': [] },
+  'outside-us': { search: ['No forecast for where you are. Search a city instead.'], '': [] },
+  offline: { '': ['No connection.', 'The weather returns when you are back online.'], wind: [] },
+  stale: { '': ['No weather for this place right now.', 'Trying again.'], places: [] },
+  'source-down': { '': [], 'map?layer=rain': [] },
+  'no-storm': { places: ['Quiet everywhere.'], storm: [], warning: [] },
+  'no-places': { places: ['No places yet.', 'Search a city to add it here.'], '': [] },
+  'no-match': { search: ['No city by that name.', 'Try a city in the United States.'], '': [] },
+  'storm-ended': { storm: [], '': [] },
+};
+
+const failures = [];
+const record = { names: {}, states: {}, review: {}, behind: {}, focus: {}, time: {}, stills: [] };
+
+const read = () => {
+  const face = document.querySelector('[data-interface]');
+  const live = (el) => !el.closest('[inert]');
+  const nameOf = (el) =>
+    (el.getAttribute('aria-label') || (el.labels && el.labels.length ? el.labels[0].textContent : '') || el.getAttribute('placeholder') || el.textContent || '').trim();
+  const rank = (el) => {
+    const part = el.closest('[data-part]')?.dataset.part ?? '';
+    if (el.closest('[data-review]')) return 5;
+    return { 'back-pill': 0, 'tab-pill': 1, 'search-field': 2, 'bottom-row': 4 }[part] ?? 3;
+  };
+  const controls = Array.from(face.querySelectorAll('button, a[href], input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="slider"]')).filter(live);
+  return {
+    layout: face.dataset.layout,
+    route: face.dataset.route,
+    state: face.dataset.state ?? null,
+    controls: controls.map((el) => ({ of: el.dataset.control || el.dataset.reviewSetting || el.tagName, name: nameOf(el), stop: el.tabIndex >= 0, rank: rank(el) })),
+    titles: face.querySelectorAll(':scope > [data-title]').length,
+    title: face.querySelector(':scope > [data-title] h1')?.textContent ?? null,
+    words: Array.from(face.querySelectorAll(':scope > [data-part] [data-state-words]')).map((el) => el.textContent),
+    note: face.querySelector(':scope > [data-part] [data-state-note]')?.textContent ?? null,
+    text: face.textContent,
+    under: face.querySelector('[data-under]')?.dataset.under ?? null,
+    underInert: face.querySelector('[data-under]')?.hasAttribute('inert') ?? null,
+    dim: face.querySelector('[data-standin="search-dim"]') ? getComputedStyle(face.querySelector('[data-standin="search-dim"]')).backgroundColor : null,
+    review: face.querySelector('[data-review]') ? { form: face.querySelector('[data-review]').dataset.reviewForm, width: face.querySelector('[data-review]').getBoundingClientRect().width, settings: Array.from(face.querySelectorAll('[data-review-setting]')).map((el) => el.dataset.reviewSetting) } : null,
+    active: document.activeElement?.dataset?.control ?? (document.activeElement?.hasAttribute?.('data-title') ? 'title' : document.activeElement?.tagName ?? null),
+    clock: face.querySelector('[data-chrome="status-bar"] span')?.textContent ?? null,
+    href: decodeURIComponent(`${location.pathname}${location.search}${location.hash}`),
+  };
+};
+
+await withApp(async ({ browser, origin }) => {
+  const open = async (size, url, viewport) => {
+    const preset = config.sizes[size];
+    const context = await browser.newContext({ viewport: viewport ?? { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    return { page, context, problems };
+  };
+  /** Moves the open page to another address as a link would: no reload. */
+  const move = async (page, url) => {
+    await page.evaluate((next) => {
+      history.pushState(null, '', next);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }, url);
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
+    return page.evaluate(read);
+  };
+  const still = async (page, name) => {
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    });
+    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png', clip: box });
+    record.stills.push(`${name}.png`);
+  };
+
+  for (const size of SIZES) {
+    const base = `/index.html?mode=capture&size=${size}`;
+    const { page, context, problems } = await open(size, `${base}#/`);
+    await page.evaluate(() => window.drawn.frame(0));
+
+    // No control without a name; the order of focus; one title (SCREENS.md 9), on all 17 addresses.
+    record.names[size] = {};
+    for (const address of ADDRESSES) {
+      const [route, query] = address.split('?');
+      const seen = await move(page, `${base}${query ? `&${query}` : ''}#/${route}`);
+      const label = `${size} /${address}`;
+      record.names[size][address] = seen.controls.map((control) => `${control.of}=${control.name}`);
+      if (seen.route !== (route || 'now')) failures.push(`${label}: drew ${seen.route}`);
+      for (const control of seen.controls) if (!control.name) failures.push(`${label}: the control ${control.of} has no name`);
+      if (seen.titles !== 1) failures.push(`${label}: ${seen.titles} title parts`);
+      const stops = seen.controls.filter((control) => control.stop);
+      for (let i = 1; i < stops.length; i += 1) {
+        if (stops[i].rank < stops[i - 1].rank) failures.push(`${label}: focus reaches ${stops[i].of} after ${stops[i - 1].of}`);
+      }
+      if (seen.controls.length === 0 && !(size === 'iphone' && route === 'warning')) failures.push(`${label}: no control at all`);
+      if (size === 'iphone' && route === 'search' && !seen.controls.some((control) => control.of === 'cancel' && control.name === 'Cancel')) failures.push(`${label}: no Cancel`);
+    }
+
+    // The eleven states, forced by address (SCREENS.md 5).
+    record.states[size] = {};
+    for (const [state, routes] of Object.entries(STATES)) {
+      for (const [address, words] of Object.entries(routes)) {
+        const [route, query] = address.split('?');
+        const seen = await move(page, `${base}&state=${state}${query ? `&${query}` : ''}#/${route}`);
+        const label = `${size} state=${state} /${address}`;
+        record.states[size][`${state} /${address}`] = seen.words;
+        if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
+        if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
+        if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
+        if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
+        if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
+          await page.evaluate(() => window.drawn.frame(0));
+          await still(page, `${size}-state-${state}`);
+        }
+      }
+    }
+
+    // Behind Search (screen 15).
+    {
+      const loaded = await move(page, `${base}#/search`);
+      await move(page, `${base}#/wind`);
+      await page.keyboard.press('/');
+      const fromWind = await page.evaluate(read);
+      record.behind[size] = { loaded: loaded.under, fromWind: fromWind.under, dim: fromWind.dim };
+      if (size === 'iphone') {
+        if (loaded.under !== null || fromWind.under !== null) failures.push(`${size}: a screen is drawn behind Search`);
+        if (fromWind.dim !== 'rgb(11, 22, 38)') failures.push(`${size}: the ground behind Search is ${fromWind.dim}`);
+      } else {
+        if (loaded.under !== 'now') failures.push(`${size}: Search by its address stands over ${loaded.under}, wanted Now`);
+        if (fromWind.under !== 'wind' || fromWind.underInert !== true) failures.push(`${size}: Search from Wind stands over ${fromWind.under} (inert ${fromWind.underInert})`);
+        if (fromWind.dim !== 'rgba(0, 0, 0, 0.28)') failures.push(`${size}: the dim is ${fromWind.dim}`);
+        if (fromWind.route !== 'search') failures.push(`${size}: "/" did not open Search`);
+      }
+      await page.keyboard.press('Escape');
+    }
+
+    // Focus returns to the control that opened Search; with none, to the title (SCREENS.md 9).
+    {
+      await move(page, `${base}#/wind`);
+      const opener = size === 'iphone' ? 'search-button' : 'page:wind';
+      await page.focus(`[data-control="${opener}"]`);
+      if (size === 'iphone') await page.keyboard.press('Enter');
+      else await page.focus('[data-part="search-field"] input');
+      const inSearch = await page.evaluate(read);
+      await page.keyboard.press('Escape');
+      const after = await page.evaluate(read);
+      await move(page, `${base}#/tonight`);
+      await page.evaluate(() => document.activeElement?.blur?.());
+      await page.keyboard.press('/');
+      await page.keyboard.press('Escape');
+      const bare = await page.evaluate(read);
+      record.focus[size] = { opened: inSearch.route, back: `${after.route} ${after.active}`, fromNothing: `${bare.route} ${bare.active}` };
+      if (inSearch.route !== 'search') failures.push(`${size}: Search did not open from ${opener}`);
+      if (after.route !== 'wind' || after.active !== opener) failures.push(`${size}: after Search closed, focus is on ${after.active} at ${after.route}, wanted ${opener}`);
+      if (bare.route !== 'tonight' || bare.active !== 'title') failures.push(`${size}: after Search closed with no opener, focus is on ${bare.active} at ${bare.route}`);
+    }
+
+    // The review menu is never in a capture frame (SCREENS.md 10).
+    {
+      const seen = await move(page, `${base}&review=1#/`);
+      if (seen.review !== null) failures.push(`${size}: the review menu is drawn in capture`);
+    }
+
+    // The frame's time is what the interface reads in capture (Addresses, `time`).
+    if (size === 'iphone') {
+      await move(page, `${base}&chrome=1#/`);
+      await page.evaluate(() => window.drawn.frame(0));
+      const atFrame = await page.evaluate(read);
+      await page.evaluate(() => window.drawn.setAddress('/?chrome=1&size=iphone', '2026-06-19T02:30:00Z', 0));
+      const atSet = await page.evaluate(read);
+      const info = await page.evaluate(() => window.drawn.info());
+      record.time = { atFrame0: atFrame.clock, atSet: atSet.clock, worldTimeMinutes: info.worldTimeMinutes };
+      if (atFrame.clock !== '7:42') failures.push(`time: the status bar reads ${atFrame.clock} at frame 0, wanted 7:42`);
+      if (atSet.clock !== '8:30') failures.push(`time: the status bar reads ${atSet.clock} after world time 8:30 PM was set`);
+    }
+    for (const problem of problems) failures.push(`${size}: ${problem}`);
+    await context.close();
+  }
+
+  // The review menu in the app as used (SCREENS.md 10): every setting is an address query, on the three layouts.
+  for (const size of SIZES) {
+    const { page, context, problems } = await open(size, `/index.html?review=1&size=${size}&data=showcase#/`, { width: 1440, height: 900 });
+    const seen = await page.evaluate(read);
+    const want = ['kind', 'time', 'minute', 'size', 'any-size', 'place', 'place-id', 'screen', 'layer', 'data', 'chrome', 'state'];
+    const form = size === 'iphone' ? 'sheet' : 'panel';
+    if (seen.review === null) failures.push(`review ${size}: no menu with review=1`);
+    else {
+      if (seen.review.form !== form) failures.push(`review ${size}: the menu is a ${seen.review.form}`);
+      if (form === 'panel' && Math.abs(seen.review.width - 320) > 0.6) failures.push(`review ${size}: the panel is ${seen.review.width} px wide`);
+      if (JSON.stringify(seen.review.settings) !== JSON.stringify(want)) failures.push(`review ${size}: settings ${JSON.stringify(seen.review.settings)}`);
+      for (const control of seen.controls) if (!control.name) failures.push(`review ${size}: the control ${control.of} has no name`);
+    }
+    await still(page, `${size}-review`);
+    const steps = [];
+    const choose = async (setting, value, holds) => {
+      await page.selectOption(`[data-review-setting="${setting}"]`, value);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
+      const now = await page.evaluate(read);
+      steps.push(`${setting}=${value}: ${now.href}`);
+      for (const piece of holds) if (!now.href.includes(piece)) failures.push(`review ${size}: ${setting}=${value} wrote ${now.href}, without ${piece}`);
+      return now;
+    };
+    await choose('kind', 'thunderstorm', ['kind=thunderstorm']);
+    await choose('time', '720', ['time=12:00']);
+    await choose('place', 'atlanta-ga', ['place=atlanta-ga']);
+    await choose('screen', 'wind', ['#/wind']);
+    await choose('screen', 'map:temperature', ['#/map', 'layer=temperature']);
+    await choose('layer', 'cloud', ['layer=cloud']);
+    await choose('state', 'offline', ['state=offline']);
+    await page.check('[data-review-setting="chrome"]');
+    steps.push(`chrome: ${(await page.evaluate(read)).href}`);
+    if (!(await page.evaluate(read)).href.includes('chrome=1')) failures.push(`review ${size}: device bars did not write chrome=1`);
+    const lived = await choose('data', 'live', []);
+    if (lived.href.includes('data=showcase') || lived.href.includes('kind=')) failures.push(`review ${size}: data=live wrote ${lived.href}`);
+    const other = size === 'iphone' ? 'ipad' : 'iphone';
+    const resized = await choose('size', other, [`size=${other}`]);
+    if (resized.layout !== other) failures.push(`review ${size}: size=${other} draws the ${resized.layout} layout`);
+    // R48: the backquote key hides and shows it.
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.keyboard.press('`');
+    const hidden = await page.evaluate(read);
+    await page.keyboard.press('`');
+    const shown = await page.evaluate(read);
+    if (hidden.review !== null || shown.review === null) failures.push(`review ${size}: the backquote key did not hide and show the menu`);
+    record.review[size] = steps;
+    for (const problem of problems) failures.push(`review ${size}: ${problem}`);
+    await context.close();
+  }
+  // Without review=1 the page holds no element of the menu, and no key adds one.
+  {
+    const { page, context } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    await page.keyboard.press('`');
+    for (const key of ['r', 'R', 'F2', 'Escape']) await page.keyboard.press(key);
+    const seen = await page.evaluate(read);
+    if (seen.review !== null || (await page.evaluate(() => document.querySelector('[data-review]') !== null))) failures.push('the review menu is in a page without review=1');
+    await context.close();
+  }
+});
+
+record.failures = failures;
+writeFileSync(join(OUT, 'frame-checks.json'), `${JSON.stringify(record, null, 2)}\n`);
+if (failures.length > 0) {
+  console.error(`frame-checks: ${failures.length} failures`);
+  for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
+}
+console.log(`frame-checks: 17 addresses and 11 states on 3 frames, the review menu on 3 layouts, ${record.stills.length} stills in out/work/frame-checks/, no console error`);

@@ -1,0 +1,174 @@
+// What a shot says about one frame (the lead's D29): the app's address, the
+// camera's move and the film's own layer. Every function here is pure: a
+// frame number in, a state out. Nothing reads a timer.
+
+import { CUTLIST, cueFrame } from '../timeline';
+import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+
+/** Film px on the page of 1920 by 1080. */
+export interface Rect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type CameraMove = 'follow' | 'rise' | 'hold' | 'drift' | 'push' | 'widen' | 'dive' | 'close' | 'pull back' | 'narrow' | 'pull out' | 'lower';
+
+export interface FilmCamera {
+  move: CameraMove;
+  /** In 35 mm terms; null where the pane is the frame and there is no film lens. */
+  lensMm: number | null;
+  /** From the subject, in metres; null where the pane is the frame. */
+  distanceM: number | null;
+  /** How far through its move the camera is, 0 to 1. */
+  share: number;
+  /** Where the app's frame stands on the film frame; it is larger than the frame in a close-up. Null when the app is not in the picture. */
+  pane: Rect | null;
+}
+
+/** The stand-in card of the street. The generated walk replaces what `streetFrame` gives. */
+export interface StreetFrame {
+  standIn: true;
+  name: 'street';
+  label: string;
+  /** The last street cue passed, for the card's small print. */
+  cue: string;
+  /** The street behind the phone is out of focus. */
+  soft: boolean;
+  /** 0 at the first frame of the part that shows it, 1 at its last. */
+  share: number;
+}
+
+export interface FilmLayer {
+  street: StreetFrame | null;
+  /** The dark room of the desk. */
+  room: boolean;
+  /** The phone's box and its screen. `app`: the app's own frame is its screen. */
+  phone: { body: Rect; pane: Rect; screen: 'asleep' | 'home' | 'app'; wake: number } | null;
+  /** The home screen's one icon in colour. Its label is `app.shortName`. */
+  icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number } | null;
+  /** Flat boxes for devices that carry no app yet. */
+  devices: { name: 'ipad' | 'iphone'; rect: Rect }[];
+  /** The thumb, as the cue sheet names its touches. */
+  touch: { kind: string; share: number } | null;
+  /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
+  line: { textKey: 'film.realDataLine'; text: string; opacity: number } | null;
+  /** The names of the stand-ins in this frame. */
+  standIns: string[];
+}
+
+export interface ShotState {
+  frame: number;
+  part: string;
+  shot: number;
+  /** The app's address for this frame, or null when the app is not in the picture. */
+  address: string | null;
+  /** CSS px of the app's frame under that address. */
+  appFrame: { width: number; height: number } | null;
+  /** False where the film shows the world with no interface (the close-ups). */
+  interface: boolean;
+  /** Hours the hour ring stands ahead of now (shot 3). The touch itself is the app's; this is its name for the film. */
+  hoursAhead: number;
+  camera: FilmCamera;
+  layer: FilmLayer;
+}
+
+export const CENTRE = { x: FILM_PAGE.width / 2, y: FILM_PAGE.height / 2 } as const;
+export const WHOLE_FRAME: Rect = { x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.height };
+
+/** Frames in a bar and in a beat, from the cut list's own bars (the ring-out left out). */
+export const BAR_FRAMES = CUTLIST.tail.from_frame / CUTLIST.totals.bars;
+export const BEAT_FRAMES = BAR_FRAMES / 4;
+
+export const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
+/** How far `frame` is from frame `a` to frame `b`, 0 to 1. */
+export const share = (frame: number, a: number, b: number) => clamp01((frame - a) / (b - a));
+/** The film's stand-in for the motion curve `swell`: slow, fast, slow. The motion unit's own curve takes this name's place. */
+export const swell = (t: number) => {
+  const u = clamp01(t);
+  return u * u * (3 - 2 * u);
+};
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** The frame of a place in the bars, such as `43.3`. */
+export function beatFrame(at: string): number {
+  for (const bar of CUTLIST.bars) {
+    const cell = bar.cells.find((c) => c.at === at);
+    if (cell) return cell.frame;
+  }
+  throw new Error(`cut/CUTLIST.json has no place ${at} in its bars.`);
+}
+
+/** The slow push: 1% a bar from `fromFrame`. */
+export const drift = (frame: number, fromFrame: number) => 1 + (DRIFT_PER_BAR * Math.max(0, frame - fromFrame)) / BAR_FRAMES;
+
+/** The phone pane's height in film px, seen through `lensMm` from `distanceM`. */
+export function paneHeightAt(lensMm: number, distanceM: number): number {
+  const seenM = (distanceM * FILM_GATE_HEIGHT_MM) / lensMm;
+  return (FILM_PAGE.height * PHONE_PANE_HEIGHT_M) / seenM;
+}
+
+/** A rect of the given size with the share `hold` of it standing on the film point `at`. */
+export function placed(width: number, height: number, hold = { x: 0.5, y: 0.5 }, at: { x: number; y: number } = CENTRE): Rect {
+  return { x: at.x - hold.x * width, y: at.y - hold.y * height, width, height };
+}
+
+/** The phone's pane, `height` film px tall, centred on the frame, moved down by `down` film px. */
+export function phonePane(height: number, down = 0): Rect {
+  const width = (height * APP_FRAMES.iphone.width) / APP_FRAMES.iphone.height;
+  const rect = placed(width, height);
+  return { ...rect, y: rect.y + down };
+}
+
+export function phoneBody(pane: Rect): Rect {
+  const m = pane.height * PHONE_BODY_MARGIN;
+  return { x: pane.x - m, y: pane.y - m, width: pane.width + 2 * m, height: pane.height + 2 * m };
+}
+
+/** An app frame of `width` by `height` CSS px, as tall as the film frame and centred. */
+export function fillsHeight(width: number, height: number): Rect {
+  return placed((FILM_PAGE.height * width) / height, FILM_PAGE.height);
+}
+
+/** An address of the app: a route and its queries, in the order given. */
+export function addressOf(route: string, query: Record<string, string | number | null>): string {
+  const parts = Object.entries(query)
+    .filter(([, value]) => value !== null)
+    .map(([name, value]) => `${name}=${encodeURIComponent(String(value))}`);
+  return `/${route}${parts.length > 0 ? `?${parts.join('&')}` : ''}`;
+}
+
+export const sizeOf = (name: AppFrameName) => ({ width: APP_FRAMES[name].width, height: APP_FRAMES[name].height });
+
+/**
+ * The pane between phone, iPad and desktop size: `u` 0 is the phone, 0.5 the iPad, 1 the desktop.
+ * The app's frame element resizes for real: the address carries the size of that frame.
+ */
+export function widening(u: number): { size: string; width: number; height: number } {
+  const t = clamp01(u);
+  if (t === 0) return { size: 'iphone', ...sizeOf('iphone') };
+  if (t === 0.5) return { size: 'ipad', ...sizeOf('ipad') };
+  if (t === 1) return { size: 'desktop', ...sizeOf('desktop') };
+  const [a, b, leg] = t < 0.5 ? [APP_FRAMES.iphone, APP_FRAMES.ipad, t * 2] : [APP_FRAMES.ipad, APP_FRAMES.desktop, (t - 0.5) * 2];
+  const width = Math.round(lerp(a.width, b.width, leg));
+  const height = Math.round(lerp(a.height, b.height, leg));
+  return { size: `${width}x${height}`, width, height };
+}
+
+export function emptyLayer(): FilmLayer {
+  return { street: null, room: false, phone: null, icon: null, devices: [], touch: null, line: null, standIns: [] };
+}
+
+export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {
+  return { frame, part, shot, address: null, appFrame: null, interface: true, hoursAhead: 0, ...rest };
+}
+
+/** The last cue of `ids` on or before `frame`. */
+export function lastCue(frame: number, ids: readonly string[]): string {
+  let found = ids[0];
+  for (const id of ids) if (cueFrame(id) <= frame) found = id;
+  return found;
+}
+
+export const APP_STAND_IN = 'the app\'s screens (flat, as in main)';

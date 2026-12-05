@@ -1,0 +1,157 @@
+// What the live app holds between frames (kit/spec/MOTION.md, 9.2): the
+// state shown, the moves running and the bar each started on. Pure state:
+// every function takes the mover and gives a new one, or reads it at a
+// motion time. Nothing here keeps a clock.
+//
+// A new state asked for during a move (the kit is silent): the new move
+// starts at once, as 9.2 asks of every touch, from the frame as it stands.
+// The move that was running goes on to its own end underneath, so the camera
+// never jumps and the weather never stops. The staging of the frame is the
+// moves folded one into the next by `stageMove`.
+
+import type { Address } from '../app/address';
+import type { Layout } from '../core/config';
+import type { MotionBars } from '../core/time';
+import type { Staged } from '../scenes/contract';
+import type { Beats } from './clock';
+import { MOVES, hourMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
+import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
+import { stageMove, travelPlace, type StagedMove } from './stageMove';
+
+/** A state a move starts or ends in: the address, and the layout the frame has. */
+export interface Shown { address: Address; layout: Layout }
+/** One move running. */
+export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
+export interface Mover {
+  /** The state under every running move: the one shown when none runs. */
+  shown: Shown;
+  /** The moves running, oldest first. Each starts from where the one before it was heading. */
+  legs: readonly Leg[];
+  /** A state asked for while `MAX_RUNNING_MOVES` moves run: it starts when one ends. */
+  queued: Shown | null;
+  reducedMotion: boolean;
+}
+/** What a screen reads of the frame's move. */
+export interface MoveNow { from: Address; to: Address; move: MoveSpec; state: MoveState }
+
+export function moverAt(shown: Shown, reducedMotion = false): Mover {
+  return { shown, legs: [], queued: null, reducedMotion };
+}
+export function sameShown(a: Shown, b: Shown): boolean {
+  return a.layout === b.layout && JSON.stringify(a.address) === JSON.stringify(b.address);
+}
+/** Where the app is heading: the newest state asked for. */
+export function moverTarget(mover: Mover): Shown {
+  return mover.queued ?? mover.legs[mover.legs.length - 1]?.to ?? mover.shown;
+}
+
+/**
+ * The move of the table between two states, by what differs: the screen
+ * (with what travels, 9.4), else the kind, else the place, else the hour,
+ * else the Map's layer (tab to tab), else the layout. Null: nothing that
+ * moves differs, and the state is simply the new one.
+ */
+export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats): MoveSpec | null {
+  const a = from.address;
+  const b = to.address;
+  let move: MoveSpec | null = null;
+  if (a.route !== b.route) move = screenMove(a.route, b.route);
+  else if (a.kind !== b.kind) move = { ...MOVES['kind-to-kind'], from: a.kind ?? 'showcase', to: b.kind ?? 'showcase' };
+  else if (a.place !== b.place) move = { ...MOVES['place-to-place'], from: a.place, to: b.place };
+  else if (a.time !== b.time && a.time !== null && b.time !== null) move = hourMove((b.time - a.time) / MINUTES_PER_HOUR);
+  else if (a.time !== b.time) move = hourMove(0);
+  else if (a.layer !== b.layer) move = { ...MOVES['tab-to-tab'], from: a.layer, to: b.layer };
+  else if (from.layout !== to.layout) move = { ...sizeMove(lengthBeats), from: from.layout, to: to.layout };
+  if (!move || lengthBeats === undefined || move.name === 'size-to-size' || lengthBeats <= 0) return move;
+  // A length handed in (the film's cues) stretches the move and every window in it.
+  const stretch = lengthBeats / move.lengthBeats;
+  return {
+    ...move,
+    lengthBeats,
+    travels: move.travels.map((one) => ({ ...one, fromBeat: one.fromBeat * stretch, toBeat: one.toBeat * stretch })),
+    oldWeatherEndsBeat: move.oldWeatherEndsBeat === null ? null : move.oldWeatherEndsBeat * stretch,
+    newWeatherStartsBeat: move.newWeatherStartsBeat === null ? null : move.newWeatherStartsBeat * stretch,
+  };
+}
+
+export function legState(leg: Leg, nowBars: MotionBars): MoveState {
+  return moveState(leg.move, leg.startedAtBars, nowBars, { film: leg.film });
+}
+
+function startLeg(mover: Mover, to: Shown, nowBars: MotionBars): Mover {
+  const from = moverTarget({ ...mover, queued: null });
+  const move = moveBetween(from, to);
+  if (!move) {
+    // Nothing that moves differs: the newest state is the new one, with no move.
+    if (mover.legs.length === 0) return { ...mover, shown: to, queued: null };
+    const last = mover.legs[mover.legs.length - 1];
+    return { ...mover, legs: [...mover.legs.slice(0, -1), { ...last, to }], queued: null };
+  }
+  const leg: Leg = { from, to, move: mover.reducedMotion ? reducedMove(move) : move, startedAtBars: nowBars, film: false };
+  return { ...mover, legs: [...mover.legs, leg], queued: null };
+}
+
+/** Drops every move that is done, and starts a state that was waiting. When the newest move is done, the state shown is the one it arrived at. */
+export function moverSettle(mover: Mover, nowBars: MotionBars): Mover {
+  let lastDone = -1;
+  mover.legs.forEach((leg, i) => {
+    if (legState(leg, nowBars).done) lastDone = i;
+  });
+  let next: Mover = lastDone < 0 ? mover : { ...mover, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
+  if (next.queued && next.legs.length < MAX_RUNNING_MOVES) next = startLeg(next, next.queued, nowBars);
+  return next;
+}
+
+/** The app's state at this frame. Where it differs from where the mover is heading, a move starts at this frame's motion time. */
+export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars): Mover {
+  const settled = moverSettle(mover, nowBars);
+  if (sameShown(moverTarget(settled), next)) return settled;
+  if (settled.legs.length >= MAX_RUNNING_MOVES) return { ...settled, queued: next };
+  return startLeg(settled, next, nowBars);
+}
+
+/** Capture and the film: one move, exactly as long as written, on the bar it is told. A pure function of what it is handed. */
+export function moverOfMove(from: Shown, to: Shown, startedAtBars: MotionBars, options: { lengthBeats?: Beats; reducedMotion?: boolean } = {}): Mover {
+  const move = moveBetween(from, to, options.lengthBeats);
+  if (!move) return moverAt(to, options.reducedMotion ?? false);
+  return { shown: from, legs: [{ from, to, move: options.reducedMotion ? reducedMove(move) : move, startedAtBars, film: true }], queued: null, reducedMotion: options.reducedMotion ?? false };
+}
+
+export function setReducedMotion(mover: Mover, reducedMotion: boolean): Mover {
+  return { ...mover, reducedMotion };
+}
+
+/** The staging of the frame: the state shown, with every running move folded in, oldest first. `stage` stages one state at this frame's two times. */
+export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown) => Staged): StagedMove {
+  let staged: StagedMove = stage(mover.shown);
+  for (const leg of mover.legs) staged = stageMove(staged, stage(leg.to), legState(leg, nowBars));
+  return staged;
+}
+
+/** A number of the state (the world time's start, for one) carried through the moves as the camera is: it glides and never steps. */
+export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number): number {
+  let value = of(mover.shown);
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share >= 0.5 ? 1 : 0) : sky?.place ?? travelPlace(state);
+    const to = of(leg.to);
+    value = value === to ? value : value + (to - value) * place;
+  }
+  return value;
+}
+
+/** The newest move running at this motion time, for the interface's own parts. Null when none runs. */
+export function moveNow(mover: Mover, nowBars: MotionBars): MoveNow | null {
+  for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
+    const leg = mover.legs[i];
+    const state = legState(leg, nowBars);
+    if (state.running) return { from: leg.from.address, to: leg.to.address, move: leg.move, state };
+  }
+  return null;
+}
+
+/** Events are held off while any move runs (9.2). */
+export function eventsHeldOff(mover: Mover, nowBars: MotionBars): boolean {
+  return mover.legs.some((leg) => legState(leg, nowBars).eventsHeldOff);
+}

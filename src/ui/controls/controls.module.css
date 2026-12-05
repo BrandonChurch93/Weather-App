@@ -22,9 +22,13 @@
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
 .press:focus-visible::after,
-.field:focus-visible {
+.pill:has(> .field:focus-visible) {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+/* The field's ring is drawn on its pill, so it keeps the control's corners. */
+.field:focus-visible {
+  outline: none;
 }
 .press:focus-visible::after {
   content: '';
