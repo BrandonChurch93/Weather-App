@@ -13,21 +13,26 @@ describe('cloud-lit', () => {
     const toward = Math.sign(L.sunDir[0]) || 1; // the sun's side of the screen
     const nx = 36, ny = 22;
     const sum = { near: [0, 0, 0, 0], far: [0, 0, 0, 0] };
+    let stands = 0;
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const x = box.x0 + ((i + 0.5) / nx) * (box.x1 - box.x0), y = box.y0 + ((j + 0.5) / ny) * (box.y1 - box.y0);
       const d = [x - eye[0], y - eye[1], box.z1 - eye[2]], len = Math.hypot(d[0], d[1], d[2]);
       const c = m.march([x, y, box.z1], [d[0] / len, d[1] / len, d[2] / len], 24, 0.5, 0, L);
       const side = (x - m.middle[0]) * toward > 0 ? sum.near : sum.far;
       for (let k = 0; k < 4; k++) side[k] += c[k];
+      if (c[3] > 0.1) stands++;
     }
     const cover = (sum.near[3] + sum.far[3]) / (nx * ny);
-    expect(cover).toBeGreaterThan(0.1); // there is vapour
+    // There is vapour. Ruling D92 has the body thin and seen through, so the floor of 0.10 is held on where the vapour
+    // stands (the share of the box whose cover is over 0.1), not on the mean cover, which a seen-through body cannot
+    // reach on a mass that stands on a fifth of the box. Both are printed.
+    expect(stands / (nx * ny)).toBeGreaterThan(0.1);
     expect(cover).toBeLessThan(0.8); // and clear glass round it
     // The vapour's own brightness on each half: its light over its cover, so a fuller half is not a brighter one.
     const near = luma(sum.near) / sum.near[3], far = luma(sum.far) / sum.far[3];
     expect(near).toBeGreaterThan(1.25 * far);
     expect(sum.far[2] / sum.far[0]).toBeGreaterThan(sum.near[2] / sum.near[0]); // never one grey: warm toward the sun, bluer away
-    console.log(`cloud-lit, the model: toward the sun ${(near / far).toFixed(2)} times the half away; cover ${cover.toFixed(2)}; blue over red ${(sum.near[2] / sum.near[0]).toFixed(2)} toward, ${(sum.far[2] / sum.far[0]).toFixed(2)} away`);
+    console.log(`cloud-lit, the model: toward the sun ${(near / far).toFixed(2)} times the half away; mean cover ${cover.toFixed(3)}, cover over 0.1 on ${(100 * stands / (nx * ny)).toFixed(1)}% of the box; blue over red ${(sum.near[2] / sum.near[0]).toFixed(2)} toward, ${(sum.far[2] / sum.far[0]).toFixed(2)} away`);
   });
   it(`the sun is read only through light(): where light().sun is 0 the vapour's sun term is exactly 0 and the sky's fill stays`, () => {
     expect(GLSL).not.toMatch(/uSunCol|uSunDir|uZenithLight|uHorizonLight|uSeaUp/);

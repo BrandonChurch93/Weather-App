@@ -167,3 +167,16 @@ describe('the film\'s touch on the hour ring (touch=ring)', () => {
     expect(ringTouchPoint(config, { format: format('desktop', 1408, 792), nowHour: 19.7, shownHour: 21 })).toBeNull();
   });
 });
+
+describe('the stand-in drawer by address', () => {
+  it('is asked for only by `drawer=standins` in a capture address', async () => {
+    const { drawerOf } = await import('../src/app/address');
+    expect(drawerOf('/index.html?mode=capture&drawer=standins#/')).toBe('standins');
+    expect(drawerOf('/index.html?mode=capture#/map?drawer=standins')).toBe('standins');
+    expect(drawerOf('/index.html?drawer=standins#/')).toBeNull();
+    expect(drawerOf('/index.html?mode=autopilot&drawer=standins')).toBeNull();
+    expect(drawerOf('/index.html?mode=capture&drawer=pipeline')).toBeNull();
+    expect(drawerOf('/index.html?mode=capture')).toBeNull();
+    expect(drawerOf('/')).toBeNull();
+  });
+});

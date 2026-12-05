@@ -1,8 +1,11 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { Press } from '../../controls/Press';
+import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
+import { hourShown, type HourShown } from './ring';
 import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 
@@ -65,6 +68,41 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
  * word, read aloud and not drawn (SCREENS.md 5 shows no words there). The
  * data note of R49 ends the date line.
  */
+/**
+ * R13 and R34: the glass pill "Add" after the place name, 28 px tall with a 44 px touch height; it reads "Added"
+ * for 2 beats after a tap and leaves. With twelve places saved the tap is refused and the line of R34 stands
+ * where "Added" would. `most` is DATA.md's limit of saved places.
+ */
+const ADD = { gap: 12, height: 28, pad: 12, holdBeats: 2, beatsPerBar: 4, most: 12 };
+
+function AddPill({ s, place, offer, full, bars, save }: { s: number; place: string; offer: boolean; full: boolean; bars: number; save: (place: string) => void }) {
+  const [tapped, setTapped] = useState<{ place: string; bars: number; refused: boolean } | null>(null);
+  const held = tapped !== null && tapped.place === place && (bars - tapped.bars) * ADD.beatsPerBar < ADD.holdBeats ? tapped : null;
+  if (held?.refused) return <span role="status" data-add="refused"><T role="body">{copy.placesLimit}</T></span>;
+  if (!held && !offer) return null;
+  const height = ADD.height * s;
+  const look: CSSProperties = { display: 'flex', alignItems: 'center', height, padding: `0 ${ADD.pad * s}px`, borderRadius: height / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${FLAT.edge}` };
+  if (held) return <span role="status" data-add="added" style={look}><T role="rowWord" lit>{copy.action.added}</T></span>;
+  return (
+    <Press
+      glass
+      part="add"
+      onPress={() => {
+        setTapped({ place, bars, refused: full });
+        if (!full) save(place);
+      }}
+      style={look}
+    >
+      <T role="rowWord" lit>{copy.action.add}</T>
+    </Press>
+  );
+}
+
+/** The hour shown while the hours are turned, on the two layouts that have the ring; null everywhere else and at rest. */
+function turnedHour(props: ScreenProps): HourShown | null {
+  return !props.state.bare && (props.frame.layout === 'ipad' || props.frame.layout === 'iphone') ? hourShown(props) : null;
+}
+
 export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
   const { frame, values, address, state } = props;
   const name = values.get('place.name');
@@ -72,7 +110,12 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   const date = state.bare ? undefined : values.get('place.date');
   const time = state.bare ? undefined : values.get('place.time');
   const place = name ? (form === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null;
-  let line = date ? (form === 'canonical' && time ? copy.dateLine.canonical(date.text, time.text) : copy.dateLine.short(date.text)) : '';
+  // While the hours are turned the line gives the hour shown wherever it gives a time (R50). Past midnight it names
+  // the next day by its weekday: no value carries that day's date written out.
+  const shown = turnedHour(props);
+  const day = shown?.nextDay ? values.get('day[1].name')?.spoken : date?.text;
+  const clock = shown ? shown.clock : time?.text;
+  let line = date ? (form === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
   if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
   return [
     {
@@ -81,7 +124,18 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       title: true,
       content: (
         <Box>
-          {place !== null ? <Put frame={frame} y={0}><T role="title" heading>{place}</T></Put> : <Unseen>{copy.tab.now}</Unseen>}
+          {place !== null ? (
+            <Put frame={frame} y={0}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
+                <T role="title" heading>{place}</T>
+                {address.place && !state.bare ? (
+                  <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={values.count('place') >= ADD.most} bars={props.time.motionBars} save={props.nav.savePlace} />
+                ) : null}
+              </span>
+            </Put>
+          ) : (
+            <Unseen>{copy.tab.now}</Unseen>
+          )}
           {line !== '' || state.note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={state.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
       ),
@@ -111,10 +165,13 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const { frame, values, state } = props;
   const get = (name: ValueName) => (state.bare ? undefined : values.get(name));
   const said = state.slot === 'condition' || state.slot === 'hero' ? state.words : [];
-  const temp = get('now.temp');
+  // While the hours are turned (R50) the numeral and the condition are the hour's; the feels line and the note are
+  // not shown and their room stays empty.
+  const shown = turnedHour(props);
+  const temp = shown ? shown.temp : get('now.temp');
   if (!temp && said.length === 0 && !title) return [];
-  const condition = said.length > 0 ? undefined : get('now.condition');
-  const whole = state.slot === 'hero' && said.length > 0;
+  const condition = said.length > 0 ? undefined : shown ? (shown.words !== undefined ? { text: shown.words } : undefined) : get('now.condition');
+  const whole = shown !== null || (state.slot === 'hero' && said.length > 0);
   const feels = whole ? undefined : get('now.feels');
   const high = whole ? undefined : get('day[0].high');
   const low = whole ? undefined : get('day[0].low');
@@ -156,7 +213,71 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   ];
 }
 
-const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 160, dotWarm: 231 };
+/**
+ * The hours list. SCREENS gives the dots "the warmest at x 1289, the coolest at x 1218": MEASURED on approved Desktop 01
+ * those are the left edges of the two dots' white discs (10 px wide lit, 8 px wide at rest), so their centres stand
+ * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
+ */
+const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+/**
+ * The dots, MEASURED on the same picture along a line through each centre: a white disc, a pale ring round it and a
+ * warm glow that thins to nothing. Each entry: the disc's radius, the ring's colour and outer radius, the glow's
+ * colour and its strength at a radius, and where it ends; reference px. The glow is drawn here, in the interface.
+ */
+const DOT = {
+  rest: { disc: 4, ring: ['255 237 210', 0.35, 6], glow: '255 215 160', falls: [[7, 0.155], [8.5, 0.107], [10, 0.07], [11.5, 0.05], [13, 0.016]], ends: 15 },
+  lit: { disc: 5, ring: ['255 228 196', 0.5, 7.5], glow: '255 215 170', falls: [[8.5, 0.31], [10, 0.25], [11.5, 0.2], [13, 0.15], [14.5, 0.11], [16, 0.08], [20, 0.03]], ends: 24 },
+} as const;
+
+/** One dot as a round picture: disc, ring and glow from the centre outward. */
+function dotLight(dot: (typeof DOT)['rest' | 'lit'], px: (n: number) => number): string {
+  const [ring, strength, outer] = dot.ring;
+  const stops = [
+    `#fff ${px(dot.disc - 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(dot.disc + 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(outer - 0.25)}px`,
+    ...dot.falls.map(([radius, alpha]) => `rgb(${dot.glow} / ${alpha}) ${px(radius)}px`),
+    `rgb(${dot.glow} / 0) ${px(dot.ends)}px`,
+  ];
+  return `radial-gradient(circle, #fff 0, ${stops.join(', ')})`;
+}
+
+/**
+ * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
+ * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
+ * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1222) to
+ * rgb(244 199 141) at the warmest (x 1294), the same down a stretch where two hours are as warm (y 284 to 302).
+ */
+const TRACE = {
+  width: 2,
+  past: 15,
+  /** Read off the picture half way between two dots and at both ends: how far from the coolest dot's place to the warmest's, and the colour there. */
+  colours: [[0, 'rgb(164 199 229)'], [0.14, 'rgb(170 202 228)'], [0.25, 'rgb(185 205 221)'], [0.36, 'rgb(203 211 212)'], [0.625, 'rgb(232 216 190)'], [0.875, 'rgb(239 200 150)'], [1, 'rgb(244 199 141)']],
+} as const;
+
+/**
+ * The line as one path, reference px inside the list: a smooth curve through the points (each bend takes its slope
+ * from its two neighbours), carried past both ends along the end's own slope.
+ */
+export function tracePath(points: readonly (readonly [number, number])[], past: number): string {
+  if (points.length < 2) return '';
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const out = (from: readonly [number, number], to: readonly [number, number]): [number, number] => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    return [to[0] + ((to[0] - from[0]) / length) * past, to[1] + ((to[1] - from[1]) / length) * past];
+  };
+  const all = [out(points[1]!, first), ...points, out(points[points.length - 2]!, last)];
+  let path = `M${all[0]![0]} ${all[0]![1]}`;
+  for (let i = 0; i < all.length - 1; i += 1) {
+    const p0 = all[Math.max(0, i - 1)]!;
+    const p1 = all[i]!;
+    const p2 = all[i + 1]!;
+    const p3 = all[Math.min(all.length - 1, i + 2)]!;
+    path += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
+  }
+  return path;
+}
 
 /** The six hours of the list: each row a part, and one control over the whole list that opens Tonight. */
 export function hoursList(props: ScreenProps): ScreenPart[] {
@@ -172,9 +293,41 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   const known = raws.filter((n): n is number => n !== null);
   const cool = Math.min(...known);
   const warm = Math.max(...known);
+  const dotAt = (raw: number | null): number | null => (raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool));
+  const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(raw)!, i * HOURS.step + 18]]));
+  const height = rows.length * HOURS.step;
+  // The line lies under the rows, so every dot stands on it.
+  const trace: ScreenPart[] =
+    points.length < 2
+      ? []
+      : [
+          {
+            name: 'own:trace',
+            at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height },
+            content: (
+              <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
+                <defs>
+                  <linearGradient id="hours-trace-colour" gradientUnits="userSpaceOnUse" x1={HOURS.dotCool} y1={0} x2={HOURS.dotWarm} y2={0}>
+                    {TRACE.colours.map(([offset, colour]) => <stop key={colour} offset={offset} stopColor={colour} />)}
+                  </linearGradient>
+                  <linearGradient id="hours-trace-ends" gradientUnits="userSpaceOnUse" x1={0} y1={points[0]![1] - TRACE.past} x2={0} y2={points[points.length - 1]![1] + TRACE.past}>
+                    <stop offset={0} stopColor="#000" />
+                    <stop offset={TRACE.past / (points[points.length - 1]![1] - points[0]![1] + 2 * TRACE.past)} stopColor="#fff" />
+                    <stop offset={1 - TRACE.past / (points[points.length - 1]![1] - points[0]![1] + 2 * TRACE.past)} stopColor="#fff" />
+                    <stop offset={1} stopColor="#000" />
+                  </linearGradient>
+                  <mask id="hours-trace-mask" maskUnits="userSpaceOnUse" x={0} y={-TRACE.past} width={HOURS.width} height={height + 2 * TRACE.past}>
+                    <rect x={0} y={-TRACE.past} width={HOURS.width} height={height + 2 * TRACE.past} fill="url(#hours-trace-ends)" />
+                  </mask>
+                </defs>
+                <path d={tracePath(points, TRACE.past)} fill="none" stroke="url(#hours-trace-colour)" strokeWidth={TRACE.width} strokeLinecap="round" mask="url(#hours-trace-mask)" />
+              </svg>
+            ),
+          },
+        ];
   const out: ScreenPart[] = rows.map((row, i) => {
     const raw = raws[i];
-    const dot = raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool);
+    const dot = dotAt(raw ?? null);
     return {
       name: `hour:${row.k}` as const,
       group: 'hours' as const,
@@ -185,11 +338,12 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           {row.pop ? <Put frame={frame} x={100} y={11}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
           {dot !== null ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" style={{ display: 'block', width: frame.px(i === 0 ? 8 : 6), height: frame.px(i === 0 ? 8 : 6), marginTop: frame.px(i === 0 ? -4 : -3), borderRadius: '50%', background: i === 0 ? 'rgb(255 244 214)' : 'rgb(255 255 255 / 0.9)', boxShadow: i === 0 ? `0 0 ${frame.px(8)}px rgb(255 214 140 / 0.9)` : undefined }} />
+              <span data-dot="" style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px) }} />
             </Put>
           ) : null}
           <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put>
-          <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, background: 'rgb(255 255 255 / 0.12)' }} />
+          {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
+          {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
         </Box>
       ),
     };
@@ -201,7 +355,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     spoken: `${copy.readAloud.hours}. ${copy.readAloud.opens(copy.screen.tonight)}`,
     content: <Box fill />,
   });
-  return out;
+  return [...trace, ...out];
 }
 
 const READING_AT: Record<ReadingName, [number, number]> = { wind: [1058, 394], humidity: [1208, 394], pressure: [1058, 460], sun: [1208, 460] };

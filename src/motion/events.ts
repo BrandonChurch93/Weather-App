@@ -61,10 +61,19 @@ export function cueShare(span: CueSpan, motionBars: MotionBars): Share | null {
 }
 
 /** A move the events are told of: its span, its spec and the kinds at its two ends. */
-export interface EventMove { startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean }
+export interface EventMove {
+  startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean;
+  /** The bar the schedule is held off from, where it is not the move's own start: the opening holds it off from before it began (`FROM_BEFORE`). */
+  heldFromBars?: MotionBars;
+}
+/**
+ * The opening is where the app begins (9.3): no event of the schedule began before it. The schedule repeats, so
+ * without this an event whose start falls before bar 0 would be found running on the first frames.
+ */
+export const FROM_BEFORE: MotionBars = Number.NEGATIVE_INFINITY;
 /** One event running in a frame. */
 export interface RunningEvent extends EventState {
-  /** What the cue was meant for (the cue sheet's `on`), or null. */
+  /** The kind the event is for: the kind of the schedule, the kind a move arrives at, the cue sheet's `on`; null: a cue that names none. A drawer draws it only on that kind (`eventsForDrawers`). */
   on: string | null;
   /** 1, or less where reduced motion asks for less (`sunbreak` at half strength). */
   strength: number;
@@ -135,6 +144,16 @@ export function movesRemembered(moves: readonly EventMove[], motionBars: MotionB
   return moves.filter((one) => one.endBars + MOVE_MEMORY_BARS > motionBars && one.startBars <= motionBars);
 }
 
+/**
+ * The events a frame's drawers are handed: a drawer draws an event only on the kind it names. An event whose `on`
+ * is a kind the frame does not draw reaches no drawer (a cue of one kind still running when a cut brings another).
+ * `kinds` are the kinds the frame draws: its own, and inside a move the two its air is between. An event with no
+ * `on` (a cue that names none) reaches every kind.
+ */
+export function eventsForDrawers<T extends { on: string | null }>(events: readonly T[], kinds: readonly unknown[]): T[] {
+  return events.filter((one) => one.on === null || kinds.includes(one.on));
+}
+
 /** The events running at one motion time, in the order: the schedule or the cues, then what the moves bring. */
 export function eventsOfFrame(input: EventsInput): RunningEvent[] {
   const running: RunningEvent[] = [];
@@ -150,7 +169,8 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
     const lines = linesFor(input.kind, input.reducedMotion);
     if (lines.some((line) => line.timesPerSchedule > 0)) {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
-      for (const one of eventsAt(schedule, input.motionBars, input.moves)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {

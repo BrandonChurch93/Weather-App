@@ -6,22 +6,29 @@ import { RAIN } from './settings';
 
 /**
  * What the pipeline hands the rain: the shutter in shown seconds, the floor in CSS px, the lens in px, and the
- * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`).
+ * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`). `pixelRatio` is the
+ * device px in one CSS px of the drawing: the floor is never more than `RAIN.floorDevicePx` device px of the layout (D96).
  */
-export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; lean?: { value: THREE.Vector2 } }
+export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; lean?: { value: THREE.Vector2 } }
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   return {
-    uShutter: { value: o.shutterS }, uMinPx: { value: o.minDrawPx }, uFocal: { value: o.focalPx },
+    uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
     uBead: { value: new THREE.Vector4(RAIN.bead.fromMm, RAIN.bead.draw, RAIN.bead.dark, RAIN.bead.cover) },
-    uHead: { value: new THREE.Vector2(RAIN.head, RAIN.bead.shutterShare) },
+    uHead: { value: new THREE.Vector2(RAIN.head, RAIN.streak.shutterShare) },
     uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
-    uTail: { value: new THREE.Vector2(RAIN.hair.tail, RAIN.hair.tailShutter) },
+    uTail: { value: new THREE.Vector3(RAIN.hair.tail, RAIN.hair.hang, RAIN.hair.share) },
+    uFine: { value: new THREE.Vector3(RAIN.streak.light, RAIN.streak.zenith, RAIN.streak.wide) },
+    uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM) },
+    uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide, 0) },
+    uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck) },
+    uSeen: { value: RAIN.hangSeen }, uLeadSky: { value: new THREE.Vector2(RAIN.lead.sky, RAIN.lead.cover) }, uBreak: { value: new THREE.Vector3(...RAIN.lead.parts) },
+    uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
   };

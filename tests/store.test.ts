@@ -303,3 +303,35 @@ describe('the places last opened (R31)', () => {
     expect(store.opened()).toEqual(['c-cc', 'a-aa', 'b-bb', 'd-dd', 'e-ee', 'f-ff']);
   });
 });
+
+describe('D86, the edit state of Places has an address', () => {
+  it('reads /places?edit=1 as editing; absent, or on another route, it is not', () => {
+    expect(parseAddress('/places?edit=1', config).editing).toBe(true);
+    expect(parseAddress('/places', config).editing).toBe(false);
+    expect(parseAddress('/places?edit=0', config).editing).toBe(false);
+    expect(parseAddress('/sources?edit=1', config).editing).toBe(false);
+    expect(parseAddress('/x/index.html#/places?edit=1', config).editing).toBe(true);
+  });
+  it('the setter writes the address with replace, and takes the word away again', () => {
+    const { store, history, now } = open('/places');
+    store.nav.setEditing(true);
+    expect(store.address().editing).toBe(true);
+    expect(now()).toContain('edit=1');
+    expect(history.length).toBe(1);
+    store.nav.setEditing(false);
+    expect(store.address().editing).toBe(false);
+    expect(now()).not.toContain('edit');
+    expect(history.length).toBe(1);
+  });
+  it('leaving Places ends it, and off Places the setter does nothing', () => {
+    const { store, history, now } = open('/places?edit=1');
+    expect(store.address().editing).toBe(true);
+    store.nav.go('sources');
+    expect(store.address().editing).toBe(false);
+    expect(now()).not.toContain('edit');
+    const before = history.length;
+    store.nav.setEditing(true);
+    expect(store.address().editing).toBe(false);
+    expect(history.length).toBe(before);
+  });
+});
