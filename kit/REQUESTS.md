@@ -2,7 +2,7 @@
 
 Changes asked across an owner's line, and faults of type, layout or data on their way to the build team (`kit/shared/quality-bar.md`, rule 48; `kit/07-QUALITY-BAR.md`, the ruling under The critics). Written by the lead, who passes each on by message; the owner answers with a commit on its own branch. Fixed outside the quality clock. A fault stays on its list in `kit/FAULTS.md` until a fresh critic closes it.
 
-Written 4:31 PM MT, Dec 5, 2026, from the floor round "R4 blockout". Times are Mountain Time.
+Written 4:55 PM MT, Dec 5, 2026, from the floor round "R4 blockout". Times are Mountain Time.
 
 | Id | To | Faults | What is asked | State |
 | --- | --- | --- | --- | --- |
@@ -21,4 +21,7 @@ Written 4:31 PM MT, Dec 5, 2026, from the floor round "R4 blockout". Times are M
 | Q13 | values, screens | 51 | The Map's chips against the twelve Map pictures: Omaha on wind, New York on iPad wind and cloud. The screens' builder draws all twelve on the trial head; it stands only if no picture that agrees today is lost. | sent 2:51 PM MT, 4:05 PM MT and 4:10 PM MT; trial head `agent/values` `0a900db6` |
 | Q14 | screens, values | 53 | The storm pointer on the Map (R25) and the warning line on Now (R12) with its row of the values, so that Storm and Warning are found on every size. | sent 4:05 PM MT (D255 s, v) |
 | Q15 | world, frame | 57 | The pass `over-glass` (O25), so that the Search rows' icons show through the list's glass. | sent 3:40 PM MT (D255 i, v) |
-| Q16 | stage, screens | 60 | Run the far cells' test of SCREENS line 594 once more on main's iPhone Places camera of today and send the four numbers a cell (type sizes, clearances, target, contrast). D79 stands unless both far cells pass. | sent with this record |
+| Q16 | stage, screens | 60 | Run the far cells' test of SCREENS line 594 once more on main's iPhone Places camera of today and send the four numbers a cell (type sizes, clearances, target, contrast). D79 stands unless both far cells pass. | sent 4:34 PM MT (D256 i); the stage's first word 4:51 PM MT: both far cells fail the 12 px clearance, the numbers owed with its report |
+| Q17 | values, screens, film | none | At a step other than 0 every chip shows the field's value (DATA line 769; SCREENS line 465). On the showcase day the chips' numbers are gone at steps 3 to 24 of the Map's clip, and the film's frames at steps 1 and 4 show names alone. Whether the showcase day's fields hold those steps; one row a layer at steps 1, 4, 12 and 24 for Denver and Atlanta. | sent 4:53 PM MT (D257 e); found by the tools' builder on the Map's clip of main, not by a critic |
+| Q18 | screens, frame | none | The tab pill's words by the pictures, which win on look (SCREENS line 9): full white lit and unlit and heavier than the type table's row (SCREENS line 776: 74% white, 500 and 600), in a role of their own; the layer row and the bottom row keep theirs at 82%. The frame wears the role at `src/ui/controls/Controls.tsx` line 79 and widens the pill by 2 px a side. | ruled and sent 4:52 PM MT (D257 f) |
+| Q19 | film | none | The film's tool answered a file it did not hold with the film's page, so the recorded day was refused and `tour:map` in Preview 02 showed the real-data line over the showcase day. The tool serves `/data/recorded/`, a missing file is a 404, the run stops if the page never read the manifest; frames 3060, 3120 and 3200 drawn again on the real pipeline with the date and two cities' numbers read off them. | sent 4:53 PM MT (D257 g); found by the film's builder on its own tool |
