@@ -30,7 +30,7 @@ describe('the rain\'s marks', () => {
     expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
     expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
     expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
-    expect(RAIN.bead.round).toBeLessThan(1); // a bead is a ball, not a cone
+    expect(RAIN.bead.round).toBeLessThan(2); // a fat drop is a teardrop about two and a half widths long (D228), round below, never a long cone
     expect(RAIN_FRAG).toContain('body *= 1.0 - leadL * (1.0 - vKind.x)'); // no streak carries a ball (D155)
     expect(RAIN_FRAG).toContain('uBreak');
     expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
