@@ -1,0 +1,111 @@
+// Named settings of the small things: the icon boxes of the interface (`WorldFrame.icons`) and the hour sculptures of
+// the hour ring (part `hour-ring`). Sources: kit/spec/MOTION.md 4.1, 4.2, 4.4, 4.5 and 5; kit/spec/SCREENS.md 4;
+// the cut-free pictures in references/approved/icons/free/. Shares are of the icon's own square (its span).
+
+/** STAND-IN, flagged: every piece here is a first shape, judged by no look round yet (the unit `rainbow` holds, D126). */
+export const STAND_IN_SMALL_SHAPES = true;
+/** STAND-IN, flagged: the glass dress takes no light of its own per draw, so a gleam, a band of light and a swelling core are a small bright bead of glass that travels or swells, not light inside the body. */
+export const STAND_IN_GLEAM_BEAD = true;
+/** STAND-IN, flagged: each piece of an icon is one draw (over the one draw of METHOD part 11's table), as the family's drops are. */
+export const STAND_IN_PIECE_DRAWS = true;
+/** STAND-IN, flagged: the ring's own tube and its mark (the point of light) are a plain clear ring and a bright bead. */
+export const STAND_IN_RING_BODY = true;
+/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the full motion is drawn. */
+export const STAND_IN_REDUCED_MOTION = false;
+
+/** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
+export const ICON_BOX_PART = 'icon-boxes';
+export const RING_PART_NAME = 'hour-ring';
+
+/** How far in front of the camera an icon box stands, metres: nearer than every staged thing, so the interface's icons lie over the scene. */
+export const BOX_DISTANCE_M = 1;
+/** The share of its box a thing's span takes. MEASURED on the approved Desktop 01 Now: the list's crescent is 22 to 24 CSS px high in its 30 px box where Free clear-night fills 0.86 of its square; the `wind` glyph is 26.6 px wide in its 30 px box. */
+export const BOX_FILL = { icon: 0.85, glyph: 0.95 } as const;
+/** Law M9: at this width or less a thing is small; nothing finer than `finestPx` moves. CSS px. */
+export const SMALL_PX = 48;
+export const FINEST_PX = 1.5;
+/** MOTION 5: a glyph's moving part travels no more than this share of its width. */
+export const GLYPH_TRAVEL_MOST = 0.08;
+/** MOTION 4.2: the square stands for 0.80 m; a thing falls 0.23 m under the cloud and fades over the last fifth. */
+export const FALL_SHARE = 0.23 / 0.8;
+
+/** The view asked for with `diag=small-lab` in capture: the drawer gives itself the ten boxes of Desktop Now, for a lab still. */
+export const LAB_VIEW = 'small-lab';
+/** The view asked for with `diag=small-off` in capture: both drawers of this folder draw nothing, for measuring what they add to a frame. */
+export const OFF_VIEW = 'small-off';
+/** MEASURED on the approved Desktop 01 Now at 2 px to a CSS px, with SCREENS 4 (hours list: icon 30 px at x 1120, rows 36 px apart, first row's middle at y 167; readings two by two at x 1058 and 1208, y 394 and 460, a 30 px glyph each). */
+/** The ids and places are those the screens' builder gives (its mail of Dec 5, 2026, 7:16 AM MT, by D133): `hour:<k>:icon` at x 1120, y 153 + 36 i, and `reading:<name>:glyph` at (1058 or 1208, 395 or 461), each box 30 px. */
+export const LAB_BOXES: readonly { id: string; code: string; x: number; y: number; size: number }[] = [
+  { id: 'hour:1:icon', code: 'I12', x: 1120, y: 153, size: 30 },
+  { id: 'hour:2:icon', code: 'I09', x: 1120, y: 189, size: 30 },
+  { id: 'hour:3:icon', code: 'I06', x: 1120, y: 225, size: 30 },
+  { id: 'hour:4:icon', code: 'I06', x: 1120, y: 261, size: 30 },
+  { id: 'hour:5:icon', code: 'I07', x: 1120, y: 297, size: 30 },
+  { id: 'hour:6:icon', code: 'I07', x: 1120, y: 333, size: 30 },
+  { id: 'reading:wind:glyph', code: 'wind', x: 1058, y: 395, size: 30 },
+  { id: 'reading:humidity:glyph', code: 'drop', x: 1208, y: 395, size: 30 },
+  { id: 'reading:pressure:glyph', code: 'gauge', x: 1058, y: 461, size: 30 },
+  { id: 'reading:sun:glyph', code: 'sunset', x: 1208, y: 461, size: 30 },
+];
+
+/** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
+export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
+
+/** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
+export const CLEAR = { blur: 0.5, rim: 8, rimThin: 3 } as const;
+/** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
+export const FROST = { massTimes: 0.9, depthAcross: 1.6, bright: 3.2, cover: 0.5, sun: 0.5 } as const;
+/** The pearl body of a moon and a star: one soft white mass through the whole body. */
+export const PEARL = { massTimes: 1, depthAcross: 2, noise: 0, bright: 1.5, cover: 0.12, sun: 0.5, blur: 0.8, rim: 14, rimThin: 4 } as const;
+/** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
+export const BEAD = { depthAcross: 6, bright: 4, cover: 0.95, sun: 0.3, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
+
+/** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
+export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20, behindShare: 0.62, at: [0.02, 0, 0] as const, gleamShare: 0.07, passes: 1 } as const;
+/** The stars (I07). MEASURED by eye on Free stars: five stars of eight points, four long and four short. */
+export const STARS = {
+  at: [[-0.25, 0.27], [0.22, 0.26], [0.02, 0.0], [-0.27, -0.25], [0.27, -0.23]] as const,
+  long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
+  /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
+  swell: 0.15, apart: 1 / 5, coreShare: 0.05,
+} as const;
+/** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
+export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.14, 0.08] as const, moonAt: [0.2, 0.17, -0.08] as const, cloudSpan: 0.95, slide: 0.3, passes: 1, gleamShare: 0.08 } as const;
+
+/** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
+export const BOLT_GLOW = { share: 0.07, rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
+
+/** The wind ribbons (`wind`, I25). MEASURED by eye on Free wind: three ribbons, the upper two curl up, the lowest curls down. Each: its tail, where its straight ends, the curl's middle and radii, and the way it turns. */
+export const WIND = {
+  tube: 0.052, sides: 6, curlSteps: 18, curlTurn: 1.15,
+  ribbons: [
+    { tail: [-0.2, 0.16], end: [0.1, 0.16], r0: 0.13, r1: 0.05, up: true },
+    { tail: [-0.48, 0.0], end: [0.24, 0.0], r0: 0.115, r1: 0.045, up: true },
+    { tail: [-0.44, -0.15], end: [0.02, -0.15], r0: 0.12, r1: 0.05, up: false },
+  ] as const,
+  /** MOTION 4.4 `ribbons`: passes a loop by the wind: 2 up to 7 mph, 4 from 8 to 18, 8 from 19. */
+  passes: [{ upToMph: 7, passes: 2 }, { upToMph: 18, passes: 4 }, { upToMph: Infinity, passes: 8 }] as const,
+  /** With no wind given: the showcase moment's 9 mph. */
+  noWindPasses: 4, beadShare: 0.065, lag: 0.17,
+} as const;
+/** The drop (`drop`). MEASURED by eye on Free drop: 0.86 of the square high. The gleam slides down its right flank from shoulder to tip (the picture's highlight is low right). */
+export const DROP = { height: 0.86, widest: 0.31, rings: 10, steps: 12, gleamShare: 0.07, from: [0.1, 0.12] as const, to: [0.14, -0.26] as const, passes: 1 } as const;
+/** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
+export const GAUGE = {
+  ring: 0.34, tube: 0.075, fromDeg: -35, toDeg: 215, steps: 28, sides: 8, at: [0, -0.02] as const,
+  hub: [0.06, -0.28] as const, hubR: 0.075, needle: 0.36, needleFoot: 0.045, restDeg: -28,
+  /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
+  quiverDeg: 2, beatsPerQuiver: 2,
+  amberAcross: [0.1, 0.95, 4.0] as const,
+} as const;
+/** The sunset (`sunset`). MEASURED by eye on Free sunset: a half sun on a bar, seven rays, an arrow over it that points down. */
+export const SUNSET = {
+  dome: 0.2, baseY: -0.2, bar: 0.4, barTube: 0.028, dashFrom: 0.3, rays: [20, 45, 70, 110, 135, 160] as const, rayFrom: 0.27, rayTo: 0.37, rayTube: 0.024, sides: 6,
+  arrowAt: [0, 0.34] as const, arrowLen: 0.24, arrowShaft: 0.028, arrowHead: 0.075, arrowHeadLen: 0.1,
+  /** MOTION 5: 1.5 px down and back, once per 4 beats. */
+  sinkPx: 1.5, beatsPerSink: 4,
+  amberAcross: [0.1, 0.95, 4.0] as const, glow: 1.4,
+} as const;
+
+/** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
+export const RING = { tubeShare: 6 / 183, steps: 96, sides: 8, markShare: 0.5 } as const;
