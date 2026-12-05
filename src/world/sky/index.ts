@@ -1,8 +1,9 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { exposureOf, fills, sunAfterAir } from './air';
+import { breakOf, exposureOf, fills, hazeDepth, sunAfterAir, sunShare, visibilityKmOf } from './air';
+import { DECK } from './constants';
 
-export { exposureOf, fills, sunAfterAir, skyAir, airMass } from './air';
+export { exposureOf, fills, sunAfterAir, skyAir, airMass, hazeDepth, visibilityKmOf } from './air';
 export { SKY } from './shaders';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
@@ -18,6 +19,12 @@ export interface SkyState {
   loop01: number;
   /** The place's height in metres; the Showcase place's where none is given. */
   heightM?: number;
+  /** The set's `air.visibility`, miles; the named setting's where none is given. */
+  visibilityMiles?: number | null;
+  /** The kind on the screen, for the break in the cloud; the Showcase's kind where none is given. */
+  kind?: string | null;
+  /** The cloud cover, 0 to 1; the named setting's where none is given. */
+  cover?: number | null;
 }
 
 const writable = (): number[] => [0, 0, 0];
@@ -27,7 +34,7 @@ const writable = (): number[] => [0, 0, 0];
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  return { uSunCol: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() } };
+  return { uSunCol: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -38,8 +45,17 @@ const put = (holder: { value: unknown }, rgb: readonly number[]) => {
 /** Writes the sun's colour after the air and the three fill lights for this sun height. Once a frame. */
 export function setSky(u: SkyUniforms, state: SkyState): void {
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
-  const fill = fills(state.sunAltitudeDeg, heightM);
-  put(u.uSunCol, sunAfterAir(state.sunAltitudeDeg, heightM));
+  const visibilityKm = visibilityKmOf(state.visibilityMiles);
+  const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm);
+  put(u.uSunCol, sunAfterAir(state.sunAltitudeDeg, heightM, visibilityKm));
+  // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.
+  put(u.uSunBand, sunAfterAir(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
+  put(u.uHaze, hazeDepth(visibilityKm));
+  // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
+  const brk = breakOf(state.kind, state.sunDirection);
+  put(u.uBreakDir, brk.dir); put(u.uBreakShape, brk.shape);
+  const share = sunShare(state.sunDirection, state.cover ?? DECK.cover, state.kind);
+  put(u.uSunShare, [share, share, share]);
   put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
 }
 

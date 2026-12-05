@@ -1,7 +1,7 @@
 // The film tool starts nothing it was not asked for: `--help` prints its header and exits, and anything it does
 // not know stops it with one line (the lead ran `--help` on Dec 5, 2026 and it began a whole detached recording).
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const run = (...words: string[]) => spawnSync(process.execPath, ['tools/film.mjs', ...words], { encoding: 'utf8', timeout: 20000 });
@@ -13,7 +13,7 @@ describe('film-tool', () => {
     const help = run('--help');
     expect(help.status).toBe(0);
     expect(help.stdout).toContain('npm run film -- --preview 2 --what Blockout');
-    for (const name of ['--shots', '--every', '--prompt', '--fresh', '--foreground', '--status', '--panes', '--stills', '--stop', '--help']) expect(help.stdout).toContain(name);
+    for (const name of ['--shots', '--every', '--prompt', '--fresh', '--foreground', '--status', '--panes', '--standins', '--stills-real', '--stills', '--stop', '--help']) expect(help.stdout).toContain(name);
     expect(help.stdout).not.toContain('recording, detached');
     expect(pidFiles()).toEqual(before);
   });
@@ -51,5 +51,15 @@ describe('film-tool', () => {
     expect(status.stdout).toMatch(/the tree is on: commit [0-9a-f]{7}/);
     expect(status.stdout).toMatch(/recording now: (no|process \d+)/);
     expect(pidFiles()).toEqual(before);
+  });
+
+  it('a soft plate is blurred once: the rings are never stroked through a filter on the frame\'s own context', () => {
+    // Measured Dec 5, 2026: with the filter on the frame's context every ring was blurred as a whole-frame picture
+    // of its own, about 5 s a frame of shot 2 in software drawing.
+    const draw = readFileSync('src/film/street/draw.ts', 'utf8');
+    const filters = draw.split('\n').filter((line) => /\.filter = `blur/.test(line));
+    expect(filters).toHaveLength(1);
+    expect(filters[0]).toContain('frameCtx.filter');
+    expect(draw.indexOf('for (const ring of street.rings)')).toBeLessThan(draw.indexOf('frameCtx.filter = `blur'));
   });
 });

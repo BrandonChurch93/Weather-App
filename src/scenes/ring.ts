@@ -15,6 +15,8 @@ import { cameraConfig, frameScale } from './camera';
 const RAD = Math.PI / 180;
 const WHOLE_TURN_DEG = 360;
 const MINUTES_PER_HOUR = 60;
+const MS_PER_MINUTE = 60_000;
+const MS_PER_HOUR = MINUTES_PER_HOUR * MS_PER_MINUTE;
 /** A clock face holds twelve hours in one turn. */
 const FACE_MINUTES = MINUTES_PER_DAY / 2;
 
@@ -47,4 +49,26 @@ export function ringPointAt(config: AppConfig, format: WorldFormat, nowMinutes: 
 /** The same point from the frame's own instant and place: `hoursAhead` hours after `worldMs` at a place `utcOffsetMinutes` from UTC. */
 export function ringHourPoint(config: AppConfig, format: WorldFormat, worldMs: WorldInstantMs, utcOffsetMinutes: number, hoursAhead: number): RingPoint | null {
   return ringPointAt(config, format, minutesOfLocalDay(worldMs, utcOffsetMinutes), hoursAhead);
+}
+
+/** The hours the ring holds: one at each clock position. */
+export const RING_FACE_HOURS = FACE_MINUTES / MINUTES_PER_HOUR;
+
+/**
+ * Which hour stands at a clock position of the ring (0 is twelve o'clock, 8 is eight o'clock): the next whole hour
+ * after `worldMs` that reads so on the clock (kit/spec/SCREENS.md, screen 1: when the NOW point passes an hour that
+ * hour leaves and the hour twelve hours later arrives in the same position). `hoursAhead` is the whole hours from
+ * the hour running now, 1 to 12; `k` is the hour's place among the values, `hour[k]`, as src/data/README.md counts
+ * them: `hour[1]` is the whole hour nearest the instant and `hour[k]` the whole hour k - 1 after it.
+ */
+export function ringHourAt(worldMs: WorldInstantMs, utcOffsetMinutes: number, clockPosition: number): { hoursAhead: number; k: number } {
+  const running = Math.floor(worldMs / MS_PER_HOUR);
+  const nearest = Math.floor((worldMs + MS_PER_HOUR / 2) / MS_PER_HOUR);
+  for (let hoursAhead = 1; hoursAhead <= RING_FACE_HOURS; hoursAhead += 1) {
+    const at = (running + hoursAhead) * MS_PER_HOUR;
+    const reads = Math.floor(minutesOfLocalDay(at, utcOffsetMinutes) / MINUTES_PER_HOUR) % RING_FACE_HOURS;
+    if (reads === ((clockPosition % RING_FACE_HOURS) + RING_FACE_HOURS) % RING_FACE_HOURS) return { hoursAhead, k: running + hoursAhead - nearest + 1 };
+  }
+  // Twelve whole hours in a row read twelve different positions, so one of them is met above; this line is never reached.
+  return { hoursAhead: RING_FACE_HOURS, k: running + RING_FACE_HOURS - nearest + 1 };
 }

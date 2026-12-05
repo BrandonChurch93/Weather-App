@@ -75,6 +75,24 @@ await withApp(async ({ browser, origin }) => {
   const px = (text) => Number(String(text).replace('px', ''));
   check(px(sizes[0].width) === config.sizes.iphone.width && px(sizes[2].width) === config.sizes.ipad.width, 'a size move starts at the left size and ends at the arrived size');
   check(px(sizes[1].width) > px(sizes[0].width) && px(sizes[1].width) < px(sizes[2].width), 'and its middle is between the two');
+  // D58 at a boundary (R04): inside a size move the layout is the one of the pane's width of the instant, with 24 px of give, both ways.
+  for (const [left, arrived, at] of [['1260x792', '1340x792', 1324], ['1340x792', '1260x792', 1276]]) {
+    const across = { from: `/now?size=${left}`, to: `/now?size=${arrived}`, startedAtBars: 17, lengthBeats: 2 };
+    const seen = [];
+    for (let i = 0; i <= 8; i += 1) {
+      seen.push(await app.page.evaluate(async ([m, t]) => {
+        await window.drawn.setMove(m, null, t);
+        const format = window.drawn.info().format;
+        return { width: format.width, layout: format.layout };
+      }, [across, 17 + (i / 8) * 0.5]));
+    }
+    const changes = seen.filter((one, i) => i > 0 && one.layout !== seen[i - 1].layout);
+    const up = at === 1324;
+    const before = seen.filter((one) => (up ? one.width < at : one.width > at));
+    const after = seen.filter((one) => (up ? one.width >= at : one.width <= at));
+    check(changes.length === 1 && before.every((one) => one.layout === seen[0].layout) && after.every((one) => one.layout === seen[8].layout) && seen[0].layout !== seen[8].layout,
+      `a size move ${left} to ${arrived}: the layout changes once, ${seen[0].layout} to ${seen[8].layout}, at the first instant ${up ? 'at or past' : 'at or under'} ${at} px (drawn at ${changes.map((one) => one.width).join(', ')} px; widths ${seen.map((one) => one.width).join(' ')})`);
+  }
   // The world is kept through a change of size and of address: back at the first address and size, the first picture, to the pixel.
   const back = await alone(`${from}${from.includes('?') ? '&' : '?'}size=desktop`, instants.start);
   check(back === hashes.start, 'after other sizes and addresses, the first address at the first size is the first picture');

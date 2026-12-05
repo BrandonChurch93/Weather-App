@@ -8,11 +8,13 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import { restCamera } from '../camera';
+import { metresPerPx, restCamera } from '../camera';
+import { iconCodeOf } from '../contract';
+import { ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -134,7 +136,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
       const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
-      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS }, [0, 0, -turnDeg]));
+      // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
+      const { hoursAhead, k } = ringHourAt(input.worldMs, input.place.utcOffsetMinutes, hour);
+      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(input.values, `hour[${k}].icon`) }, [0, 0, -turnDeg]));
     }
   }
 
@@ -144,11 +148,14 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const thick = plates.widthM * PLATE_THICK_SHARE;
   const side = plates.widthM * ICON_SIDE_SHARE;
   const z = rest.distanceM - plates.distanceM;
+  // Where the row's middle is measured it stands there, each plate under its day's word; elsewhere about the axis.
+  const seenX = PLATES_SEEN_X[layout];
+  const middle = seenX ? (seenX.reduce((sum, x) => sum + x, 0) / seenX.length - rest.axisX) * metresPerPx(config, layout, plates.distanceM) : 0;
   for (let index = 0; index < count; index += 1) {
-    const x = (index - (count - 1) / 2) * plates.pitchM;
+    const x = middle + (index - (count - 1) / 2) * plates.pitchM;
     const phase = index / count;
     objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plates.widthM, thick, plates.widthM], { index, phase }));
-    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plates.widthM * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, code: null }));
+    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plates.widthM * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, code: iconCodeOf(input.values, `day[${index}].icon`) }));
   }
 
   return { camera: restCamera(config, format, rest, kind.headingDeg), air, objects };

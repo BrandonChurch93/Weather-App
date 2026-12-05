@@ -1,6 +1,7 @@
 // The sea with the sky above it in one full-frame pass, the rings stamped into a slope texture, the crowns.
 import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
+import { FAR_WATER } from '../sky/constants';
 import { SLOT } from '../weather/shaders';
 
 export function backgroundFrag(nw: number): string { return /* glsl */ `
@@ -21,11 +22,13 @@ void main(){
     vec3 p = uCamPos + d * t;
     float foot = t * uPix / max(-d.y, 1e-4);
     vec2 sl = vec2(0.0);
+    float lost = 0.0; // the mean square slope of the waves too small to draw at this distance
     for(int i = 0; i < NW; i++){
       vec2 k = uWave[i].xy; float kk = length(k);
       float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
       float w = exp(-0.08 * kk * kk * foot * foot);
       sl += (k / kk) * uWave[i].z * sin(ph) * w;
+      lost += 0.5 * uWave[i].z * uWave[i].z * (1.0 - w * w);
     }
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
@@ -34,7 +37,17 @@ void main(){
     }
     vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
-    float c = max(dot(-d, n), 0.0);
+    // The far mirror. Waves too small to draw still tilt the water. Seen at a grazing angle, the faces that show are
+    // those tilted toward the eye, so far water returns the sky from above the horizon, not the horizon's own row:
+    // the mean tilt of the faces seen, for slopes of mean square lost looked at from the angle th, is
+    // lost / (th + rms * sqrt(2 / pi)); the ray leaves twice that higher and meets the face that much less flat.
+    // The fine wind ripple the trains do not carry, lost to the eye once a pixel covers more than its length.
+    float kr = ${(2 * Math.PI / FAR_WATER.rippleLengthM).toFixed(2)};
+    lost += ${FAR_WATER.rippleMeanSquare.toFixed(5)} * (1.0 - exp(-0.16 * kr * kr * foot * foot));
+    float th = max(-d.y, 0.0);
+    float tilt = lost / (th + 0.7978846 * sqrt(lost) + 1e-4);
+    r = safeNormalize(vec3(r.x, r.y + 2.0 * tilt, r.z));
+    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
     vec3 refl = skyColor(r);
     vec2 muv = vUv + vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
