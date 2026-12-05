@@ -1,0 +1,258 @@
+// The five reading pages (kit/spec/SCREENS.md, section 4, screens 4 to 8):
+// on the showcase day each gives the parts SCREENS names with the texts of
+// section 7; with an empty slot no part that needs a value is given.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { screenValues, setValues } from '../src/data/load';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
+import humidity from '../src/ui/screens/humidity';
+import moon from '../src/ui/screens/moon';
+import pressure from '../src/ui/screens/pressure';
+import { chartColumns, dotHeights, splitUnit } from '../src/ui/screens/reading/parts';
+import { READING_PLACES } from '../src/ui/screens/reading/places';
+import sun from '../src/ui/screens/sun';
+import wind from '../src/ui/screens/wind';
+import { diskSet, SHOWCASE } from './dataSet';
+import { ROOT } from './helpers';
+
+const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], short: [740, 360], glance: [300, 300] } as const;
+type Layout = keyof typeof FRAMES;
+const REFERENCE: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
+
+const EMPTY: Values = { get: () => undefined, count: () => 0, ids: () => [], mode: 'showcase' } as unknown as Values;
+let day: Values;
+let late: Values;
+
+function props(layout: Layout, values: Values, route: string): ScreenProps {
+  const [W, H] = FRAMES[layout];
+  const frame = frameLayout(W, H);
+  expect(frame.layout).toBe(layout);
+  const never = () => undefined;
+  return {
+    frame,
+    address: { route, place: 'denver-co' },
+    nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' },
+    values,
+    state: { name: null, words: [], slot: null, note: null, bare: false },
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+  } as unknown as ScreenProps;
+}
+
+const partsOf = (screen: ScreenDefinition, layout: Layout, values: Values): ScreenPart[] => screen.parts(props(layout, values, screen.route));
+const names = (parts: ScreenPart[]): string[] => parts.map((part) => part.name);
+/** The characters a part shows, tags and the gaps between them taken out. */
+const textOf = (part: ScreenPart | undefined): string =>
+  part === undefined ? '' : renderToStaticMarkup(part.content as ReactElement).replace(/<[^>]+>/g, '\u0001').replace(/\u0001+/g, '|').replace(/^\||\|$/g, '').replace(/&#x27;/g, "'").replace(/&amp;/g, '&');
+const part = (parts: ScreenPart[], name: string): ScreenPart | undefined => parts.find((p) => p.name === name);
+/** The chart's values and labels, in column order. */
+function chartOf(parts: ScreenPart[]): { values: string[]; labels: string[] } {
+  const chart = part(parts, 'own:chart');
+  const html = chart === undefined ? '' : renderToStaticMarkup(chart.content as ReactElement);
+  const pick = (mark: string) => [...html.matchAll(new RegExp(`${mark}="">([^<]*)<`, 'g'))].map((m) => m[1]!);
+  return { values: pick('data-chart-value'), labels: pick('data-chart-label') };
+}
+
+/** The same values with one name answered differently (undefined: absent). */
+function swap(values: Values, name: string, value: Value | undefined): Values {
+  return { get: (asked) => (asked === name ? value : values.get(asked)), count: (of) => values.count(of), ids: (of) => values.ids(of), mode: values.mode } as Values;
+}
+
+beforeAll(async () => {
+  const set = await diskSet(SHOWCASE);
+  day = screenValues(setValues(set, 'showcase'), 'denver-co');
+  // After sunset (SCREENS, screen 7): the showcase set keeps its own instant, so the one value that turns the page is given here.
+  late = swap(day, 'sun.next', { text: 'sunrise', spoken: 'sunrise', raw: 'sunrise' });
+});
+
+describe('the five reading pages on the showcase day', () => {
+  const SCREENS = [wind, humidity, pressure, sun, moon];
+
+  it('none is a stand-in and each answers its own route', () => {
+    expect(SCREENS.map((s) => [s.route, s.standIn])).toEqual([['wind', false], ['humidity', false], ['pressure', false], ['sun', false], ['moon', false]]);
+  });
+
+  it.each(REFERENCE)('Wind on %s: the label, "9 mph", the line, the sentence, three facts and the chart', (layout) => {
+    const parts = partsOf(wind, layout, day);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
+    expect(textOf(part(parts, 'title'))).toBe('WIND');
+    expect(textOf(part(parts, 'own:reading'))).toBe('9|mph');
+    expect(textOf(part(parts, 'own:line'))).toBe('From the west');
+    expect(textOf(part(parts, 'own:sentence'))).toBe('Easing to 4 mph overnight.');
+    expect(textOf(part(parts, 'fact:0'))).toBe('GUSTS|17|mph');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DIRECTION|W| 270°');
+    expect(textOf(part(parts, 'fact:2'))).toBe('SCALE|Gentle breeze');
+    const chart = chartOf(parts);
+    expect(chart.values).toEqual(['9', '8', '7', '6', '5', '5', '4', '4']);
+    expect(chart.labels).toEqual(layout === 'iphone' ? ['NOW', '10 PM', '12 AM', '2 AM'] : ['NOW', '9 PM', '10 PM', '11 PM', '12 AM', '1 AM', '2 AM', '3 AM']);
+  });
+
+  it.each(REFERENCE)('Humidity on %s: "71%", the dew point, three facts and the chart', (layout) => {
+    const parts = partsOf(humidity, layout, day);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
+    expect(textOf(part(parts, 'title'))).toBe('HUMIDITY');
+    expect(textOf(part(parts, 'own:reading'))).toBe('71|%');
+    expect(textOf(part(parts, 'own:line'))).toBe('Dew point 54°');
+    expect(textOf(part(parts, 'own:sentence'))).toBe('A little drier once the rain ends.');
+    expect(textOf(part(parts, 'fact:0'))).toBe('COMFORT|Comfortable');
+    expect(textOf(part(parts, 'fact:1'))).toBe('VISIBILITY|9|mi');
+    expect(textOf(part(parts, 'fact:2'))).toBe('LOWEST TONIGHT|64|%');
+    expect(chartOf(parts).values).toEqual(['71', '70', '66', '64', '65', '67', '69', '71']);
+  });
+
+  it.each(REFERENCE)('Pressure on %s: "29.92 in", "Steady", and each part whose value has arrived', (layout) => {
+    const parts = partsOf(pressure, layout, day);
+    expect(textOf(part(parts, 'title'))).toBe('PRESSURE');
+    expect(textOf(part(parts, 'own:reading'))).toBe('29.92|in');
+    expect(textOf(part(parts, 'own:line'))).toBe('Steady');
+    expect(textOf(part(parts, 'fact:1'))).toBe('PAST 3 HOURS|+0.01|in');
+    // These turn on when their values reach the map; until then the part is left out, never drawn empty.
+    expect(part(parts, 'own:sentence') !== undefined).toBe(day.get('pres.outlook') !== undefined);
+    expect(part(parts, 'fact:0') !== undefined).toBe(day.get('pres.next6') !== undefined);
+    expect(part(parts, 'own:chart') !== undefined).toBe(day.get('hour[2].pres') !== undefined);
+    if (day.get('pres.outlook') !== undefined) expect(textOf(part(parts, 'own:sentence'))).toBe('Rising slowly overnight.');
+    if (day.get('pres.next6') !== undefined) expect(textOf(part(parts, 'fact:0'))).toBe('NEXT 6 HOURS|+0.05|in');
+    if (day.get('hour[8].pres') !== undefined) expect(chartOf(parts).values).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
+  });
+
+  it.each(REFERENCE)('Sun on %s: the next event is the sunset, no chart', (layout) => {
+    const parts = partsOf(sun, layout, day);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    expect(textOf(part(parts, 'title'))).toBe('SUNSET');
+    expect(textOf(part(parts, 'own:reading'))).toBe('8:30|PM');
+    expect(textOf(part(parts, 'own:line'))).toBe('In 48 minutes');
+    expect(textOf(part(parts, 'own:sentence'))).toBe('Golden light until the sun goes down.');
+    expect(textOf(part(parts, 'fact:0'))).toBe('SUNRISE|5:32 AM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14 h 58 min');
+    expect(textOf(part(parts, 'fact:2'))).toBe('LAST LIGHT|9:03 PM');
+  });
+
+  it('Sun after sunset: SUNRISE, with SUNSET and FIRST LIGHT as facts (R21)', () => {
+    const parts = partsOf(sun, 'desktop', late);
+    expect(textOf(part(parts, 'title'))).toBe('SUNRISE');
+    expect(textOf(part(parts, 'fact:0'))).toBe('SUNSET|8:30 PM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14 h 58 min');
+    expect(textOf(part(parts, 'fact:2'))).toBe('FIRST LIGHT|4:59 AM');
+  });
+
+  it.each(REFERENCE)('Moon on %s: "21%", the phase, three facts, no chart', (layout) => {
+    const parts = partsOf(moon, layout, day);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    expect(textOf(part(parts, 'title'))).toBe('MOON');
+    expect(textOf(part(parts, 'own:reading'))).toBe('21|%');
+    expect(textOf(part(parts, 'own:line'))).toBe('Waxing crescent');
+    expect(textOf(part(parts, 'own:sentence'))).toBe('Sets before midnight. Stars after.');
+    expect(textOf(part(parts, 'fact:0'))).toBe('MOONSET|11:46 PM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|10:45 AM');
+    expect(textOf(part(parts, 'fact:2'))).toBe('FULL MOON|June 29');
+  });
+
+  it('numbers that must agree (section 7: 9, 13, 14, 16, 18): the reading, column 1 and the same value on Now', () => {
+    const now = (name: Parameters<Values['get']>[0]) => day.get(name)!.text;
+    expect(textOf(part(partsOf(wind, 'desktop', day), 'own:reading')).replace('|', ' ')).toBe(now('wind.speed'));
+    expect(chartOf(partsOf(wind, 'desktop', day)).values[0]).toBe(splitUnit(now('wind.speed')).number);
+    expect(now('wind.outlook')).toContain(`${Math.min(...chartOf(partsOf(wind, 'desktop', day)).values.map(Number))} mph`);
+    expect(textOf(part(partsOf(humidity, 'desktop', day), 'own:reading')).replace('|', '')).toBe(now('hum.value'));
+    expect(chartOf(partsOf(humidity, 'desktop', day)).values[0]).toBe(splitUnit(now('hum.value')).number);
+    expect(`${Math.min(...chartOf(partsOf(humidity, 'desktop', day)).values.map(Number))}%`).toBe(now('hum.low_tonight'));
+    expect(textOf(part(partsOf(pressure, 'desktop', day), 'own:reading')).replace('|', ' ')).toBe(now('pres.value'));
+    expect(day.get('hour[0].pres')!.text).toBe(splitUnit(now('pres.value')).number);
+  });
+});
+
+describe('the layout the five share', () => {
+  it('every layout gives exactly one title part and no two parts share a name', () => {
+    for (const screen of [wind, humidity, pressure, sun, moon]) {
+      for (const layout of Object.keys(FRAMES) as Layout[]) {
+        for (const values of [day, EMPTY]) {
+          const parts = partsOf(screen, layout, values);
+          expect(parts.filter((p) => p.title === true)).toHaveLength(1);
+          expect(new Set(names(parts)).size).toBe(parts.length);
+        }
+      }
+    }
+  });
+
+  it('with an empty slot only the label is given: no dash, no zero, no empty box', () => {
+    for (const screen of [wind, humidity, pressure, sun, moon]) {
+      for (const layout of Object.keys(FRAMES) as Layout[]) {
+        const parts = partsOf(screen, layout, EMPTY);
+        expect(names(parts)).toEqual(['title']);
+        expect(textOf(parts[0])).toMatch(/^[A-Z]+$/);
+      }
+    }
+  });
+
+  it('a fact whose value is absent is left out and the facts after it close up', () => {
+    const without = swap(day, 'wind.gust', undefined);
+    const parts = partsOf(wind, 'desktop', without);
+    expect(part(parts, 'fact:0')).toBeUndefined();
+    expect(part(parts, 'fact:1')!.at.x).toBe(READING_PLACES.desktop.left);
+    expect(part(parts, 'fact:2')!.at.x).toBe(READING_PLACES.desktop.left + READING_PLACES.desktop.fact);
+  });
+
+  it('the places are those of section 4', () => {
+    const at = (layout: Layout, name: string) => part(partsOf(wind, layout, day), name)!.at;
+    expect([at('desktop', 'title').x, at('desktop', 'title').y]).toEqual([50, 124]);
+    expect([at('ipad', 'title').x, at('ipad', 'title').y]).toEqual([44, 118]);
+    expect([at('iphone', 'title').x, at('iphone', 'title').y]).toEqual([20, 120]);
+    expect([at('desktop', 'own:chart').x, at('desktop', 'own:chart').y]).toEqual([42, 384]);
+    expect([at('ipad', 'own:chart').x, at('ipad', 'own:chart').y]).toEqual([36, 364]);
+    expect([at('iphone', 'own:chart').x, at('iphone', 'own:chart').y]).toEqual([15, 648]);
+    expect(READING_PLACES.desktop.chart!.labels).toBe(452);
+    expect(READING_PLACES.ipad.chart!.labels).toBe(420);
+    expect(READING_PLACES.iphone.chart!.labels).toBe(706);
+    expect(READING_PLACES.iphone.chart!.step).toBe(45.6);
+    expect([READING_PLACES.desktop.fact, READING_PLACES.iphone.fact]).toEqual([130, 118]);
+  });
+
+  it('the chart reads hour[0], then hour[2] to hour[8], and a dot stands highest on the highest value', () => {
+    const columns = chartColumns(day, 'wind');
+    expect(columns.map((c) => c.label?.text)).toEqual(['NOW', '9 PM', '10 PM', '11 PM', '12 AM', '1 AM', '2 AM', '3 AM']);
+    const heights = dotHeights(columns.map((c) => c.value.raw as number));
+    expect(heights[0]).toBe(1);
+    expect(Math.min(...heights)).toBe(0);
+    expect(dotHeights([3, 3, 3])).toEqual([0.5, 0.5, 0.5]);
+  });
+
+  it('a value is split, never formatted: the two halves are the characters of the text', () => {
+    expect(splitUnit('9 mph')).toEqual({ number: '9', unit: 'mph' });
+    expect(splitUnit('71%')).toEqual({ number: '71', unit: '%' });
+    expect(splitUnit('29.92 in')).toEqual({ number: '29.92', unit: 'in' });
+    expect(splitUnit('8:30 PM')).toEqual({ number: '8:30', unit: 'PM' });
+    expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: null });
+    expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: null });
+    expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: null });
+  });
+
+  it('Short keeps the block in a 300 px column; Glance keeps the label and the reading', () => {
+    expect(names(partsOf(wind, 'glance', day))).toEqual(['title', 'own:reading']);
+    const short = partsOf(wind, 'short', day);
+    expect(names(short)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    expect(short.every((p) => p.at.space === 'frame')).toBe(true);
+  });
+
+  it('a reading page holds no control of its own: the bottom row and its 44 px targets are the frame\'s (section 9)', () => {
+    for (const screen of [wind, humidity, pressure, sun, moon]) {
+      for (const layout of Object.keys(FRAMES) as Layout[]) {
+        for (const p of partsOf(screen, layout, day)) {
+          expect(p.press).toBeUndefined();
+          expect(renderToStaticMarkup(p.content as ReactElement)).not.toMatch(/<button|<a |onclick|tabindex/i);
+        }
+      }
+    }
+  });
+
+  it('no clock and no random number in the screens or the shared layout', () => {
+    const dir = join(ROOT, 'src/ui/screens');
+    const files = [...['wind', 'humidity', 'pressure', 'sun', 'moon'].map((n) => join(dir, `${n}.tsx`)), ...readdirSync(join(dir, 'reading')).map((n) => join(dir, 'reading', n))];
+    expect(files.length).toBeGreaterThanOrEqual(8);
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(|toFixed\(\s*\)|toLocaleString|Intl\./);
+    }
+  });
+});
