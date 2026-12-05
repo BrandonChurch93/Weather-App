@@ -4,6 +4,7 @@
 // `film()`, `filmState(frame)`, `frame(n)` for a frame of the body and
 // `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
 
+import { moveAt, motionBars, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
@@ -33,7 +34,7 @@ export interface FilmDescription {
 
 export interface FilmDrawn extends Drawn {
   film(): FilmDescription;
-  filmState(frame: number): ShotState & { timeline: TimelineAt };
+  filmState(frame: number): ShotState & { timeline: TimelineAt; move: FilmMove | null; motionBars: number };
   /** Draws frame n of Part 0, the prompt opening (With Prompt cut only). */
   promptFrame(n: number): Promise<void>;
   promptState(frame: number): PromptState;
@@ -135,7 +136,7 @@ async function start(): Promise<void> {
       ...app,
       ready,
       film: describe,
-      filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame) }),
+      filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame), move: moveAt(frame), motionBars: motionBars(frame) }),
       promptState: (frame) => promptState(frame),
       filmTexts: () => layer.textsOnPage(),
       info: () => ({ ...app.info(), film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
