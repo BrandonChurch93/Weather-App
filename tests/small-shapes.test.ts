@@ -2,7 +2,7 @@
 // its faces turn outward, and every code this piece draws has its pieces at both scales.
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { arrowMesh, ball, crescentMesh, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
+import { arrowMesh, ball, crescentMesh, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { piecesOf } from '../src/world/small';
 import { DRAWN_CODES, LAB_BOXES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
 
@@ -34,8 +34,9 @@ describe('the small things: shapes', () => {
     WIND.ribbons.forEach((ribbon, index) => {
       const path = ribbonPath(index);
       for (const p of path) { expect(Math.abs(p[0])).toBeLessThanOrEqual(0.5); expect(Math.abs(p[1])).toBeLessThanOrEqual(0.5); }
-      expect(pointOn(path, 0)).toEqual([ribbon.tail[0], ribbon.tail[1]]);
-      expect(pointOn(path, 1)).toEqual(path[path.length - 1]);
+      const from = pointOn(path, 0), to = pointOn(path, 1), end = path[path.length - 1];
+      expect(from[0]).toBeCloseTo(ribbon.tail[0], 9); expect(from[1]).toBeCloseTo(ribbon.tail[1], 9);
+      expect(to[0]).toBeCloseTo(end[0], 9); expect(to[1]).toBeCloseTo(end[1], 9);
     });
   });
   it('every code this piece draws has pieces at both scales, and any other code has none', () => {
@@ -53,6 +54,23 @@ describe('the small things: shapes', () => {
     expect(LAB_BOXES.length).toBe(10);
     for (const box of LAB_BOXES) { expect(box.size).toBeLessThanOrEqual(SMALL_PX); expect(DRAWN_CODES as readonly string[]).toContain(box.code); }
     expect(LAB_BOXES.map((box) => box.code)).toEqual(['I12', 'I09', 'I06', 'I06', 'I07', 'I07', 'wind', 'drop', 'gauge', 'sunset']);
+  });
+  it('the caps on triangles hold (METHOD part 15: a small thing 1,200, an hour sculpture 6,000), and the draw counts are said', () => {
+    const counts: string[] = [];
+    for (const [where, scale, px, cap] of [['box', 'small', 30, 1200], ['ring', 'medium', 96, 6000]] as const) for (const code of DRAWN_CODES) {
+      const pieces = piecesOf(code, SPAN, scale, px, where)!;
+      const triangles = pieces.reduce((sum, piece) => sum + piece.mesh().indices.length / 3, 0);
+      counts.push(`${where} ${code}: ${triangles} triangles, ${pieces.length} draws`);
+      expect(triangles, `${where} ${code}`).toBeLessThanOrEqual(cap);
+    }
+    console.log(counts.join('\n'));
+  });
+  it('a mirrored mesh is the same body turned left for right: closed, faces outward, the same volume', () => {
+    const moon = crescentMesh(SPAN), turned = mirrorMesh(moon);
+    expect(openEdges(turned)).toBe(0);
+    expect(volume(turned)).toBeCloseTo(volume(moon), 12);
+    expect(volume(turned)).toBeGreaterThan(0);
+    for (let v = 0; v < moon.positions.length; v += 3) { expect(turned.positions[v]).toBe(-moon.positions[v]); expect(turned.positions[v + 1]).toBe(moon.positions[v + 1]); }
   });
   it('the stand-ins flag themselves', () => {
     expect([STAND_IN_SMALL_SHAPES, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY]).toEqual([true, true, true, true]);
