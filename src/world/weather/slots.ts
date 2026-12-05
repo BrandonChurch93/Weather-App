@@ -6,7 +6,7 @@ import { undersideY, type Lobe } from '../glass/shape';
 export interface Slot { birth: number; x: number; z: number; sizeMm: number; beadY: number; fallShownS: number }
 
 // The slot list (MOTION 2.1, Slot): birth phase, bead place, size, fall. Never changes with time.
-export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number, RAIN: { crownShare: number; areaM: number[] }, g: number, S: number): { a: Float32Array; b: Float32Array; list: Slot[] } {
+export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number, RAIN: { crownShare: number; areaM: number[]; areaMidM?: number[] }, g: number, S: number): { a: Float32Array; b: Float32Array; list: Slot[] } {
   const rnd = stream(seed, 'rain.slots');
   const lam = -Math.log(RAIN.crownShare) / (1.2 - 0.5); // so that crownShare of drops are 1.2 mm and over
   const a = new Float32Array(count * 4), b = new Float32Array(count * 4);
@@ -15,7 +15,7 @@ export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number
     let x = 0, z = 0, y = -1;
     for (let tries = 0; tries < 20 && y < 0; tries++) {
       const ang = rnd() * Math.PI * 2, rr = Math.sqrt(rnd());
-      x = Math.cos(ang) * rr * RAIN.areaM[0] / 2; z = Math.sin(ang) * rr * RAIN.areaM[1] / 2;
+      x = (RAIN.areaMidM?.[0] ?? 0) + Math.cos(ang) * rr * RAIN.areaM[0] / 2; z = (RAIN.areaMidM?.[1] ?? 0) + Math.sin(ang) * rr * RAIN.areaM[1] / 2;
       y = undersideY(lobes, k, x, z);
     }
     const size = Math.min(0.5 - Math.log(1 - rnd()) / lam, 5);
