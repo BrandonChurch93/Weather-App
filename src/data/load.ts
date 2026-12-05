@@ -455,11 +455,15 @@ export interface Kept {
 export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
 const KEPT_REPLY = 'reply:';
 export const KEPT_PLACES = 'places';
+/** 9.4: the saved places sit under one key with a version number. */
+export const KEPT_PLACES_VERSION = 1;
 
 /** The saved places of the device, in their order; empty when none is kept or the text is not a list. */
 export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
   try {
-    const list: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
+    const stored: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
+    // The list under its version number (9.4); a bare list is the form written before the number was kept. A later version is not read.
+    const list: unknown = isObject(stored) ? (stored.version === KEPT_PLACES_VERSION ? stored.places : null) : stored;
     if (!Array.isArray(list)) return [];
     return list.filter((p): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number');
   } catch {
@@ -472,8 +476,26 @@ export const SAVED_PLACES_MOST = 12;
 export function withSavedPlace(places: readonly LivePlace[], place: LivePlace): LivePlace[] {
   return places.some((p) => p.id === place.id) || places.length >= SAVED_PLACES_MOST ? [...places] : [...places, place];
 }
+/** The saved list with a place taken out. A place that is not saved changes nothing. */
+export function withoutSavedPlace(places: readonly LivePlace[], id: string): LivePlace[] {
+  return places.filter((p) => p.id !== id);
+}
+/** The saved list with a place moved to a position, counted from 0; past the end is the end. A place that is not saved changes nothing. */
+export function withSavedPlaceAt(places: readonly LivePlace[], id: string, position: number): LivePlace[] {
+  const place = places.find((p) => p.id === id);
+  if (!place) return [...places];
+  const rest = places.filter((p) => p.id !== id);
+  const to = Math.max(0, Math.min(rest.length, Math.trunc(position)));
+  return [...rest.slice(0, to), place, ...rest.slice(to)];
+}
+/** Writes the saved places, in their order, under the one key (9.4). A store that refuses the write (private browsing) is left be: the list then lasts for the visit. */
 export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
-  kept.set(KEPT_PLACES, JSON.stringify(places.map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }))));
+  const list = places.slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
+  try {
+    kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list }));
+  } catch {
+    // Refused: nothing is kept.
+  }
 }
 
 export interface LiveOptions {

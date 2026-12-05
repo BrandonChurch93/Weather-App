@@ -97,6 +97,12 @@ export interface Source {
   /** The app wrote the saved places (9.4): Live asks for the new list on the next read. */
   savedChanged(): void;
   /**
+   * The instant of a recorded day, in the manifest's own word (DATA 48): ISO, UTC, "2026-12-05T06:39:00.000Z".
+   * Null while the day's manifest is not held: before its load has landed, for a day with no folder in this
+   * build, and for a day that was refused. `onChange` tells when it lands.
+   */
+  recordedInstant(id: string): string | null;
+  /**
    * The visitor asked for the device's position ("Use my location"). `here`: the place `here` is the current place.
    * `location-off`: refused, none, or no answer in 10 s. `outside-us`: POINT shows the position is outside the
    * forecast's area (12.6); the position is dropped and no place is current. `source-down`: POINT could not be had.
@@ -710,6 +716,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (options.kept && options.livePlaces === undefined) writeSavedPlaces(options.kept, livePlaces());
       changed();
       return 'here';
+    },
+    recordedInstant(id) {
+      const found = held.get(`recorded:${id}`);
+      if (!isHeld(found) || found.way !== 'recorded') return null;
+      try {
+        const instantMs = parseManifest(found.raw.manifest, found.raw.files).instantMs;
+        return instantMs === null ? null : new Date(instantMs).toISOString();
+      } catch {
+        return null;
+      }
     },
     savedChanged() {
       if (!loading.has('live')) asked = null;
