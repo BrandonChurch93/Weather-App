@@ -7,7 +7,7 @@
       "state": "stand-in",
       "file": "src/world/test/index.ts",
       "sha256": "bb06860b6ccac393e7ac96c916b0047c3cc77b9066daa0d957b4666864acc50a",
-      "says": "The heavy test scene of Phase 0, steps 17 and 18 (src/world/test/heavy.js, from the glass lab): one glass cloud with vapour inside it, rain with rings and crowns, the sea, a dusk sky and the bow. The whole scene is one stand-in. Inside it, not the kit's method: the sky (an analytic dusk gradient, not the air model of METHOD part 4); the sun's place (the DATA section 5 figure moved by a straight line, not the sun and moon module); the bow's colours (six blended colours, not the baked strip of METHOD part 8) and its strength (constant with shimmer); the sea's wind waves (8 trains, not the 64-wave spectrum); the crowns (one band, no beads, no jet); the noise (value and cell noise, not Perlin-Worley). Not built: the light thrown on the water, bloom, far softening, beads on the glass, the mist veil, the platforms, the hour ring. Replaced by the stage and the world's parts in Phase 2 and Phase 3. Before Dec 5, 2026, 12:25 AM MT this part was the scaffold's plain lit solids."
+      "says": "The heavy test scene of Phase 0, steps 17 and 18 (from the glass lab; since the world's port it is TypeScript: src/world/test/index.ts over the pass order of src/world/pipeline.ts and the shared parts of src/world/): one glass cloud with vapour inside it, rain with rings and crowns, the sea, a dusk sky and the bow. The whole scene is one stand-in. Inside it, not the kit's method: the sky (an analytic dusk gradient, not the air model of METHOD part 4); the sun's place (the DATA section 5 figure moved by a straight line, not the sun and moon module); the bow's colours (six blended colours, not the baked strip of METHOD part 8) and its strength (constant with shimmer); the sea's wind waves (8 trains, not the 64-wave spectrum); the crowns (one band, no beads, no jet); the noise (value and cell noise, not Perlin-Worley). Not built: the light thrown on the water, bloom, far softening, beads on the glass, the mist veil, the platforms, the hour ring. Replaced by the stage and the world's parts in Phase 2 and Phase 3. Before Dec 5, 2026, 12:25 AM MT this part was the scaffold's plain lit solids."
     },
     {
       "name": "place-clock",
@@ -158,7 +158,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The sky and `light()` (method part 4). Stand-in: one flat colour that follows the hour of the place."
     },
     {
@@ -166,7 +166,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The one light function every part reads (method part 4). Stand-in: no light at all; every stand-in is unlit."
     },
     {
@@ -174,7 +174,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The water (method part 3). Stand-in: one flat plane at the resting level, the sky's colour darkened."
     },
     {
@@ -182,7 +182,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The glass of the sculpture (method part 1). Stand-in: the sculpture's box, bobbing on motion time."
     },
     {
@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The cloud inside the glass (method part 2). Stand-in: not staged apart from the sculpture's box."
     },
     {
@@ -198,7 +198,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The rain model (method part 5). Stand-in: one still box from the sculpture's lowest point to the water."
     },
     {
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The rainbow (method part 8). Stand-in: not staged yet; the bow has no box in the stand-in stage."
     },
     {
@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1). Stand-in: one still box at each hour of the ring."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
     },
     {
@@ -230,7 +230,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
     },
     {
@@ -238,8 +238,680 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/scenes/settings.ts",
-      "sha256": "c4d914d564865be2a054d62a210fedc8cee3605289af225589349e0745a71da4",
+      "sha256": "003cc452e4a3bf7f9fe7606b0098603690692a87083992e237b3357625afdb5f",
       "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
+    },
+    {
+      "name": "ribbon",
+      "unit": "tonight",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "Tonight's long glass tube across the sea (MOTION 7.3). Stand-in: a run of still boxes along a plain sag, not the night's temperature line."
+    },
+    {
+      "name": "hour-sculptures",
+      "unit": "tonight",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The hour sculpture over each hour of the ribbon (MOTION 7.3). Stand-in: one turning box an hour."
+    },
+    {
+      "name": "pillars",
+      "unit": "week",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "This week's seven glass pillars standing in the sea (MOTION 7.4). Stand-in: one still box a day, the heights in the order of the showcase highs."
+    },
+    {
+      "name": "instrument-ring",
+      "unit": "wind",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3). Stand-in: one bobbing box, the ring as seen at rest, without its pointed marks, arrow or needle."
+    },
+    {
+      "name": "drop",
+      "unit": "humidity",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "Humidity's glass drop (MOTION 6.2). Stand-in: one bobbing box."
+    },
+    {
+      "name": "arch",
+      "unit": "sun",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "Sun's glass arch standing in the sea, wide or narrow by layout (MOTION 6.4, SP29). Stand-in: two legs and a beam, three still boxes, with no sun on it."
+    },
+    {
+      "name": "moon-ball",
+      "unit": "moon",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "Moon's glass ball (MOTION 6.5). Stand-in: one bobbing box."
+    },
+    {
+      "name": "map-slab",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The map's rigid glass slab in the shape of the lower 48 states, and the piece of it under the Storm page (MOTION 8.1, 12.7, 12.8). Stand-in: one still plain box, not the states' outline."
+    },
+    {
+      "name": "map-clouds",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7). Stand-in: one bobbing box over Denver."
+    },
+    {
+      "name": "storm-sculpture",
+      "unit": "storm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The Storm page's glass thundercloud (MOTION 8.3). Stand-in: one bobbing box."
+    },
+    {
+      "name": "rod",
+      "unit": "storm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Stand-in: one still box 0.48 m tall."
+    },
+    {
+      "name": "domes",
+      "unit": "places",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "Places' glass bell jars, one a saved place (MOTION 7.5). Stand-in: one still box a place, with no weather inside."
+    },
+    {
+      "name": "dome-plates",
+      "unit": "places",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
+      "says": "The glass plate under each dome (MOTION 7.5). Stand-in: one still box a place."
+    },
+    {
+      "name": "sunny-rays",
+      "unit": "sunny",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The ring of 12 glass spike rays (MOTION 3.1). Stand-in: one box as wide and tall as the whole sculpture."
+    },
+    {
+      "name": "sunny-orb",
+      "unit": "sunny",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass orb (MOTION 3.1). Stand-in: one box at the middle of the rays."
+    },
+    {
+      "name": "sunny-core",
+      "unit": "sunny",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The gold swirling core with seed bubbles (MOTION 3.1). Stand-in: one box inside the orb."
+    },
+    {
+      "name": "sunny-horizon-cloud",
+      "unit": "sunny",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The cumulus on the horizon (MOTION 3.1). Stand-in: one low far box on the horizon."
+    },
+    {
+      "name": "partly-cloudy-cloud",
+      "unit": "partly_cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The hollow glass cloud with white vapour (MOTION 3.2). Stand-in: one box, the lower left of the sculpture."
+    },
+    {
+      "name": "partly-cloudy-sun",
+      "unit": "partly_cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The amber sun orb with 8 stubby rays behind the cloud (MOTION 3.2). Stand-in: one box behind the upper right."
+    },
+    {
+      "name": "cloudy-front-cloud",
+      "unit": "cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The front glass cloud with pale vapour (MOTION 3.3). Stand-in: one box."
+    },
+    {
+      "name": "cloudy-back-cloud",
+      "unit": "cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Stand-in: one box behind the front one."
+    },
+    {
+      "name": "rain-cloud",
+      "unit": "rain",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass cloud with grey vapour and beads on its underside (MOTION 3.4). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "showers-cloud",
+      "unit": "showers",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The cloud of 3.2, raining (MOTION 3.5). Stand-in: one box, the lower left of the sculpture."
+    },
+    {
+      "name": "showers-sun",
+      "unit": "showers",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sun of 3.2 behind the cloud (MOTION 3.5). Stand-in: one box behind the upper right."
+    },
+    {
+      "name": "heavy-rain-cloud",
+      "unit": "heavy_rain",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The cloud packed with dark vapour, its underside thick with hanging drops (MOTION 3.7). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "heavy-rain-dark-sky",
+      "unit": "heavy_rain",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dark sky over `heavy_rain` (MOTION 3.7). Stand-in: one far box across the top of the sky."
+    },
+    {
+      "name": "thunderstorm-cloud",
+      "unit": "thunderstorm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The storm cloud of glass (MOTION 3.8). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "thunderstorm-lightning",
+      "unit": "thunderstorm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Stand-in: one box at the cloud's middle, toward the camera."
+    },
+    {
+      "name": "thunderstorm-bolt",
+      "unit": "thunderstorm",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Stand-in: one thin box from the lowest point to the water."
+    },
+    {
+      "name": "snow-cloud",
+      "unit": "snow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass cloud with frost ferns on its lower lobes (MOTION 3.9). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "snow-cap",
+      "unit": "snow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The cap of snow on the cloud (MOTION 3.9). Stand-in: one flat box on the top."
+    },
+    {
+      "name": "blizzard-cloud",
+      "unit": "blizzard",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass cloud plastered with snow on its windward side (MOTION 3.10). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "blizzard-plume",
+      "unit": "blizzard",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The plume tearing off the lee side (MOTION 3.10). Stand-in: one box at the right of the cloud, the wind being from screen left."
+    },
+    {
+      "name": "ice-cloud",
+      "unit": "ice",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass cloud under a clear glaze of ice (MOTION 3.11). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "ice-icicles",
+      "unit": "ice",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The 16 or so icicles on the underside, with drips (MOTION 3.11). Stand-in: one box hanging under the cloud."
+    },
+    {
+      "name": "ice-fall",
+      "unit": "ice",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sleet and drips, 2.5 mm/h counted together (MOTION 3.11). Stand-in: one box from the lowest point to the water."
+    },
+    {
+      "name": "ice-plate",
+      "unit": "ice",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The round plate of ice on the water carrying beads and pellets (MOTION 3.11). Stand-in: one flat box on the water under the cloud."
+    },
+    {
+      "name": "fog-cloud",
+      "unit": "fog",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass cloud with grey vapour (MOTION 3.12). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "fog-bank",
+      "unit": "fog",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Stand-in: one wide box of air on the water, behind the cloud so the cloud is seen."
+    },
+    {
+      "name": "haze-rays",
+      "unit": "haze",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The rays of the haze sun orb (MOTION 3.13). Stand-in: one box as wide and tall as the whole sculpture."
+    },
+    {
+      "name": "haze-orb",
+      "unit": "haze",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sun orb whose core is a flat, dull peach disc (MOTION 3.13). Stand-in: one box at the middle."
+    },
+    {
+      "name": "haze-band",
+      "unit": "haze",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dark band of haze across the middle sky (MOTION 3.13). Stand-in: one far box over the horizon."
+    },
+    {
+      "name": "smoke-rays",
+      "unit": "smoke",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The rays of the smoke sun orb (MOTION 3.14). Stand-in: one box as wide and tall as the whole sculpture."
+    },
+    {
+      "name": "smoke-orb",
+      "unit": "smoke",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sun orb with an ember-red swirling core (MOTION 3.14). Stand-in: one box at the middle."
+    },
+    {
+      "name": "smoke-billows",
+      "unit": "smoke",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The brown and black billows of smoke (MOTION 3.14). Stand-in: one far box over the horizon."
+    },
+    {
+      "name": "smoke-embers",
+      "unit": "smoke",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The 20 to 40 embers in the air (MOTION 3.14). Stand-in: one low box of air on the water, behind the orb."
+    },
+    {
+      "name": "dust-streams",
+      "unit": "dust",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The wind sculpture in brown air: three streams of glass with tails at the left and curled ends at the right (MOTION 3.15). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "dust-heap",
+      "unit": "dust",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The heap of dust held in the top curl (MOTION 3.15). Stand-in: one small box at the upper right."
+    },
+    {
+      "name": "dust-air",
+      "unit": "dust",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dust streaming in the air at the wind's own speed (MOTION 3.15). Stand-in: one wide box of air on the water, behind the glass so the glass is seen."
+    },
+    {
+      "name": "windy-streams",
+      "unit": "windy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The same wind sculpture, clear (MOTION 3.16). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "windy-vapour",
+      "unit": "windy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The white vapour streaming along the glass and peeling off its curls (MOTION 3.16). Stand-in: one box at the lee side, in front."
+    },
+    {
+      "name": "windy-high-cloud",
+      "unit": "windy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The streaks of high cloud in the blue sky (MOTION 3.16). Stand-in: one far box across the top of the sky."
+    },
+    {
+      "name": "hot-rays",
+      "unit": "hot",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The 12 rays in glare (MOTION 3.17). Stand-in: one box as wide and tall as the whole sculpture."
+    },
+    {
+      "name": "hot-orb",
+      "unit": "hot",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sun orb with a bright gold swirling core (MOTION 3.17). Stand-in: one box at the middle."
+    },
+    {
+      "name": "hot-thermometer",
+      "unit": "hot",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass thermometer with red liquid about 70% of the way up (MOTION 3.17). Stand-in: one upright box to the right of the orb."
+    },
+    {
+      "name": "hot-haze",
+      "unit": "hot",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The haze rising off the water (MOTION 3.17). Stand-in: one low wide box of air on the water, behind the orb."
+    },
+    {
+      "name": "cold-crystal",
+      "unit": "cold",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The large glass snow crystal with six arms (MOTION 3.18). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "cold-halo",
+      "unit": "cold",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The sculpture's own ring of light with a bright spot at its left and right (MOTION 3.18). Stand-in: one thin bar where the ring's top stands; the ring itself needs a round shape of the drawer."
+    },
+    {
+      "name": "cold-thermometer",
+      "unit": "cold",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The frosted glass thermometer with blue liquid low in it (MOTION 3.18). Stand-in: one upright box to the right of the crystal."
+    },
+    {
+      "name": "cold-sea-smoke",
+      "unit": "cold",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The smoke rising off the sea at the horizon (MOTION 3.18). Stand-in: one low far box on the horizon."
+    },
+    {
+      "name": "tornado-cloud",
+      "unit": "tornado",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The wide flat glass cloud (MOTION 3.19). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "tornado-spiral",
+      "unit": "tornado",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dark turning spiral with a purple centre held in the cloud (MOTION 3.19). Stand-in: one box at the cloud's middle, toward the camera."
+    },
+    {
+      "name": "tornado-funnel",
+      "unit": "tornado",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The grey funnel reaching the sea, outside the glass (MOTION 3.19). Stand-in: one upright box from the lowest point to the water; a cone is the drawer's to give."
+    },
+    {
+      "name": "tornado-spray",
+      "unit": "tornado",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The ring of spray at the funnel's foot (MOTION 3.19). Stand-in: one flat box on the water."
+    },
+    {
+      "name": "hurricane-spiral",
+      "unit": "hurricane",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass spiral with two trailing arms, wrapped in white cloud bands (MOTION 3.20). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "hurricane-eye",
+      "unit": "hurricane",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The clear ring for an eye (MOTION 3.20). Stand-in: one box at the middle, toward the camera."
+    },
+    {
+      "name": "clear-night-crescent",
+      "unit": "clear_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass crescent holding silver dust (MOTION 3.21). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "clear-night-mist",
+      "unit": "clear_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The curl of mist round the crescent (MOTION 3.21). Stand-in: one box across its lower part, in front."
+    },
+    {
+      "name": "clear-night-small-stars",
+      "unit": "clear_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The four small four-pointed glass stars beside the crescent (MOTION 3.21). Stand-in: one box a star."
+    },
+    {
+      "name": "stars-star",
+      "unit": "stars",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The large eight-pointed glass star with a bright core (MOTION 3.22). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "stars-small-stars",
+      "unit": "stars",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The four small eight-pointed stars (MOTION 3.22). Stand-in: one box a star."
+    },
+    {
+      "name": "partly-cloudy-night-crescent",
+      "unit": "partly_cloudy_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass crescent (MOTION 3.23). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "partly-cloudy-night-cloud",
+      "unit": "partly_cloudy_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The small glass cloud in front of the crescent (MOTION 3.23). Stand-in: one box across its lower part, in front."
+    },
+    {
+      "name": "partly-cloudy-night-small-stars",
+      "unit": "partly_cloudy_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The three small stars (MOTION 3.23). Stand-in: one box a star."
+    },
+    {
+      "name": "partly-cloudy-night-sky-cloud",
+      "unit": "partly_cloudy_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dim night cloud in the sky (MOTION 3.23). Stand-in: one far box across the top of the sky."
+    },
+    {
+      "name": "full-moon-sphere",
+      "unit": "full_moon",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass sphere with the moon's surface inside it (MOTION 3.24). Stand-in: the sculpture's box; a sphere is the drawer's to give."
+    },
+    {
+      "name": "full-moon-small-stars",
+      "unit": "full_moon",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The two small stars (MOTION 3.24). Stand-in: one box a star."
+    },
+    {
+      "name": "northern-lights-crescent",
+      "unit": "northern_lights",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The glass crescent with a swirl of shifting colour inside (MOTION 3.25). Stand-in: the sculpture's box."
+    },
+    {
+      "name": "northern-lights-ice-crystals",
+      "unit": "northern_lights",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The ice crystals along the crescent's lower edge (MOTION 3.25). Stand-in: one box along the bottom, in front."
+    },
+    {
+      "name": "northern-lights-curtains",
+      "unit": "northern_lights",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The green curtains of light with purple and magenta tops (MOTION 3.25). Stand-in: one far box across the top of the sky; the picture has them from near the horizon up."
+    },
+    {
+      "name": "northern-lights-shoreline",
+      "unit": "northern_lights",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The dark shoreline (MOTION 3.25). Stand-in: one low far box on the horizon."
+    },
+    {
+      "name": "overcast",
+      "unit": "cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Stand-in: one far box across the top of the sky."
+    },
+    {
+      "name": "snow",
+      "unit": "snow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The falling snow of `snow` and `blizzard`: one thing under one id, `world.snow` (the lead's ruling D48); what differs between the kinds (the snow's word, the wind, the share of the frame) is in its values and its box. Stand-in: one box."
+    },
+    {
+      "name": "milky-way",
+      "unit": "clear_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Stand-in: one upright far box at the right; the built sky places it by the stars."
     }
   ]
 }
