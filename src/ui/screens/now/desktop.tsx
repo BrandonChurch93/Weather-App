@@ -324,17 +324,18 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   const dotAt = (raw: number | null): number | null => (raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool));
   const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(raw)!, i * HOURS.step + 18]]));
   const height = rows.length * HOURS.step;
-  // The line lies under the rows, so every dot stands on it.
+  // The line lies under the rows, so every dot stands on it. In an opening it comes up with the rows it runs
+  // through (R47, `hours`): the part's box stands and the line inside follows the opening's share.
+  const lineIn = props.opening ? Math.min(1, Math.max(0, props.opening.parts.hours)) : 1;
   const trace: ScreenPart[] =
     points.length < 2
       ? []
       : [
           {
             name: 'own:trace',
-            arrives: 'hours',
             at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height },
             content: (
-              <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
+              <svg data-trace="" data-arriving={lineIn < 1 ? Math.floor(lineIn * 1000 + 0.5) / 1000 : undefined} aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none', opacity: lineIn < 1 ? lineIn : undefined }}>
                 <defs>
                   <linearGradient id="hours-trace-colour" gradientUnits="userSpaceOnUse" x1={HOURS.dotCool} y1={0} x2={HOURS.dotWarm} y2={0}>
                     {TRACE.colours.map(([offset, colour]) => <stop key={colour} offset={offset} stopColor={colour} />)}
