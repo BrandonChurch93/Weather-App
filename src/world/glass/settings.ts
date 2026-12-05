@@ -3,13 +3,20 @@
 export const GLASS = {
   ior: 1.52, // kit/03-METHOD.md, 1. Glass, numbers
   waterIor: 1.333, // same
-  wallShare: 0.04, // shell wall as a share of the lobe radius; same
+  // The wall. A look setting, set from the approved picture (lead's ruling, Dec 5, 2026), not from METHOD's 4%.
+  // Source: references/approved/screens/desktop, Desktop 01 Now, at full size (2 px to a CSS px). From the outline inward
+  // the rim is a bright line, a dark line and then the inner wall's bright line. The first two together are 26, 28 and
+  // 26 px wide on the left, top and right lobes, whose radii are about 110, 175 and 120 px (0.24, 0.16 and 0.22 of the
+  // radius). The width is the same on a small lobe and a large one, so the wall is one thickness, as blown glass has:
+  // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
+  wallM: 0.018,
+  wallShare: 0.24,
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
-  absorbPerM: [9.0, 4.5, 3.0], // starting number: deeper tint on a longer path in glass
+  absorbPerM: [4.0, 2.0, 1.3], // starting number: deeper tint on a longer path in glass
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
   singleReachM: 0.6, // starting number, single-surface route
   sunCore: 9.0, sunCoreTight: 120, // starting numbers: the sun's own small bright image in the glass, the cast highlight
-  rimGuide: 0.8, // starting number, a stand-in: the share of the sun's glow let out at the rim by the wall
+  rimGuide: 0.0, // starting number, a stand-in: the share of the sun's glow let out at the rim by the wall
   innerMirror: 1.0, mirrorGain: 1.7, // mirrorGain, starting number: the sky is brighter in the glass's mirror than the stand-in sky is drawn
   // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   sunGlint: 1.9, sunGlintTight: 5, // starting numbers: the sun's glow as seen in the glass (a shaped light, METHOD, measured before, Glass)
@@ -36,11 +43,12 @@ export const CLOUD_LOBES = [
 ];
 
 export const VAPOUR = {
-  shrink: 0.88, // balls 12% smaller than the lobes: kit/03-METHOD.md, 2
+  shrink: 0.76, // METHOD part 2 has the balls 12% smaller than the lobes; with the wall at 0.2 of the radius the hollow is 0.8, so the balls stand 4% inside the hollow
   steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // same
   lightSteps: 6, // same
   wispLow: 0.42, wispHigh: 0.68, // starting numbers: where the noise turns from clear air to vapour
-  deepLight: 0.1, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
+  sunStepM: 0.012, skyShade: 0.3, // starting numbers: the first of the six steps toward the sun (they reach 0.23 m, so one lobe shades the next), and the share of the sky's light left in the deep shade
+  deepLight: 0.06, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
   sunGain: 0.62, sunFloor: 0.3, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
   hgForward: 0.8, hgBack: -0.3, // same
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
