@@ -20,6 +20,17 @@ export const RAIN = {
   // tests/rain-measure.mjs to Desktop 01's count in the left and the right window.
   areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
+  // The births (MOTION 9.1, 9.2, law M11; ./births.ts). Where the stage does not say in beats when the births
+  // stopped or began, an arrival's share is read as beats: `unformBeats`, `formBeats` are the beats of motion time
+  // the stage plays the two ways over in a change of kind (MEASURED on rainbow to sunny, Desktop: the share is 0.5
+  // half a beat in, 1 as beat 1 ends); `formFromShare` is the share of `form` at which the glass clears and the
+  // weather starts. `airShownS`: the longest a drop of the list is in the air, shown seconds, hang and fall
+  // (MEASURED on Desktop's list: 0.6 and 0.617); the veil thins over it.
+  births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.22 },
+  // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
+  // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
+  // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).
+  rate: { listMmH: 1.5, table: [[1.3, 89], [1.5, 98], [2.5, 137], [7.6, 265], [15, 383], [25, 499], [50, 700]] as ReadonlyArray<readonly [number, number]>, rank: [37.7, 91.3, 13.1] },
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
