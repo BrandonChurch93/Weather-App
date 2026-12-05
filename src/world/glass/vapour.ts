@@ -143,7 +143,9 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
       vec3 fill = Lt.zenith * ${f(V.zenithShare)} * mix(0.6, 1.0, h) + Lt.horizon * ${f(V.horizonShare)} + Lt.seaUp * ${f(V.seaShare)} * (1.0 - h);
       vec3 L = Lt.sun * Tl * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0)) * (1.0 - kind.y * (1.0 - h));
       float a = 1.0 - exp(-dn * sigma * here);
-      col += T * a * L * kind.w; T *= 1.0 - a;
+      // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
+      // of the ray already covered.
+      col += T * a * L * kind.w * (1.0 - ${f(V.coverShade)} * (1.0 - T)); T *= 1.0 - a;
     }
   }
   return vec4(col, 1.0 - T);

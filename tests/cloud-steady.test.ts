@@ -39,7 +39,7 @@ describe('cloud-steady', () => {
     expect(ign).toMatch(/uLoop \* \d+\.0;/); // a whole number of turns a loop, so the loop's last frame meets its first
     expect(Number.isInteger(VAPOUR.jitterTurns)).toBe(true);
     expect(VAPOUR_FRAG).toMatch(/marchVapour\(vWp, V, uVSteps, ign\(gl_FragCoord\.xy\)\)/);
-    expect(GLSL).toMatch(/float\(i\) \+ jitter/);
+    expect(GLSL).toMatch(/float t = s0 \+ jitter \* len;/); // a step's place: its stretch's start plus the offset's share of its length
   });
   it('the steps are METHOD\'s: 48 desktop, 32 iPad, 20 iPhone, 96 in capture, 6 toward the light', () => {
     expect(VAPOUR.steps).toEqual({ desktop: 48, ipad: 32, iphone: 20, capture: 96 });
