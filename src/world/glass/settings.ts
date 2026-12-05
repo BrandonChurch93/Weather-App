@@ -15,12 +15,12 @@ export const GLASS = {
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
-  seamM: 0.005, seamBehindM: [0.0, 0.06],
+  seamM: 0.004, seamBehindM: [0.0, 0.06],
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
   seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the test's answer fades over this many pixels (the large cloud asks its lobes; a dressed mesh takes four reads this far apart)
-  seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
+  seamLine: 1.0, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
@@ -82,10 +82,10 @@ export const GLASS = {
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
   sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
-  lineWall: [0.53, 0.63, 0.76, 0.88],
+  lineFirst: { from: 0.07, soft: 0.12, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
+  lineWall: [0.49, 0.63, 0.76, 0.88],
   linePeak: { to: 0.64, soft: 0.16, plateau: 0.2 },
-  lineSecond: { at: 1.22, width: 0.08 },
+  lineSecond: { at: 1.22, width: 0.07 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it

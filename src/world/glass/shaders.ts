@@ -331,24 +331,31 @@ float insideLobes(vec3 q, vec3 V){
   for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; d = sminf(d, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
   return -d;
 }
+uniform float uRadiusBlend;
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
 // own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
 // the point stands on (the nearest face). Both are the lobes' own spheres, so a face's blended radius beside a seam
 // names no body behind it that is not there.
 float behindLobes(vec3 p, vec3 V){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
-  float far = 0.0; float own = 0.0; float near = 1e3;
+  // The point's own lobe is no hard choice of the nearest face (the answer jumped where two faces stand equally near,
+  // and a seam showed that jump as a hard edge): each lobe's way out counts by how near its face is, over the same
+  // named distance the face's radius turns by (see lobeRadius). A lobe the ray only grazes counts for less and one it
+  // misses for nothing, or its empty way out would be read as body behind the point.
+  float far = 0.0; float near = 1e3;
+  for(int i = 0; i < NL; i++){ near = min(near, abs(length(uLobe[i].xyz - pl) - uLobe[i].w)); }
+  float ws = 0.0; float own = 0.0;
   for(int i = 0; i < NL; i++){
     vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc;
     float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0))); far = max(far, out_);
-    float off = abs(length(c) - uLobe[i].w); if(off < near){ near = off; own = out_; }
+    float wt = exp(-(abs(length(c) - uLobe[i].w) - near) / max(uRadiusBlend, 1e-5)) * smoothstep(0.0, uRadiusBlend, sqrt(max(h, 0.0))); ws += wt; own += wt * out_;
   }
-  return far - own;
+  return far - own / max(ws, 1e-6);
 }
 // The radius of the lobe a point of the shell belongs to, read from the lobes themselves and not from the mesh's
 // corners (which hand it on in flat triangles, torn where two lobes of unlike size meet): each lobe's radius by how
 // near its own face is, blended over a named distance, so it turns smoothly from one lobe's to the next through a seam.
-uniform float uRadiusBlend; uniform vec2 uCrease;
+uniform vec2 uCrease;
 float lobeRadius(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float dmin = 1e3;
   for(int i = 0; i < NL; i++){ dmin = min(dmin, length(pl - uLobe[i].xyz) - uLobe[i].w); }
