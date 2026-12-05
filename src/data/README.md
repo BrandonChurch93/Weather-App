@@ -41,3 +41,11 @@ const slot = screenValues(values, placeId);         // the screens' Values
 ```
 
 A file that carries `"authored": true` is refused with `AuthoredError` on a recorded day and in Live mode (DATA 10.1). In Showcase mode and on a recorded day the instant is the set's own and no host is called.
+
+## Live, beyond the first round
+
+- A value shows when its own reply lands: the first round tells the page after each reply, the state is `loading` only until `now.temp` exists, and nothing is called down while a call may still answer. A later round keeps what is held until the new set is whole.
+- The warnings alone are asked again every 60 seconds (`ALERTS_REFRESH_MS`); the whole set every 5 minutes (`LIVE_REFRESH_MS`); the time and the times until are read again each minute with no call.
+- The device's store (`kept`, given by the app) holds the saved places (`readSavedPlaces`, `writeSavedPlaces`) and POINT and STATIONS for 7 days per place (`POINT_KEPT_MS`). No call turns the browser's cache off, so each reply lives as long as its own cache header says; the data repo's `index.json` alone is re-checked on every read.
+- With a reader for pictures (`outsideBytes`) Live also reads the data repo (`DATA_REPO`): STORMS and the aurora grid with every round, the `pres` steps only on Pressure, the list of files only on the Map.
+- States raised here: `loading`, `offline`, `stale`, `source-down`, `no-storm` (a Storm or Warning address, ALERTS answered, no warning), `storm-ended` (the storm of the address was shown and has left the warnings; its last facts stay). `down` is `forecast`, `warnings`, then on the Map `radar` (no list) or `rain-map` (rain layer, nothing to draw). Not raised yet: `location-off`, `outside-us`.
