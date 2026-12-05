@@ -10,6 +10,9 @@
 //   --foreground       record in this process, not detached     --status        print how far the recording is
 //   --build-only       only build the film page                 --serve         serve the film page with vite (dev)
 //   --prompt-fallback  with --prompt: Part 0 by the film page's own plain dark page, not by the skill
+//   --panes            record the desk's iPad and phone panes in their own passes (the app's own frame at the pane's
+//                      own size, for the same film frame) and lay them into the desk by frame number
+//   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
 //
 // It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
 import { execFileSync, spawn } from 'node:child_process';
@@ -42,7 +45,11 @@ const FRAMES = join(WORK, 'film-frames', `preview-${number}${every !== cut.previ
 const LOG = join(PREVIEWS, `${NAME}.log`);
 const OUT = join(PREVIEWS, `${NAME}.mp4`);
 const RECORD = join(PREVIEWS, `${NAME}.json`);
+const OUT_WITH_PROMPT = join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
 const PROGRESS = join(FRAMES, 'progress.json');
+const PANES = join(FRAMES, 'panes');
+const STILLS = join(WORK, 'stills');
+const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
 
@@ -104,7 +111,14 @@ function serveFilm() {
   const server = createHttpServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
-    if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    // The panes' own passes are fetched by the film page from this same origin, by frame number.
+    if (path.startsWith('/panes/')) file = join(PANES, path.slice('/panes/'.length));
+    else if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    if (!existsSync(file)) {
+      response.writeHead(404);
+      response.end();
+      return;
+    }
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     createReadStream(file).pipe(response);
   });
@@ -240,6 +254,9 @@ async function record() {
   const errors = [];
   const timings = [];
   let promptRecord = null;
+  const panesLaid = {};
+  let paneCheck = null;
+  const paneSizes = {};
   try {
     const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: SIZE.scale });
     const page = await context.newPage();
@@ -291,6 +308,74 @@ async function record() {
       }
     }
 
+    const openWhole = async () => {
+      // The film page again, one drawn pixel to a CSS px: for stills and for the panes' own passes.
+      const wholeContext = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: 1 });
+      const wholePage = await wholeContext.newPage();
+      wholePage.on('request', (request) => {
+        const url = request.url();
+        if (!url.startsWith(server.origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
+      });
+      wholePage.on('pageerror', (error) => errors.push(String(error)));
+      await wholePage.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
+      await wholePage.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
+      await wholePage.evaluate(() => window.drawn.ready);
+      return { wholeContext, wholePage };
+    };
+
+    if (stillsWanted) {
+      mkdirSync(STILLS, { recursive: true });
+      const { wholeContext, wholePage } = await openWhole();
+      const made = [];
+      for (const id of stillsWanted) {
+        const cue = cut.cues.find((one) => one.id === id);
+        if (!cue) throw new Error(`--stills names ${id}; cut/CUTLIST.json has no such cue.`);
+        await wholePage.evaluate((n) => window.drawn.frame(n), cue.frame);
+        const file = join(STILLS, `${config.name} - Film Still - ${id.replace(':', ' ')} - frame ${cue.frame} - ${SIZE.page.width}x${SIZE.page.height}.png`);
+        await wholePage.screenshot({ path: file, type: 'png' });
+        const state = await wholePage.evaluate((n) => { const s = window.drawn.filmState(n); return { part: s.part, shot: s.shot, address: s.address, standIns: s.layer.standIns }; }, cue.frame);
+        made.push({ cue: id, frame: cue.frame, at: cue.at ?? null, file: relative(ROOT, file), sha256: sha256(readFileSync(file)), ...state });
+        say(`still: ${id}, frame ${cue.frame}: ${relative(ROOT, file)}`);
+      }
+      const street = (await wholePage.evaluate(() => window.drawn.info())).street ?? null;
+      if (errors.length > 0) throw new Error(`The page threw: ${errors.join('; ')}`);
+      writeJson(join(STILLS, `${config.name} - Film Stills.json`), { stills: made, street, build: buildHash, outsideCalls: outside, made: now() });
+      await wholeContext.close();
+      await context.close();
+      if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
+      return;
+    }
+
+    if (flag('panes')) {
+      // Ruling 2: each pane is the app's own frame at its own size for that film frame, recorded in its own pass.
+      const { wholeContext, wholePage } = await openWhole();
+      const paneStarted = Date.now();
+      let fresh = 0;
+      for (const shot of shots) {
+        for (const f of framesOfShot(shot)) {
+          const names = await page.evaluate((n) => window.drawn.filmState(n).layer.devices.map((device) => device.name), f);
+          for (const name of names) {
+            const file = join(PANES, name, `f${String(f).padStart(6, '0')}.jpg`);
+            (panesLaid[name] ??= []).push(f);
+            if (existsSync(file)) continue;
+            mkdirSync(join(PANES, name), { recursive: true });
+            const drawn = await wholePage.evaluate(([pane, n]) => window.drawn.paneFrame(pane, n), [name, f]);
+            if (!drawn) throw new Error(`Frame ${f} names the pane ${name}, and the page has none there.`);
+            await wholePage.screenshot({ path: `${file}.part.jpg`, type: 'jpeg', quality: 92, clip: { x: 0, y: 0, width: drawn.width, height: drawn.height } });
+            execFileSync('mv', [`${file}.part.jpg`, file]);
+            paneSizes[name] = `${drawn.width}x${drawn.height}`;
+            // A body frame recorded before its panes were is recorded again, with them laid in.
+            rmSync(frameFile(shot, f), { force: true });
+            fresh += 1;
+          }
+        }
+      }
+      await wholeContext.close();
+      await page.evaluate(([base, frames]) => window.drawn.usePanes(base, frames), ['/panes', panesLaid]);
+      const count = Object.entries(panesLaid).map(([name, frames]) => `${name} ${frames.length}`).join(', ') || 'none in these shots';
+      say(`panes, each in its own pass: ${count} (${fresh} recorded now, in ${((Date.now() - paneStarted) / 1000).toFixed(1)} s), under ${relative(ROOT, PANES)}`);
+    }
+
     for (const shot of shots) {
       const frames = framesOfShot(shot);
       mkdirSync(shotFolder(shot), { recursive: true });
@@ -316,6 +401,16 @@ async function record() {
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
+    }
+    if (flag('panes')) {
+      // What the page holds on the last frame recorded that has panes: each laid pane is a picture, not a label.
+      const withPanes = Object.values(panesLaid).flat().sort((a, b) => a - b)[0];
+      if (withPanes !== undefined) {
+        await page.evaluate((n) => window.drawn.frame(n), withPanes);
+        const seen = await page.evaluate(() => ({ pictures: [...document.querySelectorAll('img[data-film^="pane-"]')].map((img) => ({ name: img.dataset.film, width: img.naturalWidth, height: img.naturalHeight })), texts: window.drawn.filmTexts() }));
+        if (seen.pictures.length !== Object.keys(panesLaid).length || seen.pictures.some((picture) => picture.width === 0)) throw new Error(`Frame ${withPanes}: the panes laid are ${JSON.stringify(seen.pictures)}; ${Object.keys(panesLaid).join(', ')} were recorded.`);
+        paneCheck = { frame: withPanes, ...seen };
+      }
     }
     info = await page.evaluate(() => window.drawn.info());
     await context.close();
@@ -360,6 +455,36 @@ async function record() {
   if (video.pix_fmt !== 'yuv420p') throw new Error(`The file's pixel format is ${video.pix_fmt}, not yuv420p.`);
   if (video.width !== SIZE.width || video.height !== SIZE.height) throw new Error(`The file is ${video.width}x${video.height}, not ${SIZE.width}x${SIZE.height}.`);
 
+  // The With Prompt cut: Part 0, then a hard cut to frame 0 of the body. The prompt section is silent and the music
+  // starts on the first frame after it (kit/03-METHOD.md, Sound and music; kit/spec/FILM.md, The two cuts).
+  let withPromptRecord = null;
+  if (withPrompt && promptRecord) {
+    const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
+    const promptFrames = promptRecord.previewFrames;
+    const promptSeconds = promptFrames / fps;
+    const join2 = ['-v', 'error', '-y', '-i', part0, '-i', OUT];
+    const graph = ['[0:v][1:v]concat=n=2:v=1:a=0,format=yuv420p[v]'];
+    if (music) graph.push(`[1:a]adelay=${Math.round(promptSeconds * 1000)}:all=1[a]`);
+    join2.push('-filter_complex', graph.join(';'), '-map', '[v]');
+    if (music) join2.push('-map', '[a]', '-c:a', 'aac', '-b:a', '192k');
+    join2.push('-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-color_range', 'tv', '-r', String(fps), '-fps_mode', 'cfr',
+      '-frames:v', String(promptFrames + total), '-movflags', '+faststart', OUT_WITH_PROMPT);
+    run('ffmpeg', join2, { cwd: ROOT });
+    const joined = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,nb_read_frames,start_time:format=duration,size', '-of', 'json', OUT_WITH_PROMPT]));
+    const joinedVideo = joined.streams.find((stream) => stream.codec_type === 'video');
+    const joinedAudio = joined.streams.find((stream) => stream.codec_type === 'audio') ?? null;
+    if (Number(joinedVideo.nb_read_frames) !== promptFrames + total) throw new Error(`The With Prompt cut holds ${joinedVideo.nb_read_frames} frames; Part 0 has ${promptFrames} and the body ${total}.`);
+    if (joinedVideo.width !== SIZE.width || joinedVideo.height !== SIZE.height || joinedVideo.pix_fmt !== 'yuv420p') throw new Error(`The With Prompt cut is ${joinedVideo.width}x${joinedVideo.height} ${joinedVideo.pix_fmt}.`);
+    withPromptRecord = {
+      file: relative(ROOT, OUT_WITH_PROMPT), frames: promptFrames + total, promptFrames, bodyFrames: total, bodyStartsOnFrame: promptFrames,
+      seconds: (promptFrames + total) / fps, promptSeconds,
+      music: music ? { file: cut.music.file, startsAtSeconds: promptSeconds, codec: joinedAudio?.codec_name ?? null } : null,
+      musicNote: music ? 'the prompt section is silent; the music starts on the first frame after it' : 'silent: no music was laid on the body in this run',
+      bytes: Number(joined.format.size),
+    };
+    say(`made: ${relative(ROOT, OUT_WITH_PROMPT)} (${promptFrames} frames of Part 0, then ${total} of the body${music ? `; the music starts at ${promptSeconds.toFixed(3)} s` : '; silent'})`);
+  }
+
   writeJson(RECORD, recordOf(info, {
     file: relative(ROOT, OUT),
     preview: Number(number),
@@ -378,6 +503,8 @@ async function record() {
     cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
     film: { build: buildHash, realData: film.realData, cuts: film.cuts },
     prompt: promptRecord ?? 'not recorded in this run (add --prompt)',
+    withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
+    panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },

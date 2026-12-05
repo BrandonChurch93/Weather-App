@@ -1,8 +1,47 @@
-// STAND-IN (`screen-humidity` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
+// Screen 5, Humidity (kit/spec/SCREENS.md, section 4): the humidity in full.
+// The glass drop is the world's.
+
 import { copy } from '../copy';
-import { standInScreen } from './standIn';
+import type { ScreenDefinition, Values } from './contract';
+import { readingParts } from './reading/parts';
 
-export const STAND_IN = true;
+/** The drop is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
+const GLYPH_TRIM = 5;
 
-export default standInScreen('humidity', copy.page.humidity);
+/**
+ * R18: the third fact reads LOWEST TONIGHT when the nearest whole hour is
+ * from 4 PM to 3 AM and LOWEST TODAY otherwise. The hour is read from its
+ * written label (`hour[1]` is that hour), so no clock is asked.
+ */
+function lowestLabel(values: Values): string {
+  const written = /^(\d{1,2}) (AM|PM)$/.exec(values.get('hour[1].label')?.text ?? '');
+  if (written === null) return copy.factLabel.lowestTonight;
+  const hour = (Number(written[1]) % 12) + (written[2] === 'PM' ? 12 : 0);
+  return hour >= 16 || hour <= 3 ? copy.factLabel.lowestTonight : copy.factLabel.lowestToday;
+}
+
+const humidity: ScreenDefinition = {
+  route: 'humidity',
+  title: copy.page.humidity,
+  standIn: false,
+  parts(props) {
+    const { values } = props;
+    const dew = values.get('hum.dew');
+    return readingParts(props, {
+      page: 'humidity',
+      label: copy.readingLabel.humidity,
+      glyphTrim: GLYPH_TRIM,
+      reading: values.get('hum.value'),
+      line: dew !== undefined ? copy.dewPoint(dew.text) : undefined,
+      sentence: values.get('hum.outlook'),
+      facts: [
+        { label: copy.factLabel.comfort, values: [values.get('hum.comfort')] },
+        { label: copy.factLabel.visibility, values: [values.get('hum.visibility')] },
+        { label: lowestLabel(values), values: [values.get('hum.low_tonight')] },
+      ],
+      chart: 'hum',
+    });
+  },
+};
+
+export default humidity;

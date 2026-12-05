@@ -1,8 +1,33 @@
-// STAND-IN (`screen-moon` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
+// Screen 8, Moon (kit/spec/SCREENS.md, section 4): how much of the moon is
+// lit. No hour chart. The glass moon and its stars are the world's.
+
 import { copy } from '../copy';
-import { standInScreen } from './standIn';
+import type { ScreenDefinition } from './contract';
+import { readingParts } from './reading/parts';
 
-export const STAND_IN = true;
+/** The crescent is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
+const GLYPH_TRIM = 3;
 
-export default standInScreen('moon', copy.page.moon);
+const moon: ScreenDefinition = {
+  route: 'moon',
+  title: copy.page.moon,
+  standIn: false,
+  parts(props) {
+    const { values } = props;
+    return readingParts(props, {
+      page: 'moon',
+      label: copy.readingLabel.moon,
+      glyphTrim: GLYPH_TRIM,
+      reading: values.get('moon.lit'),
+      line: values.get('moon.phase')?.text,
+      sentence: values.get('moon.outlook'),
+      facts: [
+        { label: copy.factLabel.moonset, values: [values.get('moon.set')] },
+        { label: copy.factLabel.moonrise, values: [values.get('moon.rise')] },
+        { label: copy.factLabel.fullMoon, values: [values.get('moon.next_full')] },
+      ],
+    });
+  },
+};
+
+export default moon;
