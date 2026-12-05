@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
-import { cellValue, decodePng, gridPosition, parseFieldsIndex, parseFieldsMeta, pressureStepsOf, valueAt } from '../src/data/fields';
+import { centreOfArea, cellValue, decodePng, gridPosition, parseFieldsIndex, parseFieldsMeta, pressureStepsOf, valueAt, windOf, windsAt } from '../src/data/fields';
 import { ShapeError } from '../src/data/parse';
 import { createSource } from '../src/data/source';
 import { fromDisk } from './dataSet';
@@ -72,5 +72,58 @@ describe.skipIf(!existsSync(join(whole, FIELDS, 'forecast')))('FIELDS: the hour 
     expect([0, 2, 3, 4, 5, 6, 7, 8].map((k) => v.get(`hour[${k}].pres`)?.text)).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
     expect(v.get('pres.next6')?.text).toBe('+0.05 in');
     expect(v.get('pres.outlook')?.text).toBe('Rising slowly overnight.');
+  });
+});
+
+// The wind at a storm's place (DATA 3.9). The figures were worked out apart from this code, from the bytes of the
+// picture: at 33.862, -84.177 the four cells give east 16, north 9, gust 70 mph, in both families.
+describe.skipIf(!existsSync(join(ROOT, FIELDS, 'now/2026061902/wind.png')))('FIELDS: the wind at the storm (3.9)', () => {
+  const readJson = (file: string) => fromDisk(join(whole, FIELDS, file));
+  const readBytes = (file: string) => bytes(join(whole, FIELDS, file));
+  const RING: [number, number][] = [[-84.5, 33.66], [-84.44, 33.9], [-83.92, 34.06], [-83.86, 33.84], [-84.5, 33.66]];
+  it('the centre of area of the warning, not the mean of its corners', () => {
+    const centre = centreOfArea(RING)!;
+    expect(centre.latitude).toBeCloseTo(33.862, 3);
+    expect(centre.longitude).toBeCloseTo(-84.1768, 3);
+    expect(centreOfArea([[0, 0], [4, 0], [4, 2], [0, 2]])).toEqual({ latitude: 1, longitude: 2 });
+    expect(centreOfArea([])).toBeNull();
+  });
+  it('speed and the way the wind comes from, out of the east and north parts', () => {
+    expect(windOf(16, 9, 70)).toEqual({ mph: 18, fromDeg: 241, gustMph: 70 });
+    expect(windOf(0, -10, null)).toEqual({ mph: 10, fromDeg: 0, gustMph: null });
+    expect(windOf(-10, 0, 12.4)).toEqual({ mph: 10, fromDeg: 90, gustMph: 12 });
+    expect(windOf(0, 0, 0)).toEqual({ mph: 0, fromDeg: null, gustMph: 0 });
+  });
+  it('the now family first; the forecast step for the hour when now is too old or missing; neither: absent', async () => {
+    const point = { id: 's', ...centreOfArea(RING)! };
+    expect(await windsAt([point], INSTANT, readJson, readBytes)).toEqual({ s: { mph: 18, fromDeg: 241, gustMph: 70 } });
+    const asked: string[] = [];
+    const noNow = async (file: string) => {
+      const raw = (await readJson(file)) as { families: Record<string, unknown> };
+      if (file !== 'index.json') return raw;
+      const { now: _now, ...families } = raw.families;
+      return { ...raw, families };
+    };
+    const counted = (file: string) => (asked.push(file), readBytes(file));
+    expect(await windsAt([point], INSTANT, noNow, counted)).toEqual({ s: { mph: 18, fromDeg: 241, gustMph: 70 } });
+    expect(asked).toEqual(['forecast/2026061818/wind-f08.png']);
+    // 31 hours on: the now family is over 2 hours off and the forecast run over 30 hours old (6.5).
+    expect(await windsAt([point], INSTANT + 31 * 3600000, readJson, readBytes)).toEqual({});
+    // Outside the grid, and with no field at all.
+    expect(await windsAt([{ id: 'far', latitude: 64.8, longitude: -147.7 }], INSTANT, readJson, readBytes)).toEqual({});
+    expect(await windsAt([point], INSTANT, async () => null, readBytes)).toEqual({});
+  });
+  it('through the source: storm.wind, storm.wind_deg and storm.wind_gust on the showcase day; absent with no pictures', async () => {
+    const address = parseAddress('/storm?mode=capture', config);
+    const shipped = (file: string) => (file.includes('/fields/') ? fromDisk(join(whole, file)) : fromDisk(join(ROOT, file)));
+    const source = createSource(config, address, { shipped, shippedBytes: (file) => bytes(join(whole, file)) });
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    expect([v.get('storm.wind')?.text, v.get('storm.wind')?.raw, v.get('storm.wind_deg')?.raw, v.get('storm.wind_gust')?.raw, v.get('storm.wind_gust')?.text]).toEqual(['18 mph', 18, 241, 70, '70 mph']);
+    const bare = createSource(config, address, { shipped });
+    await bare.load(address);
+    const none = bare.values(address, INSTANT);
+    expect(none.get('storm.event')?.text).toBe('SEVERE THUNDERSTORM WARNING');
+    expect([none.get('storm.wind'), none.get('storm.wind_deg'), none.get('storm.wind_gust')]).toEqual([undefined, undefined, undefined]);
   });
 });

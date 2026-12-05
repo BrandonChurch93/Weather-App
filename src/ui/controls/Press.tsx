@@ -1,8 +1,15 @@
 // One control: a real button with a touch target of at least 44 x 44 px
 // centred on what is drawn (SCREENS.md 9), the focus ring, Enter and Space.
 
-import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import styles from './controls.module.css';
+
+/**
+ * The look of a control under the pointer and while pressed (D24; kit/spec/MOTION.md 9.6). It is a state
+ * the app sets from the pointer and the keys, never the browser's own hover, so a recorded frame shows
+ * exactly what the state says.
+ */
+export type PressState = 'rest' | 'hover' | 'pressed';
 
 export interface PressProps {
   onPress: () => void;
@@ -16,10 +23,14 @@ export interface PressProps {
   style?: CSSProperties;
   className?: string;
   part?: string;
+  /** True where the control is itself a glass panel (the Back pill, the round search button): the glass brightens with it. */
+  glass?: boolean;
   children?: ReactNode;
 }
 
-export function Press({ onPress, spoken, current, stop = true, role, style, className, part, children }: PressProps) {
+export function Press({ onPress, spoken, current, stop = true, role, style, className, part, glass = false, children }: PressProps) {
+  const [state, setState] = useState<PressState>('rest');
+  const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
     <button
       type="button"
@@ -30,7 +41,18 @@ export function Press({ onPress, spoken, current, stop = true, role, style, clas
       aria-current={current ? 'page' : undefined}
       tabIndex={stop ? 0 : -1}
       data-control={part ?? ''}
+      data-state={state}
+      data-glass={glass ? '' : undefined}
       onClick={onPress}
+      // Under a mouse the control is in `hover`; a finger has no hover, so it goes from `rest` to `pressed` and back.
+      onPointerEnter={(event) => event.pointerType === 'mouse' && setState((now) => (now === 'pressed' ? now : 'hover'))}
+      onPointerLeave={() => setState('rest')}
+      onPointerDown={() => setState('pressed')}
+      onPointerUp={(event) => setState(event.pointerType === 'mouse' ? 'hover' : 'rest')}
+      onPointerCancel={() => setState('rest')}
+      onKeyDown={(event) => key(event) && setState('pressed')}
+      onKeyUp={(event) => key(event) && setState('rest')}
+      onBlur={() => setState('rest')}
     >
       {children}
       <span className={styles.target} data-target="" />

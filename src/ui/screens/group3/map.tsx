@@ -1,0 +1,341 @@
+// The type of the Map (kit/spec/SCREENS.md, section 4, screens 9 to 12): the
+// title block, the layer row, the legend, the headline block and the time
+// bar. The slab, the weather on it and the storm cells are the world's.
+
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { copy } from '../../copy';
+import { Press } from '../../controls/Press';
+import { typeClass, unitClass } from '../../type';
+import type { Value } from '../contract';
+import styles from './group3.module.css';
+import {
+  BAR_EDGE, BAR_GLASS, BEATS_PER_BAR, KNOB_HALO, LEGEND_BAR, MAP_TITLE_TRACKING_EM, PLAY, PLAY_EDGE, PLAY_FACE, REGION_LINES, STEPS, TICK, TICK_DIM, TICK_TALL,
+  TRACK_DAY, TRACK_NIGHT, TRACK_TURN, VIEW_WIDE, type Layer, type MapPlaces,
+} from './mapPlaces';
+
+const ONE = { lineHeight: 1 } as const;
+const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1 } as const;
+const HOUR_MS = 3600000;
+
+export const LAYER_ORDER: readonly Layer[] = ['rain', 'temperature', 'wind', 'cloud'];
+
+// ------------------------------------------------------------------ the title
+
+export type Region = keyof typeof copy.mapTitle.region;
+
+/** R22: the one region that holds a point. Mountain West is section 4's box; the others close round it. */
+export function regionAt(lat: number, lon: number): Region {
+  const at = REGION_LINES;
+  if (lon < at.west) return lat >= at.northwest ? 'northwest' : 'california';
+  if (lon < at.plains) return lat >= at.mountainNorth ? 'northwest' : lat >= at.mountainSouth ? 'mountainWest' : 'southwest';
+  if (lon < at.river) return lat >= at.plainsSplit ? 'northernPlains' : 'southernPlains';
+  if (lon < at.east) {
+    if (lat >= at.lakes) return 'greatLakes';
+    if (lat >= at.south) return 'midwest';
+    return lon < at.gulf ? 'south' : 'southeast';
+  }
+  return lat >= at.northeast ? 'northeast' : 'southeast';
+}
+
+/** The region a place's state lies in, for the view the Map opens on where no view is written (iPhone: the region round the place). */
+const STATE_REGION: Record<Region, string> = {
+  northwest: 'WA OR MT',
+  california: 'CA',
+  mountainWest: 'ID NV UT CO WY AZ NM',
+  southwest: '',
+  northernPlains: 'ND SD NE',
+  southernPlains: 'KS OK TX',
+  midwest: 'IA MO IL IN OH',
+  greatLakes: 'MN WI MI',
+  south: 'AR LA MS TN KY AL',
+  southeast: 'GA FL SC NC VA WV',
+  northeast: 'MD DE DC PA NJ NY CT RI MA VT NH ME',
+};
+
+export function regionOfState(code: string): Region | undefined {
+  return (Object.keys(STATE_REGION) as Region[]).find((region) => STATE_REGION[region].split(' ').includes(code));
+}
+
+/**
+ * R22: the title follows the view. `view` is the address's `lat,lon,span`.
+ * With no view written, Desktop and iPad open on the lower 48 and iPhone on
+ * the region round the place in view (R23: a place outside the lower 48
+ * opens on the lower 48).
+ */
+export function mapTitle(view: string | null, phone: boolean, state: Value | undefined): string {
+  if (view !== null) {
+    const [lat, lon, span] = view.split(',').map(Number);
+    if (lat !== undefined && lon !== undefined && span !== undefined && Number.isFinite(lat) && Number.isFinite(lon) && Number.isFinite(span)) {
+      // A view under 8 degrees reads its state's name; the states' outlines are the world's, so until it hands the name over the region stands.
+      return span >= VIEW_WIDE ? copy.mapTitle.wide : copy.mapTitle.region[regionAt(lat, lon)];
+    }
+  }
+  const region = phone && typeof state?.raw === 'string' ? regionOfState(state.raw) : undefined;
+  return region === undefined ? copy.mapTitle.wide : copy.mapTitle.region[region];
+}
+
+/** The title block: the view's name, then the date. */
+export function TitleBlock({ title, date, at, px }: { title: string; date: string | undefined; at: MapPlaces['title']; px: (n: number) => number }): ReactNode {
+  return (
+    <span className={styles.block} data-map-title="">
+      <span className={`${styles.row} ${typeClass('title')}`} style={{ marginTop: px(at.name), letterSpacing: `${MAP_TITLE_TRACKING_EM}em`, ...ONE }} data-map-name="">{title}</span>
+      {date !== undefined ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(at.date), ...ONE }} data-map-date="">{date}</span> : null}
+    </span>
+  );
+}
+
+// -------------------------------------------------------------- the layer row
+
+/** The four layer words, styled like the bottom row of the reading pages: the lit one white, heavier, with a rule under it. */
+export function LayerRow({ lit, onLayer, at, size, px }: { lit: Layer; onLayer: (layer: Layer) => void; at: MapPlaces['row']; size: number; px: (n: number) => number }): ReactNode {
+  const keys = (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const next = LAYER_ORDER.indexOf(lit) + (event.key === 'ArrowRight' ? 1 : -1);
+    event.preventDefault();
+    if (next < 0 || next >= LAYER_ORDER.length) return;
+    event.currentTarget.querySelectorAll<HTMLElement>('button')[next]?.focus();
+    onLayer(LAYER_ORDER[next]!);
+  };
+  return (
+    <span className={styles.layerRow} style={{ gap: px(at.gap), paddingTop: px(at.word) }} onKeyDown={keys} data-layer-row="">
+      {LAYER_ORDER.map((layer) => (
+        <Press
+          key={layer}
+          part={`layer:${layer}`}
+          role="tab"
+          onPress={() => onLayer(layer)}
+          spoken={layer === lit ? copy.readAloud.selected(copy.layer[layer]) : copy.layer[layer]}
+          stop={layer === lit}
+          style={{ display: 'block', paddingBottom: px(at.rule - size), boxShadow: layer === lit ? `0 ${px(2)}px 0 0 #fff` : 'none' }}
+        >
+          <span className={typeClass('rowWord', { lit: layer === lit })} style={{ display: 'block', ...ONE }} data-layer={layer} data-lit={layer === lit ? '' : undefined}>{copy.layer[layer]}</span>
+        </Press>
+      ))}
+    </span>
+  );
+}
+
+// ----------------------------------------------------------------- the legend
+
+export interface LegendLabel {
+  text: string;
+  unit?: string;
+  /** Where it stands along the bar: its left end, its middle, its right end. */
+  at: 'left' | 'middle' | 'right';
+}
+
+/** The words under a layer's colour bar (section 4, the layer table; copy row 21). */
+export function legendLabels(layer: Layer): LegendLabel[] {
+  const words = copy.legend;
+  if (layer === 'rain') return [{ text: words.rain.low, at: 'left' }, { text: words.rain.high, at: 'right' }];
+  if (layer === 'temperature') return [{ text: words.temperature.low, at: 'left' }, { text: words.temperature.high, at: 'right' }];
+  if (layer === 'wind') return [{ text: words.wind.low, at: 'left' }, { text: words.wind.middle, at: 'middle' }, { text: words.wind.high, unit: words.wind.unit, at: 'right' }];
+  return [{ text: words.cloud.low, at: 'left' }, { text: words.cloud.middle, at: 'middle' }, { text: words.cloud.high, at: 'right' }];
+}
+
+/** The legend: the layer's colour bar and its labels. It is a key to the picture, read aloud with the picture, so it is hidden from a screen reader. */
+export function Legend({ layer, at, px }: { layer: Layer; at: MapPlaces['legend']; px: (n: number) => number }): ReactNode {
+  return (
+    <span className={styles.legend} style={{ width: px(at.width) }} aria-hidden="true" data-legend={layer}>
+      <span className={styles.legendBar} style={{ height: px(at.bar), background: LEGEND_BAR[layer] }} data-legend-bar="" />
+      {legendLabels(layer).map((label) => (
+        <span key={label.at} className={`${styles.legendLabel} ${typeClass('label')}`} style={{ top: px(at.labels), ...ONE }} data-legend-label={label.at}>
+          {label.text}
+          {label.unit !== undefined ? <span className={unitClass()} style={UNIT_AS_WRITTEN}>{label.unit}</span> : null}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// ------------------------------------------------------------------ the hours
+
+/** "7:42 PM" as minutes of the day, or null. */
+export function minutesOfClock(text: string | undefined): number | null {
+  const found = text === undefined ? null : /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(text);
+  if (!found) return null;
+  const hour = (Number(found[1]) % 12) + (found[3] === copy.unit.pm ? 12 : 0);
+  return hour * 60 + Number(found[2]);
+}
+
+/** Row 49: an hour of the day as the bar writes it, "8 PM", "12 AM". */
+export function writeHourOfDay(hour: number): string {
+  const h = ((hour % 24) + 24) % 24;
+  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? copy.unit.am : copy.unit.pm}`;
+}
+
+/** Step 0 stands in for the nearest whole hour h0 (section 4); this is h0 in hours from the start of the place's day, 0 to 24. */
+export function firstHour(clock: string | undefined): number | null {
+  const minutes = minutesOfClock(clock);
+  return minutes === null ? null : Math.round(minutes / 60);
+}
+
+/** The labels of the bar: NOW at step 0, then the hour at every `every`-th step (R26: the place's own hours, no zone letters). */
+export function barLabels(clock: string | undefined, every: number): { step: number; text: string }[] {
+  const h0 = firstHour(clock);
+  const labels: { step: number; text: string }[] = [{ step: 0, text: copy.nowLabel }];
+  if (h0 === null) return labels;
+  for (let step = every; step <= STEPS; step += every) labels.push({ step, text: writeHourOfDay(h0 + step) });
+  return labels;
+}
+
+/** The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then the hour). */
+export function stampWords(step: number, clock: string | undefined, date: string | undefined): string | undefined {
+  if (clock === undefined) return undefined;
+  if (step === 0) return copy.mapStamp(copy.nowLabel, clock);
+  const h0 = firstHour(clock);
+  const today = date === undefined ? -1 : (copy.weekdayLong as readonly string[]).indexOf(date.split(',')[0]!);
+  if (h0 === null) return undefined;
+  const hour = writeHourOfDay(h0 + step);
+  if (today < 0) return copy.mapStamp(copy.stampLabel.forecast, hour);
+  return copy.mapStamp(copy.stampLabel.forecast, `${copy.weekday[(today + Math.floor((h0 + step) / 24)) % 7]} ${hour}`);
+}
+
+/** The slider's value read aloud: "Now" or "Friday 2 AM". */
+export function stepSpoken(step: number, clock: string | undefined, date: string | undefined): string {
+  const h0 = firstHour(clock);
+  if (step === 0 || h0 === null) return copy.readAloud.timeBarNow;
+  const today = date === undefined ? -1 : (copy.weekdayLong as readonly string[]).indexOf(date.split(',')[0]!);
+  const hour = writeHourOfDay(h0 + step);
+  return today < 0 ? hour : copy.readAloud.timeBarAt(copy.weekdayLong[(today + Math.floor((h0 + step) / 24)) % 7]!, hour);
+}
+
+/**
+ * R27: the step the knob is on `beats` after play is pressed. One hour step
+ * a beat to step 24, two beats of rest there, back to NOW at four hours a
+ * beat; one play is 32 beats and it repeats.
+ */
+export function playStep(beats: number): number {
+  const length = STEPS + PLAY.rest + PLAY.back;
+  const at = ((beats % length) + length) % length;
+  if (at <= STEPS) return at;
+  if (at <= STEPS + PLAY.rest) return STEPS;
+  return STEPS - (at - STEPS - PLAY.rest) * (STEPS / PLAY.back);
+}
+
+/**
+ * The stretches of the bar, in steps, over which the sun is up: from the
+ * instants of the place's time, its sunrise and its sunset. Empty when one
+ * of them is not a number.
+ */
+export function dayRuns(now: Value | undefined, rise: Value | undefined, set: Value | undefined, clock: string | undefined): [number, number][] {
+  const minutes = minutesOfClock(clock);
+  if (minutes === null || typeof now?.raw !== 'number' || typeof rise?.raw !== 'number' || typeof set?.raw !== 'number') return [];
+  // Step 0 is the whole hour nearest to now.
+  const start = now.raw + (Math.round(minutes / 60) * 60 - minutes) * 60000;
+  const day = 24 * HOUR_MS;
+  const wrap = (ms: number): number => ((ms % day) + day) % day;
+  const length = wrap(set.raw - rise.raw);
+  const up = wrap(rise.raw - start) / HOUR_MS;
+  const runs: [number, number][] = [];
+  // The sun may already be up at step 0, and rises once more inside the 24 steps.
+  if (up + length / HOUR_MS > STEPS) runs.push([0, up + length / HOUR_MS - STEPS]);
+  runs.push([up, Math.min(STEPS, up + length / HOUR_MS)]);
+  return runs.filter(([from, to]) => to > from);
+}
+
+/** The track as one gradient: night blue, turning to the day's amber over each stretch of daylight. */
+export function trackPaint(runs: readonly [number, number][]): string {
+  if (runs.length === 0) return TRACK_NIGHT;
+  const share = (step: number): string => `${Math.round(Math.max(0, Math.min(STEPS, step)) / STEPS * 10000) / 100}%`;
+  const stops: string[] = [];
+  for (const [from, to] of [...runs].sort((a, b) => a[0] - b[0])) {
+    if (from > 0) stops.push(`${TRACK_NIGHT} ${share(from - TRACK_TURN / 2)}`, `${TRACK_DAY} ${share(from + TRACK_TURN / 2)}`);
+    else stops.push(`${TRACK_DAY} 0%`);
+    if (to < STEPS) stops.push(`${TRACK_DAY} ${share(to - TRACK_TURN / 2)}`, `${TRACK_NIGHT} ${share(to + TRACK_TURN / 2)}`);
+  }
+  return `linear-gradient(to right, ${stops.join(', ')})`;
+}
+
+// --------------------------------------------------------------- the time bar
+
+export interface TimeBarProps {
+  at: MapPlaces['bar'];
+  /** The bar's width in reference px (narrower than `at.width` on a phone narrower than the reference frame). */
+  width: number;
+  px: (n: number) => number;
+  step: number;
+  /** The last step that can be reached (section 4: the ticks past it are dim). */
+  last: number;
+  labels: readonly { step: number; text: string }[];
+  track: string;
+  spoken: string;
+  motionBars: number;
+  onStep: (step: number) => void;
+}
+
+/** The time bar: a glass pill with the play button, the track with its knob, 25 ticks and the hour labels. A slider. */
+export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, onStep }: TimeBarProps): ReactNode {
+  const [playedFrom, setPlayedFrom] = useState<number | null>(null);
+  const dragging = useRef(false);
+  const pitch = (width - at.first - at.lastIn) / STEPS;
+  const xOf = (k: number): number => px(at.first + k * pitch);
+  const middle = at.track + at.trackHeight / 2;
+  const go = (next: number): void => {
+    const to = Math.max(0, Math.min(last, Math.round(next)));
+    if (to !== step) onStep(to);
+  };
+
+  // R27: while it plays, the knob is on the step the motion time gives.
+  useEffect(() => {
+    if (playedFrom === null) return;
+    const to = Math.min(last, Math.round(playStep((motionBars - playedFrom) * BEATS_PER_BAR)));
+    if (to !== step) onStep(to);
+  }, [motionBars, playedFrom, last, step, onStep]);
+
+  const toggle = (): void => setPlayedFrom(playedFrom === null ? motionBars - step / BEATS_PER_BAR : null);
+  const stepAt = (event: PointerEvent<HTMLElement>): number => (event.clientX - event.currentTarget.getBoundingClientRect().left - xOf(0)) / px(pitch);
+  const keys = (event: KeyboardEvent<HTMLElement>): void => {
+    if (event.key === 'ArrowLeft') go(step - 1);
+    else if (event.key === 'ArrowRight') go(step + 1);
+    else if (event.key === 'Home') go(0);
+    else if (event.key === ' ') toggle();
+    else return;
+    if (event.key !== ' ') setPlayedFrom(null);
+    event.preventDefault();
+  };
+
+  return (
+    <span className={styles.bar} style={{ borderRadius: px(at.height / 2), background: BAR_GLASS, boxShadow: `inset 0 0 0 1px ${BAR_EDGE}` }} data-time-bar="">
+      <Press part="play" onPress={toggle} spoken={playedFrom === null ? copy.readAloud.play : copy.readAloud.pause} className={styles.close} style={{ left: px(at.playIn), top: px((at.height - at.play) / 2), width: px(at.play), height: px(at.play) }}>
+        <span className={styles.playFace} style={{ background: PLAY_FACE, boxShadow: `inset 0 0 0 1px ${PLAY_EDGE}` }} data-playing={playedFrom === null ? undefined : ''}>
+          {playedFrom === null ? (
+            <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" style={{ marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="#fff" /></svg>
+          ) : (
+            <svg viewBox="0 0 10 10" width={px(10)} height={px(10)} aria-hidden="true"><path d="M1.5 0.5 h2.5 v9 h-2.5 Z M6 0.5 h2.5 v9 h-2.5 Z" fill="#fff" /></svg>
+          )}
+        </span>
+      </Press>
+      <span
+        className={styles.slider}
+        role="slider"
+        tabIndex={0}
+        aria-label={copy.readAloud.timeBar}
+        aria-valuemin={0}
+        aria-valuemax={last}
+        aria-valuenow={step}
+        aria-valuetext={spoken}
+        data-control="time"
+        onKeyDown={keys}
+        onPointerDown={(event) => { dragging.current = true; event.currentTarget.setPointerCapture?.(event.pointerId); setPlayedFrom(null); go(stepAt(event)); }}
+        onPointerMove={(event) => { if (dragging.current) go(stepAt(event)); }}
+        onPointerUp={() => { dragging.current = false; }}
+        onPointerCancel={() => { dragging.current = false; }}
+      >
+        <span className={styles.at} style={{ left: xOf(0), width: xOf(STEPS) - xOf(0), top: px(at.track), height: px(at.trackHeight), borderRadius: px(at.trackHeight), background: track }} data-track="" />
+        {Array.from({ length: STEPS + 1 }, (_, k) => (
+          <span
+            key={k}
+            className={styles.at}
+            style={{ left: xOf(k) + px(at.tickFrom), top: px(at.ticks), width: px(1), height: px(k % at.every === 0 ? at.tall : at.tick), background: k > last ? TICK_DIM : k % at.every === 0 ? TICK_TALL : TICK }}
+            data-tick={k}
+          />
+        ))}
+        <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px((at.halo - at.knob) / 2)}px ${KNOB_HALO}` }} data-knob="" />
+        {labels.map((label) => (
+          <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step}>{label.text}</span>
+        ))}
+      </span>
+    </span>
+  );
+}

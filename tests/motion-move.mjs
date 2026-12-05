@@ -4,7 +4,7 @@
 // the end of the move is the arrived address drawn alone; through a size move the frame follows.
 // Saves the start, the middle and the end side by side under out/looks/motion/.
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
@@ -113,7 +113,13 @@ await withApp(async ({ browser, origin }) => {
     const at = await window.drawn.loopFrame(frame);
     return { at, hash: await window.drawn.pixelHash(), move: window.drawn.info().move };
   }, n);
+  const barBefore = await app.page.evaluate(() => window.drawn.info().barSeconds);
   const loopStart = await loopOf(0);
+  const barInLoop = await app.page.evaluate(() => window.drawn.info().barSeconds);
+  const loopLast = await loopOf(loopStart.at.frames - 1);
+  console.log(`loop for the recorder: ${loopStart.at.frames} frames at ${loopStart.at.fps} a second; frame 0 at ${loopStart.at.seconds} s, the last at ${loopLast.at.seconds.toFixed(4)} s; a bar is ${barInLoop} s in the loop, ${barBefore} s outside it`);
+  check(loopStart.at.barSeconds === barInLoop && Math.abs(loopLast.at.seconds - (loopStart.at.frames - 1) / loopStart.at.fps) < 1e-9 && loopStart.at.seconds === 0, "the loop's frames carry their real seconds: frame n is n over the frames a second");
+  check(Math.abs(loopStart.at.frames / loopStart.at.fps / barInLoop - Math.round(loopStart.at.frames / loopStart.at.fps / barInLoop)) < 1e-9, "the loop's length is a whole number of its bars in real seconds");
   const ringFrames = loopStart.at.frames;
   const quarter = Math.round(ringFrames / 4);
   const inMove = await loopOf(quarter - Math.round(ringFrames / 32));
@@ -125,6 +131,152 @@ await withApp(async ({ browser, origin }) => {
   check(inMoveAgain.hash === inMove.hash, 'a frame of the loop drawn again, after others, gives the same pixels');
   check(new Set([loopStart.hash, inMove.hash, held.hash]).size === 3, 'the loop moves: a held frame, a frame in a kind change and a frame of the next kind are three pictures');
   check(inMove.move !== null && inMove.move.name === 'kind-to-kind' && !inMove.at.holding && held.at.holding, 'the frame in the change is in a kind to kind move, and the held frame is held');
+  // The camera's own life, the film's hours and the events, each a function of what capture is told.
+  const rainbow = '/now?kind=rainbow&size=desktop';
+  const plain = await alone(rainbow, 12.5);
+  const shots = [];
+  const still = async (name) => { const file = join(work, `drawn-${name}.png`); await app.page.screenshot({ path: file }); shots.push(file); };
+  await still('1-rest');
+  const turnedTo = async (across, down) => app.page.evaluate(async ([a, x, y]) => {
+    window.drawn.view.drag(x, y);
+    await window.drawn.setAddress(a, null, 12.5);
+    return { hash: await window.drawn.pixelHash(), view: window.drawn.readout('view', 12.5) };
+  }, [rainbow, across, down]);
+  const right = await turnedTo(300, 0);
+  await still('2-turned-15-degrees');
+  const left = await turnedTo(-300, 100);
+  await still('3-turned-back-and-raised');
+  const rightAgain = await turnedTo(300, 0);
+  const rested = await turnedTo(0, 0);
+  console.log(`view: rest ${plain.slice(0, 16)}, turned ${right.hash.slice(0, 16)} (${right.view.yawDegrees} deg), turned the other way ${left.hash.slice(0, 16)} (${left.view.yawDegrees} deg, ${left.view.pitchDegrees} deg)`);
+  check(right.hash !== plain && left.hash !== plain && left.hash !== right.hash, 'a turned view is another picture, and each turn its own');
+  check(rightAgain.hash === right.hash, 'the same turn drawn again, after another, gives the same pixels');
+  check(rested.hash === plain, 'the drag taken back, the picture is the rest view again, pixel for pixel');
+  const script = { fromBars: 11.5, landBars: 12.5, hours: 3, backBars: 14 };
+  const handAt = async (bars, set) => app.page.evaluate(async ([a, t, sc]) => {
+    window.drawn.setHand(sc);
+    await window.drawn.setAddress(a, null, t);
+    return { hash: await window.drawn.pixelHash(), worldTime: window.drawn.info().worldTime, hours: window.drawn.hours.read() };
+  }, [rainbow, bars, set]);
+  const landed = await handAt(12.5, script);
+  await still('4-hours-3-on');
+  const midway = await handAt(12, script);
+  const landedAgain = await handAt(12.5, script);
+  const handBack = await handAt(15, script);
+  const noHand = await handAt(12.5, null);
+  const hoursOn = (a, b) => (Date.parse(a.worldTime) - Date.parse(b.worldTime)) / 3600000;
+  console.log(`film's hours: at the cue ${landed.hash.slice(0, 16)}, world time ${hoursOn(landed, noHand)} hours on; midway ${hoursOn(midway, noHand)} hours on; after hand:now ${hoursOn(handBack, noHand)} hours on`);
+  check(hoursOn(landed, noHand) === 3 && landed.hours.shownHour - landed.hours.skyHour === 0, "the film's hours land 3 hours on, on the cue's bar, and the sky is there");
+  check(hoursOn(midway, noHand) > 0 && hoursOn(midway, noHand) < 3, 'midway the sky is between now and the hour');
+  check(landedAgain.hash === landed.hash && landed.hash !== plain, "the film's hours drawn again, after other instants, give the same pixels, and not the picture of now");
+  check(hoursOn(handBack, noHand) === 0 && handBack.hours.atNow, 'after hand:now the time shown is now again');
+  check(noHand.hash === plain, 'with the script taken away the picture is the one of now, pixel for pixel');
+  // The hours an address holds ahead (capture's `ahead`, read once src/app/address.ts knows the name).
+  const aheadAt = async (address) => app.page.evaluate(async (a) => {
+    window.drawn.setHand(null);
+    await window.drawn.setAddress(a, null, 12.5);
+    return { hash: await window.drawn.pixelHash(), worldTime: window.drawn.info().worldTime, hours: window.drawn.hours.read(), nowHour: window.drawn.hours.nowHour(), bar: window.drawn.timeBar.read() };
+  }, address);
+  const ahead = await aheadAt(`${rainbow}&ahead=3`);
+  if (hoursOn(ahead, noHand) === 0) console.log("todo the hours an address holds ahead: on this tree src/app/address.ts does not read `ahead` yet, so there is nothing to measure");
+  else {
+    check(hoursOn(ahead, noHand) === 3 && ahead.hours !== null && ahead.hours.skyHoursFromNow === 3 && !ahead.hours.atNow, '`ahead=3` puts the world 3 hours on and the hours read 3 hours from now');
+    check(ahead.hash === landed.hash, "`ahead=3` is the picture the film's hours land on, pixel for pixel");
+    const mapNow = await aheadAt('/map?kind=rainbow&size=desktop');
+    const mapAhead = await aheadAt('/map?kind=rainbow&size=desktop&ahead=5');
+    check(hoursOn(mapAhead, mapNow) === 5 && mapAhead.bar.hoursFromNow === 5 && mapAhead.bar.hourLit === 5 && !mapAhead.bar.playing, "on the Map `ahead=5` puts the time bar's knob 5 hours from NOW, and the world there");
+    console.log(`ahead: now ${noHand.hash.slice(0, 16)}, 3 hours ahead ${ahead.hash.slice(0, 16)}; the Map now ${mapNow.hash.slice(0, 16)}, 5 hours ahead ${mapAhead.hash.slice(0, 16)}`);
+  }
+  // A recorded day (DATA 48): world time is the instant in the manifest and nothing else.
+  const recordedId = '20261205T0639Z';
+  const manifest = JSON.parse(readFileSync(new URL(`../data/recorded/${recordedId}/manifest.json`, import.meta.url), 'utf8'));
+  const recordedAt = async (address) => app.page.evaluate(async (a) => { await window.drawn.setAddress(a, null, 12.5); return window.drawn.info().worldTime; }, address);
+  const recordedPlain = await recordedAt(`/now?recorded=${recordedId}&size=desktop`);
+  const recordedKind = await recordedAt(`/now?recorded=${recordedId}&kind=rainbow&time=600&size=desktop`);
+  console.log(`recorded day ${recordedId}: world time ${recordedPlain}; the manifest's instant ${manifest.instant}`);
+  check(Date.parse(recordedPlain) === Date.parse(manifest.instant), "on a recorded day world time is the instant in the manifest");
+  check(recordedKind === recordedPlain, 'and `kind` and `time` do not move it');
+  const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
+    window.drawn.setCues(c);
+    await window.drawn.setAddress(a, null, t);
+    return window.drawn.info().events;
+  }, [rainbow, bars, cues]);
+  const natural = [];
+  for (let beat = 0; beat < 32; beat += 1) for (const one of await eventsAt(beat / 4, null)) if (one.share === 0) natural.push(one.name);
+  const count = (name) => natural.filter((one) => one === name).length;
+  console.log(`events on the rainbow over one schedule, by the page: gust ${count('gust')}, drip ${count('drip')}, sunbreak ${count('sunbreak')}`);
+  check(count('gust') === 2 && count('drip') === 6 && count('sunbreak') === 1, 'on the page the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each on a beat');
+  const cued = await eventsAt(3.5, [{ name: 'gust', atBars: 3.25, lengthBeats: 6 }]);
+  check(cued.length === 1 && cued[0].name === 'gust' && cued[0].by === 'cue' && Math.abs(cued[0].share - 1 / 6) < 1e-9, "the film's cue fires on its bar and the schedule is held off");
+  await eventsAt(0, null);
+  const bowAt = async (bars) => app.page.evaluate(async ([m, t]) => {
+    await window.drawn.setMove(m, null, t);
+    return window.drawn.info().events;
+  }, [{ from: '/now?kind=thunderstorm&size=desktop', to: rainbow, startedAtBars: 3 }, bars]);
+  const before = await bowAt(3.25);
+  const launch = await bowAt(3.5);
+  const landing = await bowAt(3.99);
+  const after = await bowAt(4);
+  await still('5-bow-on-its-way');
+  check(!before.some((one) => one.name === 'bow.shoot') && launch.some((one) => one.name === 'bow.shoot' && one.share === 0) && landing.some((one) => one.name === 'bow.shoot' && one.share > 0.9) && !after.some((one) => one.name === 'bow.shoot'),
+    'in the move that brings the rainbow, bow.shoot launches 2 beats before the end and lands on the end');
+  check([before, launch, landing].every((list) => list.every((one) => one.by === 'move')), 'and inside the move no event of the schedule starts');
+  const timed = await app.page.evaluate(async ([a, sc]) => {
+    const t0 = performance.now();
+    window.drawn.setHand(sc);
+    for (let i = 0; i < 20; i += 1) { window.drawn.view.drag(i * 15, 0); await window.drawn.setAddress(a, null, 11.5 + i / 16); await window.drawn.pixelHash(); }
+    const ms = (performance.now() - t0) / 20;
+    window.drawn.setHand(null);
+    window.drawn.view.drag(0, 0);
+    return ms;
+  }, [rainbow, script]);
+  console.log(`a frame with a turned view, the film's hours and its events (setAddress, with its hash): ${timed.toFixed(1)} ms each over 20`);
+  // Reduced motion (MOTION 9.2, D53): every frame of the fade is a blend of exactly two pictures, the held one and the live one.
+  const fadeMove = { from: '/now?kind=thunderstorm&size=desktop', to: '/tonight?kind=rainbow&size=desktop', startedAtBars: 3, reducedMotion: true };
+  const fadeShots = [];
+  const fadeAt = async (share, name) => {
+    const read = await app.page.evaluate(async ([m, a]) => {
+      const gl = document.querySelector('canvas').getContext('webgl2');
+      const bytes = () => { const out = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight, gl.RGBA, gl.UNSIGNED_BYTE, out); return out; };
+      const bars = m.startedAtBars + a / 4;
+      await window.drawn.setMove(m, null, m.startedAtBars);
+      const held = bytes();
+      await window.drawn.setMove({ ...m, startedAtBars: 0 }, null, bars);
+      const live = bytes();
+      await window.drawn.setMove(m, null, bars);
+      const drawn = bytes();
+      const info = window.drawn.info();
+      let worst = 0;
+      let apart = 0;
+      for (let i = 0; i < drawn.length; i += 1) {
+        worst = Math.max(worst, Math.abs(drawn[i] - (held[i] * (1 - a) + live[i] * a)));
+        apart = Math.max(apart, Math.abs(held[i] - live[i]));
+      }
+      return { worst, apart, hash: await window.drawn.pixelHash(), move: info.move, camera: info.world?.camera ?? null };
+    }, [fadeMove, share]);
+    const file = join(work, `fade-${name}.png`);
+    await app.page.screenshot({ path: file });
+    fadeShots.push(file);
+    return read;
+  };
+  const fades = [];
+  for (const share of [0, 0.25, 0.5, 0.75]) fades.push({ share, ...(await fadeAt(share, String(share * 100).padStart(3, '0'))) });
+  const fadeEnd = await app.page.evaluate(async (m) => { await window.drawn.setMove(m, null, m.startedAtBars + 0.25); return window.drawn.pixelHash(); }, fadeMove);
+  const fadeEndShot = join(work, 'fade-100.png');
+  await app.page.screenshot({ path: fadeEndShot });
+  fadeShots.push(fadeEndShot);
+  const fadeAgain = await fadeAt(0.5, '050-again');
+  fadeShots.pop();
+  console.log(`reduced motion, the fade from Now to Tonight: ${fades.map((one) => `share ${one.share} ${one.hash.slice(0, 8)} off the blend by ${one.worst.toFixed(2)} of 255`).join('; ')}; the two pictures differ by up to ${fades[0].apart} of 255`);
+  check(fades.every((one) => one.worst <= 1) && fades[0].apart > 32, 'under reduced motion every frame of a move is a blend of exactly two pictures, the held one and the live one, to within one level of 255');
+  check(fades.every((one) => one.move !== null && one.move.name === 'reduced-fade') && new Set(fades.map((one) => one.hash)).size === fades.length, 'and the fade is the 1-beat fade of the table, a new picture at each quarter');
+  check(fadeAgain.hash === fades[2].hash && fadeEnd !== fades[3].hash, 'the half of the fade drawn again, after the others, gives the same pixels');
+  const fadeLook = join(folder, 'Weather App - Reduced motion fade Now to Tonight - five instants - desktop 1200.jpg');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...fadeShots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${fadeShots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', fadeLook]);
+  console.log(`${fadeLook}: ${Math.round(statSync(fadeLook).size / 1000)} kB`);
+  const drawnLook = join(folder, 'Weather App - Drawn camera and hours - five instants - desktop 1200.jpg');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', drawnLook]);
+  console.log(`${drawnLook}: ${Math.round(statSync(drawnLook).size / 1000)} kB`);
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();

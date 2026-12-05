@@ -220,3 +220,18 @@ describe("the loop's bar in real seconds, for the recorder", () => {
     expect(motion.loopAt(motion.loopFrames() - 1).seconds).toBeCloseTo(loop.seconds - 1 / loop.fps, 12);
   });
 });
+
+describe("the hours an address holds ahead (capture's `ahead`)", () => {
+  it('puts the point of light and the sky that many hours on, at rest', () => {
+    const read = motion.handHeld(19.5, 3);
+    expect(read.shownHour).toBe(22.5);
+    expect(read.skyHour).toBe(22.5);
+    expect(read.skyHoursFromNow).toBe(3);
+    expect(read.atNow).toBe(false);
+    expect(read.settling || read.returning || read.vapour).toBe(false);
+    expect(motion.handHeld(19.5, 0).atNow).toBe(true);
+  });
+  it("puts the Map's knob there, not playing", () => {
+    expect(motion.timeBarHeld(5.5)).toEqual({ hoursFromNow: 5.5, hourLit: 5, playing: false });
+  });
+});
