@@ -23,7 +23,7 @@
       "state": "built",
       "file": "src/ui/screens/now.tsx",
       "sha256": "a0d40e1bd1abd16c0173a5574b18b31129b4b9452a7590c7a909b27ffb92fd02",
-      "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name."
+      "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name; inside a warning the note's slot holds the warning line of R12 (`own:warning`, a control that opens Storm), drawn when the values give `place.warning`."
     },
     {
       "name": "screen-tonight",
