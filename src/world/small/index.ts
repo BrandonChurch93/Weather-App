@@ -14,7 +14,7 @@ import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
-import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, WIND } from './settings';
+import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -115,7 +115,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'I07') {
     // Each star swells in its turn (the stand-in for its core's light).
     const shape = where === 'ring' ? STARS.ring : STARS.list;
-    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.sparkle : PEARL), pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
+    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: { ...pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.sparkle : PEARL), edgeCoverPx: THIN_EDGE_PX }, pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
   }
   if (code === 'I09') {
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
@@ -168,7 +168,8 @@ export function boxInView(frame: WorldFrame, rect: { x: number; y: number; width
 interface Readout { id: string; code: string; drawn: boolean; scale: Scale | null; px: number; triangles: number; draws: number }
 
 /** A dress for a mirrored mesh: its body's masses change sides with it. */
-const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
+/** The mirrored glyph is the Moon page's title glyph: its masses change sides with it, and it is the picture's silver white, not the list moon's warm line. */
+const mirrorDress = (dress: GlassDressOptions): GlassDressOptions => (dress.milk ? { ...dress, milk: { ...dress.milk, fill: TITLE_GLYPH.fill, sun: TITLE_GLYPH.sun, cover: TITLE_GLYPH.cover, lobes: dress.milk.lobes.map((lobe) => [-lobe[0], lobe[1], lobe[2], lobe[3]] as const) } } : dress);
 
 function workshop(context: PartContext) {
   const kept = new Map<string, { dress: GlassDress; triangles: number; drawn: number }>();
@@ -183,7 +184,8 @@ function workshop(context: PartContext) {
       recipes.clear();
     },
     /** Draws one small thing whose middle and facing are `base`. */
-    draw(pass: PartPass, base: Matrix4, id: string, code: string, spanM: number, px: number, where: Where = 'box', mirrored = false): Readout {
+    draw(pass: PartPass, base: Matrix4, id: string, code: string, boxM: number, px: number, where: Where = 'box', mirrored = false): Readout {
+      const spanM = mirrored ? boxM * TITLE_GLYPH.share : boxM;
       const scale: Scale = px <= SMALL_PX ? 'small' : 'medium';
       const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}`, side = mirrored ? -1 : 1;
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, px, where));
@@ -198,7 +200,7 @@ function workshop(context: PartContext) {
         one.drawn = frameNo;
         const pose = piece.pose(moment);
         if (!pose) continue;
-        local.makeTranslation(side * pose.x * spanM, pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
+        local.makeTranslation(side * pose.x * spanM - (mirrored ? TITLE_GLYPH.left * boxM : 0), pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
         model.multiplyMatrices(base, local);
         triangles += one.triangles;
         if (one.dress.draw(pass, model)) draws += 1;

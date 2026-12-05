@@ -137,17 +137,25 @@ export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math
 export const crescentMesh = (spanM: number, shape: MoonShape = MOON): FamilyMesh => taperTube(scaled(crescentMiddle(shape), spanM), (u) => spanM * crescentHalf(u, shape), MOON.sides, MOON.flat);
 
 /** A star's shape: its points, the long and short points' reach, its waist between them and how far its middle stands out, shares of the span. */
-export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number }
+export interface StarShape { readonly points: number; readonly long: number; readonly short: number; readonly waist: number; readonly depth: number; /** Where given: each point's own reach in turn from the upright one, in place of long and short by turns. */ readonly reach?: readonly number[]; /** Where given: a round bead at the heart, its radius. */ readonly heart?: number; /** Where given: each point is a slender taper: widest (`wide`, half its width on the longest point, share of the span) at the share `at` of its reach, and a shorter point narrower by its share of the longest to the power `power`. The waist is then the notch between two points. */ readonly taper?: { readonly at: number; readonly wide: number; readonly power: number } }
 /** One star about its own middle: its outline lies in the plane that faces the camera and its faces rise to a point in front and behind (a cut gem), long and short points by turns. */
 export function starMesh(spanM: number, shape: StarShape = STARS.list): FamilyMesh {
   const n = shape.points * 2, P: number[] = [], N: number[] = [], I: number[] = [];
+  const put = (x: number, y: number): void => { const l = Math.hypot(x, y) || 1; P.push(x * spanM, y * spanM, 0); N.push(x / l, y / l, 0); };
   for (let k = 0; k < n; k++) {
-    const r = k % 2 === 1 ? shape.waist : shape.reach ? shape.reach[(k / 2) % shape.reach.length] : (k / 2) % 2 === 0 ? shape.long : shape.short, t = Math.PI / 2 + (TURN * k) / n;
-    P.push(r * spanM * Math.cos(t), r * spanM * Math.sin(t), 0); N.push(Math.cos(t), Math.sin(t), 0);
+    const t = Math.PI / 2 + (TURN * k) / n, c = Math.cos(t), s = Math.sin(t);
+    if (k % 2 === 1) { put(shape.waist * c, shape.waist * s); continue; }
+    const long = (k / 2) % 2 === 0, r = shape.reach ? shape.reach[(k / 2) % shape.reach.length] : long ? shape.long : shape.short;
+    const taper = shape.taper;
+    if (!taper) { put(r * c, r * s); continue; }
+    // A slender point (D206 item 4): widest at a share of its reach, running from there to a sharp tip.
+    const w = taper.wide * (r / shape.long) ** taper.power, f = taper.at * r;
+    put(f * c + w * s, f * s - w * c); put(r * c, r * s); put(f * c - w * s, f * s + w * c);
   }
+  const m = P.length / 3;
   P.push(0, 0, shape.depth * spanM, 0, 0, -shape.depth * spanM); N.push(0, 0, 1, 0, 0, -1);
-  for (let k = 0; k < n; k++) { const j = (k + 1) % n; I.push(n, k, j, n + 1, j, k); }
-  const gem = outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(n + 2).fill(shape.waist * spanM), along: new Float32Array(n + 2) });
+  for (let k = 0; k < m; k++) { const j = (k + 1) % m; I.push(m, k, j, m + 1, j, k); }
+  const gem = outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(m + 2).fill(shape.waist * spanM), along: new Float32Array(m + 2) });
   if (!shape.heart) return gem;
   // The bead at the heart stands on the gem's front point, half sunk in it.
   const heart = ball(shape.heart * spanM, 8, 4);
