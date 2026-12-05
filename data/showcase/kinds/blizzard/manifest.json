@@ -20,6 +20,9 @@
     "says": "Authored. Not real weather (DATA.md 10.1). POINT and STATIONS are real replies, kept unchanged; the sun and the moon are computed.",
     "files": [
         "alerts.json",
+        "fields/index.json",
+        "fields/rain/20260115-195500.png",
+        "fields/rain/meta.json",
         "fields/sky/aurora.json",
         "forecast/denver-co.json",
         "grid/denver-co.json",

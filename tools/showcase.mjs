@@ -1,12 +1,15 @@
 // npm run showcase: checks every set in data/showcase/ against DATA.md section 10.
 // One line per check; ends non-zero if any check fails. The figures typed here are
 // the ones section 10 gives, so the check does not lean on the scripts that wrote the sets.
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import {
   ROOT, SHOWCASE, readJson, cToF, kmhToMph, paToInHg, metresToMiles, roundHalfUp, MID_STEP_REACH, offMiddle,
   humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
+  KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
+import { gridMetres, halfCell, cellCentre, RAIN_META } from '../pipeline/showcase/fields.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const RECORDED = join(ROOT, 'data', 'recorded', '20261205T0639Z');
@@ -78,6 +81,25 @@ const CARRIES = {
 };
 const DENVER = { lat: 39.7392, lon: -104.9903 };
 const AURORA = { value: 60, south: 41, north: 44 };
+
+// 10.8, the rain: the radar files, Denver's byte, the band, the storm, and the cities that stay dry.
+const RAIN = { files: 12, first: '2026-06-19T00:45:00Z', newest: '2026-06-19T01:40:00Z', denverByte: 3, bandInches: [0.03, 0.15], stormInches: [1, 2], dryMiles: 100, eastMph: 18, frontRangeMiles: 150 };
+const DRY_CITIES = { 'New York': [40.7128, -74.006], Seattle: [47.6062, -122.3321], Phoenix: [33.4484, -112.074], Chicago: [41.8781, -87.6298], Miami: [25.7617, -80.1918], Dallas: [32.7767, -96.797], 'Los Angeles': [34.0522, -118.2437], 'San Francisco': [37.7749, -122.4194], Minneapolis: [44.9778, -93.265], Omaha: [41.2565, -95.9345], Albuquerque: [35.0844, -106.6504], 'El Paso': [31.7619, -106.485], Boise: [43.615, -116.2023] };
+const PLACE_OF = Object.fromEntries(readJson(join(ROOT, 'pipeline', 'showcase', 'places.json')).map((p) => [p.id, p]));
+
+// Reads a PNG as the data repo writes it: IHDR, one IDAT, IEND, 8 bits, rows unfiltered.
+function readPng(path) {
+  const b = readFileSync(path);
+  const chunks = [];
+  for (let at = 8; at < b.length;) { const n = b.readUInt32BE(at); chunks.push({ type: b.toString('ascii', at + 4, at + 8), data: b.subarray(at + 8, at + 8 + n) }); at += n + 12; }
+  const head = chunks[0].data;
+  const columns = head.readUInt32BE(0);
+  const rows = head.readUInt32BE(4);
+  const channels = head[9] === 0 ? 1 : 3;
+  const raw = inflateSync(chunks[1].data);
+  const plain = raw.length === (columns * channels + 1) * rows && Array.from({ length: rows }, (_, y) => raw[y * (columns * channels + 1)]).every((f) => f === 0);
+  return { columns, rows, depth: head[8], colour: head[9], interlace: head[12], order: chunks.map((c) => c.type).join(' '), plain, at: (c, row, ch = 0) => raw[row * (columns * channels + 1) + 1 + c * channels + ch] };
+}
 
 // ---- the checks ----
 let failed = 0;
@@ -163,6 +185,7 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
+  else if (!has('fields/storms/index.json')) note(set, 'of the map fields only the rain family is written; temp, wind, cloud, pres, the forecast steps and the storm block (10.7, 10.8) are not');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -265,7 +288,63 @@ function checkSet(set, dir, expect) {
   const live = alerts.filter((f) => ms(f.properties.sent) <= instant && instant < ms(f.properties.ends) && ms(f.properties.effective) <= instant && instant < ms(f.properties.expires));
   check(set, `times: ALERTS, each of ${alerts.length} sent before the instant and ending after it`, live.length === alerts.length);
   check(set, 'times: sky/aurora.json was observed before the instant', ms(read('fields/sky/aurora.json').observation) <= instant);
+  if (has('fields/index.json')) rainFields(set, dir, read, instant, expect, alerts);
   return { read, stationOf, instant, alerts };
+}
+
+function rainFields(set, dir, read, instant, expect, alerts) {
+  const index = read('fields/index.json');
+  const layer = RAIN_META.layers.rain;
+  const key = set.split('/').pop();
+  const isDay = key === 'day' || key === 'rainbow';
+  const files = index.families?.rain?.files ?? [];
+  const lost = [...files.map((f) => f.path), index.families?.rain?.meta, ...(index.families?.sky?.files ?? []).map((f) => f.path)].filter((f) => !f || !existsSync(join(dir, 'fields', f)));
+  check(set, 'fields: index.json is labelled authored, schema 1, and every file it lists is there', index.authored === true && index.schema === 1 && lost.length === 0 && ms(index.generated) <= instant, lost.join(', '));
+  const inOrder = files.every((f, i) => ms(f.valid) <= instant && (i === 0 || ms(f.valid) > ms(files[i - 1].valid)) && f.path === `rain/${f.valid.replace(/[-:]/g, '').replace('T', '-').replace('Z', '')}.png`);
+  check(set, `fields: rain, ${files.length} radar files, oldest first, named by their time, none after the instant`, files.length >= 1 && files.length <= RAIN.files && inOrder);
+  const meta = read('fields/rain/meta.json');
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-rain-meta.json')), meta, '', out);
+  check(set, 'shape: fields/rain/meta.json is the data repo file\'s, key for key, with the same grid', out.length === 0 && JSON.stringify(meta.grid) === JSON.stringify(RAIN_META.grid), out.join('; '));
+  const pngs = files.map((f) => readPng(join(dir, 'fields', f.path)));
+  check(set, `fields: each rain PNG is ${layer.columns} by ${layer.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, pngs.every((p) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === 0 && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain));
+  const newest = pngs[pngs.length - 1];
+  const place = PLACE_OF[expect.saved[0]];
+  const cell = halfCell(place.latitude, place.longitude);
+  const byte = newest.at(cell.c, cell.row);
+  const step = layer.channels[0].step;
+  if (!isDay) {
+    const rate = config.kinds[key].rateMmH;
+    check(set, `10.10: the rain layer at the place holds ${rate ? `${rate} mm per hour, byte ${rate / step}` : 'no rain, byte 0'} (config kinds.${key}.rateMmH)`, byte === (rate ? rate / step : 0), `byte ${byte}`);
+    return;
+  }
+  const wet = (png) => { const cells = []; for (let row = 0; row < png.rows; row += 1) for (let c = 0; c < png.columns; c += 1) { const v = png.at(c, row); if (v > 0) cells.push({ ...cellCentre(c, png.rows - 1 - row), v }); } return cells; };
+  const inches = (v) => (v * step) / MM_PER_INCH;
+  const denver = gridMetres(place.latitude, place.longitude);
+  const miles = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) / METRES_PER_MILE;
+  check(set, '10.8: rain, the 12 radar files run from 00:45 to 01:40 UTC', files.length === RAIN.files && files[0].valid === RAIN.first && files[files.length - 1].valid === RAIN.newest, `${files[0]?.valid} to ${files[files.length - 1]?.valid}`);
+  check(set, '10.8: rain at Denver\'s own point in the newest file is byte 3 (1.5 mm per hour, 0.06 inches per hour)', byte === RAIN.denverByte && inches(byte).toFixed(2) === '0.06', `byte ${byte}`);
+  const cells = wet(newest);
+  const band = cells.filter((c) => miles(c, denver) < RAIN.frontRangeMiles);
+  const bandRange = [Math.min(...band.map((c) => inches(c.v))), Math.max(...band.map((c) => inches(c.v)))];
+  check(set, `10.8: rain over the Front Range is 0.03 to 0.15 inches per hour (${band.length} cells)`, band.length > 0 && bandRange[0] >= RAIN.bandInches[0] && bandRange[1] <= RAIN.bandInches[1], bandRange.map((v) => v.toFixed(3)).join(' to '));
+  if (alerts.length === 1) {
+    const ring = alerts[0].geometry.coordinates[0].map(([lon, lat]) => { const m = gridMetres(lat, lon); return [m.x, m.y]; });
+    let inPolygon = 0; let wrong = 0;
+    for (let row = 0; row < newest.rows; row += 1) for (let c = 0; c < newest.columns; c += 1) { const p = cellCentre(c, newest.rows - 1 - row); if (inside(ring, p.x, p.y)) { inPolygon += 1; const v = inches(newest.at(c, row)); if (v < RAIN.stormInches[0] || v > RAIN.stormInches[1]) wrong += 1; } }
+    check(set, `10.8: rain inside the Atlanta polygon is 1 to 2 inches per hour (${inPolygon} cells)`, inPolygon > 0 && wrong === 0, `${wrong} cells outside the range`);
+    const stray = cells.filter((c) => miles(c, denver) >= RAIN.frontRangeMiles && !inside(ring, c.x, c.y)).length;
+    check(set, '10.8: no rain anywhere but the Front Range band and the Atlanta polygon', stray === 0, `${stray} cells`);
+  }
+  const close = Object.entries(DRY_CITIES).filter(([, [lat, lon]]) => { const m = gridMetres(lat, lon); return cells.some((c) => miles(c, m) < RAIN.dryMiles); }).map(([name]) => name);
+  check(set, `10.8: no rain within ${RAIN.dryMiles} miles of the ${Object.keys(DRY_CITIES).length} other listed cities`, close.length === 0, close.join(', '));
+  const centre = (png) => { const b = wet(png).filter((c) => miles(c, denver) < 2 * RAIN.frontRangeMiles); return { x: b.reduce((s, c) => s + c.x, 0) / b.length, y: b.reduce((s, c) => s + c.y, 0) / b.length }; };
+  const from = centre(pngs[0]);
+  const to = centre(newest);
+  const hours = (ms(files[files.length - 1].valid) - ms(files[0].valid)) / HOUR_MS;
+  const east = ((to.x - from.x) * Math.cos(denver.theta) + (to.y - from.y) * Math.sin(denver.theta)) / METRES_PER_MILE / hours;
+  const northward = (-(to.x - from.x) * Math.sin(denver.theta) + (to.y - from.y) * Math.cos(denver.theta)) / METRES_PER_MILE / hours;
+  check(set, '10.8: across the 12 files the Front Range band moves east at 18 mph', Math.round(east) === RAIN.eastMph && Math.abs(northward) < 1, `${east.toFixed(1)} mph east, ${northward.toFixed(1)} north`);
 }
 
 function dayFigures(set, s, { warning }) {
