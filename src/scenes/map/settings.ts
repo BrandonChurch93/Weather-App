@@ -52,8 +52,8 @@ export const CELL_OVER_CLOUD_SHARE = 0.1;
 export const CELLS_WITH_NO_VALUES = 1;
 
 /**
- * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The slab's stand-in projection is
- * pinned on it: Denver stands at the stage's origin, under the cloud, where `DENVER_ON_SLAB` puts it.
+ * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The land's projection is
+ * placed by it: `LAND_ON_STAGE` says where Denver stands on each layout's stage.
  */
 export const DENVER_DEG = { lat: 39.7392, lon: -104.9903 } as const;
 
@@ -63,13 +63,39 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
 /**
  * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
  * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
- * 393 px at Denver's row cross 0.985 m of the 3.0 m slab, 19 degrees of its 57.78 (worked from `camera.map`, not measured on a picture).
- * A view half as wide stands the camera half as far along the same line of sight.
+ * 393 px at Denver's row cross 0.985 m, where the land's 57.78 degrees stand 2.17 m wide (`LAND_ON_STAGE`): 26 degrees (worked from
+ * `camera.map`, not measured on a picture). A view half as wide stands the camera half as far along the same line of sight.
  */
-export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 19 };
+export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
 
-/** The staging a frame of the interface's two small layouts uses: the narrow one. STATED, a choice: no picture shows the Map on either. */
-export const STAGING_OF_SMALL: Layout = 'iphone';
+/**
+ * The land's projection onto the slab's top face: Albers' equal-area conic with the two standard parallels the lower 48 are drawn by,
+ * about a central meridian, FITTED (below). The country's builder draws the land by the same function, so a dot and the land agree by
+ * construction.
+ */
+export const ALBERS = { southParallelDeg: 29.5, northParallelDeg: 45.5, meridianDeg: -84.76 } as const;
+/** The land's two far points east and west, degrees (Cape Alava and West Quoddy Head): the span the land's width on the stage is told by. */
+export const LAND_COASTS_DEG = { west: { lat: 48.16, lon: -124.73 }, east: { lat: 44.81, lon: -66.95 } } as const;
+/** FITTED: the land's depth north to south as a share of the projection's own (the pictures draw the land shallower than the earth has it). */
+export const LAND_DEPTH_SHARE = 0.7245;
+/** FITTED: the land's turn about the vertical on the stage, degrees. With the central meridian east of the land's middle the far edge still falls to the right. */
+export const LAND_TURN_DEG = 4.92;
+/**
+ * FITTED, per layout: the land's width coast to coast as a share of `camera.map.slabWidthM`, and where Denver stands on the stage, metres
+ * east (x) and toward the camera (z) of the origin under the cloud. On iPhone the land is drawn smaller than its cloud's scale gives the
+ * slab (the lead's D149: the slab's scale and the sculptures' scale are two numbers there).
+ *
+ * The fit (Dec 5, 2026, 8:05 AM MT): the chips' dots read by machine on approved Desktop 09, iPad 09 and iPhone 09 (the white discs'
+ * centres, about 0.5 px; the table is in `tests/map-cities.test.ts`), least squares through the config's cameras with
+ * `camera.map.pitchDeg` at 60. Desktop and iPad together give the meridian, the depth share and the turn; each layout its own share and
+ * place. Atlanta is left out (its dot is the storm's). Worst: 4.2 px on Desktop and 5.2 on iPad (Miami on both), 5.9 on iPhone (Denver;
+ * three dots nearly on one meridian, so the land's south tip at about 346, 691 was given a fifth of a dot's weight and lands 23 px off).
+ */
+export const LAND_ON_STAGE: Readonly<Record<Layout, { widthShare: number; denverX: number; denverZ: number }>> = {
+  desktop: { widthShare: 0.952, denverX: 0.037, denverZ: 0.028 },
+  ipad: { widthShare: 0.969, denverX: 0.033, denverZ: 0.074 },
+  iphone: { widthShare: 0.722, denverX: 0.017, denverZ: 0.037 },
+};
 
 /** How near a depth may come to the camera's own plane before a point is not projected at all, metres. */
 export const LEAST_DEPTH_M = 0.001;
@@ -92,3 +118,11 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
   'san-francisco-ca': { lat: 37.77, lon: -122.42 },
   'minneapolis-mn': { lat: 44.98, lon: -93.27 },
 };
+
+/**
+ * The storm's point for a city that carries a storm, degrees: its chip is anchored there, not on the city (the lead's D150). A table of
+ * the showcase day's one, until the values give a storm's place. MEASURED from the lilac dot on approved Desktop 09 (961.5, 502) and
+ * iPad 09 (888, 536): the two pictures put it 0.6 degrees of longitude apart, so this is the point between, 6.6 px from the one and 6.7
+ * from the other. It stands whatever the day, which is the stand-in's shortfall: on a day with no storm Atlanta's chip is 0.3 degrees east.
+ */
+export const STORM_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = { 'atlanta-ga': { lat: 33.74, lon: -84.1 } };

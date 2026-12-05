@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
 import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunDirect, sunShare } from './air';
-import { DECK } from './constants';
+import { DECK, LOW_GLOW } from './constants';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -25,6 +25,8 @@ export interface SkyState {
   kind?: string | null;
   /** The cloud cover, 0 to 1; the named setting's where none is given. */
   cover?: number | null;
+  /** The layout on the screen, for the authored low glow (LOW_GLOW); no glow where none is given. */
+  layout?: string | null;
 }
 
 const writable = (): number[] => [0, 0, 0];
@@ -34,7 +36,7 @@ const writable = (): number[] => [0, 0, 0];
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  return { uSunCol: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() } };
+  return { uSunCol: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -57,6 +59,10 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const share = sunShare(state.sunDirection, state.cover ?? DECK.cover, state.kind);
   put(u.uSunShare, [share, share, share]);
   put(u.uZenithLight, fill.zenith); put(u.uHorizonLight, fill.horizon); put(u.uSeaUp, fill.seaUp);
+  // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
+  const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
+  put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
+  put(u.uLowGlowGain, glow ? [glow.gain, glow.gain, glow.gain] : [0, 0, 0]);
 }
 
 /** The exposure of the last pass for this sun height. */

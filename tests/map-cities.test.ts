@@ -5,8 +5,8 @@ import { LAYERS, parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { mapCityPoints, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
+import { mapCityPoints, mapGround, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -16,8 +16,23 @@ const RAD = Math.PI / 180;
 const LAYERS_WITHIN_PX = 0.5;
 /** CSS px: how near a point comes to the staged camera's own projection of the same spot, worked here by hand. */
 const SAME_PX = 1e-6;
-/** CSS px: MOTION 12.7 reads Denver's dot on iPhone at about 196, 438, by eye to 3 to 5 px; the stand-in stage has it on the camera's axis, 12 px higher. */
-const DENVER_IPHONE = { x: 196, y: 438, withinX: 5, withinY: 13 };
+/**
+ * CSS px: the chips' dots on the three approved rain maps (Desktop 09, iPad 09, iPhone 09), MEASURED Dec 5, 2026 by machine: the centre
+ * of each white disc (6 px, Denver's 10 px), about 0.5 px. Atlanta's dot is the storm's (lilac, on a leader) and is not the city's.
+ * iPad 09 draws no chip for Los Angeles; iPhone 09 draws Denver, Albuquerque and El Paso.
+ */
+const DOTS_SEEN: Readonly<Record<Layout, Readonly<Record<string, readonly [number, number]>>>> = {
+  desktop: { 'san-francisco-ca': [191, 396], 'los-angeles-ca': [231.5, 470], 'seattle-wa': [293.5, 256], 'phoenix-az': [354, 498], 'denver-co': [533, 404.5], 'dallas-tx': [688.5, 530], 'minneapolis-mn': [753.5, 328], 'chicago-il': [860.5, 371.5], 'new-york-ny': [1113.5, 364.5], 'miami-fl': [1114.5, 642] },
+  ipad: { 'san-francisco-ca': [107.5, 429.5], 'seattle-wa': [205.5, 286.5], 'phoenix-az': [273, 532], 'denver-co': [449.5, 438], 'dallas-tx': [605, 564], 'minneapolis-mn': [670, 360.5], 'chicago-il': [777.5, 404.5], 'new-york-ny': [1031, 397.5], 'miami-fl': [1023.5, 673.5] },
+  iphone: { 'denver-co': [197, 438.3], 'albuquerque-nm': [156, 505.7], 'el-paso-tx': [148.3, 561.3] },
+};
+/** The two cities of iPhone 09 that are not anchors, degrees: the values give no point yet, so the test brings its own. */
+const OTHERS_DEG: Readonly<Record<string, readonly [number, number]>> = { 'albuquerque-nm': [35.08, -106.65], 'el-paso-tx': [31.76, -106.49] };
+/** CSS px: the lead's bar (D149), every dot of the three pictures within this of its city's point. */
+const DOT_WITHIN_PX = 6;
+/** CSS px: the storm's lilac dot by Atlanta on Desktop 09 and iPad 09. The two pictures put it 13 px apart on one land, so the table's point between them is 6.6 and 6.7 px off: over the bar, and named. */
+const ATLANTA_STORM_DOT: Readonly<Record<'desktop' | 'ipad', readonly [number, number]>> = { desktop: [961.5, 502], ipad: [888, 536] };
+const ATLANTA_WITHIN_PX = 7;
 /** A view half as wide spreads a city twice as far from the frame's middle, within this share (the perspective's own part). */
 const HALF_VIEW_WITHIN = 0.05;
 const ANCHORS = Object.keys(ANCHOR_POINTS_DEG);
@@ -65,29 +80,47 @@ describe('the Map\'s city points', () => {
     }
   });
 
-  it('a point is the staged camera\'s own: Denver on the camera\'s axis under its cloud, on every layer, at rest, on a view and on a frame of another size', () => {
+  it('a point is the staged camera\'s own projection of the city\'s spot on the slab, on every layer, at rest, on a view and on a frame of another size', () => {
     for (const layout of LAYOUTS) {
       for (const path of ['/map', '/map?layer=wind', '/map?view=41.00,-88.00,12.00', '/map?layer=temperature&view=30.00,-110.00,62.00']) {
         for (const scale of [1, 1.5]) {
           const frame = frameOf(layout, path, scale);
-          const denver = pointsOf(layout, path, null, scale).find((point) => point.id === 'denver-co');
-          const cloud = frame.objects.find((object) => object.id === 'map.cloud.denver');
-          expect(denver && cloud).toBeTruthy();
-          const seen = seenAt(frame, [cloud!.at.position[0], SLAB_THICK_M, cloud!.at.position[2]]);
-          expect(Math.abs(denver!.x - seen.x), `${layout} ${path}`).toBeLessThan(SAME_PX);
-          expect(Math.abs(denver!.y - seen.y), `${layout} ${path}`).toBeLessThan(SAME_PX);
+          for (const point of pointsOf(layout, path, null, scale)) {
+            const seen = seenAt(frame, mapGround(config, layout, point.latDeg, point.lonDeg));
+            expect(Math.hypot(point.x - seen.x, point.y - seen.y), `${layout} ${path} ${point.id}`).toBeLessThan(SAME_PX);
+          }
         }
       }
-      const rest = pointsOf(layout, '/map').find((point) => point.id === 'denver-co')!;
-      expect(rest.x).toBeCloseTo(frameOf(layout, '/map').camera.axisX, 9);
-      expect(rest.y).toBeCloseTo(config.sizes[layout].height / 2, 9);
     }
-    const phone = pointsOf('iphone', '/map').find((point) => point.id === 'denver-co')!;
-    expect(Math.abs(phone.x - DENVER_IPHONE.x)).toBeLessThanOrEqual(DENVER_IPHONE.withinX);
-    expect(Math.abs(phone.y - DENVER_IPHONE.y)).toBeLessThanOrEqual(DENVER_IPHONE.withinY);
   });
 
-  it('the opening view shows the anchors the pictures show: all eleven on Desktop and iPad, Denver and Phoenix but not New York on iPhone', () => {
+  it('every dot of the three approved rain maps is within 6 px of its city\'s point (D149, D150); Atlanta\'s chip stands on its storm\'s point, within 7', () => {
+    const worst: string[] = [];
+    for (const layout of LAYOUTS) {
+      const format = formatOf(layout);
+      let most = 0;
+      let which = '';
+      for (const [id, [x, y]] of Object.entries(DOTS_SEEN[layout])) {
+        const at = ANCHOR_POINTS_DEG[id] ? [ANCHOR_POINTS_DEG[id].lat, ANCHOR_POINTS_DEG[id].lon] : OTHERS_DEG[id];
+        const point = mapPointOf({ config, format, address: { view: null } }, at[0], at[1])!;
+        const off = Math.hypot(point.x - x, point.y - y);
+        expect(off, `${layout} ${id}: ${point.x.toFixed(1)}, ${point.y.toFixed(1)} against ${x}, ${y}`).toBeLessThanOrEqual(DOT_WITHIN_PX);
+        if (off > most) [most, which] = [off, id];
+      }
+      worst.push(`${layout} ${which} ${most.toFixed(2)}`);
+    }
+    for (const layout of ['desktop', 'ipad'] as const) {
+      const atlanta = pointsOf(layout, '/map').find((point) => point.id === 'atlanta-ga')!;
+      expect(atlanta.storm).toBe(true);
+      const off = Math.hypot(atlanta.x - ATLANTA_STORM_DOT[layout][0], atlanta.y - ATLANTA_STORM_DOT[layout][1]);
+      expect(off).toBeLessThanOrEqual(ATLANTA_WITHIN_PX);
+      worst.push(`${layout} atlanta's storm dot ${off.toFixed(1)}`);
+    }
+    expect(pointsOf('desktop', '/map').filter((point) => point.storm).map((point) => point.id)).toEqual(['atlanta-ga']);
+    if (process.env.STAGE_OFFSETS) console.log(`map dots, worst: ${worst.join('; ')}`);
+  });
+
+  it('the opening view shows the anchors the pictures show: all eleven on Desktop and iPad, Denver but neither coast on iPhone', () => {
     for (const layout of ['desktop', 'ipad'] as const) {
       const points = pointsOf(layout, '/map');
       expect(points.filter((point) => point.inFrame && point.onSlab).length).toBe(ANCHORS.length);
@@ -100,8 +133,8 @@ describe('the Map\'s city points', () => {
     const phone = pointsOf('iphone', '/map');
     const inFrame = (id: string) => phone.find((point) => point.id === id)!.inFrame;
     expect(inFrame('denver-co')).toBe(true);
-    expect(inFrame('phoenix-az')).toBe(true);
     expect(inFrame('new-york-ny')).toBe(false);
+    expect(inFrame('seattle-wa')).toBe(false);
     // Never clamped: a city off the frame keeps its true point.
     expect(phone.find((point) => point.id === 'new-york-ny')!.x).toBeGreaterThan(config.sizes.iphone.width);
   });
@@ -144,9 +177,11 @@ describe('the Map\'s city points', () => {
     expect(points[1].x).toBeGreaterThan(points[2].x);
   });
 
-  it('the interface\'s two small layouts use the narrow staging', () => {
-    expect(mapStagingOf('short')).toBe('iphone');
-    expect(mapStagingOf('glance')).toBe('iphone');
-    expect(pointsOf('iphone', '/map')).toEqual(mapCityPoints({ config, format: { ...formatOf('iphone'), layout: 'short' }, address: parseAddress('/map', config), values: null }));
+  it('a frame of the interface\'s two small layouts is staged as the frame is drawn: by the reference frame nearest in shape', () => {
+    expect(mapStagingOf({ layout: 'short', width: 700, height: 380 }, config)).toBe('desktop');
+    expect(mapStagingOf({ layout: 'glance', width: 300, height: 600 }, config)).toBe('iphone');
+    expect(mapStagingOf({ layout: 'ipad', width: 300, height: 600 }, config)).toBe('ipad');
+    const wide = { layout: 'short' as const, width: 700, height: 380 };
+    expect(mapCityPoints({ config, format: wide, address: parseAddress('/map', config), values: null })).toEqual(mapCityPoints({ config, format: { ...wide, layout: 'desktop' }, address: parseAddress('/map', config), values: null }));
   });
 });

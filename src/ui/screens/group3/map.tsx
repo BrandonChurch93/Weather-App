@@ -180,10 +180,29 @@ export function barLabels(clock: string | undefined, every: number): { step: num
   return labels;
 }
 
-/** The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then the hour). */
-export function stampWords(step: number, clock: string | undefined, date: string | undefined, fileTime?: string): string | undefined {
-  // R49: at NOW a rain file 20 to 60 minutes old shows under its own time, "UPDATED · 7:20 PM".
-  if (step === 0 && fileTime !== undefined) return copy.mapStamp(copy.stampLabel.updated, fileTime);
+/**
+ * The rain on the Map at NOW as the value source names it (ruling D123; SCREENS.md 5, R49): `old`, a rain file
+ * 20 to 60 minutes old, shown under its own time; `forecast`, no file young enough, the forecast rain drawn in
+ * its place. `text` is what follows the dot of the stamp. A fresh file, or no answer, is neither.
+ */
+export interface RainFile {
+  form: 'old' | 'forecast';
+  text: string;
+}
+
+/** Reads `values.updated('rain')`: its `raw` names the form. The screen reads no clock and computes no age. */
+export function rainFile(answer: Value | undefined): RainFile | undefined {
+  if (!answer) return undefined;
+  return answer.raw === 'old' || answer.raw === 'forecast' ? { form: answer.raw, text: answer.text } : undefined;
+}
+
+/**
+ * The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then
+ * the hour). At step 0 a rain file that is old reads "UPDATED · 7:20 PM", and forecast rain standing in for a
+ * file reads "FORECAST · THU 8 PM" (R49).
+ */
+export function stampWords(step: number, clock: string | undefined, date: string | undefined, file?: RainFile): string | undefined {
+  if (step === 0 && file !== undefined) return copy.mapStamp(file.form === 'old' ? copy.stampLabel.updated : copy.stampLabel.forecast, file.text);
   if (clock === undefined) return undefined;
   if (step === 0) return copy.mapStamp(copy.nowLabel, clock);
   const h0 = firstHour(clock);

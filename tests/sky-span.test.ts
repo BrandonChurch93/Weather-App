@@ -18,6 +18,12 @@ describe('the sky over a span of height, for the far read of the sea', () => {
     expect(ENV_PANO).not.toContain('skySpan');
   });
 
+  it('has a one read form of the same copy, at the ray, that never reads below the horizon', () => {
+    expect(ENV.split('vec3 skySoft(vec3 d){').length - 1).toBe(1);
+    expect(ENV).toContain('textureLod(uPanoSoft, vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d.y, 0.0)), 0.0).rgb; }');
+    expect(ENV_PANO).not.toContain('skySoft');
+  });
+
   it('lays a bell over the span that is even about the mean ray and never reads below the horizon', () => {
     const w = Array.from({ length: SPAN.taps }, (_, i) => bell(i, SPAN.taps));
     for (let i = 0; i < SPAN.taps; i++) expect(w[i]).toBeCloseTo(w[SPAN.taps - 1 - i], 12);
