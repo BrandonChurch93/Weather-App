@@ -63,6 +63,21 @@ export const PLATE = {
   topMirror: 0.5,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
   topDew: 0.13,
+  /**
+   * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
+   * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
+   * side 119 px high, so the side is 0.093 of the width; ours on the desktop still (the seventh join's sea) is 265
+   * device px wide with a side of 32, 0.12 of the width. Ours is not the thinner: its side was as dark as the sea.
+   * - `edgeLight`, `edgeFootShare`: the light the slab leads out by its edge, as the share of the sky's dome its side
+   *   shows, and the share of that at its foot (the picture's side is (53, 101, 154) high on the wall and (12, 41, 80)
+   *   low on it, against a top of about (60, 110, 160)).
+   * - `rim`, `rimThin`: the bright lines of the rolled rim, the foot's rounding and the fine ring, times the glass's
+   *   own, and the power that thins them to lines (the sun's line stands on the sun's side of the foot by light()).
+   * - `ripple`: a soft ring of ripples in the top's mirror about the middle: the most slope, the wavelength and the
+   *   reach as shares of the plate's width. Starting numbers, by eye against the same two pictures.
+   */
+  edgeLight: 0.6, edgeFootShare: 0.3, rim: 8, rimThin: 3,
+  ripple: { slope: 0.08, waveShare: 0.09, reachShare: 0.22 },
   /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
   roundReachM: 0.06,
   /**
