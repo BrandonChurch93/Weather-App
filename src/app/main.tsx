@@ -14,7 +14,7 @@ import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
-import { faceOf, screenPropsOf, type IconsOf } from '../ui/frame/face';
+import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
@@ -27,6 +27,7 @@ import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
 import { ringSeenIn, screenIcons } from '../ui/screens/icons';
+import * as screensFace from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -50,6 +51,11 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 /** A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, beside the shared controls'. */
 const SCREEN_ICONS: IconsOf = screenIcons;
+/**
+ * A screen's own glass panels for the canvas (D214): the screens' `screenPanels(props)`, Search's list and its lit
+ * row, after the shared controls'. Until the screens' file on main has the call, no screen has glass of its own.
+ */
+const SCREEN_PANELS: PanelsOf | null = (screensFace as { screenPanels?: PanelsOf }).screenPanels ?? null;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
@@ -310,6 +316,7 @@ function start(): void {
       under,
       fontWordWidth(frame.layout),
       SCREEN_ICONS,
+      SCREEN_PANELS,
     );
   /**
    * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and

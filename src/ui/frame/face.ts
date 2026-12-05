@@ -12,9 +12,9 @@ import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
-import { interfacePanels, tabOf, type InterfacePanels, type LitMove, type WordWidth } from './panels';
+import { interfacePanels, tabOf, type InterfacePanel, type InterfacePanels, type LitMove, type WordWidth } from './panels';
 import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
-import { stateView } from './states';
+import { addressDrawn, stateView } from './states';
 
 /** The sheet and the list that lie over a screen: neither is a panel that scrolls the scene (MOTION 9.7). */
 export const OVER_ROUTES: readonly Address['route'][] = ['warning', 'search'];
@@ -38,12 +38,14 @@ export interface ScreenShown {
 
 /** The props the screen in view is drawn with. */
 export function screenPropsOf(shown: ScreenShown): ScreenProps {
+  // The address drawn (states.ts): an address with nothing to show is its fall-back's, for the page and the canvas alike.
+  const address = addressDrawn(shown.address, shown.values);
   return {
     frame: shown.frame,
-    address: shown.address,
+    address,
     nav: shown.nav,
     values: shown.values,
-    state: stateView(shown.address, shown.values),
+    state: stateView(address, shown.values),
     time: { motionBars: shown.motionBars, worldMinutes: shown.worldMinutes },
     reducedMotion: shown.reducedMotion,
     move: shown.moving,
@@ -51,13 +53,14 @@ export function screenPropsOf(shown: ScreenShown): ScreenProps {
     hours: shown.hours,
     timeBar: shown.timeBar,
     touch: shown.touch,
-    scroll: OVER_ROUTES.includes(shown.address.route) ? null : shown.scroll,
+    scroll: OVER_ROUTES.includes(address.route) ? null : shown.scroll,
   };
 }
 
 /** The props of the screen that lies under Search: the same frame and values on its own address, and no scroll. */
 export function underPropsOf(props: ScreenProps, under: Readonly<Address>): ScreenProps {
-  return { ...props, address: under, state: stateView(under, props.values), scroll: null };
+  const address = addressDrawn(under, props.values);
+  return { ...props, address, state: stateView(address, props.values), scroll: null };
 }
 
 /** How much of the two controls that belong to a screen is shown, 0 to 1. */
@@ -110,17 +113,22 @@ export const UNDER_ID = 'under:';
 /** A screen's own icons from the props it is drawn with: the screens' pure function (`screenIcons`). */
 export type IconsOf = (props: ScreenProps) => readonly WorldIcon[];
 
+/** A screen's own glass panels from the props it is drawn with: the screens' pure function (`screenPanels`): Search's list and its lit row. */
+export type PanelsOf = (props: ScreenProps) => readonly InterfacePanel[];
+
 /**
- * The interface for the canvas: the shared controls' panels and icons, then the under screen's icons (Desktop and
- * iPad, where a screen lies behind Search), then those of the screen in view. `under` is the address of the screen
- * behind Search, or null. `iconsOf` null: the shared controls alone.
+ * The interface for the canvas: the shared controls' panels and icons, then the panels of the screen in view (over
+ * the shared ones, so Search's list lies on the dimmed screen), then the under screen's icons (Desktop and iPad,
+ * where a screen lies behind Search), then those of the screen in view. `under` is the address of the screen
+ * behind Search, or null. `iconsOf` null: the shared controls alone. `panelsOf` null: no screen has glass of its own.
  */
-export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null): InterfacePanels {
+export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null, panelsOf: PanelsOf | null = null): InterfacePanels {
   const { frame, address } = props;
-  const out = interfacePanels(address, frame, under ? under.route : null, wordWidth, litMove(props.move ?? null));
+  const out = interfacePanels(address, frame, under ? addressDrawn(under, props.values).route : null, wordWidth, litMove(props.move ?? null));
   // The Back pill's panel arrives and leaves with the pill on the page.
   const back = controlShares(props.move ?? null, address, frame).backPill;
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
+  if (panelsOf && address.ui && frame.layout !== 'glance') out.panels = [...out.panels, ...panelsOf(props)];
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).map((icon) => ({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
