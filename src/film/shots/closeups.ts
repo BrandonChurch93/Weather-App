@@ -79,7 +79,7 @@ export function shotState(frame: number): ShotState {
   const pane = phonePane(lerp(FILM_PAGE.height, paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M), out));
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.standIns = ['street card', 'phone box', APP_STAND_IN];
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', APP_STAND_IN];
   return state(frame, 'closeups', shot.shot, {
     address: addressOf('now', { kind: shot.kind, size: 'iphone' }),
     appFrame: sizeOf('iphone'),
