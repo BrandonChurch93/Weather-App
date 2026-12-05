@@ -48,7 +48,7 @@ float vBody(vec3 u, float n0, float fill){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y)) * rs;
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
@@ -56,23 +56,27 @@ float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13
 // brought them from, so the mass's edge rolls and the read is wound into curls. Two phases of the carrying, half a
 // loop apart, of the one pattern, are blended, each weightless where it starts again.
 float vFold = 0.0; // the eaten share at the last place read: the fold between the filaments there
-float vLong = 0.0; // 1 where the march's step may be long at the last place read: outside the hollow and where the still body is thin
+float vLong = 0.0; // 1 where the march's step may be long at the last place read: outside the hollow and where the carried body is thin in both phases
 float vapourDensityL(vec3 pl){
   float d = vHollow(pl);
   vFold = 0.0; vLong = 1.0;
   if(d > 0.0) return 0.0;
-  float n0 = vStill(pl); float fill = vKind().z;
-  if(vRamp(vBody((pl - uVMassC) / uVMassR, n0, fill)) >= ${f(V.thinRamp)}) vLong = 0.0;
+  vec4 s4 = vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
+  // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
+  vec3 bend = ${f(V.eddyLargeM)} * (s4.gba - 0.5) + ${f(V.eddySmallM)} * (vNoise(pl / uVTile * ${f(V.eddyScale)} + vec3(0.71, 0.29, 0.53)).gba - 0.5);
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
-    vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec());
+    vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, n0, fill);
+    if(vRamp(body) >= ${f(V.thinRamp)}) vLong = 0.0;
     vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
-    float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
+    float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0); float thin = ${f(V.veilSoft)} * thinS;
+    float eat = smoothstep(${f(V.eatLow)} - thin, ${f(V.eatHigh)} + thin, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, vNoise(q * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59)).b);
+    fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
@@ -149,7 +153,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
     vec3 pl = ol + dl * t;
     float dn = vapourDensityL(pl); float fold = vFold; float here = len;
     held += here; s0 += here; len = vLong > 0.5 ? max(ds, ${f(V.longStepM)}) : ds;
-    if(dn > 0.002){
+    if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
         tau6 = 0.0; float sl = uVSunStep; held = 0.0;
         for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
@@ -162,7 +166,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
       float h = clamp((pl.y - uVMassC.y) / (2.0 * uVMassR.y) + 0.5, 0.0, 1.0);
       vec3 fill = Lt.zenith * ${f(V.zenithShare)} * mix(0.6, 1.0, h) + Lt.horizon * ${f(V.horizonShare)} + Lt.seaUp * ${f(V.seaShare)} * (1.0 - h);
       vec3 L = Lt.sun * Tl * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0)) * (1.0 - kind.y * (1.0 - h));
-      float a = 1.0 - exp(-dn * sigma * here);
+      float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);
       // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
       // of the ray already covered.
       col += T * a * L * kind.w * (1.0 - ${f(V.coverShade)} * (1.0 - T)); T *= 1.0 - a;
