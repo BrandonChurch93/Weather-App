@@ -73,6 +73,8 @@ export interface GlassDressOptions {
   slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid slab only: eight drops standing on the flat top by formula (no mesh, no draw): the ring they stand inside and a drop's radius, metres, the most slope of a drop's dome in the top's mirror, and the share of the top's dew gone inside a drop. None where not given. */
   slabDrops?: { ringM: number; radiusM: number; slope: number; clear?: number };
+  /** The shares of the zenith's, the horizon's and the sea's light of light() a slab's wet top scatters to the eye (none where not given). */
+  slabFill?: readonly [number, number, number];
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
   reachM?: number;
   // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
@@ -160,6 +162,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
     own.uSlabDrops = { value: new THREE.Vector4(opts.slabDrops?.ringM ?? 1, opts.slabDrops?.radiusM ?? 1, opts.slabDrops?.slope ?? 0, opts.slabDrops?.clear ?? 0) };
+    own.uSlabFill = { value: new THREE.Vector3(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0) };
   }
   const inverse = new THREE.Matrix4();
   if (bodied) {
