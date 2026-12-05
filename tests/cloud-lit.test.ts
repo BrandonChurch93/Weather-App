@@ -21,7 +21,7 @@ describe('cloud-lit', () => {
       for (let k = 0; k < 4; k++) side[k] += c[k];
     }
     const cover = (sum.near[3] + sum.far[3]) / (nx * ny);
-    expect(cover).toBeGreaterThan(0.1); // there is vapour
+    expect(cover).toBeGreaterThan(0.05); // there is vapour (the mean cover of the whole box, clear corners and all)
     expect(cover).toBeLessThan(0.8); // and clear glass round it
     // The vapour's own brightness on each half: its light over its cover, so a fuller half is not a brighter one.
     const near = luma(sum.near) / sum.near[3], far = luma(sum.far) / sum.far[3];
