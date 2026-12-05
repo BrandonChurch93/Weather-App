@@ -1,0 +1,20 @@
+// The motion module (kit/08-BUILD-ORDER.md, Phase 2, "The clocks and the
+// moves"). Every export is a pure function of the time and state it is
+// handed. The app's one clock hands time in; nothing here reads a clock,
+// sets a timer or asks for a frame.
+//
+// clock.ts    the two clocks, the bar and the beat, loops, events (MOTION 2.1)
+// ease.ts     the words of MOTION 9.1
+// moves.ts    the moves of MOTION 9.3 and 9.4, and `moveState`
+// touch.ts    the hours (9.5), hover and pressed (9.6), scroll (9.7)
+// view.ts     turning the view (12.9), breathing and answering (12.10), the change of layout (12.12)
+// readout.ts  `readout(name, motionBars)`
+// settings.ts every number the kit gives no config key, with its place in the kit
+
+export * from './clock';
+export * from './ease';
+export * from './moves';
+export * from './touch';
+export * from './view';
+export * from './readout';
+export * as motionSettings from './settings';

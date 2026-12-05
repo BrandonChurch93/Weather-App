@@ -7,7 +7,9 @@
   "fit": "contain (whole picture, dark surround) or cover (fills the frame, the overhang cut off)",
   "crop": "optional: the part of the picture used, as shares of its width and height: left, top, width, height",
   "stand_in": "the words of a plain dark card, for a part with no approved picture",
-  "why": "one line on the choice"
+  "why": "one line on the choice",
+  "plate": "a kept still of the street under assets-src/street/, with its recipe beside it; fitted like a picture",
+  "clip": "kept footage of the street under assets-src/street/, with from_s (the second of the clip that stands on the cue) and, optionally, speed (a share of natural speed); laid by nearest frame. None is kept today"
  },
  "push": {
   "percent_per_second": 0.3,
@@ -17,23 +19,9 @@
  "entries": [
   {
    "at": "street:open",
-   "stand_in": "STAND-IN: the street. A wet city street in low gold light, the walker from behind. Generated clip not made yet",
-   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
-  },
-  {
-   "at": "street:drops",
-   "stand_in": "STAND-IN: the street. The first drops land on the street and on the shoulders of the walker",
-   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
-  },
-  {
-   "at": "street:rain",
-   "stand_in": "STAND-IN: the street. The rain comes on: rings in the puddles, lights on the wet ground",
-   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
-  },
-  {
-   "at": "street:pocket",
-   "stand_in": "STAND-IN: the street. The hand of the walker goes to a pocket",
-   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+   "plate": "assets-src/street/Weather App - Street Plate The Walk - 1672x941.png",
+   "fit": "cover",
+   "why": "No clip of the walk passed in work.takesPerAsset takes (assets-src/street/RECIPE.md), so the street takes the named fallback of kit/spec/FILM.md: the phone alone against a still street plate. This is the kept plate, in the light of the moment, staged for bars 1 to 4. Not drawn yet: the dark phone in front of it and the drops on its glass; the walker is still in the plate."
   },
   {
    "at": "home:phone",

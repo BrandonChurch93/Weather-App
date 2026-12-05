@@ -144,6 +144,94 @@
       "file": "src/ui/frame/values.ts",
       "sha256": "f0eaf7531604266767df26bf719eb688a90f77b761c17005f410d4ed990108cc",
       "says": "The slot the screens read their values through is empty until the value map of src/data/ is wired into the frame."
+    },
+    {
+      "name": "sky",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The sky and `light()` (method part 4). Stand-in: one flat colour that follows the hour of the place."
+    },
+    {
+      "name": "light",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The one light function every part reads (method part 4). Stand-in: no light at all; every stand-in is unlit."
+    },
+    {
+      "name": "water",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The water (method part 3). Stand-in: one flat plane at the resting level, the sky's colour darkened."
+    },
+    {
+      "name": "glass",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The glass of the sculpture (method part 1). Stand-in: the sculpture's box, bobbing on motion time."
+    },
+    {
+      "name": "glass-cloud",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The cloud inside the glass (method part 2). Stand-in: not staged apart from the sculpture's box."
+    },
+    {
+      "name": "rain",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The rain model (method part 5). Stand-in: one still box from the sculpture's lowest point to the water."
+    },
+    {
+      "name": "rainbow",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The rainbow (method part 8). Stand-in: not staged yet; the bow has no box in the stand-in stage."
+    },
+    {
+      "name": "hour-ring",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). Stand-in: one still box at each hour of the ring."
+    },
+    {
+      "name": "platforms",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
+    },
+    {
+      "name": "small-icons",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
+      "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
+    },
+    {
+      "name": "place-at",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/scenes/settings.ts",
+      "sha256": "c4d914d564865be2a054d62a210fedc8cee3605289af225589349e0745a71da4",
+      "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
     }
   ]
 }

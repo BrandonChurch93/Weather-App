@@ -61,7 +61,7 @@ const readPage = () => {
     searchWords: face.querySelector('[data-part="search-field"] input')?.getAttribute('placeholder') ?? face.querySelector('[data-part="search-field"] button')?.getAttribute('aria-label') ?? null,
     bottomRow: part('bottom-row'),
     rowLit: face.querySelector('[data-part="bottom-row"] [aria-current="page"]')?.textContent ?? null,
-    title: face.querySelector('[data-title]')?.textContent ?? null,
+    title: face.querySelector('[data-title] h1')?.textContent ?? null,
     standIn: face.querySelector('[data-standin="screen"]') !== null,
     targets: Array.from(face.querySelectorAll('[data-target]')).map((el) => ({ of: el.parentElement.dataset.control, ...box(el) })),
     fields: Array.from(face.querySelectorAll('label[data-control]')).map((el) => ({ of: el.dataset.control, ...box(el) })),
