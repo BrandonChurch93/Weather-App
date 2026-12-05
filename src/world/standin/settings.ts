@@ -177,3 +177,14 @@ export const SEA_SHARE = 0.55;
 
 /** The sea reaches this share of the camera's far distance on every side. */
 export const SEA_REACH = 0.95;
+
+/**
+ * A stand-in is drawn as a thin slab at its object's own plane, the upright
+ * one through its centre that faces the camera at rest, so the box seen is
+ * the box staged and not a near face standing half a depth closer. The slab
+ * is this share of the object's depth thick.
+ */
+export const SLAB_SHARE = 0.02;
+
+/** The parts that lie on the water: their depth is their shape, and they keep it. */
+export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'dome-plates', 'platforms', 'ice-plate']);

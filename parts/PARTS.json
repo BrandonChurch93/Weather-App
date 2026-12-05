@@ -150,7 +150,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The sky and `light()` (method part 4). Stand-in: one flat colour that follows the hour of the place."
     },
     {
@@ -158,7 +158,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The one light function every part reads (method part 4). Stand-in: no light at all; every stand-in is unlit."
     },
     {
@@ -166,7 +166,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The water (method part 3). Stand-in: one flat plane at the resting level, the sky's colour darkened."
     },
     {
@@ -174,7 +174,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The glass of the sculpture (method part 1). Stand-in: the sculpture's box, bobbing on motion time."
     },
     {
@@ -182,7 +182,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The cloud inside the glass (method part 2). Stand-in: not staged apart from the sculpture's box."
     },
     {
@@ -190,7 +190,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The rain model (method part 5). Stand-in: one still box from the sculpture's lowest point to the water."
     },
     {
@@ -198,7 +198,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The rainbow (method part 8). Stand-in: not staged yet; the bow has no box in the stand-in stage."
     },
     {
@@ -206,7 +206,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1). Stand-in: one still box at each hour of the ring."
     },
     {
@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
     },
     {
@@ -238,7 +238,7 @@
       "unit": "tonight",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "Tonight's long glass tube across the sea (MOTION 7.3). Stand-in: a run of still boxes along a plain sag, not the night's temperature line."
     },
     {
@@ -246,7 +246,7 @@
       "unit": "tonight",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The hour sculpture over each hour of the ribbon (MOTION 7.3). Stand-in: one turning box an hour."
     },
     {
@@ -254,7 +254,7 @@
       "unit": "week",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "This week's seven glass pillars standing in the sea (MOTION 7.4). Stand-in: one still box a day, the heights in the order of the showcase highs."
     },
     {
@@ -262,7 +262,7 @@
       "unit": "wind",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The glass instrument ring of Wind and Pressure (MOTION 6.1, 6.3). Stand-in: one bobbing box, the ring as seen at rest, without its pointed marks, arrow or needle."
     },
     {
@@ -270,7 +270,7 @@
       "unit": "humidity",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "Humidity's glass drop (MOTION 6.2). Stand-in: one bobbing box."
     },
     {
@@ -278,7 +278,7 @@
       "unit": "sun",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "Sun's glass arch standing in the sea, wide or narrow by layout (MOTION 6.4, SP29). Stand-in: two legs and a beam, three still boxes, with no sun on it."
     },
     {
@@ -286,7 +286,7 @@
       "unit": "moon",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "Moon's glass ball (MOTION 6.5). Stand-in: one bobbing box."
     },
     {
@@ -294,7 +294,7 @@
       "unit": "map",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The map's rigid glass slab in the shape of the lower 48 states, and the piece of it under the Storm page (MOTION 8.1, 12.7, 12.8). Stand-in: one still plain box, not the states' outline."
     },
     {
@@ -302,7 +302,7 @@
       "unit": "map",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The glass clouds over the map; the one over the place in view is the showcase (MOTION 8.2, 12.7). Stand-in: one bobbing box over Denver."
     },
     {
@@ -310,7 +310,7 @@
       "unit": "storm",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The Storm page's glass thundercloud (MOTION 8.3). Stand-in: one bobbing box."
     },
     {
@@ -318,7 +318,7 @@
       "unit": "storm",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Stand-in: one still box 0.48 m tall."
     },
     {
@@ -326,7 +326,7 @@
       "unit": "places",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "Places' glass bell jars, one a saved place (MOTION 7.5). Stand-in: one still box a place, with no weather inside."
     },
     {
@@ -334,7 +334,7 @@
       "unit": "places",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
       "says": "The glass plate under each dome (MOTION 7.5). Stand-in: one still box a place."
     }
   ]
