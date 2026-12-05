@@ -723,6 +723,64 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
   });
+  it('ids(\'city\') with the two storm kinds: the city under the Tornado Warning stands before the city under the thunderstorm warning (R24, 8.2)', async () => {
+    const ALERTS = 'data/showcase/day/alerts.json';
+    const first = JSON.parse(readFileSync(join(ROOT, ALERTS), 'utf8')) as { features: { id: string; geometry: unknown; properties: Record<string, unknown> }[] };
+    const storm = first.features[0]!;
+    // A second warning, of the other kind, over Dallas: an anchor, and no saved place.
+    const tornado = {
+      ...storm,
+      id: `${storm.id}.tornado`,
+      geometry: { type: 'Polygon', coordinates: [[[-97.1, 32.5], [-97.1, 33.1], [-96.4, 33.1], [-96.4, 32.5], [-97.1, 32.5]]] },
+      properties: { ...storm.properties, '@id': `${String(storm.properties['@id'])}.tornado`, id: `${String(storm.properties.id)}.tornado`, event: 'Tornado Warning', areaDesc: 'Dallas, TX' },
+    };
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const rest = ANCHORS.filter((id) => !['denver-co', 'atlanta-ga', 'dallas-tx'].includes(id));
+    for (const features of [[storm, tornado], [tornado, storm]]) {
+      const two = createSource(config, parseAddress('/map?mode=capture', config), {
+        shipped: async (file) => (file === ALERTS ? { ...first, features } : fromDisk(join(ROOT, file))),
+        shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+      });
+      await two.load(parseAddress('/map?mode=capture', config));
+      const values = (address: string): SourceValues => two.values(parseAddress(address, config), SHOWN_AT);
+      expect(values('/map?mode=capture').count('storm')).toBe(2);
+      // The place in view, the tornado's city, the thunderstorm's city, then the anchors that are left, each once.
+      expect(values('/map?mode=capture').ids('city')).toEqual(['denver-co', 'dallas-tx', 'atlanta-ga', ...rest]);
+      // The place in view stands first even when it is under the later storm, and is not listed twice.
+      expect(values('/map?mode=capture&place=atlanta-ga').ids('city').slice(0, 3)).toEqual(['atlanta-ga', 'dallas-tx', 'denver-co']);
+      for (const layer of ['temperature', 'wind', 'cloud']) {
+        const ids = values(`/map?mode=capture&layer=${layer}`).ids('city');
+        expect(ids.slice(0, 3), layer).toEqual(['denver-co', 'dallas-tx', 'atlanta-ga']);
+        expect(new Set(ids).size, layer).toBe(ids.length);
+      }
+    }
+    // The day as shipped has the one storm: Atlanta alone stands under a warning.
+    expect(through('/map?mode=capture').ids('city').slice(0, 3)).toEqual(['denver-co', 'atlanta-ga', 'phoenix-az']);
+  });
+  it('result[n].temp and result[n].icon: every row of "Sea" has both (DATA 10, the Search rows); a row of a place the set does not hold has name and state alone (3.10)', () => {
+    const sea = through('/search?mode=capture&q=Sea');
+    const rows = (v: SourceValues): string[] => v.ids('result').map((id, n) => [id, v.get(`result[${n}].name`)?.text, v.get(`result[${n}].state`)?.text, v.get(`result[${n}].icon`)?.raw, v.get(`result[${n}].temp`)?.text].filter((word) => word !== undefined).join(' | '));
+    expect(rows(sea)).toEqual([
+      'seattle-wa | Seattle | Washington | I27 | 63°',
+      'seatac-wa | SeaTac | Washington | I27 | 62°',
+      'seaside-ca | Seaside | California | I27 | 59°',
+      'seal-beach-ca | Seal Beach | California | I01 | 70°',
+      'searcy-ar | Searcy | Arkansas | I06 | 79°',
+      'seagoville-tx | Seagoville | Texas | I06 | 91°',
+    ]);
+    // A row's temperature and icon are the place's own, the ones Now and Places show (SCREENS 7).
+    sea.ids('result').forEach((id, n) => {
+      expect(sea.get(`result[${n}].temp`)?.text, id).toBe(sea.of(id)?.get('now.temp')?.text);
+      expect(sea.get(`result[${n}].icon`)?.raw, id).toBe(sea.of(id)?.get('now.condition')?.raw);
+    });
+    // No row has one of the two without the other, on any text.
+    for (const q of ['Sea', 'Den', 'Chic', 'Omaha', 'New', 'Atl', 'Nam']) {
+      const v = through(`/search?mode=capture&q=${q}`);
+      v.ids('result').forEach((id, n) => expect(v.get(`result[${n}].temp`) === undefined, `${q} ${id}`).toBe(v.get(`result[${n}].icon`) === undefined));
+    }
+    // Showcase asks no source: a place the day does not hold shows name and state only (3.10's ladder).
+    expect(rows(through('/search?mode=capture&q=Den')).slice(0, 2)).toEqual(['denver-co | Denver | Colorado | I16 | 64°', 'denton-tx | Denton | Texas']);
+  });
   it('place.lat, place.lon and place.elevation_m: where each place stands, the very numbers its sun is computed from', () => {
     // What the data gives on the showcase day. Denver's height is the fixture's own, in its manifest (5.2, D16); the
     // other four stand at their grid cell's height, from the HOURLY reply of the set.
