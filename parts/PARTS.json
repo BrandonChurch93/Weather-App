@@ -246,8 +246,8 @@
       "unit": "map",
       "state": "stand-in",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "8db7446744bfdb00b07304375651a47f03ff52561727e188018f6ed499148117",
-      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). Stand-in: the slab has no projection yet, so a city stands on the slab's top face even in longitude and latitude over the slab's box, pinned with Denver under its cloud; the eleven anchors' points are a table until the values give each city its latitude and longitude."
+      "sha256": "d9c609f09c97bdd399ec8e66de6ef4b77e024f560b613ca903d0b190132a0a8b",
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points and the one storm's point are tables until the values give each city and each storm its latitude and longitude, and the land the dots stand on is not drawn yet."
     },
     {
       "name": "ribbon",
