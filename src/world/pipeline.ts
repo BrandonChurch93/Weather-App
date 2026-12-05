@@ -15,7 +15,7 @@ import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
-import { publishGlass } from './glass/dress';
+import { GLASS_OVER_PASS, publishGlass } from './glass/dress';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
@@ -110,6 +110,11 @@ export interface Pipeline {
 }
 
 const rad = (d: number) => (d * Math.PI) / 180;
+/**
+ * The pass after `over`. The registry's PASSES (src/world/index.ts, the stage's) does not name it yet: its line is
+ * sent to the stage, and until it lands the word is read here as a pass name by this one conversion.
+ */
+const OVER_GLASS = GLASS_OVER_PASS as string as PassName;
 
 /** The parts this pipeline draws, in the order they are registered, and the passes each draws in. */
 export const BUILT_PARTS = {
@@ -722,6 +727,16 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
     // post, never into the mirror.
     call('over', rtScene, false);
+    // What stands on a panel (O25: an icon on a panel lay under the panel's glass): drawn after the panels, into the
+    // scene, over everything in it (the depth is cleared first). Its glass reads the picture behind it where every
+    // glass does (uBehind); that target is free once the front is drawn, so the scene as it stands, panels and all,
+    // is copied into it. While no drawer has anything for the pass nothing is copied, cleared or drawn.
+    const onPanels = inPass(OVER_GLASS);
+    if (onPanels.length > 0 && (frame.icons.length > 0 || onPanels.some((d) => d.objects.length > 0))) {
+      copyMat.uniforms.uTex.value = rtScene.texture; r.setRenderTarget(rtBehind); r.render(sCopy, cam);
+      r.setRenderTarget(rtScene); r.clear(false, true, false);
+      call(OVER_GLASS, rtScene, false, onPanels);
+    }
     // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.

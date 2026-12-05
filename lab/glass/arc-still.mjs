@@ -1,4 +1,4 @@
-// node lab/glass/kind-still.mjs out=<file.png> [kind=thunderstorm] [frame=600] [size=desktop] [diag=<view>]
+// node lab/glass/arc-still.mjs out=<file.png> [kind=thunderstorm] [frame=600] [size=desktop] [diag=<view>] [ui=0]
 // One frame of the built app (dist/) in capture on a kind of the Now screen: PNG, pixel hash, the parts in the frame.
 import { formatFor, openCapture, withApp } from '../../tools/lib/browser.mjs';
 import { readJson } from '../../tools/lib/facts.mjs';
