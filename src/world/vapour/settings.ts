@@ -146,6 +146,11 @@ export const VAPOUR = {
   // the same pixels, the loop closes, and no frame's grain is the last one's.
   // blueTile: the side of the blue-noise tile (./noise.ts) the offset is read from where the drawer has joined the
   // vapour's own uniforms; without them the hash stands in.
+  // jitterShare: the share of a step by which a ray's first step is offset (about its middle). At 1 the offset is the
+  // whole step and shows at 4x as a stipple: MEASURED on the shaded edge's box (lab/vapour/stipple-4x.py, a pixel's
+  // luma against its four neighbours' mean) 0.85 with it, 0.64 with none, the picture's 0.67. The reads are taken
+  // flat along the ray, so a third of a step still hides the steps.
+  jitterShare: 0.35,
   jitterSpread: 0.9, jitterTurns: 297, blueTile: 64,
 
   // THE LIGHT. Only from light(). sunStepM: the first of the six steps toward the sun or moon (they reach 0.38 m, so
@@ -163,7 +168,7 @@ export const VAPOUR = {
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
   lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.08, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.06, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -176,7 +181,7 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.02, shadeLenM: 0.39, shadeBow: 4,
+  shadeMean: 0.02, shadeLenM: 0.44, shadeBow: 4,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -215,6 +220,18 @@ export const VAPOUR = {
   // leaves no cut). With the one body the fill was set again: levelMid 0.15, levelSlope 0.05, rightShare 1.4, veil
   // 0.255 to veilTop 0.95, coreKeep 0.6, creaseWide 0.15; the light: sunGain 10.6, skyBody 1.2, skyShade 0.06.
   shadeOne: 1, shadeBody: 1.15,
+  // ONE BODY ON THE SUN'S SIDE, CURLS IN THE SHADE (order of 4:34 PM, Dec 5). litEven: the share by which the gaps,
+  // the threads and the creases even out to their means (formGap, formMilk, formCrease) where the sun reaches, by
+  // the long shade's own length through the one body (litReach times its depth: over 1 the evening ends sooner).
+  // skyCover: the sky's light left in the shade (skyShade) is cut by the density one read skyUpM above the place,
+  // exp(-skyCover * density), and stands skyOpen times skyShade where it is open above; brought in between the long
+  // shade's depths skyCutFrom and skyCutTo. 0 for litEven or skyCover: the lines are not written at all.
+  // FITTED with them on Desktop 01, frame 240 (lab/vapour/thirds-measure.py): sunGain 7.2 to 4.6 (the evened body is
+  // denser and so paler), shadeLenM 0.39 to 0.44, skyShade back to 0.06, zenithShare 200 to 150, horizonShare 7 to 10:
+  // left 179 151 144, middle 113 101 119, right 65 76 115 against the picture's 174 145 141 / 112 102 114 / 57 76 104.
+  // COST, MEASURED (the big cloud's row at 1408x768, software drawing): 1,913 ms on main, 2,291 ms with the sky's cut,
+  // 1,866 ms with skyCover 0 and the rest as here: the cut's read is the whole of the rise.
+  litEven: 0.35, litReach: 1, skyCover: 9, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
   // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
@@ -240,7 +257,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 7.2, sunFloor: 0.02, skyGain: 0.3, zenithShare: 200, horizonShare: 7, seaShare: 0.8,
+  sunGain: 4.6, sunFloor: 0.02, skyGain: 0.3, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
