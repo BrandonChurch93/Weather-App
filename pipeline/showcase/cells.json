@@ -1,0 +1,212 @@
+{
+  "denver-co": {
+    "address": "https://api.weather.gov/gridpoints/BOU/63,62",
+    "from": "data/recorded/20261205T0639Z/grid/denver-co.json",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -104.976,
+            39.7399
+          ],
+          [
+            -104.9781,
+            39.7619
+          ],
+          [
+            -105.0067,
+            39.7603
+          ],
+          [
+            -105.0045,
+            39.7383
+          ],
+          [
+            -104.976,
+            39.7399
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 1587.0936
+    }
+  },
+  "nampa-id": {
+    "address": "https://api.weather.gov/gridpoints/BOI/121,84",
+    "from": "data/recorded/20261205T0639Z/grid/nampa-id.json",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -116.5426,
+            43.5258
+          ],
+          [
+            -116.5473,
+            43.5471
+          ],
+          [
+            -116.5766,
+            43.5437
+          ],
+          [
+            -116.5719,
+            43.5224
+          ],
+          [
+            -116.5426,
+            43.5258
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 776.0208
+    }
+  },
+  "seattle-wa": {
+    "address": "https://api.weather.gov/gridpoints/SEW/125,68",
+    "from": "data/recorded/20261205T0639Z/grid/seattle-wa.json",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -122.3017,
+            47.5996
+          ],
+          [
+            -122.3079,
+            47.6202
+          ],
+          [
+            -122.3383,
+            47.616
+          ],
+          [
+            -122.3321,
+            47.5954
+          ],
+          [
+            -122.3017,
+            47.5996
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 73.152
+    }
+  },
+  "atlanta-ga": {
+    "address": "https://api.weather.gov/gridpoints/FFC/51,87",
+    "from": "data/recorded/20261205T0639Z/grid/atlanta-ga.json",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -84.3645,
+            33.7419
+          ],
+          [
+            -84.3623,
+            33.7644
+          ],
+          [
+            -84.3894,
+            33.7662
+          ],
+          [
+            -84.3915,
+            33.7437
+          ],
+          [
+            -84.3645,
+            33.7419
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 305.1048
+    }
+  },
+  "new-york-ny": {
+    "address": "https://api.weather.gov/gridpoints/OKX/33,42",
+    "from": "data/recorded/20261205T0639Z/grid/new-york-ny.json",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -74.0009,
+            40.702
+          ],
+          [
+            -73.9965,
+            40.7237
+          ],
+          [
+            -74.0251,
+            40.727
+          ],
+          [
+            -74.0296,
+            40.7054
+          ],
+          [
+            -74.0009,
+            40.702
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 2.1336
+    }
+  },
+  "miami-fl": {
+    "address": "https://api.weather.gov/gridpoints/MFL/110,50",
+    "date": "Sat, 05 Dec 2026 07:07:28 GMT",
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            -80.1763,
+            25.7469
+          ],
+          [
+            -80.1736,
+            25.7696
+          ],
+          [
+            -80.1988,
+            25.7721
+          ],
+          [
+            -80.2015,
+            25.7494
+          ],
+          [
+            -80.1763,
+            25.7469
+          ]
+        ]
+      ]
+    },
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 0.9144
+    }
+  }
+}

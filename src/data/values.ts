@@ -1,0 +1,597 @@
+// The value map (kit/spec/DATA.md section 3): from a set of parsed replies to
+// the words and numbers a screen writes, under the names of 3.12.
+//
+// `placeValues` is one pure function: it makes no call and reads no clock.
+// The instant is passed in, and so is the sky (the sun and moon port).
+import { copy } from '../ui/copy';
+import { chosenPart, codeOfGridWeather, hourLookOf, intensityOfGrid, intensityOfText, isLoudKind, isRainIcon, isRainKind, isWetIcon, kindOf, parseIconAddress, type Intensity, type Kind, type Look, type MoonInput } from './codes';
+import { layerAt, weatherAt, type Alerts, type Grid, type Observation, type Period, type Periods, type Point, type Station, type Warning } from './parse';
+import type { SkyPlace, SkyPort } from './skyPort';
+import { stateName } from './states';
+import * as u from './units';
+
+// ---- named settings of this module (numbers the kit gives with no config key) ----
+
+export const LADDER_STATIONS = 4;
+export const FRESH_MS = 90 * 60000;
+export const STALE_MS = 12 * 3600000;
+export const FUTURE_MS = 10 * 60000;
+export const FORECAST_OLD_MS = 24 * 3600000;
+export const HOURS_HELD = 25;
+export const DAYS_HELD = 7;
+export const CHART_COLUMNS = 8;
+export const POP_SHOWN_FROM = 20;
+export const GUST_OVER_SPEED_MPH = 3;
+export const PAST3_NEAREST_MS = 3 * 3600000;
+export const PAST3_WINDOW_MS = 30 * 60000;
+export const RAIN_ENDS_WITHIN_HOURS = 12;
+export const RAIN_ENDS_POP_UNDER = 15;
+export const WARMEST_OVER_TODAY = 3;
+export const EASING_UNDER_NOW_MPH = 3;
+export const RISING_OVER_NOW_MPH = 5;
+export const DRIER_FROM = 3;
+export const DRIER_MOST = 15;
+export const PRESSURE_OUTLOOK_FROM = 0.02;
+export const PRESSURE_SLOWLY_MOST = 0.05;
+export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
+export const GOLDEN_SUN_MOST_DEG = 10;
+const HOUR_MS = 3600000;
+const BOUNDS = { tempF: [-80, 135], windMph: [0, 200], gustMph: [0, 250], percent: [0, 100], inHg: [25, 32], miles: [0, 100] } as const;
+const within = (x: number | null, [low, high]: readonly [number, number]): number | null => (x !== null && x >= low && x <= high ? x : null);
+
+// ---- what goes in ----
+
+export interface PlaceMeta {
+  id: string;
+  name: string | null;
+  /** Two letters. */
+  state: string | null;
+  latitude: number;
+  longitude: number;
+  /** True for the one place that came from the device's own position and, in Showcase mode, for the set's current place. */
+  isCurrent: boolean;
+  zone?: string | null;
+  elevationM?: number | null;
+}
+/** The parsed replies of one place. Null is a reply that did not come or failed its shape check. */
+export interface PlaceReplies {
+  point: Point | null;
+  stations: Station[] | null;
+  obs: Record<string, Observation | null>;
+  obsList: Record<string, Observation[] | null>;
+  hourly: Periods | null;
+  forecast: Periods | null;
+  grid: Grid | null;
+}
+export interface ValueInputs {
+  /** World time. The only time this module knows. */
+  instantMs: number;
+  place: PlaceMeta;
+  replies: PlaceReplies;
+  /** Null when ALERTS did not answer. */
+  alerts: Alerts | null;
+  /** The sun and moon. Without it their values are absent and day or night falls back to the word in the icon address. */
+  sky?: SkyPort | null;
+  /** The aurora number A at the place (4.5), when a copy under 3 hours old is to hand. */
+  auroraA?: number | null;
+  /** FIELDS layer `pres` at the place: S(k) in hPa for k = 0 and the whole hours after h0 (3.5, D5). */
+  pressureSteps?: readonly (number | null)[] | null;
+  /** The zone of last resort (3.3): the device's own. */
+  deviceZone?: string | null;
+}
+
+// ---- what comes out ----
+
+/** One value, ready for the screen: the shape of the screens' contract, with the short form where the copy table has one. */
+export interface Written {
+  text: string;
+  spoken: string;
+  raw: number | string | boolean | null;
+  short?: string;
+  /** The station and the record time a reading came from (3.2). */
+  station?: string;
+  time?: number;
+  /** True when the reading came from step 3 of the station ladder. */
+  stale?: boolean;
+}
+export interface PlaceValues {
+  id: string;
+  instantMs: number;
+  zone: string;
+  /** By the names of 3.12: `now.temp`, `hour[3].temp`, `day[0].high`. An absent value has no entry. */
+  values: Record<string, Written>;
+  /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
+  hourCount: number;
+  dayCount: number;
+  /** The k of the first hour of the hours list on Now: the first whole hour after the instant. */
+  listFrom: number;
+  /** The weather kind now (4.5), which picks the sculpture. */
+  kind: Kind | null;
+  /** `stale`, `source-down`, or null (12.1). */
+  state: 'stale' | 'source-down' | null;
+  /** What `source-down` is about, in the order of D49. */
+  down: ('forecast' | 'warnings')[];
+  /** The time of the oldest reading on screen, when the state is `stale`. */
+  staleTime: Written | null;
+  /** Storm ids of the active warnings whose polygon holds the place. */
+  warnings: string[];
+}
+
+interface Reading {
+  value: number;
+  station: string;
+  time: number;
+  stale: boolean;
+}
+
+// ---- small helpers ----
+
+export function inPolygon(lon: number, lat: number, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > lat !== yj > lat && lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+/** A warning is shown from when it is sent to its end; a cancelled or expired one is dropped (8.1). */
+export function isActive(w: Warning, instantMs: number): boolean {
+  if (w.ends === null || w.ends <= instantMs) return false;
+  if (w.sent !== null && w.sent > instantMs + FUTURE_MS) return false;
+  if (w.messageType === 'Cancel' || w.action === 'CAN' || w.action === 'EXP') return false;
+  return true;
+}
+export const TORNADO_WARNING = 'Tornado Warning';
+export const THUNDERSTORM_WARNING = 'Severe Thunderstorm Warning';
+export const holdsPlace = (w: Warning, place: { latitude: number; longitude: number }): boolean => w.polygons.some((ring) => inPolygon(place.longitude, place.latitude, ring));
+const sentence = (parts: (string | null)[]): string | null => {
+  const kept = parts.filter((part): part is string => part !== null);
+  return kept.length > 0 ? kept.join(' ') : null;
+};
+const lower = (words: string): string => words.charAt(0).toLowerCase() + words.slice(1);
+
+/** One pure function: a place's values from a set of replies and an instant. */
+export function placeValues(input: ValueInputs): PlaceValues {
+  const { instantMs, place, replies, alerts } = input;
+  const sky = input.sky ?? null;
+  const values: Record<string, Written> = {};
+  const put = (name: string, text: string | null, raw: Written['raw'], spoken?: string | null, more?: Partial<Written>): void => {
+    if (text !== null) values[name] = { text, spoken: spoken ?? text, raw, ...more };
+  };
+  const from = (r: Reading): Partial<Written> => ({ station: r.station, time: r.time, stale: r.stale });
+
+  // -- the frame values (3.3) --
+  const stations = (replies.stations ?? []).slice(0, LADDER_STATIONS);
+  const zone = replies.point?.zone ?? place.zone ?? stations.find((s) => s.zone)?.zone ?? input.deviceZone ?? 'UTC';
+  const name = place.isCurrent ? (replies.point?.city ?? place.name) : (place.name ?? replies.point?.city ?? null);
+  const stateCode = place.state ?? replies.point?.state ?? null;
+  put('place.name', name ?? 'Current location', name);
+  const state = stateName(stateCode);
+  if (state !== null && stateCode !== null) put('place.state', state, stateCode, state, { short: stateCode });
+  put('place.date', u.writeDate(instantMs, zone), u.localDateKey(instantMs, zone));
+  put('place.time', u.writeClock(instantMs, zone), u.cutToMinute(instantMs), null, { short: u.writeClockBare(instantMs, zone) });
+  put('place.is_current', place.isCurrent ? 'true' : 'false', place.isCurrent);
+
+  // -- the forecast replies: none is given when over 24 hours old (12.1) --
+  const young = <T extends { updateTime: number | null }>(reply: T | null): T | null => (reply && (reply.updateTime === null || instantMs - reply.updateTime <= FORECAST_OLD_MS) ? reply : null);
+  const hourly = young(replies.hourly);
+  const forecast = young(replies.forecast);
+  const grid: Grid | null = young(replies.grid);
+  const down: PlaceValues['down'] = [];
+  if (!hourly || !forecast || !grid) down.push('forecast');
+  if (!alerts) down.push('warnings');
+
+  // -- the sky --
+  const elevationM = place.elevationM ?? replies.hourly?.elevationM ?? null;
+  const skyPlace: SkyPlace = { latitude: place.latitude, longitude: place.longitude, elevationM };
+  const sunAt = (ms: number) => (sky ? sky.sun(ms, skyPlace) : null);
+  const moonAt = (ms: number): MoonInput | null => (sky ? sky.moon(ms, skyPlace) : null);
+  /** Day or night (4.2, D10): by the sun. With no sun to hand, the stand-in is the word in the icon address. */
+  const isDay = (ms: number, word: 'day' | 'night' | null): boolean => {
+    return sky ? sky.isDay(ms, skyPlace) : word !== 'night';
+  };
+
+  // -- the station ladder (3.2, D4) --
+  const fits = (o: Observation, most: number): boolean => o.time <= instantMs + FUTURE_MS && instantMs - o.time < most;
+  const staleness: { any: boolean; oldest: number | null } = { any: false, oldest: null };
+  function ladder(pick: (o: Observation) => number | null, how: { list?: boolean; steps12?: boolean } = {}): Reading | null {
+    for (const station of stations) {
+      const latest = replies.obs[station.id] ?? null;
+      const records = how.list ? [...(latest ? [latest] : []), ...(replies.obsList[station.id] ?? [])] : latest ? [latest] : [];
+      for (const record of records.sort((a, b) => b.time - a.time)) {
+        const value = fits(record, FRESH_MS) ? pick(record) : null;
+        if (value !== null) return { value, station: station.id, time: record.time, stale: false };
+      }
+    }
+    if (how.steps12) return null;
+    let best: Reading | null = null;
+    for (const station of stations) {
+      for (const record of [replies.obs[station.id] ?? null, ...(replies.obsList[station.id] ?? [])]) {
+        if (!record || !fits(record, STALE_MS)) continue;
+        const value = pick(record);
+        if (value !== null && (best === null || record.time > best.time)) best = { value, station: station.id, time: record.time, stale: true };
+      }
+    }
+    return best;
+  }
+  /** A reading that reaches the screen: a stale one sets the state and gives its time. */
+  const shown = (r: Reading | null): Reading | null => {
+    if (r?.stale) {
+      staleness.any = true;
+      staleness.oldest = staleness.oldest === null ? r.time : Math.min(staleness.oldest, r.time);
+    }
+    return r;
+  };
+  const fahrenheit = (q: u.Quantity | null): number | null => within(q ? u.toFahrenheit(q) : null, BOUNDS.tempF);
+  const percent = (q: u.Quantity | null): number | null => within(q ? u.toPercent(q) : null, BOUNDS.percent);
+  const mph = (q: u.Quantity | null, bounds: readonly [number, number] = BOUNDS.windMph): number | null => within(q ? u.toMph(q) : null, bounds);
+  const inHg = (q: u.Quantity | null): number | null => within(q ? u.toInHg(q) : null, BOUNDS.inHg);
+
+  // -- the readings now (3.4, 3.7) --
+  const temp = shown(ladder((o) => fahrenheit(o.temperature)));
+  const windSpeed = shown(ladder((o) => mph(o.windSpeed)));
+  const windDir = shown(ladder((o) => (o.windDirection ? u.toDegrees(o.windDirection) : null)));
+  const gust = ladder((o) => mph(o.windGust, BOUNDS.gustMph), { steps12: true });
+  const humidity = shown(ladder((o) => percent(o.relativeHumidity)));
+  const dew = shown(ladder((o) => fahrenheit(o.dewpoint)));
+  const visibility = shown(ladder((o) => within(o.visibility ? u.toMiles(o.visibility) : null, BOUNDS.miles)));
+  const pressure = shown(ladder((o) => inHg(o.barometricPressure) ?? inHg(o.seaLevelPressure), { list: true }));
+  const seaLevel = ladder((o) => (o.seaLevelPressure && inHg(o.seaLevelPressure) !== null ? u.paToHpa(o.seaLevelPressure.value) : null), { list: true });
+  const feelsReading = ladder((o) => fahrenheit(o.heatIndex), { steps12: true }) ?? ladder((o) => fahrenheit(o.windChill), { steps12: true });
+  const feelsF = feelsReading?.value ?? fahrenheit(layerAt(grid, 'apparentTemperature', instantMs));
+
+  // -- the hours (3.5): h0 is the whole hour nearest the instant --
+  const h0 = Math.floor((instantMs + HOUR_MS / 2) / HOUR_MS) * HOUR_MS;
+  const periodAt = (start: number): Period | null => hourly?.periods.find((p) => p.start === start && p.end > instantMs) ?? null;
+  const currentPeriod = hourly?.periods.find((p) => p.start <= instantMs && instantMs < p.end) ?? null;
+  const intensityAt = (ms: number): Intensity => intensityOfGrid(weatherAt(grid, ms)) ?? 'moderate';
+  /** The code of an hour: out of the icon address, else by the sky cover rule (4.6). */
+  const codeAt = (icon: string | null, ms: number, use: 'now' | 'hour'): { code: string; word: 'day' | 'night' | null } | null => {
+    const address = parseIconAddress(icon);
+    if (address) return { code: chosenPart(address, use).code, word: address.word };
+    const wet = codeOfGridWeather(weatherAt(grid, ms));
+    const cover = percent(layerAt(grid, 'skyCover', ms));
+    const code = wet ?? (cover === null ? null : u.skyCode(cover));
+    return code ? { code, word: null } : null;
+  };
+  interface Hour {
+    start: number;
+    look: Look | null;
+    tempF: number | null;
+    pop: number | null;
+    windMph: number | null;
+    humidity: number | null;
+  }
+  const hours: Hour[] = [];
+  for (let k = 0; k < HOURS_HELD; k += 1) {
+    const start = h0 + k * HOUR_MS;
+    const period = periodAt(start);
+    if (!period) break;
+    const tempF = fahrenheit(period.temperature) ?? fahrenheit(layerAt(grid, 'temperature', start));
+    const code = codeAt(period.icon, start, 'hour');
+    const look = code ? hourLookOf({ code: code.code, day: isDay(start, code.word), intensity: intensityAt(start), moon: moonAt(start), tempF, feelsF: fahrenheit(layerAt(grid, 'apparentTemperature', start)) }) : null;
+    const pop = percent(period.pop);
+    const spoken = u.parseSpeedText(period.windSpeedText);
+    hours.push({
+      start,
+      look,
+      tempF,
+      pop,
+      windMph: k === 0 ? (windSpeed?.value ?? null) : (mph(layerAt(grid, 'windSpeed', start)) ?? within(spoken, BOUNDS.windMph)),
+      humidity: k === 0 ? (humidity?.value ?? null) : (percent(period.relativeHumidity) ?? percent(layerAt(grid, 'relativeHumidity', start))),
+    });
+  }
+  // In `hours`, the first hour of the list on Now: the first whole hour after the instant.
+  const firstListed = h0 > instantMs ? 0 : 1;
+  const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
+    const whole = pop === null ? null : u.roundPercent(pop);
+    return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
+  };
+
+  // -- the condition now (3.4) and the kind (4.5) --
+  const warningsHere = (alerts?.warnings ?? []).filter((w) => isActive(w, instantMs) && holdsPlace(w, place));
+  const iconRecord = (() => {
+    for (const station of stations) {
+      const o = replies.obs[station.id] ?? null;
+      if (o && fits(o, FRESH_MS) && parseIconAddress(o.icon)) return o;
+    }
+    return null;
+  })();
+  const nowCode = iconRecord ? codeAt(iconRecord.icon, instantMs, 'now') : currentPeriod ? codeAt(currentPeriod.icon, instantMs, 'now') : null;
+  const sunNow = sunAt(instantMs);
+  const nowLook = nowCode
+    ? kindOf({
+        code: nowCode.code,
+        day: isDay(instantMs, nowCode.word),
+        intensity: (iconRecord ? intensityOfText(iconRecord.textDescription) : null) ?? intensityAt(instantMs),
+        moon: moonAt(instantMs),
+        sunAltitudeDeg: sunNow?.altitudeDeg ?? null,
+        inTornadoWarning: warningsHere.some((w) => w.event === TORNADO_WARNING),
+        inThunderstormWarning: warningsHere.some((w) => w.event === THUNDERSTORM_WARNING),
+        skyCoverPercent: percent(layerAt(grid, 'skyCover', instantMs)),
+        auroraA: input.auroraA ?? null,
+        windMph: windSpeed?.value ?? null,
+        gustMph: gust?.value ?? null,
+        tempF: temp?.value ?? null,
+        feelsF,
+      })
+    : null;
+  const kind = nowLook?.kind ?? null;
+  if (nowLook) {
+    put('now.condition', nowLook.words, nowLook.icon, lower(nowLook.words), { short: nowLook.short, ...(iconRecord ? { station: iconRecord.stationId ?? undefined, time: iconRecord.time } : {}) });
+    put('now.icon', nowLook.icon, nowLook.icon, lower(nowLook.words));
+    put('now.kind', nowLook.kind, nowLook.kind);
+  }
+  if (temp) put('now.temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value), from(temp));
+  if (feelsF !== null) put('now.feels', u.writeTemp(feelsF), feelsF, u.speakTemp(feelsF));
+  if (kind === 'rainbow' && sunNow) {
+    const centre = (sunNow.azimuthDeg + 180) % 360;
+    put('now.note', sentence([copy.note.rainbow[0], copy.note.rainbowIn(centre > 0 && centre < 180 ? 'eastern' : 'western')]), centre);
+  } else if (kind === 'stars' || kind === 'full_moon' || kind === 'northern_lights') {
+    put('now.note', copy.note[kind].join(' '), kind);
+  }
+
+  // -- today high and low (3.4), with the traps of 11.3 --
+  const today = u.zoneParts(instantMs, zone);
+  const localInstant = (dayOffset: number, hour: number): number => u.instantOfLocal(today.year, today.month, today.day + dayOffset, hour, 0, zone);
+  const noon = localInstant(0, 12);
+  const fiveAm = today.hour < 6 ? localInstant(0, 5) : localInstant(1, 5);
+  const dateOf = (ms: number): number => u.localDateKey(ms, zone);
+  const todayKey = dateOf(instantMs);
+  const upcoming = (forecast?.periods ?? []).filter((p) => p.end > instantMs);
+  const forecastHigh = fahrenheit(layerAt(grid, 'maxTemperature', noon)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === todayKey)?.temperature ?? null);
+  const forecastLow = fahrenheit(layerAt(grid, 'minTemperature', fiveAm)) ?? fahrenheit(upcoming.find((p) => p.isDaytime === false)?.temperature ?? null);
+  const tonightEnd = fiveAm + HOUR_MS;
+  const tonightTemps = hours.filter((h) => h.start <= tonightEnd && h.tempF !== null).map((h) => h.tempF as number);
+  // The larger and the smaller are chosen on the rounded numbers; the one kept is written from its own unrounded value.
+  const byRounded = (all: (number | null)[], better: (a: number, b: number) => boolean): number | null => {
+    let best: number | null = null;
+    for (const x of all) if (x !== null && (best === null || better(u.roundTemp(x), u.roundTemp(best)))) best = x;
+    return best;
+  };
+  const highF = forecastHigh === null ? null : byRounded([forecastHigh, temp?.value ?? null], (a, b) => a > b);
+  const lowF = forecastLow === null ? null : byRounded([forecastLow, temp?.value ?? null, ...tonightTemps], (a, b) => a < b);
+
+  // -- the hour values by name (3.5) --
+  const pressureSteps = input.pressureSteps ?? null;
+  const s0 = pressureSteps?.[0] ?? null;
+  const hourPressure = (k: number): number | null => {
+    if (!pressure) return null;
+    if (k === 0) return pressure.value;
+    const sk = pressureSteps?.[k] ?? null;
+    return s0 === null || sk === null ? null : within(pressure.value + u.hpaToInHg(sk - s0), BOUNDS.inHg);
+  };
+  // The names (SCREENS.md, Now and the hour charts): hour[0] is NOW itself, the
+  // readings; hour[1] is h0 and hour[k] the whole hour k - 1 after it. NOW stands
+  // in for h0 on the charts, so hour[1] has no chart value of its own: the eight
+  // columns are hour[0], then hour[2] to hour[8].
+  if (hours.length > 0) {
+    put('hour[0].label', copy.nowLabel, instantMs);
+    if (nowLook) put('hour[0].icon', nowLook.icon, nowLook.icon, lower(nowLook.words), { short: nowLook.short });
+    if (temp) put('hour[0].temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value));
+  }
+  hours.forEach((h, index) => {
+    const k = index + 1;
+    put(`hour[${k}].label`, u.writeHour(h.start, zone), h.start);
+    if (h.look) put(`hour[${k}].icon`, h.look.icon, h.look.icon, lower(h.look.words), { short: h.look.words });
+    if (h.tempF !== null) put(`hour[${k}].temp`, u.writeTemp(h.tempF), h.tempF, u.speakTemp(h.tempF));
+    const pop = popShown(h.pop, h.look?.icon);
+    if (pop !== null) put(`hour[${k}].pop`, u.writePercent(pop), pop, u.speakPercent(pop));
+    if (index < CHART_COLUMNS) {
+      const chart = index === 0 ? 0 : k;
+      if (h.windMph !== null) put(`hour[${chart}].wind`, u.writeSpeedNumber(h.windMph), h.windMph, u.speakSpeed(h.windMph));
+      if (h.humidity !== null) put(`hour[${chart}].hum`, `${u.roundPercent(h.humidity)}`, h.humidity, u.speakPercent(h.humidity));
+      const p = hourPressure(index);
+      if (p !== null) put(`hour[${chart}].pres`, u.writePressureNumber(p), p, u.speakPressure(p));
+    }
+  });
+
+  // -- tonight.summary (3.11) --
+  const rainEnds = (() => {
+    const first = hours[firstListed];
+    if (!first || !(isRainIcon(nowLook?.icon) || isRainIcon(first.look?.icon))) return null;
+    return hours.find((h, k) => k > firstListed && h.start - instantMs <= RAIN_ENDS_WITHIN_HOURS * HOUR_MS && h.look !== null && !isRainIcon(h.look.icon) && h.pop !== null && u.roundPercent(h.pop) !== null && (u.roundPercent(h.pop) as number) < RAIN_ENDS_POP_UNDER) ?? null;
+  })();
+  const fourAm = today.hour < 4 ? localInstant(0, 4) : localInstant(1, 4);
+  const elevenPm = fourAm - 5 * HOUR_MS;
+  const everyHour = (fromMs: number, toMs: number, icons: string[]): boolean => {
+    const span = hours.filter((h) => h.start >= fromMs && h.start <= toMs);
+    const last = hours[hours.length - 1];
+    return span.length > 0 && !!last && last.start >= toMs && span.every((h) => h.look !== null && icons.includes(h.look.icon));
+  };
+  const CLEAR_NIGHT_ICONS = ['I06', 'I07', 'I08', 'I37', 'I38', 'I39'];
+  const clearOvernight = everyHour(Math.max(rainEnds?.start ?? 0, elevenPm, hours[firstListed]?.start ?? 0), fourAm, CLEAR_NIGHT_ICONS);
+  const elevenAm = today.hour < 11 ? localInstant(0, 11) : localInstant(1, 11);
+  const sunnyMorning = everyHour(Math.max(elevenAm - 4 * HOUR_MS, hours[firstListed]?.start ?? 0), elevenAm, ['I01', 'I02']);
+  const rainEndsHour = rainEnds ? u.writeHour(rainEnds.start, zone) : null;
+  put('tonight.summary', sentence([rainEndsHour ? `Rain ends by ${rainEndsHour}.` : null, clearOvernight ? 'Clear overnight.' : null, sunnyMorning ? 'A sunny morning.' : null]), rainEnds?.start ?? null);
+  if (rainEnds && rainEndsHour) put('tonight.rain_ends', rainEndsHour, rainEnds.start);
+
+  // -- the week (3.6) --
+  interface Day {
+    noon: number;
+    icon: string | null;
+    highF: number | null;
+    lowF: number | null;
+  }
+  const days: Day[] = [];
+  if (forecast) {
+    for (let d = 0; d < DAYS_HELD; d += 1) {
+      const dayNoon = localInstant(d, 12);
+      const key = dateOf(dayNoon);
+      const dayPeriod = upcoming.find((p) => p.isDaytime === true && dateOf(p.start) === key) ?? null;
+      const nightPeriod = upcoming.find((p) => p.isDaytime === false && dateOf(p.start) === key && u.zoneParts(p.start, zone).hour >= 12) ?? null;
+      const iconPeriod = dayPeriod ?? (d === 0 ? (upcoming[0] ?? null) : null);
+      let look: Look | null = null;
+      if (iconPeriod) {
+        const code = codeAt(iconPeriod.icon, iconPeriod.start, 'hour');
+        const day = dayPeriod ? true : isDay(instantMs, code?.word ?? null);
+        const strongest = intensityOfGrid((grid?.weather ?? []).filter((w) => w.start < iconPeriod.end && w.end > Math.max(iconPeriod.start, instantMs)).flatMap((w) => w.value)) ?? 'moderate';
+        const t = fahrenheit(iconPeriod.temperature);
+        look = code ? hourLookOf({ code: code.code, day, intensity: strongest, moon: day ? null : moonAt(instantMs), tempF: t, feelsF: null }) : null;
+      }
+      const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
+      const low = d === 0 ? lowF : fahrenheit(nightPeriod?.temperature ?? null);
+      days.push({ noon: dayNoon, icon: look?.icon ?? null, highF: high, lowF: low });
+      put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? 'Today' : u.writeWeekday(dayNoon, zone));
+      if (look) put(`day[${d}].icon`, look.icon, look.icon, lower(look.words), { short: look.words });
+      if (high !== null) put(`day[${d}].high`, u.writeTemp(high), high, u.speakTemp(high));
+      if (low !== null) put(`day[${d}].low`, u.writeTemp(low), low, u.speakTemp(low));
+      const pops = [dayPeriod, nightPeriod, d === 0 && !dayPeriod ? iconPeriod : null].map((p) => (p ? percent(p.pop) : null)).filter((x): x is number => x !== null);
+      const pop = popShown(pops.length > 0 ? Math.max(...pops) : null, look?.icon);
+      if (pop !== null) put(`day[${d}].pop`, u.writePercent(pop), pop, u.speakPercent(pop));
+    }
+  }
+  const todayHigh = days[0]?.highF ?? null;
+  let warmest: Day | null = null;
+  for (const day of days.slice(1)) if (day.highF !== null && (warmest === null || u.roundTemp(day.highF) > u.roundTemp(warmest.highF as number))) warmest = day;
+  const warmestHolds = warmest !== null && todayHigh !== null && u.roundTemp(warmest.highF as number) >= u.roundTemp(todayHigh) + WARMEST_OVER_TODAY;
+  const thunderDay = days.slice(1).find((day) => day.icon === 'I17' || day.icon === 'I18') ?? null;
+  put(
+    'week.summary',
+    sentence([warmestHolds && warmest ? `Warmest on ${u.writeWeekday(warmest.noon, zone)}.` : null, thunderDay ? `${copy.thunderstorms.canonical} ${u.writeWeekday(thunderDay.noon, zone)} afternoon.` : null]),
+    warmestHolds && warmest ? warmest.noon : null,
+  );
+
+  // -- wind (3.7) --
+  if (windSpeed) {
+    const calm = u.isCalm(windSpeed.value);
+    put('wind.speed', u.writeSpeed(windSpeed.value), windSpeed.value, u.speakSpeed(windSpeed.value), { short: calm ? u.CALM : u.writeSpeedNumber(windSpeed.value), ...from(windSpeed) });
+    put('wind.scale', u.windScale(windSpeed.value), u.roundMph(windSpeed.value));
+    if (!calm && windDir) {
+      const point = u.pointOf(windDir.value);
+      put('wind.dir', point, windDir.value, lower(u.writeFromDirection(windDir.value)), { short: point, ...from(windDir) });
+      put('wind.dir_words', u.writeFromDirection(windDir.value), point);
+      put('wind.dir_fact', u.writeDirectionFact(windDir.value), windDir.value, `${lower(u.writeFromDirection(windDir.value))}, ${u.speakDegrees(windDir.value)}`);
+      put('wind.deg', u.writeDegrees(windDir.value), u.roundDegrees(windDir.value), u.speakDegrees(windDir.value));
+    }
+    // Trap 4: a gust is shown only when it is at least 3 mph above the speed, both rounded.
+    if (gust && u.roundMph(gust.value) >= u.roundMph(windSpeed.value) + GUST_OVER_SPEED_MPH) {
+      put('wind.gust', u.writeSpeed(gust.value), gust.value, u.speakSpeed(gust.value), { short: u.writeSpeedNumber(gust.value), ...from(gust) });
+    }
+    const later = hours.slice(1, CHART_COLUMNS).map((h) => h.windMph).filter((x): x is number => x !== null);
+    if (later.length > 0) {
+      const now = u.roundMph(windSpeed.value);
+      const lowest = later.reduce((a, b) => (u.roundMph(b) < u.roundMph(a) ? b : a));
+      const highest = later.reduce((a, b) => (u.roundMph(b) > u.roundMph(a) ? b : a));
+      if (u.roundMph(lowest) <= now - EASING_UNDER_NOW_MPH && !u.isCalm(lowest)) put('wind.outlook', `Easing to ${u.writeSpeed(lowest)} overnight.`, lowest);
+      else if (u.roundMph(highest) >= now + RISING_OVER_NOW_MPH) put('wind.outlook', `Rising to ${u.writeSpeed(highest)} overnight.`, highest);
+    }
+  }
+
+  // -- humidity (3.7) --
+  if (humidity) put('hum.value', u.writePercent(humidity.value), humidity.value, u.speakPercent(humidity.value), { short: `${u.roundPercent(humidity.value)}`, ...from(humidity) });
+  if (dew) {
+    // Trap 5: a dew point above the temperature, both rounded, is shown equal to the temperature.
+    const dewShown = temp && u.roundTemp(dew.value) > u.roundTemp(temp.value) ? temp.value : dew.value;
+    put('hum.dew', u.writeTemp(dewShown), dewShown, u.speakTemp(dewShown), from(dew));
+    put('hum.comfort', u.comfortWord(dewShown), u.roundTemp(dewShown));
+  }
+  if (visibility) put('hum.visibility', u.writeDistance(visibility.value), visibility.value, u.speakDistance(visibility.value), from(visibility));
+  const nextSunrise = sky ? sky.nextSunrise(instantMs, skyPlace) : null;
+  let lowTonight: number | null = null;
+  if (humidity && nextSunrise !== null) {
+    const through = hours.filter((h) => h.start <= nextSunrise && h.humidity !== null).map((h) => h.humidity as number);
+    if (through.length > 1) lowTonight = through.reduce((a, b) => ((u.roundPercent(b) ?? 101) < (u.roundPercent(a) ?? 101) ? b : a));
+  }
+  if (lowTonight !== null) {
+    put('hum.low_tonight', u.writePercent(lowTonight), lowTonight, u.speakPercent(lowTonight), { short: `${u.roundPercent(lowTonight)}` });
+    const drop = humidity ? (u.roundPercent(humidity.value) as number) - (u.roundPercent(lowTonight) as number) : 0;
+    if (isRainKind(kind) && drop >= DRIER_FROM && drop <= DRIER_MOST) put('hum.outlook', 'A little drier once the rain ends.', drop);
+  }
+
+  // -- pressure (3.7) --
+  if (pressure) {
+    put('pres.value', u.writePressure(pressure.value), pressure.value, u.speakPressure(pressure.value), { short: u.writePressureNumber(pressure.value), ...from(pressure) });
+    // The same station and the same field as the pressure shown.
+    const record = [replies.obs[pressure.station] ?? null, ...(replies.obsList[pressure.station] ?? [])].find((o) => o !== null && o.time === pressure.time) ?? null;
+    const field = record && inHg(record.barometricPressure) === null ? 'seaLevelPressure' : 'barometricPressure';
+    const earlier = (replies.obsList[pressure.station] ?? [])
+      .map((o) => ({ value: inHg(o[field]), gap: pressure.time - o.time }))
+      .filter((r): r is { value: number; gap: number } => r.value !== null && Math.abs(r.gap - PAST3_NEAREST_MS) <= PAST3_WINDOW_MS)
+      .sort((a, b) => Math.abs(a.gap - PAST3_NEAREST_MS) - Math.abs(b.gap - PAST3_NEAREST_MS))[0];
+    if (earlier) {
+      const change = pressure.value - earlier.value;
+      put('pres.past3', u.writePressureChange(change), change, u.speakPressureChange(change));
+      put('pres.trend', u.trendWord(change), u.roundInHg(change), lower(u.trendWord(change)));
+    }
+    const column7 = hourPressure(CHART_COLUMNS - 2);
+    if (column7 !== null) {
+      // Trap 6: the change shown is the difference of the two columns as shown.
+      const change = u.shownPressureChange(pressure.value, column7);
+      put('pres.next6', u.writePressureChange(change), change, u.speakPressureChange(change));
+      const size = Math.abs(change);
+      if (size >= PRESSURE_OUTLOOK_FROM && today.hour >= PRESSURE_OUTLOOK_AFTER_HOUR) {
+        const word = change > 0 ? copy.trend.rising : copy.trend.falling;
+        put('pres.outlook', `${word}${size <= PRESSURE_SLOWLY_MOST ? ' slowly' : ''} overnight.`, change);
+      }
+    }
+  }
+  if (seaLevel) put('pres.sea_level', `${u.roundHalfUp(seaLevel.value)}`, seaLevel.value, null, from(seaLevel));
+
+  // -- sun and moon (3.7, D43), through the port --
+  if (sky) {
+    const minute = (ms: number | null): number | null => (ms === null ? null : u.nearestMinute(ms));
+    const clock = (name: string, ms: number | null): void => {
+      if (ms !== null) put(name, u.writeClock(ms, zone), ms);
+    };
+    const times = sky.sunTimes(instantMs, skyPlace);
+    const rise = minute(times.sunriseMs);
+    const set = minute(times.sunsetMs);
+    const next = times.next === 'sunset' ? set : times.next === 'sunrise' ? rise : null;
+    if (times.next !== null) put('sun.next', times.next, times.next);
+    clock('sun.next_time', next);
+    clock('sun.rise', rise);
+    clock('sun.set', set);
+    if (next !== null) {
+      const minutes = u.minutesBetween(instantMs, next);
+      put('sun.until', u.writeUntil(minutes), minutes, `in ${u.speakLength(minutes)}`, { short: u.writeUntil(minutes, 'short') });
+    }
+    // The length of day is worked from its two ends as shown (5.2).
+    const dayRise = minute(times.daySunriseMs);
+    const daySet = minute(times.daySunsetMs);
+    if (dayRise !== null && daySet !== null && daySet > dayRise) {
+      const minutes = u.minutesBetween(dayRise, daySet);
+      put('sun.daylight', u.writeLength(minutes), minutes, u.speakLength(minutes));
+    }
+    clock('sun.last_light', minute(times.lastLightMs));
+    clock('sun.first_light', minute(times.firstLightMs));
+    const evening = today.hour >= 12;
+    if (sunNow && sunNow.altitudeDeg > 0 && sunNow.altitudeDeg <= GOLDEN_SUN_MOST_DEG && evening && (kind === 'sunny' || kind === 'partly_cloudy' || kind === 'showers' || kind === 'rainbow')) {
+      put('sun.outlook', 'Golden light until the sun goes down.', sunNow.altitudeDeg);
+    }
+
+    const moon = sky.moon(instantMs, skyPlace);
+    put('moon.lit', u.writeMoonLit(moon.litPercent), moon.litPercent, `${u.speakMoonLit(moon.litPercent)} lit`, { short: `${u.roundMoonLit(moon.litPercent)}` });
+    put('moon.phase', moon.phaseName, moon.waxing, lower(moon.phaseName));
+    const within24 = (ms: number | null): number | null => (ms !== null && ms - instantMs <= 24 * HOUR_MS ? u.nearestMinute(ms) : null);
+    const moonTimes = sky.moonTimes(instantMs, skyPlace);
+    const moonset = within24(moonTimes.moonsetMs);
+    clock('moon.set', moonset);
+    clock('moon.rise', within24(moonTimes.moonriseMs));
+    const full = moonTimes.nextFullMoonMs;
+    if (full !== null) put('moon.next_full', dateOf(full) === todayKey ? copy.fullMoonTonight : u.writeMonthDay(full, zone), full);
+    const midnight = localInstant(1, 0);
+    if (moonset !== null && moonset < midnight && everyHour(Math.max(moonset, hours[0]?.start ?? 0), fourAm, ['I06', 'I07'])) put('moon.outlook', 'Sets before midnight. Stars after.', moonset);
+  }
+
+  const staleTime: Written | null = staleness.oldest === null ? null : { text: u.writeClock(staleness.oldest, zone), spoken: u.writeClock(staleness.oldest, zone), raw: staleness.oldest };
+  return {
+    id: place.id,
+    instantMs,
+    zone,
+    values,
+    hourCount: hours.length === 0 ? 0 : hours.length + 1,
+    dayCount: days.length,
+    listFrom: firstListed + 1,
+    kind,
+    state: down.length > 0 ? 'source-down' : staleness.any ? 'stale' : null,
+    down,
+    staleTime,
+    warnings: warningsHere.map((w) => w.stormId ?? w.id ?? '').filter((id) => id !== ''),
+  };
+}
+
+/** True when the place has a rain, snow, thunder or wind kind: it is then not "quiet" (3.11). */
+export const isLoud = (values: PlaceValues): boolean => isLoudKind(values.kind);

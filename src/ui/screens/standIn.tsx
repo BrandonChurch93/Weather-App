@@ -31,16 +31,21 @@ export function standInScreen(route: Route, title: string): ScreenDefinition {
     route,
     title,
     standIn: true,
-    parts({ frame, address }) {
+    parts({ frame, address, state }) {
       return [
         {
           name: 'title',
+          title: true,
           at: { x: frame.area.x + frame.area.width / 2, y: frame.H / 2, space: 'frame', hang: ['centre', 'middle'] },
           content: (
             <div className={frameStyles.block} style={{ fontFamily: FLAT.type }} data-standin="screen">
-              <h1 className={`${typeClass('title')} ${frameStyles.blockTitle}`} tabIndex={-1} data-title="">{title}</h1>
+              <h1 className={typeClass('title')}>{title}</h1>
               <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>Stand-in screen, {frame.layout} layout</p>
               <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>{reads(address)}</p>
+              {state.words.map((line) => (
+                <p key={line} className={`${typeClass('sentence')} ${frameStyles.blockNote}`} data-state-words={state.slot ?? ''}>{line}</p>
+              ))}
+              {state.note !== null ? <p className={`${typeClass('body')} ${frameStyles.blockNote}`} data-state-note="">{state.note}</p> : null}
             </div>
           ),
         },
