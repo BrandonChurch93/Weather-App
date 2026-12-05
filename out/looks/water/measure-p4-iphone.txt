@@ -1,0 +1,21 @@
+picture: references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png
+ours:    out/work/stills/p4j-iphone.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.199   0.173    0.87
+nearLeft band contrast               0.388   0.468    1.21
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 22      30    1.36
+nearLeft edge (95th row step)        0.610   0.863    1.41
+nearRight mean brightness            0.107   0.109    1.02
+nearRight band contrast              0.331   0.277    0.84
+nearRight band height px                 4       4    1.00
+nearRight band length px                24      26    1.08
+nearRight edge (95th row step)       0.502   0.489    0.97
+lower foot light (x 12-381, y 810-  0.1288  0.1359    1.06
+lower foot blue / red                 1.78    1.54    0.86
+lower underCloud light (x 150-245,  0.2050  0.2013    0.98
+lower underCloud blue / red           2.04    1.19    0.58
+lower farLeft light (x 8-60, y 615  0.1737  0.1599    0.92
+lower farLeft blue / red              2.12    1.45    0.69
+column: underCloud / farLeft          1.18    1.26    1.07
+lower windows: {"foot":{"x0":12,"x1":381,"y0":810,"y1":848},"underCloud":{"x0":150,"x1":245,"y0":615,"y1":632},"farLeft":{"x0":8,"x1":60,"y0":615,"y1":632}}
