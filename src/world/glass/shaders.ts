@@ -5,12 +5,22 @@ import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
 
+// With GLASS_PIECES defined (a dressed mesh that names pieces, ./dress.ts) each vertex stands at the model's place
+// times its own piece's: one mesh, one draw, its pieces moved by the frame. Without it nothing is read but the model.
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
+#ifdef GLASS_PIECES
+attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
+#endif
 varying vec3 vWp, vN; varying float vR;
 void main(){
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vWp = wp.xyz; vN = mat3(modelMatrix) * normal; vR = aRadius;
+#ifdef GLASS_PIECES
+  mat4 own = modelMatrix * uPiece[int(aPiece + 0.5)];
+#else
+  mat4 own = modelMatrix;
+#endif
+  vec4 wp = own * vec4(position, 1.0);
+  vWp = wp.xyz; vN = mat3(own) * normal; vR = aRadius;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 

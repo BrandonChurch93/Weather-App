@@ -158,6 +158,8 @@ export const GLASS = {
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
+  // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
+  piecesMost: 8,
   chosen: 'full',
 };
 
