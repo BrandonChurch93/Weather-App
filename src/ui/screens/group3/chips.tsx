@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { hashSeed } from '../../../core/random';
 import { loopBars, loopPhase } from '../../../motion/clock';
+import { HOVER_RIM } from '../../../motion/settings';
 import { copy } from '../../copy';
 import { TYPE_ROLES, typeClass, whiteAt } from '../../type';
 import { typeWidth } from '../../type/width';
@@ -355,12 +356,32 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
 
 // --------------------------------------------------------------- the drawing
 
-/** The dot, the leader and the label of one chip. A chip that carries no note shows its note while it is `over`: under the pointer, by the app's own state (MOTION 9.6). */
-function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: boolean; strength?: number; swell?: number }): ReactNode {
+/**
+ * How far a chip's hover note is open, 0 to 1, from what the runtime tells of the chip (MOTION 9.6: a small
+ * thing brightens only, in half a beat, and goes back to rest in 1 beat): the share of the hover's brightening
+ * the chip stands at. Null, the chip at rest: 0.
+ */
+export function chipOver(touch: { rimBrightness: number } | null | undefined): number {
+  if (touch === null || touch === undefined) return 0;
+  const share = (touch.rimBrightness - 1) / HOVER_RIM;
+  // Full within a millionth is full: the sum 1 + 0.15 does not give 0.15 back whole.
+  return share >= 1 - 1e-6 ? 1 : Math.max(0, share);
+}
+
+/**
+ * The dot, the leader and the label of one chip. A chip that carries no note shows its note while it is `over`:
+ * under the pointer, by the app's own state (MOTION 9.6). `over` is a share: the note opens with the hover and
+ * closes as the chip goes back to rest, the glass growing and shrinking with it, so no frame gains or loses a
+ * note whole (M11).
+ */
+function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip: PlacedChip; layout: Group3Layout; scale: number; over: number; strength?: number; swell?: number }): ReactNode {
   const look = CHIP_LABEL[layout];
   const k = scale;
   const { words, kind } = chip;
-  const note = chip.note ?? (over ? words.hover : undefined);
+  const opening = chip.note === undefined && words.hover !== undefined && over > 0 && over < 1;
+  const note = chip.note ?? (over > 0 ? words.hover : undefined);
+  // The room the note takes at full, by the type's own width: its gap and its letters.
+  const room = opening ? (labelWidth(layout, words, note) - labelWidth(layout, words, undefined)) * k : 0;
   const height = look.height * k;
   const selected = kind === 'selected';
   const storm = kind === 'storm';
@@ -391,7 +412,11 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip
         <span {...whiteAt(NAME_WHITE)} data-chip-name="">{words.name}</span>
         {words.value !== undefined ? <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: VALUE_WEIGHT }} data-chip-value="">{words.value}</span> : null}
         {words.unit !== undefined ? <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, marginLeft: (look.unitGap - look.gap) * k }} data-chip-unit="">{words.unit}</span> : null}
-        {note !== undefined ? <span {...whiteAt(NOTE_WHITE)} data-chip-note="">{note}</span> : null}
+        {note === undefined ? null : opening ? (
+          <span className={whiteAt(NOTE_WHITE).className} style={{ ...whiteAt(NOTE_WHITE).style, flex: 'none', overflow: 'hidden', whiteSpace: 'nowrap', width: Math.max(0, room - look.gap * k) * over, marginLeft: -look.gap * k * (1 - over), opacity: over }} data-chip-note="" data-chip-note-open={Math.floor(over * 1000 + 0.5) / 1000}>{note}</span>
+        ) : (
+          <span {...whiteAt(NOTE_WHITE)} data-chip-note="">{note}</span>
+        )}
       </span>
     </span>
   );
@@ -439,14 +464,14 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
  * that come stand at its share and the forms that leave stand under them at the rest of it, as
  * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud. With a motion time the dots swell.
  */
-export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion): ScreenPart[] {
+export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, over: (id: string) => boolean | number, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion): ScreenPart[] {
   const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({
         name: `own:chip-leaving:${chip.id}` as const,
         at: chipAt(chip),
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={false} strength={1 - fade.share} swell={swell(chip)} /></span>,
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} over={0} strength={1 - fade.share} swell={swell(chip)} /></span>,
       }))
     : [];
   return [
@@ -457,7 +482,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       at: chipAt(chip),
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} over={over(chip.id)} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} over={Math.min(1, Math.max(0, Number(over(chip.id))))} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} />,
     })),
   ];
 }

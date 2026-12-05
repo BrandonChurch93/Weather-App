@@ -22,3 +22,27 @@ export function steps(limitMinutes) {
  * step with no picture.
  */
 export const GATE_OFF = 'gate=off';
+
+/** The most seconds of the machine's own time a page is waited on for the values of a state (`dataOnHand`). */
+const DATA_WAIT_SECONDS = 30;
+/** How often it is asked, in ms of the machine's own time. */
+const DATA_ASK_MS = 50;
+
+/**
+ * Waits, in the machine's own time, until the values of the state the page is going to are on hand (`readout('data')`,
+ * src/capture/drawn.ts). A page stepped by hand reads its values from files, and they come when they are read, not on a
+ * beat of the page's clock: stepped on without this, the frame they land on differs from one run to the next.
+ * It is asked after a step, not after the change of address: the page takes a change up on its next frame, so the
+ * first frame of a change is drawn before its values can be there, on every run.
+ * Gives the ms waited; throws when they do not come.
+ */
+export async function dataOnHand(page) {
+  const began = process.hrtime.bigint();
+  for (;;) {
+    const read = await page.evaluate(() => window.drawn.readout('data', 0));
+    const waited = Number(process.hrtime.bigint() - began) / 1e6;
+    if (read.onHand) return waited;
+    if (waited > DATA_WAIT_SECONDS * 1000) throw new Error(`the values of ${read.address} are not on hand after ${DATA_WAIT_SECONDS} s`);
+    await new Promise((done) => setTimeout(done, DATA_ASK_MS));
+  }
+}

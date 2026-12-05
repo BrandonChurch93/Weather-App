@@ -52,6 +52,7 @@ function layoutBlock(layout: TypeLayout): string {
   }
   lines.push(`  --type-reading-tracking: ${READING_TRACKING_EM[layout]};`);
   lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
+  lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -97,7 +98,7 @@ function roleBlock(name: TypeRoleName): string {
       ].join('\n'),
     );
   }
-  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));\n}`);
+  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));\n}`);
   return blocks.join('\n\n');
 }
 
