@@ -11,6 +11,11 @@ export const GLASS = {
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
   wallM: 0.018,
   wallShare: 0.24,
+  // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
+  // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
+  // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
+  // count as a seam and not as the outline (from, to; starting numbers).
+  seamM: 0.005, seamBehindM: [0.01, 0.04],
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [4.0, 2.0, 1.3], // starting number: deeper tint on a longer path in glass
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
@@ -48,6 +53,13 @@ export const VAPOUR = {
   lightSteps: 6, // same
   wispLow: 0.42, wispHigh: 0.68, // starting numbers: where the noise turns from clear air to vapour
   sunStepM: 0.012, skyShade: 0.3, // starting numbers: the first of the six steps toward the sun (they reach 0.23 m, so one lobe shades the next), and the share of the sky's light left in the deep shade
+  // The vapour is one mass (lead's ruling D51). Source: approved Desktop 01 at full size, by eye and by a count of bright
+  // pixels of low colour: the mass runs from 7% to 85% of the sculpture's width and from 24% to 96% of its height down
+  // from the top; it fills about 95% of the front lobe's width, 80% of the left lobe's, the lower 40% of the top lobe
+  // and about a fifth of the right lobes. massMid and massHalf are shares of the sculpture's width, height and width;
+  // massCut is how far the noise is pushed down outside it, between massEdge (shares of the mass's own half size);
+  // swirlTurn (radians at the middle) and swirlTight are starting numbers.
+  massMid: [-0.07, 0.37, 0.0], massHalf: [0.42, 0.4, 0.4], massCut: 0.6, massEdge: [0.8, 1.3], swirlTurn: 0.6, swirlTight: 1.2,
   deepLight: 0.06, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
   sunGain: 0.62, sunFloor: 0.3, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
   hgForward: 0.8, hgBack: -0.3, // same
