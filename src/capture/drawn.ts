@@ -9,6 +9,11 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
+import type { WorldFrame } from '../core/frame';
+import {
+  moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
+  READOUT_NAMES, type MoveNow, type Mover, type Shown,
+} from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { stageFrame, stagingOf } from '../scenes';
@@ -60,8 +65,21 @@ export interface DrawnInfo {
   standInNames: string[];
   diagnostic: string | null;
   address: string;
+  /** The move the frame is in, or null: its name in the table, its two ends and the share of its time done. */
+  move: { name: string; from: string; to: string; share: number } | null;
   framesDrawn: number;
   world: object;
+}
+
+/** One move, as capture is told it: two addresses as `setAddress` takes them, and the bar the move starts on. */
+export interface DrawnMove {
+  from: string;
+  to: string;
+  startedAtBars: number;
+  /** The move's length in beats where the film's cues give it (a size step takes the beats between its cues). Left out: the table's length. */
+  lengthBeats?: number;
+  /** Reduced motion: the move is a 1-beat fade. */
+  reducedMotion?: boolean;
 }
 
 export interface Drawn {
@@ -71,6 +89,12 @@ export interface Drawn {
   frame(n: number): Promise<void>;
   /** Puts the app in any state without the film: an address, a world time (ISO instant, or null for the address's own) and a motion time in bars. */
   setAddress(address: string, worldTime: string | null, motionTime: number): Promise<void>;
+  /**
+   * Draws any instant of any move, without the film: the move between the two addresses (picked from what differs between them),
+   * started on `startedAtBars` and exactly as long as written, at a world time (ISO instant, or null for the two addresses' own,
+   * carried across the move) and a motion time in bars. A pure function of what it is told: the same call gives the same pixels.
+   */
+  setMove(move: DrawnMove, worldTime: string | null, motionTime: number): Promise<void>;
   /** The numbers the motion tests need, by name, at a motion time in bars. */
   readout(name: string, motionTime: number): unknown;
   setFormat(format: { width: number; height: number; pixelRatio?: number }): Promise<void>;
@@ -101,6 +125,11 @@ export interface Runtime {
   drawLive(): void;
   /** Autopilot: draws the film frame the injected clock stands on. */
   drawAutopilot(): void;
+  /** Live and autopilot: the store's address. Where it differs from the one shown, a move starts at the motion time of the next frame drawn. */
+  follow(next: Address): void;
+  setReducedMotion(reducedMotion: boolean): void;
+  /** The move the last frame drawn was in, for the interface's own parts. Null when none runs. */
+  moveNow(): MoveNow | null;
   resize(width: number, height: number, devicePixelRatio: number): void;
   renderer: CoreRenderer;
 }
@@ -138,21 +167,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let framesDrawn = 0;
 
   const layout = () => layoutFor(address, css.width, css.height, config);
+  /** A state a move starts or ends in: an address, and the layout the frame has for it. */
+  const shownOf = (one: Address): Shown => ({ address: one, layout: layoutFor(one, one.size.width ?? css.width, one.size.height ?? css.height, config) });
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
     address.mode === 'capture' ? devicePixelRatio : Math.min(devicePixelRatio, config.tiers.budgets[layout()][level].pixelRatioCap);
 
   // World time at the start: the real instant in Live data, else the instant of the set in view.
-  const setInstant = () => parseInstant(address.kind ? config.kinds[address.kind].testTime : config.showcase.moment);
-  const worldStart = (): number => {
-    let start = address.data === 'live' && options.realStartMs !== null ? options.realStartMs : setInstant();
-    if (address.time !== null) {
+  const setInstant = (of: Address) => parseInstant(of.kind ? config.kinds[of.kind].testTime : config.showcase.moment);
+  const worldStartOf = (of: Address): number => {
+    let start = of.data === 'live' && options.realStartMs !== null ? options.realStartMs : setInstant(of);
+    if (of.time !== null) {
       const local = minutesOfLocalDay(start, PLACE_UTC_OFFSET_MINUTES);
-      start += (address.time - local) * 60000;
+      start += (of.time - local) * 60000;
     }
     return start;
   };
+  const worldStart = (): number => worldStartOf(address);
   let worldMs = worldStart();
+  // What is held between frames: the state shown and the moves running (src/motion/mover.ts).
+  let mover: Mover = moverAt(shownOf(address));
+  /** The world time's start through the moves running: it glides from one state's to the next and never steps. */
+  const worldStartNow = (): number => moverNumber(mover, motionBars, (shown) => worldStartOf(shown.address));
 
   const renderer = createRenderer(canvas, { ...css, pixelRatio: pixelRatio() });
   const random = createRandom(config.seed);
@@ -187,17 +223,36 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const tier = (): 'final' | Level => (address.mode === 'capture' ? 'final' : level);
 
-  /** The one object the world draws this frame from. */
-  const frameNow = () =>
+  /** One state staged at this frame's two times. */
+  const stageShown = (shown: Shown): WorldFrame =>
     stageFrame({
-      address,
-      format: { layout: layout(), width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
+      address: shown.address,
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
       motionBars,
       worldMs,
-      place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
+      place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
       values: null,
       config,
     });
+
+  /**
+   * The one object the world draws this frame from, staged through the mover.
+   * With no move running it is the staging of the state shown. In a move the
+   * camera, the air and the objects are the two stagings folded by the move
+   * (src/motion/stageMove.ts); the rest is the frame of the state arrived at.
+   */
+  const frameNow = (): WorldFrame => {
+    if (mover.legs.length === 0) return stageShown(mover.shown);
+    const staged = moverStaged(mover, motionBars, (shown) => {
+      const frame = stageShown(shown);
+      return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
+    });
+    return { ...stageShown(moverTarget(mover)), camera: staged.camera, air: staged.air, objects: staged.objects };
+  };
+  const moveInfo = (): DrawnInfo['move'] => {
+    const moving = moveNow(mover, motionBars);
+    return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
+  };
 
   const worldInfo = (): object => {
     if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
@@ -224,6 +279,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     renderer.resize({ ...css, pixelRatio: pixelRatio() });
     disposeWorld();
     buildWorld();
+  };
+
+  /** An address given from outside. The mode belongs to the page, not to a state set from inside it. */
+  const adopted = (next: string): Address => {
+    const parsed = parseAddress(next, config);
+    return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
   };
 
   const captureClock = () => ({ fps: config.film.fps, worldStartMs: worldStart(), liveBeatSeconds: config.motion.liveBeatSeconds, bars: options.bars });
@@ -258,6 +319,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     standInNames: STAND_INS.map((part) => part.name),
     diagnostic,
     address: formatAddress(address),
+    move: moveInfo(),
     framesDrawn,
     world: worldInfo(),
   });
@@ -270,13 +332,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = n;
       motionBars = times.motionBars;
       worldMs = times.worldMs;
+      // A film frame is a function of its number alone: no move is carried in from an earlier call.
+      mover = moverAt(shownOf(address));
       draw();
       await shown();
     },
     async setAddress(next, worldTime, motionTime) {
-      const parsed = parseAddress(next, config);
-      // The mode belongs to the page, not to a state set from inside it.
-      address = { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
+      address = adopted(next);
       if (address.size.width !== null && address.size.height !== null) {
         css = { width: address.size.width, height: address.size.height };
         canvas.style.width = `${css.width}px`;
@@ -286,21 +348,47 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       rebuild();
       frameNumber = null;
       motionBars = motionTime;
+      // A jump: no move.
+      mover = moverAt(shownOf(address));
       worldMs = worldTime === null ? worldStart() : parseInstant(worldTime);
       draw();
       await shown();
     },
+    async setMove(move, worldTime, motionTime) {
+      const from = adopted(move.from);
+      address = adopted(move.to);
+      const sized = address.size.width !== null && address.size.height !== null && (address.size.width !== css.width || address.size.height !== css.height);
+      if (address.size.width !== null && address.size.height !== null) {
+        css = { width: address.size.width, height: address.size.height };
+        canvas.style.width = `${css.width}px`;
+        canvas.style.height = `${css.height}px`;
+      }
+      diagnostic = address.diag;
+      // The world is built again only where the frame or the view changed: every instant of one move is drawn by one world.
+      if (sized || view() !== built) rebuild();
+      frameNumber = null;
+      motionBars = motionTime;
+      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats, reducedMotion: move.reducedMotion });
+      worldMs = worldTime === null ? worldStartNow() : parseInstant(worldTime);
+      draw();
+      await shown();
+    },
     readout(name, motionTime) {
-      const loopBars = 2;
       switch (name) {
         case 'times':
-          return { motionTime, ...splitBars(motionTime), loopShare: (((motionTime / loopBars) % 1) + 1) % 1 };
+          return { motionTime, ...splitBars(motionTime), loopShare: motionReadout('loop.phase', motionTime) };
         case 'world':
           return worldInfo();
         case 'standins':
           return { count: STAND_INS.length, names: STAND_INS.map((part) => part.name) };
+        case 'move':
+          // The move the app is in at that motion time, with its state: null when none runs.
+          return moveNow(mover, motionTime);
+        case 'names':
+          return ['times', 'world', 'standins', 'move', 'names', ...READOUT_NAMES];
         default:
-          throw new Error(`No readout named "${name}". The readouts are: times, world, standins.`);
+          // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
+          return motionReadout(name, motionTime);
       }
     },
     async setFormat(format) {
@@ -325,17 +413,28 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const seconds = clock.seconds();
       frameNumber = null;
       motionBars = motionAtSeconds(seconds, config.motion.liveBeatSeconds);
-      worldMs = worldStart() + seconds * 1000;
+      // A change of the address or of the layout starts its move at this frame's motion time.
+      mover = moverFollow(mover, shownOf(address), motionBars);
+      worldMs = worldStartNow() + seconds * 1000;
       draw();
     },
     drawAutopilot() {
       if (!clock) return;
-      const times = timesAtFrame(Math.floor(clock.seconds() * config.film.fps), captureClock());
+      const times = timesAtFrame(Math.floor(clock.seconds() * config.film.fps), { ...captureClock(), worldStartMs: 0 });
       frameNumber = times.frame;
       motionBars = times.motionBars;
-      worldMs = times.worldMs;
+      mover = moverFollow(mover, shownOf(address), motionBars);
+      worldMs = worldStartNow() + times.worldMs;
       draw();
     },
+    follow(next) {
+      // The mode, the data mode and the view of the canvas stay the page's.
+      address = { ...next, mode: address.mode };
+    },
+    setReducedMotion(reducedMotion) {
+      mover = moverReducedMotion(mover, reducedMotion);
+    },
+    moveNow: () => moveNow(mover, motionBars),
     resize(width, height, ratio) {
       css = { width, height };
       devicePixelRatio = ratio;

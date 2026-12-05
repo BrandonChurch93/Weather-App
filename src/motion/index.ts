@@ -20,4 +20,5 @@ export * from './touch';
 export * from './view';
 export * from './readout';
 export * from './stageMove';
+export * from './mover';
 export * as motionSettings from './settings';
