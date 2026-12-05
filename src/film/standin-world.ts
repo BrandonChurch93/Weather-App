@@ -6,7 +6,8 @@
 // How: for that build alone the tool hands the world's entry (src/world/index.ts) this module where it asks for
 // `./pipeline`. Nothing under src/world/ is changed. Everything the pipeline's module exports is passed on; the two
 // names the entry uses are replaced: no part is registered, so every object of the frame is the stand-in drawer's,
-// and a frame is one clear and that drawer's one pass, as the entry itself draws a view with no horizon row.
+// and a frame is one clear and that drawer alone, as the entry itself draws a view with no horizon row (here in
+// two steps, the sky and the sea and then the rest: see `run`).
 // It goes when the world's entry takes a switch of its own for this (asked of the seam's keeper).
 
 import type { Camera } from 'three';
@@ -33,7 +34,17 @@ export function createFramePipeline(context: PartContext) {
       renderer.autoClear = false;
       renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);
-      standIn.drawer.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects, camera });
+      // Two steps of the one drawer: the sky and the sea first, then, over a cleared depth, everything else. Measured
+      // Dec 5, 2026 (round R4, faults 7, 19 and 22): in one step the drawer's sea plane hid the rain's column and the
+      // week row on some frames and not on others (film frames 1242 to 1266, 1404 to 1464 and from 1724, the same 31
+      // objects, 30 calls and 350 triangles on every one), and with the sea left out they stood on all of them. So in
+      // this preview pass the sea never hides an object; a foot below the water line shows. The drawer is not changed.
+      const shared = { behind: null, mirror: null, light: null };
+      const ground = frame.objects.filter((object) => object.part === 'sky' || object.part === 'water');
+      const rest = frame.objects.filter((object) => object.part !== 'sky' && object.part !== 'water');
+      standIn.drawer.draw({ name: 'behind', mirrored: false, shared, frame, objects: ground, camera });
+      renderer.clear(false, true, false);
+      standIn.drawer.draw({ name: 'behind', mirrored: false, shared, frame, objects: rest, camera });
       renderer.autoClear = autoClear;
     },
     info: (): object => ({ standInsOnly: true, by: 'src/film/standin-world.ts' }),

@@ -32,7 +32,7 @@ sys.dont_write_bytecode = True  # these scripts import one another; no __pycache
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from PIL import Image
-from pictures import READ_EDGE, ROOT, WORK, config, fit, frame_record, load, rel, save_png, sha_file, source, unit_pair, unit_record, write_record
+from pictures import drawable, READ_EDGE, ROOT, WORK, config, fit, frame_record, load, rel, save_png, sha_file, source, unit_pair, unit_record, write_record
 from crops import box_px, grid_regions
 from sheet import pair_sheets, unit_motion
 
@@ -101,7 +101,7 @@ def standins_of(unit, held):
     own = [part for part in parts if part.get('unit') == unit]
     stand = [part for part in own if part['state'] == 'stand-in']
     frames = []
-    for row in held['stills']:
+    for row in drawable(held['stills'], say=False):
         record = frame_record(os.path.join(ROOT, row['file'])) or {}
         frames.append((row['id'], record.get('standIns'), record.get('standInNames') or []))
     counts = sorted({n for _, n, _ in frames if n is not None})
@@ -139,7 +139,15 @@ def main():
     made = []
     sheet_pairs = []
     lines = []
+    said = []
     for n, row in enumerate(held['stills'], start=1):
+        # A view the page cannot draw as its row asks is not in the pack; a view outside the unit's clip is, and both are said.
+        if row.get('notDrawable'):
+            said.append(f'- View {n}, {row["shows"]}: **not drawn**. {row["notDrawable"]}')
+            print(f'  {row["id"]}: NOT DRAWABLE, not in the pack')
+            continue
+        if row.get('outsideClip'):
+            said.append(f'- View {n}, {row["shows"]}: this still is not a frame of the clip below: {row["outsideClip"]}.')
         ours, approved, _ = unit_pair(unit, row['id'])
         how = 'camera match' if row['compare'] == 'camera' else 'look comparison, not a camera match' if row['compare'] == 'look' else 'no approved picture at this view: judged alone'
         folder = os.path.join(judge, 'stills', f'{n}-{row["id"]}')
@@ -209,6 +217,12 @@ def main():
         f'- `notes/standins.md`: the count of stand-ins. In this unit: {stand_count}.', '',
         '`LISTING.txt` lists every file with its size and hash.',
     ]
+    for part in (clip['parts'] if clip else []):
+        if part.get('notDrawable') or clip.get('notDrawable'):
+            said.append(f'- Clip part {part["name"]}: **not drawn**, no sheet. {part.get("notDrawable") or clip.get("notDrawable")}')
+    if said:
+        said_text, dropped['README.md'] = clean_text('\n'.join(said))
+        readme += ['', '## What is not here, and what stands apart', '', said_text]
     if held['rows'].get('provisional'):
         readme += ['', '**These frames were drawn from provisional rows** (frame numbers and views not yet the judged ones). The pack is a trial of the pack, not a judged round.']
     write_text(os.path.join(out, 'README.md'), '\n'.join(readme))

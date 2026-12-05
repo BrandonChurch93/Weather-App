@@ -27,6 +27,10 @@ export const RAIN = {
   // weather starts. `airShownS`: the longest a drop of the list is in the air, shown seconds, hang and fall
   // (MEASURED on Desktop's list: 0.6 and 0.617); the veil thins over it.
   births: { unformBeats: 1, formBeats: 1, formFromShare: 0.5, airShownS: 1.22 },
+  // Reduced motion (kit/spec/MOTION.md 2, Reduced motion; law M10): "the leading weather keeps falling at half its
+  // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
+  // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
+  reduced: { countK: 0.5 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).

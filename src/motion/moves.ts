@@ -186,7 +186,7 @@ export function reducedMove(move: MoveSpec): MoveSpec {
   return { ...MOVES['reduced-fade'], from: move.from, to: move.to };
 }
 
-const NEAR_A_BEAT = 1e-9;
+export const NEAR_A_BEAT = 1e-9;
 /** Live (9.2): the move starts at once and is lengthened by up to 1 beat so that it ends on a beat. A move with no length (pressed, "within one frame") is done as it starts. */
 export function moveEndBars(move: MoveSpec, startedAtBars: MotionBars): MotionBars {
   if (move.lengthBeats <= 0) return startedAtBars;

@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib
 import numpy as np
 from PIL import Image, ImageDraw
 from against import lab_of
-from pictures import BG, INK, READ_EDGE, WORK, font, load, rel, save_jpg, source, unit_pair, unit_record, write_record
+from pictures import drawable, BG, INK, READ_EDGE, WORK, font, load, rel, save_jpg, source, unit_pair, unit_record, write_record
 
 GAP = 8
 CAP = 20
@@ -112,7 +112,7 @@ def main():
     ap.add_argument('--name')
     a = ap.parse_args()
     if a.unit:
-        for row in unit_record(a.unit)['stills']:
+        for row in drawable(unit_record(a.unit)['stills']):
             if (a.still and row['id'] != a.still) or not row.get('key'):
                 continue
             ours, approved, _ = unit_pair(a.unit, row['id'])
