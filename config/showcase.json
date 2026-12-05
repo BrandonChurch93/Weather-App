@@ -70,23 +70,161 @@
       "stills": [
         {
           "shows": "Desktop Now at the moment",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-01",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "bow.shoot",
+                    "atBars": 0,
+                    "instant": "launch",
+                    "on": "rainbow"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now at the moment",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-01",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "bow.shoot",
+                    "atBars": 0,
+                    "instant": "launch",
+                    "on": "rainbow"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now at the moment",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-01",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "bow.shoot",
+                    "atBars": 0,
+                    "instant": "launch",
+                    "on": "rainbow"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up a hand's width from the glass",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-rainbow",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "bow.shoot",
+                    "atBars": 0,
+                    "instant": "launch",
+                    "on": "rainbow"
+                  }
+                ]
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, `bow.shoot`, then one loop"
+        "shows": "Desktop, `bow.shoot`, then one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 600,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "bow.shoot",
+            "firstFrame": 0,
+            "frames": 120
+          },
+          {
+            "name": "loop",
+            "firstFrame": 120,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              [
+                {
+                  "name": "bow.shoot",
+                  "atBars": 0,
+                  "instant": "launch",
+                  "on": "rainbow"
+                }
+              ]
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -108,23 +246,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind sunny",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=sunny",
+          "frame": 240,
+          "key": "showcase-sunny",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind sunny",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=sunny",
+          "frame": 240,
+          "key": "showcase-sunny",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind sunny",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=sunny",
+          "frame": 240,
+          "key": "showcase-sunny",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=sunny&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-sunny",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=sunny",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -146,23 +382,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind partly_cloudy",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=partly_cloudy",
+          "frame": 240,
+          "key": "showcase-partly_cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind partly_cloudy",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=partly_cloudy",
+          "frame": 240,
+          "key": "showcase-partly_cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind partly_cloudy",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=partly_cloudy",
+          "frame": 240,
+          "key": "showcase-partly_cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=partly_cloudy&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-partly_cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=partly_cloudy",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -184,23 +518,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind cloudy",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=cloudy",
+          "frame": 240,
+          "key": "showcase-cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind cloudy",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=cloudy",
+          "frame": 240,
+          "key": "showcase-cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind cloudy",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=cloudy",
+          "frame": 240,
+          "key": "showcase-cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=cloudy&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-cloudy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=cloudy",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -222,23 +654,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind rain",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=rain",
+          "frame": 240,
+          "key": "showcase-rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind rain",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=rain",
+          "frame": 240,
+          "key": "showcase-rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind rain",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=rain",
+          "frame": 240,
+          "key": "showcase-rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=rain&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=rain",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -260,23 +790,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind showers",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=showers",
+          "frame": 240,
+          "key": "showcase-showers",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind showers",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=showers",
+          "frame": 240,
+          "key": "showcase-showers",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind showers",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=showers",
+          "frame": 240,
+          "key": "showcase-showers",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=showers&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-showers",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=showers",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -298,23 +926,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind heavy_rain",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=heavy_rain",
+          "frame": 240,
+          "key": "showcase-heavy_rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind heavy_rain",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=heavy_rain",
+          "frame": 240,
+          "key": "showcase-heavy_rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind heavy_rain",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=heavy_rain",
+          "frame": 240,
+          "key": "showcase-heavy_rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=heavy_rain&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-heavy_rain",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=heavy_rain",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -336,23 +1062,151 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind thunderstorm",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=thunderstorm",
+          "frame": 242,
+          "key": "showcase-thunderstorm",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1,
+                    "on": "thunderstorm"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind thunderstorm",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=thunderstorm",
+          "frame": 242,
+          "key": "showcase-thunderstorm",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1,
+                    "on": "thunderstorm"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind thunderstorm",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=thunderstorm",
+          "frame": 242,
+          "key": "showcase-thunderstorm",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1,
+                    "on": "thunderstorm"
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=thunderstorm&diag=closeup&ui=0",
+          "frame": 242,
+          "key": "showcase-thunderstorm",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1,
+                    "on": "thunderstorm"
+                  }
+                ]
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=thunderstorm",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              [
+                {
+                  "name": "lightning.strike",
+                  "atBars": 1,
+                  "on": "thunderstorm"
+                }
+              ]
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -374,23 +1228,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind snow",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=snow",
+          "frame": 240,
+          "key": "showcase-snow",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind snow",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=snow",
+          "frame": 240,
+          "key": "showcase-snow",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind snow",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=snow",
+          "frame": 240,
+          "key": "showcase-snow",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=snow&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-snow",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=snow",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -412,23 +1364,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind blizzard",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=blizzard",
+          "frame": 240,
+          "key": "showcase-blizzard",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind blizzard",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=blizzard",
+          "frame": 240,
+          "key": "showcase-blizzard",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind blizzard",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=blizzard",
+          "frame": 240,
+          "key": "showcase-blizzard",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=blizzard&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-blizzard",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=blizzard",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -450,23 +1500,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind ice",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=ice",
+          "frame": 240,
+          "key": "showcase-ice",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind ice",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=ice",
+          "frame": 240,
+          "key": "showcase-ice",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind ice",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=ice",
+          "frame": 240,
+          "key": "showcase-ice",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=ice&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-ice",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=ice",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -488,23 +1636,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind fog",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=fog",
+          "frame": 240,
+          "key": "showcase-fog",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind fog",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=fog",
+          "frame": 240,
+          "key": "showcase-fog",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind fog",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=fog",
+          "frame": 240,
+          "key": "showcase-fog",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=fog&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-fog",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=fog",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -526,23 +1772,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind haze",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=haze",
+          "frame": 240,
+          "key": "showcase-haze",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind haze",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=haze",
+          "frame": 240,
+          "key": "showcase-haze",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind haze",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=haze",
+          "frame": 240,
+          "key": "showcase-haze",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=haze&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-haze",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=haze",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -564,23 +1908,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind smoke",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=smoke",
+          "frame": 240,
+          "key": "showcase-smoke",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind smoke",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=smoke",
+          "frame": 240,
+          "key": "showcase-smoke",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind smoke",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=smoke",
+          "frame": 240,
+          "key": "showcase-smoke",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=smoke&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-smoke",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=smoke",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -602,23 +2044,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind dust",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=dust",
+          "frame": 240,
+          "key": "showcase-dust",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind dust",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=dust",
+          "frame": 240,
+          "key": "showcase-dust",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind dust",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=dust",
+          "frame": 240,
+          "key": "showcase-dust",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=dust&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-dust",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=dust",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -640,23 +2180,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind windy",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=windy",
+          "frame": 240,
+          "key": "showcase-windy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind windy",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=windy",
+          "frame": 240,
+          "key": "showcase-windy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind windy",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=windy",
+          "frame": 240,
+          "key": "showcase-windy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=windy&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-windy",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=windy",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -678,23 +2316,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind hot",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=hot",
+          "frame": 240,
+          "key": "showcase-hot",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind hot",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=hot",
+          "frame": 240,
+          "key": "showcase-hot",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind hot",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=hot",
+          "frame": 240,
+          "key": "showcase-hot",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=hot&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-hot",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=hot",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -716,23 +2452,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind cold",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=cold",
+          "frame": 240,
+          "key": "showcase-cold",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind cold",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=cold",
+          "frame": 240,
+          "key": "showcase-cold",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind cold",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=cold",
+          "frame": 240,
+          "key": "showcase-cold",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=cold&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-cold",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=cold",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -754,23 +2588,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind tornado",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=tornado",
+          "frame": 240,
+          "key": "showcase-tornado",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind tornado",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=tornado",
+          "frame": 240,
+          "key": "showcase-tornado",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind tornado",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=tornado",
+          "frame": 240,
+          "key": "showcase-tornado",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=tornado&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-tornado",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=tornado",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -792,23 +2724,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind hurricane",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=hurricane",
+          "frame": 240,
+          "key": "showcase-hurricane",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind hurricane",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=hurricane",
+          "frame": 240,
+          "key": "showcase-hurricane",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind hurricane",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=hurricane",
+          "frame": 240,
+          "key": "showcase-hurricane",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=hurricane&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-hurricane",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=hurricane",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -830,23 +2860,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind clear_night",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=clear_night",
+          "frame": 240,
+          "key": "showcase-clear_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind clear_night",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=clear_night",
+          "frame": 240,
+          "key": "showcase-clear_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind clear_night",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=clear_night",
+          "frame": 240,
+          "key": "showcase-clear_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=clear_night&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-clear_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=clear_night",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -868,23 +2996,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind stars",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=stars",
+          "frame": 240,
+          "key": "showcase-stars",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind stars",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=stars",
+          "frame": 240,
+          "key": "showcase-stars",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind stars",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=stars",
+          "frame": 240,
+          "key": "showcase-stars",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=stars&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-stars",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=stars",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -906,23 +3132,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind partly_cloudy_night",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=partly_cloudy_night",
+          "frame": 240,
+          "key": "showcase-partly_cloudy_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind partly_cloudy_night",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=partly_cloudy_night",
+          "frame": 240,
+          "key": "showcase-partly_cloudy_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind partly_cloudy_night",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=partly_cloudy_night",
+          "frame": 240,
+          "key": "showcase-partly_cloudy_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=partly_cloudy_night&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-partly_cloudy_night",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=partly_cloudy_night",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -944,23 +3268,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind full_moon",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=full_moon",
+          "frame": 240,
+          "key": "showcase-full_moon",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind full_moon",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=full_moon",
+          "frame": 240,
+          "key": "showcase-full_moon",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind full_moon",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=full_moon",
+          "frame": 240,
+          "key": "showcase-full_moon",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=full_moon&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-full_moon",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=full_moon",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -982,23 +3404,121 @@
       "stills": [
         {
           "shows": "Desktop Now in the kind northern_lights",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=northern_lights",
+          "frame": 240,
+          "key": "showcase-northern_lights",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Now in the kind northern_lights",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "",
+          "query": "kind=northern_lights",
+          "frame": 240,
+          "key": "showcase-northern_lights",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Now in the kind northern_lights",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "",
+          "query": "kind=northern_lights",
+          "frame": 240,
+          "key": "showcase-northern_lights",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=northern_lights&diag=closeup&ui=0",
+          "frame": 240,
+          "key": "showcase-northern_lights",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "glass",
+              "box": [
+                0.3,
+                0.1,
+                0.7,
+                0.55
+              ]
+            },
+            {
+              "name": "water",
+              "box": [
+                0.25,
+                0.6,
+                0.75,
+                0.95
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "kind=northern_lights",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1019,23 +3539,124 @@
       "stills": [
         {
           "shows": "Tonight on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "tonight",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-02",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Tonight on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "tonight",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-02",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Tonight on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "tonight",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-02",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the ribbon",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "tonight",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-02",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "ribbon",
+              "box": [
+                0.0,
+                0.38,
+                1.0,
+                0.62
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the ribbon exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/tonight/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop with the ribbon scrubbed"
+        "shows": "Desktop, one loop with the ribbon scrubbed",
+        "size": "desktop",
+        "scale": 1,
+        "route": "tonight",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          },
+          {
+            "call": "setHand",
+            "args": [
+              {
+                "fromBars": 0.5,
+                "landBars": 1,
+                "hours": 3,
+                "backBars": 1.25
+              }
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1056,23 +3677,123 @@
       "stills": [
         {
           "shows": "This week on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "week",
+          "query": "",
+          "frame": 480,
+          "key": "desktop-03",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "This week on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "week",
+          "query": "",
+          "frame": 480,
+          "key": "ipad-03",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "This week on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "week",
+          "query": "",
+          "frame": 480,
+          "key": "iphone-03",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the pillars",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "week",
+          "query": "ui=0",
+          "frame": 480,
+          "key": "desktop-03",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "pillars",
+              "box": [
+                0.12,
+                0.25,
+                0.68,
+                0.58
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the pillars exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/week/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, the pillars rising, then one loop"
+        "shows": "Desktop, the pillars rising, then one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "week",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 720,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "pillars-rise",
+            "firstFrame": 0,
+            "frames": 240,
+            "move": {
+              "from": "/",
+              "to": "/week",
+              "startedAtBars": 0
+            }
+          },
+          {
+            "name": "loop",
+            "firstFrame": 240,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1093,23 +3814,113 @@
       "stills": [
         {
           "shows": "Wind on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "wind",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-04",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Wind on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "wind",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-04",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Wind on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "wind",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-04",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the instrument",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "wind",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-04",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "instrument",
+              "box": [
+                0.42,
+                0.2,
+                0.82,
+                0.88
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/wind/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "wind",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1130,23 +3941,113 @@
       "stills": [
         {
           "shows": "Humidity on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "humidity",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-05",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Humidity on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "humidity",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-05",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Humidity on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "humidity",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-05",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the instrument",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "humidity",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-05",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "instrument",
+              "box": [
+                0.48,
+                0.16,
+                0.75,
+                0.9
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/humidity/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "humidity",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1167,23 +4068,113 @@
       "stills": [
         {
           "shows": "Pressure on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "pressure",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-06",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Pressure on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "pressure",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-06",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Pressure on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "pressure",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-06",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the instrument",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "pressure",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-06",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "instrument",
+              "box": [
+                0.42,
+                0.2,
+                0.82,
+                0.88
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/pressure/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "pressure",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1204,23 +4195,113 @@
       "stills": [
         {
           "shows": "Sun on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "sun",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-07",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Sun on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "sun",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-07",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Sun on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "sun",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-07",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the instrument",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "sun",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-07",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "instrument",
+              "box": [
+                0.35,
+                0.28,
+                0.92,
+                0.86
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/sun/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "sun",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1241,23 +4322,113 @@
       "stills": [
         {
           "shows": "Moon on desktop",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "moon",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-08",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Moon on iPad",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "moon",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-08",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "Moon on iPhone",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "moon",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-08",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the instrument",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "moon",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-08",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "instrument",
+              "box": [
+                0.3,
+                0.2,
+                0.82,
+                0.88
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/moon/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop"
+        "shows": "Desktop, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "moon",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1287,23 +4458,163 @@
       "stills": [
         {
           "shows": "Desktop on rain",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "map",
+          "query": "",
+          "frame": 120,
+          "key": "desktop-09",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad on temperature",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "map",
+          "query": "layer=temperature",
+          "frame": 360,
+          "key": "ipad-10",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone on wind",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "map",
+          "query": "layer=wind",
+          "frame": 600,
+          "key": "iphone-11",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the cloud layer over the storm",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "map",
+          "query": "layer=cloud&ui=0",
+          "frame": 840,
+          "key": "desktop-12",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "cloud-over-the-storm",
+              "box": [
+                0.25,
+                0.15,
+                0.6,
+                0.45
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view on the Map and no address word that centres the storm on the cloud layer at a close-up scale that I have drawn. Missing: a close-up camera for the Map in src/scenes/map/ (the stage's folder). Drawn here: the cloud layer on Desktop with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, the four layers in turn, then the time bar"
+        "shows": "Desktop, the four layers in turn, then the time bar",
+        "size": "desktop",
+        "scale": 1,
+        "route": "map",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 2880,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "rain",
+            "firstFrame": 0,
+            "frames": 240
+          },
+          {
+            "name": "temperature",
+            "firstFrame": 240,
+            "frames": 240,
+            "query": "layer=temperature",
+            "move": {
+              "from": "/map",
+              "to": "/map?layer=temperature",
+              "startedAtBars": 1
+            }
+          },
+          {
+            "name": "wind",
+            "firstFrame": 480,
+            "frames": 240,
+            "query": "layer=wind",
+            "move": {
+              "from": "/map?layer=temperature",
+              "to": "/map?layer=wind",
+              "startedAtBars": 2
+            }
+          },
+          {
+            "name": "cloud",
+            "firstFrame": 720,
+            "frames": 240,
+            "query": "layer=cloud",
+            "move": {
+              "from": "/map?layer=wind",
+              "to": "/map?layer=cloud",
+              "startedAtBars": 3
+            }
+          },
+          {
+            "name": "time-bar",
+            "firstFrame": 960,
+            "frames": 1440,
+            "query": "layer=cloud",
+            "steps": {
+              "word": "step",
+              "from": 0,
+              "to": 24
+            }
+          },
+          {
+            "name": "loop",
+            "firstFrame": 2400,
+            "frames": 480,
+            "query": "layer=cloud"
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1327,23 +4638,138 @@
       "stills": [
         {
           "shows": "Desktop Storm",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "storm",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-13",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Storm",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "storm",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-13",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Warning",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "warning",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-14",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1
+                  }
+                ]
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of the sculpture at a strike",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "storm",
+          "query": "ui=0",
+          "frame": 242,
+          "key": "desktop-13",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                [
+                  {
+                    "name": "lightning.strike",
+                    "atBars": 1
+                  }
+                ]
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "sculpture",
+              "box": [
+                0.38,
+                0.1,
+                0.9,
+                0.75
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view on Storm, and no strike is drawn as an event on the blockout (MEASURED: frames 240 to 250 with lightning.strike cued on bar 1). Missing: a close-up camera in src/scenes/storm/ (the stage's folder) and the strike's drawer (the sculpture's kind folder, src/world/kinds/ by my reading, UNKNOWN whose)."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop with a strike"
+        "shows": "Desktop, one loop with a strike",
+        "size": "desktop",
+        "scale": 1,
+        "route": "storm",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              [
+                {
+                  "name": "lightning.strike",
+                  "atBars": 1
+                }
+              ]
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1367,23 +4793,123 @@
       "stills": [
         {
           "shows": "Desktop Places",
-          "frame": null
+          "id": "desktop",
+          "size": "desktop",
+          "route": "places",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-16",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad Search",
-          "frame": null
+          "id": "ipad",
+          "size": "ipad",
+          "route": "search",
+          "query": "q=Sea",
+          "frame": 240,
+          "key": "ipad-15",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "iPhone Places",
-          "frame": null
+          "id": "iphone",
+          "size": "iphone",
+          "route": "places",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-16",
+          "compare": "camera",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of one dome",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "places",
+          "query": "ui=0",
+          "frame": 240,
+          "key": "desktop-16",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "one-dome",
+              "box": [
+                0.42,
+                0.3,
+                0.6,
+                0.78
+              ]
+            }
+          ],
+          "notDrawable": "No close-up view on Places. Missing: a close-up camera in src/scenes/places/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
         }
       ],
       "clip": {
-        "shows": "Desktop, one loop, then a place chosen"
+        "shows": "Desktop, one loop, then a place chosen",
+        "size": "desktop",
+        "scale": 1,
+        "route": "places",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 720,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          },
+          {
+            "name": "place-chosen",
+            "firstFrame": 480,
+            "frames": 240,
+            "move": {
+              "from": "/places",
+              "to": "/?place=seattle-wa",
+              "startedAtBars": 2
+            }
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1481,23 +5007,103 @@
       "stills": [
         {
           "shows": "All 39 on platforms in one frame",
-          "frame": null
+          "id": "platforms",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=icons-platforms",
+          "frame": 240,
+          "compare": "none",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "No address draws all 39 icons on platforms in one frame. Missing: a scene for it in src/scenes/icons/ (the stage's folder) on the family's drawers (src/world/family/)."
         },
         {
           "shows": "All 39 cut free at list size, shown at four times size",
-          "frame": null
+          "id": "free",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=icons-free",
+          "frame": 240,
+          "compare": "none",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "No address draws all 39 cut free at list size, shown at four times size. Missing: a scene for it in src/scenes/icons/ (the stage's folder) on the family's drawers (src/world/family/)."
         },
         {
           "shows": "Six in place on iPhone Now",
-          "frame": null
+          "id": "iphone-now",
+          "size": "iphone",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-01",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of I17 at a strike",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=icons-platforms&icon=I17",
+          "frame": 242,
+          "key": "icon-I17",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "No address draws I17 alone at a strike (and no strike is drawn as an event yet). Missing: a scene for it in src/scenes/icons/ (the stage's folder) on the family's drawers (src/world/family/)."
         }
       ],
       "clip": {
-        "shows": "The 39 on platforms, one loop"
+        "shows": "The 39 on platforms, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "diag=icons-platforms",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ],
+        "notDrawable": "No address draws the 39 on platforms. Missing: a scene for it in src/scenes/icons/ (the stage's folder) on the family's drawers (src/world/family/)."
       },
       "owner": null
     },
@@ -1537,23 +5143,114 @@
       "stills": [
         {
           "shows": "All 22 at true size, shown at four times size",
-          "frame": null
+          "id": "all",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=glyphs",
+          "frame": 240,
+          "compare": "none",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "No address draws all 22 glyphs at true size, shown at four times size. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
         },
         {
           "shows": "In place on desktop Now",
-          "frame": null
+          "id": "desktop-now",
+          "size": "desktop",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-01",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "readings",
+              "box": [
+                0.7,
+                0.52,
+                0.92,
+                0.78
+              ]
+            }
+          ]
         },
         {
           "shows": "In place on an iPhone reading page",
-          "frame": null
+          "id": "iphone-reading",
+          "size": "iphone",
+          "route": "wind",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-04",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ]
         },
         {
           "shows": "A close-up of compass",
-          "frame": null
+          "id": "closeup",
+          "size": "desktop",
+          "route": "",
+          "query": "diag=glyphs&glyph=compass",
+          "frame": 240,
+          "key": "free-compass",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "No address draws the compass alone. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
         }
       ],
       "clip": {
-        "shows": "All 22, one loop"
+        "shows": "All 22, one loop",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "diag=glyphs",
+        "firstFrame": 0,
+        "frames": 480,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "loop",
+            "firstFrame": 0,
+            "frames": 480
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ],
+        "notDrawable": "No address draws all 22 glyphs. Missing: a scene for it in src/scenes/glyphs/ (the stage's folder) on the family's drawers (src/world/family/)."
       },
       "owner": null
     },
@@ -1619,23 +5316,153 @@
       "stills": [
         {
           "shows": "Desktop Now with a hover",
-          "frame": null
+          "id": "hover",
+          "size": "desktop",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "desktop-01",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            },
+            {
+              "call": "touch.hover",
+              "args": [
+                "now.plate.3",
+                0.5
+              ]
+            }
+          ]
         },
         {
           "shows": "iPad with keyboard focus on the ring",
-          "frame": null
+          "id": "ipad-ring",
+          "size": "ipad",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "ipad-01",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "notDrawable": "Keyboard focus on the ring has no address word and no call on window.drawn that I found. Missing: a way to tell the interface its focus in capture, in src/ui/ (the screens' builder's) and src/app/ (the frame's builder's). Drawn here: iPad Now with no focus."
         },
         {
           "shows": "iPhone with the tab pill pressed",
-          "frame": null
+          "id": "iphone-press",
+          "size": "iphone",
+          "route": "",
+          "query": "",
+          "frame": 240,
+          "key": "iphone-01",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            },
+            {
+              "call": "touch.press",
+              "args": [
+                "tab-pill",
+                196,
+                808,
+                1
+              ]
+            }
+          ],
+          "notDrawable": "MEASURED, touch.press('tab-pill', 196, 808, 1) is taken (touch.read gives rise -0.02 and a ring of light at 0) but the canvas of frame 240 is the same hash as with no press: a pressed panel is not drawn. Missing: the pressed state of a panel on the canvas (the interface's face, src/ui/frame/, the screens' or the frame's builder's, UNKNOWN which) and touch.press among the before calls (tools/). Drawn here: iPhone Now with the call made."
         },
         {
           "shows": "A close-up of type over the brightest sky (fog at noon)",
-          "frame": null
+          "id": "fog-noon",
+          "size": "desktop",
+          "route": "",
+          "query": "kind=fog&time=12:00",
+          "frame": 240,
+          "key": "showcase-fog",
+          "compare": "look",
+          "before": [
+            {
+              "call": "setCues",
+              "args": [
+                []
+              ]
+            }
+          ],
+          "regions": [
+            {
+              "name": "type",
+              "box": [
+                0.0,
+                0.03,
+                0.25,
+                0.32
+              ]
+            }
+          ]
         }
       ],
       "clip": {
-        "shows": "A tab change and a size change"
+        "shows": "A tab change and a size change",
+        "size": "desktop",
+        "scale": 1,
+        "route": "",
+        "query": "",
+        "firstFrame": 0,
+        "frames": 960,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "tab-change",
+            "firstFrame": 0,
+            "frames": 240,
+            "move": {
+              "from": "/",
+              "to": "/map",
+              "startedAtBars": 0
+            }
+          },
+          {
+            "name": "size-change",
+            "firstFrame": 240,
+            "frames": 240,
+            "route": "map",
+            "move": {
+              "from": "/map?size=desktop",
+              "to": "/map?size=ipad",
+              "startedAtBars": 1
+            },
+            "notDrawable": "A part is drawn on one page of one size (the clip's, Desktop). UNKNOWN whether a move between sizes draws inside a page that keeps its size. Missing: a part whose page changes size frame by frame, in tools/ (the tools' builder's)."
+          },
+          {
+            "name": "loop",
+            "firstFrame": 480,
+            "frames": 480,
+            "route": "map"
+          }
+        ],
+        "before": [
+          {
+            "call": "setCues",
+            "args": [
+              []
+            ]
+          }
+        ]
       },
       "owner": null
     },
@@ -1649,26 +5476,55 @@
       "overviews": [],
       "folder": "src/film/street/",
       "sheet": "kit/sheets/street.md",
+      "page": "film",
       "stills": [
         {
           "shows": "The walk",
-          "frame": null
+          "id": "walk",
+          "size": "1920x1080",
+          "frame": 274,
+          "compare": "none"
         },
         {
           "shows": "The phone raised with the home screen",
-          "frame": null
+          "id": "phone-raised",
+          "size": "1920x1080",
+          "frame": 900,
+          "compare": "none"
         },
         {
           "shows": "The tap",
-          "frame": null
+          "id": "tap",
+          "size": "1920x1080",
+          "frame": 1029,
+          "compare": "none"
         },
         {
           "shows": "The bow over the street",
-          "frame": null
+          "id": "bow",
+          "size": "1920x1080",
+          "frame": 6309,
+          "compare": "none"
         }
       ],
       "clip": {
-        "shows": "The phone raised, from the cue `home:phone` to the cue `home:tap`"
+        "shows": "The phone raised, from the cue `home:phone` to the cue `home:tap`",
+        "size": "960x540",
+        "firstFrame": 549,
+        "frames": 481,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "raised-dark",
+            "firstFrame": 549,
+            "frames": 137
+          },
+          {
+            "name": "home-screen",
+            "firstFrame": 686,
+            "frames": 344
+          }
+        ]
       },
       "owner": null
     },
@@ -1682,26 +5538,67 @@
       "overviews": [],
       "folder": "src/film/stage/",
       "sheet": "kit/sheets/stage.md",
+      "page": "film",
       "stills": [
         {
           "shows": "The typed prompt",
-          "frame": null
+          "id": "typed-prompt",
+          "size": "1920x1080",
+          "frame": 270,
+          "count": "prompt",
+          "compare": "none"
         },
         {
           "shows": "The home screen alone",
-          "frame": null
+          "id": "home-screen",
+          "size": "1920x1080",
+          "frame": 800,
+          "compare": "none",
+          "regions": [
+            {
+              "name": "phone",
+              "box": [
+                0.402,
+                0.15,
+                0.598,
+                0.85
+              ]
+            }
+          ]
         },
         {
           "shows": "The pane at iPad size",
-          "frame": null
+          "id": "pane-ipad",
+          "size": "1920x1080",
+          "frame": 2126,
+          "compare": "none"
         },
         {
           "shows": "The pane at full frame",
-          "frame": null
+          "id": "pane-full",
+          "size": "1920x1080",
+          "frame": 2194,
+          "compare": "none"
         }
       ],
       "clip": {
-        "shows": "The pane widening, from the cue `sizes:phone` to the cue `sizes:desktop`"
+        "shows": "The pane widening, from the cue `sizes:phone` to the cue `sizes:desktop`",
+        "size": "960x540",
+        "firstFrame": 2057,
+        "frames": 138,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "phone-to-ipad",
+            "firstFrame": 2057,
+            "frames": 69
+          },
+          {
+            "name": "ipad-to-desktop",
+            "firstFrame": 2126,
+            "frames": 69
+          }
+        ]
       },
       "owner": null
     },
@@ -1717,26 +5614,59 @@
       "overviews": [],
       "folder": "src/film/desk/",
       "sheet": "kit/sheets/desk.md",
+      "page": "film",
       "stills": [
         {
           "shows": "The room dark",
-          "frame": null
+          "id": "room-dark",
+          "size": "1920x1080",
+          "frame": 3321,
+          "key": "film-desk",
+          "compare": "look"
         },
         {
           "shows": "The room lit by lightning",
-          "frame": null
+          "id": "room-lit",
+          "size": "1920x1080",
+          "frame": 3840,
+          "key": "film-desk",
+          "compare": "look"
         },
         {
           "shows": "The push toward the monitor",
-          "frame": null
+          "id": "push",
+          "size": "1920x1080",
+          "frame": 4200,
+          "key": "film-desk",
+          "compare": "look"
         },
         {
           "shows": "The monitor's edge close",
-          "frame": null
+          "id": "monitor-edge",
+          "size": "1920x1080",
+          "frame": 4265,
+          "key": "film-desk",
+          "compare": "look"
         }
       ],
       "clip": {
-        "shows": "The dark room through the strike, from the cue `desk:dark` to the cue `desk:glow`"
+        "shows": "The dark room through the strike, from the cue `desk:dark` to the cue `desk:glow`",
+        "size": "960x540",
+        "firstFrame": 3291,
+        "frames": 687,
+        "sheetFrames": 16,
+        "parts": [
+          {
+            "name": "dark-to-strike",
+            "firstFrame": 3291,
+            "frames": 549
+          },
+          {
+            "name": "strike-to-glow",
+            "firstFrame": 3840,
+            "frames": 138
+          }
+        ]
       },
       "owner": null
     }
