@@ -65,5 +65,16 @@ export const WORLD_LIGHT_ID = 'world.light';
  */
 export const SEARCH_HAS_SCENE: Readonly<Record<Layout, boolean>> = { desktop: true, ipad: true, iphone: false };
 
+/**
+ * Held, not ruled: with no scene, the world's own objects (`world.*`: the sky, the water, the weather) stay in the
+ * frame and only the screen's objects go. The mover's law is that each object of the world is there once on every
+ * frame of every move between two of the 14 routes (tests/motion-every.test.ts), and a frame with none stops the
+ * weather on the way into Search. False gives the frame no object at all.
+ */
+export const NO_SCENE_KEEPS_WORLD: boolean = true;
+
+/** The start of the id of every object of the world itself (D47). */
+export const WORLD_ID_START = 'world.';
+
 /** The screen under Search when the address names none: Search loaded by its address alone stands over Now (SCREENS 15). */
 export const SEARCH_STANDS_OVER: Route = 'now';

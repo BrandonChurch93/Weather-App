@@ -281,9 +281,8 @@ describe('the world is one world on every screen (D47)', () => {
     const routes = ROUTES.filter(named);
     expect(routes).toEqual(ROUTES);
     for (const layout of LAYOUTS) {
-      // Search on iPhone has no scene (SCREENS 15): it is the one screen with no world.
-      const drawn = routes.filter((route) => !(route === 'search' && layout === 'iphone'));
-      for (const from of drawn) for (const to of drawn) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
+      // Search on iPhone has no scene (SCREENS 15) and still holds the world's own objects (`NO_SCENE_KEEPS_WORLD`).
+      for (const from of routes) for (const to of routes) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
     }
   });
 });
@@ -317,11 +316,12 @@ describe('Search (SCREENS 15, the row Behind)', () => {
     }
   });
 
-  it('on iPhone has no scene: no object at all, and the camera and the air of the screen underneath, so nothing moves', () => {
+  it('on iPhone has no scene: no object of any screen, only the world\'s own, and the camera and the air of the screen underneath, so nothing moves', () => {
     for (const under of [undefined, '/tonight', '/map', '/places']) {
       const behind = staged('/search?q=Sea', 'iphone', under);
       const below = staged(under ?? '/now', 'iphone');
-      expect(behind.objects, String(under)).toEqual([]);
+      expect(below.objects.some((object) => !object.id.startsWith('world.')), String(under)).toBe(true);
+      expect(behind.objects, String(under)).toEqual(below.objects.filter((object) => object.id.startsWith('world.')));
       expect(behind.camera).toEqual(below.camera);
       expect(behind.air).toEqual(below.air);
       expect(behind.unit).toBe(below.unit);

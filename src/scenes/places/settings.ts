@@ -17,9 +17,12 @@ export const FAR_ROW_TIMES = 2;
 /**
  * SP32, not ruled yet: the far row of iPhone staged as the approved picture has it (iPhone 16 Places), so one still
  * can be judged against the picture. True: the far row is read off the picture below. False: the same glass
- * `FAR_ROW_TIMES` as far, in true perspective.
+ * `FAR_ROW_TIMES` as far, in true perspective (kit/spec/SCREENS.md, screen 16, the far row on iPhone).
+ * It ships false: the pictured row is glass 4.58 times the size 4.58 times as far, which breaks the one real size
+ * of a glass object (tests/camera-rigid-glass.test.ts). The look `Stage places iphone far row beside approved` was
+ * taken with it true.
  */
-export const FAR_ROW_AS_PICTURED = true;
+export const FAR_ROW_AS_PICTURED: boolean = false;
 
 /**
  * The far row on the picture iPhone 16 Places, CSS px, read by eye off the picture to about 3 px: the row of the

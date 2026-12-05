@@ -7,7 +7,7 @@ import type { AppConfig, Layout } from '../core/config';
 import type { WorldFrame } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
-import { FALLBACK_UNIT, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, STAGINGS } from './settings';
+import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, STAGINGS, WORLD_ID_START } from './settings';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -93,8 +93,9 @@ export function stageFrame(input: SceneInput): WorldFrame {
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
   const staged = scene.stage({ ...input, address: sceneAddress(input) });
-  // No scene: the camera and the air stay the screen's underneath (nothing to move to), and no object is drawn.
-  const objects = hasScene(input) ? staged.objects : [];
+  // No scene: the camera and the air stay the screen's underneath (nothing to move to) and no object of a screen is
+  // staged; the world's own stay while `NO_SCENE_KEEPS_WORLD` holds.
+  const objects = hasScene(input) ? staged.objects : NO_SCENE_KEEPS_WORLD ? staged.objects.filter((object) => object.id.startsWith(WORLD_ID_START)) : [];
   return {
     format: input.format,
     motionBars: input.motionBars,

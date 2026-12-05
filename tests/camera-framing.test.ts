@@ -22,6 +22,9 @@ for (const n of [9, 10, 11, 12]) {
   OVER[`${n} iphone`] = "the Map's slab on iPhone: its far edge is 31 and 51 px over the pictured rows, the near edge 171 px under, Denver's dot 12 px over. Waits on the stager's slab and on the outline";
 }
 
+// The stager's line (the lead, 2:11 AM MT, Dec 5, 2026): Search on iPhone is a plain dark screen with no scene, so no hero is staged.
+OVER['15 iphone'] = 'Search on iPhone has no scene (kit/spec/SCREENS.md, screen 15, the row Behind): no hero is staged, so there is no box to hold';
+
 /** What 12.7 reads on the iPhone picture, where the slab is cut by both side edges and has no box: CSS px. */
 const MAP_IPHONE_SEEN = { farEdgeLeftY: 301, farEdgeRightY: 337, nearEdgeLeftY: 537, denver: [196, 438] } as const;
 
