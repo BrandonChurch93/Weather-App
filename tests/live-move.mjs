@@ -46,7 +46,9 @@ await withApp(async ({ browser, origin }) => {
     await page.clock.pauseAt(new Date(START.getTime() + 1000));
     // `debug=shaders`: this is the one check in which a live page tells a broken program (three's checks are off
     // on a live page otherwise, src/core/renderer.ts).
-    await page.goto(`${origin}/index.html?debug=shaders#${address}`, { waitUntil: 'load' });
+    // `gate=off`: the page's time is stepped here, and every step must draw (src/app/frameGate.ts holds a tick back
+    // while the card is still drawing, which under a stepped clock would lose the step).
+    await page.goto(`${origin}/index.html?debug=shaders&gate=off#${address}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     let passed = 0;

@@ -1,4 +1,5 @@
 // Named settings of src/app/: numbers no config key names.
+import type { FrameGate } from './frameGate';
 
 /** Below these window widths, in CSS px, the whole-window frame takes the smaller layout. Scaffold starting numbers. */
 export const LAYOUT_BREAKS = { iphoneBelow: 600, ipadBelow: 1300 } as const;
@@ -19,3 +20,15 @@ export const STANDINS_COLOUR = 0xff00ff;
  * the leaving parts go in beats 1 and 2 and the arriving parts come in beats 3 and 4 (MOTION 9.3, Screen to screen).
  */
 export const MOVE_HALF = 0.5;
+
+/**
+ * The frame gate of a live page (src/app/frameGate.ts): `off`, `wait` or `auto`. The lead's ruling of Dec 5, 2026,
+ * 7:17 AM MT: `auto`. An address may name another with `gate=` (a builder's word, as `debug=shaders` is).
+ */
+export const FRAME_GATE: FrameGate = 'auto';
+/**
+ * `auto` holds a tick back while the card took longer than this for its last frame: more than two frames of a
+ * 60 Hz display, by the ruling. A fence is read at a tick, so a frame's time comes in whole display frames; the
+ * number stands between two and three of them. START; the display's own rate is not read.
+ */
+export const FRAME_GATE_SLOW_SECONDS = 2.5 / 60;

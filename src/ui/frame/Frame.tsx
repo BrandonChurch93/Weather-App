@@ -18,10 +18,11 @@ import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { SearchDim } from './dim';
+import { OVER_ROUTES, screenPropsOf, underPropsOf } from './face';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
-import { routeDrawn, stateView } from './states';
+import { routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
 import styles from './Frame.module.css';
 
@@ -72,7 +73,7 @@ const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): Review
 );
 
 /** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
-const OVER: readonly Route[] = ['search', 'warning'];
+const OVER = OVER_ROUTES;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -277,23 +278,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // The frame's own controls arrive last in the opening, with the tab pill (MOTION 9.3; src/ui/frame/opening.ts).
   const controlsArrived = controlsShare(opening);
   const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
-  const state = stateView(address, values);
-  const screenProps: ScreenProps = {
-    frame,
-    address,
-    nav: store.nav,
-    values,
-    state,
-    time: { motionBars, worldMinutes },
-    reducedMotion,
-    move: moving,
-    opening,
-    hours,
-    timeBar,
-    touch: touchRead,
-    // The Warning sheet and the Search list are not panels that scroll the scene (MOTION 9.7).
-    scroll: OVER.includes(route) ? null : scroll,
-  };
+  // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
+  const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving, opening, hours, timeBar, touch: touchRead, scroll });
+  const state = screenProps.state;
   // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
   // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
   const hand = route === 'now' && hours ? hours.read() : null;
@@ -325,7 +312,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
-          <ScreenHost key={underDefinition.route} definition={underDefinition} props={{ ...screenProps, address: underAddress, state: stateView(underAddress, values), scroll: null }} />
+          <ScreenHost key={underDefinition.route} definition={underDefinition} props={underPropsOf(screenProps, underAddress)} />
           {underPlaces.bottomRow ? (
             <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />

@@ -128,12 +128,23 @@ export function drawerOf(address: string): 'standins' | null {
  * the app writes carries it.
  */
 export function debugShadersOf(address: string): boolean {
+  return builderWord(address, 'debug') === 'shaders';
+}
+
+/** `gate=off`, `gate=wait` or `gate=auto`: the frame gate a live page runs with (src/app/frameGate.ts); null when the address names none. A builder's word. */
+export function frameGateOf(address: string): 'off' | 'wait' | 'auto' | null {
+  const word = builderWord(address, 'gate');
+  return word === 'off' || word === 'wait' || word === 'auto' ? word : null;
+}
+
+/** A query the Addresses table does not hold, read where a page was opened: before the `#` or after the route inside it. */
+function builderWord(address: string, name: string): string | null {
   const url = new URL(address, 'http://app.invalid/');
   const query = new URLSearchParams(url.search);
   if (url.hash.startsWith('#/') && url.hash.includes('?')) {
-    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, name) => query.set(name, value));
+    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, key) => query.set(key, value));
   }
-  return query.get('debug') === 'shaders';
+  return query.get(name);
 }
 
 /**

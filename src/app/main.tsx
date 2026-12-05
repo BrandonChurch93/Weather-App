@@ -19,8 +19,9 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, debugShadersOf, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { PanelScroll } from '../ui/screens/contract';
@@ -489,7 +490,30 @@ function start(): void {
       });
       return;
     }
+    // The frame gate (src/app/frameGate.ts): the word is read once, where the page was opened.
+    const gl = live.renderer.gl;
+    const gate = createFrameGate<WebGLSync | null>(
+      frameGateOf(window.location.href) ?? FRAME_GATE,
+      FRAME_GATE_SLOW_SECONDS,
+      {
+        set: () => {
+          const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          return fence;
+        },
+        // A lost context ends no fence: the gate does not hold the page for it.
+        ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
+        drop: (fence) => gl.deleteSync(fence),
+      },
+      () => liveClock!.seconds(),
+    );
+    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
     const tick = () => {
+      // Held back: nothing is drawn and no time is read; the next tick asks again.
+      if (!gate.mayDraw()) {
+        requestAnimationFrame(tick);
+        return;
+      }
       pointerFrame();
       if (address.mode === 'autopilot') live.drawAutopilot();
       else live.drawLive();
@@ -498,6 +522,7 @@ function start(): void {
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
       if (takeTime(live)) flushSync(render);
+      gate.drew();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

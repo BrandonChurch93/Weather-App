@@ -305,7 +305,8 @@ await withApp(async ({ browser, origin }) => {
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface#/wind`, { waitUntil: 'load' });
+    // `gate=off`: stepped time, so every step must draw (src/app/frameGate.ts).
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     const beatMs = (await page.evaluate(() => window.drawn.info().barSeconds)) * 250;
