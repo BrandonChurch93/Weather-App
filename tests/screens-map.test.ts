@@ -305,6 +305,21 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
     expect(read('cloud')).toBe('Atlanta|96%');
   });
 
+  it('the storm chip\'s violet dot and leader stand on Rain only (the pictures win on look, D159 and D170 f)', () => {
+    // Approved Desktop 09 and iPad 09 (Map Rain) draw Atlanta's dot violet at the end of a 28 px leader. Approved Desktop
+    // 10, 11, 12 and iPad 10, 11, 12 (Temperature, Wind, Cloud) draw the same city with a white dot and a plain label,
+    // where SCREENS section 4 would keep the violet dot on every layer. A look, not a behaviour: the tap still opens Storm.
+    for (const size of [FRAMES.desktop, FRAMES.ipad]) {
+      const chip = (layer: string): string => html(named(map.parts(props(size, words(day), { layer })), 'chip:atlanta-ga'));
+      expect(chip('rain')).toContain('data-chip-kind="storm"');
+      expect(chip('rain')).toContain('data-chip-leader');
+      for (const layer of ['temperature', 'wind', 'cloud']) {
+        expect(chip(layer), layer).toContain('data-chip-kind="plain"');
+        expect(chip(layer), layer).not.toContain('data-chip-leader');
+      }
+    }
+  });
+
   it('a tap: a storm chip opens Storm, the selected chip opens Now, any other makes its city the place in view and the map stays open', () => {
     const went: unknown[][] = [];
     const set: unknown[] = [];
