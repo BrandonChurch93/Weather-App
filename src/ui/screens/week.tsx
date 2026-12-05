@@ -23,6 +23,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     return titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, copy.title.thisWeek, layout === 'short' ? 'week.summary' : null);
   }
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], copy.title.thisWeek, 'week.summary');
+  if (props.state.bare) return out;
   const col = COLUMNS[layout];
   for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
     const name = values.get(`day[${d}].name`);

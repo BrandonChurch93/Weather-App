@@ -9,7 +9,7 @@ import { ipadParts } from './now/ipad';
 import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
 
-function parts(props: ScreenProps): ScreenPart[] {
+function laidOut(props: ScreenProps): ScreenPart[] {
   switch (props.frame.layout) {
     case 'ipad':
       return ipadParts(props);
@@ -22,6 +22,12 @@ function parts(props: ScreenProps): ScreenPart[] {
     default:
       return desktopParts(props);
   }
+}
+
+/** A bare state (SCREENS.md 5) hides every number: the place block and the hero block stay, with the state's words. */
+function parts(props: ScreenProps): ScreenPart[] {
+  const all = laidOut(props);
+  return props.state.bare ? all.filter((part) => part.name === 'place' || part.name === 'hero') : all;
 }
 
 const now: ScreenDefinition = {

@@ -44,3 +44,19 @@ export function Put({ frame, x = 0, y = 0, align = 'left', children }: { frame: 
 export function Box({ children, fill = false }: { children?: ReactNode; fill?: boolean }) {
   return <span style={{ position: 'relative', display: 'block', width: fill ? '100%' : 0, height: fill ? '100%' : 0 }}>{children}</span>;
 }
+
+/** The screen's heading when nothing is there to show as one: read aloud and given the focus, not drawn. */
+export function Unseen({ children }: { children?: ReactNode }) {
+  return <h1 style={{ position: 'absolute', width: 1, height: 1, margin: 0, padding: 0, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }}>{children}</h1>;
+}
+
+/** The words of the state in force (SCREENS.md 5), one element to a line, marked for the slot they stand in. */
+export function StateWords({ slot, role, children }: { slot: string; role: TypeRoleName; children: string }) {
+  return <span data-state-words={slot} style={{ display: 'block' }}><T role={role}>{children}</T></span>;
+}
+
+/** The data note of R49 after a line: the raised dot, then the note. With no line before it the note stands alone. */
+export function Noted({ line, note, separator }: { line: string; note: string | null; separator: string }) {
+  if (note === null) return <>{line}</>;
+  return <>{line}{line !== '' ? separator : ''}<span data-state-note="">{note}</span></>;
+}

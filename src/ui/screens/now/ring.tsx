@@ -17,6 +17,8 @@ export interface Ring {
   sides?: number;
   /** Where the word NOW starts from the lit mark on the ring, px of the frame. */
   mark: readonly [number, number];
+  /** The room between an hour's label and its temperature, px of the frame. The pictures set 5.5 px on iPad and 4 px on iPhone. */
+  gap?: number;
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
   hours: readonly number[];
 }
@@ -46,7 +48,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       group: 'hours',
       at: { x: ring.cx + Math.sin(face * TURN) * ring.rx, y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17), space: 'frame', hang: ['centre', 'top'] },
       content: (
-        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: frame.px(4) }}>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label" lit={lit}>{label.text}</T>
           <T role="value" style={lit ? undefined : { opacity: 0.85 }}>{temp.text}</T>
           {pop ? <T role="chanceOfRain">{pop.text}</T> : null}

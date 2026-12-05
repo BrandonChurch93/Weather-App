@@ -1,9 +1,9 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
 import type { CSSProperties } from 'react';
-import { copy } from '../../copy';
+import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
@@ -59,15 +59,19 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
   return out;
 }
 
-/** The place block: the place over the date line. It carries the screen's title. */
+/**
+ * The place block: the place over the date line. It carries the screen's
+ * title at every moment: with no place yet the heading is the screen's own
+ * word, read aloud and not drawn (SCREENS.md 5 shows no words there). The
+ * data note of R49 ends the date line.
+ */
 export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
-  const { frame, values, address } = props;
+  const { frame, values, address, state } = props;
   const name = values.get('place.name');
-  if (!name) return [];
-  const state = values.get('place.state');
-  const date = values.get('place.date');
-  const time = values.get('place.time');
-  const place = form === 'canonical' && state ? copy.place.canonical(name.text, state.text) : copy.place.short(name.text);
+  const region = values.get('place.state');
+  const date = state.bare ? undefined : values.get('place.date');
+  const time = state.bare ? undefined : values.get('place.time');
+  const place = name ? (form === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null;
   let line = date ? (form === 'canonical' && time ? copy.dateLine.canonical(date.text, time.text) : copy.dateLine.short(date.text)) : '';
   if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
   return [
@@ -77,8 +81,8 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       title: true,
       content: (
         <Box>
-          <Put frame={frame} y={0}><T role="title" heading>{place}</T></Put>
-          {line !== '' ? <Put frame={frame} y={lineY}><T role="body">{line}</T></Put> : null}
+          {place !== null ? <Put frame={frame} y={0}><T role="title" heading>{place}</T></Put> : <Unseen>{copy.tab.now}</Unseen>}
+          {line !== '' || state.note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={state.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
       ),
     },
@@ -97,29 +101,45 @@ export interface HeroRows {
   fit?: number;
 }
 
-/** The hero block: the temperature, the condition, the feels line and, where the layout has it, the note with its bar. */
+/**
+ * The hero block: the temperature, the condition, the feels line and, where
+ * the layout has it, the note with its bar. The words of the state in force
+ * stand where SCREENS.md 5 puts them: one line where the condition goes, or
+ * two lines where the hero goes; a bare state hides the numbers.
+ */
 export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsForm: 'canonical' | 'short' = 'canonical', title = false): ScreenPart[] {
-  const { frame, values } = props;
-  const temp = values.get('now.temp');
-  if (!temp) return [];
-  const condition = values.get('now.condition');
-  const feels = values.get('now.feels');
-  const high = values.get('day[0].high');
-  const low = values.get('day[0].low');
-  const note = rows.note === undefined ? undefined : values.get('now.note');
+  const { frame, values, state } = props;
+  const get = (name: ValueName) => (state.bare ? undefined : values.get(name));
+  const said = state.slot === 'condition' || state.slot === 'hero' ? state.words : [];
+  const temp = get('now.temp');
+  if (!temp && said.length === 0 && !title) return [];
+  const condition = said.length > 0 ? undefined : get('now.condition');
+  const whole = state.slot === 'hero' && said.length > 0;
+  const feels = whole ? undefined : get('now.feels');
+  const high = whole ? undefined : get('day[0].high');
+  const low = whole ? undefined : get('day[0].low');
+  const note = rows.note === undefined || whole ? undefined : get('now.note');
   const feelsLine = present(feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
   const lines = note ? sentences(note.text).slice(0, 2) : [];
+  const second = rows.feels ?? rows.condition + 28;
   return [
     {
       name: 'hero',
       at,
       title: title || undefined,
-      spoken: condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
+      spoken: temp && condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
       content: (
         <Box>
-          <Put frame={frame} x={-(rows.inset ?? 0)} y={rows.numeral}><T role="heroNumeral" heading={title} style={rows.fit ? ({ '--hero-fit': rows.fit } as CSSProperties) : undefined}>{temp.text}</T></Put>
+          {temp ? (
+            <Put frame={frame} x={-(rows.inset ?? 0)} y={rows.numeral}><T role="heroNumeral" heading={title} style={rows.fit ? ({ '--hero-fit': rows.fit } as CSSProperties) : undefined}>{temp.text}</T></Put>
+          ) : title ? (
+            <Unseen>{copy.tab.now}</Unseen>
+          ) : null}
           {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
-          {feelsLine !== '' && rows.feels !== undefined ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
+          {said.map((line, i) => (
+            <Put key={line} frame={frame} y={i === 0 ? rows.condition : second + (i - 1) * 22}><StateWords slot={state.slot!} role={i === 0 ? 'condition' : 'body'}>{line}</StateWords></Put>
+          ))}
+          {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
           {lines.length > 0 && rows.note !== undefined ? (
             <>
               <Put frame={frame} y={rows.note}>

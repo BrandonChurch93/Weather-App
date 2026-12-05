@@ -39,6 +39,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     return titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, titleWord(props), layout === 'short' ? 'tonight.summary' : null);
   }
   const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], titleWord(props), 'tonight.summary');
+  if (props.state.bare) return out;
   HOURS[layout].forEach((k, i) => {
     if (k >= values.count('hour')) return;
     const label = values.get(`hour[${k}].label`);

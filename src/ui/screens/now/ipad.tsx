@@ -38,7 +38,7 @@ export function ipadParts(props: ScreenProps): ScreenPart[] {
   return [
     ...placePart(props, { x: 44, y: 43 }, 'canonical', 27.5),
     ...heroPart(props, { x: 44, y: 136 }, { numeral: -16.5, condition: 148, feels: 187.5, note: 231, inset: 11.5 }),
-    ...ringType(props, { cx: frame.x(598), cy: frame.y(367), rx: frame.px(243), ry: frame.px(243), radius: frame.px(183), mark: [frame.px(22), frame.px(-15)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
+    ...ringType(props, { cx: frame.x(598), cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: frame.px(183), mark: [frame.px(22), frame.px(-14.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
     ...readingBlock(props),
     ...weekRow(props, { first: 190, step: 136.9, y: 751, width: 110, height: 48, form: 'line', rows: [5, 24.5, 0] }),
   ];

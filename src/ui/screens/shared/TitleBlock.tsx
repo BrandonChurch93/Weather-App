@@ -1,8 +1,8 @@
 // The title block of a screen under the Back pill: the screen's title, the
 // place, and a sentence on two lines at most.
-import { copy } from '../../copy';
+import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T } from './Type';
+import { Box, Noted, Put, T } from './Type';
 import { twoLines } from './words';
 
 export interface TitleRows {
@@ -21,11 +21,11 @@ export const TITLE_ROWS: Record<'desktop' | 'ipad' | 'iphone', TitleRows> = {
 
 /** Two parts: `title` (the title over the place line, carrying the screen's title) and `headline` (the sentence). */
 export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title: string, sentence: 'tonight.summary' | 'week.summary' | null): ScreenPart[] {
-  const { frame, values } = props;
+  const { frame, values, state: view } = props;
   const name = values.get('place.name');
   const state = values.get('place.state');
   const place = name ? (state ? copy.place.canonical(name.text, state.text) : copy.place.short(name.text)) : '';
-  const written = sentence ? values.get(sentence) : undefined;
+  const written = sentence && !view.bare ? values.get(sentence) : undefined;
   const out: ScreenPart[] = [
     {
       name: 'title',
@@ -34,7 +34,7 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
       content: (
         <Box>
           <Put frame={frame} y={rows.title}><T role="headline" heading>{title}</T></Put>
-          {place !== '' ? <Put frame={frame} y={rows.place}><T role="body">{place}</T></Put> : null}
+          {place !== '' || view.note !== null ? <Put frame={frame} y={rows.place}><T role="body"><Noted line={place} note={view.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
       ),
     },

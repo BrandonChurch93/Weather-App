@@ -29,13 +29,13 @@ beforeAll(async () => {
   day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
 });
 
-function props(frame: FrameLayout, values: Values, mode = 'capture'): ScreenProps {
+function props(frame: FrameLayout, values: Values, mode = 'capture', state: ScreenProps['state'] = { name: null, words: [], slot: null, note: null, bare: false }): ScreenProps {
   return {
     frame,
     address: { mode, data: 'showcase', state: null } as unknown as ScreenProps['address'],
     nav: { go: (route: string) => went.push(route), set: () => {}, back: () => {}, openSearch: () => {}, closeSearch: () => {} } as unknown as ScreenProps['nav'],
     values,
-    state: { name: null, words: [], slot: null, note: null, bare: false },
+    state,
     time: { motionBars: 0, worldMinutes: 0 },
     reducedMotion: false,
   };
@@ -43,7 +43,7 @@ function props(frame: FrameLayout, values: Values, mode = 'capture'): ScreenProp
 const empty = () => emptyValues({ data: 'showcase', state: null } as never);
 /** The pieces of type a part draws, in order. */
 const pieces = (part: ScreenPart): string[] => renderToStaticMarkup(createElement(Fragment, null, part.content)).replace(/<[^>]+>/g, '\u0001').split('\u0001').map((t) => t.replace(/&#x27;/g, "'").trim()).filter((t) => t !== '');
-const give = (screen: ScreenDefinition, layout: string, values: Values = day, mode = 'capture') => screen.parts(props(FRAMES[layout]!, values, mode));
+const give = (screen: ScreenDefinition, layout: string, values: Values = day, mode = 'capture', state?: ScreenProps['state']) => screen.parts(props(FRAMES[layout]!, values, mode, state));
 const named = (parts: ScreenPart[], name: string) => parts.find((part) => part.name === name);
 const text = (parts: ScreenPart[], name: string) => pieces(named(parts, name)!);
 
@@ -72,15 +72,53 @@ describe('every screen, every layout', () => {
       }
     }
   });
-  it('with an empty slot no part that needs a value is given', () => {
+  it('with an empty slot no part that needs a value is given, and the one title part stays', () => {
     for (const layout of Object.keys(FRAMES)) {
-      expect(give(now, layout, empty()), `now ${layout}`).toEqual([]);
+      const parts = give(now, layout, empty());
+      expect(parts.map((p) => p.name), `now ${layout}`).toEqual(['place']);
+      expect(parts[0]!.title).toBe(true);
+      expect(renderToStaticMarkup(createElement(Fragment, null, parts[0]!.content))).toMatch(/<h1[^>]*>Now<\/h1>/);
       for (const screen of [tonight, week]) {
         const parts = give(screen, layout, empty());
         expect(parts.map((p) => p.name), `${screen.route} ${layout}`).toEqual(['title']);
         expect(pieces(parts[0]!).length).toBe(1);
       }
     }
+    const glance = now.parts(props(frameLayout(300, 300), empty()));
+    expect(glance.map((p) => [p.name, p.title])).toEqual([['hero', true]]);
+  });
+  it('the words of the state stand in their slot, one element to a line, and a bare state hides the numbers (SCREENS.md 5)', () => {
+    const words = (part: ScreenPart) => Array.from(renderToStaticMarkup(createElement(Fragment, null, part.content)).matchAll(/data-state-words="([a-z-]+)"[^>]*>(?:<[^>]+>)*([^<]+)/g)).map((m) => `${m[1]}: ${m[2]}`);
+    const sizes: Record<string, FrameLayout> = { ...FRAMES, glance: frameLayout(300, 300) };
+    for (const [layout, frame] of Object.entries(sizes)) {
+      for (const values of [day, empty()]) {
+        const reading = now.parts(props(frame, values, 'capture', { name: 'first-open', words: ['Reading the sky.'], slot: 'condition', note: null, bare: true }));
+        expect(reading.filter((p) => p.title).length, layout).toBe(1);
+        expect(reading.flatMap(words), layout).toEqual(['condition: Reading the sky.']);
+        expect(reading.flatMap(pieces).join(' '), layout).not.toMatch(/[0-9]/);
+        const offline = now.parts(props(frame, values, 'capture', { name: 'offline', words: ['No connection.', 'The weather returns when you are back online.'], slot: 'hero', note: null, bare: true }));
+        expect(offline.filter((p) => p.title).length, layout).toBe(1);
+        expect(offline.flatMap(words), layout).toEqual(['hero: No connection.', 'hero: The weather returns when you are back online.']);
+        expect(offline.flatMap(pieces).join(' '), layout).not.toMatch(/[0-9]/);
+      }
+      const loading = now.parts(props(frame, day, 'capture', { name: 'loading', words: ['Reading the sky.'], slot: 'condition', note: null, bare: false }));
+      expect(loading.flatMap(words), layout).toEqual(['condition: Reading the sky.']);
+      expect(text(loading, 'hero')[0], layout).toBe('64°');
+      expect(loading.flatMap(pieces), layout).not.toContain('Light rain');
+    }
+  });
+  it('the data note of R49 ends the date line on Now and follows the place on Tonight and This week', () => {
+    const noted = { name: 'stale' as const, words: [], slot: null, note: 'Updated 6:12 PM', bare: false };
+    const markup = (part: ScreenPart) => renderToStaticMarkup(createElement(Fragment, null, part.content));
+    expect(text(give(now, 'desktop', day, 'capture', noted), 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM ·', 'Updated 6:12 PM']);
+    expect(text(give(now, 'desktop', day, 'live', noted), 'place').slice(1)).toEqual(['Thursday, June 18 · 7:42 PM · Showcase ·', 'Updated 6:12 PM']);
+    for (const screen of [tonight, week]) {
+      for (const layout of THREE) {
+        const title = named(give(screen, layout, day, 'capture', noted), 'title')!;
+        expect(markup(title), `${screen.route} ${layout}`).toContain('Denver, Colorado · <span data-state-note="">Updated 6:12 PM</span>');
+      }
+    }
+    expect(markup(named(give(now, 'iphone', day, 'capture', noted), 'place')!)).toContain('Thursday, June 18 · <span data-state-note="">Updated 6:12 PM</span>');
   });
   it('nothing reads a clock or a random number, and no screen formats a number', () => {
     const folder = join(__dirname, '..', 'src', 'ui', 'screens');

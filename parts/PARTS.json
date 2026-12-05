@@ -22,7 +22,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/now.tsx",
-      "sha256": "061b1c71449ee5ddd4434896d96d5d98acabb1a333fdfb5e1e0507d638ab4284",
+      "sha256": "be74768c9122fbd2379568f864af63027bfb20bccf621edb3d0788bc1e47ebf6",
       "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name."
     },
     {
@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "e019d687c29557b34d8665cf3ff1497db9c55c57be90cba0330506e5560625c3",
+      "sha256": "2664e9c6bfd69887c67d01170b06bcbf43f76939e4af59c5babefcdf68e48887",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "e08ebca1aa591b62f554d82217f573ebd52de20f9275c4c69c88b797d7801012",
+      "sha256": "952611a9c347d0989da80fc58cb821ec6d04429da8980086b0879c24705ee5d8",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
