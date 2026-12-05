@@ -296,6 +296,27 @@ describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
     expect(html(warning.parts(props('desktop', day, 'warning'))[0])).not.toContain('data-sheet-grip');
   });
 
+  it('let go short of the closing line, springs back to its rest in 1 beat (MOTION 8.4, Leaves; 9.1 `spring`)', async () => {
+    const { sheetSprung, SHEET_BACK_BEATS } = await import('../src/ui/screens/group3/sheet');
+    expect(SHEET_BACK_BEATS).toBe(1);
+    // Let go 100 px under its rest: it starts where the finger left it and is at rest on the beat.
+    expect(sheetSprung(100, 0, 0)).toBe(100);
+    expect(sheetSprung(100, 0, 1)).toBeCloseTo(0, 9);
+    expect(sheetSprung(100, 0, 3)).toBeCloseTo(0, 9);
+    // Fast at first: over three quarters of the way in the first half of the beat.
+    expect(sheetSprung(100, 0, 0.5)).toBeLessThan(25);
+    // It passes its rest by no more than 5% of the way, once, and comes back.
+    const way = Array.from({ length: 201 }, (_, at) => sheetSprung(100, 0, at / 200));
+    expect(Math.min(...way)).toBeLessThan(0);
+    expect(Math.min(...way)).toBeGreaterThanOrEqual(-5 - 1e-9);
+    expect(way.filter((top, at) => at > 0 && Math.sign(top) !== Math.sign(way[at - 1]!) && top !== 0 && way[at - 1] !== 0)).toHaveLength(1);
+    // To the raised rest the same, from wherever it was let go.
+    expect(sheetSprung(-200, -267, 0)).toBe(-200);
+    expect(sheetSprung(-200, -267, 1)).toBeCloseTo(-267, 9);
+    // The sheet at rest draws no way back: the page as it is opened stands at its rest.
+    expect(html(warning.parts(props('iphone', day, 'warning'))[0])).toContain('data-sheet-at="rest"');
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { nextStop } = await import('../src/ui/screens/group3/sheet');
     expect(nextStop(1, -1, false)).toBe(0);

@@ -11,6 +11,8 @@ import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { spring } from '../../../motion/ease';
+import { BEATS_PER_BAR } from './mapPlaces';
 import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
@@ -70,8 +72,20 @@ function sheetStops(sheet: HTMLElement | null): HTMLElement[] {
   return Array.from(sheet.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')).filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'));
 }
 
+/** Let go short of the closing line, the sheet springs back to its rest in this many beats (kit/spec/MOTION.md 8.4, Leaves). */
+export const SHEET_BACK_BEATS = 1;
+
+/**
+ * Where the sheet stands `beats` after the finger let it go at `from`, on its way to the rest at `to` (both px
+ * from the resting top): by `spring`, which is fast at first, passes its mark by no more than 5% of the way
+ * and comes back once (MOTION 9.1). A pure function of motion time; the sheet keeps no timer.
+ */
+export function sheetSprung(from: number, to: number, beats: number): number {
+  return from + (to - from) * spring(beats / SHEET_BACK_BEATS);
+}
+
 export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: number) => number }): ReactNode {
-  const { values, state, nav, layout, px, frame } = props;
+  const { values, state, nav, layout, px, frame, time, reducedMotion } = props;
   const at = SHEET[layout];
   const facts = state.bare ? [] : stormFacts(values, false);
   const parts = state.bare ? [] : warningParts(values);
@@ -90,6 +104,20 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const rest = sheetTop(frame, 'rest');
   const up = sheetTop(frame, 'raised') - rest;
   const drags = frame.layout === 'iphone' && at.grab !== undefined;
+  // The way back after a let go: from where the finger left the sheet to the rest `drag` already names, since a motion time in bars.
+  const [back, setBack] = useState<{ from: number; since: number } | null>(null);
+  const beats = back === null ? 0 : (time.motionBars - back.since) * BEATS_PER_BAR;
+  const springing = back !== null && beats >= 0 && beats < SHEET_BACK_BEATS;
+  /** Where the sheet is drawn, px from its resting top. */
+  const shown = springing ? sheetSprung(back.from, drag, beats) : drag;
+  useEffect(() => {
+    if (back !== null && !springing) setBack(null);
+  }, [back, springing]);
+  /** The finger lifted with the sheet at `from`: it goes to `to`, at once with reduced motion. */
+  const settle = (from: number, to: number): void => {
+    setDrag(to);
+    setBack(reducedMotion || from === to ? null : { from, since: time.motionBars });
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -118,7 +146,10 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const grip = drags
     ? {
         onPointerDown: (event: ReactPointerEvent<HTMLSpanElement>): void => {
-          held.current = { pointer: event.pointerId, from: event.clientY, start: drag };
+          // A finger that comes down on a sheet still on its way back takes it where it is.
+          held.current = { pointer: event.pointerId, from: event.clientY, start: shown };
+          setBack(null);
+          setDrag(shown);
           event.currentTarget.setPointerCapture?.(event.pointerId);
         },
         onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>): void => {
@@ -130,13 +161,14 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
           const hold = held.current;
           if (hold === null || hold.pointer !== event.pointerId) return;
           held.current = null;
-          const goes = sheetLetGo(frame, sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top);
+          const top = sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top;
+          const goes = sheetLetGo(frame, top);
           if (goes === 'closed') close();
-          else setDrag(goes === 'raised' ? up : 0);
+          else settle(top - rest, goes === 'raised' ? up : 0);
         },
         onPointerCancel: (): void => {
           held.current = null;
-          setDrag(sheetLetGo(frame, rest + drag) === 'raised' ? up : 0);
+          settle(drag, sheetLetGo(frame, rest + drag) === 'raised' ? up : 0);
         },
       }
     : null;
@@ -147,7 +179,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     <div
       ref={sheet}
       className={styles.sheet}
-      style={{ top: drag, height: drag === 0 ? undefined : `calc(100% - ${drag}px)`, background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
+      style={{ top: shown, height: shown === 0 ? undefined : `calc(100% - ${shown}px)`, background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
       data-sheet=""
       data-sheet-at={drag === 0 ? 'rest' : drag === up ? 'up' : 'held'}
     >
