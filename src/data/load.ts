@@ -458,17 +458,34 @@ export const KEPT_PLACES = 'places';
 /** 9.4: the saved places sit under one key with a version number. */
 export const KEPT_PLACES_VERSION = 1;
 
-/** The saved places of the device, in their order; empty when none is kept or the text is not a list. */
-export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+const isLivePlace = (p: unknown): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number';
+/** What sits under the one key, whatever its form: the list, and the field of the device's own place. */
+function readKept(kept: Kept | null | undefined): { list: unknown[]; here: unknown } {
   try {
     const stored: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
     // The list under its version number (9.4); a bare list is the form written before the number was kept. A later version is not read.
     const list: unknown = isObject(stored) ? (stored.version === KEPT_PLACES_VERSION ? stored.places : null) : stored;
-    if (!Array.isArray(list)) return [];
-    return list.filter((p): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number');
+    return { list: Array.isArray(list) ? list : [], here: isObject(stored) && stored.version === KEPT_PLACES_VERSION ? stored.here : null };
   } catch {
-    return [];
+    return { list: [], here: null };
   }
+}
+/**
+ * The saved places of the device, in their order; empty when none is kept or the text is not a list. The
+ * place at the device's position is not a saved place: it is never in this list.
+ */
+export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+  return readKept(kept).list.filter(isLivePlace).filter((p) => p.id !== HERE);
+}
+/**
+ * The place at the device's position as last kept, with the zone its forecast office named: it lives in the
+ * same key in a field of its own, outside the list, and does not count among the 12. Null when none is kept.
+ */
+export function readKeptHere(kept: Kept | null | undefined): (LivePlace & { zone?: string | null }) | null {
+  const { list, here } = readKept(kept);
+  // The form written before the field was kept held it in the list.
+  const found = isLivePlace(here) ? here : (list.filter(isLivePlace).find((p) => p.id === HERE) ?? null);
+  return found === null ? null : { ...found, id: HERE, isCurrent: true };
 }
 /** The most places the device keeps (9.4). */
 export const SAVED_PLACES_MOST = 12;
@@ -488,11 +505,17 @@ export function withSavedPlaceAt(places: readonly LivePlace[], id: string, posit
   const to = Math.max(0, Math.min(rest.length, Math.trunc(position)));
   return [...rest.slice(0, to), place, ...rest.slice(to)];
 }
-/** Writes the saved places, in their order, under the one key (9.4). A store that refuses the write (private browsing) is left be: the list then lasts for the visit. */
-export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
-  const list = places.slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
+/**
+ * Writes the saved places, in their order, under the one key (9.4), and beside them the place at the device's
+ * position. `here` left out: the one kept stays; null: none is kept. A store that refuses the write (private
+ * browsing) is left be: the list then lasts for the visit.
+ */
+export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?: (LivePlace & { zone?: string | null }) | null): void {
+  const list = places.filter((p) => p.id !== HERE && p.saved !== false).slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
+  const own = here === undefined ? (places.find((p) => p.id === HERE) ?? readKeptHere(kept)) : here;
+  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...((own as { zone?: string | null }).zone ? { zone: (own as { zone?: string | null }).zone } : {}) };
   try {
-    kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list }));
+    kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list, ...(ownKept === null ? {} : { here: ownKept }) }));
   } catch {
     // Refused: nothing is kept.
   }
@@ -510,11 +533,27 @@ export interface LiveOptions {
   nowMs?: number;
 }
 
+/** The manifest of a Live set: its places in order; a place held for the view alone, not saved, says so. */
+export const liveManifest = (places: readonly LivePlace[]): { places: unknown[] } => ({
+  places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })),
+});
+/**
+ * A set's manifest with the saved places of the visit, in their order: Showcase mode and a recorded day keep
+ * the list of the visit alone (9.4). The places the set holds beside them follow, as they stood.
+ */
+export function withVisitSaved(manifest: unknown, saved: readonly string[]): unknown {
+  if (!isObject(manifest)) return manifest;
+  const listed: unknown[] = Array.isArray(manifest.places) ? manifest.places : Array.isArray(manifest.savedPlaces) ? manifest.savedPlaces : [];
+  const idOf = (entry: unknown): string | null => (isObject(entry) ? textOf(entry.id) : textOf(entry));
+  const first = saved.map((id) => listed.find((entry) => idOf(entry) === id)).filter((entry) => entry !== undefined);
+  return { ...manifest, savedPlaces: [...saved], places: [...first, ...listed.filter((entry) => !saved.includes(idOf(entry) ?? ''))] };
+}
+
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
   const ask = courteous(readJson, wait, options.leftAlone);
   const files: Record<string, unknown> = {};
-  const set: RawSet = { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  const set: RawSet = { manifest: liveManifest(places), files };
   const take = async (file: string, address: string): Promise<void> => {
     files[file] = await ask(address);
     options.onReply?.(set);
