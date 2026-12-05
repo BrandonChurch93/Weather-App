@@ -7,8 +7,9 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { PRESSURE_STEPS } from './fields';
+import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
+import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
@@ -113,6 +114,8 @@ export interface SetOptions {
   currentPlace?: string | null;
   /** FIELDS: S(0) to S(7) of the `pres` layer at each place, in hPa, by place id (3.5). */
   pressureSteps?: Record<string, readonly (number | null)[]> | null;
+  /** FIELDS: the wind at each storm's place, by storm id (3.9). Left out or with no entry for a storm: its wind is absent and its rain falls with no lean. */
+  stormWinds?: Record<string, WindAt> | null;
   /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
   gazetteer?: Places | null;
 }
@@ -196,6 +199,32 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   return words;
 }
 
+const stormIdOf = (w: Warning, index: number): string => w.stormId ?? w.id ?? `storm-${index}`;
+
+/** The wind at a storm's place (3.9), by the names of 3.12. Not shown as type: it sets the lean of the storm's rain and hail. */
+export function stormWindValues(wind: WindAt | null): Record<string, Written> {
+  const values: Record<string, Written> = {};
+  if (wind === null) return values;
+  values['storm.wind'] = { text: u.writeSpeed(wind.mph), spoken: u.writeSpeed(wind.mph), raw: wind.mph };
+  if (wind.fromDeg !== null) values['storm.wind_deg'] = { text: `${wind.fromDeg}`, spoken: `${wind.fromDeg}`, raw: wind.fromDeg };
+  if (wind.gustMph !== null) values['storm.wind_gust'] = { text: u.writeSpeed(wind.gustMph), spoken: u.writeSpeed(wind.gustMph), raw: wind.gustMph };
+  return values;
+}
+
+/** Where the wind of each storm shown is read (3.9): the centre of area of the warning's polygon, by storm id. A warning with no polygon has no point. */
+export function stormCentres(set: RawSet, way: Way, options: SetOptions = {}): { id: string; latitude: number; longitude: number }[] {
+  const manifest = parseManifest(set.manifest, set.files);
+  const instantMs = way === 'live' ? options.instantMs ?? null : manifest.instantMs;
+  if (instantMs === null) return [];
+  const savedPlaces = manifest.places.filter((place) => place.saved !== false);
+  const out: { id: string; latitude: number; longitude: number }[] = [];
+  sortStorms(read(set.files, path.alerts, parseAlerts), instantMs, savedPlaces).forEach((w, index) => {
+    const centre = w.polygons[0] ? centreOfArea(w.polygons[0]) : null;
+    if (centre !== null) out.push({ id: stormIdOf(w, index), ...centre });
+  });
+  return out;
+}
+
 export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetValues {
   if (way !== 'showcase') refuseAuthored(set);
   const manifest = parseManifest(set.manifest, set.files);
@@ -210,7 +239,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
-  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }) }));
+  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
+    const id = stormIdOf(w, index);
+    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null) } };
+  });
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);

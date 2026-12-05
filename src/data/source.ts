@@ -20,8 +20,8 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError, parsePoint } from './parse';
-import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
-import { mapNote, pressureStepsOf } from './fields';
+import { stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { mapNote, pressureStepsOf, windsAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeId, searchPlaces, type Places } from './places';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
@@ -207,6 +207,19 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** FIELDS of a set in a folder: the `wind` layer at the centre of each storm's polygon (3.9). Absent files give nothing. */
+  const windsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      const points = stormCentres(raw, 'showcase');
+      if (manifest.instantMs === null || points.length === 0) return null;
+      return await windsAt(points, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -222,7 +235,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {

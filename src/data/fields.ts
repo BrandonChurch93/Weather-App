@@ -27,10 +27,18 @@ export interface FieldFile {
   path: string;
   validMs: number;
 }
+export interface FieldFamily {
+  meta: string;
+  generatedMs: number | null;
+  /** The time of the model run the family was made from ("2026061818"), where the index names it. */
+  runMs: number | null;
+  pres: FieldFile[];
+  wind: FieldFile[];
+}
 export interface FieldsIndex {
   /** The `pres` files of the `now` family and of the `forecast` family, with the meta file of each and the time each family was made. */
-  now: { meta: string; generatedMs: number | null; pres: FieldFile[] } | null;
-  forecast: { meta: string; generatedMs: number | null; pres: FieldFile[] } | null;
+  now: FieldFamily | null;
+  forecast: FieldFamily | null;
 }
 
 const timeOf = (x: unknown): number | null => {
@@ -38,21 +46,31 @@ const timeOf = (x: unknown): number | null => {
   return Number.isNaN(ms) ? null : ms;
 };
 
-/** `fields/index.json`: the families of 6.3. A family that is absent is null; only the `pres` files are kept here. */
+const runOf = (x: unknown): number | null => {
+  const found = typeof x === 'string' ? /^(\d{4})(\d{2})(\d{2})(\d{2})$/.exec(x) : null;
+  return found ? Date.UTC(Number(found[1]), Number(found[2]) - 1, Number(found[3]), Number(found[4])) : null;
+};
+
+/** `fields/index.json`: the families of 6.3. A family that is absent is null; the `pres` and the `wind` files are kept here. */
 export function parseFieldsIndex(raw: unknown): FieldsIndex {
   if (!isObject(raw) || !isObject(raw.families)) throw new ShapeError('FIELDS', 'no families');
   const family = (name: string): FieldsIndex['now'] => {
     const found = raw.families && (raw.families as Record<string, unknown>)[name];
     if (!isObject(found) || typeof found.meta !== 'string' || !Array.isArray(found.files)) return null;
     const pres: FieldFile[] = [];
+    const wind: FieldFile[] = [];
     for (const entry of found.files) {
       if (!isObject(entry)) continue;
       const validMs = timeOf(entry.valid);
       const paths = Array.isArray(entry.files) ? entry.files : [entry.path];
-      const path = paths.find((p): p is string => typeof p === 'string' && /(^|\/)pres(-[^/]*)?\.png$/.test(p));
-      if (validMs !== null && path !== undefined) pres.push({ path, validMs });
+      const pathOf = (layer: string) => paths.find((p): p is string => typeof p === 'string' && new RegExp(`(^|/)${layer}(-[^/]*)?\\.png$`).test(p));
+      if (validMs === null) continue;
+      const presPath = pathOf('pres');
+      const windPath = pathOf('wind');
+      if (presPath !== undefined) pres.push({ path: presPath, validMs });
+      if (windPath !== undefined) wind.push({ path: windPath, validMs });
     }
-    return { meta: found.meta, generatedMs: timeOf(found.generated), pres };
+    return { meta: found.meta, generatedMs: timeOf(found.generated), runMs: runOf(found.run), pres, wind };
   };
   return { now: family('now'), forecast: family('forecast') };
 }
@@ -113,6 +131,8 @@ export interface FieldLayer {
   /** How many bytes of a cell hold the value, high byte first. */
   bytes: number;
   noData: number;
+  /** A layer of more than one part (`wind`: east, north, gust): the scale of each part, one byte a part, in the picture's order. */
+  parts: { offset: number; step: number }[];
 }
 export interface FieldsMeta {
   grid: FieldGrid;
@@ -145,6 +165,7 @@ export function parseFieldsMeta(raw: unknown): FieldsMeta {
       step: need(channel.step, 'step'),
       bytes: num(channel.bytes) ?? 1,
       noData: need(layer.noData, 'no-data mark'),
+      parts: layer.channels.filter(isObject).map((part) => ({ offset: num(part.offset) ?? 0, step: num(part.step) ?? 1 })),
     };
   }
   return { grid, layers };
@@ -230,16 +251,22 @@ export async function decodePng(bytes: Uint8Array): Promise<Picture> {
 }
 
 /** The value of one cell, or null where the layer holds its no-data mark or the cell is off the picture. `rowNorth` counts north from the first point; the picture holds the north row first. */
-export function cellValue(layer: FieldLayer, picture: Picture, column: number, rowNorth: number): number | null {
+export function cellValue(layer: FieldLayer, picture: Picture, column: number, rowNorth: number, part = 0): number | null {
   if (column < 0 || rowNorth < 0 || column >= layer.columns || rowNorth >= layer.rows || column >= picture.width || rowNorth >= picture.height) return null;
   const at = ((layer.rows - 1 - rowNorth) * picture.width + column) * picture.channels;
+  if (part > 0) {
+    // A later part of the cell (north, gust): one byte, with its own scale.
+    const scale = layer.parts[part];
+    const byte = part < picture.channels ? picture.data[at + part]! : layer.noData;
+    return scale === undefined || byte === layer.noData ? null : scale.offset + scale.step * byte;
+  }
   let stored = 0;
   for (let b = 0; b < layer.bytes; b += 1) stored = stored * 256 + picture.data[at + b]!;
   return stored === layer.noData ? null : layer.offset + layer.step * stored;
 }
 
 /** 7.2: the layer at a latitude and longitude, from the four cells around it, blended by distance. A cell with no data takes no part; with none of the four the value is absent. */
-export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, latitude: number, longitude: number): number | null {
+export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, latitude: number, longitude: number, part = 0): number | null {
   const layer = meta.layers[layerName];
   if (!layer) return null;
   const position = gridPosition(meta.grid, latitude, longitude);
@@ -250,7 +277,7 @@ export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, l
   let sum = 0;
   let weight = 0;
   for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
-    const value = cellValue(layer, picture, c0 + dc, r0 + dr);
+    const value = cellValue(layer, picture, c0 + dc, r0 + dr, part);
     const w = (dc === 0 ? 1 - (c - c0) : c - c0) * (dr === 0 ? 1 - (r - r0) : r - r0);
     if (value === null || w <= 0) continue;
     sum += value * w;
@@ -311,5 +338,100 @@ export async function pressureStepsOf(
   const steps = await Promise.all(Array.from({ length: PRESSURE_STEPS }, (_, k) => step(k)));
   if (steps[0] === null) return out;
   for (const place of places) out[place.id] = steps.map((s) => (s === null ? null : valueAt(s.meta, 'pres', s.picture, place.latitude, place.longitude)));
+  return out;
+}
+
+// ---- the wind at a storm's place ----
+
+/** 6.5: the `now` family is read while its valid hour is within this many hours of the instant. */
+export const NOW_VALID_WITHIN_H = 2;
+/** 6.5: a `forecast` run older than this many hours is not read. */
+export const FORECAST_RUN_MAX_AGE_H = 30;
+/** The parts of a `wind` cell, in the picture's order. */
+const WIND_EAST = 0;
+const WIND_NORTH = 1;
+const WIND_GUST = 2;
+
+export interface WindAt {
+  /** Whole mph. */
+  mph: number;
+  /** Whole degrees, the way the wind comes from; null in still air, which comes from nowhere. */
+  fromDeg: number | null;
+  /** Whole mph; null where the field holds no gust there. */
+  gustMph: number | null;
+}
+
+/** The centre of area of a ring of [longitude, latitude] corners; the mean of the corners for a ring with no area. */
+export function centreOfArea(ring: readonly (readonly [number, number])[]): { latitude: number; longitude: number } | null {
+  if (ring.length === 0) return null;
+  let area = 0;
+  let x = 0;
+  let y = 0;
+  for (let i = 0; i < ring.length; i += 1) {
+    const a = ring[i]!;
+    const b = ring[(i + 1) % ring.length]!;
+    const cross = a[0] * b[1] - b[0] * a[1];
+    area += cross;
+    x += (a[0] + b[0]) * cross;
+    y += (a[1] + b[1]) * cross;
+  }
+  if (area === 0) return { latitude: ring.reduce((sum, c) => sum + c[1], 0) / ring.length, longitude: ring.reduce((sum, c) => sum + c[0], 0) / ring.length };
+  return { latitude: y / (3 * area), longitude: x / (3 * area) };
+}
+
+/** Speed, direction and gust from the east and north parts and the gust byte (3.9). */
+export function windOf(east: number, north: number, gust: number | null): WindAt {
+  const mph = Math.round(Math.hypot(east, north));
+  const from = (Math.atan2(-east, -north) / RAD + 360) % 360;
+  return { mph, fromDeg: east === 0 && north === 0 ? null : Math.round(from) % 360, gustMph: gust === null ? null : Math.round(gust) };
+}
+
+/**
+ * The wind at each point, by its id (3.9): the `wind` layer of the `now`
+ * family while its valid hour is within 2 hours of the instant; else the
+ * `forecast` step for the current hour, from a run under 30 hours old (6.5).
+ * A point outside the grid, or with no field to read, has no entry.
+ */
+export async function windsAt(
+  points: readonly { id: string; latitude: number; longitude: number }[],
+  instantMs: number,
+  readJson: ReadFieldJson,
+  readBytes: ReadFieldBytes,
+): Promise<Record<string, WindAt>> {
+  const out: Record<string, WindAt> = {};
+  if (points.length === 0) return out;
+  let index: FieldsIndex;
+  try {
+    const raw = await readJson('index.json');
+    if (raw === null || raw === undefined) return out;
+    index = parseFieldsIndex(raw);
+  } catch {
+    return out;
+  }
+  const hour = Math.floor(instantMs / HOUR_MS) * HOUR_MS;
+  const candidates: { meta: string; file: FieldFile }[] = [];
+  const now = index.now?.wind.filter((f) => Math.abs(f.validMs - instantMs) <= NOW_VALID_WITHIN_H * HOUR_MS).sort((a, b) => Math.abs(a.validMs - instantMs) - Math.abs(b.validMs - instantMs))[0];
+  if (index.now && now) candidates.push({ meta: index.now.meta, file: now });
+  const run = index.forecast?.runMs ?? index.forecast?.generatedMs ?? null;
+  const step = index.forecast?.wind.find((f) => f.validMs === hour) ?? index.forecast?.wind.find((f) => f.validMs === hour + HOUR_MS);
+  if (index.forecast && step && (run === null || instantMs - run <= FORECAST_RUN_MAX_AGE_H * HOUR_MS)) candidates.push({ meta: index.forecast.meta, file: step });
+  for (const { meta: metaPath, file } of candidates) {
+    try {
+      const [rawMeta, bytes] = await Promise.all([readJson(metaPath), readBytes(file.path)]);
+      if (rawMeta === null || rawMeta === undefined || bytes === null) continue;
+      const meta = parseFieldsMeta(rawMeta);
+      if (!meta.layers.wind) continue;
+      const picture = await decodePng(bytes);
+      for (const point of points) {
+        const east = valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_EAST);
+        const north = valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_NORTH);
+        if (east === null || north === null) continue;
+        out[point.id] = windOf(east, north, valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_GUST));
+      }
+      return out;
+    } catch {
+      continue;
+    }
+  }
   return out;
 }
