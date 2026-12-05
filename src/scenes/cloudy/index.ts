@@ -13,7 +13,7 @@ const UNIT = 'cloudy';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'cloudy-front-cloud', 'cloudy-back-cloud', 'cloudy-overcast'],
+  parts: [...SHARED_PARTS, 'cloudy-front-cloud', 'cloudy-back-cloud', 'overcast'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'cloudy-front-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { phase: 0 }),
-          farAway(ctx, 'world.overcast', 'cloudy-overcast', OVERCAST, {}),
+          farAway(ctx, 'world.overcast', 'overcast', OVERCAST, {}),
         ];
       },
     });

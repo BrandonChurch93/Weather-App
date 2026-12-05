@@ -13,7 +13,7 @@ const UNIT = 'thunderstorm';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'thunderstorm-cloud', 'thunderstorm-lightning', 'thunderstorm-bolt', 'thunderstorm-fall'],
+  parts: [...SHARED_PARTS, 'thunderstorm-cloud', 'thunderstorm-lightning', 'thunderstorm-bolt', 'rain'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -23,7 +23,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'thunderstorm-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.lightning', 'thunderstorm-lightning', LIGHTNING, { phase: 0 }),
           underSculpture(ctx, 'world.bolt', 'thunderstorm-bolt', BOLT, {}),
-          underSculpture(ctx, 'world.rain', 'thunderstorm-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });
