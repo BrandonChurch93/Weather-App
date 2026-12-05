@@ -68,8 +68,6 @@ const TAB_OF: Partial<Record<Route, Tab>> = {
   now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
-/** The Back pill's padding at each side, CSS px at scale 1 (Controls.tsx). */
-const BACK_PADDING = 18;
 /** The search glyph's box, CSS px at scale 1 (Controls.tsx). */
 const GLYPH = 18;
 const FIELD_PADDING = 16;
@@ -91,7 +89,7 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     if (places.backPill) {
       const back = BACK_TREE[route];
       if (wordWidth && back) {
-        const width = wordWidth(copy.backTo(copy.tab[back as Tab]), true) * s + 2 * BACK_PADDING * s;
+        const width = (CONTROL.backLeft + CONTROL.backChevron + CONTROL.backGap + CONTROL.backRight) * s + wordWidth(copy.tab[back as Tab], true) * s;
         glass(`${prefix}back-pill`, { x: places.backPill.x, y: places.backPill.y, width, height: places.backPill.height });
       } else out.unsized.push(`${prefix}back-pill`);
     }
