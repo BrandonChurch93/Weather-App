@@ -2,15 +2,21 @@
 // screens. Each line of section 7 that names more than one screen is one test here, with its number in the
 // title. A screen is drawn from the value source's own `Values` for the day, the type is read back out of the
 // drawing, and the two readings are compared: no number is typed here but the showcase day's own examples.
-// The lines run on the showcase day and on the recorded day. What a screen does not draw yet stands as a todo.
-import { readFileSync } from 'node:fs';
+// The lines run on the showcase day and on the recorded day. Where a line needs what only the app's own source
+// gives (a typed query's results, the hour pressures of the day's fields, another place's Now), the source
+// itself reads the day's folder from the disk (`sourced`).
+import { existsSync, readFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { parseAddress } from '../src/app/address';
+import { isRainIcon } from '../src/data/codes';
 import { screenValues, setValues } from '../src/data/load';
+import { createSource } from '../src/data/source';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
+import { screenIcons } from '../src/ui/screens/icons';
 import { SCREENS } from '../src/ui/screens/registry';
 import { chipWords, stormCity, type ChipKind, type ChipWords } from '../src/ui/screens/group3/chips';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
@@ -35,21 +41,45 @@ const DAYS = [
 describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name', ({ folder, way, showcase }) => {
   let values: Values;
   const get = (name: string): string | undefined => values.get(name as Parameters<Values['get']>[0])?.text;
-  const draw = (hash: string, layout: Layout = 'desktop'): Drawn => {
-    const address = parseAddress(hash, CONFIG);
-    const screen = (SCREENS as unknown as Record<string, ScreenDefinition>)[address.route]!;
+  const never = () => undefined;
+  const propsOf = (address: ReturnType<typeof parseAddress>, layout: Layout, given: Values, place: string): ScreenProps => {
     const [W, H] = FRAMES[layout];
-    const never = () => undefined;
-    const props = {
+    return {
       frame: frameLayout(W, H),
-      address: { ...address, place: PLACE, mode: 'capture' },
-      nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' },
-      values,
+      address: { ...address, place, mode: 'capture' },
+      nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, askLocation: never, href: () => '' },
+      values: given,
       state: { name: null, words: [], slot: null, note: null, bare: false },
       time: { motionBars: 0, worldMinutes: 0 },
       reducedMotion: false,
     } as unknown as ScreenProps;
+  };
+  const drawnOf = (props: ScreenProps): Drawn => {
+    const screen = (SCREENS as unknown as Record<string, ScreenDefinition>)[props.address.route]!;
     return new Map(screen.parts(props).map((part) => [part.name, pieces(part)]));
+  };
+  const draw = (hash: string, layout: Layout = 'desktop'): Drawn => drawnOf(propsOf(parseAddress(hash, CONFIG), layout, values, PLACE));
+  /**
+   * A screen drawn from the app's own source (`createSource`) reading the day's folder from the disk: the showcase
+   * day as it ships, the recorded day by `recorded=<its folder>`. `path` is the address without its "#".
+   */
+  const sourced = async (path: string, place: string = PLACE, layout: Layout = 'desktop'): Promise<{ drawn: Drawn; props: ScreenProps; given: Values }> => {
+    const json = async (file: string): Promise<unknown | null> => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+    const bytes = async (file: string): Promise<Uint8Array | null> => (existsSync(file) ? new Uint8Array(readFileSync(file)) : null);
+    const places = (): Promise<unknown | null> => json('data/places/places.json');
+    const query = `mode=capture&place=${place}${showcase ? '' : `&recorded=${basename(folder)}`}`;
+    const address = parseAddress(`${path}${path.includes('?') ? '&' : '?'}${query}`, CONFIG);
+    const source = createSource(CONFIG, address, { places, sameOrigin: json, sameOriginBytes: bytes, shippedBytes: bytes });
+    await source.load(address);
+    const at = Date.parse(CONFIG.showcase.moment);
+    // Search asks for the place list at its first read; the rows are there at the next.
+    source.values(address, at).count('result');
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await places();
+    await Promise.resolve();
+    const given = source.values(address, at) as unknown as Values;
+    const props = propsOf(address, layout, given, place);
+    return { drawn: drawnOf(props), props, given };
   };
   /** A part's pieces; the test fails by name when the screen does not draw it. */
   const of = (drawn: Drawn, name: string): string[] => {
@@ -185,7 +215,35 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     expect(of(draw('#/map?layer=wind'), 'chip:atlanta-ga').slice(1)).toEqual(['18', 'mph', 'Gusts 70']);
     expect(['Thunderstorms until 11 PM EDT', 'Thunderstorms', 'Storms']).toContain(of(draw('#/map'), 'chip:atlanta-ga')[2]);
   });
-  it.todo('1, 29: the place\'s row in Search (the value source lists no result for a typed query in a test yet)');
+  it('1, 29: the place\'s row in Search reads the temperature now, and a city\'s row in Search reads its temperature on the Map and on Places', async () => {
+    // Search is drawn with the city's name typed (`/search?q=Denver`): its first row is the city, with the
+    // temperature when the set holds that place's weather (SCREENS, screen 15: the row does not wait for it).
+    const row = async (typed: string): Promise<string[]> => of((await sourced(`/search?q=${encodeURIComponent(typed)}`)).drawn, 'own:row:0');
+    // 1: the place in view.
+    const temp = get('now.temp')!;
+    const own = await row(get('place.name') ?? 'Denver');
+    expect(own[0]).toBe('Denver');
+    expect(own[own.length - 1]).toBe(temp);
+    expect(of(draw('#/'), 'hero')[0]).toBe(temp);
+    if (showcase) expect(own).toEqual(['Denver', 'Colorado', '64°']);
+    // 29: every city of the Map whose row carries a temperature.
+    const rain = draw('#/map');
+    const places = draw('#/places');
+    const read: Record<string, string> = {};
+    for (const id of values.ids('city')) {
+      const name = get(`city[${id}].name`);
+      if (id === PLACE || name === undefined) continue;
+      const words = await row(name);
+      const shown = words[words.length - 1]!;
+      if (words[0] !== name || !/^-?\d+°$/.test(shown)) continue;
+      expect(shown, `${name} in Search`).toBe(get(`city[${id}].temp`));
+      if (rain.has(`chip:${id}`)) expect(of(rain, `chip:${id}`)[1], `${name} on the Map`).toBe(shown);
+      if (places.has(`cell:${id}`)) expect(of(places, `cell:${id}`), `${name} on Places`).toContain(shown);
+      read[name] = shown;
+    }
+    expect(Object.keys(read).length).toBeGreaterThanOrEqual(3);
+    if (showcase) expect(read).toMatchObject({ Seattle: '63°', Atlanta: '79°', 'New York': '75°' });
+  });
 
   it('2: the condition is the same on Now and in the cell on Places, allowing only its short form', () => {
     const long = get('now.condition')!;
@@ -288,7 +346,32 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     if (page.has('own:chart')) expect(of(page, 'own:chart')[0]).toBe(now[1]);
     if (showcase) expect(get('pres.value')).toBe('29.92 in');
   });
-  it.todo('18, 19: column 1 and column 7 of the Pressure hour chart on the day as it stands on disk (the day\'s hour pressures are not on disk; `tests/screens-reading.test.ts` draws them from the steps of DATA 10.5)');
+  it('18, 19: column 1 of the Pressure hour chart is the pressure now and column 7 less column 1 is the next 6 hours, on the day as it stands on disk', async () => {
+    // The hour pressures of a day are on disk in its own map fields: the `pres` steps of `fields/forecast/`
+    // (kit/spec/DATA.md 6.5, 10.5), which the app's source reads at the place. `tests/screens-reading.test.ts`
+    // ("Pressure on %s with the hour pressures of the showcase day") holds the same eight columns from the
+    // steps of DATA 10.5 typed out. A day recorded before the fields were published holds no `fields/` (DATA
+    // 10.12): its chart and its "NEXT 6 HOURS" are not drawn, and that is what stands here for it.
+    const { drawn, given } = await sourced('/pressure');
+    const held = existsSync(join(folder, 'fields', 'index.json'));
+    expect(drawn.has('own:chart')).toBe(held);
+    expect(given.get('pres.next6') !== undefined).toBe(held);
+    if (showcase) expect(held).toBe(true);
+    // 18, the reading itself, on every day.
+    expect(of(drawn, 'own:reading').join(' ')).toBe(get('pres.value'));
+    if (!held) return;
+    const columns = of(drawn, 'own:chart').filter((word) => /^\d+\.\d\d$/.test(word));
+    expect(columns).toHaveLength(8);
+    // 18: column 1, the reading and Now.
+    expect(`${columns[0]} in`).toBe(get('pres.value'));
+    expect(of(draw('#/'), 'reading:pressure')[1]).toBe(columns[0]);
+    // 19: column 7 less column 1, to 0.01 in, is the fact's own characters.
+    const next6 = given.get('pres.next6')!.text;
+    const change = Math.round((Number(columns[6]) - Number(columns[0])) * 100) / 100;
+    expect(next6).toBe(`${change < 0 ? '-' : '+'}${Math.abs(change).toFixed(2)} in`);
+    expect(of(drawn, 'fact:0').slice(1).join(' ')).toBe(next6);
+    if (showcase) expect([columns[0], columns[6], next6]).toEqual(['29.92', '29.97', '+0.05 in']);
+  });
 
   it('21: the sun\'s next event reads the same time on Now, on the Sun reading and at its foot of the arch; the other event the same in the Sun fact and at the other foot', () => {
     const now = of(draw('#/'), 'reading:sun');
@@ -382,5 +465,31 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     expect(tonight).toContain('Rain ends by 10 PM.');
     expect(places).toContain('Rain ends in Denver by 10 PM.');
   });
-  it.todo('39: a clear icon at 10 PM on Now (the hour icons are the stage\'s sculptures, not type)');
+  it('39: an hour a sentence names as rain-free carries no rain icon in the hours list on Now', async (ctx) => {
+    // The hour icons are `screenIcons`, the screen's own pure function the canvas draws them from. The sentences
+    // that name an hour: Tonight's for the place in view ("Rain ends by 10 PM.") and Places' line for a city
+    // ("Rain ends in Denver by 10 PM."). Each named place's Now is drawn from the app's source on the day's folder.
+    const named: [string, string][] = [];
+    const tonight = /Rain ends by (\d+ [AP]M)\./.exec((draw('#/tonight').get('headline') ?? []).join(' '));
+    if (tonight) named.push([PLACE, tonight[1]!]);
+    const places = /Rain ends in (.+?) by (\d+ [AP]M)\./.exec((draw('#/places').get('headline') ?? []).join(' '));
+    const city = places ? values.ids('city').find((id) => get(`city[${id}].name`) === places[1]) : undefined;
+    if (places && city !== undefined) named.push([city, places[2]!]);
+    if (showcase) expect(named).toEqual([[PLACE, '10 PM'], [PLACE, '10 PM']]);
+    let read = 0;
+    for (const [place, hour] of named) {
+      const { drawn, props } = await sourced('/', place);
+      const part = [...drawn].find(([name, words]) => /^hour:\d+$/.test(name) && words[0] === hour)?.[0];
+      // The hours list shows six hours; an hour past them has no icon on Now to read.
+      if (part === undefined) continue;
+      const icon = screenIcons(props).find((one) => one.id === `${part}:icon`);
+      expect(icon, `${place} at ${hour}`).toBeDefined();
+      expect(isRainIcon(icon!.code), `${place} at ${hour}: ${icon!.code}`).toBe(false);
+      // SCREENS, screen 1, the hours list: "10 PM" I06, the clear night.
+      if (showcase) expect(icon!.code).toBe('I06');
+      read += 1;
+    }
+    if (showcase) expect(read).toBe(2);
+    if (read === 0) ctx.skip(named.length === 0 ? 'no sentence of this day names an hour as rain-free' : 'the hour named is not among the six of the hours list');
+  });
 });
