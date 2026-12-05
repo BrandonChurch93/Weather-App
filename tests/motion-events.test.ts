@@ -8,6 +8,7 @@ import { loadConfig } from '../src/core/config';
 import { hashSeed, hashToUnit } from '../src/core/random';
 import { cuesForTheApp } from '../src/film/events';
 import * as motion from '../src/motion';
+import { bowRun } from '../src/world/light/bow';
 
 const config = loadConfig();
 const SEED = config.seed;
@@ -373,6 +374,20 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(launches[1]!.endBars).toBeLessThanOrEqual(13);
     for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
     for (let b = 0; b < 44; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
+  });
+  it("the world's bow on the film's own list: dark before the first launch, whole wherever a bow has landed", () => {
+    const cues = cuesForTheApp();
+    const lit = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues }), false).lit;
+    for (const b of [0, 5, 9.99]) expect(lit(b), `bar ${b}`).toBe(0);
+    expect(lit(10)).toBe(0);
+    expect(lit(10.1)).toBeGreaterThan(0);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(lit(b), `bar ${b}`).toBe(1);
+    // A hold the film fills (the cue sheet's `closeups:back` holds `bow.shoot` until the launch on 42.248): dark from the hold.
+    const last = Math.max(...cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => cue.atBars));
+    const held = cues.map((cue) => (cue.name === 'bow.shoot' && cue.atBars === last ? { ...cue, heldFromBars: 42 } : cue));
+    const litHeld = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues: held }), false).lit;
+    expect(litHeld(41.99)).toBe(1);
+    for (const b of [42, 42.1, 42.24]) expect(litHeld(b), `bar ${b}`).toBe(0);
   });
 });
 
