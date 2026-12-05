@@ -13,7 +13,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, TUBE_STEPS } from './settings';
+import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, TUBE_STEPS } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -125,7 +125,8 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         const mesh = new Mesh(shape ? shapes[shape] : box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
-        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2] * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
+        const quiet = QUIET_SIZE_SHARES[object.part] ?? 1;
+        mesh.scale.set(object.box[0] * object.at.scale[0] * quiet, object.box[1] * object.at.scale[1] * quiet, object.box[2] * object.at.scale[2] * quiet * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
         scene.add(mesh);
       }
       renderer.render(scene, camera);

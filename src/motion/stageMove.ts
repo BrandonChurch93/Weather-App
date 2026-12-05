@@ -107,7 +107,7 @@ function poseBetween(from: WorldPose, to: WorldPose, place: Share): WorldPose {
   return { position: mixVec(from.position, to.position, place), rotation: mixVec(from.rotation, to.rotation, place), scale: mixVec(from.scale, to.scale, place) };
 }
 /** One object between its two stagings: the pose, the box and every number ease; a word changes hands when `late` says so. */
-function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: boolean): MovedObject {
+export function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: boolean): MovedObject {
   const values: Record<string, ObjectValue> = {};
   for (const key of new Set([...Object.keys(from.values), ...Object.keys(to.values)])) {
     const a = from.values[key];

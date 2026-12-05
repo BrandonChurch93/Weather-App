@@ -14,7 +14,7 @@ const SUN: [number, number, number] = [-Math.cos(7.54 * deg) * 0.6, Math.sin(7.5
 describe('sky-sun-cover', () => {
   it('light() hands the sun times the share, in both forms of the light', () => {
     for (const glsl of [ENV, ENV_PANO]) {
-      expect(glsl).toContain('Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }');
+      expect(glsl).toContain('Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }');
     }
   });
 
