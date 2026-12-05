@@ -1,0 +1,20 @@
+{
+  "kept": {
+    "motion.jpg": {
+      "from": "out/work/sheets/rainbow-motion-01.jpg",
+      "fromSha256": "e348dbf753fea1f820a635730ba6ea47503b115e346e530c33a998e752e50ace",
+      "sha256": "ed51b5313f6c7b52ec126a038eb91d998921e8961be089eaa4dfd1320a21a057",
+      "bytes": 54863,
+      "quality": 85,
+      "frame": null
+    },
+    "pairs.jpg": {
+      "from": "out/work/sheets/rainbow-pairs-01.jpg",
+      "fromSha256": "84261579e5fd56cd6d7e8655faa38d01cc4c74a901af3e1f3b294188952ea6f0",
+      "sha256": "644c369252856489d84cc5d7058bbde5a4671db8d5dff4a687f8b6f2e2f34446",
+      "bytes": 185500,
+      "quality": 85,
+      "frame": null
+    }
+  }
+}

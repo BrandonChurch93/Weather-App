@@ -134,5 +134,4 @@ describe('family-moves: the icons (MOTION 4.5, 7.2)', () => {
   it.todo('family-moves on pixels: every icon box changes in any 2 s; waits for a clip of the row cut from stills of a loop');
   it.todo('family-lit on pixels: each object is brighter on its sun side at the authored moment; waits for stills of the row at two hours');
   it.todo('the bolt\'s pulse and TODAY\'s lit rim drawn: wait for the glass dress to take a pulse and a rim amount');
-  it.todo('reduced motion drawn: waits for the frame to carry the reduced-motion word');
 });
