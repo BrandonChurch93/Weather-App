@@ -41,7 +41,9 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
  * 2. Else the object's `arrival`: `unform` with `weatherBorn` false stopped `share` of the unform's beats ago;
  *    `form` starts the births at the share where the glass clears and counts from there. The arrival says a share
  *    and not its length, so this is exact only for a way played over `RAIN.births`'s beats.
- * 3. Else the value `born`: 0 with nothing said about when is a rain that stopped long ago (nothing in the air).
+ * 3. A `born` of 0 with nothing said about when (the mover's hand between two kinds that both rain) cannot be
+ *    drawn as a stop: the one frame does not say how long ago, and a guess would take drops out of the air, which
+ *    the law forbids. The rain stays whole until the stage writes the beats.
  * `values.born` between 0 and 1 and `values.rateMmH` set how many of the slots fall.
  */
 export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: number }): RainBirths {
@@ -52,12 +54,11 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   let stoppedBeats = 0, startedBeats = Infinity;
   if (stopSaid != null) stoppedBeats = Math.max(stopSaid, 0);
   else if (a && a.way === 'unform' && !a.weatherBorn) stoppedBeats = a.share * RAIN.births.unformBeats;
-  else if (born <= 0 && !(a && a.way === 'form')) stoppedBeats = Infinity;
   if (startSaid != null) startedBeats = Math.max(startSaid, 0);
   else if (a && a.way === 'form') startedBeats = a.weatherBorn ? Math.max(a.share - RAIN.births.formFromShare, 0) * RAIN.births.formBeats : 0;
   const k = rateK(num(rain.values.rateMmH));
-  // While the births are stopped the value `born` is 0 by the mover's hand; the drops in the air keep their count.
-  const share = stoppedBeats > 0 ? 1 : born;
+  // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
+  const share = born > 0 ? born : 1;
   return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, 1), rateK: k };
 }
 

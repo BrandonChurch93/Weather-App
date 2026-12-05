@@ -72,7 +72,9 @@ describe('the births of the rain', () => {
     expect(rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(0.25 * RAIN.births.unformBeats * beatS, 9);
     expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }, { way: 'unform', share: 0.25, weatherBorn: false }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
     expect(rainBirths(rain({ born: 0, bornStoppedBeats: 1.2 }), at).stoppedS).toBeCloseTo(1.2 * beatS, 9);
-    expect(rainBirths(rain({ born: 0 }), at).stoppedS).toBe(Infinity);
+    // born 0 with no time said: no drop is taken out of the air on a guess
+    expect(rainBirths(rain({ born: 0, rateMmH: RAIN.rate.listMmH }), at)).toEqual(BIRTHS_WHOLE);
+    expect(rainBirths(rain({ born: 0, bornStoppedBeats: 99 }), at).stoppedS).toBe(99 * beatS);
     expect(rainBirths(rain({ born: 0 }, { way: 'form', share: 0.3, weatherBorn: false }), at).startedS).toBe(0);
     expect(rainBirths(rain({ born: 1 }, { way: 'form', share: 0.75, weatherBorn: true }), at).startedS).toBeCloseTo(0.25 * RAIN.births.formBeats * beatS, 9);
     expect(rainBirths(rain({ born: 1, bornStartedBeats: 3 }), at).startedS).toBeCloseTo(3 * beatS, 9);
