@@ -184,19 +184,39 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // ---- 3. `horizonY`: the horizon under a scroll.
-  /** The horizon's row in a column: where the brightness steps most from one row to the next, in the frame's middle half. */
-  const horizonRow = (one, x) => {
-    let best = 0;
-    let row = 0;
-    for (let y = Math.floor(one.h / 4); y < Math.floor((3 * one.h) / 4); y += 1) {
-      const step = Math.abs(luma(one.rows[y], x) - luma(one.rows[y + 1], x)) + Math.abs(luma(one.rows[y], x) - luma(one.rows[y + 2], x));
-      if (step > best) { best = step; row = y; }
-    }
-    return row;
-  };
-  /** Columns clear of the sculpture and its reflection: the frame's left and right edges. */
-  const COLUMNS = [4, 12, 20, WIDE - 21, WIDE - 13, WIDE - 5];
+  /**
+   * The sea's line: the row where the sky ends and the sea begins, across the frame. The strongest edge of one column is not it: a
+   * cloud's rim, a plate or the sculpture's reflection steps harder than the hazed line does. So the step from the rows above to the
+   * rows below is taken in every column of a comb across the frame, and a row is scored by the middle one of them (the median): what
+   * stands in some columns does not carry a row; only a line that crosses the frame does.
+   */
+  const LINE_COMB_PX = 8;
+  /** Rows on each side of a row that its step is read over. */
+  const LINE_BAND_ROWS = 3;
+  /** A column is on the line when its own strongest step, looked for this near the line, is within a px of it. */
+  const LINE_NEAR_ROWS = 6;
   const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+  const stepAt = (one, x, y) => {
+    let [above, below] = [0, 0];
+    for (let k = 1; k <= LINE_BAND_ROWS; k += 1) { above += luma(one.rows[y - k], x); below += luma(one.rows[y + k], x); }
+    return (above - below) / LINE_BAND_ROWS;
+  };
+  const COMB = Array.from({ length: Math.floor(WIDE / LINE_COMB_PX) }, (_, i) => i * LINE_COMB_PX + LINE_COMB_PX / 2);
+  const seaLine = (one) => {
+    let [best, row] = [0, 0];
+    for (let y = Math.floor(one.h / 4); y < Math.floor((3 * one.h) / 4); y += 1) {
+      const score = Math.abs(median(COMB.map((x) => stepAt(one, x, y))));
+      if (score > best) { best = score; row = y; }
+    }
+    // How many columns of the comb have their own strongest step, near the line, within a px of it.
+    let on = 0;
+    for (const x of COMB) {
+      let [most, at] = [0, row];
+      for (let y = row - LINE_NEAR_ROWS; y <= row + LINE_NEAR_ROWS; y += 1) { const step = Math.abs(stepAt(one, x, y)); if (step > most) { most = step; at = y; } }
+      if (Math.abs(at - row) <= 1) on += 1;
+    }
+    return { row, step: best, on };
+  };
   const flat = await picture({ address: FROM }, 5);
   const camera = await app.page.evaluate(() => window.drawn.info().world.camera ?? null);
   await app.page.evaluate(([px]) => window.drawn.scroll.drag(px, 3 * px, 0), [SCROLL_PX]);
@@ -205,15 +225,13 @@ await withApp(async ({ browser, origin }) => {
   const state = await app.page.evaluate(() => window.drawn.scroll.read());
   const cameraScrolled = await app.page.evaluate(() => window.drawn.info().world.camera ?? null);
   await app.page.evaluate(() => window.drawn.scroll.drag(0, -300, 0));
-  const rowsRest = COLUMNS.map((x) => horizonRow(flat, x));
-  const rowsScrolled = COLUMNS.map((x) => horizonRow(scrolled, x));
-  const moved = median(rowsScrolled) - median(rowsRest);
-  console.log(`     the horizon's row in columns ${COLUMNS.join(', ')}: at rest ${rowsRest.join(', ')}; scrolled ${rowsScrolled.join(', ')}; the camera's horizonY ${camera ? camera.horizonY : 'not in info'} then ${cameraScrolled ? cameraScrolled.horizonY : 'not in info'}`);
+  const [lineRest, lineScrolled] = [seaLine(flat), seaLine(scrolled)];
+  const moved = lineScrolled.row - lineRest.row;
+  console.log(`     the sea's line (the middle step of ${COMB.length} columns, ${LINE_COMB_PX} px apart): at rest row ${lineRest.row} (step ${lineRest.step.toFixed(2)} of 255, ${lineRest.on} columns on it); scrolled row ${lineScrolled.row} (step ${lineScrolled.step.toFixed(2)}, ${lineScrolled.on} columns on it); the camera's horizonY ${camera ? camera.horizonY : 'not in info'} then ${cameraScrolled ? cameraScrolled.horizonY : 'not in info'}`);
   check(state.panel === SCROLL_PX && state.scene === SCROLL_PX * SCENE_SHARE, `a scroll of ${-SCROLL_PX} px: the panels at ${state.panel}, the frame behind at ${state.scene}`);
-  check(Math.abs(moved - SCROLL_PX * SCENE_SHARE) <= 1, `the horizon follows the scroll: its row moves by ${moved} px on the frame for a shift of ${SCROLL_PX * SCENE_SHARE} px (within 1)`);
-  const level = rowsScrolled.filter((row) => Math.abs(row - median(rowsScrolled)) <= 1).length;
-  check(level >= COLUMNS.length - 1, `and it is one level line across the frame (${level} of ${COLUMNS.length} columns within 1 px of the median row)`);
-  record.scroll = { rowsRest, rowsScrolled, moved, restHash: flat.hash, scrolledHash: scrolled.hash };
+  check(Math.abs(moved - SCROLL_PX * SCENE_SHARE) <= 1, `the horizon follows the scroll: the sea's line moves by ${moved} px on the frame for a shift of ${SCROLL_PX * SCENE_SHARE} px (within 1)`);
+  check(lineScrolled.on >= COMB.length / 2 && lineRest.on >= COMB.length / 2, `and it is one level line across the frame, at rest and scrolled (${lineRest.on} and ${lineScrolled.on} of ${COMB.length} columns have their own step within 1 px of it)`);
+  record.scroll = { lineRest, lineScrolled, moved, restHash: flat.hash, scrolledHash: scrolled.hash };
 
   check(app.errors.length === 0, `no page error (${app.errors.join('; ')})`);
   await app.close();
