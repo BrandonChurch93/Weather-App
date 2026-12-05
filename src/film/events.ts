@@ -19,6 +19,8 @@ export type CueInstant = 'start' | 'peak' | 'let-go' | 'overshoot' | 'touch' | '
 export interface FilmEventCue {
   /** The cue of the cut list that fires it. */
   cue: string;
+  /** The film frame the cue stands on. */
+  frame: number;
   name: EventName;
   /** What it is fired on, as the cue sheet says (a kind, or a screen and its objects). */
   on: string | null;
@@ -58,6 +60,7 @@ function eventCue(cue: FilmCue): FilmEventCue {
   const startsAtBars = startsOn === null ? null : motionBars(frameOfBeat(startsOn));
   return {
     cue: cue.id,
+    frame: cue.frame,
     name: cue.fires as EventName,
     on: cue.on ?? null,
     atBars,
@@ -73,6 +76,25 @@ export function filmEventCues(): FilmEventCue[] {
     .filter((cue) => typeof cue.fires === 'string' && (EVENT_NAMES as readonly string[]).includes(cue.fires) && !THE_FILMS_OWN.includes(cue.on ?? ''))
     .sort((a, b) => a.frame - b.frame)
     .map(eventCue);
+}
+
+/** One cue as the runtime takes it (`FilmCue` of src/motion/events.ts, through `window.drawn.setCues`). */
+export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: null; instant: CueInstant; on?: string; startBars?: number }
+
+/**
+ * The cue sheet's events as they are handed to the app, once, at ready. A cue's length is the event's own written
+ * one (null). Where the cue sheet names the event's start (the mercury on 37.1, the funnel on 41.1) the start is
+ * handed too, and the runtime fits the event to both.
+ */
+export function cuesForTheApp(): CueForTheApp[] {
+  return filmEventCues().map((cue) => ({
+    name: cue.name,
+    atBars: cue.atBars,
+    lengthBeats: null,
+    instant: cue.instant,
+    ...(cue.on === null ? {} : { on: cue.on }),
+    ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }),
+  }));
 }
 
 export interface FilmHold {

@@ -46,7 +46,9 @@ describe('film-names', () => {
 
   it('the names are added to the address in one order, and an address with none is left as it is', () => {
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('opens:arrive'))).toBe('/now?size=iphone&opening=0');
-    expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('hand:turn') - 1)).toMatch(/^\/now\?size=iphone&ahead=2\.\d+&touch=ring,drag$/);
+    // The hours are the scripted hand's (HAND_SCRIPT_IN_THE_APP): `ahead=` is left out and the touch alone is named.
+    expect(names.captureNames(timeline.cueFrame('hand:turn') - 1).ahead).toBeGreaterThan(2.9);
+    expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('hand:turn') - 1)).toBe('/now?size=iphone&touch=ring,drag');
     expect(names.withCaptureNames('/now?size=desktop', timeline.cueFrame('tour:map'))).toBe('/now?size=desktop');
   });
 });
