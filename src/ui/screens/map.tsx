@@ -7,7 +7,7 @@ import { loadConfig } from '../../core/config';
 import { mapCityPoints } from '../../scenes/map/chips';
 import { copy } from '../copy';
 import { LAYOUT_RULES } from '../layout/layout';
-import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
+import { HEADLINE_LINE_WHITE, TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
@@ -61,9 +61,9 @@ const map: ScreenDefinition = {
     // The words of a state are marked for the slot they stand in (SCREENS.md 5).
     const marked = said ? { 'data-state-words': 'headline' } : {};
     const label = TYPE_ROLES.label.size[layout];
-    // The line under the headline measures as the `line` role on the pictures (15, 15 and 13 px, weight 500), in the body's share of white.
+    // The line under the headline measures as the `line` role on the pictures (15, 15 and 13 px, weight 500), at the share of white the pictures set it (HEADLINE_LINE_WHITE).
     const body = TYPE_ROLES.line.size[layout];
-    const lineWhite = { [TYPE_WHITE_VARIABLE]: TYPE_ROLES.body.white };
+    const lineWhite = { [TYPE_WHITE_VARIABLE]: HEADLINE_LINE_WHITE };
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>

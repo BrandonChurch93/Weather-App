@@ -5,10 +5,10 @@
 
 import type { ReactNode } from 'react';
 import { copy } from '../../copy';
-import { typeClass, unitClass, whiteAt } from '../../type';
+import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { splitUnit } from '../shared/words';
-import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** A large value with its unit beside it. */
@@ -238,7 +238,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     title: true,
     at: at(left, places.top),
     content: (
-      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
+      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ ...inkStyle({ white: PAGE_LABEL_WHITE }), paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
         {spec.label}
       </h1>
     ),
@@ -248,7 +248,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: 'own:reading',
       at: at(left, places.reading),
-      content: <Reading text={spec.reading.text} hang={px(places.hang)} />,
+      content: <Reading text={spec.reading.text} hang={px(places.hang * hangShare(spec.reading.text))} />,
     });
   }
   if (frame.layout === 'glance') return parts;

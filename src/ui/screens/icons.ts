@@ -9,10 +9,11 @@
 // `reading:<name>:glyph`, `title:glyph`, `own:row:<i>:icon`,
 // `own:location:glyph`.
 import type { WorldIcon } from '../../core/frame';
+import type { InterfacePanel } from '../frame/panels';
 import type { Route, ScreenProps } from './contract';
 import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, listedHours, readings, type ReadingName } from './now/desktop';
 import { labelGlyphBox } from './reading/parts';
-import { ASK_GLYPH, ROW_ICON, WIDE_LEFT, resultRows, rowBoxes } from './search';
+import { ASK_GLYPH, LIST_GLASS, ROW_ICON, WIDE_LEFT, listBoxes, resultRows, rowBoxes } from './search';
 import { partShown } from './shared/move';
 
 /** The glyph beside each reading's label (SCREENS 4, Now's words and the five reading pages). The sun's follows `sun.next` (R21). */
@@ -102,6 +103,25 @@ export function screenIcons(props: ScreenProps): WorldIcon[] {
   if (route === 'search') return searchIcons(props, shown);
   const page = PAGES[route];
   return page ? pageIcons(props, page, shown) : [];
+}
+
+/**
+ * A screen's own glass, for the canvas to draw with the frame's panels (kit/03-METHOD.md, 15: "the panel's glass is
+ * drawn by the canvas, not by the page"). Pure, as `screenIcons` is: no DOM, no clock. Only Search on Desktop and
+ * iPad has any: `search-list`, the list's box under the field (the `title` part's box), and over it
+ * `search-row-lit`, the first row's plate, which follows from the values alone. Back to front. `phase` is the share
+ * by which the list stands on the page at that instant (`partShown`), so the glass comes and goes with the words.
+ * No panel when the list is empty, and none on iPhone, where the rows stand on the dimmed screen.
+ */
+export function screenPanels(props: ScreenProps): InterfacePanel[] {
+  if (props.address.route !== 'search') return [];
+  const boxes = listBoxes(props);
+  if (!boxes || boxes.list.height === 0) return [];
+  const s = props.frame.s;
+  const phase = partShown(props.move ?? null, props.address);
+  const out: InterfacePanel[] = [{ id: 'search-list', rect: boxes.list, radius: LIST_GLASS.radius * s, kind: 'glass', brightness: 1, state: REST, phase }];
+  if (boxes.lit) out.push({ id: 'search-row-lit', rect: boxes.lit, radius: LIST_GLASS.litRadius * s, kind: 'glass', brightness: 1, state: 'chosen', phase });
+  return out;
 }
 
 // The hour ring as the layout places it, for the same callers (ruling D153).
