@@ -1,15 +1,15 @@
 // STAND-IN. The test world's one entry (lead's ruling D15, Dec 5, 2026). The
-// scene is the heavy test scene of Phase 0, steps 17 and 18 (`heavy.js`): one
+// scene is the heavy test scene of Phase 0, steps 17 and 18 (the passes of `../pipeline.ts`): one
 // glass cloud with vapour inside it, its rain with rings and crowns, the sea,
 // a dusk sky and the bow. The whole scene is one stand-in, listed in
 // parts/PARTS.json as `test-world`; what inside it is not the kit's method is
-// named in `settings.js` (STAND_INS, NOT_BUILT) and given by `info()`.
+// named in `../shared/standins.ts` (STAND_INS, NOT_BUILT) and given by `info()`.
 // It is replaced by the stage and the world's parts in Phase 2 and Phase 3.
 
 import type { WebGLRenderer } from 'three';
 import { minutesOfLocalDay, parseInstant } from '../../core/time';
 import { PLACE_UTC_OFFSET_MINUTES } from '../../app/settings';
-import { createTestWorld as createHeavy } from './heavy.js';
+import { createPipeline, type PipelineConfig } from '../pipeline';
 
 /** The flag every stand-in carries in code. */
 export const STAND_IN = true;
@@ -41,7 +41,7 @@ interface KindsConfig { kinds: { rainbow: { testTime: string } } }
 const DAY_MINUTES = 1440;
 
 export function createTestWorld(options: TestWorldOptions): TestWorld {
-  const heavy = createHeavy(options);
+  const heavy = createPipeline({ ...options, config: options.config as PipelineConfig });
   // The heavy scene counts world time in minutes from the Unix epoch and stands
   // at the moment of `kinds.rainbow.testTime`. The app gives minutes of the
   // place's day (the stand-in `place-clock`), so the sun is moved by the
