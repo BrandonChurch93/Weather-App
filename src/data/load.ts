@@ -318,7 +318,15 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const cover = city.cloud?.raw;
     const sky = typeof cover === 'number' ? u.skyWord(cover) : null;
     if (sky !== null) city.sky = { text: sky, spoken: sky, raw: cover as number };
-    if (Object.keys(city).length > 0) cities[id] = city;
+    if (Object.keys(city).length === 0) return;
+    // Where the city stands, for the stage's point of its chip: raw numbers, shown by no screen. An anchor keeps the
+    // stage's own point: the place list's point for a city is the middle of its land and water (San Francisco's lies
+    // in the sea west of the city), and the anchors' dots are fitted to the approved maps.
+    if (!(ANCHOR_CITIES as readonly string[]).includes(id)) {
+      city.lat = { text: String(point.latitude), spoken: String(point.latitude), raw: point.latitude };
+      city.lon = { text: String(point.longitude), spoken: String(point.longitude), raw: point.longitude };
+    }
+    cities[id] = city;
   };
   const fieldOf = (id: string): Record<string, Written> => {
     const read = options.mapRead?.cities.find((city) => city.id === id);
