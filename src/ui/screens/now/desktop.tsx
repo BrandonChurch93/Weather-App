@@ -69,7 +69,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   const time = values.get('place.time');
   const place = form === 'canonical' && state ? copy.place.canonical(name.text, state.text) : copy.place.short(name.text);
   let line = date ? (form === 'canonical' && time ? copy.dateLine.canonical(date.text, time.text) : copy.dateLine.short(date.text)) : '';
-  if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(copy.dayMode.showcase);
+  if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
   return [
     {
       name: 'place',

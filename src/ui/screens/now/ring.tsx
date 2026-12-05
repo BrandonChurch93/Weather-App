@@ -60,7 +60,7 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     out.push({
       name: 'own:now-mark',
       at: { x: ring.cx + Math.sin(face * TURN) * ring.radius + ring.mark[0], y: ring.cy - Math.cos(face * TURN) * ring.radius + ring.mark[1], space: 'frame', hang: ['left', 'middle'] },
-      content: <T role="label" lit>{copy.nowLabel}</T>,
+      content: <span data-touch="now"><T role="label" lit>{copy.nowLabel}</T></span>,
     });
   }
   return out;

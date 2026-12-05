@@ -44,7 +44,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop - s),
-    ...ringType(props, { cx: frame.W / 2 - 1.5 * s, cy: bands.ringTop + bands.ringHeight / 2, rx: bands.ringRadius + 48 * s, ry: bands.ringRadius + 39 * s, sides: 9 * s, radius: bands.ringRadius, mark: [17 * s, -13 * s], hours: [1, 3, 5, 7, 9, 11] }),
+    ...ringType(props, { cx: frame.W / 2 - 1.5 * s, cy: bands.ringTop + bands.ringHeight / 2, rx: bands.ringRadius + 48 * s, ry: bands.ringRadius + 39 * s, sides: 9 * s, radius: bands.ringRadius, mark: [17 * s, -20.5 * s], hours: [1, 3, 5, 7, 9, 11] }),
     ...weekRow(props, { first: 40 * s, step: 53.6 * s, y: bands.weekTop + bands.weekHeight - 59 * s, width: 50 * s, height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];
 }

@@ -140,6 +140,8 @@ describe('Now', () => {
   it('the date line carries the word Showcase outside capture, and not in capture', () => {
     expect(text(give(now, 'desktop', day, 'live'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM · Showcase');
     expect(text(give(now, 'desktop', day, 'capture'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM');
+    expect(text(give(now, 'desktop', { ...day, get: day.get, recorded: '20261205T0639Z' }, 'live'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM · Recorded');
+    expect(text(give(now, 'iphone', day, 'live'), 'place')[1]).toBe('Thursday, June 18 · Showcase');
   });
   it('an absent note hides the note and its bar (R11); an absent value leaves its part out', () => {
     const without = (...gone: string[]): Values => ({ ...day, get: (name) => (gone.includes(name) ? undefined : day.get(name)) });
