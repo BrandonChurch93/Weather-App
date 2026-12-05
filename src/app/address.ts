@@ -81,7 +81,11 @@ export function parseAddress(address: string, config: AppConfig): Address {
   const path = hashPath ?? url.pathname;
   const last = path.replace(/\/+$/, '').split('/').pop() ?? '';
   const route = oneOf(last === '' || last === 'index.html' ? 'now' : last, ROUTES, 'now');
-  const query = url.searchParams;
+  // The query may sit before the `#` or after the route inside it; the one inside wins.
+  const query = new URLSearchParams(url.search);
+  if (url.hash.startsWith('#/') && url.hash.includes('?')) {
+    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, name) => query.set(name, value));
+  }
   const get = (name: string) => query.get(name);
 
   const kind = get('kind') !== null && get('kind')! in config.kinds ? get('kind') : null;
@@ -115,8 +119,8 @@ export function parseAddress(address: string, config: AppConfig): Address {
 
 const two = (n: number) => String(n).padStart(2, '0');
 
-/** Writes an address back as a path and a query. Values at their "When absent" value are left out. */
-export function formatAddress(address: Address): string {
+/** The query of an address. Values at their "When absent" value are left out. */
+export function formatQuery(address: Address): string {
   const query = new URLSearchParams();
   if (address.place !== FIRST_PLACE) query.set('place', address.place);
   if (address.layer !== 'rain') query.set('layer', address.layer);
@@ -135,6 +139,40 @@ export function formatAddress(address: Address): string {
   if (address.review) query.set('review', '1');
   if (address.mode !== 'live') query.set('mode', address.mode);
   if (address.diag !== null) query.set('diag', address.diag);
-  const text = query.toString();
+  return query.toString();
+}
+
+/** Writes an address back as a path and a query. */
+export function formatAddress(address: Address): string {
+  const text = formatQuery(address);
   return `/${address.route === 'now' ? '' : address.route}${text ? `?${text}` : ''}`;
+}
+
+/**
+ * R07. `path`: routes are real paths (`/map`). `hash`: the same names after
+ * `#/` (`index.html#/map`), for a host that does not send every path to the app.
+ */
+export type WriteForm = 'path' | 'hash';
+
+/**
+ * The form the app writes when it navigates, chosen once at startup from the
+ * path the page was loaded at. Real paths only when the host was seen to
+ * rewrite: the page loaded at a known route path, or it loaded at `/` and
+ * `rewriteSeen` says a route path answered with the app. Never a guess.
+ */
+export function chooseWriteForm(pathname: string, rewriteSeen = false): WriteForm {
+  const known = (ROUTES as readonly string[]).filter((route) => route !== 'now').map((route) => `/${route}`);
+  if (known.includes(pathname.replace(/\/+$/, ''))) return 'path';
+  if (pathname === '/' && rewriteSeen) return 'path';
+  return 'hash';
+}
+
+/**
+ * The address as the app writes it into the address bar. In `hash` form
+ * `basePath` is the path the page was loaded at and stays as it is.
+ */
+export function writeAddress(address: Address, form: WriteForm, basePath = '/'): string {
+  if (form === 'path') return formatAddress(address);
+  const text = formatQuery(address);
+  return `${basePath}${text ? `?${text}` : ''}#/${address.route === 'now' ? '' : address.route}`;
 }
