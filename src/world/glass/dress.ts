@@ -116,6 +116,8 @@ export interface GlassDress {
    * names none, it throws.
    */
   draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean;
+  /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab its glass whole, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
+  rimTimes(times: number): void;
   dispose(): void;
 }
 
@@ -162,7 +164,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
     own.uSlabDrops = { value: new THREE.Vector4(opts.slabDrops?.ringM ?? 1, opts.slabDrops?.radiusM ?? 1, opts.slabDrops?.slope ?? 0, opts.slabDrops?.clear ?? 0) };
-    own.uSlabFill = { value: new THREE.Vector3(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0) };
+    own.uSlabFill = { value: new THREE.Vector4(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0, 1) };
   }
   const inverse = new THREE.Matrix4();
   if (bodied) {
@@ -233,5 +235,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   }
 
   function dispose(): void { geometry.dispose(); for (const m of all) m.dispose(); all.length = 0; }
-  return { draw, dispose };
+  function rimTimes(times: number): void {
+    const t = Math.max(1, times);
+    if (own.uBodyRead) (own.uBodyRead.value as THREE.Vector4).z = (opts.rim ?? 1) * t;
+    if (own.uSlabFill) (own.uSlabFill.value as THREE.Vector4).w = t;
+  }
+  return { draw, dispose, rimTimes };
 }
