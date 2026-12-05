@@ -54,6 +54,13 @@ export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 160
  * values' builder, Dec 5, 2026.
  */
 export const PLACE_AT_VALUES = { lat: 'place.lat', lon: 'place.lon', height: 'place.elevation_m' } as const;
+/**
+ * The value that names the kind of weather a place has now (`now.kind` of src/data/values.ts: one of the 25 kinds of
+ * `config.kinds`, worked from the place's own condition). An address that names no kind shows this one, so the hero and the
+ * world's weather are the arrived place's after a place change (the floor round R4 blockout, fault 4).
+ */
+export const KIND_VALUE = 'now.kind';
+
 /** The height a place stands at when its values hold none (kit/spec/DATA.md 5.2, D16: "If absent, 0 m"). */
 export const HEIGHT_WHEN_ABSENT_M = 0;
 /** A latitude past this is no latitude: the place handed by the runtime stands. */

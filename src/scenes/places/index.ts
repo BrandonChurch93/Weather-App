@@ -6,7 +6,7 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { COLUMNS, DOME_HEIGHT_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_WIDTH_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
+import { COLUMNS, DOME_HEIGHT_SHARE, DOME_WEATHER_HEIGHT_SHARE, DOME_WEATHER_MIDDLE_SHARE, DOME_WEATHER_WIDTH_SHARE, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
 
@@ -32,10 +32,10 @@ export default defineScene({
           const x = (column - (columns - 1) / 2) * PITCH_M[layout];
           objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, PLATE_THICK_M / 2, 0], [domes.plateWidthM, PLATE_THICK_M, domes.plateWidthM], { index, row, slot }));
           objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, PLATE_THICK_M + height / 2, 0], [domes.widthM, height, domes.widthM], { index, row, slot, place: saved[slot] ?? null, kind: null }));
-          // The weather inside the dome, a named stand-in standing on the plate (settings.ts says what its `kind` waits on).
+          // The weather inside the dome, a named stand-in in the upper middle of the glass (settings.ts says what its `kind` waits on).
           const inside = domes.widthM * DOME_WEATHER_WIDTH_SHARE;
           const tall = height * DOME_WEATHER_HEIGHT_SHARE;
-          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, PLATE_THICK_M + tall / 2, 0], [inside, tall, inside], { index, row, slot, kind: null, phase: index / (columns * ROWS[layout]) }));
+          objects.push(box(UNIT, `places.dome.${index}.weather`, 'dome-weather', [x, PLATE_THICK_M + height * DOME_WEATHER_MIDDLE_SHARE, 0], [inside, tall, inside], { index, row, slot, kind: null, phase: index / (columns * ROWS[layout]) }));
         }
       }
     }
