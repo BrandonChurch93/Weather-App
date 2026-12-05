@@ -404,9 +404,9 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     const d = place('denver-co');
     expect([1, 2, 3].map((k) => `${text(d, `hour[${k}].label`)} ${text(d, `hour[${k}].temp`)}`)).toEqual(['12 AM 33°', '1 AM 32°', '2 AM 31°']);
   });
-  it('7: the chance of rain is hidden under 20 and written whole; hour[1].pop and day[0].pop come from two replies and each keeps its own', () => {
-    // The line's figure ("40%" twice) is the showcase day's. On a recorded day HOURLY gives the hour and FORECAST
-    // the day, so the two need not be equal: each is checked against its own number.
+  it('an extra, not line 7 (SCREENS 7 runs line 7 on the showcase day only): the chance of rain is hidden under 20 and written whole, each from its own reply', () => {
+    // On a recorded day HOURLY gives the hour and FORECAST the day, so the two need not be equal: each is checked
+    // against its own number.
     for (const p of day.places) {
       for (const name of ['hour[1].pop', 'day[0].pop']) {
         const pop = p.values[name];
@@ -419,13 +419,16 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     expect(text(place('atlanta-ga'), 'day[0].pop')).toBe('23%');
     expect(text(place('denver-co'), 'hour[1].pop')).toBeUndefined();
   });
-  it('19: with no `pres` field in the day there is no later column and no pres.next6: the sum has nothing to disagree on', () => {
-    // The sum itself runs on a recorded day that holds fields in tests/recorded-fields.test.ts.
-    for (const p of day.places) {
-      expect(p.values['pres.next6'], p.id).toBeUndefined();
-      expect(p.values['hour[7].pres'], p.id).toBeUndefined();
-      expect(text(p, 'hour[0].pres')).toMatch(/^\d\d\.\d\d$/);
+  // SCREENS 7: "A line whose values are not on screen on a recorded day is logged as not run, not as passed."
+  // Each test below skips itself, with the reason in its name, while the day does not hold the values (D133).
+  it('19: column 7 of the Pressure hour chart minus column 1 equals pres.next6 (NOT RUN while the recorded day holds no `pres` field: no column 7)', (context) => {
+    const held = day.places.filter((p) => p.values['hour[7].pres'] !== undefined);
+    if (held.length === 0) {
+      // With no field there is no change either: nothing is shown that the sum could contradict.
+      for (const p of day.places) expect(p.values['pres.next6'], p.id).toBeUndefined();
+      context.skip();
     }
+    for (const p of held) expect(text(p, 'pres.next6'), p.id).toBe(u.writePressureChange(Number(text(p, 'hour[7].pres')) - Number(text(p, 'hour[0].pres'))));
   });
   it('29, 30: a city\'s temperature and wind on the Map are the place\'s own point values (D8), the same as on Places and Now', () => {
     const slot = screenValues(day, 'denver-co');
@@ -437,16 +440,52 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     }
     expect(slot.get('city[nampa-id].wind')?.text).toBe('18 mph');
     expect(slot.get('city[nampa-id].gust')?.text).toBe('25 mph');
-    // The day holds no field: a city that is not a saved place has no value, and the Map has no line to agree with.
-    expect(slot.get('city[phoenix-az].temp')).toBeUndefined();
-    expect(Object.keys(day.mapWords)).toEqual([]);
   });
-  it('31 to 36: no warning was active at the recorded instant, so no storm value exists to disagree', () => {
-    expect(day.alerts?.warnings).toEqual([]);
-    expect(day.storms).toEqual([]);
-    const slot = screenValues(day, 'atlanta-ga');
-    for (const name of ['storm.gust', 'storm.dir', 'storm.speed', 'storm.hail', 'storm.hail_name', 'storm.top', 'storm.until', 'warning.issued']) expect(slot.get(name), name).toBeUndefined();
-    expect(slot.count('storm')).toBe(0);
+  it('29, 30: a city that is not a saved place, on its chip and in the Map line (NOT RUN while the recorded day holds no map field: no Map line on temperature or wind)', (context) => {
+    const lines = (['temperature', 'wind'] as const).map((layer) => [layer, day.mapWords[layer]?.['map.line']?.text] as const).filter((entry): entry is readonly ['temperature' | 'wind', string] => entry[1] !== undefined);
+    if (lines.length === 0) {
+      expect(screenValues(day, 'denver-co').get('city[phoenix-az].temp')).toBeUndefined();
+      context.skip();
+    }
+    for (const [layer, line] of lines) {
+      // The city the line names first shows, on its chip, the characters the line holds.
+      const slot = screenValues(day, 'denver-co', undefined, layer);
+      const id = day.cityOrder.named[layer]?.[0];
+      expect(id, layer).toBeDefined();
+      expect(line, layer).toContain(slot.get(`city[${id}].${layer === 'temperature' ? 'temp' : 'wind'}`)!.text);
+      expect(line, layer).toContain(slot.get(`city[${id}].name`)!.text);
+    }
+  });
+  it('31, 33 to 36: the storm\'s gust, hail, top, end time and the order of issued, now and until (NOT RUN while no warning is active at the recorded instant; line 32 runs on the showcase day only)', (context) => {
+    if (day.storms.length === 0) {
+      expect(day.alerts?.warnings).toEqual([]);
+      expect(screenValues(day, 'atlanta-ga').count('storm')).toBe(0);
+      context.skip();
+    }
+    for (const storm of day.storms) {
+      const slot = screenValues(day, 'denver-co', storm.id);
+      const until = slot.get('storm.untilTime');
+      // 35: the two forms of the end time are one instant; 36: issued is not after now, and the end is.
+      expect(slot.get('storm.until')?.raw, storm.id).toBe(until?.raw);
+      expect(slot.get('warning.issued')!.raw as number, storm.id).toBeLessThanOrEqual(day.instantMs);
+      expect(until!.raw as number, storm.id).toBeGreaterThan(day.instantMs);
+      // 31, 33, 34: each is written by the units module from its own number, and the hail has its name.
+      const gust = slot.get('storm.gust');
+      if (gust) expect(gust.text).toBe(u.writeSpeed(gust.raw as number));
+      expect(slot.get('storm.hail_name') !== undefined).toBe(slot.get('storm.hail') !== undefined);
+      const top = slot.get('storm.top');
+      if (top) expect(top.text).toMatch(/^[\d,]+ ft$/);
+    }
+  });
+  it('ids(\'city\') on a day with no map field: the place in view, then the anchors the set knows, each with its name (DATA 7.6)', () => {
+    const slot = screenValues(day, 'denver-co');
+    expect(slot.ids('city')).toEqual(['denver-co', 'atlanta-ga', 'new-york-ny', 'seattle-wa']);
+    expect(slot.count('city')).toBe(4);
+    // A saved place that is no anchor is listed while it is the place in view.
+    expect(screenValues(day, 'nampa-id').ids('city')).toEqual(['nampa-id', 'denver-co', 'atlanta-ga', 'new-york-ny', 'seattle-wa']);
+    expect(slot.ids('city').map((id) => slot.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'New York', 'Seattle']);
+    // The saved places are still the saved places.
+    expect(slot.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
   });
   it('37: city.sky is the word of row 62 for city.cloud', () => {
     const slot = screenValues(day, 'denver-co');
@@ -648,6 +687,26 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(slot.get('warning.office')?.text).toBe('National Weather Service Peachtree City GA');
     expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
     expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
+  });
+  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other nine anchors, and no other city', () => {
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const rest = ANCHORS.slice(2);
+    expect(through('/map?mode=capture').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect(through('/map?mode=capture&layer=wind').ids('city')).toEqual(['denver-co', 'atlanta-ga', 'omaha-ne', ...rest]);
+    // Temperature names Phoenix and Denver, cloud names anchors alone: the same eleven, the named ones first.
+    expect(through('/map?mode=capture&layer=temperature').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect([...through('/map?mode=capture&layer=cloud').ids('city')].sort()).toEqual([...ANCHORS].sort());
+    expect(through('/map?mode=capture&layer=cloud').ids('city').slice(0, 2)).toEqual(['denver-co', 'atlanta-ga']);
+    // The place in view stands first; a saved place that is no anchor is a candidate only while it is in view.
+    expect(through('/map?mode=capture&place=nampa-id').ids('city')).toEqual(['nampa-id', 'atlanta-ga', 'denver-co', ...rest]);
+    expect(through('/map?mode=capture&layer=wind&place=atlanta-ga').ids('city')).toEqual(['atlanta-ga', 'omaha-ne', 'denver-co', ...rest]);
+    // The count is the list's, every candidate has its name, and the saved places are not this list.
+    const wind = through('/map?mode=capture&layer=wind');
+    expect(wind.count('city')).toBe(12);
+    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'Phoenix', 'Chicago', 'New York', 'Seattle', 'Miami', 'Dallas', 'Los Angeles', 'San Francisco', 'Minneapolis']);
+    expect(wind.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
+    for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
   });
   it('34, 35, 36: the cloud top, the end time in both forms, and the order of issued, now and until', () => {
     const slot = screenValues(shown, 'atlanta-ga');

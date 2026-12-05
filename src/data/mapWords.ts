@@ -85,9 +85,9 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
 
 export interface MapContext {
   /** The current place: its name, and whether it sits behind the rain (a rain kind, 10 degrees or more under its high today). */
-  current: { name: string; coolerBehindRain: boolean } | null;
+  current: { name: string; coolerBehindRain: boolean; id?: string } | null;
   /** The first storm of 8.2 when a warning is active: its city on the map and its highest gust. */
-  storm: { city: string | null; gustMph: number | null } | null;
+  storm: { city: string | null; gustMph: number | null; cityId?: string | null } | null;
   /** The ids of the headline cities under a warning. */
   underWarning: ReadonlySet<string>;
 }
@@ -100,10 +100,21 @@ const first = (cities: readonly CityRead[], figure: (city: CityRead) => number):
 
 /** The words of the temperature, wind and cloud layers, by layer and by the names `map.headline` and `map.line`. */
 export function mapFieldWords(read: MapRead, context: MapContext): Record<string, Record<string, Written>> {
+  return mapFieldParts(read, context).words;
+}
+
+/** The cities each layer's headline or line names, by layer, in the order they are named: they get a chip (7.6, R24). */
+export function mapFieldNamed(read: MapRead, context: MapContext): Record<string, string[]> {
+  return mapFieldParts(read, context).named;
+}
+
+function mapFieldParts(read: MapRead, context: MapContext): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
   const out: Record<string, Record<string, Written>> = {};
-  const put = (layer: string, headline: string, raw: Written['raw'], line: string, spoken: string): void => {
+  const named: Record<string, string[]> = {};
+  const put = (layer: string, headline: string, raw: Written['raw'], line: string, spoken: string, cities: readonly (string | null | undefined)[]): void => {
     out[layer] = { 'map.headline': written(headline, headline, raw) };
     if (line !== '') out[layer]['map.line'] = written(line, spoken, raw);
+    named[layer] = [...new Set(cities.filter((id): id is string => typeof id === 'string'))];
   };
 
   // Temperature: "Heat in {region}." / "{n}° in {city}. Cooler behind the rain in {current place}."
@@ -111,7 +122,7 @@ export function mapFieldWords(read: MapRead, context: MapContext): Record<string
   const heat = warmest && warmest.tempF! >= HEAT_FROM_F ? regionOfCity(warmest) : null;
   if (warmest && heat) {
     const cooler = context.current?.coolerBehindRain ? `Cooler behind the rain in ${context.current.name}.` : null;
-    put('temperature', `Heat in ${regionWords(heat)}.`, heat, sentences([`${u.writeTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]), sentences([`${u.speakTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]));
+    put('temperature', `Heat in ${regionWords(heat)}.`, heat, sentences([`${u.writeTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]), sentences([`${u.speakTemp(warmest.tempF!)} in ${warmest.name}.`, cooler]), [warmest.id, cooler ? context.current?.id : null]);
   }
 
   // Wind: "Wind across {region}." / "{Direction word} at {n} mph in {city}. Gusts to {n} mph near {city}."
@@ -127,6 +138,7 @@ export function mapFieldWords(read: MapRead, context: MapContext): Record<string
       across,
       sentences([reached ? `${from} at ${u.writeSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.writeSpeed(gusts.gustMph!)} near ${gusts.city}.` : null]),
       sentences([reached ? `${from} at ${u.speakSpeed(reached.wind!.mph)} in ${reached.name}.` : null, reached && gusts ? `Gusts to ${u.speakSpeed(gusts.gustMph!)} near ${gusts.city}.` : null]),
+      [reached?.id, reached && gusts ? gusts.cityId : null],
     );
   }
 
@@ -134,7 +146,7 @@ export function mapFieldWords(read: MapRead, context: MapContext): Record<string
   if (read.cloudRegion) {
     const overcast = first(read.cities.filter((city) => (city.cloud ?? 0) >= OVERCAST_FROM_PERCENT && !context.underWarning.has(city.id)), (city) => city.cloud!).slice(0, 2);
     const line = sentences([overcast.length === 0 ? null : `Overcast in ${overcast.map((city) => city.name).join(' and ')}.`, context.storm && context.storm.city !== null ? `Storm cloud over ${context.storm.city}.` : null]);
-    put('cloud', `Cloud over ${regionWords(read.cloudRegion)}.`, read.cloudRegion, line, line);
+    put('cloud', `Cloud over ${regionWords(read.cloudRegion)}.`, read.cloudRegion, line, line, [...overcast.map((city) => city.id), context.storm && context.storm.city !== null ? context.storm.cityId : null]);
   }
-  return out;
+  return { words: out, named };
 }

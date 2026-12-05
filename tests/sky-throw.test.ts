@@ -70,10 +70,10 @@ describe('the sky behind shown through the thin cloud of the bank (D119)', () =>
     expect(SKY).toContain('float hide = seen * smoothstep(');
   });
 
-  it('stands on the base of METHOD part 4 and the visibility of the kind, neither moved by a trial of piece 9', () => {
+  it('stands on the base of METHOD part 4 and on the clear air ruled for the kind (D131)', () => {
     expect(DECK.baseKm).toBe(1.5);
     expect(DECK.topKm).toBe(4);
-    expect(FAR_AIR.clearKm.rainbow).toBe(70);
+    expect(FAR_AIR.clearKm.rainbow).toBe(85);
   });
 
   it.todo('browser: the lit body low at the left of iPad 01 (x 0.20) stands within 15 of the picture');
