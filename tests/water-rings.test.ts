@@ -1,0 +1,63 @@
+// The ring trains of the water: one stamp for each landing of the rain that is still spreading, made from the rain's
+// own `landings` and `sinceLandS` and from nothing else (the lead's ruling D88; MOTION 2.1, 2.2).
+import { describe, expect, it } from 'vitest';
+import { landings } from '../src/world/weather/hits';
+import type { Slot } from '../src/world/weather/slots';
+import { ringClass, ringCopies, ringStamps, ringStampsMost, RING_STRIDE } from '../src/world/water/rings';
+import { RINGS } from '../src/world/water/settings';
+
+const slots: Slot[] = [
+  { birth: 0.1, x: 0.05, z: 0.02, sizeMm: 0.8, beadY: 0.23, fallShownS: 0.433 },
+  { birth: 0.5, x: 0.0, z: 0.0, sizeMm: 1.5, beadY: 0.22, fallShownS: 0.42 },
+  { birth: 0.95, x: -0.1, z: -0.03, sizeMm: 3, beadY: 0.2, fallShownS: 0.404 },
+];
+const S = 0.5;
+const hitsOf = (loopS: number) => landings(slots, { loopS, lean: [0.88, 2.7], g: 9.81, hangShownS: 0.6 });
+const stampsAt = (loop: number, loopS: number) => {
+  const hits = hitsOf(loopS), out = new Float32Array(ringStampsMost(hits.length, loopS, S) * RING_STRIDE);
+  const n = ringStamps(hits, loop, loopS, S, out);
+  return { hits, n, rows: Array.from({ length: n }, (_, i) => Array.from(out.subarray(i * RING_STRIDE, (i + 1) * RING_STRIDE))) };
+};
+
+describe('the ring trains of the water', () => {
+  it('sorts drops into the three classes of MOTION 2.2 by the named edges', () => {
+    expect(ringClass(RINGS.classMm[0] - 0.01)).toBe(0);
+    expect(ringClass(RINGS.classMm[0])).toBe(1);
+    expect(ringClass(RINGS.classMm[1])).toBe(2);
+  });
+
+  it('is pure and closes with the loop: the same share of the loop gives the same stamps, and 0 gives what 1 gives', () => {
+    expect(stampsAt(0.37, 8).rows).toEqual(stampsAt(0.37, 8).rows);
+    expect(stampsAt(0, 8).rows).toEqual(stampsAt(1, 8).rows);
+  });
+
+  it('starts a ring where and when its drop lands, and ends it at its life', () => {
+    const { hits } = stampsAt(0, 8);
+    for (const hit of hits) {
+      const life = RINGS.lifeS[ringClass(hit.sizeMm)] / S; // shown seconds
+      const just = stampsAt((hit.landS + 0.01) / 8, 8).rows.find((r) => r[3] === Math.fround(hit.sizeMm));
+      expect(just).toBeDefined();
+      expect(just![0]).toBeCloseTo(hit.x, 6); expect(just![1]).toBeCloseTo(hit.z, 6);
+      expect(just![2]).toBeCloseTo(0.01 * S, 5); // the age is in real seconds
+      const late = stampsAt((((hit.landS + life + 0.01) / 8) % 1 + 1) % 1, 8).rows.find((r) => r[3] === Math.fround(hit.sizeMm));
+      expect(late).toBeUndefined();
+    }
+  });
+
+  it('draws a ring that outlives the loop as copies born one loop apart', () => {
+    const loopS = 2; // the portfolio loop: a large drop's ring lives 6.4 shown seconds at S 0.5
+    expect(ringCopies(2, loopS, S)).toBe(Math.ceil(RINGS.lifeS[2] / S / loopS));
+    const { rows } = stampsAt(0.25, loopS);
+    const big = rows.filter((r) => r[3] === 3).map((r) => r[2]).sort((a, b) => a - b);
+    // As many as its life holds loops: all the copies, or one fewer where the oldest has just ended.
+    expect(big.length).toBeLessThanOrEqual(ringCopies(2, loopS, S));
+    expect(big.length).toBeGreaterThanOrEqual(ringCopies(2, loopS, S) - 1);
+    for (let i = 1; i < big.length; i++) expect(big[i] - big[i - 1]).toBeCloseTo(loopS * S, 5);
+    for (const age of big) expect(age).toBeLessThan(RINGS.lifeS[2]);
+  });
+
+  it('never writes more stamps than the list can hold', () => {
+    const hits = hitsOf(2), out = new Float32Array(2 * RING_STRIDE);
+    expect(ringStamps(hits, 0.25, 2, S, out)).toBe(2);
+  });
+});

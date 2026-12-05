@@ -437,7 +437,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
       const low = d === 0 ? lowF : fahrenheit(nightPeriod?.temperature ?? null);
       days.push({ noon: dayNoon, icon: look?.icon ?? null, highF: high, lowF: low });
-      put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? 'Today' : u.writeWeekday(dayNoon, zone));
+      put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? copy.title.today : u.writeWeekday(dayNoon, zone));
       if (look) put(`day[${d}].icon`, look.icon, look.icon, lower(look.words), { short: look.words });
       if (high !== null) put(`day[${d}].high`, u.writeTemp(high), high, u.speakTemp(high));
       if (low !== null) put(`day[${d}].low`, u.writeTemp(low), low, u.speakTemp(low));
