@@ -10,8 +10,8 @@ import { LAYOUT_RULES } from '../layout/layout';
 import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
-import { chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
-import { chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
+import { balancedLines, chipRoom, group3Layout, MAP_LINE_PITCH, mapBlockPlaces } from './group3/chipRoom';
+import { chipOver, chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
 import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapSpoken, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
@@ -19,6 +19,8 @@ import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group
 import type { Group3Layout } from './group3/places';
 import { moved } from './shared/move';
 
+/** The heavier of the two measured weights stands in for the headline's own 560 where its lines are broken (iPhone 09 to 12). */
+const HEADLINE_MEASURED = 600;
 /** The page's name, there to be read aloud; the headline block under it is what is seen. */
 const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 } as const;
 const ONE = { lineHeight: 1 } as const;
@@ -65,7 +67,7 @@ const map: ScreenDefinition = {
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
-        {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: short ? column : px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{headline}</p> : null}
+        {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: short ? column : px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{short || at.headline.measure === undefined ? headline : balancedLines(headline, TYPE_ROLES.headline.size[layout], HEADLINE_MEASURED, at.headline.measure).map((words, n, all) => <span key={n} style={{ display: 'block', whiteSpace: 'nowrap' }} data-map-words-line="">{n + 1 < all.length ? `${words} ` : words}</span>)}</p> : null}
         {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, ...lineWhite }} data-map-line="" {...marked}>{line}</p> : null}
       </span>
     ) : (
@@ -168,7 +170,8 @@ const map: ScreenDefinition = {
           layout,
           scale,
           // On Desktop a chip under the pointer shows its note: the pointer is the runtime's to say, never the browser's hover.
-          (id) => frame.layout === 'desktop' && (props.touch?.read(`chip:${id}`) ?? null) !== null,
+          // The note opens and closes with the hover the runtime tells of the chip.
+          (id) => (frame.layout === 'desktop' ? chipOver(props.touch?.read(`chip:${id}`)) : 0),
           (chip) => {
             // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
             if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);

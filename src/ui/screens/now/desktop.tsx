@@ -447,6 +447,8 @@ export interface WeekRow {
   inFrame?: boolean;
   /** How many days the row shows where it has no room for seven. */
   days?: number;
+  /** How far each day's column stands from the even step, in the row's own px: read off the picture. */
+  nudge?: readonly number[];
 }
 
 /** The week's labels: one control a day, each opening This week. */
@@ -462,7 +464,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: row.first + d * row.step - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
+      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
       content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} />,
