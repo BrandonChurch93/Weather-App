@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
-import { faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf } from '../src/ui/frame/face';
+import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
+import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf } from '../src/ui/frame/face';
 import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Navigation, ScreenProps, Values } from '../src/ui/screens/contract';
@@ -73,5 +74,33 @@ describe('the interface for the canvas', () => {
     const face = faceOf(props(at('?mode=capture&ui=0#/')), null, wide, iconsOf);
     expect(face.panels).toEqual([]);
     expect(face.icons).toEqual([]);
+  });
+
+  it('the Back pill and the bottom row go and come with their screen through a move (R05)', () => {
+    const BEAT = 0.25;
+    const side = (hash: string) => ({ address: at(hash), layout: 'desktop' as const });
+    const moveAt = (from: string, to: string, beats: number): MoveNow | null => moveNow(moverOfMove(side(from), side(to), 8, { reducedMotion: false }), 8 + beats * BEAT);
+    // No move: whole.
+    expect(controlShares(null, at('#/wind'), desktop)).toEqual({ backPill: 1, bottomRow: 1 });
+    // Now to Wind: Now has neither, so on Wind's side both are as much there as Wind's own parts, and never whole at the half.
+    const arriving = controlShares(moveAt('#/', '#/wind', 2), at('#/wind'), desktop);
+    expect(arriving.backPill).toBeLessThan(0.5);
+    expect(arriving.bottomRow).toBe(arriving.backPill);
+    const late = controlShares(moveAt('#/', '#/wind', 3.9), at('#/wind'), desktop);
+    expect(late.backPill).toBeGreaterThan(arriving.backPill);
+    // Wind to Now: on Wind's side they go with Wind's parts.
+    const start = controlShares(moveAt('#/wind', '#/', 0.1), at('#/wind'), desktop);
+    const leaving = controlShares(moveAt('#/wind', '#/', 1.9), at('#/wind'), desktop);
+    expect(start.backPill).toBeGreaterThan(leaving.backPill);
+    // Wind to Humidity: both sides have the same pill and the row: whole throughout.
+    for (const beats of [0.1, 0.9, 1, 1.5]) {
+      expect(controlShares(moveAt('#/wind', '#/humidity', beats), at('#/wind'), desktop)).toEqual({ backPill: 1, bottomRow: 1 });
+      expect(controlShares(moveAt('#/wind', '#/humidity', beats), at('#/humidity'), desktop)).toEqual({ backPill: 1, bottomRow: 1 });
+    }
+    // The move over: whole.
+    expect(controlShares(moveAt('#/', '#/wind', 40), at('#/wind'), desktop)).toEqual({ backPill: 1, bottomRow: 1 });
+    // The panel for the canvas follows the pill.
+    const face = faceOf({ ...props(at('#/wind')), move: moveAt('#/', '#/wind', 2) }, null, wide, null);
+    expect(face.panels.find((panel) => panel.id === 'back-pill')?.phase).toBe(arriving.backPill);
   });
 });

@@ -11,9 +11,11 @@
 //   - Addresses: the frame's time is what the interface reads in capture.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { chromium } from 'playwright-core';
+import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -459,6 +461,7 @@ await withApp(async ({ browser, origin }) => {
   {
     record.panels = {};
     let compared = 0;
+    let own = 0;
     let worst = 0;
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
@@ -484,9 +487,11 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
+            // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
+            if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
           };
-          return { layout: face.dataset.layout, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
+          return { layout: face.dataset.layout, width: app.width, height: app.height, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
         });
         const key = `${size} /${route}`;
         record.panels[key] = seen;
@@ -495,20 +500,61 @@ await withApp(async ({ browser, origin }) => {
         for (const row of seen.rows) {
           if (row.page === undefined) failures.push(`panels ${key}: ${row.id} is not a part this check knows`);
           else if (row.page === null) failures.push(`panels ${key}: ${row.id} is told at ${JSON.stringify(row.told)} and the page draws no such control`);
-          else {
+          else if (row.page === 'canvas') {
+            own += 1;
+            const { x, y, width, height } = row.told;
+            if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
             worst = Math.max(worst, miss);
             if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, on the page ${JSON.stringify(row.page)} (${miss.toFixed(2)} px off)`);
           }
         }
+        // Now on Desktop: the six icons of the hours list and the four glyphs of the readings (SCREENS 4).
+        if (key === 'desktop /') {
+          const hours = seen.rows.filter((row) => /^hour:\d+:icon$/.test(row.id)).length;
+          const glyphs = seen.rows.filter((row) => /^reading:[a-z]+:glyph$/.test(row.id)).length;
+          if (hours !== 6 || glyphs !== 4) failures.push(`panels ${key}: ${hours} hour icons and ${glyphs} reading glyphs told, wanted 6 and 4`);
+        }
         for (const problem of problems) failures.push(`panels ${key}: ${problem}`);
         await context.close();
       }
     }
+    // What the runtime hands the world (`RuntimeOptions.face`, read by `readout('face')`) is the page's own answer,
+    // box for box, on a frame at rest and inside a move. Told, not failed, on a tree whose runtime does not ask yet.
+    {
+      const { page, context, problems } = await open('desktop', '/index.html?mode=capture&size=desktop&drawer=standins#/');
+      const pair = async () => page.evaluate(() => {
+        let handed = null;
+        try {
+          handed = window.drawn.readout('face', window.drawn.info().motionTime);
+        } catch {
+          handed = undefined;
+        }
+        const own = window.drawn.interfacePanels();
+        return { handed: handed ?? null, asked: handed !== undefined, own: { panels: own.panels, icons: own.icons } };
+      });
+      await page.evaluate(() => window.drawn.frame(600));
+      const rest = await pair();
+      await page.evaluate(() => window.drawn.setMove({ from: '/', to: '/wind', startedAtBars: 0 }, null, 0.95));
+      const moving = await pair();
+      record.panels.handed = { rest: rest.handed ? rest.handed.panels.length + rest.handed.icons.length : null, moving: moving.handed ? moving.handed.panels.length + moving.handed.icons.length : null };
+      if (rest.handed === null) screenFindings.push('the runtime on this tree hands the world no face yet (`RuntimeOptions.face`): the page gives it, the keeper\'s side asks for it once it is on main');
+      else {
+        for (const [name, one] of [['at rest', rest], ['in the move Now to Wind at share 0.95', moving]]) {
+          if (JSON.stringify(one.handed) !== JSON.stringify(one.own)) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
+        }
+        const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
+        if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
+        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
+      }
+      for (const problem of problems) failures.push(`face: ${problem}`);
+      await context.close();
+    }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
   }
 
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
@@ -902,6 +948,77 @@ await withApp(async ({ browser, origin }) => {
       if (!/^#\/storm/.test(after.hash) || after.sheet) failures.push(`iPhone Warning: a tap on the Back pill leaves ${JSON.stringify(after)}`);
     }
     await context.close();
+  }
+
+  // O14: a still is a function of its address and frame alone. Found (Dec 5, 2026): the app reads no clock and no
+  // load order in capture; what differed was the browser. Chromium draws the page's type on its graphics process,
+  // whose glyph and path store is carried from one page of a browser to the next, so the nth page of one browser
+  // can differ from its first by 1 of 255 in a few dozen px of the large numerals. So two things are checked here
+  // and a third is told:
+  //   1. with the browser's own software drawing of the page (`--disable-gpu-rasterization`), fresh pages whose
+  //      clocks stand ten minutes and half a year apart, other screens drawn between them, the last with the font's
+  //      answer held back 1.5 s, give the same bytes: the app is a function of its address and frame;
+  //   2. with the tools' own flags, the first page of each of two fresh browsers, the clock moved ten minutes
+  //      between them, gives the same bytes: what `npm run still` makes (one browser a still) repeats;
+  //   3. told, not failed: whether a later page of one browser with the tools' flags differs from its first.
+  // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
+  {
+    const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
+    const OTHERS = ['/index.html?mode=capture&size=iphone&drawer=standins#/wind', '/index.html?mode=capture&size=ipad&drawer=standins#/moon'];
+    const preset = config.sizes.desktop;
+    /** One still of frame 600 in a fresh page of `from`, the page's clock at `clock`. */
+    const still = async (from, clock, slowFont, url = STILL_URL, size = preset) => {
+      const context = await from.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      await page.clock.install({ time: new Date(clock) });
+      if (slowFont) {
+        await page.route(/\.(woff2?|ttf|otf)(\?|$)/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.continue();
+        });
+      }
+      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+      await page.evaluate(() => window.drawn.ready);
+      await page.evaluate(() => window.drawn.frame(600));
+      const world = await page.evaluate(() => window.drawn.pixelHash());
+      const png = await page.screenshot({ type: 'png', timeout: 120000 });
+      await context.close();
+      return { clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) };
+    };
+    const fresh = (flags) => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS, ...flags] });
+    const differ = (shots) => shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world);
+
+    // 1. The page drawn in software: three pages of one browser, other screens between them.
+    const software = await fresh(['--disable-gpu-rasterization']);
+    const plain = [];
+    try {
+      plain.push(await still(software, '2026-12-05T14:00:00Z', false));
+      await still(software, '2026-12-05T14:05:00Z', false, OTHERS[0], config.sizes.iphone);
+      plain.push(await still(software, '2026-12-05T14:10:00Z', false));
+      await still(software, '2026-12-05T14:15:00Z', false, OTHERS[1], config.sizes.ipad);
+      plain.push(await still(software, '2027-06-21T03:00:00Z', true));
+    } finally {
+      await software.close();
+    }
+    // 2. The tools' flags: the first page of two fresh browsers.
+    const firsts = [];
+    for (const clock of ['2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z']) {
+      const one = await fresh([]);
+      try {
+        firsts.push(await still(one, clock, false));
+      } finally {
+        await one.close();
+      }
+    }
+    // 3. The tools' flags: a later page of this run's own browser, which has drawn many pages by now.
+    const later = await still(browser, '2026-12-05T14:10:00Z', false);
+    record.stillClock = { software: plain, firstPages: firsts, laterPage: later };
+    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (the page drawn in software): ${JSON.stringify(plain)}`);
+    if (differ(firsts)) failures.push(`a still follows the page's clock (the first page of two fresh browsers): ${JSON.stringify(firsts)}`);
+    if (later.world !== firsts[0].world) failures.push(`the world's pixels differ between two pages: ${later.world} and ${firsts[0].world}`);
+    if (later.bytes !== firsts[0].bytes) screenFindings.push(`a later page of one browser gives other bytes than a browser's first page for the same frame (${later.bytes} and ${firsts[0].bytes}): the browser's graphics process carries its glyph store from page to page; the app's side is the same (the world's hash ${later.world})`);
+    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (software drawing, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
   }
 });
 
