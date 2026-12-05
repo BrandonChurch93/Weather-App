@@ -9,7 +9,7 @@ import {
   humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
   KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
-import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META } from '../pipeline/showcase/fields.mjs';
+import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META, FORECAST, FORECAST_META, DENVER_HPA_CHANGE } from '../pipeline/showcase/fields.mjs';
 import { AUTHORED as STORM_AUTHORED, HEIGHTS, KINDS as STORM_KINDS, SCALE as STORM_SCALE, TOP_DBZ, boxFor, profileOf, insidePolygon, cellLon, cellLat } from '../pipeline/showcase/storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
@@ -197,7 +197,7 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
-  else if (set === 'day' && !read('fields/index.json').families.forecast) note(set, 'of the map fields the rain family, step 0 (now) and the storm block are written; the forecast steps and the region lines of 10.8 are not');
+  else if (set === 'day') note(set, 'of the map fields the region lines of 10.8 (cloud by region, the iPhone opening view) are not checked yet');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -342,6 +342,79 @@ function nowFields(set, dir, read, family) {
   check(set, 'agree: the pres field at Denver is the sea level pressure of Denver\'s OBS, and blue is 0', near(got.Denver.hPa, obsPa / 100) && got.Denver.blue === 0, `${got.Denver.hPa} hPa against ${obsPa} Pa`);
 }
 
+// The forecast steps of the day (10.8): 25 hours of five layers, in the form the scheduled job publishes.
+const FORECAST_FIRST = '2026-06-19T02:00:00Z'; // hour 08 of the run of 18 UTC June 18, 2026 (D34)
+const DENVER_HPA_STEPS = [0.00, 0.34, 0.68, 1.02, 1.35, 1.69, 2.03]; // 10.5, steps 1 to 7
+const DENVER_INHG_SHOWN = ['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']; // 10.5, NOW and steps 1 to 7
+const DENVER_SIX_HOURS = '+0.05'; // 10.5: next 6 hours
+const DENVER_HIGH = 86; // 10.5
+const RING_HOURS = 11; // 10.5: GRID carries sky cover and gust for the twelve ring hours, 8 PM to 7 AM; step 0 is the first
+const RAIN_ENDS_STEP = 2; // 10.8: at step 2 (10 PM) and later the rain rate at Denver is 0
+const DENVER_RAIN_MMH = 1.5; // 10.5: at 8 PM the rain rate comes from step 0 of the rain layer at Denver
+function forecastFields(set, dir, read, index) {
+  const family = index.families.forecast;
+  const L = FORECAST_META.layers;
+  const names = FORECAST.layers;
+  const hour = (n) => String(FORECAST.firstHour + n).padStart(2, '0');
+  const listed = family.files.every((f, n) => ms(f.valid) === ms(FORECAST_FIRST) + n * 3600000 && JSON.stringify(f.files) === JSON.stringify(names.map((layer) => `forecast/${family.run}/${layer}-f${hour(n)}.png`)) && f.files.every((path) => existsSync(join(dir, 'fields', path))));
+  check(set, `fields: forecast, run ${FORECAST.run}, ${FORECAST.steps} steps an hour apart from 02 UTC June 19, each with rain, temp, wind, cloud, pres named by the hour of the run (f08 to f32), all there`, family.run === FORECAST.run && family.files.length === FORECAST.steps && listed && family.meta === `forecast/${family.run}/meta.json`);
+  if (!listed) return;
+  const meta = read(`fields/${family.meta}`);
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-forecast-meta.json')), meta, '', out);
+  check(set, 'shape: the forecast meta.json is the data repo file\'s, key for key, with the same grid and layers, its own run, and source authored', out.length === 0 && meta.authored === true && meta.run === family.run && meta.source === 'authored' && JSON.stringify(meta.grid) === JSON.stringify(FORECAST_META.grid) && JSON.stringify(meta.layers) === JSON.stringify(L), out.join('; '));
+  const now = read(`fields/${index.families.now.meta}`);
+  check(set, 'fields: the now meta.json carries its own run and valid hour, and source authored', now.run === index.families.now.run && now.valid === index.families.now.valid && now.source === 'authored', `${now.run}, ${now.valid}, ${now.source}`);
+  const form = (p, layer, colour) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === colour && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain;
+  const value = (layer, ch, byte) => L[layer].channels[ch].offset + L[layer].channels[ch].step * byte;
+  const denver = PLACE_OF['denver-co'];
+  const hourly = read('hourly/denver-co.json').properties.periods;
+  const grid = read('grid/denver-co.json').properties;
+  const c = halfCell(denver.latitude, denver.longitude, L.temp);
+  const q = halfCell(denver.latitude, denver.longitude, L.pres);
+  const steps = family.files.map((f, n) => {
+    const P = Object.fromEntries(names.map((layer, i) => [layer, readPng(join(dir, 'fields', f.files[i]))]));
+    const ok = form(P.rain, L.rain, 0) && form(P.temp, L.temp, 0) && form(P.cloud, L.cloud, 0) && form(P.wind, L.wind, 2) && form(P.pres, L.pres, 2);
+    check(set, `fields: forecast step ${n} (f${hour(n)}): rain, temp and cloud grey 900 by 530, wind RGB 900 by 530, pres RGB 450 by 265, IHDR IDAT IEND alone`, ok);
+    const east = value('wind', 0, P.wind.at(c.c, c.row, 0));
+    const north = value('wind', 1, P.wind.at(c.c, c.row, 1));
+    return { P, valid: ms(f.valid), rain: value('rain', 0, P.rain.at(c.c, c.row)), temp: value('temp', 0, P.temp.at(c.c, c.row)), east, north, gust: value('wind', 2, P.wind.at(c.c, c.row, 2)), cloud: value('cloud', 0, P.cloud.at(c.c, c.row)), hPa: L.pres.channels[0].offset + L.pres.channels[0].step * (P.pres.at(q.c, q.row, 0) * 256 + P.pres.at(q.c, q.row, 1)), blue: P.pres.at(q.c, q.row, 2) };
+  });
+  // Step 0 is valid at the hour of the `now` family, and holds the same values: the table of 10.8.
+  const nowP = Object.fromEntries(['temp', 'wind', 'cloud', 'pres'].map((n, i) => [n, readPng(join(dir, 'fields', index.families.now.files[i].path))]));
+  const same = [];
+  for (const [name, lat, lon] of FIELD_CITIES) {
+    const a = halfCell(lat, lon, L.temp);
+    const b = halfCell(lat, lon, L.pres);
+    const eq = steps[0].P.temp.at(a.c, a.row) === nowP.temp.at(a.c, a.row) && steps[0].P.cloud.at(a.c, a.row) === nowP.cloud.at(a.c, a.row) && [0, 1, 2].every((ch) => steps[0].P.wind.at(a.c, a.row, ch) === nowP.wind.at(a.c, a.row, ch)) && [0, 1, 2].every((ch) => steps[0].P.pres.at(b.c, b.row, ch) === nowP.pres.at(b.c, b.row, ch));
+    if (!eq) same.push(name);
+  }
+  check(set, `10.8: forecast step 0 is valid at the hour of the now fields (${index.families.now.valid}) and holds the table's values at each of the ${FIELD_CITIES.length} listed cities`, steps[0].valid === ms(index.families.now.valid) && same.length === 0, same.join(', '));
+  check(set, `10.5: forecast step 0, the rain layer at Denver reads ${DENVER_RAIN_MMH} mm per hour`, steps[0].rain === DENVER_RAIN_MMH, `${steps[0].rain}`);
+  const wet = steps.map((v, n) => [n, v.rain]).filter(([n, rain]) => n >= RAIN_ENDS_STEP && rain !== 0);
+  check(set, `10.8: at step ${RAIN_ENDS_STEP} (10 PM) and each of the ${FORECAST.steps - RAIN_ENDS_STEP - 1} later steps the rain rate at Denver is 0`, wet.length === 0, wet.map(([n, rain]) => `step ${n} ${rain}`).join(', '));
+  steps.forEach((v, n) => {
+    if (n === 0) return;
+    const period = hourly.find((p) => ms(p.startTime) === v.valid);
+    const mph = Number(/\d+/.exec(period.windSpeed)[0]);
+    check(set, `10.8: forecast step ${n}, the temp field at Denver is within 1 degree of HOURLY's ${period.temperature}°, and the wind is HOURLY's ${period.windSpeed} from the west`, Math.abs(v.temp - period.temperature) <= 1 && roundHalfUp(Math.hypot(v.east, v.north)) === mph && v.north === 0 && v.east > 0 && v.gust >= mph, `${v.temp}°, east ${v.east}, north ${v.north}, gust ${v.gust}`);
+  });
+  const ring = steps.slice(1, RING_HOURS + 1);
+  const cover = ring.map((v) => [v.cloud, entryAt(grid.skyCover, v.valid).value, v.gust, roundHalfUp(kmhToMph(entryAt(grid.windGust, v.valid).value))]);
+  check(set, `10.5: at the ${ring.length} hours after step 0 the cloud field at Denver is GRID's sky cover and the gust GRID's, no higher than 15 mph`, cover.every(([cloud, sky, gust, gridGust]) => cloud === sky && gust === gridGust && gust <= 15), JSON.stringify(cover));
+  const high = Math.max(...steps.map((v) => roundHalfUp(v.temp)));
+  check(set, `10.5: the warmest forecast step at Denver shows ${DENVER_HIGH}°, the day's high`, high === DENVER_HIGH, `${high}`);
+  const change = DENVER_HPA_STEPS.map((_, i) => Math.round((steps[i + 1].hPa - steps[0].hPa) * 100) / 100);
+  check(set, `10.5: the pres field at Denver changes from step 0 by ${DENVER_HPA_STEPS.map((x) => x.toFixed(2)).join(', ')} hPa at steps 1 to 7, and blue is 0`, JSON.stringify(change) === JSON.stringify(DENVER_HPA_STEPS) && steps.every((v) => v.blue === 0) && DENVER_HPA_STEPS.every((x, i) => DENVER_HPA_CHANGE[i + 1] === x), change.join(', '));
+  const shown = steps.slice(0, DENVER_INHG_SHOWN.length).map((v) => paToInHg(v.hPa * 100).toFixed(2));
+  const six = paToInHg((steps[6].hPa - steps[0].hPa) * 100);
+  check(set, `10.5: the pressure columns show ${DENVER_INHG_SHOWN.join(', ')}, and the next 6 hours ${DENVER_SIX_HOURS} in`, JSON.stringify(shown) === JSON.stringify(DENVER_INHG_SHOWN) && `+${six.toFixed(2)}` === DENVER_SIX_HOURS, `${shown.join(', ')}; ${six.toFixed(3)}`);
+  // No step may put a headline city off the scale of its layer, or leave a cell without a value.
+  const offScale = [];
+  steps.forEach((v, n) => { for (const [name, lat, lon] of FIELD_CITIES) { const a = halfCell(lat, lon, L.temp); if (v.P.temp.at(a.c, a.row) === L.temp.noData || v.P.cloud.at(a.c, a.row) > L.cloud.channels[0].highest || v.P.rain.at(a.c, a.row) === L.rain.noData) offScale.push(`${name} step ${n}`); } });
+  check(set, 'fields: forecast, every step holds a value on the scale at each listed city', offScale.length === 0, offScale.join(', '));
+}
+
 // The storm blocks (8.5, 10.7), in the forms of lab/sources/RECORD.md: the list, and for each warning one PNG and one JSON.
 // Recorded shapes: a list and a block the job built on the runner from its test feed (ids `ktst-...`), Dec 5, 2026.
 const DAY_STORM = { id: 'kffc-sv-0142', time: '2026-06-19T01:36:00Z', stamp: '20260619T0136Z', box: { west: -84.83, south: 33.32, east: -83.53, north: 34.4 }, columns: 130, rows: 108, gust: 70, hail: 1, threat: 'CONSIDERABLE' }; // 10.3, 10.7, and the worked box of RECORD.md
@@ -432,6 +505,8 @@ function rainFields(set, dir, read, instant, expect, alerts) {
   check(set, `fields: each rain PNG is ${layer.columns} by ${layer.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, pngs.every((p) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === 0 && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain));
   if (index.families.now) nowFields(set, dir, read, index.families.now);
   stormFields(set, dir, read, index, instant, set === 'day' || set.endsWith('rainbow'));
+  if (index.families.forecast) forecastFields(set, dir, read, index);
+  else if (set === 'day') check(set, 'fields: forecast, the family is listed in index.json', false);
   const newest = pngs[pngs.length - 1];
   const place = PLACE_OF[expect.saved[0]];
   const cell = halfCell(place.latitude, place.longitude);

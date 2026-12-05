@@ -13,4 +13,6 @@ The scripts that write `data/showcase/` (DATA.md section 10), so the sets can be
 
 The storm block (10.7) is written by `storms.mjs`, called from `fields.mjs`: for each Tornado or Severe Thunderstorm Warning of a set's ALERTS, `fields/storms/index.json` and one levels PNG and one JSON under `fields/storms/{id}/`, in the form the scheduled job publishes. The day and the `rainbow` kind hold the Atlanta storm; the `tornado` kind holds its own warning, with the same authored column, as DATA gives that kind no echo figures.
 
-Not written yet: the `forecast` family (the later steps) and the region lines of 10.8 that the headlines need.
+The `forecast` family of the day is written by `fields.mjs` too: run `2026061818`, hours 08 to 32, five layers an hour (125 PNGs and one `meta.json` under `fields/forecast/2026061818/`). Step 0 holds the same fields as `now`. At later steps Denver's temperature, wind, gust and cloud are read from Denver's own HOURLY and GRID, its pressure follows 10.5, and the other places follow an authored daily curve. This is the fallback of 10.8 (smooth fields from the table), not the archived run.
+
+Not written yet: the region lines of 10.8 that the headlines need.
