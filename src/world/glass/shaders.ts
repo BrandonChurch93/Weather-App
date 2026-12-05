@@ -12,8 +12,14 @@ attribute float aRadius;
 #ifdef GLASS_PIECES
 attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
 #endif
+#ifdef GLASS_PIECE_LOOK
+uniform vec2 uPieceLook[GLASS_PIECES]; varying vec2 vPieceLook;
+#endif
 varying vec3 vWp, vN; varying float vR;
 void main(){
+#ifdef GLASS_PIECE_LOOK
+  vPieceLook = uPieceLook[int(aPiece + 0.5)];
+#endif
 #ifdef GLASS_PIECES
   mat4 own = modelMatrix * uPiece[int(aPiece + 0.5)];
 #else
@@ -341,6 +347,11 @@ export interface GlassOwn {
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
   gleam?: number;
   /**
+   * A dressed body of pieces whose pieces differ in look inside one draw (./dress.ts, `pieceLook`): each piece's share
+   * of the body's milk (PIECE_MILK, read by the solid's milk) and of its absorb colour. Left out: the text is as before.
+   */
+  pieceLook?: boolean;
+  /**
    * The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the vapour's seam, D109). Left out:
    * the glass marches its own vapour where it stands. 'march': this text draws the march alone, premultiplied colour
    * and cover, from the same start on the inner wall and the same bent ray as the glass, into a smaller target.
@@ -365,7 +376,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 #define VAPOUR_AT ${own.vapour === 'lift' ? 1 : own.vapour === 'march' ? 2 : own.vapour === 'key' ? 3 : 0}
 ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word: its step rule reads it in the small draw alone */}${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
-${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
+${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
@@ -812,7 +823,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
-  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
+  vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
   gl_FragColor = vec4(0.0); // the ray entered no hollow: no vapour
 #elif VAPOUR_AT == 3
