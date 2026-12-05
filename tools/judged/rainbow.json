@@ -1,0 +1,17 @@
+{
+  "unit": "rainbow",
+  "provisional": true,
+  "says": "PROVISIONAL rows written by the tools' builder so the tools could be run once. The frame numbers, the close-up's query and the clip's length are not the stage's judged rows: they are replaced when the lead places those. The close-up here is the desktop frame with no interface, not a close-up view.",
+  "fps": 60,
+  "stills": [
+    { "id": "desktop", "size": "desktop", "frame": 240, "key": "desktop-01", "compare": "camera" },
+    { "id": "ipad", "size": "ipad", "frame": 240, "key": "ipad-01", "compare": "camera" },
+    { "id": "iphone", "size": "iphone", "frame": 240, "key": "iphone-01", "compare": "camera" },
+    { "id": "closeup", "size": "desktop", "query": "ui=0", "frame": 240, "key": "showcase-rainbow", "compare": "look",
+      "regions": [ { "name": "glass", "box": [0.3, 0.1, 0.7, 0.55] }, { "name": "water", "box": [0.25, 0.6, 0.75, 0.95] } ] }
+  ],
+  "clip": {
+    "size": "desktop", "scale": 1, "firstFrame": 0, "frames": 660, "sheetFrames": 16,
+    "parts": [ { "name": "bow.shoot", "firstFrame": 0, "frames": 180 }, { "name": "loop", "firstFrame": 180, "frames": 480 } ]
+  }
+}
