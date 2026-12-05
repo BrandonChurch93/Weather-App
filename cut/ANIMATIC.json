@@ -1,0 +1,356 @@
+{
+ "schema": "weather-app/animatic 1",
+ "about": "Which picture the rough cut (npm run animatic, Preview 01) shows from each cue on. An entry starts on its cue and stands until the next entry. Change this table, never the code.",
+ "how": {
+  "at": "a cue of cut/cues.json; its frame comes from cut/CUTLIST.json",
+  "picture": "a path under references/approved/, as references/approved/MANIFEST.sha256 lists it; the picture is read, never changed",
+  "fit": "contain (whole picture, dark surround) or cover (fills the frame, the overhang cut off)",
+  "crop": "optional: the part of the picture used, as shares of its width and height: left, top, width, height",
+  "stand_in": "the words of a plain dark card, for a part with no approved picture",
+  "why": "one line on the choice"
+ },
+ "push": {
+  "percent_per_second": 0.3,
+  "most_percent": 6,
+  "note": "a slow push on pictures only, started again at each entry; cards do not move"
+ },
+ "entries": [
+  {
+   "at": "street:open",
+   "stand_in": "STAND-IN: the street. A wet city street in low gold light, the walker from behind. Generated clip not made yet",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "street:drops",
+   "stand_in": "STAND-IN: the street. The first drops land on the street and on the shoulders of the walker",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "street:rain",
+   "stand_in": "STAND-IN: the street. The rain comes on: rings in the puddles, lights on the wet ground",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "street:pocket",
+   "stand_in": "STAND-IN: the street. The hand of the walker goes to a pocket",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "home:phone",
+   "stand_in": "STAND-IN: the phone comes up into the frame, held in the hand, the street soft behind. Not made yet",
+   "why": "No approved picture of the phone in the hand or of the home screen exists."
+  },
+  {
+   "at": "home:wake",
+   "stand_in": "STAND-IN: the home screen lights. Dark glass icons, one icon in colour. Not made yet",
+   "why": "No approved picture of the phone in the hand or of the home screen exists."
+  },
+  {
+   "at": "home:glint",
+   "stand_in": "STAND-IN: the home screen. A glint crosses the icon of the app; the walk eases to rest",
+   "why": "No approved picture of the phone in the hand or of the home screen exists."
+  },
+  {
+   "at": "home:tap",
+   "stand_in": "STAND-IN: the thumb presses the icon. The icon swells until its blue fills the pane",
+   "why": "No approved picture of the phone in the hand or of the home screen exists. A fixed cue: the card changes on its frame."
+  },
+  {
+   "at": "opens:arrive",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "why": "The key of the part opens (iphone-01): the app in the hand, the whole phone pane, contained. The hand and street round it are not made yet."
+  },
+  {
+   "at": "hand:close",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "crop": [
+    0,
+    0.322,
+    1,
+    0.505
+   ],
+   "why": "Closer on the phone, over the thumb: the hour ring of iphone-01. The night the thumb turns to has no approved iPhone picture of Now, so the picture holds and the label names the cue."
+  },
+  {
+   "at": "hand:push",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "crop": [
+    0,
+    0.18,
+    1,
+    0.72
+   ],
+   "why": "The film camera starts into the screen: a wider piece of iphone-01, on the way to the whole pane."
+  },
+  {
+   "at": "hand:drip",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "crop": [
+    0,
+    0.07,
+    1,
+    0.9
+   ],
+   "why": "Nearly the whole pane as the screen fills the frame."
+  },
+  {
+   "at": "sizes:phone",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "why": "Fixed cue: the pane of the phone is the whole frame. iphone-01 whole, contained, not cropped."
+  },
+  {
+   "at": "sizes:ipad",
+   "picture": "screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
+   "fit": "contain",
+   "why": "The pane reaches iPad size: ipad-01, contained."
+  },
+  {
+   "at": "sizes:desktop",
+   "picture": "screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png",
+   "fit": "cover",
+   "why": "Fixed cue: the pane reaches desktop size on the drop: desktop-01, which is the shape of the frame."
+  },
+  {
+   "at": "tour:night",
+   "picture": "screens/ipad/Weather App - iPad 02 Tonight - 2388x1668.png",
+   "fit": "contain",
+   "why": "The night ahead on iPad: ipad-02, contained."
+  },
+  {
+   "at": "tour:week",
+   "picture": "screens/desktop/Weather App - Desktop 03 This Week - 2816x1584.png",
+   "fit": "cover",
+   "why": "The week on desktop with the storm of Monday: desktop-03."
+  },
+  {
+   "at": "tour:map",
+   "picture": "screens/desktop/Weather App - Desktop 09 Map Rain - 2816x1584.png",
+   "fit": "cover",
+   "why": "The look of the Map: desktop-09. Preview 01 shows the showcase day, so the real-data line is not drawn (kit/08-BUILD-ORDER.md, The numbered previews)."
+  },
+  {
+   "at": "desk:dark",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "why": "Fixed cue: the dark room and the three devices: film-desk. Its screens show the moment; the film shows a clear night here."
+  },
+  {
+   "at": "desk:stars",
+   "picture": "showcases/Weather App - Showcase Clear Night - 2816x1584.png",
+   "fit": "cover",
+   "why": "What is on the three screens: the clear night, its stars brightening. A showcase stands for the sky of the room."
+  },
+  {
+   "at": "desk:lights",
+   "picture": "showcases/Weather App - Showcase Northern Lights - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "What is on the three screens: the northern lights."
+  },
+  {
+   "at": "desk:gather",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "crop": [
+    0.1,
+    0.06,
+    0.86,
+    0.86
+   ],
+   "why": "Back in the room as the storm gathers. No approved picture shows a storm cloud with its lightning held off."
+  },
+  {
+   "at": "desk:strike",
+   "picture": "showcases/Weather App - Showcase Thunderstorm - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "Fixed cue: the first lightning of the film. The showcase of the thunderstorm, the one picture with a strike in it."
+  },
+  {
+   "at": "desk:glow",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "crop": [
+    0.1,
+    0.06,
+    0.86,
+    0.86
+   ],
+   "why": "The room again after the strike, light deep in the clouds."
+  },
+  {
+   "at": "desk:dive",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "crop": [
+    0.22,
+    0.11,
+    0.7,
+    0.7
+   ],
+   "why": "Fixed cue: the dive starts. A closer piece of film-desk, centred on the monitor."
+  },
+  {
+   "at": "desk:glow2",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "crop": [
+    0.32,
+    0.21,
+    0.5,
+    0.5
+   ],
+   "why": "The dive, nearer: the monitor nearly fills the frame."
+  },
+  {
+   "at": "desk:glow3",
+   "picture": "film/Weather App - Desk Scene - 2816x1584.png",
+   "fit": "cover",
+   "crop": [
+    0.471,
+    0.293,
+    0.17,
+    0.17
+   ],
+   "why": "The dive with the riser: the cloud of the monitor fills the frame. A small piece of the picture, so it is soft."
+  },
+  {
+   "at": "closeups:first",
+   "picture": "showcases/Weather App - Showcase Thunderstorm - 2816x1584.jpg",
+   "fit": "cover",
+   "crop": [
+    0.15,
+    0.1,
+    0.7,
+    0.7
+   ],
+   "why": "Fixed cue: the dive ends on the storm cloud and the cloud strikes. No interface from here."
+  },
+  {
+   "at": "closeups:sunny",
+   "picture": "showcases/Weather App - Showcase Sunny - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:full_moon",
+   "picture": "showcases/Weather App - Showcase Full Moon - 2816x1584.png",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:snow",
+   "picture": "showcases/Weather App - Showcase Snow - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:hot",
+   "picture": "showcases/Weather App - Showcase Hot - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:showers",
+   "picture": "showcases/Weather App - Showcase Showers - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:blizzard",
+   "picture": "showcases/Weather App - Showcase Blizzard - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:run",
+   "picture": "showcases/Weather App - Showcase Smoke - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:run2",
+   "picture": "showcases/Weather App - Showcase Freezing Rain and Sleet - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:run3",
+   "picture": "showcases/Weather App - Showcase Dust - 2816x1584.png",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:run4",
+   "picture": "showcases/Weather App - Showcase Heavy Rain - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:tornado",
+   "picture": "showcases/Weather App - Showcase Tornado - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:hurricane",
+   "picture": "showcases/Weather App - Showcase Hurricane - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The close-up of this kind is judged against its showcase."
+  },
+  {
+   "at": "closeups:back",
+   "picture": "showcases/Weather App - Showcase Rain With a Rainbow - 2816x1584.jpg",
+   "fit": "cover",
+   "crop": [
+    0.22,
+    0.04,
+    0.5,
+    0.5
+   ],
+   "why": "The glass cloud in the evening rain, close, before the bow: the part of the showcase with the cloud in it."
+  },
+  {
+   "at": "closeups:bow",
+   "picture": "showcases/Weather App - Showcase Rain With a Rainbow - 2816x1584.jpg",
+   "fit": "cover",
+   "why": "The rainbow shoots out of the cloud, seen close: the whole showcase."
+  },
+  {
+   "at": "closeups:desktop",
+   "picture": "screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png",
+   "fit": "cover",
+   "why": "The pull back reaches the framing of desktop Now: desktop-01."
+  },
+  {
+   "at": "closeups:ipad",
+   "picture": "screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
+   "fit": "contain",
+   "why": "The pane narrows to iPad size: ipad-01, contained."
+  },
+  {
+   "at": "closeups:iphone",
+   "picture": "screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+   "fit": "contain",
+   "why": "The pane narrows to iPhone size: iphone-01, contained."
+  },
+  {
+   "at": "return:hand",
+   "stand_in": "STAND-IN: the last kick. The phone in the hand, in the street; the hand starts to lower it. Not made yet",
+   "why": "Fixed cue. No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "return:bow",
+   "stand_in": "STAND-IN: the phone is down. The real bow stands over the street, where the app said",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  },
+  {
+   "at": "return:hold",
+   "stand_in": "STAND-IN: the ring-out. The walker walks on, the rain thins, the bow stands",
+   "why": "No approved picture of the street exists; the street is a generated clip or the named fallback of kit/spec/FILM.md, and neither is made yet."
+  }
+ ]
+}
