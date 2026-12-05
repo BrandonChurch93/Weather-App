@@ -8,13 +8,13 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import { restCamera } from '../camera';
+import { metresPerPx, restCamera } from '../camera';
 import { iconCodeOf } from '../contract';
 import { ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -148,8 +148,11 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const thick = plates.widthM * PLATE_THICK_SHARE;
   const side = plates.widthM * ICON_SIDE_SHARE;
   const z = rest.distanceM - plates.distanceM;
+  // Where the row's middle is measured it stands there, each plate under its day's word; elsewhere about the axis.
+  const seenX = PLATES_SEEN_X[layout];
+  const middle = seenX ? (seenX.reduce((sum, x) => sum + x, 0) / seenX.length - rest.axisX) * metresPerPx(config, layout, plates.distanceM) : 0;
   for (let index = 0; index < count; index += 1) {
-    const x = (index - (count - 1) / 2) * plates.pitchM;
+    const x = middle + (index - (count - 1) / 2) * plates.pitchM;
     const phase = index / count;
     objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plates.widthM, thick, plates.widthM], { index, phase }));
     objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plates.widthM * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, code: iconCodeOf(input.values, `day[${index}].icon`) }));

@@ -7,7 +7,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
 import { ringHourAt, ringPointAt } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_THICK_SHARE } from '../src/scenes/now/settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X } from '../src/scenes/now/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -21,6 +21,8 @@ const config = readJson<AppConfig>('config/showcase.json');
 const camera = config.camera as unknown as CameraConfig;
 const parts = readJson<{ parts: { name: string; state: string }[] }>('parts/PARTS.json').parts;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
+/** CSS px: how near its measured middle a plate of a measured row is seen (the picture is read to a third of a px; the config's pitch is given to 1 mm). */
+const PLATE_UNDER_WORD_PX = 1;
 /** CSS px: the readings of the pictures agree within about 3 px (MOTION 12.2). */
 const WITHIN_PX = 3;
 // D60: the rainbow's one height is 0.3708 m, so its box misses the measured one by the solver's stated 3 px (2.999 at the top);
@@ -102,12 +104,21 @@ describe('the stage', () => {
     }
   });
 
-  it('the plates lie on the water in a row centred on the axis, on all three layouts', () => {
+  it('the plates lie on the water in a row, seven on every layout: about the axis, or where the row is measured (iPhone) each under its day\'s word', () => {
     for (const layout of LAYOUTS) {
       const frame = frameOf(layout);
       const plates = frame.objects.filter((object) => object.part === 'platforms');
-      expect(plates.length).toBeGreaterThan(0);
-      expect(plates.reduce((sum, plate) => sum + plate.at.position[0], 0)).toBeCloseTo(0, 9);
+      expect(plates.length).toBe(7);
+      const measured = PLATES_SEEN_X[layout];
+      if (measured === null) {
+        expect(plates.reduce((sum, plate) => sum + plate.at.position[0], 0)).toBeCloseTo(0, 9);
+      } else {
+        // The seven middles measured on the approved picture, CSS px: each plate's middle is seen within `PLATE_UNDER_WORD_PX` of its own.
+        const seen = plates.map((plate) => seenAt(frame, plate.at.position).x);
+        if (process.env.STAGE_OFFSETS) console.log(`plates ${layout}: staged ${seen.map((x) => x.toFixed(1)).join(', ')} against ${measured.join(', ')}`);
+        expect(seen.length).toBe(measured.length);
+        seen.forEach((x, index) => expect(Math.abs(x - measured[index]), `${layout} plate ${index}`).toBeLessThanOrEqual(PLATE_UNDER_WORD_PX));
+      }
       for (const plate of plates) expect(plate.at.position[1] - plate.box[1] / 2).toBeCloseTo(0, 9);
       expect(plates[1].at.position[0] - plates[0].at.position[0]).toBeCloseTo(camera.plates[layout].pitchM, 9);
     }
@@ -400,14 +411,14 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is 0.64 of the plate\'s width and its centre stands 0.53 of the width over the water', () => {
-    expect(ICON_SIDE_SHARE).toBe(0.64);
+  it('the icon over a plate is 0.68 of the plate\'s width (D77) and its centre stands 0.53 of the width over the water', () => {
+    expect(ICON_SIDE_SHARE).toBe(0.68);
     expect(PLATE_THICK_SHARE + ICON_GAP_SHARE + ICON_SIDE_SHARE / 2).toBeCloseTo(0.53, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
-      expect(icon.box[0] / plate.box[0]).toBeCloseTo(0.64, 9);
+      expect(icon.box[0] / plate.box[0]).toBeCloseTo(0.68, 9);
       expect(icon.at.position[1] / plate.box[0]).toBeCloseTo(0.53, 9);
     }
   });
@@ -433,6 +444,119 @@ describe('the small icons carry their code (the plates, the pillars and the ring
       for (const hour of withValues('now', layout, null).objects.filter((object) => object.part === 'hour-ring')) expect(hour.values.code).toBeNull();
     }
     expect(withValues('now', 'desktop', values).objects.some((object) => object.part === 'hour-ring')).toBe(false);
+  });
+});
+
+describe('the objects of SCREENS section 4 that no built part draws yet stand in the frame as named stand-ins (kit/sheets/stage.md section 11)', () => {
+  const MS_PER_HOUR = 3600000;
+  const moment = Date.parse(config.showcase.moment);
+  const stand = (route: string, layout: Layout, raws: Record<string, number | string>, storms: readonly string[] | null = []) => {
+    const size = config.sizes[layout];
+    const values: SceneValues | null = storms === null ? null : {
+      get: (name) => (name in raws ? { raw: raws[name] } : undefined),
+      count: () => 0,
+      ids: (of) => (of === 'storm' ? storms : []),
+    };
+    return stageFrame({
+      address: parseAddress(`/${route}`, config),
+      format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: moment,
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values,
+      config,
+    });
+  };
+  const one = (frame: WorldFrame, id: string) => frame.objects.find((object) => object.id === id)!;
+  const registered = new Map(parts.map((part) => [part.name, part.state]));
+
+  it('each is on every layout, with or without values, under a part the register lists as a stand-in', () => {
+    const asked: [string, string, string][] = [
+      ['tonight', 'tonight.sunrise', 'sunrise-glow'],
+      ['sun', 'sun.arch.sun', 'arch-sun'],
+      ['wind', 'wind.arrow', 'wind-arrow'],
+      ['pressure', 'pressure.needle', 'pressure-needle'],
+      ['pressure', 'pressure.tick.0', 'pressure-ticks'],
+      ['moon', 'moon.star.0', 'moon-stars'],
+      ['map', 'map.cell.0', 'storm-cells'],
+      ['places', 'places.dome.0.weather', 'dome-weather'],
+    ];
+    for (const layout of LAYOUTS) {
+      for (const [route, id, part] of asked) {
+        for (const storms of [null, ['a-storm']]) {
+          const object = one(stand(route, layout, {}, storms), id);
+          expect(object, `${route} ${layout} ${id}`).toBeDefined();
+          expect(object.part).toBe(part);
+          expect(registered.get(part), part).toBe('stand-in');
+        }
+      }
+    }
+  });
+
+  it('Sun: the glass sun stands at the share of the day that has passed, inside the arch\'s own box, and at the top with no value', () => {
+    for (const layout of LAYOUTS) {
+      const early = one(stand('sun', layout, { 'sun.rise': moment - 3 * MS_PER_HOUR, 'sun.set': moment + 9 * MS_PER_HOUR }), 'sun.arch.sun');
+      const late = one(stand('sun', layout, { 'sun.rise': moment - 9 * MS_PER_HOUR, 'sun.set': moment + 3 * MS_PER_HOUR }), 'sun.arch.sun');
+      const none = one(stand('sun', layout, {}), 'sun.arch.sun');
+      expect(early.values.share).toBeCloseTo(0.25, 9);
+      expect(late.values.share).toBeCloseTo(0.75, 9);
+      expect(none.values.share).toBe(null);
+      expect(early.at.position[0]).toBeLessThan(none.at.position[0]);
+      expect(late.at.position[0]).toBeGreaterThan(none.at.position[0]);
+      expect(early.at.position[1]).toBeCloseTo(late.at.position[1], 9);
+      expect(none.at.position[1]).toBeGreaterThan(early.at.position[1]);
+    }
+  });
+
+  it('Wind: the arrow points where the wind is going, half a turn from the bearing it comes from', () => {
+    const arrow = one(stand('wind', 'desktop', { 'wind.deg': 270 }), 'wind.arrow');
+    expect(arrow.values.towardDeg).toBe(90);
+    expect(arrow.at.rotation[2]).toBe(-90);
+    expect(one(stand('wind', 'desktop', {}), 'wind.arrow').values.towardDeg).toBe(null);
+  });
+
+  it('Pressure (R20): the needle is straight up at 29.92 in, turns 60 degrees an inch to the right for higher and stops at 75 degrees', () => {
+    const needle = (inHg: number) => one(stand('pressure', 'desktop', { 'pres.value': inHg }), 'pressure.needle');
+    expect(needle(29.92).values.deg).toBeCloseTo(0, 9);
+    expect(needle(30.42).values.deg).toBeCloseTo(30, 9);
+    expect(needle(29.42).values.deg).toBeCloseTo(-30, 9);
+    expect(needle(32).values.deg).toBe(75);
+    expect(needle(27).values.deg).toBe(-75);
+    expect(needle(30.42).at.position[0]).toBeGreaterThan(needle(29.92).at.position[0]);
+    const ticks = stand('pressure', 'desktop', {}).objects.filter((object) => object.part === 'pressure-ticks');
+    expect(ticks.length).toBe(11);
+    expect(ticks.map((tick) => tick.values.deg)).toEqual([-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75]);
+  });
+
+  it('Tonight: the glow stands on the ribbon at the sunrise that is ahead, and is held at the ribbon\'s end when that is later than its run', () => {
+    for (const layout of LAYOUTS) {
+      const soon = one(stand('tonight', layout, { 'sun.rise': moment + 2 * MS_PER_HOUR }), 'tonight.sunrise');
+      const past = one(stand('tonight', layout, { 'sun.rise': moment + 2 * MS_PER_HOUR - 24 * MS_PER_HOUR }), 'tonight.sunrise');
+      const far = one(stand('tonight', layout, { 'sun.rise': moment + 20 * MS_PER_HOUR }), 'tonight.sunrise');
+      expect(soon.values.held).toBe(false);
+      expect(past.at.position[0]).toBeCloseTo(soon.at.position[0], 9);
+      expect(far.values.held).toBe(true);
+      expect(far.at.position[0]).toBeGreaterThan(soon.at.position[0]);
+    }
+  });
+
+  it('Map: one cell for each warned storm of the values, none when the values name none, and one with no values', () => {
+    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c']);
+    expect(stand('map', 'desktop', {}, []).objects.filter((object) => object.part === 'storm-cells').length).toBe(0);
+    expect(stand('map', 'desktop', {}, null).objects.filter((object) => object.part === 'storm-cells').length).toBe(1);
+  });
+
+  it('Places: every dome has its weather inside it, standing on its plate', () => {
+    for (const layout of LAYOUTS) {
+      const frame = stand('places', layout, {});
+      const domes = frame.objects.filter((object) => object.part === 'domes');
+      for (const dome of domes) {
+        const inside = one(frame, `${dome.id}.weather`);
+        expect(inside.box[0]).toBeLessThan(dome.box[0]);
+        expect(inside.at.position[1] + inside.box[1] / 2).toBeLessThan(dome.at.position[1] + dome.box[1] / 2);
+        expect(inside.at.position[0]).toBe(dome.at.position[0]);
+      }
+    }
   });
 });
 
