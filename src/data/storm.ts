@@ -93,6 +93,8 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
     const short = u.writeZonedClock(w.endsIso, 'short');
     const spoken = u.speakZonedClock(w.endsIso);
     if (long !== null) put('storm.until', copy.until.canonical(long), w.ends, spoken ? copy.until.canonical(spoken) : null, short ? copy.until.short(short) : null);
+    // The bare time, for the words of `storm-ended` ("Ended 11:00 PM EDT", row 50).
+    if (long !== null) put('storm.untilTime', long, w.ends, spoken, short);
   }
   const motion = parseMotion(w.motion);
   if (motion) {
