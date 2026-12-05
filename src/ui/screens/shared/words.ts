@@ -4,13 +4,19 @@ import { copy, joined } from '../../copy';
 
 const UNITS: readonly string[] = [copy.unit.speed, copy.unit.inches, copy.unit.miles, copy.unit.feet, copy.unit.am, copy.unit.pm];
 
-/** "9 mph" gives "9" and "mph"; "71%" gives "71" and "%"; "8:30 PM" gives "8:30" and "PM"; "64°" stays whole. */
+/**
+ * The number and the unit of a value that is already written, for every screen: "9 mph" gives "9" and "mph";
+ * "71%" gives "71" and "%"; "8:30 PM" gives "8:30" and "PM". Nothing is formatted: the two halves are the
+ * characters of the text. A text with no unit comes back whole with the unit empty: "64°", "Gentle breeze";
+ * so does one whose words before the unit are not one number: "Under 1 mi", "14 h 58 min".
+ */
 export function splitUnit(text: string): { number: string; unit: string; percent: boolean } {
-  if (text.endsWith(copy.unit.percent)) return { number: text.slice(0, -copy.unit.percent.length), unit: copy.unit.percent, percent: true };
-  for (const unit of UNITS) {
-    if (text.endsWith(` ${unit}`)) return { number: text.slice(0, -unit.length - 1), unit, percent: false };
-  }
-  return { number: text, unit: '', percent: false };
+  const whole = { number: text, unit: '', percent: false };
+  const percent = text.endsWith(copy.unit.percent);
+  const unit = percent ? copy.unit.percent : UNITS.find((word) => text.endsWith(` ${word}`));
+  if (unit === undefined) return whole;
+  const number = text.slice(0, -unit.length).trimEnd();
+  return /[0-9]$/.test(number) && !number.includes(' ') ? { number, unit, percent } : whole;
 }
 
 /** The number alone of a written value: "17 mph" gives "17". */
@@ -42,3 +48,8 @@ export function hourOfDay(text: string): number | null {
 
 /** Joins the written pieces that are there with the separator: a piece with no value takes its separator with it. */
 export const present = (...pieces: readonly (string | undefined | null)[]): string => joined(...pieces.filter((piece): piece is string => typeof piece === 'string' && piece !== ''));
+
+/** A whole hour as a clock time: "11 PM" gives "11:00 PM". A time that already carries minutes stays as it is. */
+export function onTheHour(hour: string): string {
+  return hour.replace(/^(\d{1,2})(\s)/, '$1:00$2');
+}

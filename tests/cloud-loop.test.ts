@@ -31,7 +31,7 @@ describe('cloud-loop', () => {
       const dy = (m.vel([u[0], u[1] + e, u[2]])[1] - m.vel([u[0], u[1] - e, u[2]])[1]) / (2 * e * m.half[1]);
       worst = Math.max(worst, Math.abs(dx + dy));
       const p: Vec3 = [m.middle[0] + u[0] * m.half[0], m.middle[1] + u[1] * m.half[1], m.middle[2] + u[2] * m.half[2]];
-      if (m.density(p, 0.3) > 0.05) { const v = m.vel(u); sum += Math.hypot(v[0], v[1]); n++; }
+      if (m.density(p, 0.3) > 0.5 * VAPOUR.haze) { /* over the mass: at least half the haze the body carries */ const v = m.vel(u); sum += Math.hypot(v[0], v[1]); n++; }
     }
     expect(worst).toBeLessThan(1e-6); // per second: nothing is made or lost, so no edge is torn
     expect(n).toBeGreaterThan(100);

@@ -37,6 +37,8 @@ export interface Address {
   storm: string | null;
   q: string;
   page: number;
+  /** `/places?edit=1` (D86, by R06): Places is in its edit state. Absent means not editing; read on Places alone. */
+  editing: boolean;
   data: DataMode;
   recorded: string | null;
   kind: string | null;
@@ -106,6 +108,21 @@ function parseSize(value: string | null, config: AppConfig): FrameSize {
  * `address` may be a whole URL, or a path with a query, such as `/map?layer=wind`.
  */
 /**
+ * `drawer=standins`, read once from the address the page was opened at and only with `mode=capture`: the world
+ * makes no pipeline and draws every object as a flat stand-in (the film tool's fast pass). Null on any other
+ * address, so the page a visitor opens can never ask for it. It is not a part of `Address`: the drawer is chosen
+ * when the picture is made and no later address changes it.
+ */
+export function drawerOf(address: string): 'standins' | null {
+  const url = new URL(address, 'http://app.invalid/');
+  const query = new URLSearchParams(url.search);
+  if (url.hash.startsWith('#/') && url.hash.includes('?')) {
+    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, name) => query.set(name, value));
+  }
+  return query.get('mode') === 'capture' && query.get('drawer') === 'standins' ? 'standins' : null;
+}
+
+/**
  * `held` is the mode the app is already in: an address set from inside it (`window.drawn.setAddress`,
  * a link) is read in that mode, whatever its own `mode=` says or leaves out.
  */
@@ -138,6 +155,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     storm: get('storm'),
     q: get('q') ?? '',
     page: wholeNumber(get('page'), 1, 9999, 1),
+    editing: route === 'places' && get('edit') === '1',
     data,
     recorded: get('recorded') && /^\d{8}T\d{4}Z$/.test(get('recorded')!) ? get('recorded') : null,
     kind,
@@ -167,6 +185,7 @@ export function formatQuery(address: Address): string {
   if (address.storm !== null) query.set('storm', address.storm);
   if (address.q !== '') query.set('q', address.q);
   if (address.page !== 1) query.set('page', String(address.page));
+  if (address.editing && address.route === 'places') query.set('edit', '1');
   if (address.data === 'showcase' && address.kind === null && address.time === null && address.mode !== 'capture' && address.mode !== 'autopilot' && address.recorded === null) query.set('data', 'showcase');
   if (address.recorded !== null) query.set('recorded', address.recorded);
   if (address.kind !== null) query.set('kind', address.kind);

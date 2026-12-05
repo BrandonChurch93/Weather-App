@@ -137,7 +137,42 @@ describe('the parts that travel in a move between layouts, by name', () => {
       if (plate) expect(plate.at).toEqual(rest.at);
     }
   });
-  // The plate's size is not in the staged object: `at.scale` is [1, 1, 1] on all three layouts and the width is the
-  // drawer's, from `camera.plates.<layout>.widthM`. The mover can ease only what the object carries.
-  it.todo('the plates ease to the new size as one whole inside a move between layouts (SP35): needs the plate\'s width in the staged object');
+  it('the plates ease to the new size as one whole inside a move between layouts, and only there (SP35): the size is the object\'s box', () => {
+    type Boxed = Placed & { box: readonly number[] };
+    const box = (objects: Placed[], id: string) => (byId(objects, id) as Boxed).box;
+    for (const [left, arrived] of [['ipad', 'desktop'], ['desktop', 'ipad'], ['iphone', 'ipad']] as [Layout, Layout][]) {
+      const from = shown('/now?kind=rainbow', left);
+      const to = shown('/now?kind=rainbow', arrived);
+      const a = real(from, START).objects as unknown as Placed[];
+      const b = real(to, START).objects as unknown as Placed[];
+      const start = box(a, 'now.plate.0');
+      const end = box(b, 'now.plate.0');
+      expect(start[0]).not.toBe(end[0]);
+      let gone = 0;
+      let between = 0;
+      for (const frame of frames(from, to)) {
+        const plate = box(frame.objects, 'now.plate.0');
+        const icon = box(frame.objects, 'now.plate.0.icon');
+        const way = (plate[0] - start[0]) / (end[0] - start[0]);
+        expect(way).toBeGreaterThanOrEqual(gone - 1e-9);
+        expect(way).toBeLessThanOrEqual(1 + 1e-9);
+        gone = way;
+        if (way > 0.05 && way < 0.95) between += 1;
+        // One whole: the three sides keep their shape, and the icon over the plate grows with it.
+        expect(plate[1] / plate[0]).toBeCloseTo(start[1] / start[0], 9);
+        expect(plate[2] / plate[0]).toBeCloseTo(start[2] / start[0], 9);
+        expect(icon[0] / plate[0]).toBeCloseTo(box(a, 'now.plate.0.icon')[0] / start[0], 9);
+      }
+      expect(between).toBeGreaterThan(10);
+    }
+    // 38% from tablet to desktop, 11% from phone to tablet (MOTION 12, the plates).
+    const width = (layout: Layout) => box(real(shown('/now?kind=rainbow', layout), START).objects as unknown as Placed[], 'now.plate.0')[0];
+    expect(width('desktop') / width('ipad')).toBeCloseTo(1.38, 1);
+    expect(width('ipad') / width('iphone')).toBeCloseTo(1.11, 1);
+    // Rigid at every other time: in a move inside one layout the box never changes.
+    const rest = box(real(shown('/now?kind=rainbow', 'desktop'), START).objects as unknown as Placed[], 'now.plate.3');
+    for (const frame of frames(shown('/now?kind=rainbow', 'desktop'), shown('/now?kind=thunderstorm', 'desktop'))) {
+      if (byId(frame.objects, 'now.plate.3')) expect(box(frame.objects, 'now.plate.3')).toEqual(rest);
+    }
+  });
 });

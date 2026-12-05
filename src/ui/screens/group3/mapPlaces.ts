@@ -63,6 +63,15 @@ export const MAP_PLACES: Record<Group3Layout, MapPlaces> = {
 };
 
 /**
+ * The Short layout (SCREENS.md 2): the iPhone arrangement in a wide low frame, the time bar no wider than 353 px.
+ * No picture shows it, so these are START numbers, in CSS px of the frame. The title block stands under the tab
+ * pill (which is top centre there), the headline block under it in the left column; the layer row and the time
+ * bar keep the iPhone's 38 px between their tops and stand on the frame's foot; the legend stands in the right
+ * column under the search button.
+ */
+export const MAP_SHORT = { underPill: 56, headline: 52, barOverFoot: 0, rowOverBar: 38, legendUnderSearch: 56 } as const;
+
+/**
  * The view's name and the headline are set a little tighter than their roles:
  * "United States" is 145 px wide on Desktop 09 against 148.5 at the `title`
  * role's own spacing, and "Storms over Atlanta." 249.5 px against 259.5.

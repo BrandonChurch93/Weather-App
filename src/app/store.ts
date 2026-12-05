@@ -37,6 +37,8 @@ export interface StoreHost {
 export interface Navigation {
   go(route: Route, change?: AddressChange): void;
   set(change: AddressChange, how?: 'push' | 'replace'): void;
+  /** Places' edit state (D86): on Places, writes `edit=1` or takes it away, with `replace`. Off Places, nothing. */
+  setEditing(editing: boolean): void;
   back(): void;
   openSearch(): void;
   closeSearch(): void;
@@ -90,7 +92,7 @@ function onlyItsOwn(address: Address): Address {
   if (next.route !== 'map') Object.assign(next, { layer: 'rain', view: null, step: 0 });
   if (next.route !== 'storm' && next.route !== 'warning') next.storm = null;
   if (next.route !== 'search') next.q = '';
-  if (next.route !== 'places') next.page = 1;
+  if (next.route !== 'places') Object.assign(next, { page: 1, editing: false });
   return next;
 }
 
@@ -145,6 +147,10 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     set(change, how = 'push') {
       commit(onlyItsOwn({ ...address, ...change }), how);
+    },
+    setEditing(editing) {
+      if (address.route !== 'places' || address.editing === editing) return;
+      commit(onlyItsOwn({ ...address, editing }), 'replace');
     },
     back() {
       const up = BACK_TREE[address.route];

@@ -7,15 +7,38 @@ import { MOTION } from '../src/world/shared/motion';
 import { lightColumn, waveTrains } from '../src/world/water/trains';
 
 const LOOP_S = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeconds;
-const LIGHT = { upDeg: 7.5, radiusDeg: 0.25, stepDeg: 0.02, reachDeg: 4 };
+// The reach holds the whole column: the sea of 64 waves throws it about 12 degrees tall (at a reach of 4 it was cut short).
+const LIGHT = { upDeg: 7.5, radiusDeg: 0.25, stepDeg: 0.04, reachDeg: 12 };
+
+// The kit's case: "the still-sea setting", no wind named, at least 5. It stands with the wind along the view.
+const KIT_FLOOR = 5;
+// The water's own guard, not the kit's test (lead's ruling D95, Dec 5, 2026): the same light at the showcase's wind.
+// MOTION 2.2 stands the trains 20 to 35 degrees either side of the wind, so with the wind across the view most of
+// the slope lies across it and the column is wider. The arithmetic: a column is 1 over the sine of the light's
+// height (7.5 degrees: 7.66) times taller than wide where slopes are equal all round, times the share of the slope
+// that lies along the view over the share across it (printed below). The light's own width takes the rest.
+const SHOWCASE_WIND_DEG = 118, GUARD_FLOOR = 3.5;
+
+function column(windToDeg: number) {
+  const trains = waveTrains((windToDeg * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S);
+  const c = lightColumn(trains, config.camera.now.desktop.heightM, LIGHT.upDeg, LIGHT.radiusDeg, 0.3, LIGHT.stepDeg, LIGHT.reachDeg);
+  // The view runs along -z; a train's slope lies along its own direction (kx, kz).
+  let along = 0, across = 0;
+  for (const t of trains) { const k = Math.hypot(t.kx, t.kz) || 1; along += (t.slope * t.kz / k) ** 2; across += (t.slope * t.kx / k) ** 2; }
+  const byArithmetic = Math.sqrt(along / Math.max(across, 1e-12)) / Math.sin((LIGHT.upDeg * Math.PI) / 180);
+  console.log(`column: wind ${windToDeg} deg, ${c.tallDeg.toFixed(2)} by ${c.wideDeg.toFixed(2)} deg, ${(c.tallDeg / c.wideDeg).toFixed(2)} times (by the arithmetic ${byArithmetic.toFixed(2)})`);
+  return c;
+}
 
 describe('column', () => {
-  it('the light\'s reflection is at least 5 times taller than wide, with the wind along the view and across it', () => {
-    for (const windTo of [0, 118]) {
-      const trains = waveTrains((windTo * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S);
-      const c = lightColumn(trains, config.camera.now.desktop.heightM, LIGHT.upDeg, LIGHT.radiusDeg, 0.3, LIGHT.stepDeg, LIGHT.reachDeg);
-      expect(c.lit).toBeGreaterThan(50);
-      expect(c.tallDeg / c.wideDeg).toBeGreaterThanOrEqual(5);
-    }
+  it('the kit\'s case: the light\'s reflection is at least 5 times taller than wide on the still sea', () => {
+    const c = column(0);
+    expect(c.lit).toBeGreaterThan(50);
+    expect(c.tallDeg / c.wideDeg).toBeGreaterThanOrEqual(KIT_FLOOR);
+  });
+  it('the water\'s own guard: at the showcase\'s wind the reflection is still a column', () => {
+    const c = column(SHOWCASE_WIND_DEG);
+    expect(c.lit).toBeGreaterThan(50);
+    expect(c.tallDeg / c.wideDeg).toBeGreaterThanOrEqual(GUARD_FLOOR);
   });
 });

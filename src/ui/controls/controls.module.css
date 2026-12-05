@@ -21,25 +21,17 @@
   transform: translate(-50%, -50%);
 }
 /*
- * Hover and pressed (D24; MOTION 9.6): a control of type brightens to full white under the pointer and dims
- * to 80% while pressed. A control that is a glass panel brightens too; nothing rises or sinks. `data-state`
- * is set by the app (Press.tsx), never by the browser's own hover.
+ * Hover and pressed (D24, D74; MOTION 9.6): a control of type brightens to full white under the pointer and dims
+ * to 80% while pressed. The control writes `--look-white` and `--look` on itself each frame from motion time
+ * (Press.tsx, look.ts) and the type inside reads them (src/ui/type/css.ts): no rule here overrides a colour.
+ * A control that is a glass panel brightens by the same share; nothing rises or sinks.
  */
-.press[data-state='hover'],
-.press[data-state='hover'] * {
-  color: rgb(255 255 255) !important;
-}
-.press[data-state='pressed'],
-.press[data-state='pressed'] * {
-  color: rgb(255 255 255 / var(--pressed-white, 0.8)) !important;
-}
-.press[data-glass][data-state='hover']::before,
-.press[data-glass][data-state='pressed']::before {
+.press[data-glass]::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: rgb(255 255 255 / var(--glass-hover, 0.08));
+  background: rgb(255 255 255 / calc(var(--glass-hover, 0.08) * var(--look, 0)));
   pointer-events: none;
 }
 /* The focus ring: white, 2 px thick, 2 px clear, the control's own corners; keyboard only. */
@@ -106,4 +98,16 @@
   height: max(100%, 44px);
   transform: translate(-50%, -50%);
   z-index: -1;
+}
+
+/*
+ * The tab pill on Search over another screen is dimmed with that screen (SCREENS.md 3). While a key holds the
+ * focus on one of its words the pill stands at full strength, so the focus ring is white and unobscured at that
+ * stop (SCREENS.md 9, Keyboard).
+ */
+.pill[data-dimmed] {
+  opacity: 0.6;
+}
+.pill[data-dimmed]:has(:focus-visible) {
+  opacity: 1;
 }
