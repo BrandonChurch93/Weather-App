@@ -724,7 +724,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const blue = openingRead()?.blue ?? 0;
     world!.draw(drawnFrame());
     if (blue > 0 && !worldLaidBlue()) {
-      // The icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending).
+      if (address.mode !== 'capture') {
+        // Live: the icon's deep blue laid over the picture by the card's own blending. No picture is read back, so a live
+        // frame of the opening costs the card one quad more (O17; MEASURED by the lead, Dec 5: the read back was a software frame's 7 s).
+        still.tint(OPENING_BLUE, blue);
+        return;
+      }
+      // Capture: the icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending), byte for byte as before.
       renderer.gl.finish();
       const width = renderer.gl.drawingBufferWidth;
       const height = renderer.gl.drawingBufferHeight;
