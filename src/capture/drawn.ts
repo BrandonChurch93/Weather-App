@@ -16,12 +16,13 @@ import {
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { stageFrame, stagingOf } from '../scenes';
+import { stageFrame } from '../scenes';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
-import { layoutOf } from '../ui/layout/layout';
+import type { LayoutName } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
+import { frameLayoutOf, stagingFor } from './layout';
 import { HEAVY_VIEW, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR } from './settings';
 
 declare const __CODE_HASH__: string;
@@ -139,12 +140,6 @@ export interface Runtime {
 
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
-/** The staging of the frame: the named size, else the frame's own layout rule (R03, `layoutOf`), and for a short or very small window the nearest of the three. */
-function layoutFor(address: Address, width: number, height: number, config: AppConfig): Layout {
-  if (address.size.name === 'desktop' || address.size.name === 'ipad' || address.size.name === 'iphone') return address.size.name;
-  return stagingOf(layoutOf(width, height), width, height, config);
-}
-
 /** What the canvas shows: the stage drawn through the world, the heavy test scene of Phase 0, or no world at all. */
 type View = 'stage' | typeof HEAVY_VIEW | typeof INTERFACE_VIEW;
 
@@ -169,9 +164,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let motionBars = 0;
   let framesDrawn = 0;
 
-  const layout = () => layoutFor(address, css.width, css.height, config);
-  /** A state a move starts or ends in: an address, and the layout the frame has for it. */
-  const shownOf = (one: Address): Shown => ({ address: one, layout: layoutFor(one, one.size.width ?? css.width, one.size.height ?? css.height, config) });
+  // The layout the frame had, by the frame's own rule (R04): a live window keeps it across a resize, a move keeps the one it left.
+  // A jump (`setAddress`, `frame(n)`, `setFormat`) has none: there the layout is a function of the size alone.
+  let before: LayoutName | null = null;
+  const layout = (): Layout => stagingFor(css.width, css.height, config, before);
+  /** A state a move starts or ends in: an address, and the layout the frame has for it (the frame's own, when the address names no other size). */
+  const shownOf = (one: Address): Shown => {
+    const width = one.size.width ?? css.width;
+    const height = one.size.height ?? css.height;
+    return { address: one, layout: width === css.width && height === css.height ? layout() : stagingFor(width, height, config) };
+  };
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
     address.mode === 'capture' ? devicePixelRatio : Math.min(devicePixelRatio, config.tiers.budgets[layout()][level].pixelRatioCap);
@@ -278,10 +280,22 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     framesDrawn += 1;
   };
 
-  const rebuild = () => {
-    renderer.resize({ ...css, pixelRatio: pixelRatio() });
-    disposeWorld();
-    buildWorld();
+  /**
+   * Fits the renderer and the world to the frame as it now is. The stage's
+   * world is drawn from the frame alone, whatever its size (src/world/index.ts),
+   * so it is kept through a change of size or of address: only the renderer is
+   * resized. The world is built again when the view changes, and the heavy
+   * test scene when its size does (it is built for one size).
+   */
+  const fit = () => {
+    const size = { ...css, pixelRatio: pixelRatio() };
+    const was = renderer.size();
+    const sized = was.width !== size.width || was.height !== size.height || was.pixelRatio !== size.pixelRatio;
+    if (sized) renderer.resize(size);
+    if (view() !== built || (sized && built === HEAVY_VIEW)) {
+      disposeWorld();
+      buildWorld();
+    }
   };
 
   /** An address given from outside. The mode belongs to the page, not to a state set from inside it. */
@@ -335,7 +349,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = n;
       motionBars = times.motionBars;
       worldMs = times.worldMs;
-      // A film frame is a function of its number alone: no move is carried in from an earlier call.
+      // A film frame is a function of its number alone: no move and no layout is carried in from an earlier call.
+      before = null;
       mover = moverAt(shownOf(address));
       draw();
       await shown();
@@ -348,7 +363,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         canvas.style.height = `${css.height}px`;
       }
       diagnostic = address.diag;
-      rebuild();
+      before = null;
+      fit();
       frameNumber = null;
       motionBars = motionTime;
       // A jump: no move.
@@ -363,18 +379,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       diagnostic = address.diag;
       frameNumber = null;
       motionBars = motionTime;
+      before = null;
       mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
       // The frame follows the move: between two sizes the canvas goes from one to the other as the camera does, in whole CSS px.
       const wide = address.size.width === null ? css.width : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!));
       const high = address.size.height === null ? css.height : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.height ?? address.size.height!));
-      const sized = wide !== css.width || high !== css.height;
-      if (sized) {
+      if (wide !== css.width || high !== css.height) {
         css = { width: wide, height: high };
         canvas.style.width = `${css.width}px`;
         canvas.style.height = `${css.height}px`;
       }
-      // The world is built again only where the frame or the view changed: every other instant of one move is drawn by one world.
-      if (sized || view() !== built) rebuild();
+      // The frame's layout through the move is the one it left until it is past the give of R04: a function of the move and the instant alone.
+      before = moveNow(mover, motionBars) !== null && from.size.width !== null && from.size.height !== null ? frameLayoutOf(from.size.width, from.size.height) : null;
+      // One world draws every instant of a move, a size move too: only the renderer is resized.
+      fit();
       worldMs = worldTime === null ? worldStartNow() : parseInstant(worldTime);
       draw();
       await shown();
@@ -402,11 +420,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (format.pixelRatio !== undefined) devicePixelRatio = format.pixelRatio;
       canvas.style.width = `${css.width}px`;
       canvas.style.height = `${css.height}px`;
-      rebuild();
+      before = null;
+      fit();
     },
     async setDiagnostic(name) {
       diagnostic = address.mode === 'capture' ? name : null;
-      if (view() !== built) rebuild();
+      fit();
     },
     pixelHash: () => sha256Hex(renderer.readPixels()),
   };
@@ -442,9 +461,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     moveNow: () => moveNow(mover, motionBars),
     resize(width, height, ratio) {
+      // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
+      before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
       css = { width, height };
       devicePixelRatio = ratio;
-      rebuild();
+      fit();
     },
   };
 }
