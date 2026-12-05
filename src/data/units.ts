@@ -197,9 +197,12 @@ export const writeRainRate = (inPerHour: number): string => fixed2(hundredths(in
 
 // ---- row 42: direction ----
 
-export const POINTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] as const;
+const SIXTEEN = copy.compass.short;
+/** The eight points of row 42, clockwise from north: every second one of the sixteen the copy file holds. */
+export const POINTS = [SIXTEEN[0], SIXTEEN[2], SIXTEEN[4], SIXTEEN[6], SIXTEEN[8], SIXTEEN[10], SIXTEEN[12], SIXTEEN[14]] as const;
 export type Point = (typeof POINTS)[number];
-const POINT_WORDS: Record<Point, string> = { N: 'north', NE: 'northeast', E: 'east', SE: 'southeast', S: 'south', SW: 'southwest', W: 'west', NW: 'northwest' };
+const WORDS = copy.compass.word;
+const POINT_WORDS: Record<Point, string> = { N: WORDS[0], NE: WORDS[2], E: WORDS[4], SE: WORDS[6], S: WORDS[8], SW: WORDS[10], W: WORDS[12], NW: WORDS[14] };
 const SECTOR = 45;
 /** The eight-point letter nearest the unrounded degrees; north is 337.5 to 22.5. */
 export function pointOf(deg: number): Point {
@@ -326,7 +329,8 @@ function formatter(zone: string): Intl.DateTimeFormat {
   }
   return f;
 }
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** The months as the zone formatter names them: the same words the copy file holds, in the same order. */
+const MONTHS: readonly string[] = copy.month;
 /** The wall-clock parts of an instant in a zone. */
 export function zoneParts(ms: number, zone: string): Parts {
   const got: Record<string, string> = {};
@@ -389,7 +393,7 @@ export function writeMonthDay(ms: number, zone: string): string {
 export const writeDateTime = (ms: number, zone: string): string => copy.dateLine.canonical(writeDate(ms, zone), writeClock(ms, zone));
 /** Row 10: "FRI"; sentences spell the day out ("Friday"). */
 export const writeWeekday = (ms: number, zone: string): string => zoneParts(ms, zone).weekday;
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const WEEKDAYS: readonly string[] = copy.weekdayLong;
 export const writeWeekdayShort = (ms: number, zone: string): string => copy.weekday[WEEKDAYS.indexOf(zoneParts(ms, zone).weekday)];
 export const TODAY: string = copy.todayLabel;
 /** The local date as one sortable number, YYYYMMDD. */
@@ -460,28 +464,30 @@ export function writeUntil(minutes: number, form: 'long' | 'short' = 'long'): st
 
 // ---- the names read aloud (SCREENS.md section 9): whole words, never the short forms ----
 
-export const speakTemp = (f: number): string => `${roundTemp(f)} degrees`;
-export const speakSpeed = (mph: number): string => (isCalm(mph) ? CALM : `${roundMph(mph)} miles per hour`);
-export const speakStormSpeed = (mph: number): string => `${roundStormMph(mph)} miles per hour`;
+/** The whole words of the units as they are read aloud: the copy file's own. */
+const SAID = copy.readAloud;
+export const speakTemp = (f: number): string => `${roundTemp(f)} ${SAID.degrees}`;
+export const speakSpeed = (mph: number): string => (isCalm(mph) ? CALM : `${roundMph(mph)} ${SAID.milesPerHour}`);
+export const speakStormSpeed = (mph: number): string => `${roundStormMph(mph)} ${SAID.milesPerHour}`;
 export function speakPercent(p: number): string | null {
   const r = roundPercent(p);
-  return r === null ? null : `${r} percent`;
+  return r === null ? null : `${r} ${SAID.percent}`;
 }
-export const speakMoonLit = (percent: number): string => `${roundMoonLit(percent)} percent`;
-export const speakPressure = (inHg: number): string => `${fixed2(hundredths(inHg))} inches of mercury`;
+export const speakMoonLit = (percent: number): string => `${roundMoonLit(percent)} ${SAID.percent}`;
+export const speakPressure = (inHg: number): string => `${fixed2(hundredths(inHg))} ${SAID.inchesOfMercury}`;
 export function speakPressureChange(inHg: number): string {
   const count = hundredths(inHg);
-  return `${count > 0 ? 'up ' : count < 0 ? 'down ' : ''}${fixed2(count)} inches of mercury`;
+  return `${count > 0 ? 'up ' : count < 0 ? 'down ' : ''}${fixed2(count)} ${SAID.inchesOfMercury}`;
 }
 export function speakDistance(miles: number): string {
-  if (miles < 1) return 'under 1 mile';
+  if (miles < 1) return SAID.underOneMile;
   const shown = Math.min(VISIBILITY_MOST_MILES, roundHalfUp(miles));
-  return `${shown} ${shown === 1 ? 'mile' : 'miles'}`;
+  return `${shown} ${shown === 1 ? 'mile' : SAID.miles}`;
 }
 export const speakHail = (inches: number): string => `${fixed2(hundredths(inches))} inches`;
-export const speakHeight = (ft: number): string => `${withComma(roundCloudTopFt(ft))} feet`;
-export const speakDegrees = (deg: number): string => `${roundDegrees(deg)} degrees`;
-const ZONE_WORDS: Record<string, string> = { E: 'Eastern', C: 'Central', M: 'Mountain', P: 'Pacific', AK: 'Alaska', H: 'Hawaii', A: 'Atlantic', Ch: 'Chamorro' };
+export const speakHeight = (ft: number): string => `${withComma(roundCloudTopFt(ft))} ${SAID.feet}`;
+export const speakDegrees = (deg: number): string => `${roundDegrees(deg)} ${SAID.degrees}`;
+const ZONE_WORDS: Record<string, string> = { E: copy.readAloud.zone.eastern, C: copy.readAloud.zone.central, M: copy.readAloud.zone.mountain, P: copy.readAloud.zone.pacific, AK: 'Alaska', H: 'Hawaii', A: 'Atlantic', Ch: 'Chamorro' };
 /** "11 PM Eastern": the time with its zone, read aloud. */
 export function speakZonedClock(iso: string, zone?: string | null): string | null {
   const written = writeZonedClock(iso, 'short', zone);
@@ -495,6 +501,6 @@ export function speakLength(minutes: number): string {
   const whole = Math.max(0, Math.round(minutes));
   const hours = Math.floor(whole / MINUTES_PER_HOUR);
   const rest = whole % MINUTES_PER_HOUR;
-  const m = `${rest} ${rest === 1 ? 'minute' : 'minutes'}`;
+  const m = `${rest} ${rest === 1 ? 'minute' : copy.unit.minutes}`;
   return hours === 0 ? m : `${hours} ${hours === 1 ? 'hour' : 'hours'} ${m}`;
 }
