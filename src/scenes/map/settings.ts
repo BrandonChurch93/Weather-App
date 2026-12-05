@@ -50,3 +50,45 @@ export const CELL_WIDTH_SHARE = 0.6;
 export const CELL_HEIGHT_SHARE = 0.9;
 export const CELL_OVER_CLOUD_SHARE = 0.1;
 export const CELLS_WITH_NO_VALUES = 1;
+
+/**
+ * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The slab's stand-in projection is
+ * pinned on it: Denver stands at the stage's origin, under the cloud, where `DENVER_ON_SLAB` puts it.
+ */
+export const DENVER_DEG = { lat: 39.7392, lon: -104.9903 } as const;
+
+/** The widths a view can have, in degrees of longitude (kit/spec/SCREENS.md, R23: 3 to 62 degrees wide). The spec gives them no config key. */
+export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
+
+/**
+ * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
+ * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
+ * 393 px at Denver's row cross 0.985 m of the 3.0 m slab, 19 degrees of its 57.78 (worked from `camera.map`, not measured on a picture).
+ * A view half as wide stands the camera half as far along the same line of sight.
+ */
+export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 19 };
+
+/** The staging a frame of the interface's two small layouts uses: the narrow one. STATED, a choice: no picture shows the Map on either. */
+export const STAGING_OF_SMALL: Layout = 'iphone';
+
+/** How near a depth may come to the camera's own plane before a point is not projected at all, metres. */
+export const LEAST_DEPTH_M = 0.001;
+
+/**
+ * Where the eleven anchor cities are (kit/spec/DATA.md 7.6), by the values' ids, degrees, east and north positive, to a hundredth of a
+ * degree (about 0.3 px on the widest view). A fixture: the values name a city's words and readings but not its point, so these stand
+ * until `city[<id>].lat` and `city[<id>].lon` do; a value wins over this table.
+ */
+export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = {
+  'denver-co': { lat: DENVER_DEG.lat, lon: DENVER_DEG.lon },
+  'atlanta-ga': { lat: 33.75, lon: -84.39 },
+  'phoenix-az': { lat: 33.45, lon: -112.07 },
+  'chicago-il': { lat: 41.88, lon: -87.63 },
+  'new-york-ny': { lat: 40.71, lon: -74.01 },
+  'seattle-wa': { lat: 47.61, lon: -122.33 },
+  'miami-fl': { lat: 25.76, lon: -80.19 },
+  'dallas-tx': { lat: 32.78, lon: -96.8 },
+  'los-angeles-ca': { lat: 34.05, lon: -118.24 },
+  'san-francisco-ca': { lat: 37.77, lon: -122.42 },
+  'minneapolis-mn': { lat: 44.98, lon: -93.27 },
+};
