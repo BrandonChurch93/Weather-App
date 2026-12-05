@@ -14,7 +14,7 @@ import type { Layout } from '../core/config';
 import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import type { Beats } from './clock';
-import { MOVES, hourMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
+import { MOVES, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
 import { stageMove, travelPlace, type StagedMove } from './stageMove';
 
@@ -51,12 +51,13 @@ export function moverTarget(mover: Mover): Shown {
  * else the Map's layer (tab to tab), else the layout. Null: nothing that
  * moves differs, and the state is simply the new one.
  */
-export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats): MoveSpec | null {
+export function moveBetween(from: Shown, to: Shown, lengthBeats?: Beats, underFinger = false): MoveSpec | null {
   const a = from.address;
   const b = to.address;
   let move: MoveSpec | null = null;
   if (a.route !== b.route) move = screenMove(a.route, b.route);
-  else if (a.kind !== b.kind) move = { ...MOVES['kind-to-kind'], from: a.kind ?? 'showcase', to: b.kind ?? 'showcase' };
+  // Under the finger on the hours the kind changes in its short form (9.5).
+  else if (a.kind !== b.kind) move = underFinger ? kindShortMove(a.kind ?? 'showcase', b.kind ?? 'showcase') : { ...MOVES['kind-to-kind'], from: a.kind ?? 'showcase', to: b.kind ?? 'showcase' };
   else if (a.place !== b.place) move = { ...MOVES['place-to-place'], from: a.place, to: b.place };
   else if (a.time !== b.time && a.time !== null && b.time !== null) move = hourMove((b.time - a.time) / MINUTES_PER_HOUR);
   else if (a.time !== b.time) move = hourMove(0);
@@ -78,9 +79,9 @@ export function legState(leg: Leg, nowBars: MotionBars): MoveState {
   return moveState(leg.move, leg.startedAtBars, nowBars, { film: leg.film });
 }
 
-function startLeg(mover: Mover, to: Shown, nowBars: MotionBars): Mover {
+function startLeg(mover: Mover, to: Shown, nowBars: MotionBars, underFinger = false): Mover {
   const from = moverTarget({ ...mover, queued: null });
-  const move = moveBetween(from, to);
+  const move = moveBetween(from, to, undefined, underFinger);
   if (!move) {
     // Nothing that moves differs: the newest state is the new one, with no move.
     if (mover.legs.length === 0) return { ...mover, shown: to, queued: null };
@@ -92,22 +93,23 @@ function startLeg(mover: Mover, to: Shown, nowBars: MotionBars): Mover {
 }
 
 /** Drops every move that is done, and starts a state that was waiting. When the newest move is done, the state shown is the one it arrived at. */
-export function moverSettle(mover: Mover, nowBars: MotionBars): Mover {
+export function moverSettle(mover: Mover, nowBars: MotionBars, underFinger = false): Mover {
   let lastDone = -1;
   mover.legs.forEach((leg, i) => {
     if (legState(leg, nowBars).done) lastDone = i;
   });
   let next: Mover = lastDone < 0 ? mover : { ...mover, shown: mover.legs[lastDone].to, legs: mover.legs.slice(lastDone + 1) };
-  if (next.queued && next.legs.length < MAX_RUNNING_MOVES) next = startLeg(next, next.queued, nowBars);
+  if (next.queued && next.legs.length < (underFinger ? 1 : MAX_RUNNING_MOVES)) next = startLeg(next, next.queued, nowBars, underFinger);
   return next;
 }
 
 /** The app's state at this frame. Where it differs from where the mover is heading, a move starts at this frame's motion time. */
-export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars): Mover {
-  const settled = moverSettle(mover, nowBars);
+export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars, options: { underFinger?: boolean } = {}): Mover {
+  const settled = moverSettle(mover, nowBars, options.underFinger);
   if (sameShown(moverTarget(settled), next)) return settled;
-  if (settled.legs.length >= MAX_RUNNING_MOVES) return { ...settled, queued: next };
-  return startLeg(settled, next, nowBars);
+  // Under the finger only one change runs at a time (9.5): the newest kind waits for the one running.
+  if (settled.legs.length >= (options.underFinger ? 1 : MAX_RUNNING_MOVES)) return { ...settled, queued: next };
+  return startLeg(settled, next, nowBars, options.underFinger);
 }
 
 /** Capture and the film: one move, exactly as long as written, on the bar it is told. A pure function of what it is handed. */

@@ -123,6 +123,35 @@ export interface HandRead {
   vapour: boolean;
 }
 
+/**
+ * The hours as the film turns them (kit/spec/FILM.md, the cues `hand:turn`
+ * and `hand:now`): the thumb drags from `fromBars`, lets go so that the point
+ * lands `hours` on from now on the cue `landBars`, and from `backBars` (null:
+ * never) the hour-to-hour move brings the time shown back to now.
+ */
+export interface HandScript { fromBars: MotionBars; landBars: MotionBars; hours: number; backBars: MotionBars | null; nowHour: number }
+/** The scripted hand at `nowBars`: a function of the script and the time alone. The sky keeps its limit of 4 hours per beat. */
+export function handScripted(script: HandScript, nowBars: MotionBars): HandRead {
+  const limit = (offset: number, sinceBars: MotionBars): number => Math.sign(offset) * Math.min(Math.abs(offset), SKY_HOURS_PER_BEAT * Math.max(0, beatsOfBars(sinceBars)));
+  const span = script.landBars - script.fromBars;
+  const dragged = span <= 0 ? (nowBars >= script.landBars ? 1 : 0) : Math.min(1, Math.max(0, (nowBars - script.fromBars) / span));
+  let shown = script.hours * dragged;
+  let sky = limit(shown, nowBars - script.fromBars);
+  let returning = false;
+  if (script.backBars !== null && nowBars >= script.backBars) {
+    const back = moveState(hourMove(script.hours), script.backBars, nowBars, { film: true });
+    const skyAtBack = limit(script.hours, script.backBars - script.fromBars);
+    shown = between(script.hours, 0, back.place);
+    sky = between(skyAtBack, 0, back.place);
+    returning = !back.done;
+  }
+  const dragging = nowBars >= script.fromBars && nowBars < script.landBars;
+  return {
+    shownHour: script.nowHour + shown, skyHour: script.nowHour + sky, skyHoursFromNow: sky, atNow: shown === 0,
+    settling: false, returning, vapour: dragging && span > 0 && staysVapour(Math.abs(script.hours) / beatsOfBars(span)),
+  };
+}
+
 /** What a frame reads of the hand at `nowBars`. */
 export function handRead(hand: Hand, nowBars: MotionBars): HandRead {
   const at = handAdvance(hand, nowBars);
@@ -177,6 +206,10 @@ export interface LoopFrame {
   motionBars: MotionBars;
   /** True in a kind's hold; false while it changes to the next. */
   holding: boolean;
+  /** For the recorder: the real seconds from the ring's start to this frame, the frames in a second and the real seconds one bar of the loop lasts (`loop.barSeconds`). */
+  seconds: number;
+  fps: number;
+  barSeconds: number;
   /** The move this frame is an instant of, as `setMove` takes it. In a hold it is the change that brought the kind, past its end. */
   move: { from: string; to: string; startedAtBars: MotionBars; lengthBeats: Beats };
 }
@@ -212,7 +245,7 @@ export function loopAt(frame: number, size = 'desktop'): LoopFrame {
   const before = kinds[(index + kinds.length - 1) % kinds.length];
   const after = kinds[(index + 1) % kinds.length];
   return {
-    frame: within, frames, motionBars, holding,
+    frame: within, frames, motionBars, holding, seconds: within / loop.fps, fps: loop.fps, barSeconds: loop.barSeconds,
     move: holding
       ? { from: address(before), to: address(kinds[index]), startedAtBars: index * each - barsOfBeats(lengthBeats), lengthBeats }
       : { from: address(kinds[index]), to: address(after), startedAtBars: index * each + LOOP_HOLD_BARS, lengthBeats },
