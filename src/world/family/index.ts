@@ -72,7 +72,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, rayMirror: SUN.rayMirror };
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun };
   return solid;
 }
@@ -119,9 +119,19 @@ function wardrobe(context: PartContext) {
 
 const size = (metres: number) => Math.round(metres * MICRO);
 
+/**
+ * The group's shear in the ground plane about its own middle (the stager's `values.shear`, the lead's D111): x' = x + shear * z,
+ * z measured away from the camera, which at rest looks along -z. The mesh stays round; only the group's matrix leans.
+ * Written by the stager (its diff of 6:19 AM, Dec 5); no `shear` on an object is no lean.
+ */
+function shearOf(object: WorldObject, into: Matrix4): Matrix4 {
+  const shear = typeof object.values.shear === 'number' ? object.values.shear : 0;
+  return into.set(1, 0, -shear, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+}
+
 export function createPlatesDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4();
+  const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last = { plates: 0, trianglesEach: 0, drawsEach: 0 };
   return {
     passes: GLASS_PASSES,
@@ -134,7 +144,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
         const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
         const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes }, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare } });
-        model.makeTranslation(at.x, at.y, at.z).multiply(turn.makeRotationZ(at.tipDeg * RAD));
+        model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         one.dress.draw(pass, model);
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };
       }
@@ -146,7 +156,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4();
+  const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
     passes: GLASS_PASSES,
@@ -181,13 +191,13 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             if (state.size <= 0 || !cloud) continue;
             const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
             const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
-            model.makeTranslation(x + dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), z).multiply(turn.makeScale(state.size, state.size, state.size));
+            model.makeTranslation(x, 0, z).multiply(shearOf(icon, lean)).multiply(turn.makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0)).multiply(turn.makeScale(state.size, state.size, state.size));
             if (one.dress.draw(pass, model)) draws += 1;
             continue;
           }
           const p = places[piece.place];
           const slide = code === 'I03' && piece.name === 'cloud' && scale === 'medium' ? cloudSlide(loop) : 0;
-          model.makeTranslation(x + (p[0] + slide) * span, y + p[1] * span, z + p[2] * span);
+          model.makeTranslation(x, 0, z).multiply(shearOf(icon, lean)).multiply(turn.makeTranslation((p[0] + slide) * span, y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
           if (one.dress.draw(pass, model)) draws += 1;
         }
