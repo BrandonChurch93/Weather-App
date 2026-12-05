@@ -78,6 +78,24 @@ export function sunAfterAir(sunAltitudeDeg: number, heightM: number, visibilityK
   return [0, 1, 2].map((i) => AIR.sunAboveAir * Math.exp(-(d.rayleigh[i] + d.haze[i] + d.ozone[i]) * m) * up) as Rgb;
 }
 
+/** How much of the fitted low sun reddening works at this sun height: all of it under AIR.lowSunDeg[0], none over AIR.lowSunDeg[1]. */
+export function lowSun(sunAltitudeDeg: number): number {
+  const t = Math.min(1, Math.max(0, (sunAltitudeDeg - AIR.lowSunDeg[0]) / (AIR.lowSunDeg[1] - AIR.lowSunDeg[0])));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/**
+ * The sun's direct light as light() hands it on: what the air leaves of it, and under a low sun the fitted
+ * reddening of AIR.lowSunAir (the picture wins over the physics there, D90). The fill lights stand on sunAfterAir.
+ */
+export function sunDirect(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const after = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm, aboveKm);
+  const extra = AIR.lowSunAir * lowSun(sunAltitudeDeg);
+  if (extra <= 0) return after;
+  const d = depths(heightM, visibilityKm, aboveKm), m = airMass(Math.sin(sunAltitudeDeg * RAD));
+  return [0, 1, 2].map((i) => after[i]! * Math.exp(-(d.rayleigh[i]! + d.haze[i]!) * m * extra)) as Rgb;
+}
+
 /** The clear sky's colour in the unit direction `dir` with the sun at the unit direction `sun` (+y up). */
 export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1, visibilityKm: number = AIR.visibilityKm): Rgb {
   const d = depths(heightM, visibilityKm);

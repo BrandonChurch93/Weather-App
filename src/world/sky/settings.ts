@@ -3,7 +3,7 @@ import { loadConfig } from '../../core/config';
 import { parseInstant } from '../../core/time';
 import { sunPosition } from '../../data/astro';
 import { SHOWCASE_PLACE } from '../light/settings';
-import { exposureOf, fills, sunAfterAir } from './air';
+import { exposureOf, fills, sunDirect } from './air';
 
 export { AIR, DECK, FILL, EXPOSURE_CURVE, STAND_IN_NOTES } from './constants';
 
@@ -17,7 +17,7 @@ function atShowcaseMoment() {
   const at = sunPosition(parseInstant(loadConfig().showcase.moment), SHOWCASE_PLACE);
   const fill = fills(at.altitudeDeg, SHOWCASE_PLACE.heightM);
   return {
-    sunCol: sunAfterAir(at.altitudeDeg, SHOWCASE_PLACE.heightM) as number[],
+    sunCol: sunDirect(at.altitudeDeg, SHOWCASE_PLACE.heightM) as number[],
     zenith: fill.zenith as number[], mid: fill.zenith as number[], horizonSun: fill.horizon as number[], horizonFar: fill.horizon as number[],
     cloudSun: fill.horizon as number[], cloudFar: fill.zenith as number[],
     zenithLight: fill.zenith as number[], horizonLight: fill.horizon as number[], seaUp: fill.seaUp as number[],
