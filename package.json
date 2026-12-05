@@ -22,9 +22,13 @@
     "gate": "node tools/gate.mjs",
     "audiomap": "python3 tools/audiomap.py",
     "cut": "node tools/cut.mjs",
-    "animatic": "node tools/animatic.mjs"
+    "animatic": "node tools/animatic.mjs",
+    "glass:shoot": "node lab/glass/shoot.mjs",
+    "glass:measure": "node lab/glass/measure.mjs",
+    "glass:check": "node lab/glass/check.mjs"
   },
   "dependencies": {
+    "astronomy-engine": "2.1.19",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"

@@ -1,0 +1,298 @@
+// The type of the interface against kit/spec/SCREENS.md, sections 2 and 8,
+// read from disk: every rule that can be tested without a screen.
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { brotliDecompressSync } from 'node:zlib';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ROOT } from './helpers';
+import { copy } from '../src/ui/copy';
+import { typeCss } from '../src/ui/type/css';
+import { TYPE_WEIGHTS } from '../src/ui/type/font';
+import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
+import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
+import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, TEXT_SIZE_FACTOR, TYPE_SHADOW } from '../src/ui/type/settings';
+
+const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
+const between = (from: RegExp, to: RegExp): string => {
+  const start = screens.search(from);
+  const end = screens.slice(start + 1).search(to);
+  return screens.slice(start, start + 1 + end);
+};
+const section2 = between(/^## 2\. /m, /^## 3\. /m);
+const section8 = between(/^## 8\. /m, /^## 9\. /m);
+const cssPath = join(ROOT, 'src/ui/type/type.module.css');
+if (process.env.WRITE_TYPE_CSS) writeFileSync(cssPath, typeCss());
+const css = existsSync(cssPath) ? readFileSync(cssPath, 'utf8') : '';
+const sha256 = (path: string): string => createHash('sha256').update(readFileSync(join(ROOT, path))).digest('hex');
+
+interface Record {
+  file: string;
+  sha256: string;
+  bytes: number;
+  source: string;
+  sourceSha256: string;
+  licence: string;
+  licenceText: string;
+  licenceTextSha256: string;
+  sourceAddress: string;
+  credit: string;
+  date: string;
+  madeWith: { command: string };
+  unicodes: string[];
+}
+const record = JSON.parse(readFileSync(join(ROOT, 'public/fonts/InterVariable.record.json'), 'utf8')) as Record;
+
+/** The rows of the table of roles in section 8: role, Desktop, iPad, iPhone, weight, colour, used for. */
+const tableRows = section8
+  .split('\n')
+  .filter((line) => line.startsWith('| ') && !line.startsWith('|---') && !line.startsWith('| Role'))
+  .map((line) => line.slice(1, -1).split('|').map((cell) => cell.trim()));
+const first = (cell: string): number => Number(cell.match(/\d+/)![0]);
+const share = (text: string): number => (/^white/.test(text) ? 1 : Number(text.match(/(\d+)% white/)![1]) / 100);
+
+/** The Unicode code points the font file maps, read from the WOFF2 itself. */
+function codePointsOf(path: string): Set<number> {
+  const file = readFileSync(join(ROOT, path));
+  expect(file.toString('latin1', 0, 4)).toBe('wOF2');
+  const KNOWN = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH', 'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar', 'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill'];
+  const tables = file.readUInt16BE(12);
+  const compressed = file.readUInt32BE(20);
+  let at = 48;
+  const base128 = (): number => {
+    let value = 0;
+    for (let index = 0; index < 5; index += 1) {
+      const byte = file[at++]!;
+      value = value * 128 + (byte & 0x7f);
+      if ((byte & 0x80) === 0) break;
+    }
+    return value;
+  };
+  const entries: { tag: string; length: number }[] = [];
+  for (let index = 0; index < tables; index += 1) {
+    const flags = file[at++]!;
+    let tag = KNOWN[flags & 0x3f];
+    if ((flags & 0x3f) === 63) {
+      tag = file.toString('latin1', at, at + 4);
+      at += 4;
+    }
+    const version = flags >> 6;
+    const original = base128();
+    const transformed = tag === 'glyf' || tag === 'loca' ? version === 0 : version !== 0;
+    entries.push({ tag: tag!, length: transformed ? base128() : original });
+  }
+  const data = brotliDecompressSync(file.subarray(at, at + compressed));
+  let offset = 0;
+  let cmap: Buffer | undefined;
+  for (const entry of entries) {
+    if (entry.tag === 'cmap') cmap = data.subarray(offset, offset + entry.length);
+    offset += entry.length;
+  }
+  if (!cmap) throw new Error('the font has no cmap table');
+  const points = new Set<number>();
+  for (let index = 0; index < cmap.readUInt16BE(2); index += 1) {
+    const sub = cmap.readUInt32BE(4 + index * 8 + 4);
+    const format = cmap.readUInt16BE(sub);
+    if (format === 4) {
+      const segments = cmap.readUInt16BE(sub + 6) / 2;
+      for (let segment = 0; segment < segments; segment += 1) {
+        const end = cmap.readUInt16BE(sub + 14 + segment * 2);
+        const start = cmap.readUInt16BE(sub + 16 + segments * 2 + segment * 2);
+        for (let point = start; point <= end && point < 0xffff; point += 1) points.add(point);
+      }
+    } else if (format === 12) {
+      const groups = cmap.readUInt32BE(sub + 12);
+      for (let group = 0; group < groups; group += 1) {
+        const start = cmap.readUInt32BE(sub + 16 + group * 12);
+        const end = cmap.readUInt32BE(sub + 20 + group * 12);
+        for (let point = start; point <= end; point += 1) points.add(point);
+      }
+    }
+  }
+  return points;
+}
+
+function strings(value: unknown, into: string[] = []): string[] {
+  if (typeof value === 'string') into.push(value);
+  else if (value && typeof value === 'object') Object.values(value).forEach((item) => strings(item, into));
+  return into;
+}
+
+describe('the roles of section 8', () => {
+  it('holds every role of the table, for the three layouts, with its sizes, weight and colour', () => {
+    expect(tableRows.length).toBe(14);
+    expect(TYPE_ROLE_NAMES.length).toBe(14);
+    expect(TYPE_LAYOUTS).toEqual(['desktop', 'ipad', 'iphone']);
+    tableRows.forEach((cells, index) => {
+      const role = TYPE_ROLES[TYPE_ROLE_NAMES[index]!];
+      expect(role.role).toBe(cells[0]);
+      expect([role.size.desktop, role.size.ipad, role.size.iphone]).toEqual([first(cells[1]!), first(cells[2]!), first(cells[3]!)]);
+      for (const layout of TYPE_LAYOUTS) expect(role.size[layout]).toBeGreaterThan(0);
+      expect(role.weight).toBe(first(cells[4]!));
+      const lit = cells[4]!.match(/lit (\d+)/);
+      expect(role.litWeight).toBe(lit ? Number(lit[1]) : undefined);
+      if (cells[5]!.startsWith('#')) expect(role.colour).toBe(cells[5]);
+      else {
+        expect(role.colour).toBeUndefined();
+        expect(role.white).toBe(share(cells[5]!));
+      }
+      expect(role.usedFor).toBe(cells[6]);
+    });
+  });
+
+  it('holds the parts of the table that are not a plain size', () => {
+    expect(tableRows[1]![1]).toBe('60, unit 28');
+    expect(tableRows[1]![3]).toBe('46, unit 22');
+    expect(TYPE_ROLES.reading.unitSize).toEqual({ desktop: 28, ipad: 28, iphone: 22 });
+    expect(TYPE_ROLES.reading.unitWhite).toBe(0.74);
+    expect(tableRows[2]![1]).toBe('28 on a 32 line');
+    expect(tableRows[2]![3]).toBe('22 on a 25 line');
+    expect(TYPE_ROLES.headline.lineHeight).toEqual({ desktop: 32, ipad: 32, iphone: 25 });
+    expect(TYPE_ROLES.heroNumeral.tracking).toBe(-0.05);
+    expect(TYPE_ROLES.label.tracking).toBe(0.06);
+    expect(TYPE_ROLES.label.capitals).toBe(true);
+    expect(TYPE_ROLES.rowWord.litWhite).toBe(1);
+    expect(TYPE_ROLES.label.litWhite).toBe(1);
+    // R44: every role except the hero numeral and the reading is multiplied by f.
+    expect(TYPE_ROLE_NAMES.filter((name) => TYPE_ROLES[name].fixedAtTextSize)).toEqual(['heroNumeral', 'reading']);
+    expect(section8).toContain('held between 1.0 and 1.3');
+    expect(TEXT_SIZE_FACTOR).toEqual({ min: 1, max: 1.3 });
+    expect(section8).toContain('On iPhone it does not go under 88 px.');
+    expect(HERO_FLOOR_IPHONE_PX).toBe(88);
+  });
+
+  it('keeps the smallest type at the floor scales of section 2', () => {
+    const floors = section2.match(/s at least (\d\.\d+) on Desktop, (\d\.\d+) on iPad\) follow from the tests above and keep the smallest type at (\d+\.\d) px or more/);
+    expect(floors).not.toBeNull();
+    const [desktopFloor, ipadFloor, smallest] = [Number(floors![1]), Number(floors![2]), Number(floors![3])];
+    const least = (layout: 'desktop' | 'ipad' | 'iphone'): number =>
+      Math.min(...TYPE_ROLE_NAMES.flatMap((name) => [TYPE_ROLES[name].size[layout], TYPE_ROLES[name].unitSize?.[layout] ?? Infinity]));
+    const oneDecimal = (value: number): number => Math.round(value * 10) / 10;
+    expect(least('desktop')).toBe(12);
+    expect(least('ipad')).toBe(12);
+    expect(least('iphone')).toBe(11);
+    expect(oneDecimal(least('desktop') * desktopFloor)).toBeGreaterThanOrEqual(smallest);
+    expect(oneDecimal(least('ipad') * ipadFloor)).toBeGreaterThanOrEqual(smallest);
+    // The floors as they follow from the layout tests of R03.
+    const tests = [...section2.matchAll(/W at least (\d+) px and H at least (\d+) px \| (Desktop|iPad) \| min\(W \/ (\d+), H \/ (\d+)\)/g)];
+    expect(tests.length).toBe(2);
+    for (const test of tests) {
+      const floor = Math.min(Number(test[1]) / Number(test[4]), Number(test[2]) / Number(test[5]));
+      const layout = test[3] === 'Desktop' ? 'desktop' : 'ipad';
+      expect(oneDecimal(least(layout) * floor)).toBeGreaterThanOrEqual(smallest);
+    }
+    // On iPhone s is held at 1.00 or more and type never goes under the size given.
+    expect(section2).toContain('held between 1.00 and 1.60');
+    expect(css).toMatch(/\.iphone \{\n {2}--type-s: max\(1, var\(--s, 1\)\);/);
+  });
+});
+
+describe('the CSS the three layouts read', () => {
+  it('is the table of roles, written out: no size, weight or share of white of its own', () => {
+    expect(css).toBe(typeCss());
+  });
+
+  it('gives every role a class and every layout its sizes, multiplied by s', () => {
+    for (const layout of TYPE_LAYOUTS) {
+      const block = css.match(new RegExp(`\\.${layout} \\{\\n([^}]+)\\}`))![1]!;
+      for (const name of TYPE_ROLE_NAMES) {
+        const kebab = name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+        expect(block).toContain(`--type-${kebab}: ${TYPE_ROLES[name].size[layout]};`);
+      }
+    }
+    expect(css).toMatch(/\.desktop \{\n {2}--type-s: var\(--s, 1\);/);
+    expect(css).toMatch(/\.ipad \{\n {2}--type-s: var\(--s, 1\);/);
+    for (const name of TYPE_ROLE_NAMES) {
+      const block = css.match(new RegExp(`\\n\\.${name} \\{\\n([^}]+)\\}`))![1]!;
+      expect(block).toMatch(/font-size: calc\(var\(--type-[a-z-]+\) \* 1px \* var\(--type-s\)/);
+      expect(block).toContain(`font-weight: ${TYPE_ROLES[name].weight};`);
+      expect(block.includes('var(--type-f)')).toBe(!TYPE_ROLES[name].fixedAtTextSize);
+    }
+  });
+
+  it('has tabular figures, no italics, the one soft shadow, and the unit gaps', () => {
+    expect(css).toContain('font-variant-numeric: tabular-nums;');
+    expect(css).toContain('font-synthesis: none;');
+    expect(css).not.toMatch(/italic|oblique/);
+    expect(css.match(/font-style: [a-z]+/g)!.every((found) => found === 'font-style: normal')).toBe(true);
+    expect(section8).toContain('1 px down, 14 px of blur, colour rgb(4, 6, 22) at 60%');
+    expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
+    expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);');
+    expect(css.match(/text-shadow/g)!.length).toBe(1);
+    expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(3px \* var\(--type-s\)\);/);
+    expect(css).toMatch(/\.unit\.percent,\n\.readingUnit\.percent \{\n {2}margin-left: calc\(1px \* var\(--type-s\)\);/);
+    expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;[^}]*text-transform: uppercase;/);
+    expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
+    expect(css).toMatch(/\.iphone \.heroNumeral \{\n {2}font-size: max\(88px,/);
+  });
+
+  it('uses white, shares of white and the one light blue, and no other colour', () => {
+    const colours = [...css.matchAll(/\n {2}color: ([^;]+);/g)].map((match) => match[1]!);
+    expect(new Set(colours)).toEqual(new Set(['rgb(255 255 255)', 'rgb(255 255 255 / 0.76)', 'rgb(255 255 255 / 0.74)', 'rgb(255 255 255 / 0.85)', '#9ad6ff']));
+  });
+});
+
+describe('legibility over any sky, the arithmetic', () => {
+  it('finds the ground limits section 8 gives for each share of white and for the light blue', () => {
+    const limits = section8.match(/at most (0\.\d+) under white type, (0\.\d+) under 85% white, (0\.\d+) under 76% white, (0\.\d+) under 74% white and (0\.\d+) under #9ad6ff/);
+    expect(limits).not.toBeNull();
+    const given = limits!.slice(1).map(Number);
+    const found = [
+      groundLimit((ground) => contrastOfWhiteShare(1, ground)),
+      groundLimit((ground) => contrastOfWhiteShare(0.85, ground)),
+      groundLimit((ground) => contrastOfWhiteShare(0.76, ground)),
+      groundLimit((ground) => contrastOfWhiteShare(0.74, ground)),
+      groundLimit((ground) => contrastOfColour('#9ad6ff', ground)),
+    ];
+    found.forEach((limit, index) => expect(Math.abs(limit - given[index]!)).toBeLessThan(0.0015));
+    expect(CONTRAST_FLOOR).toBe(4.5);
+    // Every share of white a role uses has a limit in that list.
+    const shares = new Set(TYPE_ROLE_NAMES.flatMap((name) => [TYPE_ROLES[name].white, TYPE_ROLES[name].litWhite ?? 1, TYPE_ROLES[name].unitWhite ?? 1]));
+    expect([...shares].sort()).toEqual([0.74, 0.76, 0.85, 1]);
+  });
+});
+
+describe('the font', () => {
+  it('is the file the licence record names, by sha256, with the licence text beside it', () => {
+    expect(record.file).toBe(`public${FONT_PUBLIC_PATH}`);
+    expect(sha256(record.file)).toBe(record.sha256);
+    expect(readFileSync(join(ROOT, record.file)).length).toBe(record.bytes);
+    expect(record.licenceText).toBe('public/fonts/LICENSE.txt');
+    expect(sha256(record.licenceText)).toBe(record.licenceTextSha256);
+    expect(readFileSync(join(ROOT, record.licenceText), 'utf8')).toContain('SIL Open Font License');
+    expect(sha256('references/drafts/layouts/fonts/LICENSE.txt')).toBe(record.licenceTextSha256);
+    expect(sha256(record.source)).toBe(record.sourceSha256);
+  });
+
+  it('has a record that holds the file, the address, the licence, the credit, the date and how it was made', () => {
+    expect(record.sourceAddress).toMatch(/^https:\/\//);
+    expect(record.licence).toBe('SIL Open Font License, Version 1.1');
+    expect(record.credit.length).toBeGreaterThan(0);
+    expect(record.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(record.madeWith.command).toContain(`--unicodes="${record.unicodes.join(',')}"`);
+    expect(record.madeWith.command).toContain(record.source);
+  });
+
+  it('keeps every glyph the copy table, the numbers and the signs need, and no em dash', () => {
+    const points = codePointsOf(record.file);
+    const needed = `${strings(copy).join('')}${copy.backTo('')}0123456789°·‹%+-,.:`;
+    const missing = [...new Set(needed)].filter((character) => !points.has(character.codePointAt(0)!));
+    expect(missing).toEqual([]);
+    expect(points.has(0x2014)).toBe(false);
+    // The file maps exactly the ranges its record gives.
+    const ranges = record.unicodes.map((range) => range.slice(2).split('-').map((hex) => Number.parseInt(hex, 16)));
+    for (const point of points) expect(ranges.some(([start, end = start]) => point >= start! && point <= end!)).toBe(true);
+  });
+
+  it('is asked for by one @font-face rule that covers every weight a role uses', () => {
+    expect(css.match(/@font-face/g)!.length).toBe(1);
+    expect(css).toContain(`src: url('${FONT_PUBLIC_PATH}') format('woff2');`);
+    expect(css).toContain(`font-weight: ${FONT_WEIGHT_RANGE[0]} ${FONT_WEIGHT_RANGE[1]};`);
+    expect(css).toContain('font-display: block;');
+    expect(TYPE_WEIGHTS).toEqual([200, 300, 450, 500, 560, 600]);
+    for (const weight of TYPE_WEIGHTS) {
+      expect(weight).toBeGreaterThanOrEqual(FONT_WEIGHT_RANGE[0]);
+      expect(weight).toBeLessThanOrEqual(FONT_WEIGHT_RANGE[1]);
+    }
+  });
+});
