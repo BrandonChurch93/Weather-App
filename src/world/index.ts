@@ -108,6 +108,9 @@ export function cameraOf(frame: WorldFrame): Camera {
   return camera;
 }
 
+/** A stand-in: a view with no horizon row is drawn by the stand-in drawer alone, not through the pipeline. Listed in parts/PARTS.json as `pitched-view`. */
+export const STAND_IN_PITCHED_VIEW = true;
+
 export function createWorld(options: WorldOptions): World {
   const { renderer } = options;
   const context: PartContext = { renderer, config: options.config, seed: options.seed };
@@ -137,6 +140,18 @@ export function createWorld(options: WorldOptions): World {
         else byPart.set(object.part, [...(byPart.get(object.part) ?? []), object]);
       }
       renderer.info.reset();
+      if (STAND_IN_PITCHED_VIEW && frame.camera.horizonY === null) {
+        // A view with no horizon row (the Map looks down): the pipeline's sky and sea are drawn for a level camera,
+        // so until it takes a pitch this view is drawn by the stand-in drawer alone, straight to the bound target.
+        const autoClear = renderer.autoClear;
+        renderer.autoClear = false;
+        renderer.setClearColor(0x000000, 1);
+        renderer.clear(true, true, false);
+        standIn.draw({ name: 'behind', mirrored: false, shared: { behind: null, mirror: null, light: null }, frame, objects: frame.objects, camera });
+        renderer.autoClear = autoClear;
+        last = { unit: frame.unit, stagedBy: frame.stagedBy, objects: frame.objects.length, builtParts: [], standInParts: [...new Set(frame.objects.map((object) => object.part))].sort(), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+        return;
+      }
       // The pipeline owns the targets and the pass order; the stand-ins are drawn in `behind`, right after the sky.
       // Every registered drawer is handed over, also with no object: the bow and the light draw from the air and the instant.
       pipeline.run(frame, camera, [
