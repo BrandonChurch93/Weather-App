@@ -16,6 +16,86 @@
       "file": "src/app/settings.ts",
       "sha256": "7cd6787e4fcfbd4fce52b070ce3a17e41bbe6a74c6158e0cdeab71a88cf10d3f",
       "says": "World time is turned into the local hour with one fixed offset (Denver in summer) until src/data/ gives each place its own clock."
+    },
+    {
+      "name": "sky",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The sky and `light()` (method part 4). Stand-in: one flat colour that follows the hour of the place."
+    },
+    {
+      "name": "light",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The one light function every part reads (method part 4). Stand-in: no light at all; every stand-in is unlit."
+    },
+    {
+      "name": "water",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The water (method part 3). Stand-in: one flat plane at the resting level, the sky's colour darkened."
+    },
+    {
+      "name": "glass",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The glass of the sculpture (method part 1). Stand-in: the sculpture's box, bobbing on motion time."
+    },
+    {
+      "name": "glass-cloud",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The cloud inside the glass (method part 2). Stand-in: not staged apart from the sculpture's box."
+    },
+    {
+      "name": "rain",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The rain model (method part 5). Stand-in: one still box from the sculpture's lowest point to the water."
+    },
+    {
+      "name": "rainbow",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The rainbow (method part 8). Stand-in: not staged yet; the bow has no box in the stand-in stage."
+    },
+    {
+      "name": "hour-ring",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). Stand-in: one still box at each hour of the ring."
+    },
+    {
+      "name": "platforms",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
+    },
+    {
+      "name": "small-icons",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
+      "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
     }
   ]
 }

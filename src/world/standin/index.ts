@@ -1,0 +1,105 @@
+// STAND-IN. The stand-in drawer (kit/03-METHOD.md, The parts register and
+// fallback chain): every part with no built drawer is drawn here as a plain
+// unlit shape of its box, turning or bobbing as a formula of motion time; the
+// sea is one flat plane and the sky one flat colour that follows the hour.
+// Every part it draws is listed in parts/PARTS.json against this file.
+//
+// It keeps one box, one plane and one material; everything a pixel depends on
+// is set again from the `WorldFrame` on every draw.
+
+import { BoxGeometry, BufferAttribute, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Scene } from 'three';
+import { STANDINS_COLOUR } from '../../app/settings';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import { MINUTES_PER_DAY } from '../../core/settings';
+import { minutesOfLocalDay } from '../../core/time';
+import type { PartContext, PartDrawer } from '../index';
+import { BOB_SHARE, FACE_SHARES, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, SEA_REACH, SEA_SHARE, SKY_NIGHT, SKY_NOON } from './settings';
+
+/** Flags the stand-in drawer for the stand-in count and the `standins` view. */
+export const STAND_IN_DRAWER = true;
+
+const RAD = Math.PI / 180;
+const TURN = 2 * Math.PI;
+const VERTS_PER_FACE = 4;
+
+/** The share of daylight at a minute of the local day: 0 at midnight, 1 at noon. */
+export function daylightShare(minutes: number): number {
+  return 0.5 - 0.5 * Math.cos((TURN * minutes) / MINUTES_PER_DAY);
+}
+
+/** The flat sky's colour at the frame's hour. */
+export function skyColour(frame: WorldFrame): Color {
+  const minutes = minutesOfLocalDay(frame.worldMs, frame.place.utcOffsetMinutes);
+  return new Color(SKY_NIGHT).lerp(new Color(SKY_NOON), daylightShare(minutes));
+}
+
+/** Where a stand-in is at a motion time: its lift in metres and its turn about the vertical in radians. */
+export function standInMove(object: WorldObject, motionBars: number): { lift: number; turn: number } {
+  const move = MOVES[object.part] ?? 'bob';
+  const phase = typeof object.values.phase === 'number' ? object.values.phase : 0;
+  const angle = TURN * (motionBars / LOOP_BARS + phase);
+  if (move === 'turn') return { lift: 0, turn: angle };
+  if (move === 'bob') return { lift: Math.sin(angle) * BOB_SHARE * object.box[1] * object.at.scale[1], turn: 0 };
+  return { lift: 0, turn: 0 };
+}
+
+export function createStandInDrawer(context: PartContext): PartDrawer {
+  const { renderer } = context;
+  const box = new BoxGeometry(1, 1, 1);
+  const shares = new Float32Array(FACE_SHARES.length * VERTS_PER_FACE * 3);
+  FACE_SHARES.forEach((share, face) => shares.fill(share, face * VERTS_PER_FACE * 3, (face + 1) * VERTS_PER_FACE * 3));
+  box.setAttribute('color', new BufferAttribute(shares, 3));
+  const plane = new PlaneGeometry(1, 1);
+  const materials = new Map<number, MeshBasicMaterial>();
+  const materialOf = (colour: Color, faces: boolean): MeshBasicMaterial => {
+    const key = colour.getHex() * 2 + (faces ? 1 : 0);
+    let material = materials.get(key);
+    if (!material) {
+      material = new MeshBasicMaterial({ color: colour, vertexColors: faces });
+      materials.set(key, material);
+    }
+    return material;
+  };
+  let drawn = 0;
+
+  return {
+    draw({ frame, objects, camera }) {
+      if (objects.length === 0) return;
+      const flagged = frame.format.diagnostic === 'standins';
+      const flag = new Color(STANDINS_COLOUR);
+      const sky = skyColour(frame);
+      const scene = new Scene();
+      for (const object of objects) {
+        if (object.part === 'sky') {
+          renderer.setClearColor(flagged ? flag : sky, 1);
+          renderer.clear(true, false, false);
+          continue;
+        }
+        if (object.part === 'water') {
+          const sea = new Mesh(plane, materialOf(flagged ? flag : sky.clone().multiplyScalar(SEA_SHARE), false));
+          const reach = 2 * SEA_REACH * frame.camera.far;
+          sea.rotation.x = -90 * RAD;
+          sea.scale.set(reach, reach, 1);
+          sea.position.set(frame.camera.position[0], object.at.position[1], frame.camera.position[2]);
+          scene.add(sea);
+          continue;
+        }
+        const { lift, turn } = standInMove(object, frame.motionBars);
+        const mesh = new Mesh(box, materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged));
+        mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
+        mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
+        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2]);
+        scene.add(mesh);
+      }
+      renderer.render(scene, camera);
+      drawn = objects.length;
+    },
+    info: () => ({ standIn: true, drawn }),
+    dispose() {
+      box.dispose();
+      plane.dispose();
+      for (const material of materials.values()) material.dispose();
+      materials.clear();
+    },
+  };
+}
