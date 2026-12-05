@@ -5,6 +5,9 @@
 
 export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
 
+const FLOW_LOBES: number[][] = [[-0.03, -0.3, 0.3, 0.26, 0.018], [-0.15, 0.3, 0.2, 0.17, 0.013]];
+const FLOW_WALLS: number[][] = [];
+
 export const VAPOUR = {
   // shrink (ruling D182, ONE BODY): the balls the vapour is bounded by, as a share of the lobes'. 0.76 stood for a wall
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
@@ -107,11 +110,23 @@ export const VAPOUR = {
   // rounds a loop; phaseSpread shifts the phase by the still low read, so the whole mass never breathes at once.
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
-  rolls: [
-    [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
-    [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
-  ],
-  windSeconds: 5,
+  // PIECE 15 (ruling D207 a): the flow is MOTION 2.4's in each large lobe the mass stands in. flowLobes: each is [the
+  // lobe's middle line x, the pair's height y (the sculpture's own box, -1 to 1), the pair's half gap, each roll's
+  // radius (both in half widths), the speed at that radius (m/s)]. Each lobe has its own pair: the roll left of its
+  // middle line turns against the clock, the one right of it with the clock, so the flow RISES on the lobe's middle
+  // line and SINKS where two lobes meet. They are the front row's three large lobes (centre, left, right). flowWalls:
+  // one roll in each outer small lobe, [x, y, radius, speed], turning so its outer side SINKS along the outer wall.
+  // The upper lobes hold clear glass and thin veil: no roll. rolls is made from these and nothing else.
+  flowLobes: FLOW_LOBES,
+  // flowHeights: the test's five heights on a middle line are this far apart (the box's half heights; 0.15 is 41 px
+  // on the Desktop picture). flowWallX: where the test reads the outer walls (the hollow's own wall stands near 0.95; the wall rolls' outer side).
+  // flowLines: the middle lines the test reads, [x, y] of the three largest lobes' middles (the fit's lobes of
+  // radius 0.18 of the box's width and over: the front centre, the one behind it, the upper one).
+  flowLines: [[0.0, -0.31], [-0.1, -0.09], [-0.17, 0.3]],
+  flowHeights: 0.15, flowWallX: 0.86,
+  flowWalls: FLOW_WALLS,
+  rolls: [...FLOW_LOBES.flatMap(([x, y, d, r, v]) => [[x - d, y, r, v], [x + d, y, r, -v]]), ...FLOW_WALLS],
+  windSeconds: 2.5,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
