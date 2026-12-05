@@ -1,0 +1,86 @@
+picture: references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png
+ours:    out/work/stills/u1-desktop.png
+measure                            picture    ours   ratio
+left +10 px brightness               0.424   0.425    1.00
+left +10 px red / blue               1.443   1.363    0.95
+left +20 px brightness               0.435   0.426    0.98
+left +20 px red / blue               1.440   1.376    0.96
+left +40 px brightness               0.405   0.397    0.98
+left +40 px red / blue               1.434   1.390    0.97
+left +80 px brightness               0.250   0.277    1.11
+left +80 px red / blue               1.074   1.224    1.14
+left +120 px brightness              0.166   0.167    1.01
+left +120 px red / blue              0.748   0.941    1.26
+left +160 px brightness              0.126   0.139    1.10
+left +160 px red / blue              0.539   0.881    1.64
+left +200 px brightness              0.075   0.070    0.93
+left +200 px red / blue              0.293   0.405    1.38
+left +240 px brightness              0.063   0.084    1.34
+left +240 px red / blue              0.246   0.558    2.27
+left +280 px brightness              0.050   0.071    1.41
+left +280 px red / blue              0.227   0.432    1.90
+right +40 px brightness              0.097   0.109    1.12
+right +40 px red / blue              0.119   0.376    3.16
+right +80 px brightness              0.073   0.085    1.17
+right +80 px red / blue              0.088   0.341    3.87
+right +120 px brightness             0.072   0.068    0.94
+right +120 px red / blue             0.089   0.278    3.10
+right +160 px brightness             0.060   0.060    1.00
+right +160 px red / blue             0.075   0.251    3.35
+right +200 px brightness             0.064   0.058    0.91
+right +200 px red / blue             0.196   0.252    1.28
+right +240 px brightness             0.063   0.055    0.86
+right +240 px red / blue             0.241   0.246    1.02
+right +280 px brightness             0.051   0.053    1.05
+right +280 px red / blue             0.222   0.243    1.09
+left mean brightness                 0.176   0.190    1.08
+left band contrast                   0.192   0.188    0.98
+left band height px                      4       4    1.00
+left band length px                     28      30    1.07
+left edge (95th row step)            0.399   0.344    0.86
+right mean brightness                0.068   0.067    1.00
+right band contrast                  0.079   0.075    0.95
+right band height px                     4       4    1.00
+right band length px                    22      22    1.00
+right edge (95th row step)           0.136   0.116    0.85
+far mean brightness                  0.372   0.351    0.94
+far band contrast                    0.040   0.032    0.81
+far band height px                       6       4    0.67
+far band length px                      38     152    4.00
+far edge (95th row step)             0.047   0.051    1.07
+low mean brightness                  0.053   0.054    1.03
+low band contrast                    0.048   0.032    0.67
+low band height px                      10       2    0.20
+low band length px                     138       2    0.01
+low edge (95th row step)             0.069   0.072    1.05
+left bright streaks per 1000 px2      1.61    5.58    3.47
+left streak length px (median)        3.00    1.00    0.33
+left streak height px (median)        1.00    0.50    0.50
+left bright share of window         0.0098  0.0321    3.28
+right bright streaks per 1000 px2     0.00    0.00    -  
+right streak length px (median)       0.00    0.00    -  
+right streak height px (median)       0.00    0.00    -  
+right bright share of window        0.0000  0.0000    -  
+far bright streaks per 1000 px2       0.00    0.00    -  
+far streak length px (median)         0.00    0.00    -  
+far streak height px (median)         0.00    0.00    -  
+far bright share of window          0.0000  0.0000    -  
+low bright streaks per 1000 px2       0.00    0.00    -  
+low streak length px (median)         0.00    0.00    -  
+low streak height px (median)         0.00    0.00    -  
+low bright share of window          0.0000  0.0000    -  
+mirror FRI height / plate width       0.22    0.59    2.67
+mirror FRI width / plate width        1.27    1.37    1.08
+mirror TUE height / plate width       0.09    0.21    2.31
+mirror TUE width / plate width        0.96    1.38    1.45
+lower foot light (x 12-1396, y 750  0.0539  0.0585    1.09
+lower foot blue / red                 4.25    3.45    0.81
+lower between light (x 285-301, y   0.1321  0.1552    1.18
+lower between blue / red              3.13    1.13    0.36
+lower underCloud light (x 614-630,  0.1457  0.0938    0.64
+lower underCloud blue / red           2.08    1.77    0.85
+lower farLeft light (x 2-92, y 640  0.1273  0.1318    1.03
+lower farLeft blue / red              1.85    1.18    0.64
+column: underCloud / farLeft          1.14    0.71    0.62
+column: underCloud / between          1.10    0.60    0.55
+lower windows: {"foot":{"x0":12,"x1":1396,"y0":750,"y1":788},"between":{"x0":285,"x1":301,"y0":640,"y1":656},"underCloud":{"x0":614,"x1":630,"y0":640,"y1":656},"farLeft":{"x0":2,"x1":92,"y0":640,"y1":656}}
