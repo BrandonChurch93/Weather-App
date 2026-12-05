@@ -110,6 +110,18 @@ describe('the glass\'s bright lines', () => {
     expect(sunGlint(SUN, sunAt(-18, 7.5), S)[0]).toBeLessThan(1e-6);
   });
 
+  it('are placed on the large cloud by its lobes\' own shape, not by its mesh or a drawn target (no stepped bands at a seam)', () => {
+    const src = glassFrag(0, true), dressed = glassFrag(0, true, 'shell', false);
+    expect(Number.isInteger(GLASS.ontoShape) && GLASS.ontoShape >= 1).toBe(true);
+    expect(src).toContain(`for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }`);
+    expect(src).toContain('float bodyBehind = behindLobes(Wp, V) - 2.0 * R * ci;');
+    expect(src).toContain('float bodyBeside = besideLobes(Wp + No * (inM * uSeamOut.x + uSeamOut.y), V, length(Wp - cameraPosition));');
+    expect(src).toContain('vec3 Nb = lobeNormal(P3);');
+    // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
+    const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));
+    expect(main(dressed)).toMatch(/#if OWN_SHAPE == 1[\s\S]*#else\s+float bodyBehind = bk\.a - length\(Wp - cameraPosition\) - 2\.0 \* R \* ci;/);
+  });
+
   it('are drawn by the shader only as shares of the body of light() and of the sky\'s own picture', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');

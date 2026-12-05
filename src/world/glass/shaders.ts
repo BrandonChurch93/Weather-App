@@ -248,6 +248,24 @@ float sunCore(vec3 V, vec3 Ns, vec3 S, float place){
 float glintLobe(vec3 rd, vec3 S){ return uSunGlint.x * safePow(max(dot(rd, S), 0.0), uSunGlint.y); }
 // The shell's own surface, lobe by lobe, so a seam between two lobes is as sharp as the shape and not as the mesh.
 float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }
+// besideLobes: how far the view ray through a point passes inside the lobes' one shape: each lobe's nearest approach
+// to the ray, joined by the same smooth minimum as the shape. 1 where the ray is inside, 0 outside, fading over
+// uSeamSoft pixels at the point's distance.
+float besideLobes(vec3 q, vec3 V, float dist){
+  vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  float d = 1e3;
+  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; d = sminf(d, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
+  float soft = uSeamSoft * dist * 2.0 / (uRT.y * length(vec3(uViewProj[0][1], uViewProj[1][1], uViewProj[2][1])));
+  return 1.0 - smoothstep(-soft, soft, d);
+}
+// behindLobes: how far along the view ray from a point on the shell the lobes still stand: the farthest way out of
+// any lobe the ray passes through, 0 where it passes through none.
+float behindLobes(vec3 p, vec3 V){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  float far = 0.0;
+  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc; far = max(far, step(0.0, h) * (tc + sqrt(max(h, 0.0)))); }
+  return far;
+}
 vec3 lobeNormal(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec2 e = vec2(uNormalStep, -uNormalStep);
   vec3 g = e.xyy * lobeSdf(pl + e.xyy) + e.yyx * lobeSdf(pl + e.yyx) + e.yxy * lobeSdf(pl + e.yxy) + e.xxx * lobeSdf(pl + e.xxx);
@@ -263,9 +281,14 @@ float faceRadius(vec3 p, vec3 V, vec3 N, float R){
 vec2 proj(vec3 p){ vec4 c = uViewProj * vec4(p, 1.0); return c.xy / max(c.w, 1e-5) * 0.5 + 0.5; }
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
-  vec3 V = safeNormalize(vWp - cameraPosition);
+  vec3 Wp = vWp;
+  vec3 V = safeNormalize(Wp - cameraPosition);
 #if OWN_SHAPE == 1
-  vec3 N = lobeNormal(vWp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
+  // The mesh is flat triangles and stands in steps in a crease between two lobes: the point is moved along the view
+  // ray onto the lobes' own smooth shape (a named count of steps, each no longer than the seam's roundness), so the
+  // wall, its lines and the ray through it are the shape's and not the mesh's.
+  for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }
+  vec3 N = lobeNormal(Wp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
 #else
   vec3 N = safeNormalize(vN);
 #endif
@@ -276,13 +299,13 @@ void main(){
   vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
   float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)}); float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
-  float Rc = faceRadius(vWp, V, N, R);
+  float Rc = faceRadius(Wp, V, N, R);
 #else
   float Rc = R;
 #endif
   float whole = 1.0;
 #if OWN_SHAPE == 1
-  vec2 uneven = wallUneven(vWp); w *= uneven.x;
+  vec2 uneven = wallUneven(Wp); w *= uneven.x;
   // The inner lines of a blown wall are not drawn all round: they stand full over a part of the body and break off
   // to a named share over the next, by a slow wave of the place on the body.
   whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));
@@ -296,27 +319,40 @@ void main(){
   // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
   vec2 suv = gl_FragCoord.xy / uRT;
   vec4 bk = texture2D(uBack, suv);
-  float bodyBehind = bk.a - length(vWp - cameraPosition) - 2.0 * R * ci;
+#if OWN_SHAPE == 1
+  // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
+  // triangles, and their corners would show as steps in the wall's width beside a seam).
+  float bodyBehind = behindLobes(Wp, V) - 2.0 * R * ci;
+#else
+  float bodyBehind = bk.a - length(Wp - cameraPosition) - 2.0 * R * ci;
+#endif
   seamAt = smoothstep(uSeam.y, uSeam.z, bodyBehind);
   // A crease between two lobes side by side has no body behind it on the view ray, yet it is not the outline either:
   // one step outward across the view ray, past where this face's own outline would stand, the body is still there.
   // Asked only where lines are drawn (within the named count of walls of the face's own outline).
   float inM = Rc * (1.0 - sqrt(max(1.0 - ci * ci, 0.0)));
   vec3 No = safeNormalize(N - V * dot(N, V));
+#if OWN_SHAPE == 1
+  // The large cloud knows its lobes: the body stands on the view ray through the stepped point where the ray passes
+  // inside the lobes' one smooth shape. Asked of the shape and not of a drawn target, so the answer has no stair:
+  // it fades over a named count of pixels.
+  float bodyBeside = besideLobes(Wp + No * (inM * uSeamOut.x + uSeamOut.y), V, length(Wp - cameraPosition));
+#else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
-  vec2 ub = proj(vWp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
+  vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
   float bodyBeside = 0.25 * (step(0.001, texture2D(uBack, ub + ud).a) + step(0.001, texture2D(uBack, ub - ud).a) + step(0.001, texture2D(uBack, ub + vec2(ud.x, -ud.y)).a) + step(0.001, texture2D(uBack, ub + vec2(-ud.x, ud.y)).a));
+#endif
   seamAt = max(seamAt, bodyBeside * (1.0 - smoothstep(uSeamOut.z * w, uSeamOut.w * w, inM)));
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
 ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
-  vec3 C = vWp - N * R;
+  vec3 C = Wp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
   float b = R * dot(N, dg);
   float t1 = -b - sqrt(max(b * b - (R * R - Ri * Ri), 0.0));
-  vec3 P2 = vWp + dg * t1; vec3 N2 = (P2 - C) / Ri;
+  vec3 P2 = Wp + dg * t1; vec3 N2 = (P2 - C) / Ri;
   vec3 dc = refract(dg, N2, uIor);
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
@@ -372,10 +408,16 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     trans = inFrame(uv) ? texture2D(uBehind, uv).rgb : env(dc);
     path += t1;
 #else
-    float cav = max(bk.a - length(vWp - cameraPosition) - 2.0 * w, 0.0);
+    float cav = max(bk.a - length(Wp - cameraPosition) - 2.0 * w, 0.0);
     vec3 P3 = P2 + dc * cav;
+#if OWN_SHAPE == 1
+    // The large cloud's far wall turns as its lobes do: the face there is asked of the shape, not read from the
+    // drawn back faces, whose one answer a pixel the wall's bend would spread into stepped bands near the outline.
+    vec3 Nb = lobeNormal(P3);
+#else
     vec4 bk3 = texture2D(uBack, proj(P3)); if(bk3.a < 0.001) bk3 = bk;
     vec3 Nb = dot(bk3.xyz, bk3.xyz) > 0.01 ? safeNormalize(bk3.xyz) : dc;
+#endif
     if(dot(Nb, dc) < 0.0) Nb = -Nb;
     vec3 dg2 = refract(dc, -Nb, 1.0 / uIor);
     float b2 = Ri * dot(Nb, dg2);

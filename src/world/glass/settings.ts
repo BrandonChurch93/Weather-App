@@ -19,7 +19,7 @@ export const GLASS = {
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
-  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the four reads of the test stand this many pixels apart
+  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the test's answer fades over this many pixels (the large cloud asks its lobes; a dressed mesh takes four reads this far apart)
   seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
@@ -78,7 +78,7 @@ export const GLASS = {
   // into the wall it stands (in walls), edge the last share of its radius over which it falls (a hard edge), lift how
   // far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED to
   // where the picture's two flares stand).
-  sunCore: { gain: 90, halfDeg: 2.8, reach: 0.55, edge: 0.75, lift: 0.45 },
+  sunCore: { gain: 300, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
@@ -110,6 +110,7 @@ export const GLASS = {
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
   meshDetail: 44, // starting number
+  ontoShape: 2, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
   chosen: 'full',
 };
