@@ -63,7 +63,7 @@
         "stationId": "KBJC",
         "stationName": "Broomfield / Jeffco",
         "timestamp": "2026-06-18T22:53:00+00:00",
-        "rawMessage": "KBJC 182253Z 27008KT 10SM 23/20 A2992 RMK AO2",
+        "rawMessage": "KBJC 182253Z 27008KT 10SM 23/19 A2992 RMK AO2",
         "textDescription": "Thunderstorm",
         "icon": "https://api.weather.gov/icons/land/day/tsra?size=medium",
         "presentWeather": [],
@@ -74,7 +74,7 @@
         },
         "dewpoint": {
             "unitCode": "wmoUnit:degC",
-            "value": 19.68,
+            "value": 19.44,
             "qualityControl": "V"
         },
         "windDirection": {

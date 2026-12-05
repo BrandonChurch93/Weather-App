@@ -79,7 +79,8 @@ function stationOf(setDir, placeId) {
 // One OBS record. `o` holds shown values (°F, mph, miles) or stored ones where 10.x gives them.
 function obsRecord(station, time, o, isDay) {
   const tempC = o.tempC ?? storedC(o.tempF);
-  const dewC = o.dewC ?? round2(dewPointC(tempC, o.humidity));
+  // A dew point section 10 does not give is set at the middle of its step, never above the temperature.
+  const dewC = o.dewC ?? Math.min(tempC, storedC(Math.floor(cToF(dewPointC(tempC, o.humidity)) + 0.5)));
   const humidity = o.humidity ?? Math.round(humidityOf(tempC, dewC));
   const windKmh = o.windKmh ?? storedKmh(o.windMph);
   const gustKmh = o.gustKmh ?? (o.gustMph == null ? null : storedKmh(o.gustMph));
@@ -263,7 +264,7 @@ function forecastFile(model, cell, instant, spec) {
     else name = isDay ? weekday : `${weekday} Night`;
     const code = isDay ? p.code : p.nightCode ?? p.code;
     const pop = isDay ? p.pop ?? 0 : p.nightPop ?? p.pop ?? 0;
-    const temperature = isDay ? p.high : p.low;
+    const temperature = isDay ? p.high : firstHour.d < 0 ? spec.lowBefore ?? p.low : p.low;
     const winds = part.map((h) => h.windMph);
     const lo = Math.min(...winds);
     const hi = Math.max(...winds);
@@ -346,7 +347,7 @@ function gridFile(model, cell, spec, point) {
     gridX: point.gridX,
     gridY: point.gridY,
     temperature: each('wmoUnit:degC', (h) => fToC(h.tempF)),
-    dewpoint: each('wmoUnit:degC', (h) => round2(dewPointC(fToC(h.tempF), h.humidity))),
+    dewpoint: each('wmoUnit:degC', (h) => Math.min(round2(dewPointC(fToC(h.tempF), h.humidity)), Math.floor(fToC(h.tempF) * 100) / 100)),
     maxTemperature: extremes(true),
     minTemperature: extremes(false),
     relativeHumidity: each('wmoUnit:percent', (h) => h.humidity),
@@ -452,6 +453,7 @@ function buildSet(dir, set) {
       model.midnight0 = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - offMin * MINUTE_MS;
     }
     const obs = { ...entry.obs };
+    if (entry.forecast && entry.forecast.windNowKmh === undefined) entry.forecast.windNowKmh = obs.windKmh ?? storedKmh(obs.windMph);
     if (obs.humidity === undefined && obs.dewC === undefined) obs.humidity = model.list.find((h) => h.k === 0).humidity;
     files.push(write(dir, `obs/${station.id}.json`, authored({ '@context': T.obs['@context'], ...obsRecord(station, when, obs, entry.obsIsDay) })));
     if (entry.obslist) {

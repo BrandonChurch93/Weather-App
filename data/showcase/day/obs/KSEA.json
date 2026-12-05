@@ -74,7 +74,7 @@
         },
         "dewpoint": {
             "unitCode": "wmoUnit:degC",
-            "value": 16.03,
+            "value": 16.11,
             "qualityControl": "V"
         },
         "windDirection": {

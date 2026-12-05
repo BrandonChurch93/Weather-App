@@ -63,7 +63,7 @@
         "stationId": "KBJC",
         "stationName": "Broomfield / Jeffco",
         "timestamp": "2026-06-18T18:53:00+00:00",
-        "rawMessage": "KBJC 181853Z 27004KT 4SM 30/10 A2992 RMK AO2",
+        "rawMessage": "KBJC 181853Z 27004KT 4SM 30/09 A2992 RMK AO2",
         "textDescription": "Haze",
         "icon": "https://api.weather.gov/icons/land/day/haze?size=medium",
         "presentWeather": [],
@@ -74,7 +74,7 @@
         },
         "dewpoint": {
             "unitCode": "wmoUnit:degC",
-            "value": 9.51,
+            "value": 9.44,
             "qualityControl": "V"
         },
         "windDirection": {

@@ -77,7 +77,7 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 2.35,
+                    "value": 2.22,
                     "qualityControl": "V"
                 },
                 "windDirection": {
@@ -183,7 +183,7 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 2.35,
+                    "value": 2.22,
                     "qualityControl": "V"
                 },
                 "windDirection": {
@@ -289,7 +289,7 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 2.35,
+                    "value": 2.22,
                     "qualityControl": "V"
                 },
                 "windDirection": {
@@ -395,7 +395,7 @@
                 },
                 "dewpoint": {
                     "unitCode": "wmoUnit:degC",
-                    "value": 2.35,
+                    "value": 2.22,
                     "qualityControl": "V"
                 },
                 "windDirection": {

@@ -63,7 +63,7 @@
         "stationId": "KSLI",
         "stationName": "Los Alamitos Army Airfield",
         "timestamp": "2026-06-19T00:53:00+00:00",
-        "rawMessage": "KSLI 190053Z 26007KT 10SM 21/15 A2994 RMK AO2",
+        "rawMessage": "KSLI 190053Z 26007KT 10SM 21/14 A2994 RMK AO2",
         "textDescription": "Clear",
         "icon": "https://api.weather.gov/icons/land/day/skc?size=medium",
         "presentWeather": [],
@@ -74,7 +74,7 @@
         },
         "dewpoint": {
             "unitCode": "wmoUnit:degC",
-            "value": 14.51,
+            "value": 14.44,
             "qualityControl": "V"
         },
         "windDirection": {

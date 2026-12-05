@@ -1,0 +1,397 @@
+// npm run showcase: checks every set in data/showcase/ against DATA.md section 10.
+// One line per check; ends non-zero if any check fails. The figures typed here are
+// the ones section 10 gives, so the check does not lean on the scripts that wrote the sets.
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  ROOT, SHOWCASE, readJson, cToF, kmhToMph, paToInHg, metresToMiles, roundHalfUp, MID_STEP_REACH, offMiddle,
+  humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
+} from '../pipeline/showcase/lib.mjs';
+
+const config = readJson(join(ROOT, 'config', 'showcase.json'));
+const RECORDED = join(ROOT, 'data', 'recorded', '20261205T0639Z');
+const SHAPES = join(SHOWCASE, 'shapes');
+
+// 10.2: an observation is 5 to 50 minutes before the instant.
+const OBS_AGE_MINUTES = [5, 50];
+const HOURS_SENT = 156;
+const PERIODS_SENT = 14;
+const HUMIDITY_SLACK = 3; // percent between the stated humidity and the one the dew point gives
+// Stored values section 10 gives that are not at the middle of a step; kept as given (10.10).
+const GIVEN_OFF_MIDDLE = { day: ['dew point'], rainbow: ['dew point'], windy: ['gust'], hurricane: ['wind'] };
+
+// ---- the figures of section 10 ----
+const DAY_PLACES = ['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny'];
+const SEARCH_PLACES = ['seatac-wa', 'seaside-ca', 'seal-beach-ca', 'searcy-ar', 'seagoville-tx'];
+// 10.4
+const DENVER_OBS = { temperature: 17.78, dewpoint: 12.44, relativeHumidity: 71, windSpeed: 14.48, windDirection: 270, windGust: 27.36, visibility: 14484, barometricPressure: 101320 };
+const DENVER_SHOWN = { temp: 64, wind: 9, gust: 17, miles: 9, inches: '29.92', feels: 62, high: 84, low: 57, sky: 70 };
+const DENVER_PRESSURES = [101320, 101310, 101295, 101283];
+const DENVER_PRESSURE_CHANGE = '0.01';
+// 10.5: temperature, chance, wind, humidity, code, hour by hour from 7 PM; then the sky cover of GRID.
+const DENVER_HOURS = [
+  [64, 40, 9, 71, 'rain_showers_hi'], [62, 40, 9, 71, 'rain'], [61, 15, 8, 70, 'sct'], [60, 5, 7, 66, 'skc'], [59, 0, 6, 64, 'skc'], [59, 0, 5, 65, 'skc'],
+  [58, 0, 5, 67, 'skc'], [58, 0, 4, 69, 'skc'], [57, 0, 4, 71, 'skc'], [57, 0, 4, 73, 'skc'], [57, 0, 4, 74, 'skc'], [58, 0, 4, 72, 'skc'],
+  [61, 0, 5, 66, 'skc'], [64, 0, 6, 58, 'skc'], [68, 0, 6, 50, 'skc'], [71, 0, 6, 44, 'skc'], [74, 0, 6, 38, 'skc'],
+];
+const DENVER_SKY = [70, 60, 45, 10, 5];
+const DENVER_GRID_WIND = { fromLocalHour: 21, kmh: [12.87, 11.27, 9.66, 8.05, 8.05, 6.44, 6.44], gustCeilingKmh: 24.14 };
+// 10.5, the week: [name, temperature, chance, code].
+const DENVER_WEEK = [
+  ['Tonight', 57, 40, 'rain'], ['Friday', 86, 5, 'skc'], ['Friday Night', 58, null, null], ['Saturday', 88, 10, 'sct'], ['Saturday Night', 60, null, null],
+  ['Sunday', 91, 5, 'skc'], ['Sunday Night', 62, null, null], ['Monday', 85, 60, 'tsra'], ['Monday Night', 59, null, null], ['Tuesday', 74, 40, 'rain'],
+  ['Tuesday Night', 54, null, null], ['Wednesday', 79, 10, 'sct'], ['Wednesday Night', 55, null, null], ['Thursday', 83, 5, 'skc'],
+];
+// 10.6: OBS temperature, code, words, shown; GRID high and low, shown.
+const OTHER_PLACES = {
+  'nampa-id': { c: 28.33, code: 'skc', words: 'Clear', shown: 83, highC: 32.78, lowC: 15.56, high: 91, low: 60 },
+  'seattle-wa': { c: 17.22, code: 'fog', words: 'Fog/Mist', shown: 63, highC: 20.0, lowC: 12.22, high: 68, low: 54 },
+  'atlanta-ga': { c: 26.11, code: 'tsra', words: 'Thunderstorm', shown: 79, highC: 31.11, lowC: 21.67, high: 88, low: 71, windKmh: 28.97, windDeg: 240, windShown: 18 },
+  'new-york-ny': { c: 23.89, code: 'skc', words: 'Clear', shown: 75, highC: 27.78, lowC: 19.44, high: 82, low: 67, windKmh: 14.48 },
+  'seatac-wa': { c: 16.67, code: 'fog', shown: 62 },
+  'seaside-ca': { c: 15.0, code: 'fog', shown: 59 },
+  'seal-beach-ca': { c: 21.11, code: 'skc', shown: 70 },
+  'searcy-ar': { c: 26.11, code: 'skc', shown: 79 },
+  'seagoville-tx': { c: 32.78, code: 'skc', shown: 91 },
+};
+// 10.7
+const ATLANTA = { lat: 33.749, lon: -84.388 };
+const WARNING = {
+  ring: [[-84.5, 33.66], [-84.44, 33.9], [-83.92, 34.06], [-83.86, 33.84], [-84.5, 33.66]],
+  properties: { event: 'Severe Thunderstorm Warning', messageType: 'Alert', severity: 'Severe', certainty: 'Observed', urgency: 'Immediate', sent: '2026-06-18T21:38:00-04:00', effective: '2026-06-18T21:38:00-04:00', onset: '2026-06-18T21:38:00-04:00', ends: '2026-06-18T23:00:00-04:00', expires: '2026-06-18T23:00:00-04:00', senderName: 'NWS Peachtree City GA', areaDesc: 'DeKalb, GA; Fulton, GA; Gwinnett, GA' },
+  parameters: { VTEC: '/O.NEW.KFFC.SV.W.0142.260619T0138Z-260619T0300Z/', eventMotionDescription: '2026-06-19T01:38:00-00:00...storm...240DEG...22KT...33.77,-84.30', maxWindGust: '70 MPH', maxHailSize: '1.00', windThreat: 'RADAR INDICATED', hailThreat: 'RADAR INDICATED', thunderstormDamageThreat: 'CONSIDERABLE' },
+  holds: ['At 9:38 PM EDT, a severe thunderstorm was located over Decatur, moving northeast at 25 mph.', '70 mph wind gusts and quarter size hail.', 'Radar indicated.', 'Hail damage to vehicles is expected. Expect considerable tree damage. Wind damage is also likely to mobile homes, roofs and outbuildings.', 'Locations impacted include Decatur, Tucker, Stone Mountain, Lilburn, Snellville and Lawrenceville.'],
+  instruction: 'For your protection move to an interior room on the lowest floor of a building.',
+  moving: 'NE 25',
+};
+// 10.10, "What the set carries": OBS code, words, temperature, visibility in metres, wind and gust in km/h, GRID sky cover.
+const CARRIES = {
+  sunny: { code: 'skc', c: 27.78, shown: 82 }, partly_cloudy: { code: 'sct', c: 26.67 }, cloudy: { code: 'ovc', c: 20.0 },
+  rain: { code: 'rain', words: 'Rain', c: 16.11, sky: 95 }, heavy_rain: { code: 'rain', words: 'Heavy Rain', c: 14.44 },
+  showers: { code: 'rain_showers', words: 'Rain Showers', c: 18.33 }, thunderstorm: { code: 'tsra', words: 'Thunderstorm', c: 22.22, shown: 72, alerts: 0 },
+  rainbow: { day: true }, fog: { code: 'fog', visibilityM: 400 }, haze: { code: 'haze', visibilityM: 6000 }, smoke: { code: 'smoke', visibilityM: 3000 },
+  dust: { code: 'dust', windKmh: 48.28 }, windy: { code: 'wind_few', windKmh: 45.06, gustKmh: 66.0, windShown: 28, gustShown: 41 },
+  hot: { code: 'skc', c: 38.33, shown: 101 }, cold: { code: 'skc', c: -13.33, shown: 8 }, snow: { code: 'snow', words: 'Snow', c: -2.78, sky: 100, shown: 27 },
+  blizzard: { code: 'blizzard', c: -9.44, windKmh: 61.16 }, ice: { code: 'fzra', words: 'Freezing Rain', c: -1.11, sky: 100, shown: 30 },
+  tornado: { code: 'tsra', tornado: true }, hurricane: { code: 'hurricane', windKmh: 130, place: 'miami-fl' },
+  clear_night: { code: 'skc' }, partly_cloudy_night: { code: 'sct' }, stars: { code: 'skc' }, full_moon: { code: 'skc' }, northern_lights: { code: 'skc', aurora: true },
+};
+const DENVER = { lat: 39.7392, lon: -104.9903 };
+const AURORA = { value: 60, south: 41, north: 44 };
+
+// ---- the checks ----
+let failed = 0;
+let lines = 0;
+function check(set, name, ok, detail = '') {
+  lines += 1;
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${set}: ${name}${!ok && detail ? ` (${detail})` : ''}`);
+}
+const note = (set, text) => console.log(`left ${set}: ${text}`);
+
+function walk(dir, base = dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full, base) : [full.slice(base.length + 1).split('\\').join('/')];
+  }).sort();
+}
+
+// Shape, key for key. Null stands for any value, as real replies carry nulls where a station
+// reports nothing; an empty list in the recorded reply says nothing about its members.
+const OPEN_MAPS = /\.(parameters|@context)$/;
+function shapeDiff(ref, got, path, out) {
+  if (out.length > 5 || ref === null || got === null || ref === undefined) return;
+  const kind = (v) => (Array.isArray(v) ? 'list' : typeof v);
+  if (kind(ref) !== kind(got)) { out.push(`${path}: ${kind(got)} where the reply has ${kind(ref)}`); return; }
+  if (OPEN_MAPS.test(path)) return;
+  if (Array.isArray(ref)) {
+    if (ref.length > 0) got.forEach((item, i) => shapeDiff(ref[0], item, `${path}[${i}]`, out));
+    return;
+  }
+  if (typeof ref !== 'object') return;
+  const a = Object.keys(ref);
+  const b = Object.keys(got).filter((k) => !(path === '' && k === 'authored'));
+  for (const k of a) if (!b.includes(k)) out.push(`${path}.${k} missing`);
+  for (const k of b) if (!a.includes(k)) out.push(`${path}.${k} is not in the reply`);
+  for (const k of a) if (b.includes(k)) shapeDiff(ref[k], got[k], `${path}.${k}`, out);
+}
+const reference = (family) => {
+  const recorded = { obs: 'obs/KBJC.json', obslist: 'obslist/KBJC.json', hourly: 'hourly/denver-co.json', forecast: 'forecast/denver-co.json', grid: 'grid/denver-co.json', points: 'points/denver-co.json', stations: 'stations/denver-co.json', alerts: 'alerts.json' }[family];
+  const kept = { obs: 'obs.json', obslist: 'obslist.json', hourly: 'hourly.json', forecast: 'forecast.json', grid: 'grid.json', points: 'point.json', stations: 'stations.json', alerts: 'alerts-active.json', aurora: 'fields-sky-aurora.json' }[family];
+  return recorded && existsSync(join(RECORDED, recorded)) ? readJson(join(RECORDED, recorded)) : readJson(join(SHAPES, kept));
+};
+const REF = Object.fromEntries(['obs', 'obslist', 'hourly', 'forecast', 'grid', 'points', 'stations', 'alerts', 'aurora'].map((f) => [f, reference(f)]));
+// The recorded day had no alert in force, so a feature's shape comes from a recorded list of real warnings.
+const alertFeatures = readJson(join(SHAPES, 'alerts.json')).features;
+const REF_FEATURE = alertFeatures.find((f) => f.properties.messageType === 'Alert' && f.properties.parameters.maxHailSize) ?? alertFeatures[0];
+
+const ms = (text) => new Date(text).getTime();
+const shownF = (c) => roundHalfUp(cToF(c));
+const shownMph = (kmh) => roundHalfUp(kmhToMph(kmh));
+const near = (a, b, slack = 0.005) => typeof a === 'number' && Math.abs(a - b) <= slack;
+const codeOf = (address, forNow = true) => iconCode(address, forNow)?.code ?? null;
+
+function checkSet(set, dir, expect) {
+  const read = (file) => readJson(join(dir, file));
+  const has = (file) => existsSync(join(dir, file));
+
+  // The manifest (10.2).
+  if (!has('manifest.json')) { check(set, 'manifest.json is there', false); return; }
+  const manifest = read('manifest.json');
+  const instant = ms(manifest.instant);
+  check(set, 'manifest: "authored": true and the name', manifest.authored === true && manifest.name === set.split('/').pop(), `name ${manifest.name}`);
+  check(set, `manifest: the instant is ${expect.instant}`, instant === ms(expect.instant) && /Z$/.test(String(manifest.instant)), String(manifest.instant));
+  check(set, 'manifest: the current place and the saved places in order', manifest.currentPlace === expect.saved[0] && JSON.stringify(manifest.savedPlaces) === JSON.stringify(expect.saved), JSON.stringify(manifest.savedPlaces));
+  const onDisk = walk(dir).filter((f) => f !== 'manifest.json');
+  const listed = (manifest.files ?? []).map((f) => (typeof f === 'string' ? f : f.path));
+  check(set, 'manifest: lists the files on disk, no more and no fewer', JSON.stringify([...listed].sort()) === JSON.stringify(onDisk), `${listed.length} listed, ${onDisk.length} on disk`);
+
+  // The files of 10.3.
+  const places = [...expect.saved, ...(expect.search ?? [])];
+  const stationOf = {};
+  const wanted = ['alerts.json', 'fields/sky/aurora.json'];
+  for (const id of places) {
+    wanted.push(`points/${id}.json`, `stations/${id}.json`);
+    if (has(`stations/${id}.json`)) {
+      stationOf[id] = read(`stations/${id}.json`).features[0].properties.stationIdentifier;
+      wanted.push(`obs/${stationOf[id]}.json`);
+    }
+  }
+  for (const id of expect.saved) wanted.push(`hourly/${id}.json`, `forecast/${id}.json`, `grid/${id}.json`);
+  if (stationOf[expect.saved[0]]) wanted.push(`obslist/${stationOf[expect.saved[0]]}.json`);
+  const missing = wanted.filter((f) => !has(f));
+  check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
+  if (missing.length > 0) return;
+  if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
+
+  // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
+  const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
+  const unflagged = flagged.filter((f) => read(f).authored !== true);
+  check(set, `authored: "authored": true on each of ${flagged.length} authored files`, unflagged.length === 0, unflagged.join(', '));
+  const real = onDisk.filter((f) => /^(points|stations)\//.test(f));
+  check(set, `authored: the ${real.length} POINT and STATIONS files are real replies, with no flag`, real.every((f) => read(f).authored === undefined && String(read(f).id ?? read(f).features?.[0]?.id ?? '').startsWith('https://api.weather.gov/')));
+
+  // Shape, key for key (10.2).
+  for (const f of onDisk.filter((x) => x.endsWith('.json') && !x.startsWith('fields/'))) {
+    const family = f === 'alerts.json' ? 'alerts' : f.split('/')[0];
+    const out = [];
+    shapeDiff(REF[family], read(f), '', out);
+    if (family === 'alerts') read(f).features.forEach((feature, i) => shapeDiff(REF_FEATURE, feature, `.features[${i}]`, out));
+    check(set, `shape: ${f} is the recorded reply's, key for key`, out.length === 0, out.slice(0, 4).join('; '));
+  }
+  {
+    const out = [];
+    shapeDiff(REF.aurora, read('fields/sky/aurora.json'), '', out);
+    const a = read('fields/sky/aurora.json');
+    check(set, 'shape: fields/sky/aurora.json is the data repo file\'s, key for key', out.length === 0 && a.values.length === a.rows * a.columns, out.join('; '));
+  }
+
+  const alerts = read('alerts.json').features;
+  for (const id of places) {
+    const station = stationOf[id];
+    const obs = read(`obs/${station}.json`).properties;
+    const tag = `${id} OBS ${station}`;
+    const age = (instant - ms(obs.timestamp)) / MINUTE_MS;
+    check(set, `times: ${tag} is ${OBS_AGE_MINUTES[0]} to ${OBS_AGE_MINUTES[1]} minutes before the instant`, age >= OBS_AGE_MINUTES[0] && age <= OBS_AGE_MINUTES[1], `${age} minutes`);
+    // Mid-step (10.2).
+    const exempt = GIVEN_OFF_MIDDLE[set.split('/').pop()] ?? [];
+    const off = [];
+    const mid = (label, shown, step = 1) => { if (shown !== null && !exempt.includes(label) && offMiddle(shown, step) > MID_STEP_REACH) off.push(`${label} ${shown.toFixed(3)}`); };
+    mid('temperature', cToF(obs.temperature.value));
+    mid('dew point', cToF(obs.dewpoint.value));
+    mid('wind', kmhToMph(obs.windSpeed.value));
+    mid('gust', obs.windGust.value === null ? null : kmhToMph(obs.windGust.value));
+    mid('pressure', paToInHg(obs.barometricPressure.value), 0.01);
+    const miles = metresToMiles(obs.visibility.value);
+    if (miles >= 1 && miles < 10) mid('visibility', miles);
+    check(set, `mid-step: ${tag} temperature, dew point, wind, gust, pressure, visibility${exempt.length ? ` (${exempt.join(', ')} kept as section 10 gives it)` : ''}`, off.length === 0, off.join(', '));
+    // Agreements (10.2).
+    const humidity = humidityOf(obs.temperature.value, obs.dewpoint.value);
+    check(set, `agree: ${tag} dew point not above the temperature, and the humidity is the one they give`, obs.dewpoint.value <= obs.temperature.value && Math.abs(humidity - obs.relativeHumidity.value) <= HUMIDITY_SLACK, `dew ${obs.dewpoint.value}, temp ${obs.temperature.value}, humidity ${obs.relativeHumidity.value} against ${humidity.toFixed(1)}`);
+  }
+
+  for (const id of expect.saved) {
+    const obs = read(`obs/${stationOf[id]}.json`).properties;
+    const hourly = read(`hourly/${id}.json`).properties;
+    const forecast = read(`forecast/${id}.json`).properties;
+    const grid = read(`grid/${id}.json`).properties;
+    const H = hourly.periods;
+    const F = forecast.periods;
+    // Times.
+    const stepOk = H.every((p, i) => ms(p.endTime) - ms(p.startTime) === HOUR_MS && (i === 0 || ms(p.startTime) === ms(H[i - 1].endTime)));
+    check(set, `times: ${id} HOURLY has ${HOURS_SENT} periods an hour long, from the whole hour before the instant`, H.length === HOURS_SENT && stepOk && ms(H[0].startTime) === hourBefore(new Date(instant)).getTime(), `${H.length} periods from ${H[0]?.startTime}`);
+    const runOk = F.every((p, i) => i === 0 || ms(p.startTime) === ms(F[i - 1].endTime));
+    check(set, `times: ${id} FORECAST has ${PERIODS_SENT} periods end to end, the first holding the instant`, F.length === PERIODS_SENT && runOk && ms(F[0].startTime) <= instant && instant < ms(F[0].endTime), `${F.length} periods from ${F[0]?.startTime}`);
+    const made = [hourly.generatedAt, hourly.updateTime, forecast.generatedAt, forecast.updateTime, grid.updateTime].map(ms);
+    check(set, `times: ${id} HOURLY, FORECAST and GRID were made before the instant, and GRID covers it`, made.every((t) => t <= instant) && span(grid.validTimes).from <= instant && Boolean(entryAt(grid.temperature, instant)));
+    // Mid-step for the GRID values a screen shows.
+    const off = [];
+    const mid = (label, shown) => { if (offMiddle(shown) > MID_STEP_REACH) off.push(`${label} ${shown.toFixed(3)}`); };
+    for (const layer of ['temperature', 'apparentTemperature']) mid(layer, cToF(entryAt(grid[layer], instant).value));
+    for (const layer of ['maxTemperature', 'minTemperature']) for (const v of grid[layer].values) mid(layer, cToF(v.value));
+    const exempt = GIVEN_OFF_MIDDLE[set.split('/').pop()] ?? [];
+    if (!exempt.includes('wind')) mid('windSpeed', kmhToMph(entryAt(grid.windSpeed, instant).value));
+    if (!exempt.includes('gust')) mid('windGust', kmhToMph(entryAt(grid.windGust, instant).value));
+    check(set, `mid-step: ${id} GRID temperature, feels like, wind and gust at the instant, every high and low`, off.length === 0, off.slice(0, 5).join(', '));
+    // Agreements.
+    const dewAbove = H.filter((p) => cToF(p.dewpoint.value) > p.temperature + 0.5).length;
+    const gridDewAbove = grid.temperature.values.filter((v) => (entryAt(grid.dewpoint, span(v.validTime).from)?.value ?? -Infinity) > v.value).length;
+    check(set, `agree: ${id} no hour's dew point above its temperature, in HOURLY and in GRID`, dewAbove === 0 && gridDewAbove === 0, `${dewAbove} hours of HOURLY, ${gridDewAbove} of GRID`);
+    const lowAbove = F.filter((p, i) => !p.isDaytime && ((F[i + 1] && p.temperature > F[i + 1].temperature) || (F[i - 1] && p.temperature > F[i - 1].temperature))).map((p) => p.name);
+    check(set, `agree: ${id} no night low above the high of the day before or after`, lowAbove.length === 0, lowAbove.join(', '));
+    const outside = F.filter((p) => {
+      const temps = H.filter((h) => ms(h.startTime) >= ms(p.startTime) && ms(h.startTime) < ms(p.endTime)).map((h) => h.temperature);
+      return temps.length > 0 && (p.isDaytime ? Math.max(...temps) > p.temperature : Math.min(...temps) < p.temperature);
+    }).map((p) => p.name);
+    check(set, `agree: ${id} no hour of HOURLY above its day's high or under its night's low in FORECAST`, outside.length === 0, outside.join(', '));
+    const gridOff = F.filter((p) => {
+      const entry = entryAt(p.isDaytime ? grid.maxTemperature : grid.minTemperature, (ms(p.startTime) + ms(p.endTime)) / 2);
+      return entry && shownF(entry.value) !== p.temperature;
+    }).map((p) => p.name);
+    check(set, `agree: ${id} GRID's highs and lows are FORECAST's`, gridOff.length === 0, gridOff.join(', '));
+    check(set, `agree: ${id} the first hour of HOURLY shows the OBS temperature, and GRID the same`, H[0].temperature === shownF(obs.temperature.value) && shownF(entryAt(grid.temperature, instant).value) === H[0].temperature, `HOURLY ${H[0].temperature}, OBS ${shownF(obs.temperature.value)}, GRID ${shownF(entryAt(grid.temperature, instant).value)}`);
+    check(set, `agree: ${id} the first hour of HOURLY carries the OBS code and the OBS wind direction`, codeOf(H[0].icon, false) === codeOf(obs.icon) && shownMph(entryAt(grid.windSpeed, instant).value) === shownMph(obs.windSpeed.value), `HOURLY ${codeOf(H[0].icon, false)}, OBS ${codeOf(obs.icon)}; GRID wind ${shownMph(entryAt(grid.windSpeed, instant).value)}, OBS ${shownMph(obs.windSpeed.value)}`);
+    const wrongWord = H.filter((p) => !p.icon.includes(p.isDaytime ? '/day/' : '/night/')).length;
+    check(set, `agree: ${id} each hour's icon address says day or night as the period does`, wrongWord === 0, `${wrongWord} hours`);
+  }
+
+  // The first place's record of past observations.
+  {
+    const station = stationOf[expect.saved[0]];
+    const list = read(`obslist/${station}.json`).features.map((f) => f.properties);
+    const obs = read(`obs/${station}.json`).properties;
+    check(set, `times: OBSLIST ${station} holds 4 records an hour apart, newest first, the newest the OBS record`, list.length === 4 && list[0].timestamp === obs.timestamp && list.every((r, i) => i === 0 || ms(list[i - 1].timestamp) - ms(r.timestamp) === HOUR_MS));
+  }
+  const live = alerts.filter((f) => ms(f.properties.sent) <= instant && instant < ms(f.properties.ends) && ms(f.properties.effective) <= instant && instant < ms(f.properties.expires));
+  check(set, `times: ALERTS, each of ${alerts.length} sent before the instant and ending after it`, live.length === alerts.length);
+  check(set, 'times: sky/aurora.json was observed before the instant', ms(read('fields/sky/aurora.json').observation) <= instant);
+  return { read, stationOf, instant, alerts };
+}
+
+function dayFigures(set, s, { warning }) {
+  const { read, stationOf, instant } = s;
+  const obs = read(`obs/${stationOf['denver-co']}.json`).properties;
+  const wrong = Object.entries(DENVER_OBS).filter(([k, v]) => obs[k].value !== v).map(([k]) => k);
+  check(set, '10.4: Denver OBS holds 17.78, 12.44, 71, 14.48 from 270, gust 27.36, 14484 m, 101320 Pa', wrong.length === 0, wrong.join(', '));
+  check(set, '10.4: Denver OBS code rain_showers_hi with 40, words "Light Rain"', codeOf(obs.icon) === 'rain_showers_hi' && iconCode(obs.icon).percent === 40 && obs.textDescription === 'Light Rain', `${obs.icon} ${obs.textDescription}`);
+  const shown = { temp: shownF(obs.temperature.value), wind: shownMph(obs.windSpeed.value), gust: shownMph(obs.windGust.value), miles: roundHalfUp(metresToMiles(obs.visibility.value)), inches: paToInHg(obs.barometricPressure.value).toFixed(2) };
+  check(set, '10.4: by 11.1 that shows 64°, 9 mph, gusts 17, 9 mi, 29.92 in', Object.keys(shown).every((k) => shown[k] === DENVER_SHOWN[k]), JSON.stringify(shown));
+  const list = read(`obslist/${stationOf['denver-co']}.json`).features.map((f) => f.properties.barometricPressure.value);
+  const change = paToInHg(list[0] - list[3]).toFixed(2);
+  check(set, '10.3: Denver OBSLIST pressures 101320, 101310, 101295, 101283, a rise of 0.01 in over three hours', JSON.stringify(list) === JSON.stringify(DENVER_PRESSURES) && change === DENVER_PRESSURE_CHANGE, `${list.join(', ')}; ${change}`);
+  const grid = read('grid/denver-co.json').properties;
+  const at = (layer, t = instant) => entryAt(grid[layer], t)?.value;
+  const night = entryAt(grid.minTemperature, instant + 6 * HOUR_MS)?.value;
+  const g = { feels: shownF(at('apparentTemperature')), high: shownF(at('maxTemperature')), low: shownF(night), sky: at('skyCover') };
+  check(set, '10.4: Denver GRID gives feels like 62°, high 84°, low 57°, sky cover 70', g.feels === DENVER_SHOWN.feels && g.high === DENVER_SHOWN.high && g.low === DENVER_SHOWN.low && g.sky === DENVER_SHOWN.sky, JSON.stringify(g));
+  const H = read('hourly/denver-co.json').properties.periods;
+  const hoursOff = DENVER_HOURS.map(([temp, pop, wind, humidity, code], i) => {
+    const p = H[i];
+    const ok = p.temperature === temp && p.probabilityOfPrecipitation.value === pop && p.windSpeed === `${wind} mph` && p.relativeHumidity.value === humidity && codeOf(p.icon, false) === code;
+    return ok ? null : `hour ${i + 1}: ${p.temperature} ${p.probabilityOfPrecipitation.value} ${p.windSpeed} ${p.relativeHumidity.value} ${codeOf(p.icon, false)}`;
+  }).filter(Boolean);
+  check(set, `10.5: Denver's ${DENVER_HOURS.length} hours from 7 PM: temperature, chance, wind, humidity, code`, hoursOff.length === 0, hoursOff.slice(0, 3).join('; '));
+  const start = hourBefore(new Date(instant)).getTime();
+  const sky = DENVER_SKY.map((_, i) => at('skyCover', start + i * HOUR_MS));
+  check(set, '10.5: Denver GRID sky cover 70, 60, 45, 10, 5 from 7 PM', JSON.stringify(sky) === JSON.stringify(DENVER_SKY), sky.join(', '));
+  const from = H.find((p) => Number(p.startTime.slice(11, 13)) === DENVER_GRID_WIND.fromLocalHour);
+  const winds = DENVER_GRID_WIND.kmh.map((_, i) => at('windSpeed', ms(from.startTime) + i * HOUR_MS));
+  const gusts = DENVER_GRID_WIND.kmh.map((_, i) => at('windGust', ms(from.startTime) + i * HOUR_MS));
+  check(set, '10.5: Denver GRID wind 12.87, 11.27, 9.66, 8.05, 8.05, 6.44, 6.44 km/h from 9 PM, no gust over 24.14', JSON.stringify(winds) === JSON.stringify(DENVER_GRID_WIND.kmh) && gusts.every((v) => v <= DENVER_GRID_WIND.gustCeilingKmh), `${winds.join(', ')}; gusts ${gusts.join(', ')}`);
+  const F = read('forecast/denver-co.json').properties.periods;
+  const weekOff = DENVER_WEEK.map(([name, temp, pop, code], i) => {
+    const p = F[i];
+    const ok = p.name === name && p.temperature === temp && (pop === null || (p.probabilityOfPrecipitation.value ?? 0) === pop) && (code === null || codeOf(p.icon) === code);
+    return ok ? null : `${p.name} ${p.temperature} ${p.probabilityOfPrecipitation.value} ${codeOf(p.icon)}`;
+  }).filter(Boolean);
+  check(set, '10.5: Denver\'s week: Tonight 57, then 86/58, 88/60, 91/62, 85/59, 74/54, 79/55, 83 with their chances and codes', weekOff.length === 0, weekOff.join('; '));
+  if (!warning) return;
+
+  for (const [id, want] of Object.entries(OTHER_PLACES)) {
+    const o = read(`obs/${stationOf[id]}.json`).properties;
+    let ok = o.temperature.value === want.c && codeOf(o.icon) === want.code && shownF(o.temperature.value) === want.shown && (!want.words || o.textDescription === want.words);
+    let got = `${o.temperature.value} ${codeOf(o.icon)} "${o.textDescription}"`;
+    if (want.windKmh) { ok = ok && o.windSpeed.value === want.windKmh && (!want.windDeg || o.windDirection.value === want.windDeg) && (!want.windShown || shownMph(o.windSpeed.value) === want.windShown); got += ` wind ${o.windSpeed.value} from ${o.windDirection.value}`; }
+    if (want.highC !== undefined) {
+      const gr = read(`grid/${id}.json`).properties;
+      const high = gr.maxTemperature.values.filter((v) => span(v.validTime).from <= instant).pop()?.value;
+      const low = entryAt(gr.minTemperature, instant + 6 * HOUR_MS)?.value;
+      ok = ok && high === want.highC && low === want.lowC && shownF(high) === want.high && shownF(low) === want.low;
+      got += `; GRID ${high}, ${low}`;
+    }
+    check(set, `10.6: ${id} OBS ${want.c} ${want.code}, shown ${want.shown}°${want.highC !== undefined ? `; GRID ${want.highC}, ${want.lowC}, shown H ${want.high}° L ${want.low}°` : ''}`, ok, got);
+  }
+
+  const feature = s.alerts[0];
+  const p = feature?.properties ?? {};
+  check(set, '10.7: ALERTS holds one feature, a polygon of the four corners given', s.alerts.length === 1 && feature.geometry?.type === 'Polygon' && JSON.stringify(feature.geometry.coordinates[0]) === JSON.stringify(WARNING.ring));
+  check(set, '10.7: the polygon holds Atlanta (33.749, -84.388)', Boolean(feature) && inside(feature.geometry.coordinates[0], ATLANTA.lon, ATLANTA.lat));
+  const fieldsOff = Object.entries(WARNING.properties).filter(([k, v]) => p[k] !== v).map(([k]) => k);
+  check(set, '10.7: event, messageType, severity, certainty, urgency, the five times, senderName, areaDesc', fieldsOff.length === 0, fieldsOff.join(', '));
+  const paramsOff = Object.entries(WARNING.parameters).filter(([k, v]) => p.parameters?.[k]?.[0] !== v).map(([k]) => k);
+  check(set, '10.7: parameters VTEC, eventMotionDescription, maxWindGust, maxHailSize, windThreat, hailThreat, thunderstormDamageThreat', paramsOff.length === 0, paramsOff.join(', '));
+  const flat = String(p.description ?? '').replace(/\s+/g, ' ');
+  const lacks = WARNING.holds.filter((sentence) => !flat.includes(sentence.toUpperCase()));
+  check(set, '10.7: description in capitals with line breaks, holding the five passages', lacks.length === 0 && p.description === p.description?.toUpperCase() && p.description.includes('\n'), lacks.join(' | '));
+  check(set, '10.7: instruction', String(p.instruction ?? '').replace(/\s+/g, ' ') === WARNING.instruction, p.instruction);
+  const motion = /\.\.\.(\d+)DEG\.\.\.(\d+)KT\.\.\./.exec(p.parameters?.eventMotionDescription?.[0] ?? '');
+  const moving = motion ? `${compass8(Number(motion[1]) + 180)} ${Math.round((Number(motion[2]) * KNOTS_TO_MPH) / 5) * 5}` : '';
+  check(set, '10.7: by 11.1 the motion 240DEG 22KT reads MOVING NE 25 mph', moving === WARNING.moving, moving);
+  const aurora = read('fields/sky/aurora.json');
+  check(set, '10.3: sky/aurora.json holds no aurora anywhere', aurora.values.every((v) => v === 0));
+}
+
+function kindFigures(set, key, s) {
+  const want = CARRIES[key];
+  const c = config.kinds[key];
+  const { read, stationOf, instant } = s;
+  const place = want.place ?? 'denver-co';
+  const obs = read(`obs/${stationOf[place]}.json`).properties;
+  const got = `${obs.temperature.value} ${codeOf(obs.icon)} "${obs.textDescription}" wind ${obs.windSpeed.value} gust ${obs.windGust.value} visibility ${obs.visibility.value}`;
+  let ok = codeOf(obs.icon) === want.code && (!want.words || obs.textDescription === want.words) && (want.c === undefined || obs.temperature.value === want.c) && (want.visibilityM === undefined || obs.visibility.value === want.visibilityM) && (want.windKmh === undefined || obs.windSpeed.value === want.windKmh) && (want.gustKmh === undefined || obs.windGust.value === want.gustKmh);
+  check(set, `10.10: OBS ${want.code}${want.words ? ` "${want.words}"` : ''}${want.c !== undefined ? ` ${want.c}` : ''}${want.visibilityM ? ` visibility ${want.visibilityM} m` : ''}${want.windKmh ? ` wind ${want.windKmh} km/h` : ''}${want.gustKmh ? ` gust ${want.gustKmh} km/h` : ''}`, ok, got);
+  ok = obs.windDirection.value === c.windFromDeg && shownMph(obs.windSpeed.value) === c.windMph && (c.gustMph === null ? obs.windGust.value === null : shownMph(obs.windGust.value) === c.gustMph);
+  check(set, `10.10: wind from ${c.windFromDeg}, ${c.windMph} mph, ${c.gustMph === null ? 'no gust' : `gust ${c.gustMph}`} (config kinds.${key})`, ok, `from ${obs.windDirection.value}, ${shownMph(obs.windSpeed.value)} mph, gust ${obs.windGust.value}`);
+  if (want.shown !== undefined) check(set, `10.10: by 11.1 the temperature shows ${want.shown}°`, shownF(obs.temperature.value) === want.shown, String(shownF(obs.temperature.value)));
+  if (want.windShown !== undefined) check(set, `10.10: by 11.1 the wind shows ${want.windShown} mph, gusts ${want.gustShown}`, shownMph(obs.windSpeed.value) === want.windShown && shownMph(obs.windGust.value) === want.gustShown);
+  if (want.sky !== undefined) check(set, `10.10: GRID sky cover ${want.sky}`, entryAt(read(`grid/${place}.json`).properties.skyCover, instant)?.value === want.sky);
+  if (want.visibilityM !== undefined && metresToMiles(want.visibilityM) < 1) check(set, '10.10: the visibility is under 1 mile before rounding ("Under 1 mi")', metresToMiles(obs.visibility.value) < 1);
+  if (want.tornado) {
+    const f = s.alerts[0];
+    check(set, '10.10: ALERTS holds one Tornado Warning whose polygon holds Denver, tornadoDetection "RADAR INDICATED"', s.alerts.length === 1 && f.properties.event === 'Tornado Warning' && inside(f.geometry.coordinates[0], DENVER.lon, DENVER.lat) && f.properties.parameters.tornadoDetection?.[0] === 'RADAR INDICATED' && f.properties.parameters.maxWindGust === undefined);
+  } else check(set, '10.10: no warning in ALERTS', s.alerts.length === 0, `${s.alerts.length} features`);
+  const a = read('fields/sky/aurora.json');
+  const rowOf = (lat) => Math.round(((a.north - lat) / (a.north - a.south)) * (a.rows - 1));
+  const band = [];
+  for (let lat = AURORA.south; lat <= AURORA.north; lat += 1) band.push(...a.values.slice(rowOf(lat) * a.columns, (rowOf(lat) + 1) * a.columns));
+  if (want.aurora) check(set, '10.10: sky/aurora.json holds 60 at latitude 41 to 44 north', band.every((v) => v === AURORA.value), `${Math.min(...band)} to ${Math.max(...band)}`);
+  else check(set, '10.10: sky/aurora.json holds no aurora', a.values.every((v) => v === 0));
+}
+
+if (!existsSync(SHOWCASE)) {
+  console.log('FAIL data/showcase/ is not there');
+  process.exit(1);
+}
+// A file too broken to read through fails its set by name and the other sets are still checked.
+function guarded(set, work) {
+  try { return work(); } catch (error) { check(set, 'the set can be read through', false, error.message); return undefined; }
+}
+guarded('day', () => {
+  const day = checkSet('day', join(SHOWCASE, 'day'), { instant: config.showcase.moment, saved: DAY_PLACES, search: SEARCH_PLACES });
+  if (day) dayFigures('day', day, { warning: true });
+});
+for (const key of Object.keys(config.kinds)) {
+  const dir = join(SHOWCASE, 'kinds', key);
+  const set = `kinds/${key}`;
+  if (!existsSync(dir)) { check(set, 'the set is there', false); continue; }
+  guarded(set, () => {
+    const s = checkSet(set, dir, { instant: config.kinds[key].testTime, saved: [CARRIES[key].place ?? 'denver-co'] });
+    if (!s) return;
+    if (CARRIES[key].day) dayFigures(set, s, { warning: false });
+    else kindFigures(set, key, s);
+  });
+}
+const extra = existsSync(join(SHOWCASE, 'kinds')) ? readdirSync(join(SHOWCASE, 'kinds')).filter((k) => !(k in config.kinds)) : [];
+check('kinds', 'no set under kinds/ that config/showcase.json does not name', extra.length === 0, extra.join(', '));
+console.log(`${lines} checks, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);

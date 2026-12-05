@@ -138,7 +138,7 @@ const KIND_ROWS = {
   blizzard: { code: 'blizzard', words: 'Blizzard', tempC: -9.44, high: 16, low: 3, windKmh: 61.16, sky: 100, pop: 100, humidity: [95, 88], visibilityM: 300 },
   ice: { code: 'fzra', words: 'Freezing Rain', tempC: -1.11, high: 34, low: 28, lowBefore: 28, sky: 100, pop: 70, humidity: [97, 90], visibilityMi: 4 },
   tornado: { code: 'tsra', words: 'Thunderstorm', tempF: 74, high: 82, low: 60, pop: 80 },
-  hurricane: { place: 'miami-fl', code: 'hurricane', words: 'Hurricane Conditions', tempF: 81, high: 83, low: 78, windKmh: 130, sky: 100, pop: 100, intensity: 'heavy', humidity: [98, 92], visibilityMi: 1, pressurePa: 96500 },
+  hurricane: { place: 'miami-fl', code: 'hurricane', words: 'Hurricane Conditions', tempF: 81, high: 83, low: 78, windKmh: 130, sky: 100, pop: 100, intensity: 'heavy', humidity: [98, 92], visibilityMi: 1, pressurePa: 96512 },
   clear_night: { code: 'skc', tempF: 60, high: 84, low: 56 },
   partly_cloudy_night: { code: 'sct', tempF: 61, high: 84, low: 57 },
   stars: { code: 'skc', tempF: 58, high: 86, low: 58, lowBefore: 56 },

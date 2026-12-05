@@ -74,7 +74,7 @@
         },
         "dewpoint": {
             "unitCode": "wmoUnit:degC",
-            "value": 26.17,
+            "value": 26.11,
             "qualityControl": "V"
         },
         "windDirection": {
@@ -94,12 +94,12 @@
         },
         "barometricPressure": {
             "unitCode": "wmoUnit:Pa",
-            "value": 96500,
+            "value": 96512,
             "qualityControl": "V"
         },
         "seaLevelPressure": {
             "unitCode": "wmoUnit:Pa",
-            "value": 96500,
+            "value": 96512,
             "qualityControl": "V"
         },
         "visibility": {
