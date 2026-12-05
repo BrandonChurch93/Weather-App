@@ -39,6 +39,19 @@ export const CHIP_CLEAR = 8;
  * section 4 both show. Every other chip, and the selected chip against everything but the margin, keeps `CHIP_CLEAR`.
  */
 export const CHIP_CLEAR_SELECTED_NOTE_IPHONE = 4;
+/**
+ * Ruling D170 (a): a label may slide along its row toward its dot by up to this much to stay inside the
+ * margin; the dot does not move. The stage's points are fitted to the pictures within 6 px (D152), and a chip
+ * must not hang on a finer fit: at the fitted Denver of iPhone 11 the note "Gusts 17" stands by a slide of
+ * about 5 px. At the full slide a label touches its dot's ring or halo and does not cover it.
+ */
+export const CHIP_SLIDE = 6;
+/**
+ * Ruling D170 (b): a chip with no note keeps its side while its end is inside the margin line by this much or
+ * more, for approved iPad 09 stands "New York 75°" right of its dot with its end 1.5 px inside the line. A
+ * note still needs `CHIP_CLEAR` of the margin (D159's 4 px on iPhone for the chosen chip).
+ */
+export const CHIP_CLEAR_BARE = 0;
 /** The most chips a layout shows (kit/spec/DATA.md 7.6). */
 export const CHIP_CAP: Record<Group3Layout, number> = { desktop: 12, ipad: 11, iphone: 5 };
 
@@ -193,6 +206,8 @@ export interface PlacedChip {
   words: ChipWords;
   /** The note it carries, of `words.notes`, or undefined. */
   note: string | undefined;
+  /** How far its label has slid toward its dot to stay inside the margin (D170), CSS px of the frame; 0 for most. */
+  slide: number;
 }
 
 export interface ChipsInput {
@@ -226,17 +241,17 @@ export function boxGap(a: Box, b: Box): number {
   return Math.max(a.x - (b.x + b.width), b.x - (a.x + a.width), a.y - (b.y + b.height), b.y - (a.y + a.height), 0);
 }
 
-function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right' | 'left', words: ChipWords, note: string | undefined): PlacedChip {
+function shape(input: ChipsInput, point: ChipPoint, kind: ChipKind, side: 'right' | 'left', words: ChipWords, note: string | undefined, slide = 0): PlacedChip {
   const k = input.scale;
   const size = (kind === 'selected' ? CHIP_DOT.selected : CHIP_DOT.plain) * k;
   const reach = size / 2 + (kind === 'selected' ? CHIP_DOT.halo : CHIP_DOT.ring) * k;
   const height = CHIP_LABEL[input.layout].height * k;
   const width = labelWidth(input.layout, words, note) * k;
-  const from = CHIP_FROM_DOT[kind] * k;
+  const from = CHIP_FROM_DOT[kind] * k - slide;
   const label = { x: side === 'right' ? point.x + from : point.x - from - width, y: point.y - height / 2, width, height };
   const left = Math.min(point.x - reach, label.x);
   const right = Math.max(point.x + reach, label.x + width);
-  return { id: point.id, kind, side, dot: { x: point.x, y: point.y, size }, label, body: { x: left, y: label.y, width: right - left, height }, words, note };
+  return { id: point.id, kind, side, dot: { x: point.x, y: point.y, size }, label, body: { x: left, y: label.y, width: right - left, height }, words, note, slide };
 }
 
 const SIDES = ['right', 'left'] as const;
@@ -254,10 +269,18 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
   const points = new Map<string, ChipPoint>();
   const inside = (body: Box, edge: number): boolean =>
     body.x >= input.within.x + edge && body.y >= input.within.y + edge && body.x + body.width <= input.within.x + input.within.width - edge && body.y + body.height <= input.within.y + input.within.height - edge;
-  /** How near the margin line this chip may stand (D159). */
-  const edgeOf = (chip: PlacedChip): number => (input.layout === 'iphone' && chip.kind === 'selected' && chip.note !== undefined ? CHIP_CLEAR_SELECTED_NOTE_IPHONE * input.scale : clear);
-  const free = (chip: PlacedChip): boolean => inside(chip.body, edgeOf(chip)) && input.keepOut.every((box) => boxGap(chip.body, box) >= clear);
+  /** How near the margin line a chip may stand: a note keeps clear of it (D159), a chip with no note may stand to it (D170). */
+  const edgeOf = (kind: ChipKind, note: string | undefined): number =>
+    (note === undefined ? CHIP_CLEAR_BARE : input.layout === 'iphone' && kind === 'selected' ? CHIP_CLEAR_SELECTED_NOTE_IPHONE : CHIP_CLEAR) * input.scale;
+  const free = (chip: PlacedChip): boolean => inside(chip.body, edgeOf(chip.kind, chip.note)) && input.keepOut.every((box) => boxGap(chip.body, box) >= clear);
   const apart = (a: Box, b: Box): boolean => boxGap(a, b) >= clear;
+  /** A chip on a side with a note, its label slid toward its dot by what its far end is over the margin, up to `CHIP_SLIDE` (D170). */
+  const shaped = (point: ChipPoint, kind: ChipKind, side: 'right' | 'left', words: ChipWords, note: string | undefined): PlacedChip => {
+    const chip = shape(input, point, kind, side, words, note);
+    const edge = edgeOf(kind, note);
+    const over = side === 'right' ? chip.body.x + chip.body.width - (input.within.x + input.within.width - edge) : input.within.x + edge - chip.body.x;
+    return over > 0 && over <= CHIP_SLIDE * input.scale ? shape(input, point, kind, side, words, note, over) : chip;
+  };
 
   for (const point of input.points) {
     if (placed.length >= cap) break;
@@ -269,7 +292,7 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
     let found: PlacedChip | null = null;
     for (const side of SIDES) {
       for (const note of forms) {
-        const chip = shape(input, point, kind, side, words, note);
+        const chip = shaped(point, kind, side, words, note);
         if (free(chip) && placed.every((other) => apart(chip.body, other.body))) { found = chip; break; }
       }
       if (found) break;
@@ -277,14 +300,14 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
     if (!found) {
       // The chip with no note, where only the notes of chips already placed stand in its way.
       for (const side of SIDES) {
-        const chip = shape(input, point, kind, side, words, undefined);
+        const chip = shaped(point, kind, side, words, undefined);
         if (!free(chip)) continue;
         const shorter = new Map<PlacedChip, PlacedChip>();
         const gaveWay = placed.every((other) => {
           if (apart(chip.body, other.body)) return true;
           if (other.note === undefined) return false;
           const rest: (string | undefined)[] = [...other.words.notes.slice(other.words.notes.indexOf(other.note) + 1), undefined];
-          const cut = rest.map((note) => shape(input, points.get(other.id)!, other.kind, other.side, other.words, note)).find((less) => apart(chip.body, less.body));
+          const cut = rest.map((note) => shaped(points.get(other.id)!, other.kind, other.side, other.words, note)).find((less) => apart(chip.body, less.body));
           if (cut) shorter.set(other, cut);
           return cut !== undefined;
         });
@@ -307,9 +330,11 @@ export interface ChipForm {
   id: string;
   side: 'right' | 'left';
   note: string | undefined;
+  /** The label's slide toward its dot (D170); it is kept while the placing stands and is no change of form. */
+  slide?: number;
 }
 
-export const formOf = (chip: PlacedChip): ChipForm => ({ id: chip.id, side: chip.side, note: chip.note });
+export const formOf = (chip: PlacedChip): ChipForm => ({ id: chip.id, side: chip.side, note: chip.note, slide: chip.slide });
 export const sameForm = (a: ChipForm, b: ChipForm): boolean => a.id === b.id && a.side === b.side && a.note === b.note;
 
 /**
@@ -323,7 +348,7 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
     const point = input.points.find((one) => one.id === form.id);
     const words = point && point.inFrame ? input.words(form.id) : undefined;
     if (!point || !words) continue;
-    out.push(shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined));
+    out.push(shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined, form.slide ?? 0));
   }
   return out;
 }
@@ -357,7 +382,7 @@ function ChipFace({ chip, layout, scale, over, strength = 1, swell = 0 }: { chip
         data-chip-dot=""
         data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
       />
-      <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
+      <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.slide - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
         style={{ height, padding: `0 ${look.pad * k}px`, gap: look.gap * k, borderRadius: height / 2, lineHeight: `${height}px`, background: selected ? SELECTED_GLASS : LABEL_GLASS, boxShadow: selected ? SELECTED_EDGE : LABEL_EDGE }}
