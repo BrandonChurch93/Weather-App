@@ -165,18 +165,26 @@ const fireLight = /* glsl */ `
     refl = mix(skyDome(N), refl, clamp(F / max(dm, 1e-6), 0.0, 1.0)); F = max(F, dm);
     // The ball's own bright line: thinner than a finger's (a named power) and of its own amount.
     if(dot(foc, foc) < 1.02 * fRb * fRb){ sunShare = safePow(sunShare, uFireMore.z) * uFireMore.y; skyShare = safePow(skyShare, uFireMore.z) * uFireMore.y; }
-    else {
-      sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z;
-      // Clear glass outside the ball (the rays) mirrors the sky by at least a named share (uFireRay; 0: Fresnel alone,
-      // as before): a thin ray's light is the sky it mirrors, its lit rim and its warm root, not what is seen through it.
-      F = max(F, uFireRay);
-    }
+    // Outside the ball the glass is clear (the rays): the body's colour is the body's alone, so nothing is taken along the way.
+    else { sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; path = 0.0; }
   }
 `;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
 ${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  if(!isSlab){ sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; }'}
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform float uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
+// A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
+// of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
+// and more samples on the target do not cure it (the mean of a line 20 times white with the sea is still white).
+// So the body fades into what is behind it over its last uEdgeCover pixels (0: no fade, as before), by the square
+// of the face's turn to the eye, which falls to nothing at the outline in step with the distance to it.
+const EDGE_COVER = /* glsl */ `
+  if(uEdgeCover > 0.0){
+    float eq = dot(N, V); eq *= eq;
+    float cover = clamp(eq / max(fwidth(eq) * uEdgeCover, 1e-6), 0.0, 1.0);
+    col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, cover);
+  }
+`;
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -439,5 +447,5 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
-  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
 }`; }
