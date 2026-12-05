@@ -60,6 +60,17 @@ export interface WorldFormat {
    * The page fills it; the stage does not read it yet.
    */
   week?: WorldWeek | null;
+  /**
+   * Where the Places screen's cells of type stand on this frame (the lead's ruling on fault 61, agreed with the frame's builder, Dec 5,
+   * 2026): one box for each cell the screen draws, in the order shown, `id` the place's id. A cell off the frame has an x outside it.
+   * Null or absent off Places: the stage keeps the config's row. The page fills it; the stage stands each base clear above its cell.
+   */
+  places?: WorldPlaces | null;
+}
+
+/** The Places cells on the frame, CSS px of the frame from its top left. */
+export interface WorldPlaces {
+  cells: { id: string; x: number; y: number; width: number; height: number }[];
 }
 
 /** The week row on the frame, CSS px of the frame: the columns' centres in day order, the platforms' row and one platform's width. */

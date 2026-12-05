@@ -582,3 +582,30 @@ The Sun's arch is a half ellipse of `ARCH_PIECES` straight pieces (ids `sun.arch
 The rain's hold. The stage holds nothing between frames, so the word comes in with the input (`src/scenes/contract.ts`): `weatherEnded: { kind, beats }`, the kind that was in view before and the beats of motion time since it ended, and `weatherStartedBeats`. While `weatherEnded.beats` is under `FALL_HELD_BEATS` (1.25, `src/scenes/settings.ts`) `stageFrame` keeps that kind's falling parts the kind in view does not hold itself, staged as that kind stages them, with `born` 0 and `bornStoppedBeats`; `weatherStartedBeats` is written on the frame's own falling parts as `bornStartedBeats`. Nobody writes the two words yet: the runtime's side is open. Tests: `tests/rain-hold.test.ts`.
 
 `info()` of the world carries `parts`: each built drawer's own `info()` by its part's name (O24). `WorldFormat.week` is declared for the page to fill (O26); the stage does not read it yet.
+
+## 15. The lead's rulings and order of Dec 5, 2026, 4:34 PM MT
+
+Where the kind's rain falls (D47 narrowed, not struck). `world.rain` is staged only on a screen whose approved picture shows rain falling (`RAIN_FALLS_ON`, `RAIN_FALLS_ON_MAP_LAYERS` in `src/scenes/settings.ts`; `rainFallsOn` in `src/scenes/shared.ts`). Looked at on approved Desktop 01 to 16:
+
+| Screen | Rain in the picture | Staged |
+|---|---|---|
+| 01 Now | yes, under the cloud | yes |
+| 02 Tonight | no | no |
+| 03 This week | no | no |
+| 04 Wind | no | no |
+| 05 Humidity | no | no |
+| 06 Pressure | no | no |
+| 07 Sun | no | no |
+| 08 Moon | no | no |
+| 09 Map, Rain | judged when its glass is built | yes |
+| 10 to 12 Map, Temperature, Wind, Cloud | no | no |
+| 13 Storm, 14 Warning | yes, under the cell | yes |
+| 16 Places | only inside Denver's jar, the jar's own | no |
+
+Search and Sources take the screen's they stand over. The other things of the world (the sky, the water, the cloud decks, snow, sleet) are one world on every screen as before. The rain's hold follows the same list: a screen that shows no rain holds none. Between a screen that shows it and one that does not the rain leaves by `unform` and arrives by `form` (`tests/motion-every.test.ts` walks it). Tests: `tests/stage.test.ts`, `tests/rain-hold.test.ts`.
+
+The week row's columns (O26). `WorldFormat.week { xs, y, widthPx }`, CSS px of the frame, filled by the page. Where it is given with as many columns as the row has plates, `now.plate.<i>` and its icon stand with their middles seen on `xs[i]`: the px is taken back through the ring's framing to the reference frame and to metres at the row's depth (`weekColumns`, `src/scenes/now/stage.ts`). `y` and `widthPx` are not read: the row's depth and the plate's width stay the config's, since the icon over each plate is rigid glass. Absent or null, the row is the config's to the bit. Test: `tests/week-columns.test.ts`.
+
+The Places cells (fault 61). `WorldFormat.places { cells: { id, x, y, width, height }[] }`, CSS px of the frame, filled by the page. Where it is given, the row of jars stands back until each plate's near edge on the water is seen `BASE_OVER_CELL_PX` above the highest cell's top row, and a jar whose place has a cell stands on that cell's middle column; the glass keeps its metres, so it is seen a little smaller. Absent or null, the row is the config's to the bit. Test: `tests/places-cells.test.ts`.
+
+The stand-in drawer. In a move a stand-in whose glass is not clear is drawn as the same box, paler, by the vapour in its outline (`VAPOUR_SEEN_SHARE`, `VAPOUR_COLOUR`), so the hero is there on every frame of a kind's change (fault 27). The stand-ins of light in the sky that lay on type or hid a day's object are drawn thin (`THIN_SEEN_SHARES`: the aurora's curtains, the Milky Way, the bolt; faults 13, 14, 28). Test: `tests/standin-vapour.test.ts`.
