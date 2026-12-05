@@ -148,7 +148,10 @@ vec3 skyUnderLit(vec3 d, out vec3 even){
   float sunTan = max(uSunDir.y, 0.01) / sqrt(max(1.0 - uSunDir.y * uSunDir.y, 1e-4));
   float reach = max(${f(DECK.fieldEdgeKm)} - ${f(DECK.baseKm)} / sunTan, 0.0);
   float gainOn = dot(d.xz, safeNormalize2(uSunDir.xz)) - max(d.y, 0.0) / sunTan;
-  float litFrom = reach / max(gainOn, reach / ${f(DECK.fieldEdgeKm)});
+  // The lit air begins reach / gainOn from the eye, and no farther than the field's edge. Written as a choice so that
+  // nothing is divided by nothing: once the sun is so low that reach is 0, a sight line turned from the sun (gainOn 0
+  // or less) takes the field's edge, as it does for every reach above 0.
+  float litFrom = gainOn * ${f(DECK.fieldEdgeKm)} > reach ? reach / gainOn : ${f(DECK.fieldEdgeKm)};
   vec3 past = (exp(-ext * min(way, litFrom)) - exp(-ext * way)) / max(whole, vec3(1e-4));
   vec3 clear = max(past, vec3(skyBreak(d)));
   // The rest of what the layer lets through has been thrown about inside the bands and comes down from all sides.
