@@ -11,10 +11,14 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  breathing, cameraTurned, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  READOUT_NAMES, type EventCue, type EventMove, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+} from '../motion';
+import {
+  answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
+  type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -27,6 +31,7 @@ import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
 import { HEAVY_VIEW, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR } from './settings';
 import { createStill } from './still';
+import { OPENING_BLUE } from '../motion/settings';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -74,6 +79,8 @@ export interface DrawnInfo {
   move: { name: string; from: string; to: string; share: number } | null;
   /** The events running in the frame (MOTION M6): the kind's schedule or the film's cues, and `bow.shoot` in a move that brings the rainbow. */
   events: RunningEvent[];
+  /** The opening (MOTION 9.3, SCREENS R47 and `first-open`): what stands and how far each thing has come. Null: the screen has arrived. */
+  opening: OpeningRead | null;
   /** The real seconds one bar lasts in what was drawn last: the live bar, or the loop's own (`loop.barSeconds`) after `loopFrame`. */
   barSeconds: number;
   framesDrawn: number;
@@ -91,7 +98,15 @@ export interface HoursHand { drag(fingerHour: number, lastHour: number): void; l
 /** The Map's time bar (MOTION 8.2), live: `play` starts one play on the next beat. */
 export interface TimeBar { play(): void; read(): TimeBarRead }
 /** Turning the view (MOTION 12.9): a drag in CSS px from where it began; on release the camera goes back to rest. A finger never turns it. */
-export interface ViewHand { drag(acrossPx: number, downPx: number, pointer?: Pointer): void; release(): void; read(): ViewTurn }
+export interface ViewHand {
+  drag(acrossPx: number, downPx: number, pointer?: Pointer): void;
+  release(): void;
+  read(): ViewTurn;
+  /** The pointer's place, CSS px from the frame's top left: the camera answers it (12.10). In capture only the film's cues call it. */
+  point(xPx: number, yPx: number): void;
+  /** The pointer has left the frame: the camera eases back. */
+  pointAway(): void;
+}
 
 /** One move, as capture is told it: two addresses as `setAddress` takes them, and the bar the move starts on. */
 export interface DrawnMove {
@@ -129,11 +144,13 @@ export interface Drawn {
   timeBar: TimeBar;
   /** Turning the view. Held until released, in capture too: a capture run that drags must release or call `view.drag(0, 0)`. */
   view: ViewHand;
+  /** Any tap or key ends the opening at once (9.3). Nothing in capture: there the address holds the opening's beat. */
+  endOpening(): void;
   /**
    * The film's cues for events (M6). Not null: the natural schedule is held off and only these fire, each on its bar.
    * Null: the schedule again. Held until set again.
    */
-  setCues(cues: readonly EventCue[] | null): void;
+  setCues(cues: readonly FilmCue[] | null): void;
   /** The film's hours (`hand:turn`, `hand:now`): the scripted hand, added to the address's own instant on every frame drawn. Null: none. Held until set again. */
   setHand(script: Omit<HandScript, 'nowHour'> | null): void;
   /** The numbers the motion tests need, by name, at a motion time in bars. */
@@ -160,6 +177,10 @@ export interface RuntimeOptions {
   values?: ((address: Address, worldMs: number) => SceneValues | null) | null;
   /** The instant in a recorded day's manifest (ISO, UTC), by its id, when the value source holds it. Left out or null: the id's own instant. */
   recordedInstant?: ((id: string) => string | null) | null;
+  /** Live: which launch this is. `first`: the 2 bars of a first launch. `later`: 2 beats. Null or left out: no opening. Capture reads `opening=<beats>` from the address. */
+  opening?: OpeningForm | null;
+  /** On Search: the address of the screen underneath, from the frame's store (`underAddress()`). Left out or null: the scene stages Search on its own. */
+  under?: ((address: Address) => Address | null) | null;
   /** The film's bars, once the cue sheet exists. */
   bars: readonly FilmBar[] | null;
 }
@@ -206,6 +227,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let diagnostic: string | null = address.diag;
   let frameNumber: number | null = null;
   let motionBars = 0;
+  /** `camera.maxDriftPx` (12.10): breathing and answering together never move the sculpture further in the frame. */
+  const MAX_DRIFT_PX = (config.camera as { maxDriftPx: number }).maxDriftPx;
   let framesDrawn = 0;
 
   // The layout the frame had, by the frame's own rule (R04): a live window keeps it across a resize, a move keeps the one it left.
@@ -216,7 +239,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const shownOf = (one: Address): Shown => {
     const width = one.size.width ?? css.width;
     const height = one.size.height ?? css.height;
-    return { address: one, layout: width === css.width && height === css.height ? layout() : stagingFor(width, height, config) };
+    const under = one.route === 'search' ? options.under?.(one) ?? null : null;
+    return { address: one, layout: width === css.width && height === css.height ? layout() : stagingFor(width, height, config), ...(under ? { under } : {}) };
   };
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
@@ -267,12 +291,49 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return (hand ? handRead(hand, motionBars).skyHoursFromNow : 0) + bar;
   };
   // The film's cues and its scripted hand, held until set again; the moves the events are told of; the turned view.
-  let cues: readonly EventCue[] | null = null;
+  let cues: readonly FilmCue[] | null = null;
   let handScript: Omit<HandScript, 'nowHour'> | null = null;
   let eventMoves: EventMove[] = [];
   let events: RunningEvent[] = [];
   let turn: ViewTurn = VIEW_AT_REST;
   let turnReleasedAt: number | null = null;
+  // The pointer's answer (12.10): where the answer stood when the pointer last moved, the place it moved to, and the bar it moved on.
+  const REST: Breath = { sideMm: 0, heightMm: 0 };
+  let answerFrom: Breath = REST;
+  let pointerPlace: PointerPlace = { across: 0, down: 0 };
+  let pointerMovedAt = 0;
+  const answerNow = (): Breath => answering(answerFrom, pointerPlace, beatsOfBars(Math.max(motionBars - pointerMovedAt, 0)), mover.reducedMotion);
+  const pointTo = (place: PointerPlace) => {
+    answerFrom = answerNow();
+    pointerPlace = place;
+    pointerMovedAt = motionBars;
+  };
+  // The opening (9.3): live it counts from the runtime's first frame, motion bar 0; in capture the address holds its beat.
+  let openingForm: OpeningForm | null = address.mode === 'capture' ? null : options.opening ?? null;
+  let openingDataAt: number | null = null;
+  const dataOnHand = (): boolean => address.state !== 'first-open' && (options.values ? options.values(address, worldMs) !== null : true);
+  const openingRead = (): OpeningRead | null => {
+    if (address.mode === 'capture') {
+      return address.opening === null ? null : openingAt({ form: 'first', beats: address.opening, dataAtBeats: dataOnHand() ? 0 : null, reducedMotion: mover.reducedMotion });
+    }
+    if (openingForm === null) return null;
+    const beats = beatsOfBars(motionBars);
+    if (openingDataAt === null && dataOnHand()) openingDataAt = beats;
+    const read = openingAt({ form: openingForm, beats, dataAtBeats: openingDataAt, reducedMotion: mover.reducedMotion });
+    if (read === null) openingForm = null;
+    return read;
+  };
+  /** The bar the opening began on: live 0; in capture the bar that many beats before the frame. */
+  const openingStartBars = (read: OpeningRead) => (address.mode === 'capture' ? motionBars - barsOfBeats(read.beats) : 0);
+  let blueHeld: { pixels: Uint8Array; width: number; height: number } | null = null;
+  const bluePicture = (width: number, height: number): Uint8Array => {
+    if (!blueHeld || blueHeld.width !== width || blueHeld.height !== height) {
+      const pixels = new Uint8Array(width * height * 4);
+      for (let i = 0; i < pixels.length; i += 4) pixels.set([...OPENING_BLUE, 255], i);
+      blueHeld = { pixels, width, height };
+    }
+    return blueHeld.pixels;
+  };
   /** Reduced motion as the page asked for it: a jump takes this, never what an earlier move was told. */
   let reducedAsked = false;
   let barSeconds = liveSecondsOfBars(1);
@@ -324,6 +385,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const stageShown = (shown: Shown): WorldFrame =>
     stageFrame({
       address: shown.address,
+      // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
+      ...(shown.under ? { under: shown.under } : {}),
       format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
       motionBars,
       worldMs,
@@ -362,10 +425,17 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * beside it for the drawers that read them.
    */
   const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[] } => {
-    const frame = frameNow();
+    const staged = frameNow();
+    const opening = openingRead();
+    const frame = opening ? { ...staged, objects: openingObjects(staged.objects, opening) } : staged;
     tellEventsOfMoves();
-    events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
-    const camera = cameraTurned(cameraWithDrift(frame.camera, breathing(motionBars, mover.reducedMotion)), viewHand.read());
+    // The opening is a move to the events: none of the schedule inside it, and what belongs to the kind's arrival on its beats (the bow, 3.6).
+    const openingMoves: EventMove[] = opening && opening.state === 'opening'
+      ? [{ startBars: openingStartBars(opening), endBars: openingStartBars(opening) + barsOfBeats(opening.lengthBeats), spec: openingMove(opening.form), fromKind: null, toKind: frame.air.kind, reduced: mover.reducedMotion }]
+      : [];
+    events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion });
+    const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
+    const camera = cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read());
     return { ...frame, camera, events };
   };
   /**
@@ -423,7 +493,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         world!.draw(drawnFrame());
         renderer.gl.finish();
         still.fade(renderer.readPixels(), fade.share);
-      } else world!.draw(drawnFrame());
+      } else {
+        const blue = openingRead()?.blue ?? 0;
+        world!.draw(drawnFrame());
+        if (blue > 0) {
+          // The icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending).
+          renderer.gl.finish();
+          const width = renderer.gl.drawingBufferWidth;
+          const height = renderer.gl.drawingBufferHeight;
+          still.hold(bluePicture(width, height), width, height);
+          still.fade(renderer.readPixels(), 1 - blue);
+        }
+      }
     }
     renderer.gl.finish();
     framesDrawn += 1;
@@ -488,6 +569,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     address: formatAddress(address),
     move: moveInfo(),
     events,
+    opening: openingRead(),
     barSeconds,
     framesDrawn,
     world: worldInfo(),
@@ -523,12 +605,26 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       if (turnReleasedAt === null) turnReleasedAt = motionBars;
     },
     read: () => (turnReleasedAt === null ? turn : viewAfterRelease(turn, turnReleasedAt, motionBars, mover.reducedMotion)),
+    point(xPx, yPx) {
+      pointTo({ across: (2 * xPx) / css.width - 1, down: (2 * yPx) / css.height - 1 });
+    },
+    pointAway() {
+      pointTo({ across: 0, down: 0 });
+    },
   };
   const drawn: Drawn = {
     hours,
     timeBar,
     view: viewHand,
+    endOpening() {
+      openingForm = null;
+    },
     setCues(next) {
+      // A cue that cannot be placed is refused here, by name, and never dropped while drawing.
+      for (const cue of next ?? []) {
+        const fault = cueFault(cue);
+        if (fault) throw new Error(`setCues: ${fault}.`);
+      }
       cues = next;
     },
     setHand(script) {

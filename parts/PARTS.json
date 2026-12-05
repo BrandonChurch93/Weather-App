@@ -918,8 +918,72 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "01f0037f6f00d23b39dbe69e07fcb3ac1fc09d24646375fe56e4ab0993ddb163",
+      "sha256": "24fd6d183426b58df49c38e1d1886ac8d67359b0cbc983223e47c9db2ffb1ab9",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
+    },
+    {
+      "name": "sunrise-glow",
+      "unit": "tonight",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Tonight's warm glow on the ribbon at the time of sunrise (SCREENS section 4). Stand-in: one bobbing ball on the tube."
+    },
+    {
+      "name": "arch-sun",
+      "unit": "sun",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Sun's glass sun on the arch at the share of the day that has passed (SCREENS section 4). Stand-in: one ball on a half ellipse over the arch."
+    },
+    {
+      "name": "wind-arrow",
+      "unit": "wind",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Wind's arrow that points where the wind is going (SCREENS section 4). Stand-in: one bar through the ring's middle."
+    },
+    {
+      "name": "pressure-needle",
+      "unit": "pressure",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Pressure's needle (SCREENS section 4, R20). Stand-in: one bar from the ring's middle."
+    },
+    {
+      "name": "pressure-ticks",
+      "unit": "pressure",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Pressure's tick marks (SCREENS section 4, R20). Stand-in: one small bar for each quarter inch."
+    },
+    {
+      "name": "moon-stars",
+      "unit": "moon",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "Moon's glass stars beside the ball (SCREENS section 4). Stand-in: three bobbing boxes."
+    },
+    {
+      "name": "storm-cells",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "The Map's storm cells, one over each warned storm, with a violet glow (SCREENS section 4). Stand-in: one ball for each storm, in a row east of Denver's cloud, not at the storm's own point."
+    },
+    {
+      "name": "dome-weather",
+      "unit": "places",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "208f2a75d3cd2f7b7d88006faf916591953a1770f68888e5c5ad02f130ff3071",
+      "says": "The weather inside each dome of Places (SCREENS section 4). Stand-in: one box on the plate inside the dome, of no kind."
     }
   ]
 }
