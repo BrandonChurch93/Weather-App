@@ -14,7 +14,7 @@ import {
   breathing, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
@@ -29,7 +29,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_SLAB } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -81,6 +81,13 @@ export interface DrawnInfo {
   events: RunningEvent[];
   /** The opening (MOTION 9.3, SCREENS R47 and `first-open`): what stands and how far each thing has come. Null: the screen has arrived. */
   opening: OpeningRead | null;
+  /** Now's hour mark: the hour of the place's local day the point of light stands on, 0 to 24; null when the hours are not turned. The same number the stage is handed as `hourTouched`. */
+  hourTouched: number | null;
+  /**
+   * The Map's box in degrees, for the values' view (D71): the slab's own box as the stage gives it on the object
+   * `map.slab` (`values.box`), with the frame's layout. Null off the Map, and until the stage stages the box.
+   */
+  mapBox: { layout: Layout; west: number; south: number; east: number; north: number } | null;
   /** The real seconds one bar lasts in what was drawn last: the live bar, or the loop's own (`loop.barSeconds`) after `loopFrame`. */
   barSeconds: number;
   framesDrawn: number;
@@ -391,11 +398,29 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const tier = (): 'final' | Level => (address.mode === 'capture' ? 'final' : level);
 
   /** One state staged at this frame's two times. */
+  /** The hand as this frame reads it: the film's script, else the hand under the finger or let go, else the hours the address holds ahead. */
+  const handNow = (): HandRead | null => scripted() ?? (hand ? handRead(hand, motionBars) : held());
+  /** The hour touched: the hand's shown hour, in the local day (0 to 24), while the hours are turned, held ahead or coming back; else null. */
+  const hourTouched = (): number | null => {
+    const read = handNow();
+    return read && !read.atNow ? (((read.shownHour % HOURS_PER_DAY) + HOURS_PER_DAY) % HOURS_PER_DAY) : null;
+  };
+  /** The Map's box in degrees, read off the staged slab; the runtime holds no geography of its own. */
+  const mapBox = (): DrawnInfo['mapBox'] => {
+    const target = moverTarget(mover);
+    if (target.address.route !== 'map') return null;
+    const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
+    const box = (slab?.values as Record<string, unknown> | undefined)?.box as Partial<Record<'west' | 'south' | 'east' | 'north', unknown>> | undefined;
+    if (!box || typeof box.west !== 'number' || typeof box.south !== 'number' || typeof box.east !== 'number' || typeof box.north !== 'number') return null;
+    return { layout: target.layout, west: box.west, south: box.south, east: box.east, north: box.north };
+  };
   const stageShown = (shown: Shown): WorldFrame =>
     stageFrame({
       address: shown.address,
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
+      // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
+      ...{ hourTouched: hourTouched() },
       format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
       motionBars,
       worldMs,
@@ -448,29 +473,49 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return { ...frame, camera, events };
   };
   /**
-   * Reduced motion (D53): the fade running, or null. The held picture is the
-   * state under the moves at rest, at the bar the fade began; the live one is
-   * the state arrived at, its camera at the new rest from the first frame.
+   * Reduced motion (D53): the fade running, or null: the newest move, when it
+   * is the 1-beat fade and not done. The live picture is the state arrived
+   * at, its camera at the new rest from the first frame.
    */
-  const fadeNow = (): { share: number; heldFrame: () => WorldFrame } | null => {
+  const fadeNow = (): { share: number; leg: Leg } | null => {
     const last = mover.legs[mover.legs.length - 1];
     if (!last || last.move.name !== 'reduced-fade') return null;
     const state = legState(last, motionBars);
-    if (state.done) return null;
-    return {
-      share: state.share,
-      heldFrame: () => {
-        // The held picture is the one last drawn: the old state at the bar the fade began, at its own world time.
-        const bars = motionBars;
-        const world = worldMs;
-        worldMs -= worldStartNow() - worldStartOf(mover.shown.address);
-        motionBars = mover.legs[0].startedAtBars;
-        const frame = stageShown(mover.shown);
-        motionBars = bars;
-        worldMs = world;
-        return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()) };
-      },
-    };
+    return state.done ? null : { share: state.share, leg: last };
+  };
+  /** One move, told whole (capture and the film): the held frame is the old state at the bar the fade began, at its own world time. A function of the frame alone. */
+  const heldFrameOfOne = (): WorldFrame => {
+    const bars = motionBars;
+    const world = worldMs;
+    worldMs -= worldStartNow() - worldStartOf(mover.shown.address);
+    motionBars = mover.legs[0].startedAtBars;
+    const frame = stageShown(mover.shown);
+    motionBars = bars;
+    worldMs = world;
+    return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()) };
+  };
+  /**
+   * Live, the picture a fade holds: the canvas as it stood on the bar the fade
+   * began, with every move that ran then, a fade under way among them. So a
+   * second change inside the beat of a first holds the mix the eye was on,
+   * and nothing steps. It is made once, on the fade's first frame, and kept
+   * to its last: the moves under it may end before it does.
+   */
+  let heldLive: { key: string; pixels: Uint8Array } | null = null;
+  const heldLivePixels = (leg: Leg): Uint8Array => {
+    const key = `${leg.startedAtBars} ${formatAddress(leg.to.address)} ${leg.to.layout} ${renderer.gl.drawingBufferWidth}x${renderer.gl.drawingBufferHeight}`;
+    if (heldLive && heldLive.key === key) return heldLive.pixels;
+    const now = { mover, motionBars, worldMs };
+    const sinceStart = worldMs - worldStartNow();
+    mover = { ...mover, legs: mover.legs.slice(0, -1), queued: null };
+    motionBars = leg.startedAtBars;
+    worldMs = sinceStart + worldStartNow();
+    paintWorld();
+    renderer.gl.finish();
+    const pixels = renderer.readPixels();
+    ({ mover, motionBars, worldMs } = now);
+    heldLive = { key, pixels };
+    return pixels;
   };
   const still = createStill(renderer.three);
   const moveInfo = (): DrawnInfo['move'] => {
@@ -484,6 +529,40 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return { view: built, ...world!.info() };
   };
 
+  /** Which picture the still holds, so that one held through a fade is handed to it once. */
+  let heldInStill: Uint8Array | null = null;
+  /** The world's picture of the frame as the runtime's state now stands: the frame itself, or the mix of a fade (D53), or the blue of the opening over it. */
+  const paintWorld = () => {
+    const fade = fadeNow();
+    if (fade) {
+      // The held picture first, kept as bytes; then the live one; the frame is the mix of the two at the fade's share.
+      let held: Uint8Array;
+      if (fade.leg.film) {
+        world!.draw(heldFrameOfOne());
+        renderer.gl.finish();
+        held = renderer.readPixels();
+      } else held = heldLivePixels(fade.leg);
+      if (held !== heldInStill) still.hold(held, renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight);
+      heldInStill = held;
+      world!.draw(drawnFrame());
+      renderer.gl.finish();
+      still.fade(renderer.readPixels(), fade.share);
+      return;
+    }
+    // No fade runs: nothing is held any more.
+    heldLive = null;
+    heldInStill = null;
+    const blue = openingRead()?.blue ?? 0;
+    world!.draw(drawnFrame());
+    if (blue > 0) {
+      // The icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending).
+      renderer.gl.finish();
+      const width = renderer.gl.drawingBufferWidth;
+      const height = renderer.gl.drawingBufferHeight;
+      still.hold(bluePicture(width, height), width, height);
+      still.fade(renderer.readPixels(), 1 - blue);
+    }
+  };
   const draw = () => {
     if (built === INTERFACE_VIEW) {
       renderer.three.setRenderTarget(null);
@@ -493,27 +572,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       heavy!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
-      const fade = fadeNow();
-      if (fade) {
-        // The held picture first, kept as bytes; then the live one; the frame is the mix of the two at the fade's share.
-        world!.draw(fade.heldFrame());
-        renderer.gl.finish();
-        still.hold(renderer.readPixels(), renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight);
-        world!.draw(drawnFrame());
-        renderer.gl.finish();
-        still.fade(renderer.readPixels(), fade.share);
-      } else {
-        const blue = openingRead()?.blue ?? 0;
-        world!.draw(drawnFrame());
-        if (blue > 0) {
-          // The icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending).
-          renderer.gl.finish();
-          const width = renderer.gl.drawingBufferWidth;
-          const height = renderer.gl.drawingBufferHeight;
-          still.hold(bluePicture(width, height), width, height);
-          still.fade(renderer.readPixels(), 1 - blue);
-        }
-      }
+      paintWorld();
     }
     renderer.gl.finish();
     framesDrawn += 1;
@@ -579,6 +638,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     move: moveInfo(),
     events,
     opening: openingRead(),
+    hourTouched: hourTouched(),
+    mapBox: mapBox(),
     barSeconds,
     framesDrawn,
     world: worldInfo(),
@@ -594,7 +655,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     toNow() {
       if (hand) hand = handToNow(hand, motionBars);
     },
-    read: () => scripted() ?? (hand ? handRead(hand, motionBars) : held()),
+    read: handNow,
     nowHour,
   };
   const timeBar: TimeBar = {
