@@ -1,0 +1,276 @@
+{
+ "made": "Dec 4, 2026, 11:45 PM MT",
+ "verdict": "PROVEN: cut/MAP.json is the map of this file and is left as it is",
+ "file_present": true,
+ "file": {
+  "rate": 48000,
+  "channels": 2,
+  "bits": 16,
+  "frames": 5283840,
+  "seconds": 110.08,
+  "bytes": 21135438,
+  "sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
+ },
+ "map": {
+  "bpm": 105.0,
+  "bars": 46,
+  "bar1_s": 0.0093,
+  "beat_s": 0.571429,
+  "bar_s": 2.285716,
+  "bars_end_s": 105.152236,
+  "seconds": 110.08,
+  "fit_bpm": 104.9986
+ },
+ "measured": {
+  "own_bpm": 104.999,
+  "fit_bpm": 104.9986,
+  "fit_onsets": 68,
+  "fit_rms_ms": 0.81,
+  "fit_worst_ms": 2.95,
+  "fit_drift_ms": 0.47,
+  "grid_median_ms": -0.09,
+  "grid_rms_ms": 0.9,
+  "grid_worst_ms": 34.23,
+  "grid_drift_ms": 1.23,
+  "bars": 46,
+  "cells_same": 368,
+  "cells": 368,
+  "bars_same": 46,
+  "cells_thin": 0,
+  "cells_other": 0,
+  "seconds": 110.08,
+  "cells_redetected": [
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "K.K.K.K.",
+   "K.K.K.K.",
+   "K.KhKhK.",
+   "K.KhK.K.",
+   "KhK.KhKh",
+   "KhK.K.Kh",
+   "K.KhKhXh",
+   "Sh.h..h.",
+   "X.K.KhXh",
+   "XhKhXhXh",
+   "XhKhXhXh",
+   "XhKhKhKh",
+   "XhKhXhKh",
+   "KhXhKhKh",
+   "XhXhXhKh",
+   "XhXhKhX.",
+   "X......h",
+   ".......h",
+   "...h....",
+   "........",
+   "........",
+   "........",
+   "........",
+   "........",
+   "X.X.X.Kh",
+   "XhXhXhXh",
+   "XhKhXhKh",
+   "KhXhXhKh",
+   "XhXhXhXh",
+   "XhXhXhXh",
+   "XhXhKhXh",
+   ".hhh....",
+   "X.X.KhXh",
+   "XhKhXhXh",
+   "XhKhXhXh",
+   "XhXhXhXh",
+   "XhXhXhK.",
+   "X......."
+  ]
+ },
+ "limits": {
+  "fit_rms_ms": 5.0,
+  "fit_min_onsets": 16,
+  "drift_ms": 3.0,
+  "tempo_share": 0.005,
+  "grid_ms": 5.0,
+  "closes_s": 0.002,
+  "thin_db": 1.0,
+  "cells_other": 0,
+  "landmark_ms": 5.0,
+  "landmark_rise": 1.0,
+  "seconds": 0.01
+ },
+ "checks": [
+  {
+   "check": "file-sha256",
+   "result": "PASS",
+   "numbers": "the file a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306; music.sha256 a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306; the map's source.sha256 a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
+  },
+  {
+   "check": "file-bytes",
+   "result": "PASS",
+   "numbers": "21135438 bytes; the map has 21135438"
+  },
+  {
+   "check": "file-format",
+   "result": "NOTE",
+   "numbers": "110.08 s, 48000 Hz, 2 channels, 16 bit, 5283840 frames"
+  },
+  {
+   "check": "file-length",
+   "result": "PASS",
+   "numbers": "110.0800 s; the map has 110.08 s"
+  },
+  {
+   "check": "map-schema",
+   "result": "PASS",
+   "numbers": "schema beat-sync/map 1, 46 bars, 4 beats and 8 cells a bar"
+  },
+  {
+   "check": "map-bars-numbered",
+   "result": "PASS",
+   "numbers": "bars run 1 to 46 with none missing or twice"
+  },
+  {
+   "check": "map-bars-rising",
+   "result": "PASS",
+   "numbers": "bar times rise; bar 1 at 0.009300 s against grid.bar1_s 0.009300 s"
+  },
+  {
+   "check": "map-constant-grid",
+   "result": "PASS",
+   "numbers": "constant tempo: every bar time is bar 1 plus whole bars of 2.285716 s, worst difference 0.0000 ms"
+  },
+  {
+   "check": "map-tempo-meter",
+   "result": "PASS",
+   "numbers": "105 BPM gives a beat of 0.571429 s; the map has 0.571429 s and a bar of 2.285716 s"
+  },
+  {
+   "check": "map-cells",
+   "result": "PASS",
+   "numbers": "every bar has 8 cells of K k S X h or a dot"
+  },
+  {
+   "check": "map-beats",
+   "result": "PASS",
+   "numbers": "46 of 46 bars carry 4 beat times; worst difference from an even share of the bar 0.0000 ms"
+  },
+  {
+   "check": "map-energy",
+   "result": "PASS",
+   "numbers": "368 energy values for 46 bars of 8 cells (368)"
+  },
+  {
+   "check": "map-closes",
+   "result": "PASS",
+   "numbers": "pickup 0.0093 s plus 46 bars plus tail 4.928 s is 110.080 s; the file is 110.08 s; the bars end at 105.152 s"
+  },
+  {
+   "check": "map-sections",
+   "result": "PASS",
+   "numbers": "the sections cover bars 1 to 46 once each and the tail runs 105.152 to 110.08 s"
+  },
+  {
+   "check": "map-events",
+   "result": "PASS",
+   "numbers": "9 events, each on a bar and beat the map has"
+  },
+  {
+   "check": "map-names-track",
+   "result": "PASS",
+   "numbers": "source.sha256 a3720e1ed92c against music.sha256 a3720e1ed92c"
+  },
+  {
+   "check": "map-holds-film",
+   "result": "PASS",
+   "numbers": "the film's body is 110 s: the bars end at 105.152 s and the file runs to 110.08 s"
+  },
+  {
+   "check": "decode",
+   "result": "NOTE",
+   "numbers": "4854528 mono samples at 44100 Hz, 110.0800 s (ffmpeg, as the skill decodes); the map has 4854528 samples"
+  },
+  {
+   "check": "tempo-own",
+   "result": "PASS",
+   "numbers": "found without the map 104.999 BPM; the map has 105 BPM; difference -0.001% (limit 0.5%)"
+  },
+  {
+   "check": "grid-fit",
+   "result": "PASS",
+   "numbers": "a line through 68 sharp onsets (0 dropped) gives 104.9986 BPM, 0.81 ms RMS, 2.95 ms at worst, drift +0.47 ms (limits 5 ms RMS, 3 ms drift); the map's own fit: 104.9986 BPM, 0.81 ms RMS, 2.95 ms at worst on 68 onsets"
+  },
+  {
+   "check": "tempo-fit",
+   "result": "PASS",
+   "numbers": "fitted 104.9986 BPM against the map's 105: -1.49 ms over the file's 110.08 s (limit 5 ms)"
+  },
+  {
+   "check": "grid-map",
+   "result": "PASS",
+   "numbers": "the 68 onsets against the map's beats: median -0.09 ms, 0.90 ms RMS round it, 3.51 ms at worst, drift +1.23 ms (limits 5 ms median, 5 ms RMS, 10 ms worst, 3 ms drift)"
+  },
+  {
+   "check": "grid-origin",
+   "result": "NOTE",
+   "numbers": "the fitted line puts an eighth note at 0.0086 s; the map's bar 1 is at 0.0093 s; -0.75 ms apart"
+  },
+  {
+   "check": "hits-reference",
+   "result": "PASS",
+   "numbers": "the loudest 8 ms of each band, in dB: sub -6.774 (map -6.774), mid -9.991 (map -9.991), hi -20.875 (map -20.875); worst difference 0.000 dB (limit 0.5)"
+  },
+  {
+   "check": "hits-redetected",
+   "result": "PASS",
+   "numbers": "368 of 368 eighth notes read the same as the map, 46 of 46 bars whole; 0 differ on a thin margin (under 1 dB), 0 differ otherwise (limit 0)"
+  },
+  {
+   "check": "bar-count",
+   "result": "PASS",
+   "numbers": "the last bar in which a hit starts is bar 46; the map has 46 bars"
+  },
+  {
+   "check": "bar-count-closes",
+   "result": "PASS",
+   "numbers": "bar 1 at 0.0093 s plus 46 bars ends at 105.152 s; the tail is 4.928 s; the file is 110.0800 s and the map says 110.08 s"
+  },
+  {
+   "check": "first-loud-sample",
+   "result": "NOTE",
+   "numbers": "the first mono sample over 0.1 of full scale is 552; the map has 552"
+  },
+  {
+   "check": "landmarks",
+   "result": "PASS",
+   "numbers": "11 of 11 landmarks have their attack within 5 ms of the grid and within 5 ms of the map's own reading: 8.4 -0.2 ms (map +0.0; 2 to 8 kHz), level step +0.2 dB (map +0.6); 9.1 +1.9 ms (map +4.7; 2 to 8 kHz), level step +9.3 dB (map +9.5); 16.1 +0.5 ms (map +0.4; 2 to 8 kHz), level step -0.1 dB (map +0.4); 17.1 +0.5 ms (map +1.8; 2 to 8 kHz), level step +5.3 dB (map +6.2); 25.1 +0.8 ms (map +1.8; 2 to 8 kHz), level step +3.3 dB (map +3.9); 29.1 +1.5 ms (map +3.3; 300 Hz to 3 kHz), level step +10.0 dB (map +10.6); 33.1 +0.1 ms (map +0.3; 2 to 8 kHz), level step +22.0 dB (map +22.1); 40.1 +0.8 ms (map +3.2; 2 to 8 kHz), level step +1.9 dB (map +2.0); 41.1 -0.3 ms (map +0.3; 2 to 8 kHz), level step +4.6 dB (map +5.1); 46.1 -0.3 ms (map +0.3; 2 to 8 kHz), level step +2.1 dB (map +2.6); 46.2+ +2.8 ms (map +2.3; 300 Hz to 3 kHz), level step -1.8 dB (map -1.4)"
+  },
+  {
+   "check": "bar-lines",
+   "result": "PASS",
+   "numbers": "at 4 of 5 changes of section the largest step in level within two beats is on the map's bar line (one may differ): 9.1 9.3 dB on the line, next largest 6.1 dB; 17.1 5.3 dB on the line, next largest 3.3 dB; 25.1 3.3 dB on the line, next largest 4.1 dB (+1 beat); 29.1 10.0 dB on the line, next largest 3.4 dB; 33.1 22.0 dB on the line, next largest 5.7 dB"
+  },
+  {
+   "check": "tail",
+   "result": "PASS",
+   "numbers": "the ring-out in half seconds from 104.0 s: worst difference from the map 0.0 dB above -70 dB (limit 1.5); at 106.0 s -41.7 dB"
+  },
+  {
+   "check": "left-off",
+   "result": "PASS",
+   "numbers": "what the film leaves off, 110 s to 110.08 s, is at -93.7 dB (limit -60 dB)"
+  },
+  {
+   "check": "map-gate-trackers",
+   "result": "NOTE",
+   "numbers": "the map's own gate tracker_agreement is False ({'librosa': 106.045, 'essentia': 107.198}); it is left as the map has it: the grid comes from the fit, and tempo-own above stands where the two trackers stood"
+  },
+  {
+   "check": "by-ear",
+   "result": "NOTE",
+   "numbers": "click_track_by_ear is UNKNOWN: nobody in the build can hear. What would test it: a person listening to a click laid on the map's beats at the start, the middle and the end"
+  }
+ ]
+}

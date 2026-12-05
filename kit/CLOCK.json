@@ -10,14 +10,27 @@
     "buildTeamDone": false,
     "check": "not reached"
   },
-  "lastTickAt": "2026-12-05T06:27:23.201Z",
-  "lastStatusAt": null,
+  "lastTickAt": "2026-12-05T06:45:33.786Z",
+  "lastStatusAt": "2026-12-05T06:34:05.605Z",
   "log": [
     {
       "event": "start",
       "at": "2026-12-05T06:27:23.201Z",
       "machine": "afcbb4804c46",
       "count": 1
+    },
+    {
+      "event": "build time",
+      "phase": "0",
+      "hours": 0.1118,
+      "firstAt": "2026-12-05T06:34:05.605Z",
+      "lastAt": "2026-12-05T06:34:05.605Z"
+    },
+    {
+      "event": "start",
+      "at": "2026-12-05T06:45:33.786Z",
+      "machine": "afcbb4804c46",
+      "count": 2
     }
   ]
 }

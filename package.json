@@ -9,7 +9,11 @@
   },
   "scripts": {
     "clock": "node tools/clock.mjs",
-    "look": "node tools/look.mjs"
+    "look": "node tools/look.mjs",
+    "audiomap": "python3 tools/audiomap.py",
+    "cut": "node tools/cut.mjs",
+    "glass:shoot": "node lab/glass/shoot.mjs",
+    "glass:measure": "node lab/glass/measure.mjs"
   },
   "dependencies": {
     "playwright-core": "1.65.2",
