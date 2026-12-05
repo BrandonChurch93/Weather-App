@@ -130,6 +130,22 @@ export interface WorldPose {
   scale: Vec3;
 }
 
+/** How much of an object is here while it arrives or leaves in a move (kit/spec/MOTION.md 9.1, 9.2). Absent: the object is whole. */
+export interface WorldArrival {
+  /** `form` arriving, `unform` leaving, `cloud` one object changing under vapour (kind to kind), `fade` under reduced motion. */
+  way: 'form' | 'unform' | 'cloud' | 'fade';
+  /** The share of its way done, 0 to 1. */
+  share: number;
+  /** How far the vapour stands in the object's outline, 0 to 1. */
+  vapour: number;
+  /** How far the glass is clear, from its core outward, 0 to 1. */
+  glass: number;
+  /** 1 but in a fade. */
+  opacity: number;
+  /** Whether the object's own weather is being born. What is in the air finishes its fall. */
+  weatherBorn: boolean;
+}
+
 /** One thing the world draws. */
 export interface WorldObject {
   /** One name for one thing for as long as it is on screen, for example `now.sculpture` or `now.plate.3`. */
@@ -143,14 +159,23 @@ export interface WorldObject {
   box: Vec3;
   /** What the part needs to draw itself, by the part's own names: a phase, a count, a code, a share. */
   values: Readonly<Record<string, ObjectValue>>;
+  /** Set only during a move. The object's size never changes with it: rigid glass never grows from nothing. */
+  arrival?: WorldArrival;
 }
 
 /** A panel of the interface: its glass is drawn by the canvas (kit/03-METHOD.md, 15; kit/sheets/interface.md 4.1). */
 export interface WorldPanel {
   id: string;
+  /** CSS px of the frame, from its top left. */
   rect: FrameRect;
   /** Corner radius, CSS px. */
   radius: number;
+  /** `glass`: a glass panel. `dim`: a flat layer that darkens what lies behind it (behind Search on Desktop and iPad, the whole frame). */
+  kind: 'glass' | 'dim';
+  /** For `dim` only: the share of brightness kept, 0 to 1 (0.72 behind Search). 1 on a glass panel. */
+  brightness: number;
+  /** Its state, by the interface's own names (rest, hover, pressed, chosen), as `WorldIcon.state` (D24). */
+  state: string;
   /** 0 to 1: how much of the panel has arrived. */
   phase: number;
 }
@@ -181,7 +206,7 @@ export interface WorldFrame {
   camera: WorldCamera;
   air: WorldAir;
   objects: readonly WorldObject[];
-  /** Empty until the interface gives them. */
+  /** Back to front: a later panel lies on an earlier one (the inner pill on the tab pill, the dim over the screen under Search). Empty until the interface gives them. */
   panels: readonly WorldPanel[];
   icons: readonly WorldIcon[];
 }

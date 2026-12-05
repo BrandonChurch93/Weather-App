@@ -1,0 +1,4778 @@
+{
+ "desktop /now": {
+  "camera": {
+   "position": [
+    0,
+    0.098,
+    1.41
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 1046,
+   "axisX": 672,
+   "horizonY": 492,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 4
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.41295964125560536,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.36591928251121075,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.321,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.321,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.214,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.214,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.107,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.107,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.107,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.107,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.5",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.214,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143
+    }
+   },
+   {
+    "id": "now.plate.5.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.214,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.6",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.321,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571
+    }
+   },
+   {
+    "id": "now.plate.6.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.321,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571,
+     "code": null
+    }
+   }
+  ]
+ },
+ "desktop /now?kind=rainbow": {
+  "camera": {
+   "position": [
+    0,
+    0.098,
+    1.41
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 1046,
+   "axisX": 672,
+   "horizonY": 492,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 4
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.41295964125560536,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.36591928251121075,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.321,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.321,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.214,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.214,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.107,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.107,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.107,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.107,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.5",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.214,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143
+    }
+   },
+   {
+    "id": "now.plate.5.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.214,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.6",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.321,
+      0.00516,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.086,
+     0.01032,
+     0.086
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571
+    }
+   },
+   {
+    "id": "now.plate.6.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.321,
+      0.043859999999999996,
+      0.7299999999999999
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.03611999999999999,
+     0.03611999999999999,
+     0.03611999999999999
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571,
+     "code": null
+    }
+   }
+  ]
+ },
+ "ipad /now": {
+  "camera": {
+   "position": [
+    0,
+    0.136,
+    3
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 1433,
+   "axisX": 595.5,
+   "horizonY": 471,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 4
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.4181533101045296,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.37630662020905925,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.ring.hour.0",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.003005464480874317,
+      0.47742076502732245,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 0,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.1",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.1130054644808743,
+      0.4479463538598989,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -30
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 1,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.2",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.19353105331345083,
+      0.36742076502732246,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -60
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 2,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.3",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22300546448087433,
+      0.2574207650273224,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -90
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 3,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.4",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.19353105331345083,
+      0.1474207650273225,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -120
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 4,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.5",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.1130054644808743,
+      0.06689517619474591,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -150
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 5,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.6",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.003005464480874344,
+      0.03742076502732242,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -180
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 6,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.7",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.10699453551912572,
+      0.06689517619474591,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -210
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 7,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.8",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.18752012435170215,
+      0.14742076502732232,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -240
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 8,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.9",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.21699453551912568,
+      0.25742076502732236,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -270
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 9,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.10",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.18752012435170218,
+      0.36742076502732246,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -300
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 10,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.11",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.10699453551912579,
+      0.4479463538598989,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -330
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 11,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22799999999999998,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22799999999999998,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.152,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.152,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.076,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.076,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.076,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.076,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.5",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.152,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143
+    }
+   },
+   {
+    "id": "now.plate.5.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.152,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.6",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22799999999999998,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571
+    }
+   },
+   {
+    "id": "now.plate.6.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22799999999999998,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571,
+     "code": null
+    }
+   }
+  ]
+ },
+ "ipad /now?kind=rainbow": {
+  "camera": {
+   "position": [
+    0,
+    0.136,
+    3
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 1433,
+   "axisX": 595.5,
+   "horizonY": 471,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 4
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.4181533101045296,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.37630662020905925,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.ring.hour.0",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.003005464480874317,
+      0.47742076502732245,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 0,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.1",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.1130054644808743,
+      0.4479463538598989,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -30
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 1,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.2",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.19353105331345083,
+      0.36742076502732246,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -60
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 2,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.3",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22300546448087433,
+      0.2574207650273224,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -90
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 3,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.4",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.19353105331345083,
+      0.1474207650273225,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -120
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 4,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.5",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.1130054644808743,
+      0.06689517619474591,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -150
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 5,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.6",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.003005464480874344,
+      0.03742076502732242,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -180
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 6,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.7",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.10699453551912572,
+      0.06689517619474591,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -210
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 7,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.8",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.18752012435170215,
+      0.14742076502732232,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -240
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 8,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.9",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.21699453551912568,
+      0.25742076502732236,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -270
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 9,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.10",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.18752012435170218,
+      0.36742076502732246,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -300
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 10,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.11",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.10699453551912579,
+      0.4479463538598989,
+      1.2772677595628414
+     ],
+     "rotation": [
+      0,
+      0,
+      -330
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 11,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22799999999999998,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22799999999999998,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.152,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.152,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.14285714285714285,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.076,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.076,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.2857142857142857,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.42857142857142855,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.076,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.076,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.5714285714285714,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.5",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.152,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143
+    }
+   },
+   {
+    "id": "now.plate.5.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.152,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 5,
+     "phase": 0.7142857142857143,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.6",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22799999999999998,
+      0.0037199999999999998,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.062,
+     0.0074399999999999996,
+     0.062
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571
+    }
+   },
+   {
+    "id": "now.plate.6.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.22799999999999998,
+      0.031619999999999995,
+      2.2
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.026039999999999997,
+     0.026039999999999997,
+     0.026039999999999997
+    ],
+    "values": {
+     "index": 6,
+     "phase": 0.8571428571428571,
+     "code": null
+    }
+   }
+  ]
+ },
+ "iphone /now": {
+  "camera": {
+   "position": [
+    0,
+    0.227,
+    2.78
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 890,
+   "axisX": 196,
+   "horizonY": 498,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 3
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.4175,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.375,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.ring.hour.0",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.0018333333333333333,
+      0.524,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 0,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.1",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.10816666666666665,
+      0.49452558883257647,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -30
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 1,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.2",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.18869225549924318,
+      0.41400000000000003,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -60
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 2,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.3",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.21816666666666668,
+      0.304,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -90
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 3,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.4",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.18869225549924318,
+      0.19400000000000006,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -120
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 4,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.5",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.10816666666666665,
+      0.11347441116742349,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -150
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 5,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.6",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.0018333333333333064,
+      0.08399999999999999,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -180
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 6,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.7",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.11183333333333337,
+      0.11347441116742349,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -210
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 7,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.8",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.1923589221659098,
+      0.1939999999999999,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -240
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 8,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.9",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22183333333333333,
+      0.30399999999999994,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -270
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 9,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.10",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.19235892216590983,
+      0.41400000000000003,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -300
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 10,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.11",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.11183333333333344,
+      0.49452558883257647,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -330
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 11,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.122,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.122,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.061,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.2
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.061,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.2,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.4
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.4,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.061,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.6
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.061,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.6,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.122,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.8
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.122,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.8,
+     "code": null
+    }
+   }
+  ]
+ },
+ "iphone /now?kind=rainbow": {
+  "camera": {
+   "position": [
+    0,
+    0.227,
+    2.78
+   ],
+   "yawDeg": 0,
+   "pitchDeg": 0,
+   "headingDeg": 332,
+   "focalPx": 890,
+   "axisX": 196,
+   "horizonY": 498,
+   "near": 0.05,
+   "far": 400,
+   "farSoftPx": 3
+  },
+  "air": {
+   "kind": "rainbow",
+   "windFromDeg": 270,
+   "windMph": 9,
+   "gustMph": 17,
+   "rateMmH": 1.5,
+   "snowWord": null,
+   "cloudCoverPct": null,
+   "visibilityM": null,
+   "temperatureF": null,
+   "humidityPct": null
+  },
+  "objects": [
+   {
+    "id": "world.sky",
+    "part": "sky",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "world.water",
+    "part": "water",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0,
+     0,
+     0
+    ],
+    "values": {}
+   },
+   {
+    "id": "now.sculpture",
+    "part": "glass",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.4175,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.6,
+     0.375,
+     0.3
+    ],
+    "values": {
+     "phase": 0
+    }
+   },
+   {
+    "id": "world.rain",
+    "part": "rain",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.115,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.3,
+     0.23,
+     0.15
+    ],
+    "values": {
+     "rateMmH": 1.5,
+     "born": 1
+    }
+   },
+   {
+    "id": "now.ring.hour.0",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.0018333333333333333,
+      0.524,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 0,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.1",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.10816666666666665,
+      0.49452558883257647,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -30
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 1,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.2",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.18869225549924318,
+      0.41400000000000003,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -60
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 2,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.3",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.21816666666666668,
+      0.304,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -90
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 3,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.4",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.18869225549924318,
+      0.19400000000000006,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -120
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 4,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.5",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.10816666666666665,
+      0.11347441116742349,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -150
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 5,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.6",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.0018333333333333064,
+      0.08399999999999999,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -180
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 6,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.7",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.11183333333333337,
+      0.11347441116742349,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -210
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 7,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.8",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.1923589221659098,
+      0.1939999999999999,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -240
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 8,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.9",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.22183333333333333,
+      0.30399999999999994,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -270
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 9,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.10",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.19235892216590983,
+      0.41400000000000003,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -300
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 10,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.ring.hour.11",
+    "part": "hour-ring",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.11183333333333344,
+      0.49452558883257647,
+      1.1483333333333332
+     ],
+     "rotation": [
+      0,
+      0,
+      -330
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.015400000000000002,
+     0.0352,
+     0.015400000000000002
+    ],
+    "values": {
+     "hour": 11,
+     "of": 12
+    }
+   },
+   {
+    "id": "now.plate.0",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.122,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0
+    }
+   },
+   {
+    "id": "now.plate.0.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.122,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 0,
+     "phase": 0,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.1",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.061,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.2
+    }
+   },
+   {
+    "id": "now.plate.1.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      -0.061,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 1,
+     "phase": 0.2,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.2",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.4
+    }
+   },
+   {
+    "id": "now.plate.2.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 2,
+     "phase": 0.4,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.3",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.061,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.6
+    }
+   },
+   {
+    "id": "now.plate.3.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.061,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 3,
+     "phase": 0.6,
+     "code": null
+    }
+   },
+   {
+    "id": "now.plate.4",
+    "part": "platforms",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.122,
+      0.00336,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.056,
+     0.00672,
+     0.056
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.8
+    }
+   },
+   {
+    "id": "now.plate.4.icon",
+    "part": "small-icons",
+    "unit": "rainbow",
+    "at": {
+     "position": [
+      0.122,
+      0.028560000000000002,
+      1.7699999999999998
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "scale": [
+      1,
+      1,
+      1
+     ]
+    },
+    "box": [
+     0.02352,
+     0.02352,
+     0.02352
+    ],
+    "values": {
+     "index": 4,
+     "phase": 0.8,
+     "code": null
+    }
+   }
+  ]
+ }
+}

@@ -39,6 +39,8 @@ You are an agent on Weather App. Your lead is `/root`. The lead never sees your 
 - Copy: no em dashes, no exclamation points, United States units only (°F, mph, inHg, inches, miles).
 - The film is music only. Never call ElevenLabs, not even as a test. Never sign up for a service or spend on one.
 - A stand-in is named as a stand-in, flags itself in code, and is listed in `parts/PARTS.json`.
+- A builder of screens or of the frame runs the two browser checks before it reports: `npm run build`, then `node tests/frame-checks.mjs` and `node tests/every-address.mjs`, both exit 0 (about two minutes; one headless browser at a time on a machine). Reason: on Dec 5 a screen passed every unit test and failed the frame's check of states, because with no values it gave no title part.
+- Calls to an outside host (api.weather.gov, the data repo's pages, any other) in a trial go through a counted `fetch` that throws at 60 calls a run, and the log prints the count. A trial that would need more is cut into runs. Reason: on Dec 5 at 1:28 AM MT a reload loop in a trial page sent about 1,800 answered calls to api.weather.gov in 19 seconds.
 - Never ask Brandon anything and never wait for him. When two readings are possible, take the one that makes the work better and list it under your decisions.
 
 ## Your report
