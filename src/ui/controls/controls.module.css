@@ -107,3 +107,15 @@
   transform: translate(-50%, -50%);
   z-index: -1;
 }
+
+/*
+ * The tab pill on Search over another screen is dimmed with that screen (SCREENS.md 3). While a key holds the
+ * focus on one of its words the pill stands at full strength, so the focus ring is white and unobscured at that
+ * stop (SCREENS.md 9, Keyboard).
+ */
+.pill[data-dimmed] {
+  opacity: 0.6;
+}
+.pill[data-dimmed]:has(:focus-visible) {
+  opacity: 1;
+}

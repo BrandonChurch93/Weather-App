@@ -31,7 +31,7 @@ export interface TabPillProps<T extends string> {
 export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
   return (
-    <nav className={styles.pill} style={{ ...glass(s, CONTROL.pillHeight * s), padding: `0 ${CONTROL.pillInset * s}px`, opacity: dimmed ? 0.6 : 1 }} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav className={styles.pill} style={{ ...glass(s, CONTROL.pillHeight * s), padding: `0 ${CONTROL.pillInset * s}px` }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
       {tabs.map((tab) => (
         <Press
           key={tab.id}

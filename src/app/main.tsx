@@ -24,6 +24,7 @@ import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createPointerHand, openingFor, type ViewCalls } from './pointer';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
+import { mapViewOf, type MapView } from './mapView';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
@@ -218,6 +219,17 @@ function start(): void {
     if (carry?.call(source, act)) render();
   });
 
+  /**
+   * The values of the frame, asked with the Map's view (D71): the box in degrees and the layout's name, from the
+   * runtime's `info().mapBox`. The source takes the third argument from its next build; until then it reads two.
+   */
+  const valuesNow = () => {
+    const at = store.address();
+    const box = runtime ? (runtime.drawn.info() as { mapBox?: unknown }).mapBox : null;
+    const ask = source.values as (address: Readonly<Address>, worldMs: number, view?: MapView | null) => ReturnType<typeof source.values>;
+    return ask.call(source, at, worldMs(), mapViewOf(at.route, box));
+  };
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
@@ -227,7 +239,7 @@ function start(): void {
             H={frameHeight()}
             insets={insets()}
             store={store}
-            values={source.values(store.address(), worldMs())}
+            values={valuesNow()}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}

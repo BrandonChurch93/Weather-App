@@ -492,6 +492,9 @@ await withApp(async ({ browser, origin }) => {
         if (seen.spoken !== 'Clear') failures.push(`${key}: the clear button is named ${JSON.stringify(seen.spoken)}`);
         if (!seen.target || seen.target.width < 43.99 || seen.target.height < 43.99) failures.push(`${key}: the clear button's target is ${JSON.stringify(seen.target)}`);
         else if (seen.target.x < seen.field.x - 0.5 || seen.target.y < seen.field.y - 0.5 || seen.target.x + seen.target.width > seen.field.x + seen.field.width + 0.5 || seen.target.y + seen.target.height > seen.field.y + seen.field.height + 0.5) failures.push(`${key}: the clear button's target leaves the field`);
+        // A capture page draws no frame until one is asked for (MEASURED: `info().framesDrawn` is 0 after `ready`,
+        // and the still's ground is black, 0 0 0, where a drawn frame gives 8 12 27): draw one before the still.
+        await page.evaluate(() => window.drawn.frame(0));
         await page.screenshot({ path: join(OUT, `field-in-use-${size}.png`), type: 'png' });
         // A press 12 px left of the disc's centre is still the clear button's (inside its 44 px target).
         await page.mouse.click(seen.clear.x + seen.clear.width / 2 - 12, seen.clear.y + seen.clear.height / 2);
