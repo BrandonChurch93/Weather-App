@@ -45,7 +45,7 @@ export const GLASS = {
   //   gain; wall, second, inside: its shares in the band, in the second line and over the hollow (the clear inside
   //   stands a little lighter than the sky behind it).
   sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.3, wall: 1.2, second: 0.8, floor: 0.12 },
-  skyLine: { gain: 40.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.002 },
+  skyLine: { gain: 40.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.012 },
   lineFirst: { from: 0.02, to: 0.2, floor: 0.06 },
   lineWall: [0.28, 0.5, 0.6, 0.86],
   lineSecond: { at: 1.1, width: 0.08 },

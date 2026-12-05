@@ -12,6 +12,7 @@ import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
 import { VAPOUR } from './vapour/settings';
+import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { publishGlass } from './glass/dress';
@@ -453,19 +454,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
 
-  // The horizon's row in the last frame drawn, from the camera's own matrices: the image of the level directions is one
-  // straight line; its row at the frame's left edge, middle column and right edge, as a share of the frame's height
-  // from the top. null where it is off the frame.
-  function horizonRows(): { left: number | null; middle: number | null; right: number | null } {
-    const e = viewProj.elements; // column-major: a direction (x, 0, z, 0) lands at x * column 0 + z * column 2
-    const a = [e[0], e[1], e[3]], b = [e[8], e[9], e[11]];
-    const l = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    const at = (x: number) => { if (Math.abs(l[1]) < 1e-12) return null; const y = -(l[0] * x + l[2]) / l[1]; return Math.abs(y) <= 1 ? (1 - y) / 2 : null; };
-    return { left: at(-1), middle: at(0), right: at(1) };
-  }
   function info(): Record<string, unknown> {
     return {
-      horizonRowShare: horizonRows(),
+      horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
       triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
