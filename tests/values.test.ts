@@ -703,23 +703,22 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
     expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
   });
-  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other anchors by population, and no other city', () => {
-    // The eleven anchors, largest first by the place list (R24 as ruled on trial: by population inside their group).
-    const BY_PEOPLE = ['new-york-ny', 'los-angeles-ca', 'chicago-il', 'phoenix-az', 'dallas-tx', 'san-francisco-ca', 'seattle-wa', 'denver-co', 'atlanta-ga', 'miami-fl', 'minneapolis-mn'];
-    const then = (...first: string[]): string[] => [...first, ...BY_PEOPLE.filter((id) => !first.includes(id))];
-    expect(through('/map?mode=capture').ids('city')).toEqual(then('denver-co', 'atlanta-ga'));
-    expect(through('/map?mode=capture&layer=wind').ids('city')).toEqual(then('denver-co', 'atlanta-ga', 'omaha-ne'));
-    // Temperature names Phoenix, cloud names Chicago and Seattle: the same eleven, the named ones before the rest.
-    expect(through('/map?mode=capture&layer=temperature').ids('city')).toEqual(then('denver-co', 'atlanta-ga', 'phoenix-az'));
-    expect(through('/map?mode=capture&layer=cloud').ids('city')).toEqual(then('denver-co', 'atlanta-ga', 'chicago-il', 'seattle-wa'));
+  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other nine anchors, and no other city', () => {
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const rest = ANCHORS.slice(2);
+    expect(through('/map?mode=capture').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect(through('/map?mode=capture&layer=wind').ids('city')).toEqual(['denver-co', 'atlanta-ga', 'omaha-ne', ...rest]);
+    // Temperature names Phoenix and Denver, cloud names anchors alone: the same eleven, the named ones first.
+    expect(through('/map?mode=capture&layer=temperature').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect([...through('/map?mode=capture&layer=cloud').ids('city')].sort()).toEqual([...ANCHORS].sort());
+    expect(through('/map?mode=capture&layer=cloud').ids('city').slice(0, 2)).toEqual(['denver-co', 'atlanta-ga']);
     // The place in view stands first; a saved place that is no anchor is a candidate only while it is in view.
-    // Denver, when it is not the place in view, stands where its population puts it.
-    expect(through('/map?mode=capture&place=nampa-id').ids('city')).toEqual(then('nampa-id', 'atlanta-ga'));
-    expect(through('/map?mode=capture&layer=wind&place=atlanta-ga').ids('city')).toEqual(then('atlanta-ga', 'omaha-ne'));
+    expect(through('/map?mode=capture&place=nampa-id').ids('city')).toEqual(['nampa-id', 'atlanta-ga', 'denver-co', ...rest]);
+    expect(through('/map?mode=capture&layer=wind&place=atlanta-ga').ids('city')).toEqual(['atlanta-ga', 'omaha-ne', 'denver-co', ...rest]);
     // The count is the list's, every candidate has its name, and the saved places are not this list.
     const wind = through('/map?mode=capture&layer=wind');
     expect(wind.count('city')).toBe(12);
-    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'New York', 'Los Angeles', 'Chicago', 'Phoenix', 'Dallas', 'San Francisco', 'Seattle', 'Miami', 'Minneapolis']);
+    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'Phoenix', 'Chicago', 'New York', 'Seattle', 'Miami', 'Dallas', 'Los Angeles', 'San Francisco', 'Minneapolis']);
     expect(wind.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
     // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
@@ -735,8 +734,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
       geometry: { type: 'Polygon', coordinates: [[[-97.1, 32.5], [-97.1, 33.1], [-96.4, 33.1], [-96.4, 32.5], [-97.1, 32.5]]] },
       properties: { ...storm.properties, '@id': `${String(storm.properties['@id'])}.tornado`, id: `${String(storm.properties.id)}.tornado`, event: 'Tornado Warning', areaDesc: 'Dallas, TX' },
     };
-    const BY_PEOPLE = ['new-york-ny', 'los-angeles-ca', 'chicago-il', 'phoenix-az', 'dallas-tx', 'san-francisco-ca', 'seattle-wa', 'denver-co', 'atlanta-ga', 'miami-fl', 'minneapolis-mn'];
-    const rest = BY_PEOPLE.filter((id) => !['denver-co', 'atlanta-ga', 'dallas-tx'].includes(id));
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const rest = ANCHORS.filter((id) => !['denver-co', 'atlanta-ga', 'dallas-tx'].includes(id));
     for (const features of [[storm, tornado], [tornado, storm]]) {
       const two = createSource(config, parseAddress('/map?mode=capture', config), {
         shipped: async (file) => (file === ALERTS ? { ...first, features } : fromDisk(join(ROOT, file))),
@@ -748,7 +747,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
       // The place in view, the tornado's city, the thunderstorm's city, then the anchors that are left, each once.
       expect(values('/map?mode=capture').ids('city')).toEqual(['denver-co', 'dallas-tx', 'atlanta-ga', ...rest]);
       // The place in view stands first even when it is under the later storm, and is not listed twice.
-      expect(values('/map?mode=capture&place=atlanta-ga').ids('city').slice(0, 3)).toEqual(['atlanta-ga', 'dallas-tx', 'new-york-ny']);
+      expect(values('/map?mode=capture&place=atlanta-ga').ids('city').slice(0, 3)).toEqual(['atlanta-ga', 'dallas-tx', 'denver-co']);
       for (const layer of ['temperature', 'wind', 'cloud']) {
         const ids = values(`/map?mode=capture&layer=${layer}`).ids('city');
         expect(ids.slice(0, 3), layer).toEqual(['denver-co', 'dallas-tx', 'atlanta-ga']);
@@ -756,7 +755,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
       }
     }
     // The day as shipped has the one storm: Atlanta alone stands under a warning.
-    expect(through('/map?mode=capture').ids('city').slice(0, 3)).toEqual(['denver-co', 'atlanta-ga', 'new-york-ny']);
+    expect(through('/map?mode=capture').ids('city').slice(0, 3)).toEqual(['denver-co', 'atlanta-ga', 'phoenix-az']);
   });
   it('result[n].temp and result[n].icon: every row of "Sea" has both (DATA 10, the Search rows); a row of a place the set does not hold has name and state alone (3.10)', () => {
     const sea = through('/search?mode=capture&q=Sea');

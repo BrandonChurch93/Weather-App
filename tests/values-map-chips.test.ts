@@ -59,33 +59,29 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(nampa.get('city[nampa-id].lon' as never)?.raw).toBe(nampa.get('place.lon')?.raw);
   });
 
-  it('Desktop on wind: Omaha is drawn third and Denver has no gust beside it; with the anchors by population Los Angeles stands before Phoenix, which then has no room', () => {
+  it('Desktop on wind: the twelve chips of approved Desktop 11, Omaha among them, and Denver with no gust beside it', () => {
     expect(said(chipsOf('desktop', 'wind'))).toEqual([
-      'Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'New York 9 mph', 'Los Angeles 8 mph', 'Chicago 15 mph', 'Dallas 16 mph', 'San Francisco 14 mph', 'Seattle 6 mph', 'Miami 10 mph', 'Minneapolis 12 mph',
+      'Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph', 'Chicago 15 mph', 'New York 9 mph', 'Seattle 6 mph', 'Miami 10 mph', 'Dallas 16 mph', 'Los Angeles 8 mph (left)', 'San Francisco 14 mph', 'Minneapolis 12 mph',
     ]);
     // On no other layer is Omaha a candidate (7.6: on the wind layer alone, because the line names it).
     for (const layer of ['rain', 'temperature', 'cloud'] as const) expect(said(chipsOf('desktop', layer)).some((chip) => chip.startsWith('Omaha')), layer).toBe(false);
   });
 
-  it('iPad on wind: Omaha is drawn third, Denver reads "Denver 9 mph", and New York stands to the left of its dot with no Chicago, as on approved iPad 11', () => {
+  it('iPad on wind: Omaha is drawn third and Denver reads "Denver 9 mph"', () => {
     const chips = said(chipsOf('ipad', 'wind'));
-    expect(chips.slice(0, 4)).toEqual(['Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'New York 9 mph (left)']);
-    expect(chips.some((chip) => chip.startsWith('Chicago'))).toBe(false);
+    expect(chips.slice(0, 4)).toEqual(['Denver 9 mph', 'Atlanta 18 mph Gusts 70', 'Omaha 21 mph', 'Phoenix 7 mph']);
     expect(chips).toHaveLength(10);
   });
 
-  it('iPad, Chicago and New York: the values give both on every layer; the placing keeps the earlier one and leaves the other out', () => {
+  it('iPad on wind and on cloud: the values give Chicago and New York; the placing keeps the earlier one of R24 and leaves the other out', () => {
     for (const layer of ['wind', 'cloud'] as const) {
       const ids = valuesOf(layer).ids('city');
       expect(ids, layer).toContain('new-york-ny');
-      expect(ids, layer).toContain('chicago-il');
+      expect(ids.indexOf('chicago-il'), layer).toBeLessThan(ids.indexOf('new-york-ny'));
       expect(valuesOf(layer).get(`city[new-york-ny].${layer}`)?.text, layer).toBe(layer === 'wind' ? '9 mph' : '30%');
-      // On wind New York is the larger anchor and stands first; on cloud the line names Chicago, which puts it first.
-      const [kept, left] = layer === 'wind' ? ['new-york-ny', 'chicago-il'] : ['chicago-il', 'new-york-ny'];
-      expect(ids.indexOf(kept), layer).toBeLessThan(ids.indexOf(left));
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain(kept);
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain(left);
-      // With no Chicago, New York stands to the left of its dot on either layer.
+      // With Chicago placed, New York has no room on either side; with no Chicago it stands to the left of its dot.
+      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain('chicago-il');
+      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain('new-york-ny');
       const alone = chipsOf('ipad', layer, (id) => id !== 'chicago-il').find((chip) => chip.id === 'new-york-ny');
       expect(alone?.side, layer).toBe('left');
       expect([alone?.words.name, alone?.words.value, alone?.words.unit].filter((word) => word !== undefined).join(' '), layer).toBe(layer === 'wind' ? 'New York 9 mph' : 'New York 30%');

@@ -13,7 +13,7 @@ import { isRainKind } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, mapFieldNamed, mapFieldWords, type MapContext, type MapRead } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
-import { milesBetween, parseStormsIndex, placeId as idOfPlace, type Places } from './places';
+import { milesBetween, parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
 import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
@@ -153,8 +153,7 @@ export interface SetValues {
    * The cities that get a chip before the anchors (7.6, R24): the city under each warning, one a storm in the order
    * of 8.2, and the cities each layer's headline or line names, by layer.
    */
-  /** The order of the Map's cities (R24, 7.6): the cities under a warning, the cities each layer's words name, and the eleven anchors, largest first. */
-  cityOrder: { underWarning: string[]; named: Record<string, string[]>; anchors: string[] };
+  cityOrder: { underWarning: string[]; named: Record<string, string[]> };
 }
 
 /** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
@@ -361,20 +360,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const held = known.filter((city) => cities[city.id] !== undefined && holdsPlace(w, city)).sort((a, b) => b.population - a.population)[0];
     if (held && !underWarning.includes(held.id)) underWarning.push(held.id);
   }
-  // R24, as ruled on trial: the eleven anchors stand by population inside their group. The numbers are the place
-  // list's; an anchor whose population is not known here keeps the bracket's order, after the ones that are known.
-  const people = new Map<string, number>();
-  const anchorIds: readonly string[] = ANCHOR_CITIES;
-  for (const city of options.mapRead?.cities ?? []) if (anchorIds.includes(city.id)) people.set(city.id, city.population);
-  const list = options.gazetteer ?? null;
-  if (list !== null && people.size < anchorIds.length) {
-    for (let i = 0; i < list.count; i += 1) {
-      const id = idOfPlace(list.name[i]!, list.state[i]!);
-      if (anchorIds.includes(id) && !people.has(id)) people.set(id, list.population[i] ?? 0);
-    }
-  }
-  const anchors = [...anchorIds].sort((a, b) => (people.get(b) ?? 0) - (people.get(a) ?? 0));
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named, anchors } };
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named } };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -735,12 +721,12 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
-   * cities the layer's headline or line names; the eleven anchors, largest first. The view is not known here: it is taken as the
+   * cities the layer's headline or line names; the eleven anchors. The view is not known here: it is taken as the
    * whole country, where no other city is a candidate. Only a city the set knows is listed.
    */
   const chipCities = (): string[] => {
     const out: string[] = [];
-    for (const id of [placeId, ...set.cityOrder.underWarning, ...(set.cityOrder.named[layer ?? ''] ?? []), ...set.cityOrder.anchors]) if (set.cities[id] !== undefined && !out.includes(id)) out.push(id);
+    for (const id of [placeId, ...set.cityOrder.underWarning, ...(set.cityOrder.named[layer ?? ''] ?? []), ...ANCHOR_CITIES]) if (set.cities[id] !== undefined && !out.includes(id)) out.push(id);
     return out;
   };
   return {
