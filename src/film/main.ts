@@ -10,7 +10,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { withCaptureNames } from './names';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
@@ -188,6 +188,11 @@ async function start(): Promise<void> {
       appBox.style.width = `${size.width}px`;
       appBox.style.height = `${size.height}px`;
       appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
+      // The pane's corner keeps its device's roundness on the frosted stage, with a line of light round its edge.
+      const frost = state.layer.stage;
+      appBox.style.borderRadius = frost ? `${frost.corner / (pane.height / size.height)}px` : '0';
+      appBox.style.overflow = frost ? 'hidden' : 'visible';
+      appBox.style.boxShadow = frost ? `0 0 0 ${1 / (pane.height / size.height)}px ${STAGE.edge}` : 'none';
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       appBox.style.visibility = 'visible';
     };
@@ -215,6 +220,9 @@ async function start(): Promise<void> {
         appBox.style.width = `${pane.size.width}px`;
         appBox.style.height = `${pane.size.height}px`;
         appBox.style.transform = 'none';
+        appBox.style.borderRadius = '0';
+        appBox.style.overflow = 'visible';
+        appBox.style.boxShadow = 'none';
         appBox.dataset.interface = 'on';
         appBox.style.visibility = 'visible';
         filmFrame = n;

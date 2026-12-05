@@ -28,11 +28,12 @@ describe('film-names', () => {
   it('the ring is carried 3 hours on by the drag and stands on now again after the tap', () => {
     const close = timeline.cueFrame('hand:close');
     const turn = timeline.cueFrame('hand:turn');
-    expect(names.captureNames(close).touch).toEqual({ control: 'ring', state: 'drag' });
+    expect(names.captureNames(close).touch).toEqual({ control: 'ring', state: 'down' });
+    expect(names.captureNames(close + 1).touch).toEqual({ control: 'ring', state: 'drag' });
     expect(names.captureNames(close).ahead).toBeNull();
     expect(names.captureNames(turn).ahead).toBe(3);
     expect(names.captureNames(turn).touch).toBeNull();
-    expect(names.captureNames(timeline.cueFrame('hand:now')).touch).toEqual({ control: 'now', state: 'tap' });
+    expect(names.captureNames(timeline.cueFrame('hand:now')).touch).toEqual({ control: 'now', state: 'down' });
     expect(names.captureNames(timeline.cueFrame('hand:push')).ahead).toBeNull();
   });
 
