@@ -21,7 +21,7 @@ import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
 import { ALERTS_ADDRESS, DATA_REPO, courteous, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
-import { pressureStepsOf } from './fields';
+import { mapNote, pressureStepsOf } from './fields';
 import { parsePlaces, type Places } from './places';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
 
@@ -75,7 +75,7 @@ export interface Source {
   log(): readonly string[];
 }
 
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; steps?: 'asked' | 'read' } | { failed: string };
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number } | { failed: string };
 
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
@@ -275,6 +275,22 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       .catch(() => undefined);
   }
 
+  /** Live, on the Map: the list of the data repo, for the two notes of the map (D49). Asked again when it is 5 minutes old. */
+  function askMap(key: string, worldMs: number): void {
+    const found = held.get(key);
+    if (!isHeld(found) || outside === null || options.wait === undefined || (options.outsideBytes ?? null) === null) return;
+    held.set(key, { ...found, map: found.map === undefined ? 'asked' : found.map, mapMs: worldMs });
+    void courteous(outside, options.wait)(`${DATA_REPO}index.json`)
+      .then((list) => {
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        held.set(key, { ...now, map: mapNote(list, worldMs), mapMs: worldMs });
+        cache = null;
+        tell();
+      })
+      .catch(() => undefined);
+  }
+
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
     const key = setKeyOf(address);
     const found = held.get(key);
@@ -326,8 +342,9 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!loading.has(key) && !alertsRunning && alertsAsked !== null && worldMs - alertsAsked >= ALERTS_REFRESH_MS) askAlerts(key, worldMs);
       if (Math.floor(worldMs / MINUTE_MS) !== Math.floor((found.made?.instantMs ?? worldMs) / MINUTE_MS)) readAgain(key, worldMs);
       if (address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
+      if (address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${key}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    const cacheKey = `${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
     if (live && arriving !== null && !isHeld(found)) return makeArriving(address);
     if (cache !== null && cache.key === cacheKey) return cache.values;
     const made = make(address, key, live);
@@ -379,14 +396,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
+    const mapDown = address.route === 'map' && (note === 'radar' || (note === 'rain-map' && address.layer === 'rain')) ? note : null;
+    const noStorm = set.alerts !== null && set.storms.length === 0 && (address.route === 'storm' || address.route === 'warning');
     return {
       get: (name) => slot.get(name as ValueName),
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
-      state: address.state ?? (live && offline ? 'offline' : slot.state),
+      // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
+      // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
+      // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
+      state: address.state ?? (live && offline ? 'offline' : (slot.state ?? (mapDown !== null ? 'source-down' : noStorm ? 'no-storm' : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
-      down: place?.down[0] ?? null,
+      down: place?.down[0] ?? (slot.state === null ? mapDown : null),
       locationOn: live ? options.locationOn === true : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,

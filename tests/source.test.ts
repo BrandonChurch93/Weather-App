@@ -159,6 +159,22 @@ describe('the source: Live on a fake reader', () => {
     expect(v.down).toBe('warnings');
     expect(v.get('places.headline')?.text ?? '').not.toContain('Quiet');
   });
+  it('`no-storm`: ALERTS answered with no warning, so a Storm address is told there is none; a failed ALERTS is never this', async () => {
+    const storm = { ...address, route: 'storm' as const };
+    const quiet = createSource(config, address, { outside: reader(() => false), wait, livePlaces: denver });
+    await quiet.load(storm, RECORDED_AT);
+    expect(quiet.values(storm, RECORDED_AT).count('storm')).toBe(0);
+    expect(quiet.values(storm, RECORDED_AT).state).toBe('no-storm');
+    expect(quiet.values({ ...address, route: 'warning' as const }, RECORDED_AT).state).toBe('no-storm');
+    expect(quiet.values(address, RECORDED_AT).state).toBeNull();
+    const failing = createSource(config, address, { outside: reader((a) => a.includes('/alerts/')), wait, livePlaces: denver });
+    await failing.load(storm, RECORDED_AT);
+    expect(failing.values(storm, RECORDED_AT).state).toBe('source-down');
+    const day = createSource(config, at('/storm?mode=capture'));
+    await day.load(at('/storm?mode=capture'));
+    expect(day.values(at('/storm?mode=capture'), INSTANT).count('storm')).toBeGreaterThan(0);
+    expect(day.values(at('/storm?mode=capture'), INSTANT).state).toBeNull();
+  });
   it('`offline`: every call fails; what was held stays on screen', async () => {
     let failing = false;
     const source = createSource(config, address, { outside: reader(() => failing), wait, livePlaces: denver });
@@ -286,6 +302,49 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     const three = createSource(config, address, { outside, wait, kept });
     await three.load(address, RECORDED_AT + 7 * 24 * 3600 * 1000);
     expect(called.filter(isKept).length).toBe(2);
+  });
+  it('on the Map says which note the data repo owes: `radar` with no list, `rain-map` with no rain to draw, none on the other layers', async () => {
+    const map = { ...address, route: 'map' as const };
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const HOUR = 3600 * 1000;
+    const hourOf = Math.floor(RECORDED_AT / HOUR) * HOUR;
+    const list = (rainAgeMs: number | null, forecastRain: boolean) => ({
+      schema: 1,
+      families: {
+        ...(rainAgeMs === null ? {} : { rain: { meta: 'rain/meta.json', files: [{ path: 'rain/a.png', valid: iso(RECORDED_AT - rainAgeMs) }] } }),
+        forecast: { meta: 'forecast/r/meta.json', files: [{ valid: iso(hourOf), files: forecastRain ? ['forecast/r/rain-f02.png', 'forecast/r/pres-f02.png'] : ['forecast/r/pres-f02.png'] }] },
+      },
+    });
+    const seen = async (index: unknown | null, at = map) => {
+      const called: string[] = [];
+      const source = createSource(config, address, {
+        outside: async (a) => {
+          called.push(a);
+          return a === `${DATA_REPO}index.json` ? index : a.startsWith(DATA_REPO) ? null : answer(a);
+        },
+        outsideBytes: async () => null,
+        wait,
+        livePlaces: denver,
+      });
+      await source.load(at, RECORDED_AT);
+      source.values(at, RECORDED_AT);
+      await new Promise<void>((resolve) => source.onChange(resolve));
+      const v = source.values(at, RECORDED_AT);
+      return { state: v.state, down: v.down, asked: called.filter((a) => a === `${DATA_REPO}index.json`).length };
+    };
+    expect(await seen(list(10 * 60 * 1000, false))).toMatchObject({ state: null, down: null, asked: 1 });
+    expect(await seen(list(61 * 60 * 1000, true))).toMatchObject({ state: null, down: null });
+    expect(await seen(list(61 * 60 * 1000, false))).toMatchObject({ state: 'source-down', down: 'rain-map' });
+    expect(await seen(list(null, false))).toMatchObject({ state: 'source-down', down: 'rain-map' });
+    expect(await seen(list(null, false), { ...map, layer: 'wind' as const })).toMatchObject({ state: null, down: null });
+    expect(await seen(null)).toMatchObject({ state: 'source-down', down: 'radar' });
+    expect(await seen({ families: 3 }, { ...map, layer: 'wind' as const })).toMatchObject({ state: 'source-down', down: 'radar' });
+    // Off the Map the list is not asked for at all.
+    const called: string[] = [];
+    const off = createSource(config, address, { outside: async (a) => (called.push(a), a.startsWith(DATA_REPO) ? null : answer(a)), outsideBytes: async () => null, wait, livePlaces: denver });
+    await off.load(address, RECORDED_AT);
+    off.values(address, RECORDED_AT);
+    expect(called.includes(`${DATA_REPO}index.json`)).toBe(false);
   });
   it('reads STORMS and the aurora grid from the data repo only when it is given a reader for its pictures, and the `pres` steps only on Pressure', async () => {
     const called: string[] = [];
