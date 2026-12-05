@@ -49,6 +49,11 @@ export const AIR = {
   // take it. Fitted on two readings of Desktop 01 together: the lit undersides of the bank at the left and the halo
   // of the two flares on the glass.
   lowSunAir: 0.6, lowSunDeg: [9, 12],
+  // The same sunlight once scattered takes the same setting where it scatters low (D99): in full in the low air and
+  // in the veil under the shower's cloud, none above this height, because the extra air lies low and light
+  // scattered high up never crossed it. FITTED to the three rose points at the left of Desktop 01 with the top of
+  // the frame held still.
+  lowSunTopKm: 1.0,
   // The sun's half width, 0.2666 degrees, as cosines of the disc's edge and of its soft rim. STATED: MOTION 2.3 (0.5 degrees wide).
   discCos: [0.999985, 0.99999],
   // The disc's brightness over the direct light: kept from the stand-in the glass's glints were tuned against.

@@ -85,6 +85,17 @@ float skyBare(){
 }
 // The air and haze low down, per km of the way (the haze lies low, so its mean under the cloud's base is used).
 vec3 skyLowExt(){ return SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)}; }
+// What the fitted extra low air of light() leaves of the sun's light (AIR.lowSunAir; 1 once the sun stands high).
+vec3 skyLowSun(){
+  float low = 1.0 - smoothstep(${f(Math.sin((AIR.lowSunDeg[0] * Math.PI) / 180))}, ${f(Math.sin((AIR.lowSunDeg[1] * Math.PI) / 180))}, uSunDir.y);
+  return exp(-(SKY_RAYLEIGH + uHaze) * skyAirMass(uSunDir.y) * ${f(AIR.lowSunAir)} * low);
+}
+// Of the air's light on this line of sight, the share scattered under AIR.lowSunTopKm: only that crossed the extra low air.
+vec3 skyLowSeen(float y){
+  vec3 ext = SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f((1 - Math.exp(-AIR.lowSunTopKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / AIR.lowSunTopKm))};
+  vec3 whole = 1.0 - exp(-(SKY_RAYLEIGH + uHaze) * skyAirMass(y));
+  return clamp((1.0 - exp(-ext * ${f(AIR.lowSunTopKm)} / (max(y, 0.0) + ${f(DECK.curve)}))) / max(whole, vec3(1e-4)), 0.0, 1.0);
+}
 vec3 skyUnderLit(vec3 d, out vec3 even){
   // Thin bands turn the light they throw only a little, so a share of the thrown light still comes from near the sun.
   float through = mix(skyBare(), skyThrough(), ${f(DECK.thrownKeeps)});
@@ -102,7 +113,7 @@ vec3 skyUnderLit(vec3 d, out vec3 even){
 // The clear air: one even layer, light scattered once in closed form, and the light scattered many times.
 // lit: the share of the sun's light on the air under the layer's shade (1 where no cloud stands over it). The air and
 // the haze under shadeTopKm are that part of each by its own scale height.
-vec3 skyAirLit(vec3 d, vec3 lit, vec3 even){
+vec3 skyAirLit(vec3 d, vec3 lit, vec3 even, out vec3 lowLoss){
   float mv = skyAirMass(d.y), ms = skyAirMass(uSunDir.y);
   float mu = dot(d, uSunDir);
   float pr = 0.0596831 * (1.0 + mu * mu);
@@ -117,9 +128,17 @@ vec3 skyAirLit(vec3 d, vec3 lit, vec3 even){
   // Light that comes from all sides is thrown on evenly (1 / 4 pi), with no bright ring round the sun.
   float lowAir = ${f(1 - Math.exp(-DECK.shadeTopKm / (AIR.scaleHeightM / 1000)))}, lowHaze = ${f(1 - Math.exp(-DECK.shadeTopKm / AIR.hazeLayerKm))};
   vec3 once = (SKY_RAYLEIGH * (pr * (1.0 - lowAir * dark) + 0.0795775 * lowAir * even) + uHaze * (pm * (1.0 - lowHaze * dark) + 0.0795775 * lowHaze * even)) / tau * slab;
+  // The haze lies low and throws the sun's light mostly forward: its once-scattered light is the low sun's glow on
+  // the sun's side. lowLoss is what the fitted extra low air of light() takes from that glow where it is scattered
+  // under AIR.lowSunTopKm; the caller takes the share of it that lies that low on its line of sight.
+  lowLoss = skyOzone(mv, ms) * (uHaze * pm * (1.0 - lowHaze * dark) / tau * slab) * (1.0 - skyLowSun());
   return skyOzone(mv, ms) * (once + skyMany(mv, ms));
 }
-vec3 skyAir(vec3 d){ return skyAirLit(d, vec3(1.0), vec3(0.0)); }
+vec3 skyAir(vec3 d){
+  vec3 loss;
+  vec3 air = skyAirLit(d, vec3(1.0), vec3(0.0), loss);
+  return air - loss * skyLowSeen(d.y);
+}
 // The bank: where the layer's cover is gathered. A slow field of three long waves laid in the sun's frame (their
 // phases come from the kind's seed), steady in time; 1 inside the bank, 0 in the clear.
 float skyBank(vec2 p){
@@ -215,9 +234,13 @@ vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 even;
   vec3 direct = skyUnderLit(up, even);
-  vec3 air = skyAirLit(up, direct, even);
+  vec3 loss;
+  vec3 whole = skyAirLit(up, direct, even, loss);
   vec3 under, shade;
-  vec4 cloud = skyCloud(up, air, soft, under, shade);
+  // The air in front of the cloud lies under the cloud's base: of it, the part under AIR.lowSunTopKm takes the loss.
+  vec4 cloud = skyCloud(up, whole - loss * ${f(Math.min(1, AIR.lowSunTopKm / DECK.baseKm))}, soft, under, shade);
+  // The open air is seen to its top: only the share scattered that low takes it.
+  vec3 air = whole - loss * skyLowSeen(up.y);
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
   float mu = max(dot(d, uSunDir), 0.0);
