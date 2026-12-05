@@ -1,0 +1,90 @@
+// Named settings of the motion module. Each is a number a kit file gives with
+// no config key, with the place it comes from. A number marked "(start)" is a
+// starting number of the kit and may be tuned, each change logged.
+// Numbers the kit names by a config key are read from config/showcase.json
+// where they are used, never copied here.
+
+/** Loop: 2 bars. kit/spec/MOTION.md, 1.2 The motion laws (M5); 1.3 (loop). */
+export const LOOP_BARS = 2;
+/** Schedule: 8 bars. kit/spec/MOTION.md, 1.2 (M5); 1.3 (schedule). */
+export const SCHEDULE_BARS = 8;
+/** One play of the Map's time bar: 8 bars. kit/spec/MOTION.md, 8.2; kit/spec/SCREENS.md, R27. */
+export const MAP_PLAY_BARS = 8;
+/** The same play if the limit of 9.5 is halved: 10 bars. kit/spec/SCREENS.md, R27 (fallback). */
+export const MAP_PLAY_FALLBACK_BARS = 10;
+/** The time bar: steps 0 to 24, held 2 beats at step 24. kit/spec/SCREENS.md, R27. */
+export const MAP_STEPS = 24;
+export const MAP_HOLD_BEATS = 2;
+
+/** Live, motion time advances by no more than 0.1 s for any one frame (start). kit/spec/MOTION.md, 2.1, A page that was not being drawn. */
+export const LIVE_FRAME_CAP_SECONDS = 0.1;
+/** Away for more than a minute and no more than 30: the sky goes there by hour to hour. Same place. */
+export const AWAY_TRAVEL_FROM_MINUTES = 1;
+export const AWAY_LATER_LAUNCH_MINUTES = 30;
+/** A cycle's period may differ from its physical value by up to 15%. kit/spec/MOTION.md, 1.2, How two of the laws are read. */
+export const CYCLE_MARGIN = 0.15;
+/** Kinds at S 0.5; every other kind runs at S 1. kit/spec/MOTION.md, 2.1, Time scale S. */
+export const HALF_SPEED_KINDS: readonly string[] = ['rain', 'showers', 'rainbow', 'heavy_rain', 'thunderstorm', 'snow', 'blizzard', 'ice', 'tornado', 'hurricane'];
+export const HALF_SPEED = 0.5;
+export const REAL_SPEED = 1;
+/** No two flashes of a screen start within 3 beats, or within 1.1 s where 3 beats are shorter. kit/spec/MOTION.md, 2.1, Lightning is timed per screen. */
+export const LIGHTNING_GAP_BEATS = 3;
+export const LIGHTNING_GAP_SECONDS = 1.1;
+/** A loop phase is snapped to this many steps, so that t and t plus a loop give the same number. Not a kit number: the grain of the arithmetic (8 s over 2^30 is 7 ns). */
+export const PHASE_STEPS = 2 ** 30;
+
+/** `settle`: three quarters of the way in the first half of the time. kit/spec/MOTION.md, 9.1. */
+export const SETTLE_WAY_AT_HALF = 0.75;
+/** `spring`: passes its mark by no more than 5%. kit/spec/MOTION.md, 9.1. */
+export const SPRING_PAST = 0.05;
+/** `form` and `unform`: 2 beats, one for the vapour and one for the glass. kit/spec/MOTION.md, 9.1. */
+export const FORM_BEATS = 2;
+
+/** Lengths of the moves, in beats. kit/spec/MOTION.md, 9.3 The moves. */
+export const OPENING_FIRST_BEATS = 8;
+export const OPENING_LATER_BEATS = 2;
+export const OPENING_FILM_SWELL_BEATS = 2;
+export const KIND_BEATS = 4;
+export const PLACE_BEATS = 4;
+export const SCREEN_BEATS = 4;
+export const TAB_BEATS = 2;
+export const SIZE_REFLOW_BEATS = 2;
+export const HOUR_MOVE_MIN_BEATS = 4;
+/** Interface parts arrive a quarter beat apart. kit/spec/MOTION.md, 9.3 (Opening, first launch). */
+export const ARRIVAL_GAP_BEATS = 0.25;
+/** A live move is lengthened by up to 1 beat so that it ends on a beat. kit/spec/MOTION.md, 9.2. */
+export const LIVE_LENGTHEN_BEATS = 1;
+/** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
+export const REDUCED_FADE_BEATS = 1;
+/** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */
+export const BOW_LONG_MOVE_BEATS = 4;
+export const BOW_LEAD_BEATS = 2;
+
+/** The sky's hour never moves faster than 4 hours per beat (start). kit/spec/MOTION.md, 9.5. */
+export const SKY_HOURS_PER_BEAT = 4;
+/** Faster than 2 hours per beat under the finger, the sculpture stays as vapour. kit/spec/MOTION.md, 9.5. */
+export const VAPOUR_HOURS_PER_BEAT = 2;
+
+/** Hover and pressed. kit/spec/MOTION.md, 9.6. */
+export const HOVER_BEATS = 0.5;
+export const HOVER_RISE = 0.03;
+/** (start) */
+export const HOVER_RIM = 0.15;
+export const PRESSED_SINK = 0.02;
+export const PRESS_RING_BEATS = 1;
+export const RELEASE_BEATS = 1;
+/** Type under the pointer goes to full white; a pressed control dims to 80%. kit/spec/SCREENS.md, 4. Every screen. */
+export const PRESSED_TYPE_SHARE = 0.8;
+
+/** Scroll. kit/spec/MOTION.md, 9.7. */
+/** (start) */
+export const SCROLL_SCENE_SHARE = 0.3;
+export const SCROLL_STOP_BEATS = 2;
+export const SCROLL_PAST_EDGE = 0.05;
+export const SCROLL_BACK_BEATS = 1;
+
+/** The view returns in 2 beats after a drag. kit/spec/MOTION.md, 12.9. */
+export const VIEW_RETURN_BEATS = 2;
+/** Breathing: 1 cycle per loop. Answering: `settle` over 2 beats. kit/spec/MOTION.md, 12.10. */
+export const BREATHE_CYCLES_PER_LOOP = 1;
+export const ANSWER_BEATS = 2;
