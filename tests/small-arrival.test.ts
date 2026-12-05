@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldArrival } from '../src/core/frame';
 import type { GlassDressOptions } from '../src/world/glass/dress';
 import { piecesOf, type Moment } from '../src/world/small';
-import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, thinPx } from '../src/world/small/arrival';
+import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, thinPx } from '../src/world/small/arrival';
 import { arrowSink } from '../src/world/small/motion';
 import { ARRIVAL, DRAWN_CODES, SUNSET } from '../src/world/small/settings';
 
@@ -74,6 +74,14 @@ describe('the small things: arriving and leaving in a move', () => {
     // The last level before nothing: the fade reaches across the whole body.
     expect(edge - clear.edgeCoverPx!).toBeGreaterThanOrEqual(PX / 2);
     expect(sharesOf({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels })).toEqual({ glass: 0.5, here: 1 });
+  });
+  it('an icon box is graded by the one share the interface hands it, a step at a time, and is whole at 1', () => {
+    expect(gradeOfPhase(1)).toBe(WHOLE);
+    expect(gradeOfPhase(0)).toBeNull();
+    expect(gradeOfPhase(0.5)).toEqual({ glass: ARRIVAL.levels / 2, here: ARRIVAL.levels / 2 });
+    let before = 0;
+    for (let k = 1; k <= 960; k++) { const now = gradeOfPhase(k / 960)?.here ?? 0; expect(now - before).toBeGreaterThanOrEqual(0); expect(now - before).toBeLessThanOrEqual(1); before = now; }
+    expect(before).toBe(ARRIVAL.levels);
   });
   it('a body with vapour of its own keeps its masses and they thicken', () => {
     const own = piecesOf('I12', SPAN, 'small', PX)!.find((piece) => piece.dress.milk)!.dress, worn = arrivalDress(own, { glass: 0, here: ARRIVAL.levels }, SPAN, PX);

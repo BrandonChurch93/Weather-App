@@ -13,7 +13,7 @@ import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { WHOLE, arrivalDress, gradeKey, gradeOf, isWhole, sharesOf, type Grade } from './arrival';
+import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BOX_DISTANCE_M, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
@@ -247,7 +247,7 @@ function workshop(context: PartContext) {
         const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
         const stand = (into: Matrix4, pose: Pose): Matrix4 => into.makeTranslation(side * pose.x * spanM - shift, pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
         // The body's own lights for this draw, in its own space (a mirrored body's change sides with it).
-        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass })); one.dress.inner(mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights); }
+        if (piece.lights) { const lights = isWhole(grade) ? piece.lights(moment) : piece.lights(moment).map((light) => ({ ...light, amount: light.amount * shares.glass * shares.here })); one.dress.inner(mirrored ? lights.map((light) => ({ ...light, at: [-light.at[0], light.at[1], light.at[2]] as const, ...(light.along ? { along: [-light.along[0], light.along[1], light.along[2]] as const } : {}) })) : lights); }
         if (piece.lanes) {
           // A mesh of pieces: one draw, a place a piece; a piece that is not out is hidden by a scale of 0.
           const poses = piece.lanes(moment);
@@ -289,7 +289,7 @@ export function boxesOf(frame: WorldFrame): { id: string; code: string; rect: { 
 const tell = (part: string, rows: readonly Readout[]) => (globalThis as { smallReadout?: (part: string, rows: readonly Readout[]) => void }).smallReadout?.(part, rows);
 
 export function createIconBoxDrawer(context: PartContext): PartDrawer {
-  const shop = workshop(context), base = new Matrix4(), put = new Matrix4(), at = new Vector3();
+  const shop = workshop(context), base = new Matrix4(), at = new Vector3();
   let last: Readout[] = [], undrawn: string[] = [];
   return {
     passes: ['glass'],
@@ -301,8 +301,9 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
         const seen = boxInView(pass.frame, box.rect, box.code);
         at.set(...seen.view).applyMatrix4(pass.camera.matrixWorld);
         base.copy(pass.camera.matrixWorld).setPosition(at);
-        if (box.phase < 1) base.multiply(put.makeScale(box.phase, box.phase, box.phase));
-        readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored));
+        // An icon part-way in a move is drawn at its full size, at the grade its share hands (./arrival.ts): clouded over and thinned, never smaller.
+        const grade = gradeOfPhase(box.phase);
+        if (grade) readout.push(shop.draw(pass, base, box.id, box.code, seen.spanM, seen.px, 'box', box.mirrored, grade));
       }
       last = readout; tell(ICON_BOX_PART, readout);
       undrawn = pass.frame.icons.filter((icon) => !(DRAWN_CODES as readonly string[]).includes(icon.code)).map((icon) => icon.code);

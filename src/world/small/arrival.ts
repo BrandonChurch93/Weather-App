@@ -17,6 +17,15 @@ export function gradeOf(arrival: WorldArrival | undefined): Grade | null {
   const here = Math.round(unit(arrival.vapour) * unit(arrival.opacity) * ARRIVAL.levels);
   return here === 0 ? null : { glass: Math.round(unit(arrival.glass) * ARRIVAL.levels), here };
 }
+/**
+ * The grades of an icon box from the one share the interface hands it (`WorldIcon.phase`, how much of it has arrived):
+ * its glass clears as it comes and clouds over as it goes, and as much of it stands. It is never drawn smaller
+ * (MOTION 9.1: nothing grows from nothing). Null: nothing of it stands.
+ */
+export function gradeOfPhase(phase: number): Grade | null {
+  const level = Math.round(unit(phase) * ARRIVAL.levels);
+  return level === 0 ? null : level >= ARRIVAL.levels ? WHOLE : { glass: level, here: level };
+}
 export const isWhole = (grade: Grade): boolean => grade.glass >= ARRIVAL.levels && grade.here >= ARRIVAL.levels;
 /** The grades as shares, 0 to 1: `glass` how far the glass is clear, `here` how much of the body stands. */
 export const sharesOf = (grade: Grade): { glass: number; here: number } => ({ glass: grade.glass / ARRIVAL.levels, here: grade.here / ARRIVAL.levels });
@@ -29,7 +38,7 @@ export const thinPx = (here: number, px: number): number => (here >= 1 ? 0 : (AR
 /**
  * A body's dress at a grade. As its glass clouds over (MOTION 9.1) a body of vapour stands through the whole of it, ever
  * thicker (a body that holds vapour of its own keeps its masses and they thicken), and what belongs to clear glass goes
- * with the glass: its lit rim, its tube's line and its own light. As the vapour thins away, or the fade lets it go, the
+ * with the glass: its lit rim and its tube's line; its own light goes with the glass and with how much of it stands. As the vapour thins away, or the fade lets it go, the
  * body is mixed into what is behind it from its outline inward (the glass's own outline fade, widened). At rest the
  * dress is the one given, untouched. `spanM` the thing's width in metres, `px` its width as drawn.
  */
@@ -44,8 +53,9 @@ export function arrivalDress(dress: GlassDressOptions, grade: Grade, spanM: numb
       : { lobes: [[0, 0, 0, massM]], sigmaPerM: look.depthAcross / (Math.sqrt(Math.PI) * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover * clouded, sun: look.sun, fill: look.fill };
     if (dress.rim !== undefined) out.rim = dress.rim * glass;
     if (dress.tube) out.tube = { ...dress.tube, amount: dress.tube.amount * glass };
-    if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass, dress.fire.rgb[1] * glass, dress.fire.rgb[2] * glass] };
   }
+  // Its own light is there as far as its glass is clear and as much of it stands.
+  if (dress.fire) out.fire = { ...dress.fire, rgb: [dress.fire.rgb[0] * glass * here, dress.fire.rgb[1] * glass * here, dress.fire.rgb[2] * glass * here] };
   if (here < 1) out.edgeCoverPx = (dress.edgeCoverPx ?? 0) + thinPx(here, px);
   return out;
 }
