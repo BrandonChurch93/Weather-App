@@ -162,6 +162,9 @@ export const GLASS = {
   routes: ['full', 'single', 'light', 'three-transmission'],
   // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
   piecesMost: 8,
+  // The most lights of its own one dressed body may be given for a draw (GlassDress.inner): the length of the
+  // fragment shader's list of them.
+  innerMost: 8,
   // The large cloud's cover at its outline, device pixels: the width its face fades into the picture behind by
   // (outlineCover in shaders.ts). MEASURED on a Desktop still, Dec 5, 2026: the outline's crossings that are partial
   // (lab/glass/outline-partial.py) 4.4 % with none, 30.6 % at 1, the approved picture 43.5 %; the frame's time the same.

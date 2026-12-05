@@ -12,6 +12,7 @@ import {
   FONT_WEIGHT_RANGE,
   HERO_FIT_VARIABLE,
   HERO_FLOOR_IPHONE_PX,
+  LABEL_TRACKING_IPHONE_EM,
   LINE_HEIGHT_DEFAULT,
   LINE_HEIGHT_NUMERAL,
   LOOK_VARIABLE,
@@ -81,6 +82,7 @@ function roleBlock(name: TypeRoleName): string {
   if (name === 'heroNumeral') {
     blocks.push(`.iphone .${name} {\n  font-size: max(${HERO_FLOOR_IPHONE_PX}px, calc(var(${sizeVariable(name)}) * 1px * ${scale}${fit}));\n}`);
   }
+  if (name === 'label') blocks.push(`.iphone .${name} {\n  letter-spacing: ${LABEL_TRACKING_IPHONE_EM}em;\n}`);
   if (role.litWeight !== undefined || role.litWhite !== undefined) {
     const lit: string[] = [];
     if (role.litWeight !== undefined) lit.push(`  font-weight: ${role.litWeight};`);

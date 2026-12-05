@@ -5,6 +5,10 @@ export const BOW = {
   noRing: { radiusShare: 0.6, liftM: 0 }, ring: { radiusM: 0.26, liftM: 0.12 }, // MOTION 3.6
   bowAngleDeg: 42, edgeAngleRad: 0.62, // edge: starting number, where the circle leaves the glass
   strength: 0.42, landBoost: 0.25, shimmer: 0.08, // MOTION 3.6
+  // `bow.shoot` (MOTION 3.6, Events), in shares of the event's own length: it lands at `landShare` (the launch on one
+  // beat, the landing on the next, at rest on the third: the half of 2 beats); the head is gone `headGoneShare` of the
+  // rest after the landing.
+  shoot: { landShare: 0.5, headGoneShare: 0.25, clipBeats: 2 }, // clipBeats: the event's written length, for the test clip
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock
