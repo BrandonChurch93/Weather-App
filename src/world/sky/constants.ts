@@ -330,3 +330,12 @@ export const FAR_AIR = {
 // near the eye it stops being seen one by one; a starting number. Neither follows the wind yet: the sea's pass is not
 // handed the wind.
 export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
+
+/**
+ * A trial for the lead's ruling (D205, the lead's mail of 10:59), OFF: which sun the near bodies take. OFF, every body
+ * that reads the sun through light() takes sunDirect, the sun after the air and after the fitted extra low air
+ * (AIR.lowSunAir) that belongs to the far bank's light. ON, they take sunAfterAir, what the air above the eye leaves;
+ * the sky's own cloud and the low glow keep sunDirect at the cloud's base (uSunBand) either way. In this trial the
+ * sun's disc and the sea's glitter go with the near bodies, since both read the same uniform.
+ */
+export const NEAR_SUN = { afterAir: false };

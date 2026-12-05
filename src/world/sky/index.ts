@@ -1,7 +1,7 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunDirect, sunShare } from './air';
-import { DECK, LOW_GLOW } from './constants';
+import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunAfterAir, sunDirect, sunShare } from './air';
+import { DECK, LOW_GLOW, NEAR_SUN } from './constants';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -49,7 +49,7 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
   const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm);
-  put(u.uSunCol, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
+  put(u.uSunCol, (NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(state.sunAltitudeDeg, heightM, visibilityKm));
   // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.
   put(u.uSunBand, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
   put(u.uHaze, hazeDepth(visibilityKm));
