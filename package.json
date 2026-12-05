@@ -10,5 +10,10 @@
   "scripts": {
     "clock": "node tools/clock.mjs",
     "look": "node tools/look.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2",
+    "three": "0.187.0",
+    "vite": "8.4.1"
   }
 }
