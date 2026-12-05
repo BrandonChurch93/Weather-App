@@ -9,6 +9,9 @@
   },
   "scripts": {
     "clock": "node tools/clock.mjs",
-    "look": "node tools/look.mjs"
+    "look": "node tools/look.mjs",
+    "audiomap": "python3 tools/audiomap.py",
+    "cut": "node tools/cut.mjs",
+    "status": "python3 tools/status.py"
   }
 }
