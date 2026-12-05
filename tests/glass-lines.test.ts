@@ -259,6 +259,20 @@ describe('the glass\'s bright lines', () => {
     expect(POST_FRAG).toContain('uBloom');
   });
 
+  it('the glow\'s copies follow the drawing: never wider than the frame, the bell\'s share of the frame kept', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain('const w = Math.min(glowOwn(i), Math.max(2, Math.round(rtW / Math.pow(2, i))));');
+    expect(pipeline).toContain('const wide = glowOwn(i) / a.width;');
+    expect(pipeline).toContain('blurMat.uniforms.uStep.value.set(wide / a.width, 0);');
+    expect(pipeline).toContain('blurMat.uniforms.uStep.value.set(0, wide / a.height);');
+    // The same arithmetic by hand: a frame as wide as the copy or wider keeps the copy's own width and a step of one texel;
+    // a quarter-size frame draws its own width and steps wider by the same share.
+    const own = bloomWidth(0.04);
+    const drawn = (rtW: number) => Math.min(own, Math.max(2, Math.round(rtW)));
+    expect(drawn(1408)).toBe(own); expect(own / drawn(1408)).toBe(1);
+    expect(drawn(352)).toBe(352); expect(own / drawn(352)).toBeCloseTo(own / 352, 9); expect(own / drawn(352)).toBeGreaterThan(1);
+  });
+
   it('shows through the glass a named share of the bow and draws the rest before the glass, the two making the whole', () => {
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
     expect(GLASS.bowThrough).toBeGreaterThan(0);

@@ -394,7 +394,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // size of the one before. No config for it, or a strength of zero, draws none of it.
   const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
   const glowW = glow ? bloomWidth(glow.radiusShare) : 1;
-  const glowSize = (i: number): [number, number] => { const w = Math.max(2, Math.round(glowW / Math.pow(2, i))); return [w, Math.max(2, Math.round(w * rtH / rtW))]; };
+  // A copy's own width, by the bells' reach alone; and the width it is drawn at, which follows the drawing: never wider
+  // than the frame halved as often as the copy is, so a small frame does not pay for texels no pixel of it fills.
+  const glowOwn = (i: number) => Math.max(2, Math.round(glowW / Math.pow(2, i)));
+  const glowSize = (i: number): [number, number] => { const w = Math.min(glowOwn(i), Math.max(2, Math.round(rtW / Math.pow(2, i)))); return [w, Math.max(2, Math.round(w * rtH / rtW))]; };
   const glowRT = Array.from({ length: glow ? BLOOM.levels : 0 }, (_, i) => {
     const [w, h] = glowSize(i);
     return [mkRT(w, h, false), mkRT(w, h, false)] as const;
@@ -411,11 +414,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
     for (let i = 0; i < glowRT.length; i++) {
       const [a, b] = glowRT[i];
+      // The bell keeps its share of the frame: a copy drawn narrower than its own width steps that much wider (1 at its own width).
+      const wide = glowOwn(i) / a.width;
       // Across (reading the copy above where there is one, which also halves it), then down.
       blurMat.uniforms.uTex.value = i === 0 ? a.texture : glowRT[i - 1][0].texture;
-      blurMat.uniforms.uStep.value.set(1 / a.width, 0); r.setRenderTarget(b); r.render(sBlur, cam);
+      blurMat.uniforms.uStep.value.set(wide / a.width, 0); r.setRenderTarget(b); r.render(sBlur, cam);
       blurMat.uniforms.uTex.value = b.texture;
-      blurMat.uniforms.uStep.value.set(0, 1 / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
+      blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
     }
   }
 
