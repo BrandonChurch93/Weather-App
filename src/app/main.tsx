@@ -21,7 +21,7 @@ import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
-import { createStore, windowHost } from './store';
+import { createStore, windowHost, type SavedPlacesAct } from './store';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
@@ -199,6 +199,14 @@ function start(): void {
   store.onAskLocation(() => {
     if (!liveClock || address.data !== 'live') return;
     void source.locate(worldMs()).then((answer) => (answer === 'here' ? store.nav.go('now', { place: HERE }) : render()));
+  });
+
+  // The saved places' three acts (DATA 9.4): the value source's store carries each out and tells through
+  // `onChange`; never in capture. Until the source has the call, an act changes nothing.
+  store.onSavedPlaces((act) => {
+    if (!liveClock) return;
+    const carry = (source as { savedPlaces?: (act: SavedPlacesAct) => boolean }).savedPlaces;
+    if (carry?.call(source, act)) render();
   });
 
   const render = () => {
