@@ -28,7 +28,7 @@ export interface IconPiece {
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; rimThin?: number; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number };
+  blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
@@ -42,7 +42,7 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const W = spanM * share, M = CLOUD.milk;
     const soft = (lobe: readonly [number, number, number, number]) => M.softShare * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * M.drawIn, lobe[1] * M.drawIn, lobe[2] * M.drawIn, soft(lobe)] as const), depthAcross: M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: M.sun } });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: CLOUD.tube, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * M.drawIn, lobe[1] * M.drawIn, lobe[2] * M.drawIn, soft(lobe)] as const), depthAcross: M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: M.sun } });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
@@ -72,6 +72,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
+  if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun };
   return solid;
@@ -87,7 +88,7 @@ export function codeOf(object: WorldObject): string {
 export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
-  const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, STAND_IN_REDUCED_MOTION);
+  const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, STAND_IN_REDUCED_MOTION, frame.air.windMph);
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
   return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
 }
@@ -124,10 +125,16 @@ const size = (metres: number) => Math.round(metres * MICRO);
  * z measured away from the camera, which at rest looks along -z. The mesh stays round; only the group's matrix leans.
  * Written by the stager (its diff of 6:19 AM, Dec 5); no `shear` on an object is no lean.
  */
+const shearAmount = (object: WorldObject): number => (typeof object.values.shear === 'number' ? object.values.shear : 0);
 function shearOf(object: WorldObject, into: Matrix4): Matrix4 {
-  const shear = typeof object.values.shear === 'number' ? object.values.shear : 0;
-  return into.set(1, 0, -shear, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
+  return into.set(1, 0, -shearAmount(object), 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1);
 }
+/**
+ * An icon over a leaned plate keeps its own shapes: a ball leaned in the ground plane is no longer a ball (the fire's own
+ * reckoning of its round body breaks: one half of it goes pale, seen in a trial at 0.45), and the picture's balls are round.
+ * So only each piece's middle follows the lean, by its own depth from the group's middle; the plate alone is leaned whole.
+ */
+const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount(object) * depthM;
 
 export function createPlatesDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
@@ -156,7 +163,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
+  const model = new Matrix4(), turn = new Matrix4();
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
     passes: GLASS_PASSES,
@@ -191,13 +198,13 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
             if (state.size <= 0 || !cloud) continue;
             const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
             const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
-            model.makeTranslation(x, 0, z).multiply(shearOf(icon, lean)).multiply(turn.makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0)).multiply(turn.makeScale(state.size, state.size, state.size));
+            model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0)).multiply(turn.makeScale(state.size, state.size, state.size));
             if (one.dress.draw(pass, model)) draws += 1;
             continue;
           }
           const p = places[piece.place];
           const slide = code === 'I03' && piece.name === 'cloud' && scale === 'medium' ? cloudSlide(loop) : 0;
-          model.makeTranslation(x, 0, z).multiply(shearOf(icon, lean)).multiply(turn.makeTranslation((p[0] + slide) * span, y + p[1] * span, p[2] * span));
+          model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
           if (one.dress.draw(pass, model)) draws += 1;
         }
