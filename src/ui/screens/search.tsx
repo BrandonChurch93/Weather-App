@@ -9,7 +9,7 @@ import { isRecent, resultRows, type ResultRow } from './group4/slot';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
-const WIDE = { inset: 6.5, pad: 8.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
+const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
 const QUIET = { fontWeight: 500, color: 'rgb(255 255 255 / 0.74)' } as const;
 
@@ -47,7 +47,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     const y = field.y + field.height + 8 * s;
     const lead = said.length * 22 + (recent ? 22 : 0);
     const inside = lead + rows.length * WIDE.step;
-    const height = inside === 0 ? 0 : (inside + 2 * WIDE.pad - (rows.length > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+    // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
+    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
     out.push({
       name: 'title',
       at: { x, y, width: fieldWidth, height, space: 'frame' },

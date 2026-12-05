@@ -96,6 +96,10 @@ describe('Search', () => {
   it('the panel under the field on Desktop stands 8 px under it, as wide as it', () => {
     const title = search.parts(props('desktop', 'search?q=Sea', sea())).find((p) => p.title)!;
     expect([title.at.x, title.at.y, title.at.width]).toEqual([1058, 102, 300]);
+    const six: Record<string, Value> = {};
+    for (let i = 0; i < 6; i += 1) six[`result[${i}].name`] = v(`Sea ${i}`);
+    const full = search.parts(props('desktop', 'search?q=Sea', values(six, { results: ['a', 'b', 'c', 'd', 'e', 'f'] }))).find((p) => p.title)!;
+    expect(full.at.height).toBe(282);
   });
   it('with no match the words stand in the list, marked for their slot, and no row is drawn', () => {
     const state: StateView = { name: 'no-match', words: ['No city by that name.', 'Try a city in the United States.'], slot: 'list', note: null, bare: false };
