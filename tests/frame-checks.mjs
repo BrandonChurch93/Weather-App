@@ -351,6 +351,101 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
     await context.close();
   }
+  // D58 (MOTION 9.3): inside a move between two sizes the interface lays out by the pane's width of the instant,
+  // coming from the layout the move left, with the 24 px of give at the 1300 px boundary; the same layout the world has.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html?mode=capture&diag=interface&size=desktop#/', { width: 1440, height: 900 });
+    const at = (from, to, bars) =>
+      page.evaluate(async ({ from, to, bars }) => {
+        await window.drawn.setMove({ from: `/?size=${from}`, to: `/?size=${to}`, startedAtBars: 0 }, null, bars);
+        const info = window.drawn.info();
+        const face = document.querySelector('[data-interface]');
+        const box = face.getBoundingClientRect();
+        return { bars, width: info.format.width, height: info.format.height, world: info.format.layout, interface: face.dataset.layout, faceWidth: box.width, move: info.move ? info.move.share : null };
+      }, { from, to, bars });
+    record.sizeMove = {};
+    for (const [from, to, held, band] of [['desktop', 'ipad', 'desktop', [1277, 1299]], ['ipad', 'desktop', 'ipad', [1300, 1323]]]) {
+      const seen = [];
+      for (let i = 0; i <= 120; i += 1) seen.push(await at(from, to, i / 60));
+      const moving = seen.filter((one) => one.move !== null);
+      const want = (one) => {
+        const own = one.width >= 1300 ? 'desktop' : 'ipad';
+        if (own === held) return held;
+        return held === 'desktop' ? (one.width + 24 > 1300 ? 'desktop' : 'ipad') : one.width - 24 < 1300 ? 'ipad' : 'desktop';
+      };
+      const wrong = moving.filter((one) => one.interface !== want(one) || one.interface !== one.world || Math.abs(one.faceWidth - one.width) > 0.5);
+      const inBand = moving.filter((one) => one.width >= band[0] && one.width <= band[1]);
+      record.sizeMove[`${from} to ${to}`] = { instants: moving.length, inBand: inBand.map((one) => ({ bars: one.bars, width: one.width, interface: one.interface, world: one.world })), widths: [...new Set(moving.map((one) => one.width))] };
+      if (moving.length < 3) failures.push(`size move ${from} to ${to}: only ${moving.length} instants inside the move`);
+      for (const one of wrong.slice(0, 3)) failures.push(`size move ${from} to ${to}: at ${one.bars} bars the pane is ${one.width} wide, the interface ${one.faceWidth} wide in ${one.interface}, the world in ${one.world}, wanted ${want(one)}`);
+      if (inBand.length === 0) failures.push(`size move ${from} to ${to}: no instant of the sweep stood inside the give (${band[0]} to ${band[1]} px)`);
+      else if (inBand.some((one) => one.interface !== held)) failures.push(`size move ${from} to ${to}: inside the give the interface left ${held}`);
+      console.log(`size move ${from} to ${to}: ${moving.length} instants; inside the give (${band[0]} to ${band[1]} px) ${inBand.length}, widths ${inBand.map((one) => one.width).join(', ')}, all ${held}: ${inBand.every((one) => one.interface === held)}`);
+    }
+    // An address alone at the same width is its own layout: a capture frame does not remember the frame before it.
+    await page.evaluate(() => window.drawn.setAddress('/?size=1290x815', null, 0));
+    const alone = await page.evaluate(() => document.querySelector('[data-interface]').dataset.layout);
+    record.sizeMove.alone = alone;
+    if (alone !== 'ipad') failures.push(`size move: an address alone at 1290 x 815, after a move that left Desktop, is ${alone}, wanted ipad`);
+    for (const problem of problems) failures.push(`size move: ${problem}`);
+    await context.close();
+  }
+  // `interfacePanels` against the page: every panel and icon it gives for the canvas stands where the page draws
+  // that control, within 0.5 px, on the three layouts (word widths from the font, `window.drawn.interfacePanels()`).
+  {
+    record.panels = {};
+    let compared = 0;
+    let worst = 0;
+    for (const size of ['desktop', 'ipad', 'iphone']) {
+      for (const route of ['', 'wind', 'map', 'places', 'search']) {
+        const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/${route}`);
+        await page.evaluate(() => document.fonts.ready);
+        const seen = await page.evaluate(() => {
+          const face = document.querySelector('[data-interface]');
+          const app = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+          const boxOf = (el) => {
+            if (!el) return null;
+            const box = el.getBoundingClientRect();
+            return { x: box.left - app.left, y: box.top - app.top, width: box.width, height: box.height };
+          };
+          const pick = (selector) => boxOf(face.querySelector(selector));
+          const told = window.drawn.interfacePanels();
+          const domOf = (id) => {
+            const name = id.replace(/^under:/, '');
+            if (name === 'tab-pill') return pick('[data-part="tab-pill"] nav');
+            if (name.startsWith('tab-pill:')) return pick(`[data-control="tab:${name.slice(9)}"]`);
+            if (name === 'back-pill') return pick('[data-control="back"]');
+            if (name === 'search-field') return pick('[data-control="search-field"]');
+            if (name === 'search-button') return pick('[data-control="search-button"]');
+            if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
+            if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
+            if (name === 'search-dim') return boxOf(face);
+            return undefined;
+          };
+          return { layout: face.dataset.layout, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
+        });
+        const key = `${size} /${route}`;
+        record.panels[key] = seen;
+        if (seen.unsized.length > 0) failures.push(`panels ${key}: left out for want of a word width: ${seen.unsized.join(', ')}`);
+        if (seen.rows.length === 0) failures.push(`panels ${key}: no panel told`);
+        for (const row of seen.rows) {
+          if (row.page === undefined) failures.push(`panels ${key}: ${row.id} is not a part this check knows`);
+          else if (row.page === null) failures.push(`panels ${key}: ${row.id} is told at ${JSON.stringify(row.told)} and the page draws no such control`);
+          else {
+            const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
+            compared += 1;
+            worst = Math.max(worst, miss);
+            if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, on the page ${JSON.stringify(row.page)} (${miss.toFixed(2)} px off)`);
+          }
+        }
+        for (const problem of problems) failures.push(`panels ${key}: ${problem}`);
+        await context.close();
+      }
+    }
+    record.panels.compared = compared;
+    record.panels.worstPx = worst;
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
+  }
 });
 
 record.failures = failures;

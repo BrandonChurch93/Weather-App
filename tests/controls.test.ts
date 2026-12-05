@@ -43,10 +43,12 @@ describe('the Back pill', () => {
 });
 
 describe('the search field', () => {
-  it('Desktop and iPad: top right, 236 x 44 px at rest, 300 x 44 px on Now and when in use', () => {
+  it('Desktop and iPad: top right, 236 x 44 px at rest; on Now and when in use 300 on Desktop, 236 on iPad (D64, the approved pictures)', () => {
     expect(controlPlaces(desktop, 'map', false).searchField).toMatchObject({ x: 1408 - 50 - 236, y: 50, width: 236, height: 44 });
     expect(controlPlaces(desktop, 'now', false).searchField).toMatchObject({ x: 1408 - 50 - 300, y: 50, width: 300, height: 44 });
-    expect(controlPlaces(ipad, 'search', false).searchField).toMatchObject({ x: 1194 - 44 - 300, y: 44, width: 300, height: 44 });
+    expect(controlPlaces(desktop, 'search', false).searchField).toMatchObject({ x: 1058, y: 50, width: 300, height: 44 });
+    expect(controlPlaces(ipad, 'search', false).searchField).toMatchObject({ x: 914, y: 44, width: 236, height: 44 });
+    expect(controlPlaces(ipad, 'now', false).searchField).toMatchObject({ x: 914, y: 44, width: 236, height: 44 });
     expect(controlPlaces(desktop, 'now', false).searchButton).toBeNull();
   });
   it('iPhone: a round button 44 x 44 px at right 20, top 60', () => {
