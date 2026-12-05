@@ -386,6 +386,10 @@ export const copy = {
     ],
     naturalEarth: 'Coastlines and borders: Natural Earth.',
     astronomyEngine: 'Sun and moon: Astronomy Engine, MIT licence.',
+    /** Ruling D17. `kit/06-ASSETS.md`, Third-party files, The stars: the credit the Sources page carries, word for word. */
+    stars: 'Stars: HYG Database v4.4 by David Nash, astronexus. Licensed CC BY-SA 4.0. Cut down to the stars of magnitude 6.5 and brighter.',
+    /** Ruling D17. `kit/06-ASSETS.md`, Third-party files, The moon's surface: the credit, shown only while NASA's file is the one used. */
+    moon: "NASA's Scientific Visualization Studio",
   },
 
   /**
@@ -521,6 +525,218 @@ export const copy = {
     'Last quarter',
     'Waning crescent',
   ],
+  // ---------------------------------------------------------------------
+  // Ruling D17, Dec 5, 2026. Words the screens need that section
+  // 6 does not list, each group named by where the kit gives it. No screen
+  // writes a word of its own.
+  // ---------------------------------------------------------------------
+
+  /**
+   * `kit/spec/SCREENS.md`, section 4, the Title rows of screens 2 and 3 and
+   * R15: the title of Tonight reads "Tonight" when the first hour is from
+   * 4 PM to 3 AM and "Today" when it is from 4 AM to 3 PM.
+   */
+  title: { tonight: 'Tonight', today: 'Today', thisWeek: 'This week' },
+
+  /**
+   * `kit/spec/SCREENS.md`, section 4, the headings "Screen 1" to "Screen 16":
+   * the name of each screen, in the kit's order. The four Map screens are
+   * "Map" with the layer word of row 5.
+   */
+  screen: {
+    now: 'Now',
+    tonight: 'Tonight',
+    thisWeek: 'This week',
+    wind: 'Wind',
+    humidity: 'Humidity',
+    pressure: 'Pressure',
+    sun: 'Sun',
+    moon: 'Moon',
+    map: 'Map',
+    storm: 'Storm',
+    warning: 'Warning',
+    search: 'Search',
+    places: 'Places',
+  },
+  /** The heading of a Map screen: "Map, rain", "Map, temperature", "Map, wind", "Map, cloud". Takes a word of `copy.layer`. */
+  mapScreen: (layer: string): string => `Map, ${layer.toLowerCase()}`,
+
+  /**
+   * `kit/spec/SCREENS.md`, R22: the Map title follows the view. A view 40
+   * degrees of longitude wide or wider reads `wide`; a view from 8 to 40
+   * degrees reads the region that holds its centre; under 8 degrees, the
+   * name of the state.
+   */
+  mapTitle: {
+    wide: 'United States',
+    region: {
+      northwest: 'Northwest',
+      california: 'California',
+      mountainWest: 'Mountain West',
+      southwest: 'Southwest',
+      northernPlains: 'Northern Plains',
+      southernPlains: 'Southern Plains',
+      midwest: 'Midwest',
+      greatLakes: 'Great Lakes',
+      south: 'South',
+      southeast: 'Southeast',
+      northeast: 'Northeast',
+    },
+  },
+
+  /**
+   * `kit/spec/SCREENS.md`, screen 14, part 7, the foot line of the Warning
+   * sheet: "National Weather Service Peachtree City GA · Issued 9:38 PM EDT".
+   * Takes the office as the service names it and the time with its zone.
+   */
+  issued: (timeWithZone: string): string => `Issued ${timeWithZone}`,
+  warningFoot: (office: string, timeWithZone: string): string => `${office}${SEPARATOR}Issued ${timeWithZone}`,
+
+  /**
+   * The weekdays and months as the screens show them. Short weekdays are
+   * `copy.weekday` (row 10; read on the week row of the approved picture
+   * Desktop 03 This Week: TODAY, FRI, SAT, SUN, MON, TUE, WED). Long
+   * weekdays: read from Desktop 01 Now ("Thursday, June 18 · 7:42 PM") and
+   * from the sentences of Desktop 03 ("Warmest on Sunday.", "Thunderstorms
+   * Monday afternoon."). Months: long only, read from Desktop 01 and from
+   * Desktop 08 Moon (FULL MOON "June 29"); none of the three pictures read
+   * shows a short month, so none is stored. Both lists are in the order of
+   * `Date.getDay()` and `Date.getMonth()`.
+   */
+  weekdayLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+  month: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+
+  /**
+   * The sixteen compass points, clockwise from north. `short` is the form of
+   * row 42 ("W", "NE"); `word` is the form of row 20 and of the names read
+   * aloud ("From the west", "moving northeast"). Rows 20 and 42 of section 6
+   * and section 9 of `kit/spec/SCREENS.md` give the pattern; the kit quotes
+   * "W", "NE", "west" and "northeast".
+   */
+  compass: {
+    short: ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'],
+    word: [
+      'north',
+      'north-northeast',
+      'northeast',
+      'east-northeast',
+      'east',
+      'east-southeast',
+      'southeast',
+      'south-southeast',
+      'south',
+      'south-southwest',
+      'southwest',
+      'west-southwest',
+      'west',
+      'west-northwest',
+      'northwest',
+      'north-northwest',
+    ],
+  },
+
+  /** Ruling D17: the one exact form of a length of one minute. Row 51 gives the pattern "In 48 minutes". */
+  inOneMinute: 'In 1 minute',
+
+  /**
+   * `kit/spec/SCREENS.md`, section 9, Names read aloud. A screen reader
+   * hears whole words, never the short forms. Each function takes numbers as
+   * plain digits ("64", "29.92", "50,000") and the words of this table as
+   * they are stored; it sets them in lower case where the kit does.
+   */
+  readAloud: {
+    /** The whole words of the units: "64 degrees", "9 miles per hour", "29.92 inches of mercury", "71 percent", "9 miles", "50,000 feet". */
+    degrees: 'degrees',
+    milesPerHour: 'miles per hour',
+    inchesOfMercury: 'inches of mercury',
+    percent: 'percent',
+    miles: 'miles',
+    feet: 'feet',
+    /** "Under 1 mi" is read "under 1 mile". */
+    underOneMile: 'under 1 mile',
+    /** "11 PM Eastern": the kit gives the word for EDT; the other three are the same pattern for the zones of the lower 48. */
+    zone: { eastern: 'Eastern', central: 'Central', mountain: 'Mountain', pacific: 'Pacific' },
+    /** The end of a name that opens a screen: "Opens Wind.", "Opens Storm.", "Opens Now." */
+    opens: (screen: string): string => `Opens ${screen}.`,
+    /** showcase, picture: "Light rain over Denver" (`now.condition` over `place.name`). */
+    showcase: (condition: string, place: string): string => `${condition} over ${place}`,
+    /** hero block, text: "64 degrees. Light rain. Feels like 62. High 84, low 57." */
+    hero: (temp: string, condition: string, feels: string, high: string, low: string): string =>
+      `${temp} degrees. ${condition}. Feels like ${feels}. High ${high}, low ${low}.`,
+    /** each reading on Now, button: "Wind, 9 miles per hour from the west, gusts 17. Opens Wind." */
+    windReading: (speed: string, compassWord: string, gust: string): string =>
+      `Wind, ${speed} miles per hour from the ${compassWord}, gusts ${gust}. Opens Wind.`,
+    /** "and the like": any other reading on Now. Takes the page word of row 4 and the value as it is read aloud. */
+    reading: (page: string, said: string): string => `${page}, ${said}. Opens ${page}.`,
+    /** hours list or hour ring, list: "Next hours". */
+    hours: 'Next hours',
+    /** an item of it: "8 PM, rain, 40 percent, 62 degrees". */
+    hour: (hour: string, condition: string, chance: string, temp: string): string =>
+      `${hour}, ${condition.toLowerCase()}, ${chance} percent, ${temp} degrees`,
+    /** hour ring, its value, at rest: "Now, 7:42 PM". */
+    ringAtRest: (clockTime: string): string => `Now, ${clockTime}`,
+    /** hour ring, its value, while the hours are turned: "Showing 11 PM". */
+    ringTurned: (hour: string): string => `Showing ${hour}`,
+    /** the word NOW, while the hours are turned, button. */
+    returnToNow: 'Now. Returns to the weather now.',
+    /** week row or week pillars, list: "This week". */
+    week: 'This week',
+    /** an item of it: "Friday, sunny, high 86, low 58". */
+    day: (weekday: string, condition: string, high: string, low: string): string =>
+      `${weekday}, ${condition.toLowerCase()}, high ${high}, low ${low}`,
+    /** ribbon, picture: "Temperature tonight, from 64 degrees now to a low of 57 at 3 AM". */
+    ribbon: (temp: string, low: string, hour: string): string => `Temperature tonight, from ${temp} degrees now to a low of ${low} at ${hour}`,
+    /** instrument, Wind: "Wind compass: from the west, 9 miles per hour". */
+    windInstrument: (compassWord: string, speed: string): string => `Wind compass: from the ${compassWord}, ${speed} miles per hour`,
+    /** instrument, Humidity: "Humidity: 71 percent". */
+    humidityInstrument: (humidity: string): string => `Humidity: ${humidity} percent`,
+    /** instrument, Pressure: "Barometer: 29.92 inches of mercury, steady". Takes a word of `copy.trend`. */
+    pressureInstrument: (pressure: string, trend: string): string => `Barometer: ${pressure} inches of mercury, ${trend.toLowerCase()}`,
+    /** instrument, Sun: "Sun path: sunset at 8:30 PM, in 48 minutes". Takes "sunset" or "sunrise", and the length of time (row 51). */
+    sunInstrument: (event: 'sunset' | 'sunrise', clockTime: string, length: string): string => `Sun path: ${event} at ${clockTime}, in ${length}`,
+    /** instrument, Moon: "Moon: waxing crescent, 21 percent lit". Takes a word of `copy.moonPhase`. */
+    moonInstrument: (phase: string, lit: string): string => `Moon: ${phase.toLowerCase()}, ${lit} percent lit`,
+    /** map, picture: "Map of the United States, rain" (title and layer). A title of one state or of California takes no "the". */
+    map: (title: string, layer: string, withThe: boolean = true): string => `Map of ${withThe ? 'the ' : ''}${title}, ${layer.toLowerCase()}`,
+    /** chip, button: "Seattle, 63 degrees, fog". */
+    chip: (place: string, temp: string, condition: string): string => `${place}, ${temp} degrees, ${condition.toLowerCase()}`,
+    /** storm cell and storm chip, button: "Severe thunderstorm warning near Atlanta, until 11 PM Eastern. Opens Storm." */
+    stormCell: (warning: string, place: string, hour: string, zone: string): string =>
+      `${warning} near ${place}, until ${hour} ${zone}. Opens Storm.`,
+    /** layer row, tabs: "Map layer"; the chosen one, "Rain, selected". */
+    layerRow: 'Map layer',
+    selected: (word: string): string => `${word}, selected`,
+    /** time bar, slider: "Map time"; value "Now" or "Friday 2 AM". */
+    timeBar: 'Map time',
+    timeBarNow: 'Now',
+    timeBarAt: (weekday: string, hour: string): string => `${weekday} ${hour}`,
+    /** play control, button. */
+    play: 'Play the next 24 hours',
+    pause: 'Pause',
+    /** storm sculpture, picture: "Thunderstorm, top at 50,000 feet, moving northeast at 25 miles per hour". */
+    stormSculpture: (top: string, compassWord: string, speed: string): string =>
+      `Thunderstorm, top at ${top} feet, moving ${compassWord} at ${speed} miles per hour`,
+    /** Warning sheet, dialog: "Severe thunderstorm warning"; the same pattern for the second warning. */
+    warning: { severeThunderstorm: 'Severe thunderstorm warning', tornado: 'Tornado warning' },
+    /** dome and its cell, button: "Denver, current place, 64 degrees, light rain, 7:42 PM. Opens Now." */
+    dome: (place: string, current: boolean, temp: string, condition: string, clockTime: string): string =>
+      `${place},${current ? ' current place,' : ''} ${temp} degrees, ${condition.toLowerCase()}, ${clockTime}. Opens Now.`,
+    /** the word "Sources" on Places, link. */
+    sourcesLink: 'Sources. Opens the sources page.',
+    /** A change of the place in view, announced once, politely: "Now showing Atlanta." */
+    nowShowing: (place: string): string => `Now showing ${place}.`,
+    /** A new warning for the place in view, announced once: "Severe thunderstorm warning for Atlanta." */
+    warningFor: (warning: string, place: string): string => `${warning} for ${place}.`,
+    /**
+     * Decision D27 on O12 of `kit/sheets/interface.md`. A control with a
+     * visible word is named aloud by that word (the inner pills of the tab
+     * pill, the Back pill, "Cancel", "Add", "Edit"). The two controls with
+     * no visible word are named here: the clear button of the search field
+     * and the close button of the Warning sheet. Ask `controlName` below.
+     */
+    clear: 'Clear',
+    close: 'Close',
+  },
 } as const;
 
 /**
@@ -531,4 +747,46 @@ export const copy = {
  */
 
 export type Copy = typeof copy;
+
+/**
+ * Decision D27 on O12 of `kit/sheets/interface.md`: the controls the table of
+ * names read aloud gives no row. `tab.*` are the inner pills of the tab pill;
+ * `back.*` is the Back pill by the tab it returns to.
+ */
+export type Control =
+  | 'tab.now'
+  | 'tab.map'
+  | 'tab.places'
+  | 'back.now'
+  | 'back.map'
+  | 'back.places'
+  | 'cancel'
+  | 'add'
+  | 'added'
+  | 'edit'
+  | 'done'
+  | 'clear'
+  | 'close';
+
+/**
+ * The name a control is read aloud by. A control with a visible word is named
+ * by that word, without the sign of the Back pill; the two with no visible
+ * word are "Clear" and "Close".
+ */
+export const CONTROL_NAMES: Readonly<Record<Control, string>> = {
+  'tab.now': copy.tab.now,
+  'tab.map': copy.tab.map,
+  'tab.places': copy.tab.places,
+  'back.now': copy.tab.now,
+  'back.map': copy.tab.map,
+  'back.places': copy.tab.places,
+  cancel: copy.action.cancel,
+  add: copy.action.add,
+  added: copy.action.added,
+  edit: copy.action.edit,
+  done: copy.action.done,
+  clear: copy.readAloud.clear,
+  close: copy.readAloud.close,
+};
+export const controlName = (control: Control): string => CONTROL_NAMES[control];
 export type WeatherKindWord = keyof Copy['condition'];
