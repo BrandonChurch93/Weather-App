@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceKeep, faceShare, faceSky, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -103,7 +103,15 @@ describe('the glass\'s bright lines', () => {
     // seen in the middle of a lobe, more toward the rim, and only a named share of it over the wall
     expect(faceShare(1, 12)).toBeCloseTo(GLASS.faceSky.middle, 9);
     expect(faceShare(0.3, 3)).toBeGreaterThan(faceShare(0.9, 3));
-    expect(faceShare(0.3, 0.5)).toBeCloseTo(GLASS.faceLook.wall * (Math.pow(0.7, GLASS.faceSky.tight) + GLASS.faceSky.middle + GLASS.faceBand.gain), 9);
+    expect(faceShare(0.3, 0.5)).toBeCloseTo(Math.pow(0.7, GLASS.faceSky.tight) + GLASS.faceSky.middle + GLASS.faceBand.gain, 9);
+    // the wall is clear glass: over it the sky's part and the sun's part keep their named shares, whole past the second line
+    expect(faceWall(0.5)).toEqual([GLASS.faceLook.wall, GLASS.faceSun.wall]);
+    expect(faceWall(12)).toEqual([1, 1]);
+    expect(GLASS.faceLook.wall).toBeLessThanOrEqual(0.1);
+    // the inner lines are broken: full over a part of the body, a named share of them over the next
+    expect(lineWhole(1)).toBe(1);
+    expect(lineWhole(0)).toBeCloseTo(GLASS.lineBreak.share, 9);
+    expect(GLASS.lineBreak.share).toBeLessThan(0.5);
     // warm and bright on the faces turned to the sun, the sky alone on those turned away
     const lit = faceSky(SKY, SUN, V, toSun, S, 0.4, 3), far = faceSky(SKY, SUN, V, away, S, 0.4, 3), sky = faceSky(SKY, NONE, V, away, S, 0.4, 3);
     expect(lit[0]).toBeGreaterThan(2 * far[0]);
@@ -127,8 +135,10 @@ describe('the glass\'s bright lines', () => {
     expect(wallTurnRadius(0.02)).toBeGreaterThan(0.02);
     expect(wallTurnRadius(0.3)).toBeLessThan(0.3);
     const src = glassFrag(0, true);
-    expect(src).toContain('vec3 lit = envLod(d, uFaceSky.x) * uFaceSky.y + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y));');
-    expect(src).toContain('return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));');
+    expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
+    expect(src).toContain('vec3 lit = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past)) + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
+    expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
+    expect(src).toContain('shp.yz *= whole;');
     expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 

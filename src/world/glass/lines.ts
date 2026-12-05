@@ -121,11 +121,16 @@ export function faceLook(V: V3, N: V3): V3 {
   return norm([N[0] - V[0] * t + V[0] * f.forward, (N[1] - V[1] * t) * f.low + V[1] * f.forward, N[2] - V[2] * t + V[2] * f.forward]);
 }
 
-/** faceSky's share at a place: a small share in the middle of the face, a rise toward the rim, the pale band inside the second line; a named share of it over the wall. */
+/** faceSky's share at a place: a small share in the middle of the face, a rise toward the rim, the pale band inside the second line. */
 export function faceShare(ci: number, place: number): number {
-  const f = GLASS.faceSky, b = GLASS.faceBand, l = GLASS.faceLook, at = GLASS.lineSecond.at;
-  const share = f.middle + Math.pow(Math.max(1 - ci, 0), f.tight) + b.gain * (1 - smooth(b.to, b.to + b.soft, place));
-  return share * (l.wall + (1 - l.wall) * smooth(at, at + l.rise, place));
+  const f = GLASS.faceSky, b = GLASS.faceBand;
+  return f.middle + Math.pow(Math.max(1 - ci, 0), f.tight) + b.gain * (1 - smooth(b.to, b.to + b.soft, place));
+}
+
+/** What the wall itself keeps of faceSky (the wall is clear glass, not frost): the sky's part and the sun's part, each its named share over the wall and whole past the second line. */
+export function faceWall(place: number): [number, number] {
+  const l = GLASS.faceLook, at = GLASS.lineSecond.at, past = smooth(at, at + l.rise, place);
+  return [l.wall + (1 - l.wall) * past, GLASS.faceSun.wall + (1 - GLASS.faceSun.wall) * past];
 }
 
 /**
@@ -133,8 +138,15 @@ export function faceShare(ci: number, place: number): number {
  * there) and the ONE sun of light() on the faces that look toward it. Black sky and no sun, no light.
  */
 export function faceSky(sky: V3, sun: V3, V: V3, N: V3, S: V3, ci: number, place: number): V3 {
-  const d = faceLook(V, N), k = faceShare(ci, place), q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight);
-  return [(sky[0] * GLASS.faceSky.gain + sun[0] * q) * k, (sky[1] * GLASS.faceSky.gain + sun[1] * q) * k, (sky[2] * GLASS.faceSky.gain + sun[2] * q) * k];
+  const d = faceLook(V, N), k = faceShare(ci, place), [ws, wq] = faceWall(place);
+  const g = GLASS.faceSky.gain * ws, q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight) * wq;
+  return [(sky[0] * g + sun[0] * q) * k, (sky[1] * g + sun[1] * q) * k, (sky[2] * g + sun[2] * q) * k];
+}
+
+/** How much of the inner lines stands at a place on the body (lineBreak): `wave` is the third slow wave there, 0 to 1. */
+export function lineWhole(wave: number): number {
+  const b = GLASS.lineBreak;
+  return b.share + (1 - b.share) * smooth(b.from, b.to, wave);
 }
 
 /** What a face keeps of faceSky by where it is turned: `down` (0 to 1) how far it looks down across the view ray, `up` how far up, `seam` (0 to 1) how much of a seam between lobes stands under the pixel. */
