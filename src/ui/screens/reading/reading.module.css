@@ -1,7 +1,6 @@
 /* The reading pages: the block of type at the left and the hour chart. */
 .label { display: block; white-space: nowrap; }
 .reading { display: flex; align-items: baseline; white-space: nowrap; }
-.reading > span:first-child { font-variant-numeric: proportional-nums; }
 .row { display: block; white-space: nowrap; }
 .fact { display: flex; flex-direction: column; }
 .factValue { display: block; white-space: nowrap; }

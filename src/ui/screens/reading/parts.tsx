@@ -30,10 +30,10 @@ export function splitUnit(text: string): { number: string; unit: string | null }
 }
 
 /** A large value with its unit beside it. */
-export function Reading({ text }: { text: string }): ReactNode {
+export function Reading({ text, hang = 0 }: { text: string; hang?: number }): ReactNode {
   const { number, unit } = splitUnit(text);
   return (
-    <div className={styles.reading} data-reading="">
+    <div className={styles.reading} style={hang === 0 ? undefined : { marginLeft: -hang }} data-reading="">
       <span className={typeClass('reading')}>{number}</span>
       {unit !== null ? <span className={unitClass({ reading: true, percent: unit === '%' })}>{unit}</span> : null}
     </div>
@@ -237,7 +237,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: 'own:reading',
       at: at(left, places.reading),
-      content: <Reading text={spec.reading.text} />,
+      content: <Reading text={spec.reading.text} hang={px(places.hang)} />,
     });
   }
   if (frame.layout === 'glance') return parts;
