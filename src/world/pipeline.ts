@@ -19,7 +19,7 @@ import { publishGlass } from './glass/dress';
 import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
-import { buildSlots, type Slot } from './weather/slots';
+import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
@@ -298,12 +298,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sPhys.userData = { vq, gq, sun };
   }
 
-  // Rain, rings, crowns: one slot list.
-  const inst = (base: THREE.BufferGeometry) => {
+  // Rain, rings, crowns: one slot list. A geometry holds only the slots in use (`slotInUse`: spread through the loop),
+  // in the list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
+  const inst = (base: THREE.BufferGeometry, keep: (id: number) => boolean = () => true) => {
     const g = new THREE.InstancedBufferGeometry();
     g.index = base.index; g.setAttribute('position', base.attributes.position);
-    g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(slots.a, 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(slots.b, 4));
-    g.instanceCount = slotCount; return g;
+    const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));
+    const pick = (from: Float32Array) => { const to = new Float32Array(ids.length * 4); ids.forEach((id, n) => to.set(from.subarray(id * 4, id * 4 + 4), n * 4)); return to; };
+    g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
+    g.instanceCount = ids.length; return g;
   };
   const rainGeo = inst(unit);
   const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
@@ -315,7 +318,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uCrownLife: { value: CROWN.lifeS }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
-  const crownGeo = inst(cyl);
+  // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 28.
+  const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
   const sCrown = single(new THREE.Mesh(crownGeo, crownMat));
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
