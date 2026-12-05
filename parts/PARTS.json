@@ -1,0 +1,21 @@
+{
+  "note": "The parts register (kit/05-ARCHITECTURE.md, Placeholders). Nothing is removed from it. sha256 is the hash of the part's file when its state was last written.",
+  "parts": [
+    {
+      "name": "test-world",
+      "unit": "test",
+      "state": "stand-in",
+      "file": "src/world/test/index.ts",
+      "sha256": "c561dacdc6f354e195e1d9998096c819be79859a0cbd00ba0b5c83108d08686e",
+      "says": "The scaffold's first test scene: plain lit solids that turn as a formula of motion time. Replaced by the heavy test scene."
+    },
+    {
+      "name": "place-clock",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/app/settings.ts",
+      "sha256": "7cd6787e4fcfbd4fce52b070ce3a17e41bbe6a74c6158e0cdeab71a88cf10d3f",
+      "says": "World time is turned into the local hour with one fixed offset (Denver in summer) until src/data/ gives each place its own clock."
+    }
+  ]
+}
