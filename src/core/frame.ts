@@ -226,4 +226,6 @@ export interface WorldEvent {
   by: 'schedule' | 'cue' | 'move';
   /** True when reduced motion turns `bow.shoot` into a fade. */
   fade: boolean;
+  /** True for an event of arrival that a cue holds off: it has not begun. */
+  waiting?: boolean;
 }

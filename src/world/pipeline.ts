@@ -30,7 +30,7 @@ import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
-import { BOW_VERT, BOW_FRAG } from './light/bow';
+import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, type BowRun } from './light/bow';
 import { POST_FRAG } from './light/post';
 import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
 import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
@@ -455,7 +455,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}) {
+  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats)) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -474,16 +474,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     model.makeTranslation(offset[0], offset[1] + cloudCy + hv, offset[2]).multiply(tmp.makeRotationY(turn)).multiply(tmp.makeTranslation(0, -cloudCy, 0));
     invModel.copy(model).invert();
     cloudMesh.matrix.copy(model); cloudMesh.matrixWorldNeedsUpdate = true;
-    // The bow: bow.shoot fires at bar 0, beat 0 of the test clip; lit along its fixed circle.
-    const beats = bars * MOTION.beatsPerBar;
-    const ease = (x: number) => 1 - (1 - x) * (1 - x);
-    const lit = bars < 0 ? 0 : ease(Math.min(Math.max(beats, 0), 1));
-    const boost = beats >= 1 ? 1 + BOW.landBoost * (1 - ease(Math.min(beats - 1, 1))) : 1;
+    // The bow is lit along its fixed circle as `run` says: from the frame's events (bow.shoot, MOTION 3.6) where a
+    // frame is drawn, from the test clip's own opening where only motion time is handed.
     const cy = bowLift - (bowR * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
     const aEnd = hasRing ? Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowR)) : Math.PI / 2) : Math.acos(Math.max(-1, Math.min(1, -cy / bowR)));
     bowU.uBow.value.set(0, cy, bowR, -BOW.planeBehindM);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, hasRing ? 1 : 0);
-    bowU.uBowState.value.set(lit, bars < 0 || alt <= 0 ? 0 : BOW.strength * boost * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), beats < 1 && bars >= 0 ? 1 : Math.max(0, 1 - (beats - 1) * 4), sunDir.x < 0 ? 1 : -1);
+    bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), run.head, sunDir.x < 0 ? 1 : -1);
     bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
@@ -641,7 +638,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     } else { touchU.uTouchRing.value.set(0, 0, 0, 0); }
     updateVapourUniforms(vapOwn, { kind: frame.air.kind ?? undefined, loopSeconds: loopSec });
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
-    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air);
+    // The bow's run is the runtime's event (frame.events), not motion time. Before the launch there is no bow: a
+    // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
+    const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
+    const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
+    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
     updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg });
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);

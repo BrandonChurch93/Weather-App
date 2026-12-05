@@ -81,6 +81,8 @@ export interface RunningEvent extends EventState {
   by: 'schedule' | 'cue' | 'move';
   /** `bow.shoot` under reduced motion is a fade where the bow stands, with no run and no head. */
   fade: boolean;
+  /** True for an event of arrival that a cue holds off: it has not begun (`bow.shoot` before its cue's start; its share is 0). */
+  waiting?: boolean;
 }
 export interface EventsInput {
   seed: number;
@@ -163,7 +165,8 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
       cued.add(cue.name);
       const span = cueSpan(cue, input.kind);
       const share = cueShare(span, input.motionBars);
-      if (share !== null) running.push({ name: cue.name, share, startBars: span.startBars, strength: strengthOf(cue.name, input.reducedMotion), by: 'cue', fade: false, on: cue.on ?? null });
+      if (share !== null) running.push({ name: cue.name, share, startBars: span.startBars, strength: strengthOf(cue.name, input.reducedMotion), by: 'cue', fade: input.reducedMotion && cue.name === 'bow.shoot', on: cue.on ?? null });
+      if (share === null && cue.name === 'bow.shoot' && input.motionBars < span.startBars) running.push({ name: cue.name, share: 0, startBars: span.startBars, strength: 1, by: 'cue', fade: input.reducedMotion, on: cue.on ?? null, waiting: true });
     }
   } else if (input.kind !== null) {
     const lines = linesFor(input.kind, input.reducedMotion);
