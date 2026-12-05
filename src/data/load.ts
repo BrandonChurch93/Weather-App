@@ -494,7 +494,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
 // ---- The slot the screens read through ----
 
 export interface ScreenValues {
-  get(name: string): { text: string; spoken: string; raw: string | number | boolean | null } | undefined;
+  get(name: string): { text: string; spoken: string; raw: string | number | boolean | null; short?: string } | undefined;
   count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
   ids(of: 'city' | 'place' | 'storm'): string[];
   /** A recorded day plays in Showcase mode (1.2, D51). */
@@ -508,7 +508,7 @@ const SHORT_NAME = /^(.+)_short$/;
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
 export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
-  const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
+  const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
   const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
   return {

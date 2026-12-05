@@ -49,3 +49,22 @@ A file that carries `"authored": true` is refused with `AuthoredError` on a reco
 - The device's store (`kept`, given by the app) holds the saved places (`readSavedPlaces`, `writeSavedPlaces`) and POINT and STATIONS for 7 days per place (`POINT_KEPT_MS`). No call turns the browser's cache off, so each reply lives as long as its own cache header says; the data repo's `index.json` alone is re-checked on every read.
 - With a reader for pictures (`outsideBytes`) Live also reads the data repo (`DATA_REPO`): STORMS and the aurora grid with every round, the `pres` steps only on Pressure, the list of files only on the Map.
 - States raised here: `loading`, `offline`, `stale`, `source-down`, `no-storm` (a Storm or Warning address, ALERTS answered, no warning), `storm-ended` (the storm of the address was shown and has left the warnings; its last facts stay). `down` is `forecast`, `warnings`, then on the Map `radar` (no list) or `rain-map` (rain layer, nothing to draw). Not raised yet: `location-off`, `outside-us`.
+- The ceiling (D55): no host is asked more than `ceilingOf(host, places)` times in any 60 seconds, twice the most a lawful minute asks (`lawfulMinute`). The forecast source, one saved place: (13 calls a place + 2 for the warnings) x 3 tries = 45, ceiling 90; three places: (39 + 2) x 3 = 123, ceiling 246. The data repo: 15 x 3 = 45, ceiling 90. Past it the host is asked nothing for 60 seconds, what is held stays, and the state is `source-down` with `down` `forecast` (the data repo: `radar`, on the Map). The clock is the app's own, the latest instant handed in. A round the ceiling cut is never taken for a whole one.
+- The 2.0 s hold (`STATION_HOLD_MS`, D55): on a first round `now.*`, `hour[0].*`, `wind.*`, `hum.*`, `pres.*` and `air.*` of a place stay absent while a station call of its ladder is in flight and the round is under 2.0 s old. After that the next step of the ladder shows. The hours and days of the forecast do not wait.
+- The device's position: `source.locate(worldMs)` asks it through the option `position`, only when the visitor asks. Refused, none, or no answer in 10 s (`POSITION_WAIT_MS`): `location-off`. POINT (read with its status through the option `answer`) answers 404, or 200 with no `forecastHourly`, or 200 with the type "marine" (`pointIsOutside`, DATA 12.6): `outside-us`, the position is dropped and no place is current. Otherwise the place `here` is the current place, named by POINT, first of the saved places. Both states sit under every other state and stay until the next ask.
+
+## Search, Places and the Map's words
+
+| Name | What it gives |
+|---|---|
+| `count('result')`, `ids('result')` | the rows of Search for `address.q` (DATA 9.2, `searchPlaces`): from 2 letters, six at most, place ids in the order shown. With an empty field and the option `opened` (ids of the places last opened, newest first): the first six of that list, and `recent` is true (R31) |
+| `result[i].name`, `result[i].state` | "Seattle"; "Washington" with raw "WA" |
+| `result[i].icon`, `result[i].temp` | only for a place the set holds: Search calls no source |
+| `of(placeId)` | the values of another place the set holds; undefined for a place it does not hold |
+| `ids('place')` | the saved places, the current place first (R33) |
+| `<name>_short` | the short form of a value that has one: `now.condition_short` is "Storms". The same text is on the value as `short` |
+| `city[id].cloud` | the cloud cover of a saved place, "40%" |
+| `map.headline`, `map.line` | for `address.layer`. Built: the rain layer while a warning is active, "Storms over Atlanta." and "Thunderstorms until 11 PM EDT." Not built: the region rules of DATA 3.11 (rain with no warning, temperature, wind, cloud); those read undefined, so both lines are hidden |
+| `storm.untilTime` | "11:00 PM EDT", short "11 PM EDT": the bare end time, for "Ended {time}". `storm.until` keeps its "Until" |
+
+The saved places are the app's to write: `withSavedPlace(list, place)` holds the list at 12 (`SAVED_PLACES_MOST`, DATA 9.4), `writeSavedPlaces(kept, list)` stores it, and `source.savedChanged()` makes Live ask for the new list. Not built: `storm.wind` (the wind field at the storm's centre); it reads undefined and the storm's rain falls with no lean (DATA 3.9).

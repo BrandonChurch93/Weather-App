@@ -584,7 +584,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const noStorm = ended === null && set.alerts !== null && set.storms.length === 0 && stormAsked;
     const last = (name: string) => {
       const w = ended?.[name];
-      return w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined;
+      return w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined;
     };
     return {
       get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
@@ -610,7 +610,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     load,
     values,
     scene: (address, worldMs) => {
-      const now = values(address, worldMs);
+      // In Live a scene reads at the page's own instant: one clock asks, and counts, for both readers.
+      const now = values(address, keyOf(address) === 'live' && lastMs > 0 ? lastMs : worldMs);
       return now.instantMs === null ? null : now;
     },
     onChange(listener) {

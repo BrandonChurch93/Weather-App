@@ -550,6 +550,69 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(called.length).toBeGreaterThan(12);
   });
 
+  it('the device position: `location-off` when it is refused or does not come in 10 s, `outside-us` by the three answers of 12.6, and the place `here` when it is covered', async () => {
+    const outside = async (a: string) => answer(a);
+    const pointOf = answer('https://api.weather.gov/points/39.7392,-104.9903') as { properties: Record<string, unknown> };
+    const never = (): Promise<void> => new Promise<void>(() => undefined);
+    const boulder = { latitude: 40.014986, longitude: -105.270546 };
+    const asked: string[] = [];
+    const make = (position: () => Promise<{ latitude: number; longitude: number } | null>, reply: { status: number; body: unknown } | null, waitFor: (ms: number) => Promise<void> = (ms) => (ms === 10000 ? never() : Promise.resolve())) =>
+      createSource(config, address, { outside, wait: waitFor, livePlaces: denver.map((p) => ({ ...p, isCurrent: true })), position, answer: async (a) => (asked.push(a), reply) });
+    const read = async (source: ReturnType<typeof make>) => {
+      await source.load(address, RECORDED_AT);
+      await settle();
+      return source.values(address, RECORDED_AT);
+    };
+
+    // Refused, and no answer in 10 s: `location-off`; the place in view keeps every value.
+    for (const source of [make(async () => null, null), make(() => Promise.reject(new Error('denied')), null), make(() => new Promise(() => undefined), null, async () => undefined)]) {
+      await read(source);
+      expect(await source.locate(RECORDED_AT)).toBe('location-off');
+      const v = await read(source);
+      expect(v.state).toBe('location-off');
+      expect(v.get('now.temp')?.text).toBe('36°');
+    }
+    expect(asked).toEqual([]);
+
+    // The three answers that mean outside the coverage.
+    const outsideAnswers = [
+      { status: 404, body: { type: 'https://api.weather.gov/problems/InvalidPoint', status: 404 } },
+      { status: 200, body: { ...pointOf, properties: { ...pointOf.properties, type: 'marine' } } },
+      { status: 200, body: { ...pointOf, properties: { ...pointOf.properties, forecastHourly: null } } },
+    ];
+    for (const reply of outsideAnswers) {
+      const source = make(async () => boulder, reply);
+      await read(source);
+      expect(await source.locate(RECORDED_AT)).toBe('outside-us');
+      const v = await read(source);
+      expect(v.state).toBe('outside-us');
+      expect(v.get('place.is_current')?.raw).toBe(false);
+      expect(v.get('now.temp')?.text).toBe('36°');
+      expect(v.ids('place')).toEqual(['denver-co']);
+      expect(v.locationOn).toBe(false);
+    }
+    // The position went to POINT alone, rounded to 4 decimals.
+    expect(new Set(asked)).toEqual(new Set(['https://api.weather.gov/points/40.015,-105.2705']));
+
+    // A 500 is neither: `source-down` after the retries, and the state of the values does not change.
+    const down = make(async () => boulder, { status: 500, body: null });
+    await read(down);
+    expect(await down.locate(RECORDED_AT)).toBe('source-down');
+    expect((await read(down)).state).toBeNull();
+
+    // Covered: the place `here` is the current place, named by POINT, first of the saved places.
+    const here = make(async () => boulder, { status: 200, body: pointOf });
+    await read(here);
+    expect(await here.locate(RECORDED_AT)).toBe('here');
+    await settle();
+    const v = here.values(address, RECORDED_AT);
+    expect(v.locationOn).toBe(true);
+    expect(v.state === null || v.state === 'loading' || v.state === 'stale' || v.state === 'source-down').toBe(true);
+    await here.load(address, RECORDED_AT);
+    await settle();
+    expect(here.values(address, RECORDED_AT).ids('place')[0]).toBe('here');
+  });
+
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
     const called: string[] = [];
     const fails = (a: string) => a.includes('/gridpoints/') && !a.endsWith('/stations');
