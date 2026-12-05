@@ -189,6 +189,9 @@ export const SUN = {
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
 
+/** The cloud before the sun is lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`) until light() carries the sun's ball as a nearby light (`L.nearby`, the lead's D127 item 6: the handle is not on main yet). */
+export const STAND_IN_CLOUD_BESIDE_SUN = true;
+
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
 // lobe at the left (-0.36, -0.13, radius 0.14), the tall one (-0.09, 0.10, 0.21), a shoulder (0.22, 0.04, 0.14), a low
@@ -230,14 +233,22 @@ export const CLOUD = {
    * - `bright`, `smokeBright`: times the light, the white cloud's and the thunder cloud's; `sun`: the share of the sun
    *   of light() on the side that looks to it (grey with rose, never cream). Starting numbers, set by eye and by the
    *   means of icons/platform I12 and I17.
+   * - `fill`: the vapour's own shares of light()'s zenith, horizon and sea light (the lead's D145: the cloud over
+   *   its sea by channel, the picture's 1.65, 1.81, 1.51; under the large cloud's fill, which is nearly all the blue
+   *   zenith, it stood at 1.24, 1.65, 2.02, MEASURED). The horizon's light alone is the near-neutral one.
+   * - `sunBeside`, `fillBeside`: the same for the cloud that stands before the sun (I03): warm by the sun of
+   *   light(). See STAND_IN_CLOUD_BESIDE_SUN.
+   * - `smokeSoftShare`, `smokeDrawIn`, `smokeDepthAcross`: the thunder cloud's smoke sits in the middle and leaves
+   *   clear glass round it (icons/platform I17).
+   * The vapour fills the hollow only: the glass holds it inside the tube's inner line (see `tube`).
    */
-  milk: { rimShare: 0.09, softShare: 1.0, leastShare: 0.105, drawIn: 0.72, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.4, noise: 0.7, bright: 0.06, smokeBright: 0.01, sun: 0.5 },
+  milk: { rimShare: 0.0, softShare: 1.0, leastShare: 0.13, drawIn: 0.92, smokeSoftShare: 0.62, smokeDrawIn: 0.45, depthAcross: 1.8, smokeDepthAcross: 5, cover: 0.67, smokeCover: 0.98, tileShare: 0.4, noise: 0.7, bright: 1, smokeBright: 0.003, sun: 0.02, fill: [0, 1.2, 0], sunBeside: 0.33, fillBeside: [0, 0.4, 0] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
   rim: 6, rimThin: 4,
-  /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure. Starting numbers, by eye. */
-  tube: { inShare: 0.22, amount: 9, wideShare: 0.16 },
+  /** The clear rim as a tube (icons/platform I12: an outer bright line, a dark gap, an inner line about 40 px of 818 in): the inner line's place and width as shares of a lobe's radius, and its amount in the rim's own measure; `bandShare`: the share of that line the band between the two lines keeps, so the tube reads as one bright rim at the row's size (the lead's D145). Starting numbers, by eye. */
+  tube: { inShare: 0.24, amount: 0.3, wideShare: 0.07, bandShare: 0.05 },
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
