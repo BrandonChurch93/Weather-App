@@ -61,25 +61,25 @@ export const GLASS = {
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
   // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
   // much of the first line's shoulder it keeps (0 is the crisp part alone).
-  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.5, wall: 1.2, second: 0.8, floor: 0.08, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
-  skyLine: { gain: 14.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
+  sunLine: { gain: 8.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.5, wall: 1.2, second: 0.8, floor: 0.08, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  skyLine: { gain: 6.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
   lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.25, to: 0.28, toSoft: 0.1, floor: 0.03 },
   lineWall: [0.38, 0.5, 0.62, 0.74],
   linePeak: { to: 0.56, soft: 0.06, plateau: 0.2 },
   lineSecond: { at: 1.15, width: 0.05 },
-  sunGlint: { gain: 40.0, tight: 400.0 },
+  sunGlint: { gain: 250.0, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 3.0, middle: 0.02, tight: 2.5 },
+  faceSky: { lod: 4.0, gain: 3.5, middle: 0.02, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
-  // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line.
+  // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself.
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is.
-  faceSun: { gain: 0.8, tight: 4.0 },
+  faceSun: { gain: 1.4, tight: 4.0 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
   faceBand: { gain: 0.3, to: 1.55, soft: 0.35 },
-  faceLook: { forward: 0.5, low: 0.3, rise: 0.25 },
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0.3 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.5 },

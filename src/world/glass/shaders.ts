@@ -94,7 +94,7 @@ uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
-uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform vec2 uFaceSun;
+uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform float uFaceWall; uniform vec2 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${own.small ? 'uniform float uSlabM, uSlabReach, uOwnReach;\n' : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -129,8 +129,9 @@ vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); 
 // through itself: each face shows the panorama's soft copy on the side it is turned to across the view ray (Ns times
 // the sine, so the middle of a face looks straight on), leaned forward by a named share and held toward the low sky
 // by another: warm and bright on the faces turned to the low sun's sky, deep blue on those turned away. It stands
-// over the hollow (from the second line inward), a named share of it in the middle of the face and all of its gain
-// toward the rim. The sky's own light: nothing when the sky is black.
+// over the hollow (from the second line inward) and by a named share over the wall too (so the wall is dark between
+// its lines only where the sky it looks to is dark), a named share of it in the middle of the face and all of its
+// gain toward the rim. The sky's own light: nothing when the sky is black.
 vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   vec3 side = N - V * dot(N, V);
   vec3 d = safeNormalize(vec3(side.x, side.y * uFaceLook.y, side.z) + V * uFaceLook.x);
@@ -140,7 +141,7 @@ vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   // Its share over the face: a soft band just inside the second line (the bulb's own pale band, as wide as the wall
   // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
   float share = uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + uFaceBand.x * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
-  return lit * (share * smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place));
+  return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));
 }
 // The wall is blown, not turned on a lathe: thin at the top of the body, pooled thick low on it, and swelling and
 // thinning slowly over it (two slow waves of the place on the body, a formula and no noise).

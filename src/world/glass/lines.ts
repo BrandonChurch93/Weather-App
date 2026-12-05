@@ -108,3 +108,43 @@ export function sunGlint(sun: V3, rd: V3, S: V3): V3 {
   const k = GLASS.sunGlint.gain * Math.pow(Math.max(dot(rd, S), 0), GLASS.sunGlint.tight);
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
+
+/** The wall's direction of look as a lens (wallLook): to the body's side at the outline, outward where the hollow begins. */
+export function wallLook(V: V3, Ns: V3, place: number): V3 {
+  const k = GLASS.wallLens.bend * (1 - 2 * Math.min(Math.max(place, 0), 1));
+  return norm([V[0] - Ns[0] * k, V[1] - Ns[1] * k, V[2] - Ns[2] * k]);
+}
+
+/** faceSky's direction of look: the side the face is turned to across the view ray, held toward the low sky and leaned forward. */
+export function faceLook(V: V3, N: V3): V3 {
+  const t = dot(N, V), f = GLASS.faceLook;
+  return norm([N[0] - V[0] * t + V[0] * f.forward, (N[1] - V[1] * t) * f.low + V[1] * f.forward, N[2] - V[2] * t + V[2] * f.forward]);
+}
+
+/** faceSky's share at a place: a small share in the middle of the face, a rise toward the rim, the pale band inside the second line; a named share of it over the wall. */
+export function faceShare(ci: number, place: number): number {
+  const f = GLASS.faceSky, b = GLASS.faceBand, l = GLASS.faceLook, at = GLASS.lineSecond.at;
+  const share = f.middle + Math.pow(Math.max(1 - ci, 0), f.tight) + b.gain * (1 - smooth(b.to, b.to + b.soft, place));
+  return share * (l.wall + (1 - l.wall) * smooth(at, at + l.rise, place));
+}
+
+/**
+ * faceSky: the light over a lobe's whole face: the sky on the side the face looks to (sky, the panorama's soft copy
+ * there) and the ONE sun of light() on the faces that look toward it. Black sky and no sun, no light.
+ */
+export function faceSky(sky: V3, sun: V3, V: V3, N: V3, S: V3, ci: number, place: number): V3 {
+  const d = faceLook(V, N), k = faceShare(ci, place), q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight);
+  return [(sky[0] * GLASS.faceSky.gain + sun[0] * q) * k, (sky[1] * GLASS.faceSky.gain + sun[1] * q) * k, (sky[2] * GLASS.faceSky.gain + sun[2] * q) * k];
+}
+
+/** The blown wall's thickness against its named one: by the height on the body (0 low, 1 at the top) and two slow waves (their product, -1 to 1). */
+export function wallUneven(height: number, wave: number): number {
+  const p = GLASS.wallPool, h = Math.min(Math.max(height, 0), 1);
+  return (p.low + (p.top - p.low) * h) * (1 + p.swell * wave);
+}
+
+/** The radius the wall's place is counted on: the face's own, drawn toward a named one by a named share, so the wall is wide on a slow curve and tight in a crease but never a line of one width. */
+export function wallTurnRadius(Rc: number): number {
+  const t = GLASS.wallTurn;
+  return Rc + (t.refM - Rc) * t.share;
+}
