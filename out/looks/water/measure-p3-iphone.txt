@@ -1,0 +1,10 @@
+nearLeft mean brightness             0.199   0.170    0.85
+nearLeft band contrast               0.388   0.364    0.94
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 22      44    2.00
+nearLeft edge (95th row step)        0.610   0.527    0.86
+nearRight mean brightness            0.107   0.108    1.01
+nearRight band contrast              0.331   0.212    0.64
+nearRight band height px                 4       4    1.00
+nearRight band length px                24      36    1.50
+nearRight edge (95th row step)       0.502   0.306    0.61

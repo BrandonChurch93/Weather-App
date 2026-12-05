@@ -3,8 +3,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN } from './settings';
-import { WATER } from './settings';
+import { CROWN, RINGS, WATER } from './settings';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -32,6 +31,8 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
+uniform float uChop;       // the slope's gain for this layout
+uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
 float standShare(float tz){
@@ -60,9 +61,10 @@ void main(){
     float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
     float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
     vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5)) / ${WATER.tileGain.toFixed(2)};
-    float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB);
+    sl *= uChop;
+    float lost = (lostAt(uLostA, lodA) + lostAt(uLostB, lodB)) * uChop * uChop;
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
-    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) / ${WATER.tileGain.toFixed(2)};
+    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop / ${WATER.tileGain.toFixed(2)};
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
@@ -94,14 +96,25 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float tall = share * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
     vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
     vec4 soft = vec4(0.0); float sum = 0.0;
+    float blur = log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${WATER.columnSoft.toFixed(4)}, 1.0));
+    float behind = smoothstep(uStand.x, uStand.x * (1.0 + ${WATER.columnBehind.toFixed(4)}), tz);
     for(int j = 0; j < TAPS; j++){
       float o = (float(j) + 0.5) / float(TAPS) - 0.5;
       float side = fract(float(j) * 0.61803399) - 0.5; // a fixed spread across, never a new random number
       float wj = 1.0 - 4.0 * o * o;
-      soft += wj * texture2D(uMirror, cuv + vec2(side * tall * ${WATER.columnWide.toFixed(4)} * uRes.y / uRes.x, o * tall));
+      vec2 tuv = cuv + vec2(side * tall * ${WATER.columnWide.toFixed(4)} * uRes.y / uRes.x, o * tall);
+      // Water behind the plates mirrors nothing that stands at the plates' row (the rows below uRow).
+      float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${WATER.columnRowSoft.toFixed(4)}, uRow.x, tuv.y));
+      soft += wj * keep * textureLod(uMirror, tuv, blur);
       sum += wj;
     }
-    m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(${WATER.columnFrom[0].toFixed(4)}, ${WATER.columnFrom[1].toFixed(4)}, share));
+    // A thing lower over the water than columnFromM keeps its tight image (a plate's rim); the share at which a thing
+    // of the height h is mirrored is h / (the eye's height + h).
+    // Before the plates the height is told from the plates' near rim, where their images begin.
+    float rim = max(uStand.x - uRow.y, 1e-4);
+    float high = clamp((rim - tz) / rim, 0.0, 1.0);
+    vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
+    m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(from.x, from.y, mix(high, share, behind)));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     refl = refl * (1.0 - m.a) + m.rgb;
@@ -113,7 +126,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
 
 export const RING_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight; uniform float uRingSpeed;
 varying vec2 vP; varying vec4 vRing;
 void main(){
   float land = slotAge() - uHang - aSlot2.w;
@@ -121,9 +134,17 @@ void main(){
   float reach = uReach[cls]; float life = uLife[cls];
   float ar = land * uS;
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
-  vP = position.xy * 2.0 * reach;
+  // The stamp covers only what the ring has reached: the front's radius (the fragment's own line), never past the
+  // reach, and a pad of one texel. Outside the front the slope is nothing, so the smaller stamp draws the same.
+  float cover = min(${RINGS.frontStartM.toFixed(4)} + uRingSpeed * max(ar, 0.0), reach) + ${RINGS.padM.toFixed(4)};
+  vP = position.xy * 2.0 * cover;
   vRing = vec4(ar, reach, uCrests[cls], uHeight[cls] * (1.0 - smoothstep(0.5 * life, life, ar)));
   float live = slotLive() * step(0.0, land) * step(ar, life);
+  // Only what is inside the frame is stamped: the ring's middle on the water, seen by the frame's camera, with
+  // the stamp's own half width as the margin on every side.
+  vec4 seen = projectionMatrix * viewMatrix * vec4(c.x, 0.0, c.y, 1.0);
+  float edge = seen.w + cover * (max(projectionMatrix[0][0], projectionMatrix[1][1]) + 1.0);
+  live *= step(-cover, seen.w) * step(abs(seen.x), edge) * step(abs(seen.y), edge);
   gl_Position = live > 0.5 ? vec4((c + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
@@ -133,7 +154,7 @@ uniform float uRingSpeed, uCrestGap;
 varying vec2 vP; varying vec4 vRing;
 void main(){
   float r = length(vP); float ar = vRing.x;
-  float rf = 0.004 + uRingSpeed * ar;        // the front
+  float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
   float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, 0.25, ar));
   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
   float inside = step(0.0, u) * step(u, 1.0);

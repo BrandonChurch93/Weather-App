@@ -10,14 +10,21 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, writeFileSync } from 'node:fs';
 
-const W = 1408, H = 792;
-const HORIZON_Y = 492; // config/showcase.json, camera.now.desktop.horizonY
-const PICTURE = 'references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png';
-const OURS = 'out/work/stills/still-desktop-f00600.png';
+const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
+// `--layout iphone` measures iPhone 01 Now in its 393 x 852 CSS px: the open water beside the ring's foot, between
+// the hours' labels and the plates' row (the windows nearLeft and nearRight), and nothing else.
+const PHONE = arg('layout', 'desktop') === 'iphone';
+const W = PHONE ? 393 : 1408, H = PHONE ? 852 : 792;
+const HORIZON_Y = PHONE ? 498 : 492; // config/showcase.json, camera.now.<layout>.horizonY
+const PICTURE = PHONE ? 'references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png' : 'references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png';
+const OURS = PHONE ? 'out/work/stills/still-iphone-f00600.png' : 'out/work/stills/still-desktop-f00600.png';
 
 // Open water. `left` lies under the bright side of the sky, `right` under the dark side, `far` between the horizon
 // and the small sculptures, `low` along the bottom edge right of the last plate.
-export const WINDOWS = {
+export const WINDOWS = PHONE ? {
+  nearLeft: { x0: 8, x1: 110, y0: 580, y1: 652 },
+  nearRight: { x0: 285, x1: 385, y0: 580, y1: 652 },
+} : {
   left: { x0: 12, x1: 92, y0: 500, y1: 780 },
   right: { x0: 1290, x1: 1396, y0: 530, y1: 780 },
   far: { x0: 150, x1: 480, y0: 498, y1: 524 },
@@ -36,8 +43,6 @@ const LABEL = { top: 698, half: 40 }; // the day's label and temperatures under 
 const MIRROR = { rowsMax: 84, reach: 0.71, differs: 0.2, rowShare: 0.15, lo: 0.02, hi: 0.98, gapRows: 3 };
 const TREND_HALF_ROWS = 24; // the row trend is the mean of the rows within this many rows
 const HALF = 0.5; // a band's size is twice the step at which its self-likeness falls to this
-
-const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
 
 export function load(file) {
   const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `scale=${W}:${H}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: W * H * 3 + 1024 });
@@ -105,9 +110,9 @@ export function mirror(img, plate) {
 export function measure(file, plates) {
   const img = load(file);
   const rows = {};
-  for (const side of ['left', 'right']) rows[side] = ROWS_BELOW.map((d) => ({ below: d, ...(rowColour(img, WINDOWS[side], HORIZON_Y + d) ?? {}) }));
+  for (const side of PHONE ? [] : ['left', 'right']) rows[side] = ROWS_BELOW.map((d) => ({ below: d, ...(rowColour(img, WINDOWS[side], HORIZON_Y + d) ?? {}) }));
   const band = Object.fromEntries(Object.entries(WINDOWS).map(([name, win]) => [name, bands(img, win)]));
-  return { rows, band, mirror: plates.map((p) => ({ name: p.name, ...mirror(img, p) })) };
+  return { rows, band, mirror: (PHONE ? [] : plates).map((p) => ({ name: p.name, ...mirror(img, p) })) };
 }
 
 const isMain = process.argv[1] && process.argv[1].endsWith('water-measure.mjs');
@@ -120,7 +125,7 @@ if (isMain) {
   const f = (v, n = 3) => (v === undefined || Number.isNaN(v) ? '   -  ' : v.toFixed(n).padStart(7));
   const line = (label, a, b, n = 3) => console.log(`${label.padEnd(34)} ${f(a, n)} ${f(b, n)} ${f(a ? b / a : NaN, 2)}`);
   console.log(`picture: ${pictureFile}\nours:    ${oursFile}\n${'measure'.padEnd(34)} picture    ours   ratio`);
-  for (const side of ['left', 'right']) for (let i = 0; i < ROWS_BELOW.length; i++) {
+  for (const side of PHONE ? [] : ['left', 'right']) for (let i = 0; i < ROWS_BELOW.length; i++) {
     const a = p.rows[side][i], b = o.rows[side][i];
     if (a.lum === undefined) continue;
     line(`${side} +${a.below} px brightness`, a.lum, b.lum);
