@@ -49,3 +49,17 @@ export const CONTRAST_FLOOR = 4.5;
 export const LINE_HEIGHT_DEFAULT = 1.25;
 /** This folder's choice: the hero numeral and the reading sit on a line of their own size. */
 export const LINE_HEIGHT_NUMERAL = 1;
+
+/**
+ * Decision D74 (the eases of D24). A class that sets a share of white writes
+ * it as this property and reads its colour by `whiteColour()` of css.ts.
+ */
+export const TYPE_WHITE_VARIABLE = '--type-white';
+/**
+ * The two properties a control sets on itself for the type inside it: the
+ * share of white its look goes to, and how far it has gone, 0 to 1, drawn
+ * from motion time each frame. They are the frame's; unset, type keeps its
+ * own share.
+ */
+export const LOOK_WHITE_VARIABLE = '--look-white';
+export const LOOK_VARIABLE = '--look';

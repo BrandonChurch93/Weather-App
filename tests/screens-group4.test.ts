@@ -22,14 +22,14 @@ const CELLS: Record<string, string[]> = {
 };
 const RESULTS = [['seattle-wa', 'Seattle', 'Washington', '63°'], ['seatac-wa', 'SeaTac', 'Washington'], ['seaside-ca', 'Seaside', 'California', '59°']];
 
-function values(given: Record<string, Value>, more: Partial<{ places: string[]; results: string[]; storms: string[]; recent: boolean; mode: 'live' | 'showcase' }> = {}): Values {
+function values(given: Record<string, Value>, more: Partial<{ places: string[]; results: string[]; storms: string[]; recent: boolean; mode: 'live' | 'showcase'; locationOn: boolean }> = {}): Values {
   const of = (id: string): Values | undefined => {
     const c = CELLS[id];
     if (!c) return undefined;
     return values({ 'place.time': v(c[0]!), 'place.name': v(c[1]!), 'now.temp': v(c[2]!), 'now.condition': v(c[3]!), 'day[0].high': v(c[4]!), 'day[0].low': v(c[5]!), 'place.is_current': v(String(id === 'denver-co'), id === 'denver-co') });
   };
   const lists: Record<string, string[]> = { place: more.places ?? [], result: more.results ?? [], storm: more.storms ?? [] };
-  return { get: (name: string) => given[name], count: (what: string) => lists[what]?.length ?? 0, ids: (what: string) => lists[what] ?? [], of, recent: more.recent ?? false, mode: more.mode ?? 'showcase', state: null } as unknown as Values;
+  return { get: (name: string) => given[name], count: (what: string) => lists[what]?.length ?? 0, ids: (what: string) => lists[what] ?? [], of, recent: more.recent ?? false, locationOn: more.locationOn ?? true, mode: more.mode ?? 'showcase', state: null } as unknown as Values;
 }
 const NONE: StateView = { name: null, words: [], slot: null, note: null, bare: false };
 const went: unknown[][] = [];
@@ -38,7 +38,7 @@ function props(size: Size, route: string, vals: Values, state: StateView = NONE)
   const [path, query = ''] = route.split('?');
   const asked = new URLSearchParams(query);
   const address = { route: path, mode: 'capture', data: 'showcase', state: null, place: 'denver-co', q: asked.get('q') ?? '', page: Number(asked.get('page') ?? 1) };
-  const nav = { go: (...a: unknown[]) => went.push(a), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, href: () => '' };
+  const nav = { go: (...a: unknown[]) => went.push(a), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, askLocation: () => went.push(['askLocation']), href: () => '' };
   return { frame: frameLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 }), address, nav, values: vals, state, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false } as unknown as ScreenProps;
 }
 const html = (parts: ScreenPart[]) => renderToStaticMarkup(createElement(Fragment, null, ...parts.map((p) => createElement('div', { key: p.name, 'data-part': p.name }, p.content))));
@@ -110,6 +110,29 @@ describe('Search', () => {
       expect(text(parts)).toContain('No city by that name.|Try a city in the United States.');
     }
   });
+  it('until location is on, the first row of the empty list is "Use my location" and asks the device; typed text, location on or a state\'s words leave it out (R31, R37)', () => {
+    const given = { 'result[0].name': v('Seattle') };
+    for (const size of ['desktop', 'ipad', 'iphone', 'short'] as const) {
+      const off = search.parts(props(size, 'search', values(given, { results: ['seattle-wa'], recent: true, locationOn: false })));
+      const rows = off.filter((p) => p.group === 'rows');
+      expect(rows.map((p) => p.name), size).toEqual(['own:location', 'own:row:0']);
+      expect(rows[0]!.spoken).toBe(copy.search.useMyLocation);
+      expect(text([rows[0]!])).toContain(copy.search.useMyLocation);
+      // The location row is first: RECENT and the rows stand one step under it.
+      expect(rows[1]!.at.y).toBeGreaterThan(rows[0]!.at.y + rows[0]!.at.height!);
+      went.length = 0;
+      rows[0]!.press!();
+      expect(went).toEqual([['askLocation']]);
+      expect(search.parts(props(size, 'search', values(given, { results: ['seattle-wa'], locationOn: true }))).some((p) => p.name === 'own:location')).toBe(false);
+      expect(search.parts(props(size, 'search?q=Sea', values(given, { results: ['seattle-wa'], locationOn: false }))).some((p) => p.name === 'own:location')).toBe(false);
+      const refused: StateView = { name: 'location-off', words: ['Location is off. Search a city instead.'], slot: 'list', note: null, bare: false };
+      const told = search.parts(props(size, 'search', values({}, { locationOn: false }), refused));
+      expect(told.some((p) => p.name === 'own:location')).toBe(false);
+      expect(text(told)).toContain('Location is off. Search a city instead.');
+    }
+    // With no place opened before, the location row is the whole list.
+    expect(search.parts(props('iphone', 'search', values({}, { locationOn: false }))).filter((p) => p.group === 'rows').map((p) => p.name)).toEqual(['own:location']);
+  });
   it('shows RECENT over the rows only when the value map says the rows are the places last opened', () => {
     const given = { 'result[0].name': v('Seattle') };
     expect(text(search.parts(props('iphone', 'search', values(given, { results: ['seattle-wa'], recent: true }))))).toContain(copy.search.recent);
@@ -119,14 +142,33 @@ describe('Search', () => {
 });
 
 describe('Places', () => {
-  it('draws five cells on Desktop and iPad and four on iPhone, at the places the pictures give, each opening Now for its place', () => {
+  it('draws five cells on Desktop and iPad and two to a page on iPhone (D79), at the places the pictures give, each opening Now for its place', () => {
     const d = places.parts(props('desktop', 'places', saved())).filter((p) => p.group === 'cells');
     expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607, 670], ['cell:atlanta-ga', 886, 670], ['cell:new-york-ny', 1166, 670]]);
     expect(places.parts(props('ipad', 'places', saved())).filter((p) => p.group === 'cells').length).toBe(5);
     const ph = places.parts(props('iphone', 'places', saved()));
-    expect(ph.filter((p) => p.group === 'cells').map((c) => [c.at.x, c.at.y])).toEqual([[20, 416], [207, 416], [20, 685], [207, 685]]);
+    // D79: one row of two cells, the lower row of approved iPhone 16; no cell stands in the far row at y 416.
+    expect(ph.filter((p) => p.group === 'cells').map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 20, 685], ['cell:nampa-id', 207, 685]]);
     expect(ph.some((p) => p.name === 'own:dots')).toBe(true);
-    expect(places.parts(props('iphone', 'places?page=2', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:new-york-ny']);
+    expect(places.parts(props('iphone', 'places?page=2', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:seattle-wa', 'cell:atlanta-ga']);
+    expect(places.parts(props('iphone', 'places?page=3', saved())).filter((p) => p.group === 'cells').map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:new-york-ny', 20, 685]]);
+    expect(places.parts(props('iphone', 'places?page=9', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:new-york-ny']);
+    // The page dots are one control of the frame's, read aloud by the copy's words; a swipe is taken over the band of the domes and on each cell.
+    expect(ph.find((p) => p.name === 'own:dots')!.press).toBeUndefined();
+    expect(html(ph)).toContain(`aria-label="${copy.readAloud.pageOf(1, 3)}"`);
+    expect(html(ph)).toMatch(/data-pages="3" data-page="0"/);
+    const last = html(places.parts(props('iphone', 'places?page=3', saved())));
+    expect(last).toContain('aria-label="Page 3 of 3"');
+    expect(last).toMatch(/data-pages="3" data-page="2"/);
+    expect((html(ph).match(/data-swipe=""/g) ?? []).length).toBe(3);
+    expect(ph.findIndex((p) => p.name === 'own:pages')).toBeLessThan(ph.findIndex((p) => p.group === 'cells'));
+    const band = ph.find((p) => p.name === 'own:pages')!;
+    // From reference y 416, where the far row stood, to the foot of the cells at 749 (the test's frame has no inset: 40 px up).
+    expect([band.at.x, band.at.y, band.at.width, band.at.height]).toEqual([0, 416 - 40, 393, 749 - 416]);
+    // Five places fill one page on Desktop: no dots, nothing to swipe.
+    const one = places.parts(props('desktop', 'places', saved()));
+    expect(one.some((p) => p.name === 'own:dots' || p.name === 'own:pages')).toBe(false);
+    expect(html(one)).not.toContain('data-swipe');
     went.length = 0;
     d[3]!.press!();
     expect(went[0]).toEqual(['now', { place: 'atlanta-ga' }]);
@@ -189,6 +231,9 @@ describe('Sources', () => {
   it('carries the moon credit only while that file is the one used', () => {
     expect(creditLines().flat().includes(copy.credit.moon)).toBe(NASA_MOON_IN_USE);
     expect(creditLines().flat()).toContain(copy.credit.stars);
+    // The state lines' credit stands under the Census line it shares a source with.
+    const flat = creditLines().flat();
+    expect(flat.indexOf(copy.credit.stateLines)).toBe(flat.indexOf(copy.credit.census) + 1);
   });
   it('opens with the showcase line in Showcase mode, the recorded line on a recorded day, and neither in Live', () => {
     const first = (vals: Values) => text(sources.parts(props('desktop', 'sources', vals)));

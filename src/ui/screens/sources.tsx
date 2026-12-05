@@ -18,7 +18,7 @@ export const NASA_MOON_IN_USE = false;
 /** The credit lines, one paragraph each; the terrain credit is one paragraph of its own lines. */
 export function creditLines(): string[][] {
   const c = copy.credit;
-  return [[c.weatherService], [c.spaceWeather], [c.census], [...c.terrainTiles], [c.naturalEarth], [c.astronomyEngine], [c.stars], ...(NASA_MOON_IN_USE ? [[c.moon]] : [])];
+  return [[c.weatherService], [c.spaceWeather], [c.census], [c.stateLines], [...c.terrainTiles], [c.naturalEarth], [c.astronomyEngine], [c.stars], ...(NASA_MOON_IN_USE ? [[c.moon]] : [])];
 }
 
 function parts(props: ScreenProps): ScreenPart[] {
