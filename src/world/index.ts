@@ -12,6 +12,7 @@ import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { createStandInDrawer } from './standin';
+import { createFramePipeline, registerWorldParts } from './pipeline';
 
 const RAD = Math.PI / 180;
 
@@ -111,6 +112,7 @@ export function createWorld(options: WorldOptions): World {
   const { renderer } = options;
   const context: PartContext = { renderer, config: options.config, seed: options.seed };
   const standIn = createStandInDrawer(context);
+  const pipeline = createFramePipeline(context);
   const built = new Map<string, PartDrawer>();
   let last: { unit: string; stagedBy: string; objects: number; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
@@ -134,20 +136,13 @@ export function createWorld(options: WorldOptions): World {
         if (!registry.has(object.part)) unbuilt.push(object);
         else byPart.set(object.part, [...(byPart.get(object.part) ?? []), object]);
       }
-      const autoClear = renderer.autoClear;
-      renderer.autoClear = false;
-      renderer.setRenderTarget(null);
       renderer.info.reset();
-      renderer.setClearColor(0x000000, 1);
-      renderer.clear(true, true, false);
-      // The stand-ins first (they hold the sky and the sea until those are built), then the built parts in the registry's order.
-      const shared = { behind: null, mirror: null, light: null };
-      standIn.draw({ name: 'behind', mirrored: false, shared, frame, objects: unbuilt, camera });
-      for (const part of registry.keys()) {
-        const objects = byPart.get(part);
-        if (objects) drawerOf(part)!.draw({ name: 'behind', mirrored: false, shared, frame, objects, camera });
-      }
-      renderer.autoClear = autoClear;
+      // The pipeline owns the targets and the pass order; the stand-ins are drawn in `behind`, right after the sky.
+      // Every registered drawer is handed over, also with no object: the bow and the light draw from the air and the instant.
+      pipeline.run(frame, camera, [
+        { standIn: true, part: null, drawer: standIn, objects: unbuilt },
+        ...[...registry.keys()].map((part) => ({ standIn: false, part, drawer: drawerOf(part)!, objects: byPart.get(part) ?? [] })),
+      ]);
       last = {
         unit: frame.unit,
         stagedBy: frame.stagedBy,
@@ -158,11 +153,15 @@ export function createWorld(options: WorldOptions): World {
         triangles: renderer.info.render.triangles,
       };
     },
-    info: () => ({ world: 'stage', registered: builtParts(), last }),
+    info: () => ({ world: 'stage', registered: builtParts(), last, pipeline: pipeline.info() }),
     dispose() {
+      pipeline.dispose();
       standIn.dispose();
       for (const drawer of built.values()) drawer.dispose();
       built.clear();
     },
   };
 }
+
+// The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
+registerWorldParts(registerPart);
