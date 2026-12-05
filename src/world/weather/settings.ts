@@ -31,7 +31,7 @@ export const RAIN = {
   edgeShare: 0.8, // the seen width as a share of the drawn card (its soft edge is half gone there)
   // The sun's light on a mark, MOTION 3.6 (every drop rim-lit from the sun's side): the share of light().sun a
   // bead's sun side takes, and the share a hair or a speck takes (narrower than a pixel, it shows the mean of its rim).
-  sunRim: [4.0, 0.08],
+  sunRim: [0.9, 0.08],
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
@@ -68,7 +68,11 @@ export const RAIN = {
   // the `grow` for each mm over that, to at most `most` times, and it is never shorter than the open shutter draws
   // it. A speck has only what the shutter draws: a dot. Then the share of its light a speck keeps beside the long
   // streaks (D96: the specks are the quieter second voice).
-  streak: { shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 0.52, light: 2.0, zenith: 16.0, wide: 1.2 },
+  streak: { shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 0.45, light: 1.0, zenith: 16.0, wide: 1.2,
+    // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
+    // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
+    // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
+    layoutLen: { desktop: 1.0, ipad: 1.3, iphone: 1.6 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -78,7 +82,7 @@ export const RAIN = {
   // and the share of its light a parted cell keeps.
     // `sky`: how many times a speck's share of the sky it gathers; `cover`: how much of what is behind it it covers,
   // against a speck (a rod of water as wide as the floor hides its ground; a speck is a fraction of the floor).
-  lead: { fromMm: 1.0, fullMm: 1.25, wide: 1.25, sun: 0.35, sky: 1.6, cover: 0.95, top: [0.5, 0.7], parts: [2.6, 0.48, 0.12] },
+  lead: { fromMm: 1.0, fullMm: 1.25, wide: 0.85, sun: 0.35, sky: 1.6, cover: 2.0, top: [0.8, 0.7], parts: [2.6, 0.48, 0.12] },
   // A bead on the belly is seen from this share of its hang on: it swells into sight just before it lets go, so few
   // hang there at once (the picture shows 0 to 2 in the middle window, and streaks leaving the rim).
   hangSeen: 0.6,
@@ -91,9 +95,17 @@ export const RAIN = {
   // keeps this share of its light, and it covers this share of what is behind it.
   // The shutter draws a bead's body out by this share of the way it goes (a fat drop holds its shape; a full share
   // reads as a cone, not a teardrop); the rest of the way is its hair-thin tail.
-  bead: { fromMm: 1.0, draw: 2.4, dark: 0.3, cover: 0.6 },
+  bead: { fromMm: 1.0, draw: 2.4, dark: 0.5, cover: 0.6, white: 0.75 },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
   levelCount: { high: 1, medium: 1, low: 0.75 }, // starting numbers
+  // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
+  // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
+  // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the
+  // visibility's distance). `scale`: the metres of a real shower one metre of the sculpture's rain stands for;
+  // `clearM`: the visibility taken when the frame names none; `topM`: the height of the belly over the sea; `sky`:
+  // the share of the sky's fills (light().zenith and light().horizon) the veil shows where it covers; `most`: the
+  // most it ever covers. Starting numbers: the veil is not in the pipeline yet.
+  veil: { scale: 1500, clearM: 16000, topM: 0.22, sky: 2.0, most: 0.5 },
 };

@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { copy } from '../../copy';
 import { Press } from '../../controls/Press';
-import { typeClass, unitClass } from '../../type';
+import { typeClass, unitClass, whiteAt } from '../../type';
 import type { Value } from '../contract';
 import styles from './group3.module.css';
 import {
@@ -302,9 +302,9 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
       <Press part="play" onPress={toggle} spoken={playedFrom === null ? copy.readAloud.play : copy.readAloud.pause} className={styles.close} style={{ left: px(at.playIn), top: px((at.height - at.play) / 2), width: px(at.play), height: px(at.play) }}>
         <span className={styles.playFace} style={{ background: PLAY_FACE, boxShadow: `inset 0 0 0 1px ${PLAY_EDGE}` }} data-playing={playedFrom === null ? undefined : ''}>
           {playedFrom === null ? (
-            <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" style={{ marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="#fff" /></svg>
+            <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="currentColor" /></svg>
           ) : (
-            <svg viewBox="0 0 10 10" width={px(10)} height={px(10)} aria-hidden="true"><path d="M1.5 0.5 h2.5 v9 h-2.5 Z M6 0.5 h2.5 v9 h-2.5 Z" fill="#fff" /></svg>
+            <svg viewBox="0 0 10 10" width={px(10)} height={px(10)} aria-hidden="true" {...whiteAt(1)}><path d="M1.5 0.5 h2.5 v9 h-2.5 Z M6 0.5 h2.5 v9 h-2.5 Z" fill="currentColor" /></svg>
           )}
         </span>
       </Press>

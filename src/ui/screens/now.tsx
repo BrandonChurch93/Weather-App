@@ -8,6 +8,8 @@ import { desktopParts } from './now/desktop';
 import { ipadParts } from './now/ipad';
 import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
+import { placeSwipe } from './now/swipe';
+import { moved } from './shared/move';
 
 function laidOut(props: ScreenProps): ScreenPart[] {
   switch (props.frame.layout) {
@@ -27,7 +29,10 @@ function laidOut(props: ScreenProps): ScreenPart[] {
 /** A bare state (SCREENS.md 5) hides every number: the place block and the hero block stay, with the state's words. */
 function parts(props: ScreenProps): ScreenPart[] {
   const all = laidOut(props);
-  return props.state.bare ? all.filter((part) => part.name === 'place' || part.name === 'hero') : all;
+  if (props.state.bare) return all.filter((part) => part.name === 'place' || part.name === 'hero');
+  // R50: the swipe from place to place, on every layout but Glance, while there is a saved place to go to.
+  // Desktop has it for a finger on a touch screen.
+  return props.frame.layout === 'glance' || props.values.count('place') === 0 ? all : [...all, placeSwipe(props)];
 }
 
 const now: ScreenDefinition = {
@@ -37,4 +42,4 @@ const now: ScreenDefinition = {
   parts,
 };
 
-export default now;
+export default moved(now);

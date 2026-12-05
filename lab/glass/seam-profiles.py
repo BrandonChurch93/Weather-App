@@ -17,7 +17,7 @@ SEAMS = [
     ('the small left lobe meets the front lobe', (1010, 460, 0, 1, 80), (870, 560, 1, 0, 60)),
 ]
 
-LEAST = 12  # a line is counted only when its peak stands this far over the lowest value on its profile
+LEAST = 12  # a line is counted only when its peak stands this far over the lowest value on each side of it
 
 def luma(im, line):
     x0, y0, dx, dy, n = line
@@ -25,9 +25,10 @@ def luma(im, line):
 
 def read(row):
     lo, hi = min(row), max(row)
-    if hi - lo < LEAST: return round(hi), 0, round(lo)  # no line stands here
-    mid = (lo + hi) / 2
     at = row.index(hi)
+    # a line has a foot on both sides: a ramp of what is seen through the glass (its peak at the profile's end) is no line
+    if hi - max(min(row[:at + 1]), min(row[at:])) < LEAST: return round(hi), 0, round(lo)  # no line stands here
+    mid = (lo + hi) / 2
     a = at
     while a > 0 and row[a - 1] >= mid: a -= 1
     b = at

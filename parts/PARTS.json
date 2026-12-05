@@ -22,7 +22,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/now.tsx",
-      "sha256": "be74768c9122fbd2379568f864af63027bfb20bccf621edb3d0788bc1e47ebf6",
+      "sha256": "a0d40e1bd1abd16c0173a5574b18b31129b4b9452a7590c7a909b27ffb92fd02",
       "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name."
     },
     {
@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "15974d4c9625b5c8142a2c474ae29af7d894ee5666c65ea4e057af4800e070c2",
+      "sha256": "6cf1bbcd406d84d598038ec11e2b0270bac73a415e806b971cbffaeb1ee0fce5",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "952611a9c347d0989da80fc58cb821ec6d04429da8980086b0879c24705ee5d8",
+      "sha256": "c6fb109b50bceaa759b4a4c70482cd023d99f92e6d4d2c075b2039016d37e964",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -46,7 +46,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "48fdcd836007a0b9a1142673f36c19b950ac00c5cda904d079fcd864868e5021",
+      "sha256": "20b15cace9aee85e5cae3abf0cf5f53661d3871d47564a949deffe02f718e24f",
       "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "32f5f38070f56ca3ddc2b320b4a47d4cdf546d7c90a782b17fde951511d14986",
+      "sha256": "3b40c8b4ae53e2d1e5f26bc4e8351cd4dac7f9d5cd2274e8efafcd6ae9831273",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -62,7 +62,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "555fd0be69034f813f1768db74724d91679745cc4cebc7825a8767e80ed4f835",
+      "sha256": "e1a315b7e92b9c8628baf1abf4b79ae1765e14d44feeef96057deb4c8fe707ea",
       "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -70,7 +70,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sun.tsx",
-      "sha256": "022378297e79cc9918062599f2457379212793cb6885685a03dc2bab1beeb745",
+      "sha256": "8fec65b1bd6296caa676a961f0813675773fee1742222612d292a2cfdfc70449",
       "says": "The screen of the route /sun: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -78,7 +78,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "046c41020856b9af3fc15044393c2fec3b6b9ef289f731455828f36179e9a169",
+      "sha256": "188cd914a52e2b3962f01486e911be678a4ca738ae4ba1639ab29ad11ffdf0a0",
       "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "8f13327f40890271d116de217fe9f72dcb36c101e6b6936350a9a6163090e7af",
+      "sha256": "23b444a1cc95140a23f992a86bbc59d4dcb916b1e9c011770332cdb2e7d5c898",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -94,7 +94,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "dc6ebddc919756b17ca80edc09e1f7649e75757640faeed3a7d32e530259a63a",
+      "sha256": "9465dc5a10ac1e0bf4eb339f9b2b815a27ea83275d0e4f8fd5c84cda55bf6596",
       "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "25a5f6c1c1255be97667131c43aef8f2b5a7696d10dfe495e27c2714119eff7f",
+      "sha256": "d3ad3264d65ab19c549ae905feaf382f399c45dac8571f368fa6c3d6c8ed9a87",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "733b5011d51808a694a2fe1d7abb15d4e347f5aa7c2210f4ef7b4fbbd6e12f23",
+      "sha256": "2cc0f54872376cc1a0ece043332a1004d4afd972f28896e489e0b0eef8561c9c",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "6566e866d4fe8c0b872779c67177420e2fd664b313142aed9bdb6b122a172d2b",
+      "sha256": "f255c0691fcff5df53e6808fa00af2adc1b0d8a1a8ea9490647ef8216f1b95a7",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -126,7 +126,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "7edb57a68e280910016ac890f1d4aef23d2c99b5c0624c8d5a9dd457a674ae1d",
+      "sha256": "88ca91e4550e675f163e2ae9a75feb0c07e8edf661a51d91e540819cb3b362fd",
       "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
