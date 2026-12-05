@@ -524,7 +524,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(called.length).toBe(12);
   });
-  it('two readers whose clocks are a little apart do not empty the page when the host may be asked again (seen in the browser, Dec 5)', async () => {
+  it('readers whose clocks are apart (the page, a scene) do not empty the page when the host may be asked again (seen in the browser, Dec 5)', async () => {
     const called: string[] = [];
     const outside = async (a: string) => {
       called.push(a);
@@ -537,10 +537,12 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(called.length).toBe(12);
     expect(source.values(address, RECORDED_AT + 1000).get('now.temp')?.text).toBe('36°');
-    // The frame hands in one instant, a second reader one 400 ms behind it, turn about, across the end of the 60 seconds.
+    // The page hands in one instant, a scene one 30 s behind it in the same turn, a third reader one 400 ms behind, across the end of the 60 seconds.
     const seen = new Set<string>();
     for (let ms = CEILING_WINDOW_MS - 1000; ms <= CEILING_WINDOW_MS + 3000; ms += 100) {
       seen.add(source.values(address, RECORDED_AT + ms).get('now.temp')?.text ?? 'none');
+      // The scene reads in the same turn, on a clock of its own that is behind.
+      seen.add(source.scene(address, RECORDED_AT + ms - 30000)?.get('now.temp')?.text ?? 'none');
       await settle();
       seen.add(source.values(address, RECORDED_AT + ms - 400).get('now.temp')?.text ?? 'none');
       await settle();
