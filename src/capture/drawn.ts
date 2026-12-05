@@ -1169,6 +1169,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'ring': {
           // O13: the ring the frame was handed (`format.ring`), and where the world's twelve hour marks stand on the frame, CSS px, by the
           // world's own projection: with the camera at rest as staged (`staged`) and with the camera of the frame drawn last (`drawn`).
+          // In a move `handedDrawn` is the format of the frame handed to the world, which is the arriving state's from the first frame on: on a
+          // move's first frame the marks as drawn (`drawn`) are the left state's own ring, and `handedDrawn` names the ring of the state arriving.
           const staged = frameNow();
           const marks = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === RING_PART).map((one) => {
             const at = pointOnFrame(one.at.position, camera, css.height);
