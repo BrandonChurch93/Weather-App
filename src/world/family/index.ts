@@ -67,7 +67,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / (piece.acrossM! * (piece.fire ? SUN.bodyShare : 1))) as [number, number, number];
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, rayRimThin: SUN.rayRimThin };
   if (piece.milk) {
     const rim = piece.milk.widthM * CLOUD.milk.rimShare, widest = Math.max(...piece.milk.lobes.map((lobe) => lobe[3])) - rim;
     solid.milk = { lobes: piece.milk.lobes.map((lobe) => [lobe[0], lobe[1], lobe[2], lobe[3] - rim] as const), sigmaPerM: CLOUD.milk.depthAcross / (2 * widest), tileM: piece.milk.widthM * CLOUD.milk.tileShare, noise: CLOUD.milk.noise, bright: piece.milk.bright };

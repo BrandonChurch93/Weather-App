@@ -146,10 +146,11 @@ export const SUN = {
    * - `glint`, `glintPower`: the sun of light() seen through the ball, one small hard point (it stands low and to the
    *   side away from the sun, as a ball turns its picture over).
    * - `dome`: the least share of the sky's mirror on the ball's upper half (the picture's purple top).
-   * - `rim`: the bright lines' amount on the rays, times the glass's own; `ballRim`, `ballRimThin`: the ball's own
+   * - `rim`: the bright lines' amount on the rays, times the glass's own; `rayRimThin`: the power that thins them to edge lines (1: the glass's own, which floods a ray
+   *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.6, skinShare: 0.08, skinTimes: 5, glow: 1.4, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 1, rootReach: 0.6, blur: 1, glint: 12, glintPower: 1200, dome: 0.25, rim: 3, ballRim: 2, ballRimThin: 8,
+  bodyShare: 0.6, skinShare: 0.08, skinTimes: 5, glow: 1.4, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 0.6, rootReach: 0.2, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 8, rayRimThin: 5, ballRim: 2, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
