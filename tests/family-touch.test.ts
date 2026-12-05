@@ -13,11 +13,11 @@ describe('the family reads the touch on a plate', () => {
     expect(rimOfTouch({ touch: { rimBrightness: 0.9 } })).toBe(1);
     expect(rimOfTouch({ touch: { rimBrightness: Number.NaN } })).toBe(1);
   });
-  it('draws it: the plates drawer sets the amount for its draw and puts it back, and the glass brightens all of a slab but its flat top', () => {
+  it('draws it: the plates drawer sets the amount for its draw and puts it back, and the glass brightens the slab', () => {
     const drawer = readFileSync('src/world/family/index.ts', 'utf8');
     expect(drawer).toMatch(/one\.dress\.rimTimes\(rimOfTouch\(plate\)\);\s+one\.dress\.draw\(pass, model\);\s+one\.dress\.rimTimes\(1\);/);
     const glass = readFileSync('src/world/glass/shaders.ts', 'utf8');
-    expect(glass).toContain('if(!isSlab){ trans *= uSlabFill.w; refl *= uSlabFill.w; }');
+    expect(glass).toContain('trans *= uSlabFill.w; refl *= uSlabFill.w;');
     const dress = readFileSync('src/world/glass/dress.ts', 'utf8');
     expect(dress).toContain('const t = Math.max(1, times);');
   });
