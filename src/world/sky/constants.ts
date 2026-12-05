@@ -153,8 +153,10 @@ export const DECK = {
   // D108: the cloud between the eye and the low sun throws the sun's direct light on through itself. throwForward is
   // the width of that forward peak (the asymmetry of a Henyey-Greenstein lobe), throwGain its strength. Both FITTED to
   // the three rose points at the left of Desktop 01 with the far left column's luma, the top of the frame and the
-  // right columns held within 3 display values.
-  throwForward: 0.5, throwGain: 0.8,
+  // right columns held within 3 display values. D169: throwGain was 0.8; FITTED down to 0.2 on the shallow air, where
+  // the throw stood as pale tan streaks 6 to 10 degrees up at the left of iPad 01 and Desktop 01 (the pictures are
+  // dark there and lit only low); the low light it gave is now the authored glow's.
+  throwForward: 0.5, throwGain: 0.2,
   // The run of a sight line through the bank's layer over which its gaps close to the bank's mean. FITTED to the far
   // left rose point of Desktop 01 (the gap there was too open, D108) with the left edges' spread.
   runCloseKm: 30,
@@ -188,15 +190,24 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // glow is exp(-r^fall / 2) of the distance r from its foot in those measures: no flat top and no end, D158); gain,
 // the share of that sun it adds; tint, AUTHORED by layout (D158): the pictures' glow is rosier than the model's sun,
 // so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
-// sight hides: on iPad 01 the bank's streaks lie dark across the glow, so there it lies behind the bank; on Desktop 01
-// the light lies on the bank itself. With no layout given the glow is off.
+// sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
+// wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
+// given the glow is off.
 export const LOW_GLOW = {
   farKm: 30, fall: 3,
+  // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
+  // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
+  // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
+  // field (tile streakLongDeg along the horizon, streakTallDeg up) bends them by streakBend of a bar's spacing;
+  // streakEdge: the cosine's values between which a bar closes; a layout's streaks is the share of the glow a bar
+  // takes. leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to
+  // the left edge and ends short on the right).
+  streakAtDeg: 2.04, streakEveryDeg: 1.6, streakLongDeg: 30, streakTallDeg: 12, streakBend: 1, streakEdge: [0.2, 0.8] as readonly [number, number],
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 3.0, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0 },
-    ipad: { atDeg: -14, reachDeg: 2.6, heightDeg: 1.4, gain: 1.12, tint: [1, 0.7, 2.6], behindCloud: 1 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.23, tint: [1, 0.15, 2.5], behindCloud: 0.5 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number }>,
+    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 3.0, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -14, reachDeg: 2.6, heightDeg: 2.2, gain: 1.1, tint: [1, 0.7, 2.6], behindCloud: 0.4, streaks: 0.6, leftReach: 2.4 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.23, tint: [1, 0.15, 2.5], behindCloud: 0.5, streaks: 0, leftReach: 1 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
