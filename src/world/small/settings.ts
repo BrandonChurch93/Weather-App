@@ -52,9 +52,9 @@ export const LAB_BOXES: readonly { id: string; code: string; x: number; y: numbe
 export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
 
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
-export const CLEAR = { blur: 0.5, rim: 8, rimThin: 3 } as const;
+export const CLEAR = { blur: 0.3, rim: 5, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
-export const FROST = { massTimes: 0.9, depthAcross: 1.6, bright: 3.2, cover: 0.5, sun: 0.5 } as const;
+export const FROST = { massTimes: 0.7, depthAcross: 1.2, bright: 1.2, cover: 0.35, sun: 1.5 } as const;
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
 export const PEARL = { massTimes: 1, depthAcross: 2, noise: 0, bright: 1.5, cover: 0.12, sun: 0.5, blur: 0.8, rim: 14, rimThin: 4 } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */

@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "be23b4c0ea0932a8ff1c6ee22d0c47cca77d7979630eeaf0bcec24490a86b87c",
+      "sha256": "4b154cbf12e643e08001ecd9886f74e0342bc1b7fee5d4d5c01b40aa8e887061",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1). In work by the small things' builder in src/world/small/ since Dec 5, 2026, 7:00 AM MT: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17 and I25; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77). Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece; the ring's own tube is a plain clear ring and its mark a bright bead."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "be23b4c0ea0932a8ff1c6ee22d0c47cca77d7979630eeaf0bcec24490a86b87c",
+      "sha256": "4b154cbf12e643e08001ecd9886f74e0342bc1b7fee5d4d5c01b40aa8e887061",
       "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {
