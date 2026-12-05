@@ -24,7 +24,7 @@ function checkDraw(row, where, config) {
   if (/(^|&)(mode|size)=/.test(row.query ?? '')) fail(`${where}: the query names mode or size; the tool writes those.`);
   if (row.scale !== undefined && !(row.scale > 0 && row.scale <= config.sizes[row.size].pixelRatio)) fail(`${where}: scale is over the size's pixel ratio or not above 0.`);
   for (const step of row.before ?? []) {
-    if (!['setAddress', 'setMove'].includes(step.call) || !Array.isArray(step.args)) fail(`${where}: a "before" step is { "call": "setAddress" | "setMove", "args": [...] }.`);
+    if (!['setAddress', 'setMove', 'setCues'].includes(step.call) || !Array.isArray(step.args)) fail(`${where}: a "before" step is { "call": "setAddress" | "setMove" | "setCues", "args": [...] }.`);
   }
 }
 
