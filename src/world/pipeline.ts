@@ -13,6 +13,7 @@ import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES, VAPOUR } from './glass/settings';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
+import { publishGlass } from './glass/dress';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
 import { buildSlots, type Slot } from './weather/slots';
@@ -422,6 +423,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
     pano.draw(renderer, envU);
+    publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
     const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
@@ -469,6 +471,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     pano.dispose();
+    publishGlass(renderer, null);
   }
   return { render, runFrame, drawPart, dispose, info, slotList };
 }

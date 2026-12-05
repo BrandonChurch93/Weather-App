@@ -20,8 +20,13 @@ void main(){ gl_FragColor = vec4(safeNormalize(vN), length(vWp - cameraPosition)
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
-export function glassFrag(route: number, split: boolean): string { return /* glsl */ `
+// body: the cloud's own shell where nothing is said; 'solid' is a body with no hollow (platforms, the sun's ball, the
+// moon, the ring). ownShape: true for the large cloud alone, whose lobes and vapour the shader knows; a mesh dressed
+// through ./dress.ts takes its faces from its own normals and has no vapour inside yet.
+export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid' = 'shell', ownShape = true): string { return /* glsl */ `
 #define ROUTE ${route}
+#define SOLID ${body === 'solid' ? 1 : 0}
+#define OWN_SHAPE ${ownShape ? 1 : 0}
 #define SPLIT ${split ? 1 : 0}
 ${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
@@ -48,7 +53,11 @@ vec2 proj(vec3 p){ vec4 c = uViewProj * vec4(p, 1.0); return c.xy / max(c.w, 1e-
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
   vec3 V = safeNormalize(vWp - cameraPosition);
+#if OWN_SHAPE == 1
   vec3 N = lobeNormal(vWp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
+#else
+  vec3 N = safeNormalize(vN);
+#endif
   float ci = max(dot(-V, N), 0.0);
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
@@ -63,6 +72,25 @@ void main(){
   float bodyBehind = bk.a - length(vWp - cameraPosition) - 2.0 * R * ci;
   w = mix(w, min(w, uSeam.x), smoothstep(uSeam.y, uSeam.z, bodyBehind));
 #endif
+#if SOLID == 1
+  // A body with no hollow: in by the near face, across the glass, out by the far face of the ball that fits it here.
+  vec3 C = vWp - N * R;
+  vec3 dg = refract(V, N, 1.0 / uIor);
+  float chord = 2.0 * R * max(dot(-N, dg), 0.0);
+  vec3 P2 = vWp + dg * chord; vec3 N2 = safeNormalize(P2 - C);
+  vec3 dout = refract(dg, -N2, uIor);
+  if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
+  float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
+#if ROUTE == 1
+  vec3 trans = env(dout);
+#else
+  vec2 uvs = proj(P2 + dout * uReach);
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
+#endif
+  // sunLine by the path again: the path is shortest for the ray that grazes the outline, and the line stands there.
+  float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
+  float lineShare = safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
+#else
   float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -99,8 +127,10 @@ void main(){
   } else {
 #if ROUTE == 1
     trans = env(dc);
+#if OWN_SHAPE == 1
     vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
     trans = trans * (1.0 - vp.a) + vp.rgb;
+#endif
     path += t1;
 #elif ROUTE == 2
     vec2 uv = proj(P2 + dc * uReach);
@@ -130,8 +160,10 @@ void main(){
     } else { trans = env(dout); }
     // The glass's own inside is read where it is, from the inner wall (as the light route reads it), and only the
     // world behind is read far off: the inside keeps its true size (the check glass-bend).
+#if OWN_SHAPE == 1
     vec4 vp = marchVapour(P2, dc, uVSteps, ign(gl_FragCoord.xy));
     trans = trans * (1.0 - vp.a) + vp.rgb;
+#endif
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
     float ci2 = max(dot(-dg, N2), 0.0);
@@ -146,6 +178,7 @@ void main(){
     if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
     refl2 = env(ro) * uSheen;
   }
+#endif
   vec3 lines = sunNow * (uSunLine.x * lineLobe(V, N, L.sunDir) * lineShare);
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F);
   gl_FragColor = vec4(col, 1.0);
