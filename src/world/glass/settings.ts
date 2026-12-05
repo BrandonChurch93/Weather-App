@@ -68,14 +68,23 @@ export const GLASS = {
   // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
   // linePeak: the band's bright leading part ends at `to`, falling over `soft` to the `plateau` share.
+  // Piece 11 (D118: one thick clear rim, wide soft bands): each band keeps a sharp outer edge two pixels wide and a
+  // soft inward tail, as the picture's do.
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
   // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
-  // much of the first line's shoulder it keeps (0 is the crisp part alone).
-  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 1.2, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8 },
-  skyLine: { gain: 30, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.15, to: 0.52, toSoft: 0.3, floor: 0 },
-  lineWall: [0.5, 0.6, 0.76, 0.88],
-  linePeak: { to: 0.62, soft: 0.16, plateau: 0.5 },
+  // much of the first line's shoulder it keeps (0 is the crisp part alone). farFill: with that line a faint warm fill
+  // of the whole wall on that side (a share of `far`), kept by farFillTight to the point straight across from the
+  // sun and gone over the wall's last farReach share (the picture's far rim glows warm through its wall low on that
+  // side). band: how much of the sun's light takes its own wide band in place of the band's leading peak alone;
+  // bandTo, bandSoft: where that wide band ends (the picture's band on the sun's side is pale and wide, 9 to 17 px
+  // of a wall of 17 px, where the top's has fallen to its plateau).
+  // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
+  // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
+  skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
+  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.12, to: 0.45, toSoft: 0.3, floor: 0.03 },
+  lineWall: [0.53, 0.63, 0.76, 0.88],
+  linePeak: { to: 0.64, soft: 0.16, plateau: 0.5 },
   lineSecond: { at: 1.22, width: 0.06 },
   // sunCore: the sun's hard heart on the rim (the two flares), a round spot: gain is the sun's light there (many times
   // white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it takes, reach how far
@@ -98,17 +107,18 @@ export const GLASS = {
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
   // wall its share over the wall itself; rim how fast it falls from the rim inward (it has no share in the middle of
   // a face: the picture's lobes are clear deep blue in their middles, 26, 51, 84 high in the top lobe).
-  faceSun: { gain: 2, tight: 12, wall: 0.05, rim: 5 },
+  faceSun: { gain: 1.7, tight: 12, wall: 1.6, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
-  faceBand: { gain: 3.0, to: 2.0, soft: 0.35, side: 0.4 },
+  faceBand: { gain: 2.6, to: 1.3, soft: 4.0, side: 0.4 },
   faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0, under: 0.2, seam: 0.0 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
-  // and its two waves (turns per metre along three axes, and the second wave's phase).
-  wallPool: { low: 1.1, top: 1.0, swell: 0.45 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
+  // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
+  wallPool: { low: 1.1, top: 1.0, swell: 0.45, leanPerM: 0.5 }, wallWave: [17.0, 11.0, 23.0, 1.3],
   // lineBreak: the inner lines (the wall's own and the second) are broken, as the picture's are: `share` is what is
   // left of them where they break off, `scale` the breaking waves' count against the wall's own waves, `from` and `to`
   // the part of those waves' product (0 to 1, a half where either wave is at rest) over which they come back to full.

@@ -54,11 +54,17 @@ export function wallPeak(place: number): number {
   return smooth(b[0], b[1], place) * (1 - smooth(k.to, k.to + k.soft, place));
 }
 
+/** The sun's own band on the wall: the band's sharp outer edge, held to its own named end (the sun's light is many times the sky's, so its band stands pale and wide where the sky's has fallen to its plateau). */
+export function sunBand(place: number): number {
+  const b = GLASS.lineWall, s = GLASS.sunLine;
+  return smooth(b[0], b[1], place) * (1 - smooth(s.bandTo, s.bandTo + s.bandSoft, place));
+}
+
 /** sunLine's share at a place on the wall: the thin parts of the shapes alone (the first line's crisp part, the band's leading peak, the second line), so the sun's many times brighter light clips no shoulder to a pale band. */
 export function lineShare(place: number): number {
   const k = wallShapes(place);
   const at = GLASS.lineSecond.at, s = GLASS.sunLine;
-  return s.first * firstCrisp(place) * (place <= 1 ? 1 : 0) + s.wall * wallPeak(place) + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
+  return s.first * firstCrisp(place) * (place <= 1 ? 1 : 0) + s.wall * (wallPeak(place) + (sunBand(place) - wallPeak(place)) * s.band) + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
 }
 
 /** How much of the sky's line a face carries, by its direction across the view ray (up is 1): all where it looks up, its named shares at the sides and under the body. */
@@ -93,7 +99,8 @@ export function skyLine(dome: V3, place: number, there: V3 = dome, face = 1, dow
 /** sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline (Ns, the face's direction across the view ray) that faces away from it. */
 export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   const t = dot(S, V), across = norm([S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t]);
-  const k = GLASS.sunLine.gain * GLASS.sunLine.far * Math.pow(Math.max(-dot(Ns, across), 0), GLASS.sunLine.farTight) * wallShapes(place).first * (firstCrisp(place) + (1 - firstCrisp(place)) * GLASS.sunLine.farShoulder) * (place <= 1 ? 1 : 0);
+  const l = GLASS.sunLine, at = Math.max(-dot(Ns, across), 0);
+  const k = l.gain * l.far * (Math.pow(at, l.farTight) * wallShapes(place).first * (firstCrisp(place) + (1 - firstCrisp(place)) * l.farShoulder) * (place <= 1 ? 1 : 0) + Math.pow(at, l.farFillTight) * l.farFill * (1 - smooth(1 - l.farReach, 1, place)));
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
@@ -198,9 +205,9 @@ export function faceKeep(down: number, seam = 0, up = 0): number {
 }
 
 /** The blown wall's thickness against its named one: by the height on the body (0 low, 1 at the top) and two slow waves (their product, -1 to 1). */
-export function wallUneven(height: number, wave: number): number {
+export function wallUneven(height: number, wave: number, acrossM = 0): number {
   const p = GLASS.wallPool, h = Math.min(Math.max(height, 0), 1);
-  return (p.low + (p.top - p.low) * h) * (1 + p.swell * wave);
+  return (p.low + (p.top - p.low) * h) * (1 + p.leanPerM * acrossM) * (1 + p.swell * wave);
 }
 
 /** The radius the wall's place is counted on: the face's own, drawn toward a named one by a named share, so the wall is wide on a slow curve and tight in a crease but never a line of one width. */
