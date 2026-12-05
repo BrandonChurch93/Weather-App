@@ -22,6 +22,7 @@ One block for each shot of `cut/CUTLIST.json`: lens, move, framing, focus, what 
 - Focus: Chosen: on the walker's shoulders, deep enough that the wet ground for a few metres ahead is sharp. Why: the first drops and the rings in the puddles are the events of bars 2 and 3 and must be seen.
 - Judged against: No approved picture exists for the street. It is judged against the street stills, the working picture (`kit/01-BRIEF.md`, Shot by shot). In Preview 01 it is a stand-in card.
 - In Preview 01 (`cut/ANIMATIC.json`): `street:open`: a stand-in card; `street:drops`: a stand-in card; `street:rain`: a stand-in card; `street:pocket`: a stand-in card.
+- The proof shot, Dec 5, 2026: no generated clip of the walk passed in `work.takesPerAsset` (4) takes (`assets-src/street/RECIPE.md`). So this shot takes the named fallback (`kit/spec/FILM.md`, The street: fallback and proof shot): no walker and no hand; the phone, dark, held by nothing and keeping the walk's movement, against the build's own still street plate in the same light; the first drops land on its glass on `street:drops`. The lens, move, framing and focus above are those of the walk and stand until the fallback's own are written. In the rough cut after Preview 01 the kept plate stands on `street:open` for the whole shot (`cut/ANIMATIC.json`, the field `plate`).
 
 ## Shot 2: `home:phone`
 

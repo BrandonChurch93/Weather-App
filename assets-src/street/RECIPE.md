@@ -15,7 +15,7 @@ Caps: `work.takesPerAsset` (4) takes of the clip; `film.street.maxClips` (3) kep
 | File | What | Kept |
 | --- | --- | --- |
 | `assets-src/street/Weather App - Street Plate The Walk - 1672x941.png` | The starting still, plate take 1. sha256 `ef4dfe7f5fc691ef927529f904c377a3766cbbf7dd09e47c22a23f0776c8add8` | Yes, committed |
-| (no kept clip yet) | The walk | Work in progress: takes are being made and judged |
+| (none) | The clip of the walk | No take passed, so no clip is kept and none is committed |
 | `out/work/street/` | Every take as the generator gave it, and the contact images | No, never committed |
 
 ## Step 1: the plate
@@ -41,10 +41,11 @@ Strictly: no readable lettering anywhere, no shop signs with words, no logos, no
 
 ## Step 2: the clip
 
-- Tool: the chat's own video generator (`generate_video`), model `seedance_2_5` (Seedance 2.5), 16:9, 720p, length 12 s, `audio: false` (silent: the film's only sound is the track).
-- Why this model and length: the shot is 9.150 s and a clip is laid at natural speed by nearest frame (METHOD 17, Measure in Phase 0, e), so the clip must be longer than the shot. Of the models that can be asked for silence, only this one gives more than 8 s. Chosen.
+- Tool: the chat's own video generator (`generate_video`). Takes 1 to 3: model `seedance_2_5` (Seedance 2.5), 16:9, 720p, length 12 s, `audio: false` (silent: the film's only sound is the track). Take 4: see below.
+- Takes 1 to 3. Why this model and length: the shot is 9.150 s and a clip is laid at natural speed by nearest frame (METHOD 17, Measure in Phase 0, e), so the clip must be longer than the shot. Of the models that can be asked for silence, only this one gives more than 8 s. Chosen.
+- No sound was generated in any take.
 - Starting still: the plate above, passed as the one picture.
-- What the tool gave: H.264, 1280x720, 24 frames a second, 12.042 s, 289 frames, no sound track (MEASURED with ffprobe on take 1).
+- What the tool gave for take 1: H.264, 1280x720, 24 frames a second, 12.042 s, 289 frames, no sound track (MEASURED with ffprobe on take 1).
 
 The prompt of take 1, word for word:
 
@@ -75,13 +76,47 @@ At 7 seconds: the walker's right hand goes into the right pocket of the jacket a
 The light stays the same for the whole shot: low gold evening sun from behind the camera, the walker's long shadow falling ahead on the ground, deep blue rain cloud above the far end of the street. No rainbow, no lightning, no sun in the frame, no lens flare. The far passers-by stay far away and out of focus and nobody comes near the camera. No readable lettering, no signs with words, no logos, no umbrella, no text, no titles. Natural speed, no slow motion, photographic and realistic.
 ```
 
+The prompt of take 4, word for word (model `veo_3_1_fast`, Veo 3.1 Fast, 16:9, length 8 s, `audio: false`, the same plate as its first frame):
+
+```text
+One continuous shot in real time, no cuts, starting exactly on this frame and keeping its framing: the walker stays full length from head to shoes in the frame, a little left of centre, the same size from the first frame to the last. The camera follows from behind at walking pace, 2.5 metres behind at shoulder height, 35 mm lens, steady as on a gimbal: no shake, no zoom, no pan, no change of angle or height, never closer to the walker and never farther. The walker keeps walking straight ahead down the street at an easy, even pace with a natural stride and natural arm swing, never turns round, and the face is never seen. The same street slides past on both sides.
+
+The order of what happens:
+0 to 2 seconds: no rain is falling; the stone is wet from an earlier shower.
+At 2 seconds: the first few raindrops land. Single drops make small rings in the puddles ahead of the walker and dark spots on the shoulders of the jacket.
+At 4 seconds: a light steady rain comes on. Fine rain falls through the gold light, rings spread in every puddle, the reflections of the lamps and windows slide on the wet stone, and the shoulders of the jacket darken with rain.
+At 6 seconds: the walker's right hand goes into the right pocket of the jacket and stays there while the walker walks on to the end of the shot. No phone or other object is seen.
+
+The light stays the same for the whole shot: low gold evening sun from behind the camera, the walker's long shadow falling ahead on the ground, deep blue rain cloud above the far end of the street. No rainbow, no lightning, no sun in the frame, no lens flare. The far passers-by stay far away and out of focus and nobody comes near the camera. No readable lettering, no signs with words, no logos, no umbrella, no text, no titles. Natural speed, no slow motion, photographic and realistic.
+```
+
+Why take 4 changed model and length: `seedance_2_5` gave no clip twice running, and take 1 showed that it treats the plate as a reference and not as the first frame. Veo starts on the picture it is given. Its longest clip is 8 s, so its prompt puts the events on seconds 2, 4 and 6: at 87.5% of natural speed 2 s of clip fill one bar of the track (2.2857 s), and the 8 s fill the four bars. Chosen, and it is a difference from METHOD 17 (Measure in Phase 0, e), which lays a clip at natural speed.
+
+What the tool gave for take 4: H.264, 1280x720, 24 frames a second, 8.000 s, 192 frames, no sound track (MEASURED with ffprobe).
+
 ## The takes of the clip
 
-How a take is judged (METHOD 17; the lead's brief of Dec 5, 2026): a contact image of 15 frames across the clip, full frames at the seconds of the four cues, and full-size crops where a hand, a face, a sign or lettering could go wrong. A take fails on warped anatomy, readable lettering that is nonsense, a brand, a real person's likeness, or light that fights the film's sky (`kit/spec/FILM.md`, The sky of the film). It also fails when it does not show the shot of `cut/SHOTS.md`, Shot 1.
+How a take is judged (METHOD 17; the lead's brief of Dec 5, 2026): a contact image of 15 frames across the clip, full frames at the seconds of the four cues, and full-size crops where a hand, a face, a sign or lettering could go wrong. A take fails on warped anatomy, readable lettering that is nonsense, a brand, a real person's likeness, or light that fights the film's sky (`kit/spec/FILM.md`, The sky of the film). It also fails when it does not show the shot of `cut/SHOTS.md`, Shot 1. Motion was judged from frames only; nobody watched a take play.
 
-| Take | Made (MT) | Verdict | Why |
-| --- | --- | --- | --- |
-| 1 | 12:11 AM to 12:14 AM | Dropped | The light is right (low gold from behind, deep blue above, the shadow ahead), spots come on the jacket from about 2.3 s, rain is seen against the sky from about 4.6 s, the right hand goes to the jacket pocket at about 6.9 s, the hands are whole, and there is no lettering, brand or face. It fails on the camera: the clip does not start on the plate. Its first frame stands about 1 m behind the walker, the back fills the frame and hides the street until about 6 s, the head touches the top edge, and from 6 s to 9 s the camera falls back to about 3 m. Frame 0 is not the finished picture of the street, and the puddles where the first drops should be seen are hidden. |
-| 2 | 12:15 AM to 12:21 AM | No clip | The generator timed out after about 5.5 minutes and gave no file. Counted as a take. |
+| Take | Model | Made (MT) | Verdict | Why |
+| --- | --- | --- | --- | --- |
+| 1 | `seedance_2_5`, 12 s | 12:11 AM to 12:14 AM | Dropped | Right: the light (low gold from behind, deep blue above, the shadow ahead), spots on the jacket from about 2.3 s, rain against the sky from about 4.6 s, the right hand to the jacket pocket at about 6.9 s, whole hands, no lettering, brand or face. Wrong, the camera: the clip does not start on the plate. Its first frame stands about 1 m behind the walker, the back fills the frame and hides the street until about 6 s, the head touches the top edge, and from 6 s to 9 s the camera falls back to about 3 m. Frame 0 is not the finished picture of the street, and the puddles where the first drops should be seen are hidden. sha256 `a1969f04ececf61f5480c0f65bc5803ae29b1db0134c20a7844faebd450aaa05`. |
+| 2 | `seedance_2_5`, 12 s | 12:15 AM to 12:21 AM | No clip | The generator timed out after about 5.5 minutes and gave no file. Counted as a take. |
+| 3 | `seedance_2_5`, 12 s | 12:21 AM to 12:27 AM | No clip | The same prompt as take 2; the generator timed out again and gave no file. Counted as a take. |
+| 4 | `veo_3_1_fast`, 8 s | 12:27 AM to 12:29 AM | Dropped | Right: it starts on the plate and holds it, the walker full length and the same size to the end; whole hands; no face. Wrong: (1) the light. From about 2.8 s the low gold sun from behind is gone, a bright lamp flares ahead in the frame and its glare runs over the ground to the camera, the walker's long shadow ahead is gone and the deep blue sky turns grey. That fights the film's sky. (2) Lettering: from about 5 s a hanging shop sign comes into the frame with marks that look like writing and are no words. (3) The jacket turns from dull cloth to shining black leather in about half a second near 2.5 s. (4) The rain is a downpour, not the light rain of the moment. (5) The left hand goes to the left hip, not the right hand to a pocket. sha256 `215cb4f3a881afeb5b812eb318e9b2de528358c1b04bb2dbf1e8c5b18428a2e9`. |
 
-Work in progress: this table is finished when the last take is judged.
+## Verdict
+
+No take passed in `work.takesPerAsset` (4) takes, so no clip is kept. By `kit/03-METHOD.md`, 17, Named fallback, and `kit/spec/FILM.md`, The street: fallback and proof shot, the shot is told with the phone alone: bars 1 to 4, the phone, dark, against the build's own still street plate in the same light, and the first drops land on its glass on `street:drops`.
+
+What the two clips teach, for whoever tries again with Brandon's word: one model held the light, the rain and the pocket and lost the framing; the other held the framing and lost the light. Neither failed on anatomy. A model that both starts on the plate and can be asked for silence gives 8 s at most, and the shot is 9.150 s.
+
+## The fallback's still plate, as far as it is staged
+
+- The kept plate above is in the light the fallback asks for and stands in the rough cut on `street:open` (`cut/ANIMATIC.json`, the field `plate`; `npm run animatic`).
+- Not done: the walker is still in the plate, and the fallback has no walker. A plate of the same street with no walker is one more picture (an edit of this plate), not made here because this piece was capped at one asset.
+- Not done: the plate is 1672x941 and the film's frame is 3840x2160; the dark phone, the drops on its glass and the bow of bar 46 are drawn by the build (`src/film/street/`), not here.
+
+## Rights and terms
+
+UNKNOWN: the output terms of the two generators are not logged in this recipe (`kit/06-ASSETS.md`, Terms of the tools, asks for that log in Phase 0).

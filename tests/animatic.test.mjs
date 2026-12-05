@@ -42,10 +42,10 @@ test('every part of the film other than the prompt is shown', () => {
   for (const p of config.film.parts.filter((x) => x !== 'prompt')) assert.ok(shown.has(p), p);
 });
 
-test('every entry starts on a cue and has a picture, a stand-in or a clip, and says why', () => {
+test('every entry starts on a cue and has a picture, a stand-in, a clip or a plate, and says why', () => {
   for (const e of table.entries) {
     assert.ok(cue(e.at), `${e.at} is not a cue`);
-    assert.equal([e.picture, e.stand_in, e.clip].filter(Boolean).length, 1, e.at);
+    assert.equal([e.picture, e.stand_in, e.clip, e.plate].filter(Boolean).length, 1, e.at);
     assert.ok(e.why && e.why.length > 10, e.at);
     if (e.stand_in) assert.match(e.stand_in, /^STAND-IN: /, e.at);
   }
@@ -59,6 +59,15 @@ test('a clip is kept footage of the street only, with its recipe beside it, and 
     assert.ok(typeof e.from_s === 'number' && e.from_s >= 0, `${e.at}: from_s`);
     assert.equal(e.at.split(':')[0], 'street', `${e.at}: a clip may stand only on a cue of the part street in the rough cut`);
     assert.ok(statSync(join(ROOT, e.clip)).size < config.repo.maxFileMb * 1024 * 1024, `${e.at}: ${e.clip} is over repo.maxFileMb`);
+  }
+});
+
+test('a plate is a kept still of the street, with its recipe beside it, on a cue of a part the street is seen in', () => {
+  for (const e of table.entries.filter((x) => x.plate)) {
+    assert.match(e.plate, /^assets-src\/street\//, `${e.at}: ${e.plate}`);
+    assert.ok(existsSync(join(ROOT, e.plate)), `${e.at}: ${e.plate} is not there`);
+    assert.ok(existsSync(join(ROOT, 'assets-src', 'street', 'RECIPE.md')), 'assets-src/street/RECIPE.md is not there');
+    assert.ok(['street', 'home', 'return'].includes(e.at.split(':')[0]), `${e.at}: a plate of the street may not stand where the app fills the frame`);
   }
 });
 
