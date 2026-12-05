@@ -103,3 +103,6 @@ export function screenIcons(props: ScreenProps): WorldIcon[] {
   const page = PAGES[route];
   return page ? pageIcons(props, page, shown) : [];
 }
+
+// The hour ring as the layout places it, for the same callers (ruling D153).
+export { ringSeen, ringSeenIn, type RingSeen } from './now/ringSeen';

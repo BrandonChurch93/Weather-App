@@ -391,6 +391,36 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
     for (const layout of ['desktop', 'short']) expect(named(turned(layout, 23), 'own:ring'), layout).toBeUndefined();
   });
 
+  it('the ring as the layout places it is one function of the frame (D153): on every window it is the laid-out band, within 0.5 px', async () => {
+    const { ringSeen, ringSeenIn } = await import('../src/ui/screens/icons');
+    const seen = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).camera.ring;
+    // On the two reference frames it is the ring the world is staged by.
+    expect(ringSeenIn(1194, 834)).toEqual(seen.ipad.seen);
+    expect(ringSeenIn(393, 852, { top: 54, right: 0, bottom: 22, left: 0 })).toEqual(seen.iphone.seen);
+    // The two reference frames and windows that are neither: a short phone with a 20 px top inset, a small tablet, a tall phone, a tablet upright.
+    const windows = [[393, 852, 54, 22], [1194, 834, 0, 0], [375, 667, 20, 0], [1024, 768, 0, 0], [430, 932, 59, 34], [768, 1024, 24, 20]] as const;
+    for (const [W, H, top, bottom] of windows) {
+      const insets = { top, right: 0, bottom, left: 0 };
+      const frame = frameLayout(W, H, insets);
+      const ring = ringSeenIn(W, H, insets)!;
+      expect(ring, `${W} x ${H}`).not.toBeNull();
+      expect(ringSeen(frame), `${W} x ${H}`).toEqual(ring);
+      const band = named(now.parts({ ...props(frame, day), hours: hand(null) }), 'own:ring')!;
+      expect(Math.abs(band.at.x - ring.x), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(band.at.y - ring.y), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      // The band's own circle: the centre line a finger's 44 px lie about.
+      const drawn = Number(/<circle[^>]* r="([\d.]+)"/.exec(markup(band))![1]);
+      expect(Math.abs(drawn - ring.radiusPx), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      expect(ring.radiusPx, `${W} x ${H}`).toBeGreaterThan(0);
+    }
+    expect(ringSeenIn(375, 667, { top: 20, right: 0, bottom: 0, left: 0 })).toEqual({ x: 186, y: 364.5, radiusPx: 96.5 });
+    // Where the layout has no ring: Desktop, Short, Glance.
+    for (const [W, H] of [[1408, 792], [1366, 1024], [704, 396], [667, 375], [320, 240]] as const) {
+      expect(ringSeenIn(W, H), `${W} x ${H}`).toBeNull();
+      expect(named(now.parts({ ...props(frameLayout(W, H), day), hours: hand(null) }), 'own:ring'), `${W} x ${H}`).toBeUndefined();
+    }
+  });
+
   it('the control\'s own box, and so the focus ring, ends at the tube\'s outer edge, not the band\'s: it stays clear of the hours\' type', () => {
     const seen = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).camera.ring;
     // SCREENS screen 1: the tube is about 12 px thick on iPad and 10 px on iPhone.
