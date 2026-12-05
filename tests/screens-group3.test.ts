@@ -16,6 +16,7 @@ import { warningParts } from '../src/ui/screens/group3/sheet';
 import { rodMarks, rodY, stormFacts } from '../src/ui/screens/group3/storm';
 import storm from '../src/ui/screens/storm';
 import warning from '../src/ui/screens/warning';
+import wind from '../src/ui/screens/wind';
 import { diskSet, SHOWCASE } from './dataSet';
 import { ROOT } from './helpers';
 
@@ -73,15 +74,15 @@ describe('Storm', () => {
     expect(['own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000'].map((name) => textOf(named(parts, name)))).toEqual(['40,000', '30,000', '20,000', '10,000']);
   });
 
-  it.each(REFERENCE)('%s: exactly one part is the title, and it is the control that opens Warning', (layout) => {
-    const went: string[] = [];
-    const parts = storm.parts(props(layout, day, 'storm', went));
+  it.each(REFERENCE)('%s: exactly one part is the title; it names the screen in a heading and holds the one control, which opens Warning', (layout) => {
+    const parts = storm.parts(props(layout, day, 'storm'));
     const titles = parts.filter((p) => p.title);
     expect(titles.map((p) => p.name)).toEqual(['title']);
-    expect(titles[0]!.spoken).toMatch(/Opens Warning\.$/);
-    titles[0]!.press!();
-    expect(went).toEqual(['warning']);
-    expect(parts.filter((p) => p.press).map((p) => p.name)).toEqual(['title']);
+    const markup = html(titles[0]);
+    expect(markup).toMatch(/^<h1[^>]*><button[^>]*aria-label="[^"]*Opens Warning\."[^>]*data-control="heading"/);
+    expect(parts.map((p) => html(p)).join('').match(/<button/g)).toHaveLength(1);
+    expect(parts.filter((p) => p.press)).toEqual([]);
+    expect(html(partsOf(warning, layout, day)[0])).toMatch(/<h1[^>]*>.*SEVERE THUNDERSTORM WARNING.*<\/h1>/);
   });
 
   it.each(REFERENCE)('%s: a fact with no value is hidden and the others close up', (layout) => {
@@ -94,7 +95,7 @@ describe('Storm', () => {
   it.each(['desktop', 'ipad', 'iphone', 'short', 'glance'] as const)('%s: with an empty slot nothing that needs a value is given, and the title is still there', (layout) => {
     const parts = partsOf(storm, layout, EMPTY);
     expect(parts.map((p) => p.name)).toEqual(['title']);
-    expect(parts[0]!.press).toBeUndefined();
+    expect(html(parts[0])).not.toContain('<button');
     expect(textOf(parts[0])).toBe('Storm');
   });
 
@@ -175,12 +176,73 @@ describe('Warning', () => {
     expect(warningParts(EMPTY)).toEqual([]);
   });
 
+  it.each(REFERENCE)('%s: with an empty slot the sheet still names the screen and keeps its close control', (layout) => {
+    const markup = html(partsOf(warning, layout, EMPTY)[0]);
+    expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(markup)![1]).toBe('Warning');
+    expect(markup).toMatch(/<button[^>]*aria-label="Close"/);
+    expect(markup).not.toContain('data-warning-part');
+    expect(markup).not.toContain('data-storm-fact');
+  });
+
   it('the close control is a real control named "Close", and the sheet holds no other', () => {
     const markup = html(partsOf(warning, 'desktop', day)[0]);
     expect(markup.match(/<button/g)).toHaveLength(1);
     expect(markup).toMatch(/<button[^>]*aria-label="Close"/);
     expect(html(partsOf(warning, 'iphone', day)[0])).toContain('data-grab');
     expect(markup).not.toContain('data-grab');
+  });
+});
+
+describe('the data note (R49)', () => {
+  const offline = { name: 'offline', note: 'No connection \u00b7 Updated 6:12 PM' } as never;
+
+  it.each(REFERENCE)('%s: on a reading page it follows the line under the reading, after a raised dot', (layout) => {
+    const line = named(wind.parts(props(layout, day, 'wind', [], offline)), 'own:line');
+    expect(html(line)).toContain('data-state-note');
+    expect(textOf(line)).toMatch(/\| \u00b7 \|?No connection \u00b7 Updated 6:12 PM$/);
+    expect(html(named(partsOf(wind, layout, day), 'own:line'))).not.toContain('data-state-note');
+    // With nothing left to show, the note stands alone, with no dot before it.
+    const bare = named(wind.parts(props(layout, EMPTY, 'wind', [], { ...(offline as object), bare: true } as never)), 'own:line');
+    expect(textOf(bare)).toBe('No connection \u00b7 Updated 6:12 PM');
+  });
+
+  it.each(REFERENCE)('%s: on Storm and Warning it follows the end line', (layout) => {
+    const title = named(storm.parts(props(layout, day, 'storm', [], offline)), 'title');
+    expect(textOf(title)).toMatch(/Until 11:00 PM EDT\| \u00b7 \|?No connection \u00b7 Updated 6:12 PM$/);
+    expect(html(warning.parts(props(layout, day, 'warning', [], offline))[0])).toContain('data-state-note');
+    expect(html(partsOf(storm, layout, day)[0])).not.toContain('data-state-note');
+  });
+});
+
+describe('the smallest phones of section 9 (360 x 640, 375 x 667) hold every part whole', () => {
+  const small = (W: number, H: number, values: Values): ScreenPart[] => {
+    const frame = frameLayout(W, H);
+    expect(frame.layout).toBe('iphone');
+    return wind.parts({ ...props('iphone', values, 'wind'), frame } as ScreenProps);
+  };
+  const widthOf = (part: ScreenPart): number => Number(/style="[^"]*?width:([\d.]+)px/.exec(html(part))![1]);
+
+  it.each([[360, 640], [375, 667], [393, 852]] as const)('%i x %i: the third fact ends inside the frame, as far from its edge as on the reference frame', (W, H) => {
+    const frame = frameLayout(W, H);
+    const facts = small(W, H, day).filter((p) => p.name.startsWith('fact:'));
+    expect(facts.length).toBeGreaterThan(0);
+    // The reference frame leaves 19 px at the right of the third fact (393 - 20 - 3 x 118); a narrower phone keeps them.
+    for (const fact of facts) expect(frame.x(fact.at.x) + widthOf(fact)).toBeLessThanOrEqual(W - 19 + 0.001);
+    if (W === 393) expect(widthOf(facts[0]!)).toBe(118);
+  });
+
+  it.each([[360, 640], [375, 667], [393, 852]] as const)('%i x %i: the hour chart ends inside the frame', (W, H) => {
+    const frame = frameLayout(W, H);
+    const chart = named(small(W, H, day), 'own:chart');
+    expect(chart).toBeDefined();
+    expect(frame.x(chart!.at.x) + widthOf(chart!)).toBeLessThanOrEqual(W + 0.001);
+  });
+
+  it.each([[360, 640, 0], [375, 667, 0], [393, 852, 4]] as const)('%i x %i: the marks of the ring stand clear of the row of pages and the tab pill, or are left out', (W, H, count) => {
+    const frame = frameLayout(W, H);
+    const marks = small(W, H, day).filter((p) => p.name.startsWith('own:mark-'));
+    expect(marks).toHaveLength(count);
+    for (const mark of marks) expect(frame.y(mark.at.y) + 6).toBeLessThanOrEqual(frame.bands!.tabPillTop - 52);
   });
 });
 

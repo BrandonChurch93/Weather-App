@@ -209,6 +209,22 @@ function placesOf(frame: FrameLayout): ReadingPlaces {
   return READING_PLACES[frame.layout];
 }
 
+/** The facts stand three across (section 4). */
+export const FACTS_ACROSS = 3;
+
+/**
+ * The data note of R49: one short phrase in body type at 76% white, after a
+ * raised dot when something stands before it. The words are the frame's.
+ */
+export function StateNote({ note, after }: { note: string; after: boolean }): ReactNode {
+  return (
+    <span className={typeClass('body')} style={{ fontSize: 'inherit', lineHeight: 'inherit', whiteSpace: 'pre' }} data-state-note="">
+      {after ? ' \u00b7 ' : ''}
+      {note}
+    </span>
+  );
+}
+
 /** The parts of a reading page in the layout in view. */
 export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
   const places = placesOf(frame);
@@ -243,14 +259,31 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   if (frame.layout === 'glance') return parts;
 
   const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
-  if (words !== undefined) {
-    parts.push({ name: 'own:line', at: at(left, places.line), content: <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">{words}</p> });
+  // R49: on a reading page the data note follows the line under the reading, after a raised dot.
+  if (words !== undefined || state.note !== null) {
+    parts.push({
+      name: 'own:line',
+      at: at(left, places.line),
+      content: (
+        <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">
+          {words}
+          {state.note !== null ? <StateNote note={state.note} after={words !== undefined} /> : null}
+        </p>
+      ),
+    });
   }
   if (bare) return parts;
 
   if (spec.sentence !== undefined) {
     parts.push({ name: 'own:sentence', at: at(left, places.sentence), content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
   }
+
+  // A phone narrower than the reference frame (360 and 375 px wide, section 9) keeps the scale of 1,
+  // so the three facts and the eight columns of the chart share the width it has.
+  const room = reference ? frame.area.width / frame.s : frame.W;
+  // The space the reference frame leaves at the right of the third fact is kept.
+  const factsRight = frame.reference.width - left - FACTS_ACROSS * places.fact;
+  const factWidth = frame.layout === 'iphone' ? Math.min(places.fact, (room - left - factsRight) / FACTS_ACROSS) : places.fact;
 
   // A fact with an absent value is left out and the facts after it close up.
   let place = 0;
@@ -259,8 +292,8 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     const texts = fact.values.map((value) => value!.text);
     parts.push({
       name: `fact:${i}`,
-      at: at(left + places.fact * place, places.facts),
-      content: <Fact label={fact.label} texts={texts} width={px(places.fact)} gap={px(places.factGap)} />,
+      at: at(left + factWidth * place, places.facts),
+      content: <Fact label={fact.label} texts={texts} width={px(factWidth)} gap={px(places.factGap)} />,
     });
     place += 1;
   });
@@ -268,7 +301,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
   if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || frame.H >= SHORT_CHART_LEAST)) {
     const columns = chartColumns(values, spec.chart);
     if (columns.length >= 2) {
-      const chart = places.chart;
+      const chart = frame.layout === 'iphone' ? { ...places.chart, step: Math.min(places.chart.step, (room - 2 * places.chart.x) / CHART_COLUMNS) } : places.chart;
       parts.push({
         name: 'own:chart',
         at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },

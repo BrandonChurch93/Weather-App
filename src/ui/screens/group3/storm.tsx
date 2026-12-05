@@ -9,7 +9,7 @@ import { writeHeightNumber } from '../../../data/units';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
 import type { ScreenPart, ScreenProps, Value, Values } from '../contract';
-import { factPieces } from '../reading/parts';
+import { factPieces, StateNote } from '../reading/parts';
 import styles from './group3.module.css';
 import { HEADING, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, WARNING_DOT_COLOUR, WARNING_DOT_ENDED, type Group3Layout } from './places';
 
@@ -23,6 +23,8 @@ export interface HeadingWords {
   /** "Until 11:00 PM EDT", or the state's words in the end line ("Ended 11:00 PM EDT"). */
   end: string | undefined;
   ended: boolean;
+  /** The data note of R49, which follows the end line. */
+  note: string | null;
 }
 
 /** The words of the heading block: the place and its state as one line, the end line the state's when it gives one. */
@@ -35,6 +37,7 @@ export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'st
     place: place === undefined ? undefined : where === undefined ? place.text : `${place.text}, ${where.text}`,
     end: stateLine ?? values.get('storm.until')?.text,
     ended: state.name === 'storm-ended',
+    note: state.note,
   };
 }
 
@@ -52,8 +55,11 @@ export function Heading({ words, layout, px }: { words: HeadingWords; layout: Gr
       {words.place !== undefined ? (
         <span className={`${styles.row} ${typeClass('condition')}`} style={{ top: px(at.place), letterSpacing: `${PLACE_TRACKING_EM}em`, ...ONE }} data-heading-place="">{words.place}</span>
       ) : null}
-      {words.end !== undefined ? (
-        <span className={`${styles.row} ${typeClass('line')}`} style={{ top: px(at.until), ...ONE }} data-heading-end="">{words.end}</span>
+      {words.end !== undefined || words.note !== null ? (
+        <span className={`${styles.row} ${typeClass('line')}`} style={{ top: px(at.until), ...ONE }} data-heading-end="">
+          {words.end}
+          {words.note !== null ? <StateNote note={words.note} after={words.end !== undefined} /> : null}
+        </span>
       ) : null}
     </span>
   );

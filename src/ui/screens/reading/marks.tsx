@@ -60,10 +60,25 @@ export interface Mark {
  * already described aloud as one thing (section 9), so they are not read
  * again. Short and Glance have no staged box and so no marks.
  */
+/**
+ * The room a mark keeps over the top of the tab pill on iPhone: the row of
+ * pages stands 44 px over the pill (measured at 360 x 640 and 375 x 667) and
+ * a part keeps 8 px clear of a control (section 9).
+ */
+export const MARKS_CLEAR_OF_TAB_PILL = 52;
+/** Half the height of a mark's line of type. */
+export const MARK_HALF_HEIGHT = 6;
+
 export function markParts({ frame }: ScreenProps, screen: string, marks: readonly Mark[]): ScreenPart[] {
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
   const box = instrumentBox(screen, frame.layout);
   if (!box) return [];
+  // On a phone shorter than the reference frame the marks would stand in the row of pages and the
+  // tab pill; there the marks are left out, all of them, so the ring never carries three of four.
+  if (frame.bands !== null) {
+    const floor = frame.bands.tabPillTop - MARKS_CLEAR_OF_TAB_PILL;
+    if (marks.some((mark) => frame.y(markPoint(box, mark.place).y, 'top') + frame.px(MARK_HALF_HEIGHT) > floor)) return [];
+  }
   return marks.map((mark): ScreenPart => {
     const point = markPoint(box, mark.place);
     const content: ReactNode = (

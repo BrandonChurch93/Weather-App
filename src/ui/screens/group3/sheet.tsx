@@ -63,6 +63,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   // With fewer rows of facts the rule and the text move up by the rows not there.
   const lift = (2 - rows) * pitch;
   const close = (): void => nav.go('storm');
+  const words = headingWords(props);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -89,7 +90,14 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
       <div className={styles.scroll} data-sheet-scroll="">
         <div className={styles.top} style={{ height: px(at.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
-            <Heading words={headingWords(props)} layout={layout} px={px} />
+            {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
+            {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
+              <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
+                <Heading words={words} layout={layout} px={px} />
+              </h1>
+            ) : (
+              <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
+            )}
           </span>
           {facts.map((fact, i) => (
             <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(at.rows[Math.floor(i / 2)]!) }}>

@@ -3,6 +3,7 @@
 // controls. The sculpture, the slab and the measuring rod are the world's.
 
 import { copy } from '../copy';
+import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { STORM_PLACES, type Group3Layout } from './group3/places';
 import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
@@ -15,6 +16,9 @@ const SHORT_FACT_ROW = 62;
 
 /** With no storm to show, the page's name is still there to be read aloud, and nothing is drawn. */
 const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 } as const;
+
+/** The heading element carries no type of its own: the lines inside it carry their roles. */
+export const PLAIN = { margin: 0, font: 'inherit', fontWeight: 'inherit' } as const;
 
 const storm: ScreenDefinition = {
   route: 'storm',
@@ -32,13 +36,21 @@ const storm: ScreenDefinition = {
 
     // The heading: the page's title, and with a warning to open, one control.
     const spoken = [values.get('storm.event')?.spoken, words.place, state.slot === 'end-line' ? words.end : values.get('storm.until')?.spoken].filter((said) => said !== undefined).join(', ');
-    const has = words.event !== undefined || words.place !== undefined || words.end !== undefined;
+    const has = words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null;
     parts.push({
       name: 'title',
       title: true,
       at: { x: reference ? places.left : frame.margin, y: reference ? places.top : SHORT_TOP, space, from: ['left', 'top'] },
-      content: has ? <Heading words={words} layout={layout} px={px} /> : <h1 style={HIDDEN}>{copy.screen.storm}</h1>,
-      ...(has ? { press: () => nav.go('warning'), spoken: `${spoken}. ${copy.readAloud.opens(copy.screen.warning)}` } : {}),
+      // The block names the screen and is one control: the button stands inside the heading.
+      content: has ? (
+        <h1 style={PLAIN}>
+          <Press onPress={() => nav.go('warning')} spoken={`${spoken}. ${copy.readAloud.opens(copy.screen.warning)}`} part="heading" style={{ display: 'block', textAlign: 'inherit' }}>
+            <Heading words={words} layout={layout} px={px} />
+          </Press>
+        </h1>
+      ) : (
+        <h1 style={HIDDEN}>{copy.screen.storm}</h1>
+      ),
     });
     if (frame.layout === 'glance') return parts;
 
