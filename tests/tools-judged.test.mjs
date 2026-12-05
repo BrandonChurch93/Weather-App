@@ -123,3 +123,16 @@ test('compare: a picture beside itself measures nothing, beside another it measu
   assert.equal(sha256(readFileSync(join(folder, 'test-tools-judged.jpg'))) + sha256(readFileSync(join(folder, 'test-tools-judged.json'))), first);
   for (const file of readdirSync(folder).filter((name) => name.startsWith('test-tools-judged'))) rmSync(join(folder, file));
 });
+
+test('judged rows: a "before" step may set a cue, and a call the page does not have is refused', () => {
+  const cue = { call: 'setCues', args: [[{ name: 'bow.shoot', atBars: 0, lengthBeats: null, instant: 'launch', on: 'rainbow' }]] };
+  const rows = readRows('rainbow', rowsOf((all) => {
+    all.clip.before = [cue];
+    for (const still of all.stills) still.before = [cue];
+  }), config);
+  assert.deepEqual(rows.clip.before, [cue]);
+  assert.deepEqual(rows.stills[3].before, [cue]);
+  assert.throws(() => readRows('rainbow', rowsOf((all) => {
+    all.clip.before = [{ call: 'evaluate', args: [] }];
+  }), config), /before/);
+});
