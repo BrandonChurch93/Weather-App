@@ -1,7 +1,74 @@
 // The one light: every material asks `env(direction)` and reads the same sky, sun and sea.
-import { SKY } from '../sky/shaders';
+// `env` is the sky panorama on the whole sphere: the sky above the horizon, the sea's short answer below it
+// (kit/03-METHOD.md part 1). `envRough` is its blurred copy for a rough face. `light` is the one light of part 4.
+import { SKY, SKY_DECLARE } from '../sky/shaders';
+import { AIR, PANORAMA } from '../sky/constants';
 import { SEA_SHORT } from '../water/seaShort';
+import { ROUGH } from './settings';
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
+vec3 envSoft(vec3 d){ return d.y >= 0.0 ? skyBlend(d, 1.0) : seaShort(d); }
+// The panorama blurred by roughness: the centre and four fixed taps on a cone that opens with roughness.
+vec3 envRough(vec3 d, float rough){
+  if(rough <= 0.0) return env(d);
+  vec3 t = safeNormalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 b = cross(d, t);
+  float w = rough * ${ROUGH.coneTan.toFixed(4)};
+  vec3 sum = envSoft(d) * ${ROUGH.centreWeight.toFixed(4)};
+  sum += envSoft(safeNormalize(d + t * w)) + envSoft(safeNormalize(d - t * w)) + envSoft(safeNormalize(d + b * w)) + envSoft(safeNormalize(d - b * w));
+  return mix(env(d), sum / ${(ROUGH.centreWeight + 4).toFixed(4)}, clamp(rough * ${ROUGH.fullBy.toFixed(4)}, 0.0, 1.0));
+}
+// The fill on a facing: the sky overhead, the ring of the horizon, and what the sea throws up.
+vec3 lightFill(vec3 n){
+  float up = 0.5 + 0.5 * n.y;
+  return uZenithLight * up * up + uHorizonLight * (1.0 - n.y * n.y) * 0.5 + uSeaUp * (1.0 - up);
+}
+// The one light (METHOD part 4): the direct light after the air, where it comes from, and the three fills.
+// The short-lived lights of part 6 join here when lightning is built.
+struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol, uSunDir, uZenithLight, uHorizonLight, uSeaUp); }
+`;
+
+const n = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+// The same light and the same names, read from the sky's panorama (../sky/panorama.ts): one texture read where ENV
+// works the air and the cloud out per ray. For what reads the sky many times a pixel: the glass, the rain, the crowns.
+// The sun's disc is added by formula at its true size, hidden by as much cloud as the panorama's alpha says.
+export const ENV_PANO = /* glsl */ `${SKY_DECLARE}
+uniform sampler2D uPano, uPanoSoft;
+vec2 panoUv(vec3 d){ return vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d.y, 0.0)); }
+vec3 skyColor(vec3 d){
+  vec4 p = textureLod(uPano, panoUv(d), 0.0);
+  float mu = max(dot(d, uSunDir), 0.0);
+  return p.rgb + uSunCol * ${n(AIR.discGain)} * smoothstep(${n(AIR.discCos[0])}, ${n(AIR.discCos[1])}, mu) * (1.0 - p.a);
+}
+${SEA_SHORT}
+vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
+vec3 envLod(vec3 d, float lod){
+  vec3 r = vec3(d.x, abs(d.y), d.z);
+  vec3 sky = textureLod(uPanoSoft, panoUv(r), lod).rgb;
+  if(d.y >= 0.0) return sky;
+  float F = 0.02 + 0.98 * safePow(1.0 - max(-d.y, 0.0), 5.0);
+  return mix(uDeep, sky, F);
+}
+vec3 envSoft(vec3 d){ return envLod(d, 0.0); }
+// The panorama blurred by roughness: its smaller copies, read at the centre and at four fixed places on a cone that
+// opens with roughness, so a rough face near the horizon takes in the sea as well.
+vec3 envRough(vec3 d, float rough){
+  if(rough <= 0.0) return env(d);
+  vec3 t = safeNormalize(cross(d, abs(d.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 b = cross(d, t);
+  float w = rough * ${ROUGH.coneTan.toFixed(4)};
+  float lod = rough * ${n(PANORAMA.softLods)};
+  vec3 sum = envLod(d, lod) * ${ROUGH.centreWeight.toFixed(4)};
+  sum += envLod(safeNormalize(d + t * w), lod) + envLod(safeNormalize(d - t * w), lod) + envLod(safeNormalize(d + b * w), lod) + envLod(safeNormalize(d - b * w), lod);
+  return mix(env(d), sum / ${(ROUGH.centreWeight + 4).toFixed(4)}, clamp(rough * ${ROUGH.fullBy.toFixed(4)}, 0.0, 1.0));
+}
+vec3 lightFill(vec3 n){
+  float up = 0.5 + 0.5 * n.y;
+  return uZenithLight * up * up + uHorizonLight * (1.0 - n.y * n.y) * 0.5 + uSeaUp * (1.0 - up);
+}
+struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol, uSunDir, uZenithLight, uHorizonLight, uSeaUp); }
 `;

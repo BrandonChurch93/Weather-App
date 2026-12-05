@@ -13,6 +13,7 @@ import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES, VAPOUR } from './glass/settings';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
+import { publishGlass } from './glass/dress';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
 import { buildSlots, type Slot } from './weather/slots';
@@ -27,7 +28,8 @@ import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
-import { SKY_STANDIN } from './sky/settings';
+import { exposureOf, setSky, skyUniforms } from './sky';
+import { createPanorama } from './sky/panorama';
 
 export type Layout = 'desktop' | 'ipad' | 'iphone';
 export type Level = 'high' | 'medium' | 'low';
@@ -147,10 +149,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     c.position.set(0, y, camCfg.distanceM); c.updateMatrixWorld(true);
     c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    // The two cameras are written whole from the frame's camera each frame (any pitch, any yaw): the renderer must not
+    // rebuild them from a place and a turn it does not hold.
+    c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false;
     return c;
   };
   const cam = mkCam(camCfg.heightM, 1), camMirror = mkCam(-camCfg.heightM, -1);
   const viewProj = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const overWater = new THREE.Matrix4().makeScale(1, -1, 1); // the world turned over at the resting water (y = 0)
 
   // Targets.
   const mkRT = (w: number, h: number, depth: boolean, filter: THREE.MagnificationTextureFilter = THREE.LinearFilter) => new THREE.WebGLRenderTarget(w, h, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: depth, minFilter: filter, magFilter: filter, colorSpace: THREE.NoColorSpace });
@@ -193,15 +199,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
   const slotsInUse = Math.round(slotCount * countK);
 
-  // The light (STAND-IN sky).
+  // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
+  // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
   const sunDir = new THREE.Vector3();
-  const envU = {
-    uSunDir: { value: sunDir }, uSunCol: { value: v3(SKY_STANDIN.sunCol) }, uZenith: { value: v3(SKY_STANDIN.zenith) },
-    uMidSky: { value: v3(SKY_STANDIN.mid) }, uHorizonSun: { value: v3(SKY_STANDIN.horizonSun) }, uHorizonFar: { value: v3(SKY_STANDIN.horizonFar) },
-    uCloudSun: { value: v3(SKY_STANDIN.cloudSun) }, uCloudFar: { value: v3(SKY_STANDIN.cloudFar) }, uDeep: { value: v3(WATER.deep) },
-    uZenithLight: { value: v3(SKY_STANDIN.zenithLight) }, uHorizonLight: { value: v3(SKY_STANDIN.horizonLight) }, uSeaUp: { value: v3(SKY_STANDIN.seaUp) },
-    uLoop: { value: 0 }, uNoise: { value: noise },
-  };
+  const skyU = skyUniforms();
+  // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
+  // The far sky and the sea's own mirror keep the sky by formula, per ray.
+  const pano = createPanorama({ halfFloat: floatOk });
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...pano.uniforms };
   const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
@@ -237,14 +242,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(WATER.trains), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
   // Glass: one code path, three routes of its own.
   const glassU = {
     ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: new THREE.Vector2(rtW, rtH) }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uGlint: { value: GLASS.sunGlint }, uGlintTight: { value: GLASS.sunGlintTight }, uCore: { value: GLASS.sunCore }, uCoreTight: { value: GLASS.sunCoreTight }, uInner: { value: GLASS.innerMirror }, uMirror: { value: GLASS.mirrorGain }, uNormalStep: { value: GLASS.normalStepM }, uRimGuide: { value: GLASS.rimGuide }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunLineSecond: { value: new THREE.Vector2(GLASS.sunLineSecond.gain, GLASS.sunLineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop'), uniforms: glassU });
@@ -276,7 +281,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     g.instanceCount = slotCount; return g;
   };
   const rainGeo = inst(unit);
-  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, uShutter: { value: MOTION.shutterS }, uMinPx: { value: config.camera.minDrawPx }, uEdge: { value: RAIN.edgeShare }, uThread: { value: new THREE.Vector2(...RAIN.thread) }, uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uFocal: { value: focal / kFrame } } });
+  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, uShutter: { value: MOTION.shutterS }, uMinPx: { value: config.camera.minDrawPx }, uEdge: { value: RAIN.edgeShare }, uThread: { value: new THREE.Vector2(...RAIN.thread) }, uHead: { value: new THREE.Vector2(...RAIN.head) }, uDash: { value: new THREE.Vector4(...RAIN.dash) }, uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uFocal: { value: focal / kFrame } } });
   const sRain = single(new THREE.Mesh(rainGeo, rainMat));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { ...slotU, uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: v3(RINGS.heightM) }, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM } } });
@@ -298,7 +303,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: SKY_STANDIN.exposure }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) } } });
+    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
 
   const momentMin = parseInstant(kind.testTime) / 60000;
@@ -318,6 +323,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     moon = moonInStage(ms, at, headingDeg);
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p });
+    postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
     const hv = hover.x * Math.sin(2 * Math.PI * (p + hover.y));
@@ -340,6 +347,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   function render(motionTimeBars: number, worldTimeMinutes?: number) {
     state(motionTimeBars, worldTimeMinutes);
+    pano.draw(renderer, envU);
     const r = renderer;
     const keep = { target: r.getRenderTarget(), autoClear: r.autoClear, infoReset: r.info.autoReset };
     r.autoClear = false; r.info.autoReset = false; r.info.reset();
@@ -378,16 +386,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The frame's camera, written into the two cameras this pipeline keeps (the rest view and its mirror in the water).
   function setCameras(frame: WorldFrame, camera: THREE.Camera) {
     const c = frame.camera;
-    const hy = c.horizonY ?? height / 2;
     cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     cam.matrixWorld.copy(camera.matrixWorld); cam.matrixWorldInverse.copy(camera.matrixWorldInverse); cam.position.setFromMatrixPosition(cam.matrixWorld);
-    const ox = (2 * c.axisX) / width - 1, oy = 1 - (2 * hy) / height;
-    camMirror.projectionMatrix.set((2 * c.focalPx) / width, 0, -ox, 0, 0, (-2 * c.focalPx) / height, -oy, 0, 0, 0, (c.far + c.near) / (c.near - c.far), (2 * c.far * c.near) / (c.near - c.far), 0, 0, -1, 0);
-    camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
-    camMirror.position.set(c.position[0], -c.position[1], c.position[2]); camMirror.rotation.set(0, rad(c.yawDeg), 0, 'YXZ');
-    camMirror.updateMatrix(); camMirror.updateMatrixWorld(true); camMirror.matrixWorldInverse.copy(camMirror.matrixWorld).invert();
+    // The mirror camera is the frame's camera seen in the resting water: the same lens, the world turned over at the
+    // water's level. It holds for any pitch and yaw; the horizon falls where the camera puts it, also off the frame.
+    camMirror.projectionMatrix.copy(cam.projectionMatrix); camMirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    camMirror.matrixWorld.multiplyMatrices(overWater, cam.matrixWorld); camMirror.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, overWater);
+    camMirror.position.setFromMatrixPosition(camMirror.matrixWorld);
     viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, hy);
+    bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }
 
@@ -415,6 +422,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sculptureHere = glass !== undefined;
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
+    pano.draw(renderer, envU);
+    publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
     const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
@@ -461,6 +470,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (physMat) physMat.dispose();
     [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
+    pano.dispose();
+    publishGlass(renderer, null);
   }
   return { render, runFrame, drawPart, dispose, info, slotList };
 }
