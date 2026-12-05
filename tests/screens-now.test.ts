@@ -256,3 +256,36 @@ describe('This week', () => {
     }
   });
 });
+
+describe('Now on the short and narrow frames of SCREENS 2', () => {
+  const SIZES: [number, number, number][] = [[360, 640, 24], [375, 667, 20], [393, 852, 54], [430, 932, 54], [704, 396, 0], [667, 375, 0], [560, 320, 0]];
+  const boxOf = (part: ScreenPart) => {
+    const { x, y, width = 0, height = 0, hang = ['left', 'top'] } = part.at;
+    return { name: part.name, x: x - (hang[0] === 'centre' ? width / 2 : hang[0] === 'right' ? width : 0), y: y - (hang[1] === 'middle' ? height / 2 : hang[1] === 'bottom' ? height : 0), width, height };
+  };
+  it('every two controls keep 8 px between their boxes on one axis, and none is cut by the frame', () => {
+    for (const [W, H, top] of SIZES) {
+      const frame = frameLayout(W, H, { top, right: 0, bottom: 0, left: 0 });
+      const parts = now.parts(props(frame, day));
+      const controls = parts.filter((part) => part.press && part.at.space === 'frame' && part.at.width !== undefined && part.at.height !== undefined).map(boxOf);
+      expect(controls.length, `${W}x${H}`).toBeGreaterThanOrEqual(7);
+      for (const box of controls) {
+        expect(box.x, `${W}x${H} ${box.name}`).toBeGreaterThanOrEqual(-0.5);
+        expect(box.x + box.width, `${W}x${H} ${box.name}`).toBeLessThanOrEqual(W + 0.5);
+        expect(box.y + box.height, `${W}x${H} ${box.name}`).toBeLessThanOrEqual(H + 0.5);
+      }
+      for (let i = 0; i < controls.length; i += 1) for (let j = i + 1; j < controls.length; j += 1) {
+        const a = controls[i]!;
+        const b = controls[j]!;
+        const apart = a.x + a.width + 8 <= b.x + 1e-6 || b.x + b.width + 8 <= a.x + 1e-6 || a.y + a.height + 8 <= b.y + 1e-6 || b.y + b.height + 8 <= a.y + 1e-6;
+        expect(apart, `${W}x${H}: ${a.name} and ${b.name}`).toBe(true);
+      }
+    }
+  });
+  it('Short sets the seven days along the foot across the frame, and a narrow phone keeps all seven', () => {
+    const short = now.parts(props(frameLayout(704, 396), day)).filter((part) => part.group === 'days');
+    expect(short.length).toBe(7);
+    expect(short[6]!.at.x - short[0]!.at.x).toBeGreaterThan(500);
+    expect(now.parts(props(frameLayout(360, 640, { top: 24, right: 0, bottom: 0, left: 0 }), day)).filter((part) => part.group === 'days').length).toBe(7);
+  });
+});
