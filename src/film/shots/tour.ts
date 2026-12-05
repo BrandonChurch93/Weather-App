@@ -4,7 +4,7 @@
 
 import { cue, cueFrame, shotAt } from '../timeline';
 import { filmBlock, realDataDay } from '../config';
-import { REAL_DATA_SCREEN } from '../settings';
+import { REAL_DATA_SCREEN, STAGE } from '../settings';
 import { APP_STAND_IN, BEAT_FRAMES, WHOLE_FRAME, addressOf, emptyLayer, fillsHeight, share, sizeOf, state, type FilmLayer, type ShotState } from './common';
 
 /** The strength of the real-data line on a frame, 0 to 1: up over the half beat before `tour:dataline`, full to the cut. */
@@ -37,11 +37,16 @@ export function shotState(frame: number): ShotState {
   layer.standIns = [APP_STAND_IN];
   const hold = { move: 'hold' as const, lensMm: null, distanceM: null, share: share(frame, shot.from_frame, shot.to_frame - 1) };
   if (shot.starts_on === 'tour:night') {
+    // The iPad's frame is narrower than the film's: the frosted stage of Part 5 stands round it, with the iPad's
+    // corner, and not the bare black of the page (round R4, fault 20).
     const size = sizeOf('ipad');
+    const pane = fillsHeight(size.width, size.height);
+    layer.stage = { corner: STAGE.corner.ipad * (pane.height / size.height) };
+    layer.standIns = ['frosted stage', APP_STAND_IN];
     return state(frame, 'tour', shot.shot, {
       address: addressOf('tonight', { size: 'ipad' }),
       appFrame: size,
-      camera: { ...hold, pane: fillsHeight(size.width, size.height) },
+      camera: { ...hold, pane },
       layer,
     });
   }
