@@ -2,10 +2,11 @@
 // Hover, pressed and scroll on the built app in capture (MOTION 9.6, 9.7), at a small size so that it is quick:
 // the object under a point, a hovered plate's rise on the frame half a beat later and its rest after release,
 // the frame behind the panels shifted by 30% of a scroll and still under reduced motion.
-// The limit is 6 minutes; the time is printed by step.
+// The limit is 8 minutes; the time is printed by step.
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
+import { readJson } from '../tools/lib/facts.mjs';
 
-const LIMIT_MS = 6 * 60 * 1000;
+const LIMIT_MS = 8 * 60 * 1000;
 const WIDE = 704;
 const HIGH = 396;
 const format = { name: `${WIDE}x${HIGH}`, query: '', viewport: { width: WIDE, height: HIGH }, scale: 1 };
@@ -110,22 +111,42 @@ await withApp(async ({ browser, origin }) => {
   console.log(`scroll: ${moved.count} of ${WIDE * HIGH} pixels differ from the rest picture; ${(share * 100).toFixed(1)}% of the frame is the rest picture moved up by 30 px (within 2 of 255); ${(shareStill * 100).toFixed(1)}% is the rest picture unmoved`);
   check(moved.count > 0, 'the scrolled frame is another picture than the rest');
   check(share > 0.9, `the frame is shifted as one rigid whole: over 90% of it is the rest picture 30 px up (${(share * 100).toFixed(1)}%)`);
-  // Reduced motion, by the device's setting, on a page of its own: the frame behind does not move with the panels.
-  const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: 1, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  await page.goto(`${origin}/?mode=capture`, { waitUntil: 'load' });
-  await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
-  await page.evaluate(() => window.drawn.ready);
-  const hashAt = (scrollPx) => page.evaluate(async ([a, px]) => {
-    window.drawn.scroll.drag(px, -300, 0);
-    await window.drawn.setAddress(a, null, 5);
-    return { hash: await window.drawn.pixelHash(), scroll: window.drawn.scroll.read() };
-  }, [ADDRESS, scrollPx]);
-  const still = await hashAt(0);
-  const dragged = await hashAt(-100);
-  check(dragged.scroll.panel === -100 && dragged.scroll.scene === 0, `reduced motion (the device's setting): the panels at ${dragged.scroll.panel}, the frame behind shifted by ${dragged.scroll.scene}`);
-  check(dragged.hash === still.hash, `and the frame is the same pixels as with no scroll (${dragged.hash.slice(0, 12)})`);
-  await context.close();
+  // Reduced motion, by the device's setting, on live pages with the browser's time stepped by hand: twin pages, one scrolled.
+  /** Half a beat of the live page's time (`motion.liveBeatSeconds`). */
+  const HALF_BEAT_MS = (readJson('config/showcase.json').motion.liveBeatSeconds * 1000) / 2;
+  const openLive = async (reduced) => {
+    const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
+    await page.goto(`${origin}/#${ADDRESS}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    const step = async (ms) => {
+      await page.clock.fastForward(ms);
+      return page.evaluate(async () => ({ hash: await window.drawn.pixelHash(), scroll: window.drawn.scroll.read(), bars: window.drawn.info().motionTime, opening: window.drawn.info().opening !== null }));
+    };
+    return { page, step, close: () => context.close() };
+  };
+  for (const reduced of [true, false]) {
+    const [one, twin] = [await openLive(reduced), await openLive(reduced)];
+    let a = null;
+    let b = null;
+    // Past the opening, the two pages in step.
+    for (let i = 0; i < 40 && (a === null || a.opening); i += 1) [a, b] = [await one.step(HALF_BEAT_MS), await twin.step(HALF_BEAT_MS)];
+    check(a.hash === b.hash && !a.opening, `${reduced ? 'reduced motion (the device\'s setting)' : 'full motion'}, live: twin pages past the opening show the same pixels at bar ${a.bars} (${a.hash.slice(0, 12)})`);
+    await one.page.evaluate(() => window.drawn.scroll.drag(-100, -300, 0));
+    [a, b] = [await one.step(HALF_BEAT_MS / 2), await twin.step(HALF_BEAT_MS / 2)];
+    if (reduced) {
+      check(a.scroll.panel === -100 && a.scroll.scene === 0, `reduced: the panels at ${a.scroll.panel}, the frame behind shifted by ${a.scroll.scene}`);
+      check(a.hash === b.hash, `reduced: the scrolled page's frame is the unscrolled twin's, pixel for pixel (${a.hash.slice(0, 12)})`);
+    } else {
+      check(a.scroll.scene === -30 && a.hash !== b.hash, `full motion: the frame behind is shifted by ${a.scroll.scene} and is another picture than the twin's`);
+    }
+    await one.close();
+    await twin.close();
+    console.log(`     [${sinceS()} s]`);
+  }
   check(app.errors.length === 0, `no page error (${app.errors.length})`);
   check(app.outside.length === 0, `no call outside (${app.outside.length})`);
 });
