@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weather App: source check</title>
+<style>
+  body { font: 14px/1.45 system-ui, sans-serif; margin: 24px; background: #0b1220; color: #dce6f5; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 28px 0 8px; }
+  p { margin: 4px 0 12px; color: #9fb0c8; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid #47597a; background: #16233a; color: inherit; }
+  table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #22314d; vertical-align: top; }
+  td.addr { word-break: break-all; max-width: 520px; }
+  .yes { color: #7fe0a2; } .no { color: #ff9d8a; }
+  pre { white-space: pre-wrap; word-break: break-all; font-size: 12px; color: #9fb0c8; }
+</style>
+</head>
+<body>
+<h1>Weather App: source check</h1>
+<p>Calls every source of the data plan from this page, in this browser, and lists what came back. Nothing is sent anywhere else.</p>
+<p><button id="go">Run the check</button> <span id="state"></span></p>
+<h2>Sources</h2>
+<table id="t-sources"><thead><tr><th>Source</th><th>Call</th><th>Address called</th><th>Status</th><th>Time</th><th>Size</th><th>Browser may read it</th><th>Note</th></tr></thead><tbody></tbody></table>
+<h2>Outside the coverage</h2>
+<table id="t-outside"><thead><tr><th>Position</th><th>Address called</th><th>Status</th><th>Time</th><th>Browser may read it</th><th>What came back</th><th>Reads as</th></tr></thead><tbody></tbody></table>
+<h2>Checks</h2>
+<pre id="checks"></pre>
+<script type="module" src="./sources.js"></script>
+</body>
+</html>
