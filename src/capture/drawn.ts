@@ -881,6 +881,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       barSeconds = liveSecondsOfBars(1);
       hand = null;
       timeBarPlayedAt = null;
+      // The time now is the address's own (or the move's instant between two): `hours.nowHour()` and a hand taken up after a jump start from it.
+      nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
       pixelsExist();
@@ -910,6 +912,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       before = moveNow(mover, motionBars) !== null && from.size.width !== null && from.size.height !== null ? frameLayoutOf(from.size.width, from.size.height) : null;
       // One world draws every instant of a move, a size move too: only the renderer is resized.
       fit();
+      // The time now is the address's own (or the move's instant between two): `hours.nowHour()` and a hand taken up after a jump start from it.
+      nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
       pixelsExist();
