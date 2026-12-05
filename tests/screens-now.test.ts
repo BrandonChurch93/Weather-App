@@ -391,6 +391,23 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
     for (const layout of ['desktop', 'short']) expect(named(turned(layout, 23), 'own:ring'), layout).toBeUndefined();
   });
 
+  it('the control\'s own box, and so the focus ring, ends at the tube\'s outer edge, not the band\'s: it stays clear of the hours\' type', () => {
+    const seen = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).camera.ring;
+    // SCREENS screen 1: the tube is about 12 px thick on iPad and 10 px on iPhone.
+    for (const [layout, tube] of [['ipad', 12], ['iphone', 10]] as const) {
+      const edge = seen[layout].seen.radiusPx + tube / 2;
+      const drawn = markup(named(turned(layout, null), 'own:ring')!);
+      const button = /<button[^>]*style="([^"]*)"/.exec(drawn)![1]!;
+      expect(button, layout).toContain(`left:${-edge}px;top:${-edge}px;width:${2 * edge}px;height:${2 * edge}px;border-radius:50%`);
+      // The band a finger may land on keeps its 44 px.
+      expect(drawn, layout).toContain('stroke-width="44"');
+    }
+    // Approved iPhone 01: "59°" over the ring ends on row 314. The focus ring is 2 px clear and 2 px thick (SCREENS 9).
+    const top = seen.iphone.seen.y - (seen.iphone.seen.radiusPx + 10 / 2 + 2 + 2);
+    expect(top).toBe(327);
+    expect(top - 314).toBeGreaterThanOrEqual(8);
+  });
+
   it('the keys of the ring: Right one hour on, Left one hour back and to now from the first, Home to now (D98)', () => {
     // Now is 7:42 PM (19.7); the ring carries 8 PM (20) to 7 AM (31).
     expect(hourForKey('ArrowRight', null, 19.7, 31)).toBe(20);

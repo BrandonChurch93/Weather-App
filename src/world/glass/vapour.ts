@@ -55,11 +55,12 @@ float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
 // brought them from, so the mass's edge rolls and the read is wound into curls. Two phases of the carrying, half a
 // loop apart, of the one pattern, are blended, each weightless where it starts again.
+vec3 vCarry = vec3(0.0); // how far the flow has brought the body at the last place read (the two phases' weighted mean): the shade is counted on the body there
 float vFold = 0.0; // the eaten share at the last place read: the fold between the filaments there
-float vLong = 0.0; // 1 where the march's step may be long at the last place read: outside the hollow and where the carried body is thin in both phases
+float vLong = 0.0; // how long the march's step may be at the last place read: 1 outside the hollow and where the carried body is thin in both phases, 0 where it is thick, graded between
 float vapourDensityL(vec3 pl){
   float d = vHollow(pl);
-  vFold = 0.0; vLong = 1.0;
+  vFold = 0.0; vLong = 1.0; vCarry = vec3(0.0);
   if(d > 0.0) return 0.0;
   vec4 s4 = vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
@@ -70,14 +71,16 @@ float vapourDensityL(vec3 pl){
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
     vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
-    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, n0, fill);
-    if(vRamp(body) >= ${f(V.thinRamp)}) vLong = 0.0;
     vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
+    // The level's billows travel with the body: a share of the bump is the carried read's own low part.
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill);
+    vLong = min(vLong, 1.0 - smoothstep(${f(V.thinRamp)}, ${f(V.thickRamp)}, vRamp(body)));
     float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0); float thin = ${f(V.veilSoft)} * thinS;
     float eat = smoothstep(${f(V.eatLow)} - thin, ${f(V.eatHigh)} + thin, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, vNoise(q * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59)).b);
     fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     float w = 1.0 - abs(2.0 * fk - 1.0);
+    vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
@@ -88,7 +91,7 @@ float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xy
 float vapourCoarseL(vec3 pl){
   float d = vHollow(pl);
   if(d > 0.0) return 0.0;
-  float body = vBody((pl - uVMassC) / uVMassR, vStill(pl), vKind().z);
+  vec3 pc = pl + vCarry; float body = vBody((pc - uVMassC) / uVMassR, vStill(pc), vKind().z);
   return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
 float vapourCoarse(vec3 p){ return vapourCoarseL((uInvModel * vec4(p, 1.0)).xyz); }
@@ -152,7 +155,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
     if(t > tOut || T < ${f(V.stopLight)}) break;
     vec3 pl = ol + dl * t;
     float dn = vapourDensityL(pl); float fold = vFold; float here = len;
-    held += here; s0 += here; len = vLong > 0.5 ? max(ds, ${f(V.longStepM)}) : ds;
+    held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
         tau6 = 0.0; float sl = uVSunStep; held = 0.0;

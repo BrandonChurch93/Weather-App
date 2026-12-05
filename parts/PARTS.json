@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "3b40c8b4ae53e2d1e5f26bc4e8351cd4dac7f9d5cd2274e8efafcd6ae9831273",
+      "sha256": "5c6c441c14efb4e7a6ad6fa8d7c719a0118c4c48193bf19e991805d60ce15ac4",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "2cc0f54872376cc1a0ece043332a1004d4afd972f28896e489e0b0eef8561c9c",
+      "sha256": "d38b74b0b7b295f49b08e569830a4f33753c53662d2ab453865aa2c0c4f31263",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -248,6 +248,14 @@
       "file": "src/scenes/settings.ts",
       "sha256": "003cc452e4a3bf7f9fe7606b0098603690692a87083992e237b3357625afdb5f",
       "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
+    },
+    {
+      "name": "map-points",
+      "unit": "map",
+      "state": "stand-in",
+      "file": "src/scenes/map/chips.ts",
+      "sha256": "8db7446744bfdb00b07304375651a47f03ff52561727e188018f6ed499148117",
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). Stand-in: the slab has no projection yet, so a city stands on the slab's top face even in longitude and latitude over the slab's box, pinned with Denver under its cloud; the eleven anchors' points are a table until the values give each city its latitude and longitude."
     },
     {
       "name": "ribbon",
@@ -926,7 +934,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "5ac925f4898eab1b1a52c8d8d1f73c9eb7ab90d7a1b6163c40ec48278089e3db",
+      "sha256": "82d7d47b3f1a64b9e8a62c797c6ec9dca0dce64338721040ac69e8a9fbc2fd86",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
