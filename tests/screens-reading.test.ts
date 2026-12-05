@@ -15,7 +15,7 @@ import pressure from '../src/ui/screens/pressure';
 import { chartColumns, dotHeights, factPieces } from '../src/ui/screens/reading/parts';
 import { splitUnit } from '../src/ui/screens/shared/words';
 import { markPoint, type MarkLayout, type MarkPlace } from '../src/ui/screens/reading/marks';
-import { CHART_VALUE, PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
+import { CHART_VALUE, HANG_SHARE, PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS, hangShare } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
 import wind, { litSides } from '../src/ui/screens/wind';
 import { loadConfig } from '../src/core/config';
@@ -344,5 +344,26 @@ describe('the layout the five share', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(|toFixed\(\s*\)|toLocaleString|Intl\./);
     }
+  });
+});
+
+describe('the sweep by eye on the reading pages: the large value where the pictures set it', () => {
+  it('Desktop, iPad and iPhone 04 to 08: the large value hangs by its first figure, 2.4 px on Desktop and iPad and 1.8 px on iPhone, "71" by 1.5 and 1.1 px, "16" by 1.8 and 1.4 px', () => {
+    // MEASURED on the fifteen approved pictures against ours before the mend: "71" stood 1.0 px left on Desktop 05 and
+    // iPad 05 and 0.9 px on iPhone 05, its "%" 1.5 and 1.1 px left; "16" 0.7 and 0.6 px left on 08; "mph", "in" and "PM"
+    // 0.4 px right on Desktop and iPad and 0.5 px left on iPhone.
+    expect(READING_PLACES.desktop.hang).toBe(2.4);
+    expect(READING_PLACES.ipad.hang).toBe(2.4);
+    expect(READING_PLACES.iphone.hang).toBe(1.8);
+    expect(HANG_SHARE).toEqual({ '7': 0.625, '1': 0.75 });
+    expect(hangShare('71%')).toBe(0.625);
+    expect(hangShare('16%')).toBe(0.75);
+    for (const text of ['9 mph', '29.92 in', '8:30 PM', '']) expect(hangShare(text), text).toBe(1);
+    const drawn = (screen: ScreenDefinition, layout: Layout): string => renderToStaticMarkup(part(partsOf(screen, layout, day), 'own:reading')!.content as ReactElement);
+    expect(drawn(wind, 'desktop')).toMatch(/data-reading=""/);
+    expect(drawn(wind, 'desktop')).toContain('margin-left:-2.4px');
+    expect(drawn(wind, 'iphone')).toContain('margin-left:-1.8px');
+    expect(drawn(humidity, 'ipad')).toContain('margin-left:-1.5px');
+    expect(drawn(humidity, 'iphone')).toContain('margin-left:-1.125px');
   });
 });

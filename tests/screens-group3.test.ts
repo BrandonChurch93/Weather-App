@@ -362,4 +362,17 @@ describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
     expect(STORM_PLACES.desktop.value).toBe(17.8);
     expect(STORM_PLACES.ipad.value).toBe(17.8);
   });
+
+  it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top, 1.2 px lower than on Desktop', () => {
+    // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "Quarter size" y -1.3 to -1.6
+    // and "Toward Athens" y -0.8 to -1.0 on iPad 13 and iPad 14, the labels and values over them within 0.5.
+    expect(STORM_PLACES.ipad.third).toBe(40.4);
+    expect(STORM_PLACES.desktop.third).toBe(39.2);
+    for (const screen of [storm, warning]) {
+      const drawn = partsOf(screen, 'ipad', day).map((part) => html(part)).join('');
+      const thirds = drawn.match(/<span[^>]*data-fact-third=""[^>]*>/g) ?? [];
+      expect(thirds.length, screen.route).toBeGreaterThan(0);
+      for (const third of thirds) expect(third, screen.route).toContain('margin-top:40.4px');
+    }
+  });
 });

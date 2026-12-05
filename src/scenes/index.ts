@@ -9,6 +9,7 @@ import type { Address } from '../app/address';
 import { stagingOf } from './staging';
 import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
+import { placeOnEarth } from './place';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -70,7 +71,9 @@ export function unitOf(input: Pick<SceneInput, 'address' | 'under'>): string {
 export { stagingOf };
 
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
-export function stageFrame(input: SceneInput): WorldFrame {
+export function stageFrame(given: SceneInput): WorldFrame {
+  // The place stands where its own values say (src/scenes/place.ts); the scene and the world are handed the same one.
+  const input: SceneInput = { ...given, place: placeOnEarth(given.place, given.values) };
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.

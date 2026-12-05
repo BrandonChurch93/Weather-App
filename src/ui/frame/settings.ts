@@ -47,3 +47,5 @@ export const PRESSED_WHITE = 0.8;
  * (the lead's ruling D197, Dec 5, 2026: 1 beat, fast at first and slow to stop, as MOTION 6's underline).
  */
 export const LIT_PILL_BEATS = 1;
+/** The share of the lit pill's own beat (of the fade, under reduced motion) at which the lit word, white and heavier, turns from the old word to the new (D214). */
+export const LIT_WORD_TURNS_AT = 0.5;
