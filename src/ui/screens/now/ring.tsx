@@ -2,7 +2,7 @@
 // temperature outside each hour sculpture, and the word NOW by the lit mark.
 // The ring and its sculptures are the world's. The ring's band is a control
 // here (SCREENS.md, R50): a drag on it turns the hours, a tap opens Tonight.
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Press } from '../../controls/Press';
 import { copy } from '../../copy';
 import type { ScreenPart, ScreenProps, Value } from '../contract';
@@ -106,6 +106,26 @@ export function hourAtDown(face: number, nowHour: number, lastHour: number): num
   return ahead - lastHour <= nowHour + FACE_HOURS - ahead ? ahead : ahead - FACE_HOURS;
 }
 
+/**
+ * The keys of the ring's stop (the lead's ruling D98: a control worked by a drag gets a keyboard way): Right
+ * one hour on, Left one hour back, Home back to now. The answer is the whole hour to turn to, 'now', or null
+ * for a key that is not the ring's or has nowhere to go. From now, Right goes to the next whole hour; from
+ * the first whole hour, Left goes back to now.
+ */
+export function hourForKey(key: string, shownHour: number | null, nowHour: number, lastHour: number): number | 'now' | null {
+  const at = shownHour === null ? null : Math.floor(shownHour + 0.5);
+  if (key === 'Home') return at === null ? null : 'now';
+  if (key === 'ArrowRight') {
+    const to = at === null ? Math.floor(nowHour) + 1 : at + 1;
+    return to <= lastHour ? to : null;
+  }
+  if (key === 'ArrowLeft') {
+    if (at === null) return null;
+    return at - 1 > nowHour ? at - 1 : 'now';
+  }
+  return null;
+}
+
 /** The last hour the ring carries: twelve hours on from the whole hour now is in. */
 export const lastHourOf = (nowHour: number): number => Math.floor(nowHour) + FACE_HOURS;
 
@@ -113,8 +133,8 @@ const UNSEEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', 
 
 /**
  * The ring as a control. The band takes the pointer and nothing inside or outside it does, so a swipe from the
- * ring's middle still goes to the next place. The keys reach one round button that opens Tonight; the pointer
- * passes through it.
+ * ring's middle still goes to the next place. The keys reach one round button: Enter opens Tonight, Right and
+ * Left turn the hours one at a time, Home returns to now; the pointer passes through it.
  */
 function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
   const { hours, nav, values } = props;
@@ -161,17 +181,35 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
     }
   };
 
+  const key = (event: KeyboardEvent<HTMLElement>): void => {
+    if (!hours || event.altKey || event.ctrlKey || event.metaKey) return;
+    const nowHour = hours.nowHour();
+    const turned = hours.read();
+    const to = hourForKey(event.key, turned && !turned.atNow ? turned.shownHour : null, nowHour, lastHourOf(nowHour));
+    if (to === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (to === 'now') {
+      hours.toNow();
+    } else {
+      hours.drag(to, lastHourOf(nowHour));
+      hours.letGo();
+    }
+  };
+
   const light = hours ? (read ? read.shownHour : hours.nowHour()) * TURN : null;
   const value = shown ? copy.readAloud.ringTurned(shown.label) : time ? copy.readAloud.ringAtRest(time.text) : '';
   return (
     // `touch-action` is read from the boxes round the band (a shape inside an SVG has none of its own), so a finger's drag on it stays the ring's.
     <span data-ring="" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, touchAction: 'none' }}>
-      <Press
-        onPress={() => nav.go('tonight')}
-        spoken={`${copy.readAloud.hours}. ${value !== '' ? `${value}. ` : ''}${copy.readAloud.opens(copy.screen.tonight)}`}
-        part="own:ring"
-        style={{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach, borderRadius: '50%', pointerEvents: 'none' }}
-      />
+      <span onKeyDown={key}>
+        <Press
+          onPress={() => nav.go('tonight')}
+          spoken={`${copy.readAloud.hours}. ${value !== '' ? `${value}. ` : ''}${copy.readAloud.opens(copy.screen.tonight)} ${copy.readAloud.ringKeys}.`}
+          part="own:ring"
+          style={{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach, borderRadius: '50%', pointerEvents: 'none' }}
+        />
+      </span>
       <svg width={2 * reach} height={2 * reach} style={{ position: 'absolute', left: -reach, top: -reach, pointerEvents: 'none', overflow: 'visible', touchAction: 'none' }} aria-hidden="true">
         <circle
           data-ring-band=""

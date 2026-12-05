@@ -8,20 +8,25 @@
 //   3. under two plates, the height and the width of the mirror image as a share of the plate's width.
 // Every window is in CSS px of the 1408 x 792 frame and is free of plates, rain and type in the picture and in ours.
 import { execFileSync } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : fallback; };
 // `--layout iphone` measures iPhone 01 Now in its 393 x 852 CSS px: the open water beside the ring's foot, between
 // the hours' labels and the plates' row (the windows nearLeft and nearRight), and nothing else.
-const PHONE = arg('layout', 'desktop') === 'iphone';
-const W = PHONE ? 393 : 1408, H = PHONE ? 852 : 792;
-const HORIZON_Y = PHONE ? 498 : 492; // config/showcase.json, camera.now.<layout>.horizonY
-const PICTURE = PHONE ? 'references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png' : 'references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png';
-const OURS = PHONE ? 'out/work/stills/still-iphone-f00600.png' : 'out/work/stills/still-desktop-f00600.png';
+// `--layout ipad` measures iPad 01 Now in its 1194 x 834 CSS px the same way, with the same two windows.
+const LAYOUT = arg('layout', 'desktop'), PAD = LAYOUT === 'ipad';
+const PHONE = LAYOUT !== 'desktop'; // the two layouts measured by the near windows alone
+const W = PAD ? 1194 : PHONE ? 393 : 1408, H = PAD ? 834 : PHONE ? 852 : 792;
+const HORIZON_Y = PAD ? 471 : PHONE ? 498 : 492; // config/showcase.json, camera.now.<layout>.horizonY
+const PICTURE = PAD ? 'references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png' : PHONE ? 'references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png' : 'references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png';
+const OURS = PAD ? 'out/work/stills/still-ipad-f00600.png' : PHONE ? 'out/work/stills/still-iphone-f00600.png' : 'out/work/stills/still-desktop-f00600.png';
 
 // Open water. `left` lies under the bright side of the sky, `right` under the dark side, `far` between the horizon
 // and the small sculptures, `low` along the bottom edge right of the last plate.
-export const WINDOWS = PHONE ? {
+export const WINDOWS = PAD ? {
+  nearLeft: { x0: 12, x1: 130, y0: 560, y1: 650 },
+  nearRight: { x0: 1064, x1: 1182, y0: 560, y1: 650 },
+} : PHONE ? {
   nearLeft: { x0: 8, x1: 110, y0: 580, y1: 652 },
   nearRight: { x0: 285, x1: 385, y0: 580, y1: 652 },
 } : {
@@ -115,6 +120,43 @@ export function measure(file, plates) {
   return { rows, band, mirror: (PHONE ? [] : plates).map((p) => ({ name: p.name, ...mirror(img, p) })) };
 }
 
+// D106: the lower third. Mean light and blue over red in windows of open water, the picture's against ours:
+//   foot        between the labels' row and the frame's foot, the whole width,
+//   between     between the first two plates at the plates' row (away from the sculpture),
+//   underCloud  between the third and fourth plates at the plates' row (under the sculpture and its rain),
+//   farLeft     the same rows left of the first plate,
+// and the column's own number: underCloud's light over farLeft's.
+// The plates' places are worked out from `config/showcase.json` (camera.plates, camera.focalPx, camera.now), seven
+// plates about the frame's middle, never fixed numbers; they pass to the stage's `plateDepths(frame)` once that is
+// on main. The plates' row runs from the row where a plate's middle meets the water to the row of its near rim.
+const LOWER = { gapHalfPx: 8, rowPadPx: 3, footTopPx: 42, footPadPx: 4, edgePx: 2, farLeftMostPx: 92, farLeftGapPx: 6, plates: 7 };
+// iPhone 01 Now, 393 x 852: between the label of 6 AM and the small bodies' tops, behind SAT to MON, and at the left.
+const BEHIND = { underCloud: { x0: 150, x1: 245, y0: 615, y1: 632 }, farLeft: { x0: 8, x1: 60, y0: 615, y1: 632 } };
+export function lowerWindows(layout = LAYOUT) {
+  const cam = JSON.parse(readFileSync('config/showcase.json', 'utf8')).camera;
+  const f = cam.focalPx[layout], now = cam.now[layout], pl = cam.plates[layout];
+  const row = (z) => now.horizonY + f * now.heightM / z;
+  const y0 = Math.round(row(pl.distanceM)) - LOWER.rowPadPx, y1 = Math.round(row(pl.distanceM - pl.widthM / 2)) + LOWER.rowPadPx;
+  const pitch = f * pl.pitchM / pl.distanceM, half = f * pl.widthM / 2 / (pl.distanceM - pl.widthM / 2);
+  const cx = (i) => W / 2 + (i - (LOWER.plates - 1) / 2) * pitch;
+  const gap = (i) => ({ x0: Math.round((cx(i) + cx(i + 1)) / 2) - LOWER.gapHalfPx, x1: Math.round((cx(i) + cx(i + 1)) / 2) + LOWER.gapHalfPx, y0, y1 });
+  // Where the plates stand closer than a window is wide (iPhone: about 3 px apart) there is no open water between
+  // them: the column is then measured in the open water just behind the small bodies (BEHIND), under the sculpture
+  // against the same rows at the left.
+  if (pitch - 2 * half < 2 * LOWER.gapHalfPx) return { foot: { x0: 12, x1: W - 12, y0: H - LOWER.footTopPx, y1: H - LOWER.footPadPx }, underCloud: BEHIND.underCloud, farLeft: BEHIND.farLeft };
+  return {
+    foot: { x0: 12, x1: W - 12, y0: H - LOWER.footTopPx, y1: H - LOWER.footPadPx },
+    between: gap(0), underCloud: gap(2),
+    farLeft: { x0: LOWER.edgePx, x1: Math.max(LOWER.edgePx + 4, Math.min(LOWER.farLeftMostPx, Math.round(cx(0) - half) - LOWER.farLeftGapPx)), y0, y1 },
+  };
+}
+export function lightOf(img, win) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let y = win.y0; y < win.y1; y++) for (let x = win.x0; x < win.x1; x++) { const i = 3 * (y * W + x); r += img.raw[i]; g += img.raw[i + 1]; b += img.raw[i + 2]; n++; }
+  r /= n * 255; g /= n * 255; b /= n * 255;
+  return { light: 0.2126 * r + 0.7152 * g + 0.0722 * b, blueOverRed: b / Math.max(r, 1e-6) };
+}
+
 const isMain = process.argv[1] && process.argv[1].endsWith('water-measure.mjs');
 if (isMain) {
   const oursFile = arg('ours', OURS), pictureFile = arg('picture', PICTURE);
@@ -142,6 +184,15 @@ if (isMain) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);
     line(`mirror ${p.mirror[i].name} width / plate width`, p.mirror[i].wide, o.mirror[i].wide, 2);
   }
+  const lw = lowerWindows(), pi = load(pictureFile), oi = load(oursFile), lp = {}, lo = {};
+  for (const [name, win] of Object.entries(lw)) {
+    lp[name] = lightOf(pi, win); lo[name] = lightOf(oi, win);
+    line(`lower ${name} light (x ${win.x0}-${win.x1}, y ${win.y0}-${win.y1})`.slice(0, 34), lp[name].light, lo[name].light, 4);
+    line(`lower ${name} blue / red`, lp[name].blueOverRed, lo[name].blueOverRed, 2);
+  }
+  line('column: underCloud / farLeft', lp.underCloud.light / lp.farLeft.light, lo.underCloud.light / lo.farLeft.light, 2);
+  if (lp.between) line('column: underCloud / between', lp.underCloud.light / lp.between.light, lo.underCloud.light / lo.between.light, 2);
+  console.log(`lower windows: ${JSON.stringify(lw)}`);
   const out = arg('json');
   if (out) writeFileSync(out, JSON.stringify({ picture: p, ours: o, windows: WINDOWS, plates: { picture: PLATES.picture, ours: oursPlates } }, null, 2));
 }

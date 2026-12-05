@@ -14,11 +14,16 @@
 //                      `landing`); the start itself is never written
 //   arrival            true: it fires once, on the first beat after the move
 //                      that brings the kind, and never on the schedule
+//   starts             where the kind's line says where its starts stand:
+//                      `bar` (a bar line), `other-bar` (the first beat of
+//                      every other bar); left out: any whole beat
+//   neverInside        the event its rise and hold stay out of (3.5)
+//   apartBeats         the least beats between two of its starts (3.21)
 
 import type { Beats, EventInstant, EventLine, EventName } from './clock';
 import {
   CROWN_EVENT_BEATS, DRIP_BEATS, FROST_GROW_BEATS, FUNNEL_BURST_BEATS, GUST_BEATS, LIGHTNING_EVENT_BEATS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS,
-  RING_EVENT_BEATS, SUNBREAK_BEATS,
+  RING_EVENT_BEATS, SUNBREAK_BEATS, SUNBREAK_UP_BEATS, TWINKLE_APART_BEATS,
 } from './settings';
 
 type Instants = Partial<Record<EventInstant, Beats>>;
@@ -68,11 +73,13 @@ const of = (name: EventName, timesPerSchedule: number, more: Partial<EventLine> 
 
 /** The event lines of each kind's showcase, from its block in section 3. */
 export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = {
-  sunny: [of('flare', 4), of('glint', 8)],
+  // 3.1: 4 per schedule on the first beat of every other bar.
+  sunny: [of('flare', 4, { starts: 'other-bar' }), of('glint', 8)],
   partly_cloudy: [of('sunbreak', 2), of('glint', 6)],
   cloudy: [of('glint', 4), of('pulse', 2)],
   rain: [of('drip', 8), of('crown', 0), of('ring', 0)],
-  showers: [of('burst', 2), of('sunbreak', 2), of('drip', 4)],
+  // 3.5: `sunbreak` never inside a `burst`.
+  showers: [of('burst', 2), of('sunbreak', 2, { neverInside: { name: 'burst', clearBeats: SUNBREAK_UP_BEATS } }), of('drip', 4)],
   rainbow: [of('gust', RAINBOW_GUSTS), of('drip', RAINBOW_DRIPS), of('sunbreak', RAINBOW_SUNBREAKS)],
   heavy_rain: [of('sheet', 2), of('drip', 8)],
   thunderstorm: [of('lightning.glow', 5), of('lightning.strike', 1)],
@@ -93,14 +100,14 @@ export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = 
   tornado: [of('funnel.touch', 0), of('lightning.glow', 3), of('gust', 2, { lengthBeats: 3, instants: {} })],
   hurricane: [of('gust', 4, { lengthBeats: 3, instants: {} }), of('sheet', 2)],
   // 3.21: light runs out over half a beat and fades over 1 beat.
-  clear_night: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 } }), of('glint', 4)],
+  clear_night: [of('twinkle', 8, { lengthBeats: 1.5, instants: { peak: 0.5 }, apartBeats: TWINKLE_APART_BEATS }), of('glint', 4)],
   // 3.22: rising over 1 beat and easing back over 3.
-  stars: [of('pulse', 2), of('twinkle', 6)],
+  stars: [of('pulse', 2, { starts: 'bar' }), of('twinkle', 6)],
   // 3.23, 3.24: swells over 2 beats and eases over 2.
   partly_cloudy_night: [of('pulse', 2, { instants: { peak: 2 } }), of('twinkle', 6)],
   full_moon: [of('glint', 6), of('twinkle', 4), of('pulse', 1, { instants: { peak: 2 } })],
   // 3.25: the patches swell and fade for 2 bars.
-  northern_lights: [of('aurora.surge', 2), of('pulse', 1, { lengthBeats: 8, instants: {} }), of('twinkle', 8)],
+  northern_lights: [of('aurora.surge', 2, { starts: 'bar' }), of('pulse', 1, { lengthBeats: 8, instants: {} }), of('twinkle', 8)],
 };
 
 /** The written form of an event on a kind: the kind's own line, or the shared form. */

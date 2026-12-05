@@ -10,7 +10,8 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
-import { hourAtDown, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
+import { hourAtDown, hourForKey, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
+import { placeAfter, SWIPE_NOT_ON } from '../src/ui/screens/now/swipe';
 import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -135,7 +136,7 @@ describe('every screen, every layout', () => {
 describe('Now', () => {
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
-    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:swipe']);
     // The line through the six dots (approved Desktop 01) lies under the rows, starts and ends 15 px past the first and last dot, and passes through each dot.
     const trace = parts.find((p) => p.name === 'own:trace')!;
     expect(trace.press).toBeUndefined();
@@ -331,10 +332,48 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
       expect(drawn, layout).toContain(`r="${seen[layout].seen.radiusPx}"`);
       expect(drawn, layout).toContain('stroke-width="44"');
       expect(drawn, layout).toContain('pointer-events:stroke');
-      expect(drawn, layout).toContain('aria-label="Next hours. Now, 7:42 PM. Opens Tonight."');
+      expect(drawn, layout).toContain('aria-label="Next hours. Now, 7:42 PM. Opens Tonight. Left and Right turn the hours."');
       expect(drawn, layout).toContain('data-touch="ring"');
     }
     for (const layout of ['desktop', 'short']) expect(named(turned(layout, 23), 'own:ring'), layout).toBeUndefined();
+  });
+
+  it('the keys of the ring: Right one hour on, Left one hour back and to now from the first, Home to now (D98)', () => {
+    // Now is 7:42 PM (19.7); the ring carries 8 PM (20) to 7 AM (31).
+    expect(hourForKey('ArrowRight', null, 19.7, 31)).toBe(20);
+    expect(hourForKey('ArrowRight', 20, 19.7, 31)).toBe(21);
+    expect(hourForKey('ArrowRight', 22.4, 19.7, 31)).toBe(23); // pressed while the point still settles on 10 PM
+    expect(hourForKey('ArrowRight', 31, 19.7, 31)).toBeNull();
+    expect(hourForKey('ArrowLeft', 23, 19.7, 31)).toBe(22);
+    expect(hourForKey('ArrowLeft', 20, 19.7, 31)).toBe('now');
+    expect(hourForKey('ArrowLeft', null, 19.7, 31)).toBeNull();
+    expect(hourForKey('Home', 23, 19.7, 31)).toBe('now');
+    expect(hourForKey('Home', null, 19.7, 31)).toBeNull();
+    expect(hourForKey('ArrowRight', null, 20, 32)).toBe(21); // now on the hour: the next one
+    for (const key of ['Enter', ' ', 'ArrowUp', 'ArrowDown', 'End', 'a']) expect(hourForKey(key, 23, 19.7, 31), key).toBeNull();
+  });
+
+  it('the swipe from place to place (R50): left to the next saved place, right to the previous, no wrap, the first from a place not saved', () => {
+    const saved = ['denver-co', 'nampa-id', 'seattle-wa'];
+    expect(placeAfter(saved, 'denver-co', 1)).toBe('nampa-id');
+    expect(placeAfter(saved, 'nampa-id', -1)).toBe('denver-co');
+    expect(placeAfter(saved, 'denver-co', -1)).toBeNull();
+    expect(placeAfter(saved, 'seattle-wa', 1)).toBeNull();
+    expect(placeAfter(saved, 'nampa-id', 0)).toBeNull();
+    expect(placeAfter(saved, 'seatac-wa', 1)).toBe('denver-co');
+    expect(placeAfter(saved, 'seatac-wa', -1)).toBe('denver-co');
+    expect(placeAfter(['denver-co'], 'denver-co', 1)).toBeNull();
+    expect(placeAfter(['denver-co'], 'denver-co', -1)).toBeNull();
+    expect(placeAfter([], 'denver-co', 1)).toBeNull();
+    expect(SWIPE_NOT_ON).toContain('[data-ring-band]');
+    expect(SWIPE_NOT_ON).toContain('[data-control]');
+    for (const layout of ['desktop', 'ipad', 'iphone', 'short']) {
+      const swipe = now.parts(props(FRAMES[layout]!, day)).filter((part) => part.name === 'own:swipe');
+      expect(swipe.length, layout).toBe(1);
+      const drawn = renderToStaticMarkup(createElement(Fragment, null, swipe[0]!.content));
+      expect(drawn).toContain('pointer-events:none');
+      expect(drawn).toContain('aria-hidden="true"');
+    }
   });
 
   it('a pointer that comes down on the band stands at its clock position from now forward; a drag keeps to the nearest turn', () => {
@@ -359,7 +398,7 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
       expect(named(parts, 'own:now-mark')!.at, layout).toEqual(named(rest, 'own:now-mark')!.at);
       expect(markup(named(parts, 'own:now-mark')!), layout).toContain('aria-label="Now. Returns to the weather now."');
       expect(markup(named(rest, 'own:now-mark')!), layout).not.toContain('<button');
-      expect(markup(named(parts, 'own:ring')!), layout).toContain('aria-label="Next hours. Showing 11 PM. Opens Tonight."');
+      expect(markup(named(parts, 'own:ring')!), layout).toContain('aria-label="Next hours. Showing 11 PM. Opens Tonight. Left and Right turn the hours."');
       expect(markup(named(parts, 'own:ring')!), layout).toContain('Showing 11 PM, 59 degrees');
     }
     expect(text(turned('ipad', 23), 'place')[1]).toBe('Thursday, June 18 · 11:00 PM');
