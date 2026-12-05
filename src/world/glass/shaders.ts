@@ -414,7 +414,7 @@ void main(){
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
   vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
 #if OWN_SHAPE == 1
-  float R = max(lobeRadius(Wp), ${glslFloat(own.floorM ?? GLASS.floorM)});
+  float R = lobeRadius(Wp); // a mean of the lobes' own radii, never under the smallest lobe's: the floor is the varying's alone
 #else
   float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)});
 #endif
