@@ -36,7 +36,8 @@ describe('sky-haze', () => {
 
   it('setSky hands the same sun to the light and to the sky\'s cloud, and the haze the air is drawn with', () => {
     const u = skyUniforms();
-    setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0, visibilityMiles: 9 });
+    // D78: in an air kind the reading is the far air; in the others the kind's clear-air number moved by the reading.
+    setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0, visibilityMiles: 9, kind: 'haze' });
     const km = visibilityKmOf(9);
     expect(u.uSunCol.value).toEqual(sunAfterAir(7.5, HEIGHT_M, km));
     expect(u.uSunBand.value).toEqual(sunAfterAir(7.5, HEIGHT_M, km, DECK.baseKm));
