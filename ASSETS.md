@@ -1,0 +1,44 @@
+# Assets
+
+Every file in this project that the build did not make itself, with its source and its licence, and the terms of each tool the build used to make a picture. The rules are in `kit/06-ASSETS.md`. Times are Mountain Time. A claim is MEASURED (run here, with how), STATED (said by a named source) or UNKNOWN.
+
+## Music
+
+| File | Where it lives | Source | Status | Date |
+| --- | --- | --- | --- | --- |
+| `Weather App - Track - 1m50s.wav` (sha256 `a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306`) | The private sound repo, cloned at `audio/private/`; never committed here | Made in the planning chat and accepted by Brandon on Dec 4, 2026, 9:41 PM MT; its record is `audio/records/music.md` | Cleared, logged the same way as music he supplies (`kit/06-ASSETS.md`, Music and sounds) | Dec 4, 2026 |
+
+The build makes no music and no generated sound. Its sound budget is 0 calls.
+
+## Third-party files
+
+| File | Source | Licence | Credit | Logged |
+| --- | --- | --- | --- | --- |
+| `public/fonts/InterVariable.woff2` (Inter 4.001, cut down to the characters the interface draws; record in `public/fonts/InterVariable.record.json`; licence text in `public/fonts/LICENSE.txt`) | https://github.com/rsms/inter (the copy the planner supplied: `references/drafts/layouts/fonts/InterVariable.ttf`) | SIL Open Font License 1.1, https://openfontlicense.org | Inter, by The Inter Project Authors | Dec 5, 2026 |
+
+Owed before use, not in the repo yet: the star file (HYG v4.4, CC BY-SA 4.0) and the moon's surface (NASA's CGI Moon Kit, terms to be read), both named in `kit/06-ASSETS.md`, Third-party files.
+
+## Third-party code that ships in the app
+
+Pinned exact in `package.json`. MEASURED Dec 5, 2026, 1:13 AM MT: the `license` field of each package's own `package.json` in `node_modules`.
+
+| Package | Version | Licence |
+| --- | --- | --- |
+| three | 0.187.0 | MIT |
+| react, react-dom | 19.3.1 | MIT |
+| astronomy-engine | 2.1.19 | MIT |
+
+## The weather sources
+
+The sources the app reads, their terms and their credit lines are in `kit/spec/DATA.md`, 12.4 Credit lines, and what was measured of each is in `lab/sources/RECORD.md`. The Sources page shows the credits.
+
+## Generated pictures and clips, and the terms of their tools
+
+| What | Tool and model | Used in | Terms |
+| --- | --- | --- | --- |
+| The street plate with the walker and the street plate without (`assets-src/street/`, recipe in `assets-src/street/RECIPE.md`) | The chat's own picture generator, default model; the tool does not name the model (STATED in the recipe) | The plate without the walker stands behind the phone in the film's street shots (the kit's named fallback) | UNKNOWN: the model is not named, so its output terms could not be read. Open item O3 in `kit/PROGRESS.md` |
+| Four clips of the walk (takes 1 to 4; none passed, none is in the film, none is committed) | The chat's own video generator: `seedance_2_5` (takes 1, 3, 4), `veo_3_1_fast` (take 2); no sound asked for | Nothing | Not needed: no clip is used |
+
+## The approved pictures
+
+The 178 pictures under `references/approved/` are Brandon's, approved by him; `references/approved/MANIFEST.sha256` holds their hashes. Which model made each is not recorded in the kit (`kit/06-ASSETS.md`, Terms of the tools). They are references: the app and the film draw none of them. The working review page shows them as tiles labelled "Approved picture" until a capture of the build replaces each.
