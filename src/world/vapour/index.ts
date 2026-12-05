@@ -1,0 +1,56 @@
+// The vapour's seam with the glass's drawer: the GLSL (../glass/vapour.ts) and one call that returns the vapour's own
+// uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
+import * as THREE from 'three';
+import { VAPOUR, kindOf } from './settings';
+import { buildVapourNoiseData } from './noise';
+
+export { VAPOUR, kindOf } from './settings';
+export { buildVapourNoiseData } from './noise';
+export { VAPOUR as VAPOUR_GLSL, VAPOUR_FRAG } from '../glass/vapour';
+
+export interface VapourContext {
+  /** The run's seed: the noise is made from it. */
+  seed: number;
+  /** The sculpture's width, its own low point and its height, metres, object space. */
+  widthM: number; lowM: number; heightM: number;
+  /** The kind's name; the default kind where none is given or the name has no entry. */
+  kind?: string;
+}
+export type VapourUniforms = Record<string, THREE.IUniform>;
+
+export function buildVapourNoise(seed: number): THREE.Data3DTexture {
+  const size = VAPOUR.noise.size;
+  const tex = new THREE.Data3DTexture(buildVapourNoiseData(seed, size), size, size, size);
+  tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType;
+  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = tex.wrapT = tex.wrapR = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return tex;
+}
+
+const kindVec = (name: string | undefined, into: THREE.Vector4): THREE.Vector4 => { const k = kindOf(name); return into.set(k.dense, k.darkBase, k.fill, k.bright); };
+
+/** Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed. */
+export function vapourUniforms(ctx: VapourContext): VapourUniforms {
+  const { widthM: W, lowM, heightM: H } = ctx;
+  return {
+    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVOwn: { value: 1 }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
+    uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
+    uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
+    uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
+    uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) },
+    uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, lowM + VAPOUR.massMid[1] * H, VAPOUR.massMid[2] * W) },
+    uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * H, VAPOUR.massHalf[2] * W) },
+    uVMass: { value: new THREE.Vector3(0, VAPOUR.swirlTurn, VAPOUR.swirlTight) },
+    uVMassEdge: { value: new THREE.Vector2(VAPOUR.massEdge[0], VAPOUR.massEdge[1]) },
+  };
+}
+
+/** Once a frame, or when the kind changes. A pure function of what it is given: no clock. The loop's share is the drawer's own uLoop. */
+export function updateVapourUniforms(u: VapourUniforms, frame: { kind?: string }): void {
+  kindVec(frame.kind, u.uVKind.value as THREE.Vector4);
+}
+
+/** The march's steps for a layout and a level (METHOD part 2). */
+export function vapourSteps(layout: 'desktop' | 'ipad' | 'iphone', level: 'high' | 'medium' | 'low', capture: boolean): number {
+  return capture ? VAPOUR.steps.capture : VAPOUR.steps[layout] * VAPOUR.levelSteps[level];
+}

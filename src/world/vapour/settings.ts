@@ -1,21 +1,76 @@
-// The vapour inside the glass: its named numbers. Moved here whole from ../glass/settings.ts (lead's ruling, 2:51 AM MT);
-// this folder is the vapour's builder's.
+// The vapour inside the glass: its named numbers (kit/03-METHOD.md, part 2). This folder is the vapour's builder's.
+// Source of every look number: approved Desktop 01 Now at full size (2816x1584; the cloud is x 898 to 1790, y 244 to 788).
+// Seen there: ONE mass like stirred smoke, low and centre in the body, clear glass above and round it; rolls 100 to
+// 200 px across (0.07 to 0.13 m) with threads down to 3 px (2 mm); warm cream on the sun's side, blue-grey away from it.
+
+export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
+
 export const VAPOUR = {
   shrink: 0.76, // METHOD part 2 has the balls 12% smaller than the lobes; with the wall at 0.2 of the radius the hollow is 0.8, so the balls stand 4% inside the hollow
-  steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // same
+  steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // METHOD part 2
   lightSteps: 6, // same
-  wispLow: 0.28, wispHigh: 0.76, // starting numbers: where the noise turns from clear air to vapour
-  sunStepM: 0.012, skyShade: 0.38, // starting numbers: the first of the six steps toward the sun (they reach 0.23 m, so one lobe shades the next), and the share of the sky's light left in the deep shade
-  // The vapour is one mass (lead's ruling D51). Source: approved Desktop 01 at full size, by eye and by a count of bright
-  // pixels of low colour: the mass runs from 7% to 85% of the sculpture's width and from 24% to 96% of its height down
-  // from the top; it fills about 95% of the front lobe's width, 80% of the left lobe's, the lower 40% of the top lobe
-  // and about a fifth of the right lobes. massMid and massHalf are shares of the sculpture's width, height and width;
-  // massCut is how far the noise is pushed down outside it, between massEdge (shares of the mass's own half size);
-  // swirlTurn (radians at the middle) and swirlTight are starting numbers.
-  massMid: [-0.03, 0.38, 0.0], massHalf: [0.46, 0.44, 0.4], massCut: 0.5, massEdge: [0.85, 1.4], swirlTurn: 0.6, swirlTight: 1.2,
-  deepLight: 0.09, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
-  sunGain: 0.62, sunFloor: 0.34, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
-  hgForward: 0.8, hgBack: -0.3, // same
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
-  marchLenM: 0.34, sigmaPerM: 55, tileM: 0.12, // starting numbers; one tile a loop is 15 mm/s (MOTION 2.4: 10 to 20)
+  hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.55, // METHOD part 2; the share is a starting number
+  marchLenM: 0.34, sigmaPerM: 150, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
+  tileM: 0.12, // one tile of the fine read; 64 cells of 1.9 mm, the picture's finest thread
+
+  // THE MASS. massMid and massHalf are shares of the sculpture's width, height and width (the middle of the mass and its
+  // half size). The vapour is fullest at the middle (coverMid) and thins to coverEdge between massEdge (shares of the
+  // half size), so the outer body is clear glass with a few torn veils. swirlTurn (radians at the middle) and swirlTight
+  // turn the read place about the middle, more near it: the detail is drawn round into arms, as stirred smoke.
+  massMid: [-0.03, 0.32, 0.0], massHalf: [0.55, 0.46, 0.4], massEdge: [0.3, 1.1],
+  coverMid: 0.95, coverEdge: 0.2,
+  swirlTurn: 0.9, swirlTight: 2.4,
+  wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
+
+  // THE DENSITY (the Perlin-Worley way: a low body, eaten at its edges by finer reads).
+  baseScale: 0.33, // the body's read: one tile is tileM / baseScale = 0.36 m, its rolls 0.09 m
+  fineScale: 2.0, // the finest read: one tile 0.06 m
+  erode: 0.72, // how deep the finer reads eat into the body's edge (0 none, 1 to its core)
+  erodeWisp: 0.4, erodeThread: 0.4, erodeFine: 0.2, // the shares of the three finer reads: puffs, veils (the ridge of a read), fine grain
+  soft: 0.9, // how far past the edge the vapour reaches full density, rising as the square: thin veils at the edge, dense cores
+  coarseErode: 0.5, // the six steps toward the light read the body alone, eaten by this share of the mean erosion
+
+  // THE FLOW. A divergence-free field (the ABC flow) moves the read place, in two sizes; it is what makes threads of blobs.
+  // amp in tiles, waves per tile, and turns a loop: the field's own phase travels a WHOLE number of its waves a loop.
+  // strokes: how many times in a row the place is carried by the field, each from where the last left it, so a
+  // blob is wound round the field's own whirls into a curl and not only pushed aside.
+  flow: [
+    { amp: 0.16, waves: 0.75, turns: 1, strokes: 3 },
+    { amp: 0.035, waves: 1.9, turns: -1, strokes: 2 },
+  ],
+  // THE DRIFT (MOTION 2.4: 10 to 20 mm/s). The read places travel a WHOLE number of their own tiles a loop (law M5):
+  // the puffs rise one tile of 0.12 m in the loop's 8 s, 15 mm/s; the fine grain crosses two tiles of 0.06 m, 15 mm/s.
+  riseTiles: 1, crossTiles: 2,
+
+  // THE LIGHT. Only from light(). sunStepM: the first of the six steps toward the sun or moon (they reach 0.38 m, so
+  // the side toward the light shades the side away from it). deepLight, deepReach: light scattered many times, as two further terms, each a share of
+  // the one before and dying that much slower, so the deep vapour is not black. skyShade: the share of the sky's light
+  // left in the deepest shade. sunGain, sunFloor: the sun's share by the phase rule and its floor at any angle.
+  // skyGain with zenithShare, horizonShare, seaShare: the fill, the zenith from above and the sea's light from below.
+  sunStepM: 0.02, deepLight: 0.1, deepReach: 0.3, skyShade: 0.55,
+  sunGain: 0.8, sunFloor: 0.1, skyGain: 1.0, zenithShare: 14, horizonShare: 0.6, seaShare: 0.8,
+
+  // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
+  // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
+  // bright: times the light. Only `rainbow` is set against a picture; the others are starting numbers.
+  kinds: {
+    rainbow: { dense: 1, darkBase: 0.25, fill: 1, bright: 1 },
+    fair: { dense: 0.6, darkBase: 0, fill: 0.7, bright: 1.15 },
+    cloudy: { dense: 1.4, darkBase: 0.35, fill: 1.15, bright: 0.9 },
+    rain: { dense: 1.6, darkBase: 0.45, fill: 1.1, bright: 0.85 },
+    heavy_rain: { dense: 2.2, darkBase: 0.6, fill: 1.2, bright: 0.7 },
+    thunderstorm: { dense: 3, darkBase: 0.8, fill: 1.25, bright: 0.6 },
+  } as Record<string, VapourKind>,
+  defaultKind: 'rainbow',
+
+  // THE NOISE: one tiling 64x64x64 texture of four channels, made at load from the seed (./noise.ts).
+  noise: { size: 64, bodyPeriods: [4, 8, 16], wispPeriods: [8, 16, 32], threadPeriods: [4, 8, 16], grainPeriods: [8, 16, 32] },
+
+  // Kept for the pipeline's present uniforms until the seam is joined; the march no longer reads them.
+  wispLow: 0.28, wispHigh: 0.76, massCut: 0.5,
 };
+
+export function kindOf(name: string | undefined): VapourKind {
+  return VAPOUR.kinds[name ?? VAPOUR.defaultKind] ?? VAPOUR.kinds[VAPOUR.defaultKind];
+}
