@@ -5,7 +5,8 @@
   npm run audiomap -- --quiet  the same, without the lines of plain numbers
 
 What it reads: config/showcase.json (music.file, music.sha256, film.bodySeconds), cut/MAP.json and the
-music file. What it writes: audio/records/audiomap.md and audio/records/audiomap.json, and nothing else.
+music file. What it writes: audio/records/audiomap.md and audio/records/audiomap.json, and nothing else;
+with no music file the record goes to out/work/audiomap/ instead, so the record of a proof is never replaced.
 It never writes cut/MAP.json while the proof passes. When the proof fails it writes what it measured to
 out/work/audiomap/measured.json (never committed) and says what kit/spec/FILM.md, If the track changes,
 asks for. With no music file it says so and checks the map against itself.
@@ -563,12 +564,14 @@ def write_record(cfg, mp, have, verdict):
             '- The `map-` checks need no file: they are the map against itself and against the config.',
             '- A `note` is a number given for the record and is neither a pass nor a fail.',
             '- The limits are in `tools/audiomap.py`, `LIMITS`, each with where it comes from.', '']
-    os.makedirs(os.path.dirname(RECORD_MD), exist_ok=True)
-    open(RECORD_MD, 'w').write('\n'.join(out))
+    # A run with no file never replaces the record of a proof: its own record goes beside the working files.
+    md, js = (RECORD_MD, RECORD_JSON) if have else (os.path.join(os.path.dirname(MEASURED), 'no-file.md'), os.path.join(os.path.dirname(MEASURED), 'no-file.json'))
+    os.makedirs(os.path.dirname(md), exist_ok=True)
+    open(md, 'w').write('\n'.join(out))
     json.dump({'made': stamp, 'verdict': verdict, 'file_present': have, 'file': f, 'map': ma, 'measured': me, 'limits': LIMITS,
-               'checks': [{'check': n, 'result': s, 'numbers': t} for n, s, t in lines]}, open(RECORD_JSON, 'w'), indent=1)
-    open(RECORD_JSON, 'a').write('\n')
-    print(f"record: {os.path.relpath(RECORD_MD, ROOT)}, {os.path.relpath(RECORD_JSON, ROOT)}")
+               'checks': [{'check': n, 'result': s, 'numbers': t} for n, s, t in lines]}, open(js, 'w'), indent=1)
+    open(js, 'a').write('\n')
+    print(f"record: {os.path.relpath(md, ROOT)}, {os.path.relpath(js, ROOT)}" + ('' if have else ' (never committed; the record of the last proof under audio/records/ is left as it is)'))
 
 
 if __name__ == '__main__':
