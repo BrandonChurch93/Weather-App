@@ -11,6 +11,7 @@ import { setEditing, useEditing } from './shared/editing';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 import { moved } from './shared/move';
+import { whiteAt } from '../type';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -250,8 +251,8 @@ function Remove({ props, id, name, size }: { props: ScreenProps; id: string; nam
   const stroke = size / 22;
   return (
     <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>
-      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" style={{ display: 'block' }}>
-        <path d="M15 22 H29" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+        <path d="M15 22 H29" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </Press>
   );
@@ -260,8 +261,8 @@ function Remove({ props, id, name, size }: { props: ScreenProps; id: string; nam
 /** The small arrow that marks the current place. */
 function Arrow({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="#fff" />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="currentColor" />
     </svg>
   );
 }
@@ -274,7 +275,7 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   return (
     <T role="secondLine" style={{ whiteSpace: 'pre' }}>
       {line.slice(0, at)}
-      <span style={{ fontWeight: 600, color: '#fff' }}>{line.slice(at, end)}</span>
+      <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{line.slice(at, end)}</span>
       {' '}
       {line.slice(end)}
     </T>

@@ -7,13 +7,15 @@ import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { moved } from './shared/move';
+import { whiteAt } from '../type';
 
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
 const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
 /** The location row (R31): the `pin` glyph is the world's and stands in the first GLYPH px; the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
 const ASK = { glyph: 24, gap: 8 };
-const QUIET = { fontWeight: 500, color: 'rgb(255 255 255 / 0.74)' } as const;
+/** The letters not typed yet: quieter, at this share of white. */
+const QUIET = 0.74;
 
 /** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
 function Name({ name, typed }: { name: string; typed: string }) {
@@ -21,7 +23,7 @@ function Name({ name, typed }: { name: string; typed: string }) {
   return (
     <T role="value">
       {name.slice(0, hit)}
-      {hit < name.length ? <span style={QUIET}>{name.slice(hit)}</span> : null}
+      {hit < name.length ? <span className={whiteAt(QUIET).className} style={{ ...whiteAt(QUIET).style, fontWeight: 500 }}>{name.slice(hit)}</span> : null}
     </T>
   );
 }

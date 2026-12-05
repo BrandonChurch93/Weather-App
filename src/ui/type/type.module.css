@@ -245,3 +245,9 @@
 .readingUnit.percent {
   margin-left: calc((1 - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
+
+/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */
+
+.white {
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+}

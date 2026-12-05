@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { controlName, copy } from '../../copy';
 import { Press } from '../../controls/Press';
-import { typeClass } from '../../type';
+import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
 import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
@@ -49,8 +49,8 @@ const ISSUED = 'Issued';
 /** The cross of the close button, drawn, so that no glyph of a font decides its weight. */
 function Cross({ size }: { size: number }): ReactNode {
   return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
-      <path d="M1 1 L9 9 M9 1 L1 9" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" {...whiteAt(1)}>
+      <path d="M1 1 L9 9 M9 1 L1 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
