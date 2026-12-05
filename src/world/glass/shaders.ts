@@ -112,6 +112,8 @@ const SMALL_SOLID = /* glsl */ `
     }
     // The wet top scatters the light of light() by named shares of the zenith, the horizon and the sea (uSlabFill; none by default), less inside a bead.
     refl += (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * slabWet);
+    // A touch brightens the rim (kit/spec/MOTION.md 9.6): all of the slab but its flat top, by the amount named for the draw (uSlabFill.w; 1: none), the bright lines with it (the dress scales them).
+    if(!isSlab){ trans *= uSlabFill.w; refl *= uSlabFill.w; }
   }
 `;
 
@@ -303,7 +305,7 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec3 uSlabFill; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
