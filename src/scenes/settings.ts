@@ -49,6 +49,17 @@ export const STAND_IN_PLACE_AT = true;
 export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609 } as const;
 
 /**
+ * The values a place's own latitude, longitude and height are read from: the numbers of the value map's own sky place
+ * (src/data/skyPort.ts, `SkyPlace`), so the world's sun and the screens' words are worked from one place. Asked of the
+ * values' builder, Dec 5, 2026.
+ */
+export const PLACE_AT_VALUES = { lat: 'place.lat', lon: 'place.lon', height: 'place.elevation_m' } as const;
+/** The height a place stands at when its values hold none (kit/spec/DATA.md 5.2, D16: "If absent, 0 m"). */
+export const HEIGHT_WHEN_ABSENT_M = 0;
+/** A latitude past this is no latitude: the place handed by the runtime stands. */
+export const LATITUDE_MOST_DEG = 90;
+
+/**
  * The ids of the world's own objects (D47). What is the place's world and
  * weather is the same object on every screen: its id begins with this and
  * carries no screen's name, so a move between two screens holds it as one
