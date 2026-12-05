@@ -143,18 +143,18 @@ export const SET_MOVE_CARRIES_THE_FRAME = false;
 export const HAND_HOURS = 3;
 
 /**
- * True when the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready
- * (src/film/events.ts). False until the runtime's keeper and the film have settled what a cue carries, and the
- * runtime's branch is in main.
+ * True: the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready
+ * (src/film/events.ts, `cuesForTheApp`). On since Dec 5, 2026, 3:40 AM MT: the runtime keeper's `FilmCue` and
+ * `setCues` are on main with the fourth join (`7dd998c`, the lead's word).
  */
-export const EVENT_CUES_IN_THE_APP = false;
+export const EVENT_CUES_IN_THE_APP = true;
 
 /**
- * True when the app's `drawn` carries `setHand` and the film hands it the hours of `hand:close` to `hand:now`
- * once at ready: the drag and the way back are then the app's own motion, and the film leaves `ahead=` out of the
- * address (the two would add). False until the runtime's branch is in main.
+ * True: the app's `drawn` carries `setHand` and the film hands it the hours of `hand:close` to `hand:now` once at
+ * ready: the drag and the way back are then the app's own motion, and the film leaves `ahead=` out of the address
+ * (the runtime reads the scripted hand first; the address's hours would only stand unread). On with the cues.
  */
-export const HAND_SCRIPT_IN_THE_APP = false;
+export const HAND_SCRIPT_IN_THE_APP = true;
 
 /**
  * The film's own camera at rest and on its moves: the starting numbers of kit/spec/FILM.md, The film's own camera
