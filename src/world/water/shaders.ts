@@ -7,12 +7,13 @@ export function backgroundFrag(nw: number): string { return /* glsl */ `
 #define NW ${nw}
 ${GUARD}${ENV}
 varying vec2 vUv;
-uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix;
+uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror; uniform vec3 uRingRect;
 uniform vec4 uWave[NW]; uniform float uWavePh[NW];
 void main(){
-  vec2 px = vec2(vUv.x * uRes.x, (1.0 - vUv.y) * uRes.y);
-  vec3 d = safeNormalize(vec3((px.x - uCam.y) / uCam.x, (uCam.z - px.y) / uCam.x, -1.0));
+  // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
+  vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
+  vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
   vec3 col;
   if(d.y >= 0.0){ col = skyColor(d); }
   else {
