@@ -93,10 +93,10 @@ export const CROWN = {
   // the middle of its place, as a share of the place; `warm`: the most of the sun's glint a bead of the plume shows
   // (the plume is pale, with a warm bead here and there: all glint, it read as a cloud of orange dots).
   burst: {
-    parts: 8, blobs: 3, outMS: [0.05, 0.25], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
+    parts: 8, blobs: 3, outMS: [0.04, 0.15], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
     sizeM: [0.0006, 0.0012], tilt: 0.5, dim: 0.22, most: 0.75,
-    fine: { cellMS: 0.07, share: 0.35, outMS: 0.3, sizeM: [0.0004, 0.0008], cover: [0.01, 0.06], stray: 0.5, warm: 0.4 },
-    blobWide: [0.5, 0.9], blobTall: [1.2, 2.0], blobOutMS: 0.07, blobUp: [0.05, 0.25], blobApart: 0.7, uneven: 0.35, blobFade: 0.5,
+    fine: { cellMS: 0.07, share: 0.28, outMS: 0.18, sizeM: [0.0004, 0.0008], cover: [0.01, 0.06], stray: 0.5, warm: 0.4 },
+    blobWide: [0.5, 0.9], blobTall: [1.2, 2.0], blobOutMS: 0.045, blobUp: [0.05, 0.25], blobApart: 0.45, uneven: 0.35, blobFade: 0.5,
   },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
@@ -113,6 +113,14 @@ export const WATER = {
   // The side of each set's tile, m, and the lengths its waves run between. MOTION 2.2, row 4 to 12 mph: longest wave
   // 0.40 m. The second set is the fine wind ripple, down to the capillary waves (METHOD 3: 1.7 cm and under).
   tileM: [3.2, 0.6], longestM: [0.4, 0.075], shortestM: [0.06, 0.011],
+  // D210, the swell. The long set's longest wave by layout, m. FITTED to approved iPhone 01 Now (tests/water-measure.mjs,
+  // "largest swell on screen px", the windows nearLeft and nearRight, frame 600, on main 31d705b): the picture's
+  // near water is broad soft swells 46.5 and 34.5 CSS px up the screen, which at that window's distance (2 m from an
+  // eye 0.227 m up) are waves near 0.9 m long head on, longer aslant; with MOTION 2.2's 0.40 m, a starting number,
+  // ours stood 15.0 and 15.3 and read as fine white level scratches. At 0.9 m ours stood 25.2 and 18.4, at 1.4 m
+  // 32.9 and 19.5 (0.71 and 0.57 of the picture's: under the bar of 15%, not met). Desktop and iPad keep 0.40 m.
+  // The law of MOTION 2.2 holds for each layout's own list (tests/no-sine.test.ts).
+  swellM: { desktop: 0.4, ipad: 0.4, iphone: 1.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -171,7 +179,15 @@ export const WATER = {
   // the softening along the view takes more of. FITTED to approved Desktop 01 Now on main fd0befc (picture then
   // ours): window left contrast 0.90 of the picture's (0.71 at 1.9), bright streaks per 1000 px2 1.61 and 2.32 (2.46
   // at 2.6, over the bar). The median streak stands at 1.5 by 0.5 CSS px against 3.0 by 1.0: not met.
-  chop: { desktop: [1.6, 2.5], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
+  // D210: Desktop's fine set down from 2.5 to 2.3 for the streaks' count (picture then ours, window left: 1.61 and
+  // 1.52 per 1000 px2, 2.14 at 2.5; median 3.0 by 1.0 and 3.5 by 0.5 CSS px; contrast 0.90 of the picture's).
+  // iPhone's sets from 4.8 and 2.3 to 5.6 and 1.8 with its swell (`swellM`, above; `slopeFall`, below). FITTED to
+  // approved iPhone 01 Now (near left then near right, ours over the picture's): streaks per 1000 px2 1.20 and 1.07,
+  // brightest 1% of the window 0.94 and 0.99, 90th percentile streak length 1.04 (near right). Not met: the median
+  // streak (1.0 by 0.33 against 3.33 by 0.67 and 1.67 by 0.67). iPad's stand: with its fine set at 0.8 and its long
+  // set's fall at -1.6, -1.3 and -1.0 the count stood 2.50, 2.17 and 1.58 of the picture's with the median streak
+  // smaller and the long bands back, so nothing was taken.
+  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [5.6, 1.8] },
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -186,7 +202,9 @@ export const WATER = {
   // (-0.8 to -1.6) took iPad's near left from 0.40 to 0.00 (picture 0.00) and iPhone's near right from 0.57 to
   // 0.40 (picture 0.39); Desktop's long set stays at -0.8 (at -1.6 its 90th percentile fell to 0.65 of the
   // picture's). FITTED to approved Desktop 01 Now, iPad 01 Now and iPhone 01 Now on main fd0befc.
-  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-1.6, -1.0] },
+  // D210: iPhone's long set from -1.6 to -0.3 with its longest wave at 1.4 m (`swellM`): the slope goes to the long
+  // swell, which is what the picture's near water is made of. FITTED to approved iPhone 01 Now.
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-0.3, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
@@ -224,7 +242,9 @@ export const WATER = {
   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
   // old share a pale lilac band stood along it (the sky's builder MEASURED iPad's right at 4 px under the horizon
   // at 53, 50, 81 against the picture's 10, 34, 60): the share is FITTED down for those two.
-  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] },
+  // `horizonRowUp` (D210): the height the row is read at, in the ray's height (it was a bare 0.004). The row is
+  // read from the sky's soft copy: from the sharp copy one row of the panorama stood as upright ticks, a texel wide.
+  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
@@ -261,11 +281,28 @@ export const WATER = {
   // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.014], columnLevel: 3,
-  // D162: the tight image is kept for what stands at the plates alone. By the mirror's depth (`uMirrorDepth`, the
-  // world's builder's), a thing mirrored from behind the plates' far rim loses its tight image between these two
-  // shares of the way from that rim to the farthest mirrored thing, and is read as the column like the rest.
-  tightPast: [0.25, 0.5],
+  // `columnShareLeast` (D200): the least share the column is spread by. Close before a plate the share falls to
+  // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
+  // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
+  // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.010], columnLevel: 3, columnShareLeast: 0.08,
+  // D200: the tight image is a plate's own glass alone. From the mirror's depth (`uMirrorDepth`, the world's
+  // builder's) and the ray through the read's place the water knows where the mirrored thing stands: it is a
+  // plate's glass when it lies no higher than `columnFromM` over the water and inside one of the plates' discs,
+  // the disc's edge soft over `plateEdge` of its radius. All else is read as the column. (Before, the height was
+  // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
+  // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
+  plateEdge: 0.05,
+  // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
+  // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
+  // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was
+  // gone. Approved Desktop 01 Now has a soft warm light there: 6 to 16 px under FRI's plate its red stands 0.045
+  // over the water beside it. FITTED to that.
+  // `columnUnderWide`: across the view the light is whole within the first share of the plate's radius from its
+  // middle and gone at the second (with the plate's own width it stood as a box with hard upright edges).
+  // `columnUnderReach`: toward the eye it is whole to the first share of the way from the plate and gone at the
+  // second (without it the light ran as a wedge to the frame's foot).
+  columnUnderPlate: 0.26, columnUnderWide: [0.1, 1.0], columnUnderReach: [0.12, 0.35],
   // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
   // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
   // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so

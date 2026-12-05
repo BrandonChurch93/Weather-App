@@ -30,6 +30,7 @@
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 8;
+  --type-unit-gap: 3;
 }
 
 .ipad {
@@ -52,6 +53,7 @@
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 8;
+  --type-unit-gap: 3;
 }
 
 .iphone {
@@ -74,6 +76,7 @@
   --type-chance-of-rain: 12;
   --type-reading-tracking: -0.035;
   --type-reading-unit-gap: 5.5;
+  --type-unit-gap: 2;
 }
 
 /* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */
@@ -123,7 +126,7 @@
 .readingUnit {
   font-size: calc(var(--type-reading-unit) * 1px * var(--type-s));
   line-height: 1;
-  font-weight: 300;
+  font-weight: 420;
   --type-white: 0.74;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
@@ -135,6 +138,7 @@
   font-weight: 560;
   --type-white: 1;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.018em;
 }
 
 .condition {
@@ -143,6 +147,7 @@
   font-weight: 560;
   --type-white: 1;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.018em;
 }
 
 .title {
@@ -151,6 +156,7 @@
   font-weight: 560;
   --type-white: 1;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.012em;
 }
 
 .value {
@@ -159,6 +165,7 @@
   font-weight: 600;
   --type-white: 1;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.006em;
 }
 
 .sentence {
@@ -167,6 +174,7 @@
   font-weight: 500;
   --type-white: 1;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.004em;
 }
 
 .body {
@@ -175,6 +183,7 @@
   font-weight: 450;
   --type-white: 0.76;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.003em;
 }
 
 .line {
@@ -212,7 +221,8 @@
   font-weight: 500;
   --type-white: 0.74;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
-  margin-left: calc(3px * var(--type-s));
+  letter-spacing: 0em;
+  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));
 }
 
 .label {

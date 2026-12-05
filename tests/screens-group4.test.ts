@@ -6,7 +6,7 @@ import { createElement, Fragment } from 'react';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, StateView, Value, Values } from '../src/ui/screens/contract';
-import places from '../src/ui/screens/places';
+import places, { HIGH_LOW_GAP_EM } from '../src/ui/screens/places';
 import search from '../src/ui/screens/search';
 import sources, { creditLines, NASA_MOON_IN_USE } from '../src/ui/screens/sources';
 
@@ -69,6 +69,15 @@ describe('Search, Places, Sources: what every layout gives', () => {
 });
 
 describe('Search', () => {
+  it('Desktop 15: the letters not typed are quieter at the name\'s own weight, and a row\'s temperature is the value at its own weight', () => {
+    // MEASURED on approved Desktop 15: "ttle" of "Seattle" and "63°" carry the ink of weight 600; at 500 ours carried 12 to 17% less.
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const row = html(search.parts(props(size, 'search?q=Sea', sea())).filter((part) => part.name === 'own:row:0'));
+      expect(row, size).toMatch(/Sea<span class="[^"]*" style="--type-white:0\.74">ttle<\/span>/);
+      expect(row, size).not.toContain('font-weight');
+    }
+  });
+
   it('draws a row for each result in order, 45 px apart on Desktop and 56 on iPhone, and a row opens Now for its place', () => {
     for (const [size, step] of [['desktop', 45], ['ipad', 45], ['iphone', 56]] as const) {
       const p = props(size, 'search?q=Sea', sea());
@@ -142,9 +151,41 @@ describe('Search', () => {
 });
 
 describe('Places', () => {
+  it('Desktop 16: the time over a cell is a label at its own 85% of white, not lit', () => {
+    // MEASURED on approved Desktop 16: the brightest of "7:42 PM" is 227 of 255, the label's 85%; ours stood at full white.
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    const time = /<[a-z0-9]+ class="([^"]*)"[^>]*>7:42 PM</.exec(cell);
+    expect(time).not.toBeNull();
+    expect(time![1]).toContain('label');
+    expect(time![1]).not.toContain('lit');
+  });
+
+  it('Desktop 16: in a cell\'s "H 84° L 57°" the room after a letter is 3 px and after the high 9 px at 13 px, the high in white at weight 600; the cells stand at the picture\'s edges and rows', () => {
+    // MEASURED on the picture: "H" at x 159, "84°" at 171.7, "L" at 203.4, "57°" at 213.8, ending at 236.6. Ours, on the font's own
+    // space of 3.5 px, stood "H" 1.4 px and "84°" 1.9 px right. By the ink the name's row and the third row stood 0.5 px high, and
+    // the cells of Seattle, Atlanta and New York 0.3, 0.4 and 0.1 px off the picture's left edges.
+    const all = places.parts(props('desktop', 'places', saved()));
+    const cell = all.find((p) => p.name === 'cell:denver-co')!;
+    const line = html([cell]);
+    expect(HIGH_LOW_GAP_EM).toEqual({ letter: 3 / 13, pair: 9 / 13 });
+    const gaps = [...line.matchAll(/display:inline-block;width:([\d.]+)em/g)].map((m) => Number(m[1]));
+    expect(gaps.map((g) => Math.round(g * 13 * 100) / 100)).toEqual([3, 9, 3]);
+    expect(line).toMatch(/<span data-high=""[^>]*font-weight:600[^>]*>84°<\/span>/);
+    const ids = ['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny'];
+    const at = ids.map((id) => all.find((p) => p.name === `cell:${id}`)!.at);
+    expect(at.map((a) => [a.x, Math.round((a.x + a.width!) * 10) / 10, a.y])).toEqual([[50, 236.6, 670], [329, 512.1, 670], [607.3, 793.9, 670], [885.6, 1071.7, 670], [1165.9, 1358, 670]]);
+    const tops = [...line.matchAll(/top:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(tops).toEqual([1.5, 24.5, 24.5, 59, 59]);
+  });
+  it('Desktop 16: the temperature in a cell is the title at weight 400 with its letters pulled together by 0.02 of the size, the name and the headline by the title\'s own share', () => {
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="[^"]*font-weight:400;letter-spacing:-0\.02em[^"]*">64°</);
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="(?![^"]*letter-spacing)[^"]*">Denver</);
+  });
+
   it('draws five cells on Desktop and iPad and two to a page on iPhone (D79), at the places the pictures give, each opening Now for its place', () => {
     const d = places.parts(props('desktop', 'places', saved())).filter((p) => p.group === 'cells');
-    expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607, 670], ['cell:atlanta-ga', 886, 670], ['cell:new-york-ny', 1166, 670]]);
+    expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607.3, 670], ['cell:atlanta-ga', 885.6, 670], ['cell:new-york-ny', 1165.9, 670]]);
     expect(places.parts(props('ipad', 'places', saved())).filter((p) => p.group === 'cells').length).toBe(5);
     const ph = places.parts(props('iphone', 'places', saved()));
     // D79: one row of two cells, the lower row of approved iPhone 16; no cell stands in the far row at y 416.
@@ -176,7 +217,8 @@ describe('Places', () => {
   it('a cell reads the time, the name, the temperature, the condition and the high and low written by copy, and its name read aloud is the kit\'s', () => {
     const cell = places.parts(props('desktop', 'places', saved())).find((p) => p.name === 'cell:denver-co')!;
     const said = text([cell]);
-    for (const piece of ['7:42 PM', 'Denver', '64°', 'Light rain', 'H ', '84°', 'L 57°']) expect(said).toContain(piece);
+    for (const piece of ['7:42 PM', 'Denver', '64°', 'Light rain']) expect(said).toContain(piece);
+    expect(said.replace(/\|/g, ''), 'the line as copy writes it').toContain('H 84° L 57°');
     expect(cell.spoken).toBe(copy.readAloud.dome('Denver', true, '64', 'Light rain', '7:42 PM'));
     expect(html([cell])).toContain('<svg');
     expect(html([places.parts(props('desktop', 'places', saved())).find((p) => p.name === 'cell:nampa-id')!])).not.toContain('<svg');

@@ -10,9 +10,13 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
+import { NOTE_LINE_UNDER_BAR } from '../src/ui/screens/now/desktop';
+import { IPAD_DAY_NUDGE, IPAD_HOUR_NUDGE } from '../src/ui/screens/now/ipad';
+import { PHONE_HOUR_GAP, PHONE_HOUR_NUDGE } from '../src/ui/screens/now/phone';
+import { TITLE_ROWS } from '../src/ui/screens/shared/TitleBlock';
 import { hourAtDown, hourForKey, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
 import { placeAfter, SWIPE_NOT_ON } from '../src/ui/screens/now/swipe';
-import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
+import tonight, { crossed, POINT_GAP, travelAt, TRAVEL } from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
 import { arrivalOf } from '../src/ui/frame/opening';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -135,6 +139,18 @@ describe('every screen, every layout', () => {
 });
 
 describe('Now', () => {
+  it('Desktop 01: a temperature in the hours list is the value at its own weight, 600, as the days\' are', () => {
+    // MEASURED on approved Desktop 01: "62°" to "58°" carry the ink of the days' "84°" beside them; at weight 500
+    // ours carried 13 to 15% less. SCREENS 8 gives the value 600 for readings, facts, hours and days.
+    const parts = give(now, 'desktop');
+    for (const name of ['hour:1', 'hour:6', 'day:0']) {
+      const drawn = renderToStaticMarkup(createElement(Fragment, null, named(parts, name)!.content));
+      const temp = /<[a-z0-9]+ class="([^"]*value[^"]*)" style="([^"]*)">\d+°</.exec(drawn);
+      expect(temp, name).not.toBeNull();
+      expect(temp![2], name).not.toContain('font-weight');
+    }
+  });
+
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
     expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:swipe']);
@@ -316,6 +332,22 @@ describe('Tonight', () => {
   });
 });
 
+describe('Desktop 01: the sentence beside its bar', () => {
+  it('Desktop 01: the bar of the note stands 251.5 px under the hero and the two sentences 0.5 and 22.5 px under the bar\'s top', () => {
+    // MEASURED on the picture, by its ink: the bar from y 401.5 to 441.5, where ours stood from 401 to 441; the two sentences 2.0 px above ours.
+    const hero = named(give(now, 'desktop'), 'hero')!;
+    const markup = renderToStaticMarkup(createElement(Fragment, null, hero.content));
+    const bar = /top:([\d.]+)px[^>]*><span data-bar=""/.exec(markup);
+    expect(Number(bar![1])).toBe(251.5);
+    const lines = ['Sun breaking through.', 'Rainbow in the eastern sky.'].map((line) => {
+      const before = markup.slice(0, markup.indexOf(`>${line}<`));
+      return Number(/top:([\d.]+)px/.exec(before.slice(before.lastIndexOf('position:absolute')))![1]);
+    });
+    expect(lines).toEqual([251.5 + NOTE_LINE_UNDER_BAR, 251.5 + NOTE_LINE_UNDER_BAR + 22]);
+    expect(NOTE_LINE_UNDER_BAR).toBe(0.5);
+  });
+});
+
 describe('This week', () => {
   it('the title block, the sentence, and four rows a day with the chance of rain only where the value map gives one', () => {
     for (const layout of THREE) {
@@ -325,6 +357,16 @@ describe('This week', () => {
       expect([0, 1, 2, 3, 4, 5, 6].map((d) => text(parts, `day:${d}`)), layout).toEqual([['TODAY', '84°', '57°', '40%'], ['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°', '60%'], ['TUE', '74°', '54°', '40%'], ['WED', '79°', '55°']]);
       expect(parts.some((p) => p.press), `${layout}: a day is not a control (R17)`).toBe(false);
     }
+  });
+
+  it('Desktop 03: the first day is centred at x 234.8 and the days step 156.4; the high stands 19 px and the low 40.5 px under the column\'s top', () => {
+    // MEASURED on the picture, by its ink: every day's type stood 1.2 px right of the picture's, the highs 1.5 px above it and the
+    // lows 1.0 px above it; the days' names and the chance of rain stood level with it.
+    const parts = give(week, 'desktop');
+    const centres = [0, 1, 2, 3, 4, 5, 6].map((d) => named(parts, `day:${d}`)!.at.x + named(parts, `day:${d}`)!.at.width! / 2);
+    centres.forEach((x, d) => expect(x, `day ${d}`).toBeCloseTo(234.8 + d * 156.4, 5));
+    const tops = [...renderToStaticMarkup(named(parts, 'day:0')!.content as never).matchAll(/top:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(tops).toEqual([2, 19, 40.5, 58.5]);
   });
 });
 
@@ -582,5 +624,83 @@ describe('the travelling label of Tonight (SCREENS.md 4, R16)', () => {
         expect((b.x - a.x) / step).toBeGreaterThanOrEqual(TRAVEL.apart);
       }
     }
+  });
+});
+
+describe('the sweep by eye on iPad and iPhone: the type where the pictures set it', () => {
+  const html = (part: ScreenPart) => renderToStaticMarkup(createElement(Fragment, null, part.content));
+  const tops = (part: ScreenPart) => [...html(part).matchAll(/top:(-?[\d.]+)px/g)].map((m) => Number(m[1]));
+  const TURN = Math.PI / 6;
+
+  it('iPad 01: each hour\'s type stands where the picture sets it by hand, up to 11.5 px further out than the reach where the ring\'s moons and stars stand', () => {
+    // MEASURED on approved iPad 01 by the type's ink, ours minus the picture's before the mend: 8 PM x +7.0 y +3.5, 10 PM x +4.2, 11 PM x +4.8 y +4.2,
+    // 1 AM x -5.3 y +5.3, 2 AM x -6.1 y +1.6, 4 AM x -5.0 y -4.9, 5 AM x -4.3 y -11.6, 7 AM y -2.7; 12 AM and 6 AM stood on it.
+    expect(IPAD_HOUR_NUDGE).toEqual({ 1: [5.5, -5.5], 2: [6, -1.5], 3: [0, 0.5], 4: [5, 5], 5: [4.5, 11.5], 7: [0.5, 2.5], 8: [-7, -3.5], 9: [-1, 0.5], 10: [-4, -0.5], 11: [-5, -4.5] });
+    const parts = give(now, 'ipad');
+    // hour[k] is k hours after 7 PM: the hour of the clock face is (7 + k) % 12.
+    for (let k = 1; k <= 12; k += 1) {
+      const face = (7 + k) % 12;
+      const [nx, ny] = IPAD_HOUR_NUDGE[face] ?? [0, 0];
+      const at = named(parts, `hour:${k}`)!.at;
+      expect(at.x, `hour ${k} x`).toBeCloseTo(598 + Math.sin(face * TURN) * 243 - 1 + nx, 5);
+      expect(at.y, `hour ${k} y`).toBeCloseTo(366.5 - Math.cos(face * TURN) * 243 - 17 - 1.5 + 3.5 * Math.sin(face * TURN) ** 2 + ny, 5);
+    }
+    // 5 AM, the furthest: the picture's label is centred at x 722.8 with its top at y 570.4.
+    expect(named(parts, 'hour:10')!.at.x).toBeCloseTo(723, 1);
+    expect(named(parts, 'hour:10')!.at.y).toBeCloseTo(570.8, 1);
+  });
+
+  it('iPad 01: the days stand by their own words\' widths as the picture sets them, the readings\' labels 2 px and values 20 px under their box\'s top, the numeral 15 px over the hero\'s', () => {
+    // MEASURED on approved iPad 01 by the ink, ours minus the picture's before the mend: SAT x +1.6, SUN +1.9, MON +3.3, TUE +3.3 (FRI +0.3, WED -0.2);
+    // the readings' labels y -1.2 and -0.7, their values -1.7 and -1.2; "64°" y -1.5 to -1.9.
+    expect([...IPAD_DAY_NUDGE]).toEqual([0, 0, -1.5, -2, -3.5, -3.5, 0]);
+    const parts = give(now, 'ipad');
+    [0, 1, 2, 3, 4, 5, 6].forEach((d) => expect(named(parts, `day:${d}`)!.at.x + named(parts, `day:${d}`)!.at.width! / 2, `day ${d}`).toBeCloseTo(192.2 + d * 136.67 + IPAD_DAY_NUDGE[d]!, 5));
+    for (const name of ['wind', 'humidity', 'pressure', 'sun']) expect(tops(named(parts, `reading:${name}`)!), name).toEqual([2, 20]);
+    expect(tops(named(parts, 'hero')!)[0]).toBe(-15);
+  });
+
+  it('iPhone 01: 8 PM stands 6 px higher over its chance of rain and 10 PM 2.5 px higher, a temperature 3.5 px under its label, a reading\'s label 6.5 px and its value 3 px under the row\'s top', () => {
+    // MEASURED on approved iPhone 01 by the ink, ours minus the picture's before the mend: 8 PM y +6.0, 10 PM y +2.3, 12 AM x -1.5, 6 AM x -1.7,
+    // 4 AM x +1.1; every temperature a further +0.7 under its label; the readings' labels y -1.0 to -1.3, their values +0.7.
+    expect(PHONE_HOUR_NUDGE).toEqual({ 0: [1.5, 0], 4: [-1, 0], 6: [1.5, -0.5], 8: [-0.5, -6], 10: [-1, -2.5] });
+    expect(PHONE_HOUR_GAP).toBe(3.5);
+    const parts = give(now, 'iphone');
+    // 8 PM and 4 AM stand at mirrored hours of the face: without the picture's hand 8 PM would stand level with 4 AM.
+    const [eight, four, ten, two] = [1, 9, 3, 7].map((k) => named(parts, `hour:${k}`)!.at);
+    expect(eight!.y - four!.y).toBeCloseTo(-6, 5);
+    expect(ten!.y - two!.y).toBeCloseTo(-2.5, 5);
+    expect(html(named(parts, 'hour:1')!)).toContain('gap:3.5px');
+    for (const name of ['wind', 'humidity', 'pressure', 'sun']) expect(tops(named(parts, `reading:${name}`)!), name).toEqual([6.5, 3]);
+  });
+
+  it('Desktop 02, iPad 02 and iPhone 02: each hour\'s label stands at the picture\'s top, and its temperature 5.5 px under it on Desktop and iPad, 3.5 px on iPhone', () => {
+    // MEASURED on the three approved pictures by the ink, ours minus the picture's before the mend. Desktop: labels y -1.0, -1.1, then -0.6 five times,
+    // -0.3, +0.1, each temperature a further -0.5. iPad: NOW y -1.5 x -0.7, 9 PM x -1.4, the rest y -0.5 to -0.7, each temperature a further -0.5.
+    // iPhone: labels y -0.8, -1.0, 0.0, -0.7, +0.1 and temperatures +0.9, +0.7, +1.6, +0.9, +1.7.
+    expect(POINT_GAP).toEqual({ desktop: 5.5, ipad: 5.5, iphone: 3.5 });
+    const want: Record<string, [number, number][]> = {
+      desktop: [[116, 312], [287, 336], [457, 375.5], [608, 375.5], [747, 375.5], [890, 375.5], [1036, 359.5], [1173, 304], [1313, 251]],
+      ipad: [[99.5, 317.5], [245.5, 338.5], [388, 374.5], [504.5, 362.5], [629.5, 362.5], [756.5, 362.5], [875.5, 357.5], [993, 310], [1112, 264.5]],
+      iphone: [[55, 412.5], [128, 444.5], [206, 452.5], [276, 433.5], [343, 372.5]],
+    };
+    for (const layout of THREE) {
+      const hours = give(tonight, layout).filter((part) => part.name.startsWith('hour:'));
+      expect(hours.map((part) => [part.at.x, part.at.y]), layout).toEqual(want[layout]);
+      for (const part of hours) expect(html(part), `${layout} ${part.name}`).toContain(`gap:${POINT_GAP[layout]}px`);
+    }
+  });
+
+  it('iPhone 02 and iPhone 03: the title stands 2 px, the place 31.5 px and the sentence 61.5 px under the block\'s top, its second line 19 px on', () => {
+    // MEASURED on approved iPhone 02 and 03 by the ink, ours minus the picture's before the mend: the title y -1.0, the place -1.3,
+    // the sentence's first line -2.1 and its second -1.1.
+    expect(TITLE_ROWS.iphone).toEqual({ title: 2, place: 31.5, sentence: 61.5, step: 19 });
+  });
+
+  it('iPad 03: the first day is centred at x 181; the high stands 19 px, the low 40.5 px and the chance of rain 58.5 px under the column\'s top', () => {
+    // MEASURED on approved iPad 03 by the ink, ours minus the picture's before the mend: every day x -0.8, the highs y +0.5, the lows and the chance of rain y -1.0.
+    const parts = give(week, 'ipad');
+    [0, 1, 2, 3, 4, 5, 6].forEach((d) => expect(named(parts, `day:${d}`)!.at.x + named(parts, `day:${d}`)!.at.width! / 2, `day ${d}`).toBeCloseTo(181 + d * 138.7, 5));
+    expect(tops(named(parts, 'day:0')!)).toEqual([2, 19, 40.5, 58.5]);
   });
 });

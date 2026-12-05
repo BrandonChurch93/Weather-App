@@ -8,7 +8,8 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { balancedLines } from '../src/ui/screens/group3/chipRoom';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
@@ -48,6 +49,20 @@ const named = (parts: ScreenPart[], name: string): ScreenPart | undefined => par
 const words = (values: Values): Values => withValues(values, { 'map.headline': value('Storms over Atlanta.'), 'map.line': value('Thunderstorms until 11 PM EDT.') });
 
 describe('The Map', () => {
+  it('Desktop 11: the unit after the legend\'s last number is the label\'s own type, written as it is, 4 px after "30"', () => {
+    // MEASURED on approved Desktop 11: "mph" at 12 px, weight 600, 85% white, at x 200.4 after "30"; as the unit role (13 px, 500, 74%) it stood 1.8 px left.
+    for (const layout of REFERENCE) {
+      const legend = html(named(map.parts(props(FRAMES[layout], words(day), { layer: 'wind' })), 'own:legend'));
+      const unit = /<span style="([^"]*)" data-legend-unit="">mph<\/span>/.exec(legend);
+      expect(unit, layout).not.toBeNull();
+      expect(unit![1], layout).toContain('text-transform:none');
+      expect(unit![1], layout).toContain('letter-spacing:0');
+      expect(unit![1], layout).toMatch(/margin-left:[\d.]+px/);
+      expect(legend, layout).toMatch(/class="[^"]*label[^"]*"[^>]*data-legend-label="right">30<span/);
+    }
+    expect(LEGEND_UNIT_GAP).toBe(4);
+  });
+
   it('is no longer a stand-in', () => {
     expect(map.standIn).toBe(false);
   });
@@ -417,5 +432,25 @@ describe('the knob\'s light at rest (MOTION 11, Time bar)', () => {
     expect(full).toContain('data-knob-swell="1"');
     const knob = (bar: string): string => /<span[^>]*data-knob=""[^>]*>/.exec(bar)![0].replace(/box-shadow:[^;"]*/, '').replace(/ data-knob-swell="[^"]*"/, '');
     expect(knob(full)).toBe(knob(rest));
+  });
+});
+
+describe('iPhone 09 to 12: the headline\'s break', () => {
+  it('iPhone 09 to 12: a headline of two lines breaks where its longer line is shortest, as the four pictures do, by the type\'s own widths and not by the browser', () => {
+    // MEASURED in a browser on iPhone 10 before the mend: "Heat in" over "the Southwest." (70 and 149 px) where the picture sets
+    // "Heat in the" over "Southwest." (107 and 112 px); the browser's own balance gave the first.
+    const lines = (words: string) => balancedLines(words, 22, 600, MAP_PLACES.iphone.headline.measure!);
+    expect(lines('Rain over the Front Range.')).toEqual(['Rain over the', 'Front Range.']);
+    expect(lines('Heat in the Southwest.')).toEqual(['Heat in the', 'Southwest.']);
+    expect(lines('Wind across the Plains.')).toEqual(['Wind across', 'the Plains.']);
+    expect(lines('Cloud over the Northwest.')).toEqual(['Cloud over the', 'Northwest.']);
+    expect(lines('Storms over Atlanta.')).toEqual(['Storms over', 'Atlanta.']);
+    expect(lines('Clear.')).toEqual(['Clear.']);
+    // On the page: each line a block of its own that never wraps, the words read whole.
+    const parts = map.parts(props(FRAMES.iphone, withValues(day, { 'map.headline': value('Heat in the Southwest.'), 'map.line': value('103° in Phoenix.') }), { layer: 'temperature' }));
+    const markup = html(named(parts, 'headline'));
+    expect([...markup.matchAll(/data-map-words-line="">([^<]*)</g)].map((m) => m[1])).toEqual(['Heat in the ', 'Southwest.']);
+    // Desktop and iPad set the headline on one line, as before.
+    expect(html(named(map.parts(props(FRAMES.desktop, words(day))), 'headline'))).not.toContain('data-map-words-line');
   });
 });

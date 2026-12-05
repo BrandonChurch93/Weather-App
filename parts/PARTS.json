@@ -30,7 +30,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "6cf1bbcd406d84d598038ec11e2b0270bac73a415e806b971cbffaeb1ee0fce5",
+      "sha256": "deb9ee66f7ee11b4d325ac8dbe564f3e736c7cb6368cd5d0660220c94c867764",
       "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "c6fb109b50bceaa759b4a4c70482cd023d99f92e6d4d2c075b2039016d37e964",
+      "sha256": "58a6ceaea29890779c23d1e72251f92a8852f753163eaec04bf38c84010ec838",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "d21040d92fef2817caaee5f5be7ee790733d0557110857618ac6e06f62c10fcb",
+      "sha256": "da27c20d054e3d2eaeae60e362ea5a3519e70d3bc1c62e296dddcb0b35fda8fd",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -102,7 +102,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "d3ad3264d65ab19c549ae905feaf382f399c45dac8571f368fa6c3d6c8ed9a87",
+      "sha256": "1f93d5a257001e10c5c3f51b0dc3661dd57d995ac86f221f8da18cc1c7abdb7d",
       "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "d38b74b0b7b295f49b08e569830a4f33753c53662d2ab453865aa2c0c4f31263",
+      "sha256": "c56004bc2c630da30120b9e551b0c5ee41612e223e113b273e9fde30432252ca",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "629d8d50ae9a7ff0be369ab023bc3c2dd091d173f6492e8d302b8e75c5a9a2d4",
+      "sha256": "603c07c7b94af813f659e7fb372ee0372e542b01936b4e32cce5638544005cb0",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "19245e86e1ff245e364974fe05c214c5460c3d00af0eaa06e08bf1c0863e280c",
+      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
       "says": "The hour ring of iPad and iPhone (method parts 11 and 1). In work by the small things' builder in src/world/small/ since Dec 5, 2026, 7:00 AM MT: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17 and I25; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77). Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece; the ring's own tube (the small things' builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone, and its NOW mark a bright bead of glass, not a light."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "19245e86e1ff245e364974fe05c214c5460c3d00af0eaa06e08bf1c0863e280c",
+      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
       "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {

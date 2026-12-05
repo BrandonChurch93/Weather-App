@@ -185,6 +185,9 @@ export interface HeroRows {
   fit?: number;
 }
 
+/** The top of the note's first line under the top of its bar, reference px, as Desktop 01 has it. */
+export const NOTE_LINE_UNDER_BAR = 0.5;
+
 /**
  * The hero block: the temperature, the condition, the feels line and, where
  * the layout has it, the note with its bar. The words of the state in force
@@ -234,7 +237,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
                   <span data-bar="" style={{ display: 'block', width: frame.px(3), height: frame.px(40), borderRadius: frame.px(1.5), background: 'linear-gradient(#ff8a5c, #ffd36b, #7fe0a6, #6aa8ff, #b48cff)' }} />
                 </Put>
                 {lines.map((text, i) => (
-                  <Put key={text} frame={frame} x={15} y={rows.note! + 3 + i * 22}><T role="sentence" style={{ maxWidth: frame.px(330) }}>{text}</T></Put>
+                  <Put key={text} frame={frame} x={15} y={rows.note! + NOTE_LINE_UNDER_BAR + i * 22}><T role="sentence" style={{ maxWidth: frame.px(330) }}>{text}</T></Put>
                 ))}
               </>
             ) : null}
@@ -390,7 +393,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
               <span data-dot="" style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px) }} />
             </Put>
           ) : null}
-          <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put>
+          <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value">{row.temp.text}</T></Put>
           {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
           {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
         </Box>
@@ -444,6 +447,8 @@ export interface WeekRow {
   inFrame?: boolean;
   /** How many days the row shows where it has no room for seven. */
   days?: number;
+  /** How far each day's column stands from the even step, in the row's own px: read off the picture. */
+  nudge?: readonly number[];
 }
 
 /** The week's labels: one control a day, each opening This week. */
@@ -459,7 +464,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: row.first + d * row.step - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
+      at: { x: row.first + d * row.step + (row.nudge?.[d] ?? 0) - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
       content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} />,
@@ -471,7 +476,7 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
 export function desktopParts(props: ScreenProps): ScreenPart[] {
   return [
     ...placePart(props, { x: 50, y: 47 }, 'canonical', 31),
-    ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251, inset: 13 }),
+    ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251.5, inset: 13 }),
     ...hoursList(props),
     ...readingsGrid(props),
     ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0] }),

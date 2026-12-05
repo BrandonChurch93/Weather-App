@@ -32,18 +32,19 @@ export function trainStream(seed: number): (i: number) => number {
  * number of turns across its set's tile (so the texture tiles) and in the loop (so the sea loops).
  * `windToRad` is the heading the wind blows toward, seen from the camera (0 away from the eye, positive to screen right).
  * `slopeFall` is the layout's (see settings): how each set's slope goes with a wave's length.
+ * `longestM` is each set's longest wave, m: the layout's where the picture's swell is longer (WATER.swellM).
  */
-export function waveTrains(windToRad: number, loopSeconds: number, seed: number, g: number, timeScale: number, slopeFall: readonly number[] = WATER.slopeFall.desktop): WaveTrain[] {
+export function waveTrains(windToRad: number, loopSeconds: number, seed: number, g: number, timeScale: number, slopeFall: readonly number[] = WATER.slopeFall.desktop, longestM: readonly number[] = WATER.longestM): WaveTrain[] {
   const rnd = trainStream(seed), rad = (deg: number) => (deg * Math.PI) / 180;
   const sets = WATER.tileM.length, per = Math.floor(WATER.trains / sets);
   const trains: WaveTrain[] = [], taken = new Set<string>();
   const [lo, hi] = [rad(WATER.spreadDeg[0]), rad(WATER.spreadDeg[1])];
   for (let s = 0; s < sets; s++) {
-    const tile = WATER.tileM[s], least = tile / WATER.longestM[s];
+    const tile = WATER.tileM[s], least = tile / longestM[s];
     const set: WaveTrain[] = [];
     for (let j = 0; j < per; j++) {
       const i = s * per + j, side = j % 2 ? -1 : 1;
-      const want = tile / (WATER.longestM[s] * Math.pow(WATER.shortestM[s] / WATER.longestM[s], per > 1 ? j / (per - 1) : 0));
+      const want = tile / (longestM[s] * Math.pow(WATER.shortestM[s] / longestM[s], per > 1 ? j / (per - 1) : 0));
       // Every `spreadInsideOf`-th pair of a set stands anywhere between the wind and the spread's edge (see settings).
       const inside = WATER.spreadInsideOf > 0 && (j >> 1) % WATER.spreadInsideOf === WATER.spreadInsideOf - 1;
       const from = inside ? 0 : lo;
@@ -65,7 +66,7 @@ export function waveTrains(windToRad: number, loopSeconds: number, seed: number,
       taken.add(lengthM.toFixed(6));
       const period = TAU / Math.sqrt(g * k + SURFACE_TENSION * k * k * k) / timeScale;
       set.push({
-        kx: (TAU * m) / tile, kz: (TAU * n) / tile, slope: Math.pow(lengthM / WATER.longestM[s], slopeFall[s]),
+        kx: (TAU * m) / tile, kz: (TAU * n) / tile, slope: Math.pow(lengthM / longestM[s], slopeFall[s]),
         turns: Math.max(1, Math.round(loopSeconds / period)), phase: rnd(i + 1000) * TAU, set: s, m, n, lengthM,
       });
     }

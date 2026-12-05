@@ -16,7 +16,9 @@ import {
   LINE_HEIGHT_NUMERAL,
   LOOK_VARIABLE,
   LOOK_WHITE_VARIABLE,
+  PICTURE_TRACKING_EM,
   READING_TRACKING_EM,
+  READING_UNIT_WEIGHT,
   READING_UNIT_GAP_PX,
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
@@ -50,6 +52,7 @@ function layoutBlock(layout: TypeLayout): string {
   }
   lines.push(`  --type-reading-tracking: ${READING_TRACKING_EM[layout]};`);
   lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
+  lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -65,7 +68,10 @@ function roleBlock(name: TypeRoleName): string {
   // The one colour that is not a share of white keeps its own rule; a look never eases it.
   if (role.colour !== undefined) lines.push(`  color: ${role.colour};`);
   else lines.push(share(role.white), `  color: ${WHITE_COLOUR};`);
-  if (role.tracking !== undefined) lines.push(`  letter-spacing: ${role.tracking}em;`);
+  // SCREENS 8's own spacing first; where it names none, the approved pictures' (PICTURE_TRACKING_EM). A unit
+  // inside a value keeps the letters as written, as on the pictures.
+  const tracking = role.tracking ?? (PICTURE_TRACKING_EM as Partial<Record<TypeRoleName, number>>)[name] ?? (name === 'unit' ? 0 : undefined);
+  if (tracking !== undefined) lines.push(`  letter-spacing: ${tracking}em;`);
   if (name === 'reading') lines.push('  letter-spacing: calc(var(--type-reading-tracking) * 1em);', '  font-variant-numeric: proportional-nums;');
   if (role.capitals) lines.push('  text-transform: uppercase;');
   const blocks = [`.${name} {\n${lines.join('\n')}\n}`];
@@ -84,7 +90,7 @@ function roleBlock(name: TypeRoleName): string {
         `.${name}Unit {`,
         `  font-size: calc(var(${sizeVariable(name)}-unit) * 1px * ${scale});`,
         `  line-height: ${LINE_HEIGHT_NUMERAL};`,
-        `  font-weight: ${role.weight};`,
+        `  font-weight: ${READING_UNIT_WEIGHT};`,
         share(role.unitWhite ?? role.white),
         `  color: ${WHITE_COLOUR};`,
         `  margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(${sizeVariable(name)})) * 1px * var(--type-s));`,
@@ -92,7 +98,7 @@ function roleBlock(name: TypeRoleName): string {
       ].join('\n'),
     );
   }
-  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));\n}`);
+  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));\n}`);
   return blocks.join('\n\n');
 }
 

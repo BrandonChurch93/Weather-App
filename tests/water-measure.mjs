@@ -49,9 +49,24 @@ export const ROWS_BELOW = [10, 20, 40, 80, 120, 160, 200, 240, 280];
 // water's: when they move, these move). `--plates-ours cx,w,bottom;cx,w,bottom` replaces ours.
 export const PLATES = {
   picture: [{ name: 'FRI', cx: 376, w: 135, bottom: 668 }, { name: 'TUE', cx: 1031, w: 135, bottom: 668 }],
-  ours: [{ name: 'FRI', cx: 338, w: 140, bottom: 660 }, { name: 'TUE', cx: 1003, w: 146, bottom: 660 }],
+  ours: [{ name: 'FRI', cx: 373, w: 133, bottom: 668 }, { name: 'TUE', cx: 1030, w: 133, bottom: 668 }], // read from the still on main fd0befc: the sixteenth join moved the plates
 };
 const LABEL = { top: 698, half: 40 }; // the day's label and temperatures under a plate: rows from `top`, centre +- half
+// D210: the upright grain at the horizon (the sky's builder's measure, D205). At the frame's own pixels, light 0 to
+// 255: the mean of each column over a band of rows, less the mean of the columns within GRAIN.boxPx of it; the
+// grain is the standard deviation of what is left, over the columns GRAIN.x of the width. `sea`: the rows
+// GRAIN.seaPx under the horizon; `sky`: the rows GRAIN.skyPx over it.
+const GRAIN = { boxPx: 25, x: [0.02, 0.42], seaPx: [3, 15], skyPx: [6, 22] };
+export function grain(full, y0, y1) {
+  const xa = Math.round(GRAIN.x[0] * full.w), xb = Math.round(GRAIN.x[1] * full.w), half = Math.floor(GRAIN.boxPx / 2);
+  const col = (x) => { let s = 0; for (let y = y0; y < y1; y++) s += full.lum[y * full.w + Math.min(Math.max(x, 0), full.w - 1)]; return (255 * s) / (y1 - y0); };
+  const means = []; for (let x = xa - half; x < xb + half; x++) means.push(col(x));
+  let sum = 0, sq = 0, n = 0, smooth = [];
+  for (let i = half; i < means.length - half; i++) { let b = 0; for (let j = -half; j <= half; j++) b += means[i + j]; smooth.push(b / (2 * half + 1)); const r = means[i] - b / (2 * half + 1); sum += r; sq += r * r; n++; }
+  const ms = smooth.reduce((a, b) => a + b, 0) / smooth.length;
+  return { fine: Math.sqrt(Math.max(sq / n - (sum / n) ** 2, 0)), broad: Math.sqrt(smooth.reduce((a, b) => a + (b - ms) ** 2, 0) / smooth.length) };
+}
+const UNDER = { rows: [6, 16], half: 0.22, beside: [0.56, 0.75], rim: [4, 14] }; // CSS px below and above a plate's bottom; shares of its width
 const MIRROR = { rowsMax: 84, reach: 0.71, differs: 0.2, rowShare: 0.15, lo: 0.02, hi: 0.98, gapRows: 3 };
 const TREND_HALF_ROWS = 24; // the row trend is the mean of the rows within this many rows
 const HALF = 0.5; // a band's size is twice the step at which its self-likeness falls to this
@@ -144,6 +159,40 @@ export function loadFull(file) {
   const lum = new Float64Array(w * h);
   for (let i = 0; i < w * h; i++) lum[i] = (0.2126 * raw[3 * i] + 0.7152 * raw[3 * i + 1] + 0.0722 * raw[3 * i + 2]) / 255;
   return { lum, w, h };
+}
+// D210, the swells of the near water. `top1`: the light of the brightest hundredth of the window (its 99th
+// percentile, the frame's own pixels, 0 to 1), which the white scratches raise. `swellPx`: the largest swell's
+// length on screen, CSS px up the screen: the window is first meaned along the row over SWELL.alongCssPx, then for
+// each step s (half octaves from SWELL.leastCssPx) the variance of the mean over s rows less the mean over 2 s rows
+// is taken; the step that holds the most, by a parabola through its neighbours, times SWELL.turn (a wave of
+// length L up the screen stands highest in the step L / 4).
+const SWELL = { top: 0.99, alongCssPx: 16, leastCssPx: 0.5, steps: 11, turn: 4 };
+export function swell(full, win) {
+  const k = PIXELS, x0 = win.x0 * k, y0 = win.y0 * k, w = (win.x1 - win.x0) * k, h = (win.y1 - win.y0) * k;
+  const at = (x, y) => full.lum[(y0 + Math.min(Math.max(y, 0), h - 1)) * full.w + x0 + Math.min(Math.max(x, 0), w - 1)];
+  const all = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) all.push(at(x, y));
+  all.sort((a, b) => a - b);
+  const top1 = all[Math.min(all.length - 1, Math.floor(all.length * SWELL.top))];
+  const ha = Math.floor((SWELL.alongCssPx * k) / 2), soft = new Float64Array(w * h);
+  for (let y = 0; y < h; y++) { let run = 0; for (let x = -ha; x <= ha; x++) run += at(x, y); for (let x = 0; x < w; x++) { soft[y * w + x] = run / (2 * ha + 1); run += at(x + ha + 1, y) - at(x - ha, y); } }
+  const col = new Float64Array((h + 1) * w); // the sums down each column, so a mean over rows is two reads
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) col[(y + 1) * w + x] = col[y * w + x] + soft[y * w + x];
+  const mean = (x, y, half) => { const a = Math.max(y - half, 0), b = Math.min(y + half + 1, h); return (col[b * w + x] - col[a * w + x]) / (b - a); };
+  const held = [];
+  for (let i = 0; i < SWELL.steps; i++) {
+    const half = Math.max(1, Math.round((SWELL.leastCssPx * k * 2 ** (i / 2)) / 2));
+    let sum = 0, sq = 0, n = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x += k) { const d = mean(x, y, half) - mean(x, y, 2 * half); sum += d; sq += d * d; n++; }
+    held.push({ px: (2 * half + 1) / k, v: sq / n - (sum / n) ** 2 });
+  }
+  let best = 0; for (let i = 1; i < held.length; i++) if (held[i].v > held[best].v) best = i;
+  let at2 = Math.log2(held[best].px);
+  if (best > 0 && best < held.length - 1) {
+    const a = held[best - 1].v, b = held[best].v, c = held[best + 1].v, den = a - 2 * b + c;
+    const xa = Math.log2(held[best - 1].px), xc = Math.log2(held[best + 1].px);
+    if (Math.abs(den) > 1e-18) at2 += (0.5 * (a - c) / den) * ((xc - xa) / 2);
+  }
+  return { top1, swellPx: SWELL.turn * 2 ** at2, atEnd: best === held.length - 1 };
 }
 export function streaks(full, win) {
   const k = PIXELS, x0 = win.x0 * k, y0 = win.y0 * k, w = (win.x1 - win.x0) * k, h = (win.y1 - win.y0) * k;
@@ -258,6 +307,11 @@ if (isMain) {
     line(`${name} streak height px (median)`, a.tallPx, b.tallPx, 2);
     line(`${name} bright share of window`, a.share, b.share, 4);
   }
+  for (const [name, win] of Object.entries(WINDOWS).filter(([n]) => !n.startsWith('far'))) {
+    const a = swell(pf, win), b = swell(of, win);
+    line(`${name} brightest 1% (light)`, a.top1, b.top1, 3);
+    line(`${name} largest swell on screen px${a.atEnd || b.atEnd ? ' (at the ruler\'s end)' : ''}`, a.swellPx, b.swellPx, 1);
+  }
   for (const [name, win] of Object.entries(LONG_WINDOWS)) {
     const a = streaks(pf, win), b = streaks(of, win);
     line(`${name} streak length px (90th percentile)`, a.long90Px, b.long90Px, 2);
@@ -267,6 +321,32 @@ if (isMain) {
   for (let i = 0; i < p.mirror.length; i++) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);
     line(`mirror ${p.mirror[i].name} width / plate width`, p.mirror[i].wide, o.mirror[i].wide, 2);
+  }
+  {
+    const pg = loadFull(pictureFile), og = loadFull(oursFile), hy = HORIZON_Y * PIXELS;
+    const ps = grain(pg, hy + GRAIN.seaPx[0], hy + GRAIN.seaPx[1]), os = grain(og, hy + GRAIN.seaPx[0], hy + GRAIN.seaPx[1]);
+    const pk = grain(pg, hy - GRAIN.skyPx[1], hy - GRAIN.skyPx[0]), ok = grain(og, hy - GRAIN.skyPx[1], hy - GRAIN.skyPx[0]);
+    line('upright grain, sea under the horizon (fine)', ps.fine, os.fine, 2);
+    line('upright grain, sea under the horizon (broad)', ps.broad, os.broad, 2);
+    line('upright grain, sky over the horizon (fine)', pk.fine, ok.fine, 2);
+    line('upright grain, sky over the horizon (broad)', pk.broad, ok.broad, 2);
+  }
+  // D200: the soft light under a plate and the plate's own light. Under: rows UNDER.rows below the plate's bottom,
+  // the plate's middle (UNDER.half of its width either side), against the water beside it over the same rows
+  // (UNDER.beside of the width from the middle). Rim: the rows UNDER.rim above the bottom, the same columns.
+  {
+    const pf2 = load(pictureFile), of2 = load(oursFile);
+    const box = (pl, x0, x1, y0, y1) => ({ x0: Math.round(pl.cx + x0 * pl.w), x1: Math.round(pl.cx + x1 * pl.w), y0: pl.bottom + y0, y1: pl.bottom + y1 });
+    const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    for (let i = 0; i < PLATES.picture.length; i++) {
+      const pp = PLATES.picture[i], op = oursPlates[i];
+      const under = (img, pl) => meanColour(img, box(pl, -UNDER.half, UNDER.half, UNDER.rows[0], UNDER.rows[1]));
+      const beside = (img, pl) => meanColour(img, box(pl, UNDER.beside[0], UNDER.beside[1], UNDER.rows[0], UNDER.rows[1]));
+      const rim = (img, pl) => meanColour(img, box(pl, -UNDER.half, UNDER.half, -UNDER.rim[1], -UNDER.rim[0]));
+      line(`under ${pp.name} red less beside`, under(pf2, pp).r - beside(pf2, pp).r, under(of2, op).r - beside(of2, op).r, 3);
+      line(`under ${pp.name} light / beside`, lumOf(under(pf2, pp)) / lumOf(beside(pf2, pp)), lumOf(under(of2, op)) / lumOf(beside(of2, op)), 2);
+      line(`plate ${pp.name} rim light`, lumOf(rim(pf2, pp)), lumOf(rim(of2, op)), 3);
+    }
   }
   const lw = lowerWindows(), pi = load(pictureFile), oi = load(oursFile), lp = {}, lo = {};
   for (const [name, win] of Object.entries(lw)) {

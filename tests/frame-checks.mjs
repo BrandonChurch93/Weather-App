@@ -10,6 +10,7 @@
 //   - SCREENS.md 10: the review menu, every setting as an address query, on the three layouts; never in capture;
 //   - Addresses: the frame's time is what the interface reads in capture.
 //   - SCREENS "Moving the map": the Map's fingers tell the runtime's hand, and the rested view is written by replace.
+//   - D197: the tab pill's lit inner pill travels over 1 beat between tabs, page and canvas alike; it fades under reduced motion.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -763,7 +764,7 @@ await withApp(async ({ browser, origin }) => {
           read: () => window.__read,
         };
       });
-      // A mouse drag: the travel since the press, scale 1, about nothing; then the hand is let go. The view is not turned (R10).
+      // A mouse drag: the travel since the press, scale 1, about the pointer; then the hand is let go. The view is not turned (R10).
       await page.mouse.move(scene.x, scene.y);
       await page.mouse.down();
       await page.mouse.move(scene.x + 40, scene.y + 20);
@@ -771,7 +772,7 @@ await withApp(async ({ browser, origin }) => {
       const drag = await calls();
       record.mapFingers.drag = drag;
       if (drag.some((one) => one[0] === 'view.drag')) failures.push('map fingers: with the hand a drag on the Map still turned the view');
-      told('a drag of 40, 20', drag.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, null]);
+      told('a drag of 40, 20', drag.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, inFrame(scene.x + 40, scene.y + 20)]);
       told('the lift', drag[drag.length - 1], ['letGo']);
       // The wheel, one notch away: one step in about the pointer.
       await page.mouse.wheel(0, -100);
@@ -818,7 +819,8 @@ await withApp(async ({ browser, origin }) => {
       record.mapFingers.touchAction = await touchAction();
       if (record.mapFingers.touchAction !== 'none') failures.push(`map fingers: on the Map with the hand the frame's touch-action is ${record.mapFingers.touchAction}, not none`);
       // A pinch by two fingers, 100 px apart then 200: the travel of their middle is nothing, the scale 2 about the
-      // middle. One finger lifts: nothing jumps. The other lifts: let go. No finger is cancelled by the browser.
+      // middle. One finger lifts: the travel and the scale do not jump, and the gesture is about the finger left. The
+      // other lifts: let go. No finger is cancelled by the browser.
       await page.evaluate(() => {
         window.__cancelled = 0;
         window.addEventListener('pointercancel', () => { window.__cancelled += 1; }, true);
@@ -841,9 +843,9 @@ await withApp(async ({ browser, origin }) => {
       const lifted = await calls();
       record.mapFingers.pinch = { pinched, oneLeft, lifted, cancelled: await page.evaluate(() => window.__cancelled) };
       if (pinched.some((one) => one[0] === 'view.drag')) failures.push('map fingers: a pinch on the Map turned the view');
-      told('the first finger', pinched[0], ['drag', 0, 0, 1, null]);
+      told('the first finger', pinched[0], ['drag', 0, 0, 1, inFrame(scene.x - 50, scene.y)]);
       told('two fingers 100 px apart moved to 200', pinched.filter((one) => one[0] === 'drag').pop(), ['drag', 0, 0, 2, middle]);
-      told('one finger lifted', oneLeft, [['drag', 0, 0, 2, middle]]);
+      told('one finger lifted', oneLeft, [['drag', 0, 0, 2, inFrame(scene.x - 100, scene.y)]]);
       told('the last finger lifted', lifted.pop(), ['letGo']);
       if (record.mapFingers.pinch.cancelled > 0) failures.push(`map fingers: the browser took ${record.mapFingers.pinch.cancelled} finger(s) of the pinch for itself (pointercancel)`);
       await cdp.detach();
@@ -890,6 +892,151 @@ await withApp(async ({ browser, origin }) => {
     }
     for (const problem of problems) failures.push(`map fingers: ${problem}`);
     await context.close();
+  }
+
+  // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
+  // `litFills`), Map to Places on Desktop. In capture, where the move holds its beat: at 0, 0.25, 0.5 and 1 of the
+  // beat the page's one fill stands 0, 7/16, 3/4 and the whole way between the two words' boxes, its width with it,
+  // and the canvas's own panel is on it. Under reduced motion, on a live page stepped by hand, it does not travel:
+  // two fills on the two words go with the 1-beat fade.
+  {
+    // A bar is four beats; the move starts on bar 8 and the pill travels through its first beat.
+    const STARTS = 8;
+    const BEAT = 0.25;
+    const settle = (share) => 1 - (1 - share) ** 2;
+    record.litPill = {};
+    const worstBy = {};
+    for (const size of SIZES) {
+      let worst = 0;
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/map`);
+      const at = (bars) =>
+        page.evaluate(async ({ bars, starts }) => {
+          if (bars === null) await window.drawn.setAddress('/map', null, starts);
+          else await window.drawn.setMove({ from: '/map', to: '/places', startedAtBars: starts }, null, bars);
+          const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+          const box = (el) => {
+            const rect = el.getBoundingClientRect();
+            return { x: rect.left - frame.left, y: rect.top - frame.top, width: rect.width, height: rect.height };
+          };
+          const tabs = {};
+          const filled = [];
+          for (const tab of ['now', 'map', 'places']) {
+            const el = document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
+            tabs[tab] = box(el);
+            if (!['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor)) filled.push(tab);
+          }
+          const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
+          const move = window.drawn.info().move;
+          return {
+            share: move ? move.share : null,
+            route: document.querySelector('[data-interface]').dataset.route,
+            tabs,
+            filled,
+            fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ ...box(el), opacity: Number(getComputedStyle(el).opacity) })),
+            own: chosen(window.drawn.interfacePanels()),
+            staged: chosen(window.drawn.readout('face')),
+          };
+        }, { bars, starts: STARTS });
+      const off = (a, b) => Math.max(...['x', 'y', 'width', 'height'].map((key) => Math.abs(a[key] - b[key])));
+      const rest = await at(null);
+      const mine = { rest, travel: [] };
+      record.litPill[size] = mine;
+      if (rest.fills.length !== 0 || rest.filled.join() !== 'map') failures.push(`lit pill, ${size}: at rest on the Map the fill is not the Map word's own (${rest.fills.length} travelling fills, the words filled: ${rest.filled.join(', ') || 'none'})`);
+          for (const share of [0, 0.25, 0.5, 1]) {
+        const seen = await at(STARTS + share * BEAT);
+        const way = settle(share);
+        const want = Object.fromEntries(['x', 'y', 'width', 'height'].map((key) => [key, seen.tabs.map[key] + (seen.tabs.places[key] - seen.tabs.map[key]) * way]));
+        mine.travel.push({ at: share, way, want, fills: seen.fills, own: seen.own, staged: seen.staged, moveShare: seen.share, route: seen.route });
+        const name = `lit pill, ${size}: Map to Places at ${share} of the beat`;
+        if (seen.share === null || seen.route !== 'map') failures.push(`${name}: the page is not in the move's first half on the Map (share ${seen.share}, route ${seen.route})`);
+        if (seen.fills.length !== 1 || seen.filled.length !== 0) failures.push(`${name}: ${seen.fills.length} fills on the page and ${seen.filled.length} words with a fill of their own, wanted one travelling fill`);
+        else {
+          worst = Math.max(worst, off(seen.fills[0], want));
+          if (off(seen.fills[0], want) > 0.5) failures.push(`${name}: the page's fill stands at ${JSON.stringify(seen.fills[0])}, wanted ${way} of the way from the Map word's box to the Places word's (${JSON.stringify(want)})`);
+          if (seen.fills[0].opacity !== 1) failures.push(`${name}: the fill is ${seen.fills[0].opacity} there, wanted whole`);
+          for (const [who, face] of [['the page\'s own answer for the canvas', seen.own], ['the frame the world was handed', seen.staged]]) {
+            if (face === null) continue;
+            if (face.length !== 1 || face[0].id !== 'tab-pill:map') failures.push(`${name}: ${who} holds ${JSON.stringify(face.map((one) => one.id))}, wanted the one panel tab-pill:map`);
+            else {
+              worst = Math.max(worst, off(face[0], seen.fills[0]));
+              if (off(face[0], seen.fills[0]) > 0.5) failures.push(`${name}: ${who} has the lit pill at ${JSON.stringify(face[0])}, the page at ${JSON.stringify(seen.fills[0])}`);
+            }
+          }
+        }
+      }
+      const first = mine.travel[0];
+      const last = mine.travel[mine.travel.length - 1];
+      if (first.fills.length === 1 && last.fills.length === 1 && !(last.fills[0].x > first.fills[0].x + 20)) failures.push(`lit pill, ${size}: in a beat the fill went from x ${first.fills[0].x} to ${last.fills[0].x}: it did not travel`);
+      // From the half of the move the interface stands on Places with the pill on its word; the move over, the fill is the word's own again.
+      const late = await at(STARTS + 2.5 * BEAT);
+      const over = await at(STARTS + 40 * BEAT);
+      mine.late = late;
+      mine.over = over;
+      if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
+      if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
+      for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
+      await context.close();
+      worstBy[size] = worst;
+    }
+
+    // Reduced motion, on a live page whose time is stepped by hand (Playwright's clock; `gate=off`, so every step
+    // draws): the pill does not travel. The old fill goes and the new one comes by the fade's own share (the runtime
+    // lengthens a live move to land on a beat, so the fade written as 1 beat runs up to 2 here).
+    const calm = await browser.newContext({ viewport: { width: config.sizes.desktop.width, height: config.sizes.desktop.height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const still = await calm.newPage();
+    const stillProblems = [];
+    still.on('console', (message) => {
+      if (message.type() === 'error') stillProblems.push(`console: ${message.text()}`);
+    });
+    still.on('pageerror', (error) => stillProblems.push(`page: ${error}`));
+    await still.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
+    await still.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
+    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load' });
+    await still.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await still.evaluate(() => window.drawn.ready);
+    const beatMs = (await still.evaluate(() => window.drawn.info().barSeconds)) * 250;
+    // Past the opening, so nothing else moves a part.
+    await still.clock.fastForward(beatMs * 10);
+    const seenNow = () =>
+      still.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const left = (el) => el.getBoundingClientRect().left;
+        const word = (tab) => document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
+        const to = word('places').getBoundingClientRect();
+        return {
+          move: face.dataset.move ?? null,
+          share: face.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare),
+          route: face.dataset.route,
+          words: { map: left(word('map')), places: left(word('places')) },
+          tap: { x: to.left + to.width / 2, y: to.top + to.height / 2 },
+          fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ x: left(el), opacity: Number(getComputedStyle(el).opacity) })),
+        };
+      });
+    const before = await seenNow();
+    await still.mouse.click(before.tap.x, before.tap.y);
+    const faded = [];
+    let arrived = false;
+    for (let i = 0; i < 40 && !arrived; i += 1) {
+      await still.clock.fastForward(beatMs / 8);
+      const one = await seenNow();
+      if (one.move !== null) faded.push(one);
+      arrived = one.route === 'places' && one.move === null && faded.length > 0;
+    }
+    const after = await seenNow();
+    record.litPill.reduced = { before, instants: faded.map((one) => ({ move: one.move, share: one.share, route: one.route, fills: one.fills })), after };
+    if (before.move !== null || before.fills.length !== 0) failures.push(`lit pill, reduced motion: before the tap the page is in a move or draws a travelling fill (${JSON.stringify(before)})`);
+    if (!arrived) failures.push(`lit pill, reduced motion: a tap on Places did not arrive there in 5 beats (${JSON.stringify(after)})`);
+    if (after.fills.length !== 0) failures.push('lit pill, reduced motion: the move over, a travelling fill is still drawn');
+    if (faded.length < 3) failures.push(`lit pill, reduced motion: only ${faded.length} instants of the fade were drawn in steps of an eighth of a beat`);
+    // The words' boxes shift by the weight of the lit word when the interface turns at the half: each fill is held to the word as that instant draws it.
+    const strayed = faded.filter((one) => one.move !== 'reduced-fade' || one.fills.length !== 2 || Math.abs(one.fills[0].x - one.words.map) > 0.5 || Math.abs(one.fills[1].x - one.words.places) > 0.5 || Math.abs(one.fills[0].opacity + one.fills[1].opacity - 1) > 0.01 || Math.abs(one.fills[1].opacity - one.share) > 0.01);
+    for (const one of strayed.slice(0, 3)) failures.push(`lit pill, reduced motion: an instant of the move drew ${JSON.stringify(one)}, wanted the fade with two fills, on the Map word and on the Places word, the new one there by the fade's share and the two one whole between them`);
+    const comes = faded.map((one) => one.fills[1]?.opacity ?? 0);
+    if (comes.some((value, i) => i > 0 && value < comes[i - 1])) failures.push(`lit pill, reduced motion: the new fill does not only come (${comes.join(', ')})`);
+    if (comes.length > 0 && !(comes[comes.length - 1] > 0.5)) failures.push(`lit pill, reduced motion: the new fill never came past half (${comes.join(', ')})`);
+    for (const problem of stillProblems) failures.push(`lit pill, reduced motion: ${problem}`);
+    await calm.close();
+    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; on the Places word from the half; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the new one there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
   }
 
   // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the

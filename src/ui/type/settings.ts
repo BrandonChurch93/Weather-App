@@ -26,7 +26,8 @@ export const HERO_FLOOR_IPHONE_PX = 88;
 export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 } as const;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
-export const UNIT_GAP_PX = 3;
+/** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
+export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
 export const UNIT_GAP_PERCENT_PX = 1;
 
 /**
@@ -36,8 +37,25 @@ export const UNIT_GAP_PERCENT_PX = 1;
  * The letters are pulled together by this share of the size.
  */
 export const READING_TRACKING_EM = { desktop: -0.035, ipad: -0.035, iphone: -0.035 } as const;
+/**
+ * The weight of the unit beside the large value. SCREENS 8 gives the reading 300 and its unit a size and a share of
+ * white; the pictures set the unit heavier than the number. MEASURED on Desktop 04 to 08: "mph", "%", "in" and "PM"
+ * at weight 420; at 300 they carried 22 to 27% less ink than the pictures'.
+ */
+export const READING_UNIT_WEIGHT = 420;
 /** Space between the large value and its unit, CSS px in the reference frame; "%" keeps its 1 px. */
 export const READING_UNIT_GAP_PX = { desktop: 8, ipad: 8, iphone: 5.5 } as const;
+
+/**
+ * Letters pulled together where SCREENS 8 names no spacing and the approved pictures have one (the pictures win on
+ * look). A share of the size, the same on Desktop, iPad and iPhone. MEASURED on the sixteen Desktop pictures against
+ * the app at one address and frame: without them "Denver, Colorado" on Desktop 01 runs 4.6 px wider than the
+ * picture's, "Light rain" 5.0 px, "This week" on Desktop 03 4.5 px (the headline role), "Storms over Atlanta." on Desktop 16 5.7 px,
+ * a written sentence 1.2 to 2.3 px. The hero numeral and the labels keep the spacing SCREENS 8 gives them.
+ */
+export const PICTURE_TRACKING_EM = { headline: -0.018, title: -0.012, condition: -0.018, value: -0.006, sentence: -0.004, body: -0.003 } as const;
+/** The temperature in a Places cell (Desktop 16, iPad 16, iPhone 16): the title's size at weight 400, pulled together by this share. */
+export const PLACES_TEMP_TRACKING_EM = -0.02;
 
 /** The legibility rule: every text block has at least this contrast against what is behind it. */
 export const CONTRAST_FLOOR = 4.5;
