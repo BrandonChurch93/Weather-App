@@ -141,6 +141,11 @@ export const DECK = {
   // sunPeak, the strength of the forward share, was 0.8; at 0.35 (FITTED to the three pictures) the cloud nearest the
   // sun's bearing no longer stands pale against the sky.
   // D99: 0.18 (FITTED: iPhone's left edge and low left and iPad's right calmer, the left of Desktop's glass unmoved).
+  // D108: the cloud between the eye and the low sun throws the sun's direct light on through itself. throwForward is
+  // the width of that forward peak (the asymmetry of a Henyey-Greenstein lobe), throwGain its strength. Both FITTED to
+  // the three rose points at the left of Desktop 01 with the far left column's luma, the top of the frame and the
+  // right columns held within 3 display values.
+  throwForward: 0.5, throwGain: 0.8,
   sunForward: 0.62, sunEven: 0.08, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).

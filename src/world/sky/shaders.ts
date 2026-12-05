@@ -202,7 +202,8 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float cover = mix(mix(${f(bandOutside)}, ${f(bandCover)}, w), ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick * (1.0 - w));
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float open = skyBreak(d);
-  float inside = (1.0 - open) * (1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist));
+  // The shower's field ends at fieldEdgeKm; the bank is the sky's own cloud and runs on to the horizon.
+  float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist), 1.0, w);
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
   // The bank thins toward its edge: a body there is shallow, so it stands pale and lets the sky through.
   float mass = skyMass(q, w, fine) * inside * w;
@@ -235,7 +236,19 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float hideMass = 1.0 - exp(-mass * ${f(DECK.massDepth)} * slant);
   float hideBand = 1.0 - exp(-dens * ${f(DECK.depth)} * slant);
   float all = 1.0 - (1.0 - hideMass) * (1.0 - hideBand);
-  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass)) / max(all, 1e-4);
+  // The low sun behind the cloud: the cloud throws its direct light on through itself toward the eye that faces the
+  // sun (D108). Two things decide it: the angle between the sight line and the sun (a forward peak, DECK.throwForward,
+  // so nothing far from the sun's bearing or overhead), and the cloud's depth along the sight line (depth x exp(-depth):
+  // brightest where the cloud is thin to middling, dark where a body is thick).
+  float gt = ${f(DECK.throwForward)};
+  float pt = 0.0795775 * (1.0 - gt * gt) / safePow(1.0 + gt * gt - 2.0 * gt * mu, 1.5);
+  // Drops throw nearly all their light forward, so what counts on the way through is the depth less that share.
+  float deep = (mass * ${f(DECK.massDepth)} + dens * ${f(DECK.depth)}) * slant * ${f(1 - DECK.dropAsymmetry)};
+  // Only the bank's cloud stands between the eye and the low sun with the sun on its far side (w, the bank's weight):
+  // the cloud overhead lies deep in the field, where the direct light does not reach.
+  // Nothing comes through the shower's own thick cloud.
+  vec3 through = sunOn * (${f(DECK.throwGain)} * pt * deep * exp(-deep) * w * (1.0 - thick));
+  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) + through) / max(all, 1e-4);
   float hide = all * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
