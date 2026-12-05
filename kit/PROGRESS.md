@@ -4,22 +4,53 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 ## Status
 
-- Build: not started
-- Phase: none
-- Step in hand: none (the step numbers of the phase that are done, the one in hand, and the next thing to do; written again at every status)
+- Build: in progress
+- Phase: 0 (Ground truth)
+- Step in hand: Phase 0. Done: 1 (opener checked), 2 (shared rules copied), 11 (opener against the config), 12 (manifest green). In hand: 3 (first push), then 4 (`npm run clock`, `npm run look`), 13 (wake-up), 5 (first status). Next: agents for steps 6 to 10 and 14 to 21. (Written again at every status.)
 - Review: not reached
 - Quality check: not reached
 - Extensions: 0
-- Shared rules: `kit/shared/` copied from `studio-workflow` at commit: 7921650d2b5e2288accaab67160e6c841546b52b (the planner's copy, Dec 4, 2026; Phase 0 copies again and writes the commit here)
+- Shared rules: `kit/shared/` copied from `studio-workflow` at commit: 7921650d2b5e2288accaab67160e6c841546b52b (copied again by the Builder in Phase 0, step 2, Dec 4, 2026, 11:22 PM MT. MEASURED: `studio-workflow` HEAD is that same commit and all six files are byte for byte the planner's copy. `studio-workflow` has no `anchors/` folder, so the comparison pictures of quality-bar rule 28 do not exist: `kit/07-QUALITY-BAR.md`, Until the sets exist, holds.)
 - Wake-up: not set
 - Review page: none
 - Working address: none (the build's own preview address, `host.whileBuilding`, written at Phase 0, step 10; every status carries it)
 - Public address: none (the address on Brandon's Vercel project, written when he connects it; `host.public`)
-- Repo is private: not measured
+- Repo is private: no. MEASURED Dec 4, 2026, 11:22 PM MT: `BrandonChurch93/Weather-App` is PUBLIC; `Weather-App-Sound` is PRIVATE and exists; `Weather-App-Data` does not exist yet (permission 1 given, Phase 0 step 15 creates it public); `studio-workflow` is PRIVATE.
 
 ## Opener
 
-none
+Received Friday, December 4, 2026, 11:19 PM MT, word for word:
+
+```text
+BUILD MODE
+Project: Weather App
+Mode: Multi-agent
+Repo: https://github.com/BrandonChurch93/Weather-App (branch main)
+Kit path: AGENTS.md and kit/
+Final resolution: Ask before final render
+Render host: Cloud until the final render. Ask with the final resolution.
+Music file: Weather App - Track - 1m50s.wav in the private repo BrandonChurch93/Weather-App-Sound
+ElevenLabs budget: 0 (no calls)
+Quality clock: 36 hours
+Review stops: None
+Notes: Read AGENTS.md, then kit/00-README.md, then the kit in its order. Do not stop: build the whole thing in one shot, and send me screenshots along the way so I can review the progress and tackle any drift. You may create one more public repo, Weather-App-Data, for the scheduled weather job. You may use generated video for the street shots only.
+```
+
+The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The opener). MEASURED by reading both:
+
+| Opener line | Config key | Config value | Agree |
+| --- | --- | --- | --- |
+| Final resolution: Ask before final render | `film.finalResolution` | "Ask before final render" | yes |
+| ElevenLabs budget: 0 (no calls) | `elevenlabs.cap` | 0 | yes |
+| Quality clock: 36 hours | `quality.hours` | 36 | yes |
+| Review stops: None | `review.stops` | [] | yes |
+| Music file: Weather App - Track - 1m50s.wav in the private repo BrandonChurch93/Weather-App-Sound | `music.file`, `repo.soundRepo` | `audio/private/Weather App - Track - 1m50s.wav`, `BrandonChurch93/Weather-App-Sound` | yes (same file name, same repo) |
+
+- Every field of the BUILD MODE opener is present; no placeholder is left (first-minute check of `kit/shared/openers.md`: passed).
+- Mode: Multi-agent. Render host: cloud until the final render; asked together with the final resolution.
+- Permission 1, the data repo: GIVEN ("You may create one more public repo, Weather-App-Data, for the scheduled weather job.").
+- Permission 2, the street: GIVEN ("You may use generated video for the street shots only."). At most `film.street.maxClips` (3) clips, street shots only.
+- Chat title: "Weather App (Building)", set on his word of Dec 4, 2026, 1:17 PM MT ("Name this chat \"Weather App (Building)\" you will receive instructions soon").
 
 ## Latest pictures
 
@@ -140,7 +171,7 @@ none
 
 ## Notes from Brandon
 
-none
+- Dec 4, 2026, 11:19 PM MT: the opener (above). No line of it differs from the config, so nothing is overridden. Both Notes permissions are given.
 
 ## Probe results
 
@@ -196,7 +227,8 @@ none
 
 ## Session log
 
-none
+- Task 1 started Dec 4, 2026, 11:19 PM MT (the opener). Read so far: `AGENTS.md`, `kit/00-README.md`, all of `kit/shared/`, `kit/01-BRIEF.md`, `kit/02-SUBJECT.md`, `kit/05-ARCHITECTURE.md`, `kit/08-BUILD-ORDER.md`, `kit/PROGRESS.md`, `kit/addenda/README.md` (no addendum), the blocks of `config/showcase.json`. Stop condition 1 checked: 178 of 178 approved pictures present, every hash matches (MEASURED, `sha256sum -c` from `references/approved/`).
+- Dec 4, 2026, 11:22 PM MT: Phase 0 steps 1, 2, 11, 12 done. Build marked in progress.
 
 ## From planning (Dec 4, 2026)
 
