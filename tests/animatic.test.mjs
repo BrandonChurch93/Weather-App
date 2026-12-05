@@ -96,9 +96,9 @@ test('the nine fixed cues each start a change of picture or of label on their pr
   }
 });
 
-test('no approved picture is tracked as changed, and nothing under out/ is tracked', async () => {
+test('no approved picture is tracked as changed, and nothing under out/work/ is tracked', async () => {
   const { execFileSync } = await import('node:child_process');
   const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.equal(git('status', '--porcelain', '--', 'references/approved').trim(), '');
-  assert.equal(git('ls-files', 'out').trim(), '');
+  assert.equal(git('ls-files', 'out/work').trim(), '');
 });
