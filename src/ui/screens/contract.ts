@@ -307,6 +307,27 @@ export interface ScreenPart {
   title?: boolean;
   /** The group it belongs to for the arrow keys (SCREENS.md 9): parts of one group share one Tab stop. */
   group?: 'hours' | 'days' | 'chips' | 'cells' | 'rows' | 'facts';
+  /**
+   * The arrival of the opening the part follows (MOTION 9.3; SCREENS R47). Left out, the frame reads it from
+   * the group (`hours`; `days` is the week) and from the names of the four readings; any other part stands from
+   * the first frame, as the place and the temperature must. The frame draws the arrival: a screen does nothing.
+   */
+  arrives?: Exclude<OpeningPartName, 'tab-pill'>;
+}
+
+/** The parts of the interface in the order they arrive in the opening (SCREENS R47). */
+export type OpeningPartName = 'condition' | 'readings' | 'hours' | 'week' | 'tab-pill';
+
+/** The opening as the frame being drawn holds it (MOTION 9.3), from the runtime. */
+export interface OpeningView {
+  /** `first-open`: no data yet (SCREENS 5). `opening`: data is on hand and the screen is arriving. */
+  state: 'opening' | 'first-open';
+  /** How far each part has arrived, 0 to 1. */
+  parts: Readonly<Record<OpeningPartName, number>>;
+  /** The place and the temperature stand in type. */
+  numbers: boolean;
+  /** With no data, after 4 beats: the words of `first-open` stand where the condition goes. */
+  words: boolean;
 }
 
 // ----------------------------------------------------------------- the screen
@@ -359,6 +380,12 @@ export interface ScreenProps {
    * The frame always gives it; it is optional only so that props built by hand in a test stay valid.
    */
   move?: MoveNow | null;
+  /**
+   * The opening the frame being drawn is in, or null when the screen has arrived (MOTION 9.3). The frame
+   * arrives whole parts by itself (`ScreenPart.arrives`); a screen reads this only for what sits inside a part
+   * that stands: on Now the condition, inside the hero, follows `opening.parts.condition`.
+   */
+  opening?: OpeningView | null;
 }
 
 /** One screen. The default export of `src/ui/screens/<route>.tsx`. */

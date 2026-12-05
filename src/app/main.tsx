@@ -19,12 +19,13 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createPointerHand, openingFor, type ViewCalls } from './pointer';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
 import { mapViewOf, type MapView } from './mapView';
+import { openingView } from '../ui/frame/opening';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
@@ -245,6 +246,7 @@ function start(): void {
             reducedMotion={reducedMotion}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
+            opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
             kinds={Object.keys(config.kinds)}
@@ -299,6 +301,8 @@ function start(): void {
         } as object),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
         recordedInstant: (id) => source.recordedInstant(id),
+        // `drawer=standins` in a capture address: the stand-in drawer. No other page can ask for it.
+        ...(capture && drawerOf(window.location.href) === 'standins' ? { drawer: 'standins' as const } : {}),
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);

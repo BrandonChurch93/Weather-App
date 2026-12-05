@@ -106,6 +106,21 @@ function parseSize(value: string | null, config: AppConfig): FrameSize {
  * `address` may be a whole URL, or a path with a query, such as `/map?layer=wind`.
  */
 /**
+ * `drawer=standins`, read once from the address the page was opened at and only with `mode=capture`: the world
+ * makes no pipeline and draws every object as a flat stand-in (the film tool's fast pass). Null on any other
+ * address, so the page a visitor opens can never ask for it. It is not a part of `Address`: the drawer is chosen
+ * when the picture is made and no later address changes it.
+ */
+export function drawerOf(address: string): 'standins' | null {
+  const url = new URL(address, 'http://app.invalid/');
+  const query = new URLSearchParams(url.search);
+  if (url.hash.startsWith('#/') && url.hash.includes('?')) {
+    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, name) => query.set(name, value));
+  }
+  return query.get('mode') === 'capture' && query.get('drawer') === 'standins' ? 'standins' : null;
+}
+
+/**
  * `held` is the mode the app is already in: an address set from inside it (`window.drawn.setAddress`,
  * a link) is read in that mode, whatever its own `mode=` says or leaves out.
  */

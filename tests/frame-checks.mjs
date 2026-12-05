@@ -571,6 +571,160 @@ await withApp(async ({ browser, origin }) => {
     console.log(`pointer: a mouse drag on the scene turns the view (${record.pointer.turned}) and the lift lets it back to rest; a press from a control does not; the visit is kept live and nothing in capture`);
   }
 
+  // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the
+  // place and the temperature stand; the readings, the hours, the week and the frame's controls stand at the
+  // share the runtime reads for them (`info().opening.parts`); with no opening nothing is marked.
+  {
+    record.opening = {};
+    for (const size of SIZES) {
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}&opening=5.25#/`);
+      const seen = async (address) => {
+        await page.evaluate((to) => window.drawn.setAddress(to, null, 0), address);
+        return page.evaluate(() => {
+          const face = document.querySelector('[data-interface]');
+          const strength = (el) => Number(getComputedStyle(el).opacity);
+          const parts = {};
+          for (const el of face.querySelectorAll('[data-part]')) parts[el.dataset.part] = { strength: strength(el), group: el.dataset.group ?? null, marked: el.dataset.arriving ?? null };
+          return { read: window.drawn.info().opening, told: face.dataset.opening ?? null, parts };
+        });
+      };
+      const near2 = (a, b) => Math.abs(a - b) < 0.002;
+      const mid = await seen(`/?size=${size}&opening=5.25`);
+      const first = await seen(`/?size=${size}&opening=0.5`);
+      const none = await seen(`/?size=${size}`);
+      record.opening[size] = { read: mid.read ? mid.read.parts : null, parts: Object.fromEntries(Object.entries(mid.parts).map(([name, one]) => [name, one.strength])) };
+      const key = `opening on ${size}`;
+      if (!mid.read || mid.told !== 'opening') failures.push(`${key}: at opening=5.25 the runtime reads ${JSON.stringify(mid.read)} and the interface tells ${mid.told}`);
+      else {
+        const want = mid.read.parts;
+        const group = (name, one) => (one.group === 'hours' || name.startsWith('hour:') || name === 'own:hours' || name === 'own:now-mark' ? 'hours' : one.group === 'days' || name.startsWith('day:') ? 'week' : name.startsWith('reading:') || name === 'own:readings' ? 'readings' : ['tab-pill', 'search-field', 'back-pill', 'bottom-row'].includes(name) ? 'tab-pill' : null);
+        const counts = { readings: 0, hours: 0, week: 0, 'tab-pill': 0, stands: 0 };
+        for (const [name, one] of Object.entries(mid.parts)) {
+          const arrival = group(name, one);
+          if (arrival === null) {
+            counts.stands += 1;
+            if (one.strength !== 1) failures.push(`${key}: the part ${name} stands at ${one.strength}, wanted 1 (it is no arrival of R47)`);
+          } else {
+            counts[arrival] += 1;
+            if (!near2(one.strength, want[arrival])) failures.push(`${key}: the part ${name} stands at ${one.strength}, the runtime reads ${want[arrival]} for ${arrival}`);
+          }
+        }
+        record.opening[size].counts = counts;
+        for (const name of ['readings', 'week', 'tab-pill']) if (counts[name] === 0) failures.push(`${key}: no part follows the arrival ${name}`);
+        for (const name of ['place', 'hero']) if (mid.parts[name] && mid.parts[name].strength !== 1) failures.push(`${key}: ${name} does not stand from the first frame`);
+        if (!(want.readings > want.hours && want.hours > want.week && want.week > want['tab-pill'])) failures.push(`${key}: the order of arrival is not R47's (${JSON.stringify(want)})`);
+      }
+      if (!first.read) failures.push(`${key}: at opening=0.5 the runtime reads no opening`);
+      else if (Object.entries(first.parts).some(([name, one]) => ['tab-pill', 'search-field'].includes(name) && one.strength !== 0)) failures.push(`${key}: on beat 1 the tab pill or the search field already stands`);
+      if (none.read !== null || none.told !== null || Object.values(none.parts).some((one) => one.marked !== null || one.strength !== 1)) failures.push(`${key}: with no opening in the address a part is still arriving`);
+      for (const problem of problems) failures.push(`${key}: ${problem}`);
+      await context.close();
+    }
+    console.log(`opening: at beat 5.25 the parts stand at the runtime's shares on 3 layouts (Desktop: ${JSON.stringify(record.opening.desktop.read)}); on beat 1 only what stands; none without it`);
+  }
+
+  // The runtime's calls the frame wires, on a live page (the interface view, so a frame is quick): which launch
+  // the opening is (`createRuntime({ opening })`), its end on the first key (`endOpening`), the pointer's place
+  // (`view.point`) and its leaving (`view.pointAway`). A first launch lasts 2 bars and a later one 2 beats, so
+  // the page itself writes down what `info().opening` reads every 10 ms and when a key went down.
+  {
+    const WATCH = () => {
+      window.__forms = [];
+      window.__events = [];
+      setInterval(() => {
+        try {
+          const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
+          if (info && info.framesDrawn > 0) window.__forms.push([performance.now(), info.opening ? info.opening.form : null]);
+        } catch { /* not yet */ }
+      }, 10);
+      window.addEventListener('keydown', () => window.__events.push(performance.now()), true);
+    };
+    const live = async (before) => {
+      const preset = config.sizes.desktop;
+      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+      if (before) await context.addInitScript(before);
+      await context.addInitScript(WATCH);
+      const page = await context.newPage();
+      const problems = [];
+      page.on('pageerror', (error) => problems.push(`page: ${error}`));
+      const load = async () => {
+        await page.goto(`${origin}/index.html?diag=interface#/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
+      };
+      await load();
+      return { page, context, problems, load };
+    };
+    const forms = (page) => page.evaluate(() => window.__forms.map((one) => one[1]));
+    record.calls = {};
+    // A device that keeps nothing: a first launch; any key ends it at once.
+    const fresh = await live(null);
+    await fresh.page.keyboard.press('Shift');
+    await fresh.page.waitForFunction(() => window.__events.length > 0 && window.__forms[window.__forms.length - 1][0] > window.__events[0] + 50);
+    const key = await fresh.page.evaluate(() => {
+      const at = window.__events[0];
+      const before = window.__forms.filter((one) => one[0] < at);
+      const after = window.__forms.filter((one) => one[0] > at);
+      return { first: window.__forms[0][1], before: before.length ? before[before.length - 1][1] : undefined, after: after.length ? after[0][1] : undefined, msIn: at - window.__forms[0][0], told: null };
+    });
+    record.calls.first = key;
+    if (key.first !== 'first') failures.push(`calls: a first visit opens as ${key.first}, wanted first`);
+    if (key.before !== 'first') failures.push(`calls: the opening had ended ${Math.round(key.msIn)} ms in, before the key went down (${key.before}); its end by a key is not measured`);
+    else if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
+    await fresh.page.evaluate(() => {
+      window.__calls = [];
+      const view = window.drawn.view;
+      const point = view.point.bind(view);
+      const away = view.pointAway.bind(view);
+      view.point = (x, y) => { window.__calls.push(['point', x, y]); point(x, y); };
+      view.pointAway = () => { window.__calls.push(['away']); away(); };
+    });
+    await fresh.page.mouse.move(700, 400);
+    await fresh.page.mouse.move(912, 316, { steps: 3 });
+    await fresh.page.evaluate(() => document.querySelector('canvas').parentElement.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })));
+    const calls = await fresh.page.evaluate(() => window.__calls);
+    record.calls.pointer = calls.slice(-3);
+    const lastPoint = calls.filter((one) => one[0] === 'point').pop();
+    if (!lastPoint || Math.abs(lastPoint[1] - 912) > 0.5 || Math.abs(lastPoint[2] - 316) > 0.5) failures.push(`calls: the mouse at 912, 316 of the frame was told to view.point as ${JSON.stringify(lastPoint)}`);
+    if (!calls.length || calls[calls.length - 1][0] !== 'away') failures.push(`calls: the pointer leaving the frame did not call view.pointAway (${JSON.stringify(calls.slice(-2))})`);
+    // Come back to at once (a reload: going to the same address again would not load the page): no opening.
+    await fresh.page.reload({ waitUntil: 'load' });
+    await fresh.page.waitForFunction(() => window.__calls === undefined && window.__forms.length > 0, null, { timeout: 120000 });
+    await fresh.page.waitForFunction(() => window.__forms.length > 5);
+    record.calls.soon = [...new Set(await forms(fresh.page))];
+    if (record.calls.soon.some((one) => one !== null)) failures.push(`calls: come back to at once, the app opens as ${record.calls.soon.join(', ')}, wanted no opening`);
+    for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+    await fresh.context.close();
+    // Away 31 minutes: a later launch.
+    const later = await live(() => window.localStorage.setItem('visited', String(Date.now() - 31 * 60 * 1000)));
+    await later.page.waitForFunction(() => window.__forms.some((one) => one[1] === null), null, { timeout: 60000 }).catch(() => undefined);
+    const laterForms = await later.page.evaluate(() => ({ first: window.__forms[0][1], ms: (window.__forms.find((one) => one[1] === null) ?? [NaN])[0] - window.__forms[0][0] }));
+    record.calls.later = laterForms;
+    if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
+    for (const problem of later.problems) failures.push(`calls: ${problem}`);
+    await later.context.close();
+    console.log(`calls: a first visit opens as ${key.first}; a key ${Math.round(key.msIn)} ms in ends it (${key.before} before, ${key.after} after); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+  }
+
+  // `drawer=standins`: only a capture address may ask for the stand-in drawer (the film tool's fast pass).
+  {
+    const drawerAt = async (url) => {
+      const { page, context } = await open('desktop', url);
+      const drawer = await page.evaluate(() => window.drawn.info().world.drawer ?? null);
+      await context.close();
+      return drawer;
+    };
+    record.drawer = {
+      captureAsked: await drawerAt('/index.html?mode=capture&size=desktop&drawer=standins#/'),
+      capturePlain: await drawerAt('/index.html?mode=capture&size=desktop#/'),
+      liveAsked: await drawerAt('/index.html?drawer=standins#/'),
+    };
+    if (record.drawer.captureAsked !== 'standins') failures.push(`drawer: a capture address with drawer=standins is drawn by ${record.drawer.captureAsked}`);
+    if (record.drawer.capturePlain !== 'pipeline') failures.push(`drawer: a plain capture address is drawn by ${record.drawer.capturePlain}`);
+    if (record.drawer.liveAsked !== 'pipeline') failures.push(`drawer: a visitor's address with drawer=standins is drawn by ${record.drawer.liveAsked}, wanted the pipeline`);
+    console.log(`drawer: capture with drawer=standins ${record.drawer.captureAsked}; capture alone ${record.drawer.capturePlain}; a visitor's address with the word ${record.drawer.liveAsked}`);
+  }
+
   // iPhone Search (D70): the plain dark screen lies over the whole canvas, opaque; the world draws on under it.
   {
     const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/search');

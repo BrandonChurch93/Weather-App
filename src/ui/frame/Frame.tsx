@@ -13,12 +13,13 @@ import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { HoursHand, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
+import type { HoursHand, OpeningView, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { SearchDim } from './dim';
 import { PartView } from './PartView';
+import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
 import { routeDrawn, stateView } from './states';
 import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
@@ -43,6 +44,8 @@ export interface FrameProps {
   layoutFrom?: LayoutName | null;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
+  /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
+  opening?: OpeningView | null;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
   hours?: HoursHand | null;
   timeBar?: TimeBar | null;
@@ -92,7 +95,7 @@ function ScreenHost({ definition, props }: { definition: ScreenDefinition; props
   return (
     <>
       {parts.map((part) => (
-        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} />
+        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening)} />
       ))}
     </>
   );
@@ -111,7 +114,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, opening = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
@@ -258,6 +261,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     nearest.click();
   };
 
+  // The frame's own controls arrive last in the opening, with the tab pill (MOTION 9.3; src/ui/frame/opening.ts).
+  const controlsArrived = controlsShare(opening);
+  const arriving = <T extends object>(style: T): T & { opacity?: number } => (controlsArrived < 1 ? { ...style, opacity: controlsArrived } : style);
   const state = stateView(address, values);
   const screenProps: ScreenProps = {
     frame,
@@ -268,6 +274,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     time: { motionBars, worldMinutes },
     reducedMotion,
     move: moving,
+    opening,
     hours,
     timeBar,
   };
@@ -292,7 +299,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const touched = touch !== null && touch.state !== 'up' ? touch.control : null;
 
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -310,17 +317,17 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       ) : null}
       {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
-        <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
+        <div key="back-pill" className={styles.part} style={arriving(boxStyle(places.backPill))} data-part="back-pill">
           <BackPill s={frame.s} word={copy.tab[backTo as Tab]} onBack={store.nav.back} />
         </div>
       ) : null}
       {places.tabPill ? (
-        <div key="tab-pill" className={styles.part} style={boxStyle(places.tabPill)} data-part="tab-pill">
+        <div key="tab-pill" className={styles.part} style={arriving(boxStyle(places.tabPill))} data-part="tab-pill">
           <TabPill s={frame.s} tabs={TABS} lit={store.tab()} dimmed={searching} onTab={store.openTab} />
         </div>
       ) : null}
       {places.searchField ? (
-        <div key="search-field" className={styles.part} style={boxStyle(places.searchField)} data-part="search-field">
+        <div key="search-field" className={styles.part} style={arriving(boxStyle(places.searchField))} data-part="search-field">
           <SearchField
             s={frame.s}
             words={copy.searchField}
@@ -350,13 +357,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         </div>
       ) : null}
       {places.searchButton ? (
-        <div key="search-field" className={styles.part} style={boxStyle(places.searchButton)} data-part="search-field">
+        <div key="search-field" className={styles.part} style={arriving(boxStyle(places.searchButton))} data-part="search-field">
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
         </div>
       ) : null}
       <ScreenHost key={definition.route} definition={definition} props={screenProps} />
       {places.bottomRow ? (
-        <div key="bottom-row" className={styles.part} style={boxStyle(places.bottomRow)} data-part="bottom-row">
+        <div key="bottom-row" className={styles.part} style={arriving(boxStyle(places.bottomRow))} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
         </div>
       ) : null}
