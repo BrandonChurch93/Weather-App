@@ -325,6 +325,32 @@ await withApp(async ({ browser, origin }) => {
     for (const problem of problems) failures.push(`hover and pressed: ${problem}`);
     await context.close();
   }
+  // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
+  // the frame drawn after a drag reads the hour the hand shows; after `play()` on the Map the knob has left NOW.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    const shown = () => page.evaluate(() => document.querySelector('[data-interface]').dataset.hourShown ?? null);
+    const frames = (n) => page.evaluate((count) => new Promise((done) => { let left = count; const step = () => (left-- > 0 ? requestAnimationFrame(step) : done()); step(); }), n);
+    const atRest = await shown();
+    const nowHour = await page.evaluate(() => window.drawn.hours.nowHour());
+    await page.evaluate(() => window.drawn.hours.drag(window.drawn.hours.nowHour() + 3, window.drawn.hours.nowHour() + 23));
+    await frames(4);
+    const dragged = await shown();
+    record.hours = { atRest, nowHour, dragged };
+    if (atRest !== null) failures.push(`hours: at rest the interface reads ${atRest}, wanted nothing`);
+    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowHour + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} the interface reads ${dragged}`);
+    await page.evaluate(() => window.drawn.hours.letGo());
+    await page.evaluate(() => { location.hash = '#/map'; });
+    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
+    const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
+    await page.evaluate(() => window.drawn.timeBar.play());
+    const moved = await page.waitForFunction(() => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    record.timeBar = { atRest: knobAtRest, moved };
+    if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
+    if (!moved) failures.push('time bar: after play() the knob never left NOW');
+    for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
+    await context.close();
+  }
 });
 
 record.failures = failures;

@@ -167,6 +167,8 @@ function start(): void {
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
             moving={runtime ? runtime.moveNow() : null}
+            hours={runtime ? runtime.hours : null}
+            timeBar={runtime ? runtime.timeBar : null}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -207,6 +209,8 @@ function start(): void {
     }
     const live = runtime;
     window.drawn = {
+      // The hours' hand and the time bar on the page, for a test and the film; the runtime's own `drawn` gives the same two and wins.
+      ...({ hours: live.hours, timeBar: live.timeBar } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {

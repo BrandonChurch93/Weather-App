@@ -13,7 +13,7 @@ import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { ScreenDefinition, ScreenProps, Values } from '../screens/contract';
+import type { HoursHand, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -37,6 +37,9 @@ export interface FrameProps {
   reducedMotion: boolean;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
+  /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
+  hours?: HoursHand | null;
+  timeBar?: TimeBar | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -102,7 +105,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
@@ -228,7 +231,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     time: { motionBars, worldMinutes },
     reducedMotion,
     move: moving,
+    hours,
+    timeBar,
   };
+  // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
+  // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
+  const hand = route === 'now' && hours ? hours.read() : null;
+  const knob = route === 'map' && timeBar ? timeBar.read() : null;
   // Glance: the showcase, the temperature and the condition, nothing else: Now's parts, whatever the route.
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
   const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
@@ -246,7 +255,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const touched = touch !== null && touch.state !== 'up' ? touch.control : null;
 
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
