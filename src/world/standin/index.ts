@@ -120,11 +120,12 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           material.depthWrite = false;
           passing.push(material);
         }
+        // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
         const shape = SHAPES[object.part];
         const mesh = new Mesh(shape ? shapes[shape] : box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
-        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2] * (shape || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
+        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2] * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
         scene.add(mesh);
       }
       renderer.render(scene, camera);
