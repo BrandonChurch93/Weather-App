@@ -59,10 +59,10 @@ export interface GlassDressOptions {
    * `reach` of the radius wide, coloured by the glass along `climb` times the way up from the body's foot. Clear glass
    * outside the body shows `root` of the light led into it, falling by e over `rootReach` of the radius out from the
    * ball. `glint` and `glintPower`: the sun of light() seen through the ball as one hard glint. `dome`: the least
-   * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
+   * share of the sky's mirror on the body's upper half. `rayRimThin`: the power that thins the bright lines of the clear glass round the ball. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; rayRimThin: number };
   /** A solid only: a white body by formula (METHOD part 2, no march): balls in the mesh's own space (x, y, z, radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0 none, 1 all), and its brightness. */
   milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number };
 }
@@ -119,6 +119,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uFireBody = { value: new THREE.Vector4(f.bodyShare, f.skinShare, f.skinTimes, f.low) };
       own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
       own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
+      own.uFireRay = { value: f.rayRimThin };
     }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };

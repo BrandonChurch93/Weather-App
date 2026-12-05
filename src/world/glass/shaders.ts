@@ -89,7 +89,7 @@ const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : S
 //   a named share (uFireLook.y, falling by e over uFireMore.w of the radius out from the ball: a warm root, nothing
 //   far out). The body turns the sun of light() seen through the ball into one hard glint (uFireLook.z its amount,
 //   .w its power), its upper half mirrors the dome by at least a named share (uBodyRead.w), and the ball's own
-//   bright line has its own amount and thinness (uFireMore.y, .z). The path the glass's colour is reckoned along is
+//   bright line has its own amount and thinness (uFireMore.y, .z), the clear glass round it its own thinness (uFireRay). The path the glass's colour is reckoned along is
 //   the body's alone. A formula of the ball, no march;
 // - a white body by formula (METHOD part 2: no march). The body is the dress's own balls, each smaller than its lobe
 //   by a named share so the rim stays clear glass; the length of the eye's own ray inside each ball (the straight ray,
@@ -158,13 +158,13 @@ const fireLight = /* glsl */ `
     refl = mix(skyDome(N), refl, clamp(F / max(dm, 1e-6), 0.0, 1.0)); F = max(F, dm);
     // The ball's own bright line: thinner than a finger's (a named power) and of its own amount.
     if(dot(foc, foc) < 1.02 * fRb * fRb){ sunShare = safePow(sunShare, uFireMore.z) * uFireMore.y; skyShare = safePow(skyShare, uFireMore.z) * uFireMore.y; }
-    else { sunShare *= uBodyRead.z; skyShare *= uBodyRead.z; }
+    else { sunShare = safePow(sunShare, uFireRay) * uBodyRead.z; skyShare = safePow(skyShare, uFireRay) * uBodyRead.z; }
   }
 `;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
 ${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  sunShare *= uBodyRead.z; skyShare *= uBodyRead.z;'}
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' + (own.body > 0 ? '' : 'uniform mat4 modelMatrix;\n') : '') + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform float uFireRay;\n' + (own.body > 0 ? '' : 'uniform mat4 modelMatrix;\n') : '') + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
