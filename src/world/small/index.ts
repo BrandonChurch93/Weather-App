@@ -14,7 +14,7 @@ import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
-import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -34,6 +34,30 @@ export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
 }
 const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; facet?: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}), ...(look.facet ? { facet: look.facet } : {}) });
 type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number]; facet?: number };
+type RimLook = { inset: number; mass: number; depthAcross: number; bright: number; cover: number; sun: number; fill: readonly [number, number, number]; blur: number; rim: number; rimThin: number };
+/** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
+export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
+  return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
+}
+/** The row for a body read from its mesh: round its middle, in `bins` turns, the farthest of its points, drawn in by `inset` of its width. */
+export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number }): GlassDressOptions {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
+  const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, far = new Float64Array(look.bins);
+  for (let i = 0; i < mesh.positions.length; i += 3) {
+    const dx = mesh.positions[i] - cx, dy = mesh.positions[i + 1] - cy, bin = Math.floor(((Math.atan2(dy, dx) / (2 * Math.PI) + 1) % 1) * look.bins) % look.bins;
+    far[bin] = Math.max(far[bin], Math.hypot(dx, dy));
+  }
+  // A turn that holds none of the outline's own points (only ones on the body's face) takes its neighbours' reach.
+  const at: Point[] = [];
+  for (let k = 0; k < look.bins; k++) {
+    const reach = Math.max(far[(k + look.bins - 1) % look.bins], far[k], far[(k + 1) % look.bins]);
+    if (reach <= 0) continue;
+    const t = ((k + 0.5) / look.bins) * 2 * Math.PI, r = Math.max(0, reach - look.inset * wide);
+    at.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
+  }
+  return rimDress(scale, look.mass * wide, look, at);
+}
 export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };
 }
@@ -55,13 +79,6 @@ const follow = (path: readonly Point[], passes: (moment: Moment) => number, z: n
 };
 
 /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). */
-/** The list-size cloud's own pale glass (D164, item 1): the family's cloud body, dressed here as the small tear is; its soft masses are placed by the body's own width. */
-function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOptions {
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
-  const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-  return pearlDress(scale, wide, LIST_CLOUD, LIST_CLOUD.at.map((p): Point => [cx + p[0] * wide, cy + p[1] * wide]));
-}
 function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where): Piece[] {
   const places = PLACES[code] as Readonly<Record<string, readonly [number, number, number]>>;
   const pieces = iconPieces(code, spanM, scale);
@@ -73,7 +90,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
   const tear = scale === 'small', pale = tear && where === 'box';
   return [...pieces.map((piece): Piece => ({
-    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: tear && piece.place === 'drop' ? clearDress(scale, (spanM * TEAR.height) / 2) : pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale),
+    key: piece.name, mesh: () => (tear && piece.place === 'drop' ? dropMesh(spanM * TEAR.height, 'small') : piece.mesh), dress: tear && piece.place === 'drop' ? rimOfMesh(dropMesh(spanM * TEAR.height, 'small'), scale, RIM_LIGHT.drop) : pale && piece.name === 'cloud' ? rimOfMesh(piece.mesh, scale, RIM_LIGHT.cloud) : dressOf(piece, scale),
     pose: (moment) => {
       if (piece.place === 'drop') {
         // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2).
@@ -100,11 +117,13 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where);
   const shape = where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall;
   const moon = (share: number, x: number, y: number, z: number): Piece => {
-    // iPad 01's ring moon is a warm pearl; the small moon (Desktop 01's list, iPhone 01's ring) is clear dark glass with a warm rim.
-    const pearl = where === 'ring' && scale === 'medium', look = pearl ? RING.moon : MOON_GLASS, middle = crescentMiddle(shape);
-    // Each soft mass stands on the middle line (the pearl) or out past the outer outline (the clear moon's warm line on the sun's side).
-    const at = look.along.map((u): Point => { const p = pointOn(middle, u), far = (MOON.arc + look.out * crescentHalf(u, shape)) / MOON.arc; return [p[0] * far * spanM * share, p[1] * far * spanM * share]; });
-    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share, shape), dress: pearlDress(scale, spanM * share * MOON.outer, look, at), pose: still(x, y, z) };
+    // One form for every moon (D215 item 2): a clear crescent with a pale rim all round: a row of small masses just inside the outer outline and one just inside the inner.
+    const look = where === 'ring' && scale === 'medium' ? RIM_LIGHT.pearl : RIM_LIGHT.moon, middle = crescentMiddle(shape), at: Point[] = [];
+    for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
+      const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
+      at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
+    }
+    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share, shape), dress: rimDress(scale, look.mass * shape.thick * spanM * share, look, at), pose: still(x, y, z) };
   };
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no gleam (D164, item 2).
@@ -122,7 +141,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const c = NIGHT_CLOUD.cloudAt, slide: Point[] = [[c[0] - NIGHT_CLOUD.slide, c[1]], [c[0] + NIGHT_CLOUD.slide, c[1]]];
     return [
       moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt),
-      { key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? listCloudDress(cloudPiece.mesh, scale) : dressOf(cloudPiece, scale), pose: still(...c) },
+      { key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? rimOfMesh(cloudPiece.mesh, scale, RIM_LIGHT.cloud) : dressOf(cloudPiece, scale), pose: still(...c) },
       bead('cloud', spanM, px, scale, NIGHT_CLOUD.gleamShare, follow(slide, () => NIGHT_CLOUD.passes, c[2] + 0.2)),
     ];
   }
