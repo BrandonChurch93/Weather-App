@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { farAway, inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, RAIN, DARK_SKY } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'heavy_rain';
 
@@ -21,7 +22,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'heavy-rain-cloud', SCULPTURE, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
           farAway(ctx, 'world.dark-sky', 'heavy-rain-dark-sky', DARK_SKY, {}),
         ];
       },

@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inAir, inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, ICICLES, SLEET, PLATE } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'ice';
 
@@ -22,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'ice-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.icicles', 'ice-icicles', ICICLES, { phase: 0 }),
-          underSculpture(ctx, 'world.sleet', 'ice-fall', SLEET, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.sleet', 'ice-fall', SLEET, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
           inAir(ctx, 'world.ice-plate', 'ice-plate', PLATE, {}),
         ];
       },
