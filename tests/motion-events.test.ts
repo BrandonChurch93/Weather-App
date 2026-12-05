@@ -6,7 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { hashSeed, hashToUnit } from '../src/core/random';
+import { cuesForTheApp } from '../src/film/events';
 import * as motion from '../src/motion';
+import { bowRun } from '../src/world/light/bow';
 
 const config = loadConfig();
 const SEED = config.seed;
@@ -291,6 +293,8 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(() => motion.cueSpan({ name: 'lull', atBars: 2, lengthBeats: null, instant: 'peak' }, null)).toThrow(/cannot be placed/);
     expect(motion.cueFault({ name: 'mercury.set', atBars: 2, startBars: 3, lengthBeats: null, instant: 'overshoot' })).toContain('starts after');
     expect(motion.cueFault({ name: 'gust', atBars: 2, lengthBeats: null })).toBeNull();
+    expect(motion.cueFault({ name: 'bow.shoot', atBars: 9, lengthBeats: null, instant: 'launch', heldFromBars: 9.5 })).toContain('held from after');
+    expect(motion.cueFault({ name: 'bow.shoot', atBars: 9, lengthBeats: null, instant: 'launch', heldFromBars: 8 })).toBeNull();
   });
   it('a bow the film cues is the only bow: a move into the rainbow shoots none of its own', () => {
     const spec = motion.MOVES['kind-to-kind'];
@@ -308,7 +312,82 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(run(cue, 5, 'rainbow')).toMatchObject({ share: 0, startBars: 5 });
     expect(run(cue, 5 + beat, 'rainbow')!.share).toBeCloseTo(0.5, 12);
     expect(run(cue, 5 + 2 * beat, 'rainbow')).toBeNull();
-    expect(run(cue, 5 - FRAME, 'rainbow')).toBeNull();
+    // Before its launch a cued bow is handed as waiting (not running), so the world can hold the bow dark; nothing else waits.
+    expect(run(cue, 5 - FRAME, 'rainbow')).toMatchObject({ share: 0, waiting: true });
+  });
+  // The lead's ruling of Dec 5, 2026, 2:00 PM MT on a cued bow that waits.
+  const bowsAt = (cues: readonly motion.FilmCue[], bars: number, kind: string | null = 'rainbow') => at(bars, { kind, cues }).filter((one) => one.name === 'bow.shoot');
+  const bow = (atBars: number, more: Partial<motion.FilmCue> = {}): motion.FilmCue => ({ name: 'bow.shoot', atBars, lengthBeats: null, instant: 'launch', on: 'rainbow', ...more });
+  it('the first bow cue of a list waits from the start of motion time until its launch', () => {
+    const cues = [bow(5), bow(9)];
+    for (const b of [0, 1, 4, 5 - FRAME]) expect(bowsAt(cues, b)).toMatchObject([{ share: 0, waiting: true, startBars: 5, by: 'cue' }]);
+    expect(bowsAt(cues, 5)).toMatchObject([{ share: 0, startBars: 5 }]);
+    expect(bowsAt(cues, 5)[0]!.waiting).toBeUndefined();
+    // The first is the first in time, not the first written.
+    expect(bowsAt([bow(9), bow(5)], 2)).toMatchObject([{ waiting: true, startBars: 5 }]);
+    expect(motion.bowWaiting(cues, 'rainbow', 2)).toBe(cues[0]);
+  });
+  it('after a landing nothing is handed until the next launch: the bow stands', () => {
+    const cues = [bow(5), bow(9)];
+    const landed = motion.cueSpan(cues[0]!, 'rainbow').endBars;
+    for (let b = landed; b < 9 - FRAME / 2; b += FRAME) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    expect(motion.bowWaiting(cues, 'rainbow', 7)).toBeNull();
+    expect(bowsAt(cues, 9)).toMatchObject([{ share: 0, startBars: 9 }]);
+    expect(bowsAt(cues, 9)[0]!.waiting).toBeUndefined();
+  });
+  it('a later cue that is held waits from `heldFromBars` and not before', () => {
+    const cues = [bow(5), bow(9, { heldFromBars: 8 })];
+    expect(bowsAt(cues, 8 - FRAME)).toEqual([]);
+    expect(bowsAt(cues, 8)).toMatchObject([{ share: 0, waiting: true, startBars: 9 }]);
+    expect(bowsAt(cues, 9 - FRAME)).toMatchObject([{ share: 0, waiting: true, startBars: 9 }]);
+    expect(bowsAt(cues, 9)[0]!.waiting).toBeUndefined();
+    // Held or not, the first cue waits from the start.
+    expect(bowsAt([bow(5, { heldFromBars: 4 }), bow(9)], 1)).toMatchObject([{ waiting: true, startBars: 5 }]);
+  });
+  it('the list never holds a waiting bow beside another: a running one wins, and of two that wait the nearer', () => {
+    // A hold that begins while the bow before it still runs: the running one alone is handed.
+    const over = [bow(5), bow(5.5, { heldFromBars: 5.1 })];
+    expect(bowsAt(over, 5.2)).toHaveLength(1);
+    expect(bowsAt(over, 5.2)[0]!.waiting).toBeUndefined();
+    // Two that wait at once: the nearer launch.
+    const two = [bow(5), bow(9, { heldFromBars: 0 }), bow(7, { heldFromBars: 0 })];
+    expect(bowsAt(two, 2)).toMatchObject([{ waiting: true, startBars: 5 }]);
+    expect(bowsAt(two, 6)).toMatchObject([{ waiting: true, startBars: 7 }]);
+    expect(bowsAt(two, 8)).toMatchObject([{ waiting: true, startBars: 9 }]);
+    for (const cues of [over, two, [bow(5), bow(9)]]) for (let b = 0; b < 10; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
+    // Under reduced motion the waiting bow is a fade, as the running one is.
+    expect(at(2, { kind: 'rainbow', cues: two, reducedMotion: true }).find((one) => one.name === 'bow.shoot')).toMatchObject({ waiting: true, fade: true });
+  });
+  it("the film's own list: dark before the first launch, standing between the launches, never two", () => {
+    const cues = cuesForTheApp();
+    const launches = cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => motion.cueSpan(cue, 'rainbow')).sort((a, b) => a.startBars - b.startBars);
+    expect(launches.map((span) => Math.round(span.startBars * 1000) / 1000)).toEqual([10, 12.496, 42.248]);
+    // Bar 5: before the first launch, the bow waits (the world holds it dark).
+    expect(bowsAt(cues, 5)).toMatchObject([{ waiting: true, share: 0, startBars: 10 }]);
+    // The launches themselves.
+    for (const span of launches) {
+      expect(bowsAt(cues, span.startBars)).toMatchObject([{ share: 0, startBars: span.startBars, by: 'cue' }]);
+      expect(bowsAt(cues, span.startBars)[0]!.waiting).toBeUndefined();
+    }
+    // Landed, and nothing handed until the next launch: the bow stands (10.75 to 12.49, 13 to 42.24).
+    expect(launches[0]!.endBars).toBeLessThanOrEqual(10.75);
+    expect(launches[1]!.endBars).toBeLessThanOrEqual(13);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    for (let b = 0; b < 44; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
+  });
+  it("the world's bow on the film's own list: dark before the first launch, whole wherever a bow has landed", () => {
+    const cues = cuesForTheApp();
+    const lit = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues }), false).lit;
+    for (const b of [0, 5, 9.99]) expect(lit(b), `bar ${b}`).toBe(0);
+    expect(lit(10)).toBe(0);
+    expect(lit(10.1)).toBeGreaterThan(0);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(lit(b), `bar ${b}`).toBe(1);
+    // A hold the film fills (the cue sheet's `closeups:back` holds `bow.shoot` until the launch on 42.248): dark from the hold.
+    const last = Math.max(...cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => cue.atBars));
+    const held = cues.map((cue) => (cue.name === 'bow.shoot' && cue.atBars === last ? { ...cue, heldFromBars: 42 } : cue));
+    const litHeld = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues: held }), false).lit;
+    expect(litHeld(41.99)).toBe(1);
+    for (const b of [42, 42.1, 42.24]) expect(litHeld(b), `bar ${b}`).toBe(0);
   });
 });
 

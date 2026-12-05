@@ -1,5 +1,48 @@
 // The bow on its upright plane behind the glass (kit/03-METHOD.md part 8, kit/spec/MOTION.md 3.6).
+import type { WorldEvent } from '../../core/frame';
 import { GUARD } from '../shared/glsl';
+import { BOW } from './settings';
+
+/**
+ * What the bow shows in a frame (MOTION 3.6): `lit`, the share of its arc that is lit, from the edge of the glass;
+ * `head`, the white-gold head's share; `bright`, its brightness in times of its resting brightness.
+ */
+export interface BowRun { lit: number; head: number; bright: number }
+/** The bow at rest: whole, no head. */
+export const BOW_WHOLE: BowRun = { lit: 1, head: 0, bright: 1 };
+/** No bow: before the launch nothing of it is lit. */
+export const BOW_DARK: BowRun = { lit: 0, head: 0, bright: 0 };
+const settle = (x: number) => 1 - (1 - x) * (1 - x);
+
+/**
+ * The bow of a frame, from the frame's events (the runtime's, `frame.events`). An event `bow.shoot` gives the lit
+ * share, the head and the landing's brightness from its own share; a waiting one (a cue of the film that holds it
+ * off) gives no bow; `fade` (reduced motion) gives the bow whole from the first frame with only its brightness
+ * rising over the event's length. With no such event the bow stands whole at rest, unless the kind is still
+ * `arriving` (a move or an opening that brings it, before the launch): then there is no bow yet.
+ */
+export function bowRun(events: readonly WorldEvent[] | undefined, arriving: boolean): BowRun {
+  const shoot = events?.find((one) => one.name === 'bow.shoot');
+  if (!shoot) return arriving ? BOW_DARK : BOW_WHOLE;
+  if (shoot.waiting) return BOW_DARK;
+  const share = Math.min(Math.max(shoot.share, 0), 1);
+  if (shoot.fade) return { lit: 1, head: 0, bright: share };
+  const land = BOW.shoot.landShare;
+  if (share < land) return { lit: settle(share / land), head: 1, bright: 1 };
+  const after = (share - land) / (1 - land);
+  return { lit: 1, head: Math.max(0, 1 - after / BOW.shoot.headGoneShare), bright: 1 + BOW.landBoost * (1 - settle(after)) };
+}
+
+/**
+ * The test clip's own bow (MOTION 3.6, Loop: the unit's clip opens with `bow.shoot` and is followed by one loop):
+ * for a caller that hands motion time and no frame. Before bar 0 there is no bow; the event runs over its written
+ * length from bar 0; after it the bow is at rest.
+ */
+export function bowRunOfClip(beats: number, lengthBeats: number): BowRun {
+  if (beats < 0) return BOW_DARK;
+  if (beats >= lengthBeats) return BOW_WHOLE;
+  return bowRun([{ name: 'bow.shoot', share: beats / lengthBeats, startBars: 0, strength: 1, by: 'cue', fade: false }], false);
+}
 
 export const BOW_VERT = /* glsl */ `
 uniform vec4 uBow; // centre x, centre y, radius, plane z
