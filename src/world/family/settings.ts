@@ -154,7 +154,7 @@ export const SUN = {
    * through the body alone is reckoned, its denser skin counted `skinTimes`). Starting numbers, fitted by eye and by
    * the thirds of icons/platform I01.
    */
-  amberAcross: [0.1, 0.95, 4.0],
+  amberAcross: [0.1, 0.7, 7.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
@@ -172,6 +172,12 @@ export const SUN = {
    *   yellow at its foot. FITTED to icons/platform I01 down the ball's middle (red falls from its most, a tenth under
    *   the middle, to a thirtieth at seven tenths above; green against red rises twentyfold from top to foot). A
    *   stand-in while it is not entered in light(): see STAND_IN_SUN_GLOW.
+   * - `coreReach`, `coreLeast`: the light has a core (the lead's D145: a bright core, not a flat disc): brightest
+   *   where the sight passes nearest its place, falling as a bell `coreReach` of the ball wide to `coreLeast` of
+   *   itself at the body's edge. With it `bodyShare`, `glow`, `glowReach`, `climb`, `root` and `amberAcross` were
+   *   refitted BY EYE to the sun of the Desktop picture's row (amber glass, a bright core, a clear warm ring, cream
+   *   rays), which is paler than icons/platform I01: the thirds no longer match I01's (MEASURED: mean 177, 106, 63
+   *   against I01's 159, 75, 29).
    * - `root`, `rootReach`: the share of that light the clear glass outside the body shows, and the way out from the
    *   ball it falls by e over (the rays' warm roots; ruling D91: one inner light, not a second lamp).
    * - `blur`: the body keeps no image of what is behind it.
@@ -182,9 +188,9 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.15, rootReach: 0.1, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 14, rayRimThin: 1.6,
+  bodyShare: 0.57, skinShare: 0.2, skinTimes: 3, glow: 5.0, glowLow: 0.07, glowReach: 0.5, coreReach: 0.3, coreLeast: 0.1, climb: 3.0, root: 0.4, rootReach: 0.25, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 14, rayRimThin: 0.8,
   /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
-  rayReachM: 0.012, ballRim: 0.4, ballRimThin: 8,
+  rayReachM: 0.012, ballRim: 1.2, ballRimThin: 3,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
