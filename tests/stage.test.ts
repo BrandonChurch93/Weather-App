@@ -26,11 +26,12 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 /**
  * CSS px: how near its measured middle a plate of the row is seen. The staged row is even, at the config's pitch (given to 1 mm), about the
  * mean of the measured middles. iPhone's picture is even to a third of a px. Desktop's and iPad's are not: the best even row through
- * Desktop 01's seven middles misses them by up to 3.4 px (pitch 164.1) and through iPad 01's by up to 1.2 px (pitch 137.4, where the
- * config's 0.076 m is seen as 136.1, 3.9 px short over the three pitches to the row's end), so the number there is the picture's own
- * unevenness and the config's pitch together, not the staging's miss. The row's mean is held to `PLATE_ROW_MEAN_PX`.
+ * Desktop 01's seven middles misses them by up to 3.4 px (pitch 164.1) and through iPad 01's by up to 1.2 px (pitch 137.4, which the
+ * config's 0.0767 m is seen as since the lead's ruling D94; 0.076 m was seen as 136.1, 3.9 px short at the row's ends), so the number
+ * there is the picture's own unevenness, not the staging's miss: the staged row misses by up to 3.9 px on Desktop, 1.6 px on iPad and
+ * 0.4 px on iPhone. The row's mean is held to `PLATE_ROW_MEAN_PX`.
  */
-const PLATE_UNDER_WORD_PX: Readonly<Record<Layout, number>> = { desktop: 4, ipad: 6, iphone: 1 };
+const PLATE_UNDER_WORD_PX: Readonly<Record<Layout, number>> = { desktop: 4, ipad: 2, iphone: 1 };
 const PLATE_ROW_MEAN_PX = 0.5;
 /** CSS px: the rows of the plates' top faces as `kit/spec/MOTION.md` 2.5 reads them on the three Now pictures, and how near the config's own solve comes to them. */
 const PLATE_ROWS_SEEN: Readonly<Record<Layout, number>> = { desktop: 643, ipad: 715, iphone: 698 };
