@@ -5,6 +5,8 @@
 import { copy } from '../ui/copy';
 import { isRainKind, isLoudKind } from './codes';
 import type { Alerts, Warning } from './parse';
+import { BLOCK_MAX_AGE_MIN, namesNear, nextTown, stormPlace, type Places, type StormEntry } from './places';
+import { stateName } from './states';
 import * as u from './units';
 import { THUNDERSTORM_WARNING, TORNADO_WARNING, holdsPlace, isActive, type PlaceValues, type Written } from './values';
 
@@ -142,5 +144,72 @@ export function placesSummary(places: readonly PlaceValues[], alertsAnswered: bo
   const parts = [rainy ? `Rain ends in ${name(rainy)} by ${rainy.values['tonight.rain_ends']!.text}.` : null, quietElsewhere ? copy.state.quietElsewhere : null].filter((part): part is string => part !== null);
   if (parts.length > 0) values['places.line'] = { text: parts.join(' '), spoken: parts.join(' '), raw: rainy?.id ?? null };
   if (!stormy && !rainy && alertsAnswered && places.every((p) => !isLoudKind(p.kind))) values['places.headline'] = { text: copy.state.quietEverywhere, spoken: copy.state.quietEverywhere, raw: null };
+  return values;
+}
+
+// ---- With PLACES and STORMS ----
+
+/** What a storm's values may also draw on. Each is null until its file exists. */
+export interface StormContext {
+  places: Places | null;
+  storms: readonly StormEntry[] | null;
+  instantMs: number;
+}
+
+/** Where the storm is: the last pair of its motion line; else the middle of its polygon's corners. */
+export function stormPosition(w: Warning): { latitude: number; longitude: number } | null {
+  const motion = parseMotion(w.motion);
+  if (motion && motion.latitude !== null && motion.longitude !== null) return { latitude: motion.latitude, longitude: motion.longitude };
+  const ring = w.polygons[0];
+  if (!ring || ring.length === 0) return null;
+  const corners = ring.length > 1 ? ring.slice(0, -1) : ring;
+  return { latitude: corners.reduce((sum, c) => sum + c[1], 0) / corners.length, longitude: corners.reduce((sum, c) => sum + c[0], 0) / corners.length };
+}
+
+/**
+ * The values of a storm with the place list and the storm blocks: the names
+ * kept in its words, its place (8.1), the next town (8.4), the cloud top
+ * (3.9, 8.5) and the motion of the block where the warning gives none.
+ */
+export function stormValuesWith(w: Warning, context: StormContext): Record<string, Written> {
+  const position = stormPosition(w);
+  const names = context.places !== null && position !== null ? namesNear(context.places, position) : [];
+  const values = stormValues(w, names);
+  const entry = context.storms?.find((storm) => storm.id === w.stormId) ?? null;
+  const fresh = entry !== null && entry.blockMs !== null && context.instantMs - entry.blockMs <= BLOCK_MAX_AGE_MIN * 60000;
+
+  // Direction and speed: the warning's own line first, then the block's motion (3.9).
+  let going: number | null = (values['storm.dir']?.raw as number | undefined) ?? null;
+  if (going === null && fresh && entry.motion !== null) {
+    going = entry.motion.toDegrees;
+    const point = u.pointOf(going);
+    values['storm.dir'] = { text: point, spoken: u.pointWord(point), raw: going };
+    values['storm.speed'] = { text: u.writeStormSpeed(entry.motion.mph), spoken: u.speakStormSpeed(entry.motion.mph), raw: entry.motion.mph };
+  }
+  if (fresh && entry.echoTopKm !== null) {
+    const feet = u.kmToFeet(entry.echoTopKm);
+    values['storm.top'] = { text: u.writeHeight(feet), spoken: u.speakHeight(feet), raw: feet };
+  }
+  if (context.places !== null) {
+    const place = stormPlace(context.places, w, position);
+    if (place !== null) {
+      values['storm.place'] = { text: place.name, spoken: place.name, raw: place.name };
+      const state = stateName(place.state);
+      if (state !== null) values['storm.state'] = { text: state, spoken: state, raw: place.state };
+    }
+    if (position !== null && going !== null) {
+      const town = nextTown(context.places, position, going);
+      if (town !== null) values['storm.toward'] = { text: copy.toward(town.name), spoken: copy.toward(town.name), raw: town.name };
+    }
+  }
+  // No place fits (or no list yet): the first county of the warning's own area.
+  if (!values['storm.place']) {
+    const first = (w.areaDesc ?? '').split(';')[0]?.split(',').map((part) => part.trim()) ?? [];
+    if (first[0]) {
+      values['storm.place'] = { text: first[0], spoken: first[0], raw: first[0] };
+      const state = stateName(first[1] ?? null);
+      if (state !== null) values['storm.state'] = { text: state, spoken: state, raw: first[1]! };
+    }
+  }
   return values;
 }
