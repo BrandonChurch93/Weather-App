@@ -49,7 +49,7 @@ export const VAPOUR = {
   rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.255, veilTop: 0.95,
+  veil: 0.285, veilTop: 0.95,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
@@ -57,7 +57,7 @@ export const VAPOUR = {
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
   depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
-  coreKeep: 0.6, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
+  coreKeep: 0.5, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
@@ -90,7 +90,7 @@ export const VAPOUR = {
   // fineStretch 2, filGain 0.22 with haze 0.035: soft billows in place of thin parallel lines. The larger
   // carried read opens gaps through all of it (gapDepth). fineMean: the fine read's mean share, as the six steps
   // toward the light count it (MEASURED on the texture: 0.190 for 0.35 to 0.9; 0.104 for 0.5 to 0.9).
-  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.035, filGain: 0.22, gapDepth: 1.0, fineMean: 0.19,
+  fineScale: 0.45, fineStretch: 2, filLow: 0.35, filHigh: 0.9, haze: 0.06, filGain: 0.1, gapDepth: 1.0, fineMean: 0.19,
 
   // THE FLOW (MOTION 2.4: a stream that rolls slowly, rising in the middle and sinking along the walls, 10 to 20 mm/s).
   // rolls: each is [middle x, middle y (the sculpture's own box, -1 to 1), radius (in half widths), speed at that
@@ -105,10 +105,10 @@ export const VAPOUR = {
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
   rolls: [
-    [-0.37, -0.17, 0.28, 0.016], [0.4, -0.17, 0.28, -0.014],
-    [-0.63, -0.44, 0.13, -0.014], [0.0, -0.39, 0.15, 0.013], [-0.2, 0.39, 0.13, -0.013], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
+    [-0.45, -0.3, 0.2, 0.016], [0.38, -0.2, 0.2, -0.014],
+    [-0.63, -0.44, 0.13, -0.014], [-0.02, -0.35, 0.17, -0.015], [-0.2, 0.15, 0.15, 0.014], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
-  windSeconds: 2.5,
+  windSeconds: 5,
   // THE EDDIES (ruling D115). The place every carried read is taken at is bent by standing eddies at two sizes; the
   // rolls above are the third and largest. eddyLargeM: the bend, in metres, from the still low read's other three
   // parts (one tile 0.36 m). eddySmallM, eddyScale: a second, finer bend from one more read of the same texture (one
@@ -121,10 +121,10 @@ export const VAPOUR = {
   // and how far is the one read, taken at the cell's own place), falling to nothing at curlReach cells from it; the
   // middle strays by up to curlStray / 2 cells so the lattice does not show. curlReach + curlStray / 2 stays at or
   // under 0.5, so a cell's turn ends inside the cell. FITTED by eye on the close look.
-  curlM: 0.09, curlTurns: 1.0, curlReach: 0.38, curlStray: 0.24,
-  bumpCarry: 0.6, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
+  curlM: 0.09, curlTurns: 1.8, curlReach: 0.38, curlStray: 0.24,
+  bumpCarry: 0.15, // the share of the level's billows (levelBump) taken from the carried read, so the mass's top travels with the body it belongs to (ruling D136 item 5); the rest stands still
   shadeCarry: 1.0, // the share of the body's carrying the shade follows: the six steps toward the light read the body where the flow has brought it (the two phases' weighted mean), so light and shade travel with the body they lie on (ruling D136 item 5)
-  bodyCarry: 0.7, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
+  bodyCarry: 0.15, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
   phaseTurns: 1, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
   // taken away, so it has no low waves and no lines) moved on by jitterTurns WHOLE turns a loop: the same frame gives
@@ -161,7 +161,7 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.02, shadeLenM: 0.36, shadeBow: 3,
+  shadeMean: 0.02, shadeLenM: 0.39, shadeBow: 4,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -172,11 +172,11 @@ export const VAPOUR = {
   // height, 0 the foot, 1 the top). So the top of the shaded mass is lit blue-grey and its foot is dark.
   // sunTop: the sun's own share there (it grazes the top of the mass), so the top is grey, not blue. skyBow: the
   // sky's reach is the sun's to this power, so the sky's blue leaves the body sooner than the sun does.
-  skyTop: 0.52, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.1, skyBow: 1,
+  skyTop: 0.52, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.9,
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
-  skyBody: 1.2,
+  skyBody: 1.25,
   // The creases (ruling D156): dark lines a few px wide between the lit ridges. Where the fine read's fourth part
   // crosses creaseAt, within creaseWide either side, the light (sun and sky) is cut by creaseDepth; only where the
   // body is thick. The lines are the fine read's own contours, so they curl and travel with it. No new read.
@@ -185,7 +185,7 @@ export const VAPOUR = {
   // shadeRoughM: the long shade's length is moved by up to half this by the carried read's low part, so the shadow's
   // edge follows the billows.
   // carryFlat: the same share for the carried read (the lanes the body is eaten along).
-  creaseDepth: 1.0, creaseWide: 0.15, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
+  creaseDepth: 0.8, creaseWide: 0.2, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
   // shadeFlat: the share by which the place the long shade is measured from is brought along the ray to the mass's
   // middle plane (1: the shadow's edge is one line on the picture; 0: lit sheets in front of shade, dots at their rim).
   // shadeGraze: a way toward the light that only grazes a ball counts by how deep it cuts it: in full once the half
@@ -207,7 +207,7 @@ export const VAPOUR = {
   // (the lit left's green over red 0.889, the picture's 0.863, and 0.863 again at 12.3; the right third's red 68
   // and 60); the sky's gain was second (blue over red 0.783 to 0.798, the picture's 0.798); the rest moved nothing.
   // With the long shade the sun no longer reaches the right, so the shaded sky (skyShade) is set by the middle and right thirds.
-  sunGain: 10.6, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
+  sunGain: 9.8, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
