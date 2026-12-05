@@ -9,7 +9,7 @@ export const GLASS = {
   // 26 px wide on the left, top and right lobes, whose radii are about 110, 175 and 120 px (0.24, 0.16 and 0.22 of the
   // radius). The width is the same on a small lobe and a large one, so the wall is one thickness, as blown glass has:
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
-  wallM: 0.018,
+  wallM: 0.013,
   wallShare: 0.24,
   // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
@@ -67,15 +67,34 @@ export const GLASS = {
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
   // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
   // much of the first line's shoulder it keeps (0 is the crisp part alone).
-  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.15, wall: 1.2, second: 0.8, floor: 0.25, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
-  skyLine: { gain: 24.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
-  lineFirst: { from: 0.07, soft: 0.05, shoulder: 0.45, to: 0.28, toSoft: 0.1, floor: 0.03 },
-  lineWall: [0.42, 0.5, 0.7, 0.8],
-  linePeak: { to: 0.56, soft: 0.06, plateau: 0.28 },
+  sunLine: { gain: 8.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.5, wall: 1.2, second: 0.8, floor: 0.08, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  skyLine: { gain: 6.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
+  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.25, to: 0.28, toSoft: 0.1, floor: 0.03 },
+  lineWall: [0.38, 0.5, 0.62, 0.74],
+  linePeak: { to: 0.56, soft: 0.06, plateau: 0.2 },
   lineSecond: { at: 1.15, width: 0.05 },
-  sunGlint: { gain: 40.0, tight: 400.0 },
+  sunGlint: { gain: 250.0, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
+  // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
+  // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
+  faceSky: { lod: 4.0, gain: 3.5, middle: 0.02, tight: 2.5 },
+  // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
+  // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
+  // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is.
+  faceSun: { gain: 1.4, tight: 4.0 },
+  // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
+  faceBand: { gain: 0.3, to: 1.55, soft: 0.35 },
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0.3, under: 0.2, seam: 0.0 },
+  // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
+  // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
+  wallLens: { bend: 0.8, own: 0.5 },
+  // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
+  // and its two waves (turns per metre along three axes, and the second wave's phase).
+  wallPool: { low: 1.5, top: 0.85, swell: 0.3 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  // How far the lines' width follows the face's turn: 0 keeps one width all round, 1 gives the width of a face of
+  // radius refM everywhere (so a tighter face draws them thinner and a slower one wider).
+  wallTurn: { refM: 0.1, share: 0.3 },
   curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
