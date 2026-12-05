@@ -6,7 +6,7 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 - Build: in progress
 - Phase: 0 (Ground truth)
-- Step in hand: Phase 0. Done: 1, 2, 3, 4, 5 (first status 11:36 PM), 7 (sandbox test), 8 and 19 (scaffold merged at `86781d7`), 10 (deployed), 11, 12, 13, 14 (map proven), 20 (routes after `#/` on the working host; first load 270 kB gzipped). Open: 6 (records: written below except the live half of `npm run budget`), 9 (cannot run, O1), 15 and 16 (`data_keeper`), 17 and 18 (`glass_prober`), 21 (the rough glass cloud over water at the working address on three layouts: after `agent/glass` merges), the large-file measure (O2). Then `npm run gate -- --phase 0`. Phase 1 work already with agents (D7): the rough cut and `cut/SHOTS.md`; the sheet of `rainbow`; the skeleton's frame, copy and showcase data. Every task starts with `npm run clock -- --start`. (Written again at every status.)
+- Step in hand: Phase 0, with Phase 1 work under way (D7). Phase 0 done: 1 to 5, 7, 8, 10 to 16, 19, 20; 6 written except the live half of `npm run budget`. Open in Phase 0: 9 (cannot run, O1); 17 and 18 (pushed by `glass_prober` at `6335d07`, report file `lab/glass/REPORT.md`, NOT yet checked or merged: check it by running `npm run glass:measure -- only=routes` and a still, merge, expect a conflict in `src/world/test/` and the `stand-ins` test); 21 (the rough glass cloud over water at the working address on three layouts, after that merge; offer `?mode=probe` once); the large-file measure (O2); then `npm run gate -- --phase 0`. Phase 1 done so far: Preview 01 made, checked and sent (12:07 AM status), `cut/SHOTS.md`, `kit/sheets/rainbow.md`, the first recorded day. Phase 1 running: six agents (see Running agents). Phase 1 not started: the sheet of `stage`, the street's proof shot, the review page, the screens on the contract. Every task starts with `npm run clock -- --start`. (Written again at every status.)
 - Review: not reached
 - Quality check: not reached
 - Extensions: 0
@@ -54,7 +54,7 @@ The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The 
 
 ## Latest pictures
 
-- Dec 5, 2026, 12:00 AM MT, second status: `out/status/1204-2349-glass-rough-desktop.jpg` (the first rough test scene, a stand-in, over `desktop-01`) and `out/status/1204-2356-scaffold-three-sizes.jpg` (the scaffold's test shapes on the three sizes, a stand-in). The working address shows the scaffold's shapes.
+- Dec 5, 2026, 12:07 AM MT, second status: `out/status/1205-0005-preview-01-fixed-cues.jpg` (Preview 01 at six fixed cues), `out/status/1205-0005-glass-routes.jpg` (the rough glass test, four routes, beside `desktop-01`; a stand-in), `out/status/1204-2356-scaffold-three-sizes.jpg` (the scaffold's test shapes on the three sizes, a stand-in), and the video `Weather App - Preview 01 - Animatic - 960x540.mp4` (kept in `out/work/in/preview01/`, not committed). The working address shows the scaffold's shapes.
 - Dec 4, 2026, 11:36 PM MT, first status: `references/contact-sheet.jpg` (the 178 approved pictures) and `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (10 s, five approved desktop screens; kept in `out/work/status/`, not committed).
 
 ## Clock
@@ -62,15 +62,15 @@ The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The 
 Last tick of `npm run clock`.
 
 ```text
-Tick at Dec 4, 2026, 11:57 PM MT: 0 h 12 min since the last tick, 0 h 00 min added to the quality clock.
+Tick at Dec 5, 2026, 12:06 AM MT: 0 h 08 min since the last tick, 0 h 00 min added to the quality clock.
 
 Quality clock: 0 h 00 min used of 36 hours, 36 h 00 min left.
 The clock is not running; it has not started yet (making a unit for the first time is outside it).
 Quality check: not reached. Build team finished: no.
-Last tick: Dec 4, 2026, 11:57 PM MT. Last status: Dec 4, 2026, 11:57 PM MT.
+Last tick: Dec 5, 2026, 12:06 AM MT. Last status: Dec 5, 2026, 12:06 AM MT.
 Aim 9, minimum 7. A 6 is a stand-in number, not a pass.
 Project: no number yet (none of the 41 units has a number). Lowest unit: none yet.
-Build time so far, a measurement only: Phase 0 0 h 19 min.
+Build time so far, a measurement only: Phase 0 0 h 27 min.
 ```
 
 No unit has a number yet: nothing of the app is built. The clock has not started; it starts when `rainbow` has no stand-in left and its floor round "First look" is logged.
@@ -176,7 +176,15 @@ Written Dec 4, 2026, 11:57 PM MT. What this chat can call, each MEASURED by a ca
 
 ## Source record
 
-none
+Phase 0, steps 15 and 16 (`kit/spec/DATA.md`, section 13). Report of `data_keeper`, Dec 5, 2026, 12:04 AM MT; the whole record with every figure is `lab/sources/RECORD.md`, and the four runs of the source page are in `lab/sources/results/`. Lines marked "lead" were run again by the lead at 12:05 AM MT.
+
+- The data repo: https://github.com/BrandonChurch93/Weather-App-Data , public, made by this build (permission 1). Its files are published at `https://brandonchurch93.github.io/Weather-App-Data/`. MEASURED (lead): `index.json` answers HTTP 200, 8,541 bytes, `access-control-allow-origin: *`, `cache-control: max-age=600`, written 12:01 AM MT. No key, no secret, no paid service.
+- The job: one workflow on a 5 minute schedule, three tasks (the short task, `now`, `forecast`). MEASURED (lead, `gh run list`): six runs started by hand, the last four green, 1 to 3 minutes each. No run started by the schedule has been seen yet (UNKNOWN when GitHub starts the first). The measure of the shortest interval the schedule truly keeps runs until Sunday, Dec 6, 12:00 AM MT, then switches itself off: it is under "Running jobs".
+- What it publishes now: `index.json`, `rain/` (newest 12), `now/{valid}/` (temp, wind, cloud, pres), `forecast/2026120500/` (5 layers by 32 hours), `sky/aurora.json`, `storms/index.json`. 174 files, 29.7 MB, largest file 523,023 bytes (STATED by the agent). NOT built: the storm blocks (DATA 8.5).
+- The sources called from a browser page (STATED by the agent, four runs, Chromium 159): NWS `api.weather.gov` 88 calls a run, 82 answered 200 and 6 answered 404 for points outside the coverage as DATA 12.6 expects, none refused, 42 to 954 ms, open to a browser (`*`) on every reply; HRRR, MRMS, ProbSevere, SWPC aurora, the terrain tile and Natural Earth all 200 and open to a browser; the three Census files answer 200 but carry no header that lets a browser read them, so the plan's fallback is taken and they are baked at build time.
+- Section 13, row by row: rows 1, 4, 7, 11, 12, 15, 16 pass; row 2 running; rows 3, 5, 6, 8, 10 partly measured; rows 9, 13, 18 not started; row 14 (leave to use the SWPC aurora file) STATED and left to the lead: the NWS disclaimer says its pages are in the public domain unless noted; the job fetches it and one line turns it off; row 17 STATED.
+- The first recorded day: `data/recorded/20261205T0639Z/` (Dec 4, 2026, 11:39 PM MST). MEASURED (lead): 66 replies, 3,381,998 bytes, every byte count and sha256 equal to `manifest.json`, `"recorded": true`, no file carries `"authored"`; `node --test tests/recorded-days.test.mjs` 2 pass. It holds the NWS replies only, so it cannot play the Map. Two more are owed on two other dates, one with rain in the forecast.
+- Owed: the source page run from the working address (`node lab/sources/run.mjs --url <address> --rounds 3`); WebKit (not on these machines: UNKNOWN).
 
 ## Pinned versions
 
@@ -209,6 +217,7 @@ First figures, Dec 4, 2026 (the scaffold's light stand-in, 2,674 triangles, 27 d
 - The floor of software drawing (P3): a full-frame shader of 60 operations a pixel with the frame read back takes 49 ms at 2816x1584 and 74 ms at 3840x2160; about 6 ms per million pixels to draw, and reading the frame back adds half as much again or more.
 - The first rough heavy scene (glass cloud, vapour, rain, sea, bow; `glass_prober`, 11:47 PM MT): 1.66 s a frame at 1408x792 at pixel ratio 1, 268,634 triangles, 15 draw calls (STATED by the agent; the lead has not run it yet). The film is 6600 frames; the estimate of its render time is written here when the heavy scene is merged and `npm run budget` has run on it.
 - The live half of `npm run budget` (triangles, draw calls and memory of each screen, kind, size and level) is not built yet.
+- The glass lab's report (`lab/glass/REPORT.md` on `agent/glass`, `6335d07`; STATED by the agent, the lead has not run it yet): the rough heavy scene (268,634 triangles, 15 draw calls) costs 7.62 s a frame at 2816x1584, 4.72 s at 2388x1668, 4.31 s at 1179x2556 and 13.03 s at 3840x2160, in software on a sandbox machine. The glass adds 3% to a capture frame with one layer. At 13 s a frame the film's 6600 frames at 3840x2160 would take about 24 hours on one such machine, before the true sky, the caustic, the bloom and the other sculptures exist. A desktop preview at level low is about 1 s a frame. What a real graphics card does is UNKNOWN.
 
 ## Judged list
 
@@ -232,6 +241,8 @@ none
 - D10, Dec 4, 2026, 11:54 PM MT. The first deploy was refused by the hosting tool's automatic picture check, which read the ring of the stand-in shapes as drawn in the wrong depth order. The lead looked at the frame from the capture and at the frame from the deployed build: the far half of the ring is hidden by the ball and the near half passes below it, which is right. Deployed with that check off. The check is left off for this app: it judges pictures of stand-ins, and the kit's own gates judge the work.
 - D11, Dec 4, 2026, 11:57 PM MT. How a status carries the working address. The hosting tool shows the app as a card in the chat and says the address is not to be pasted into a reply. So the app is deployed again before each status, the card is in that message, and the status names the card on its line near the top, with what opens there and what is new. The address itself is kept here and in `host.whileBuilding`. It opens only signed in as Brandon (HTTP 403 signed out), and each status says so.
 - D12, Dec 4, 2026, 11:57 PM MT. The lead reads the headings of the four spec files and each section when it briefs or checks work against it, not all 850 KB at once: read whole, they would push the opener and the rules out of the lead's memory before the first gate. Every agent reads its own parts whole, named in its brief, and the unit sheets (`kit/sheets/`) carry each unit's facts with their citations. Read whole by the lead so far: `AGENTS.md`, `kit/00-README.md`, `kit/shared/`, 01, 02, 05, 08 (top, Phases 0 and 1, the previews, the floor rounds), `kit/spec/SCREENS.md` sections 1 to 3.
+- D13, Dec 5, 2026, 12:00 AM MT. How the skeleton is split so that agents work at once without waiting on each other. `frame_builder`: `src/app/`, `src/ui/frame|layout|controls|screens/`, and the contract `src/ui/screens/contract.ts` pushed first. `copy_type_builder`: `src/ui/copy.ts`, `src/ui/type/`, `public/fonts/`, the copy pushed first and merged at once. `value_map_builder`: `src/data/` with the one units module (`src/data/units.ts`), exposing the value names of DATA 3.12, which are the contract between the data and the screens. `sun_moon_builder`: `src/data/astro/`. `showcase_data_builder`: `data/showcase/`, `pipeline/showcase/`, `npm run showcase`. The screens themselves (SCREENS section 4) go to four agents when the contract is in `main`.
+- D14, Dec 5, 2026, 12:10 AM MT. DATA section 13, row 14 (leave to use the SWPC aurora file): kept. Reason: SWPC is an office of the National Weather Service, and the NWS disclaimer (https://www.weather.gov/disclaimer, read by `data_keeper`) says its pages' information is in the public domain unless noted, to be used without a claim of ownership or endorsement. The Sources page credits it with the others. If a notice on swpc.noaa.gov says otherwise, one line turns the fetch off (`FETCH_SWPC: 'false'` in the job).
 
 ## Notes from Brandon
 
@@ -251,6 +262,7 @@ none
 - P5, same report, detached jobs: a job started detached wrote a line every 10 s for its whole 15 minutes across about 30 separate commands. Past 15 minutes, or past the end of an agent's turn: UNKNOWN.
 - P6, Dec 4, 2026, 11:52 PM MT, the same frames on two machines. `npm run determinism` on the lead's machine (2 CPUs) gave, for frames 0, 37 and 500 on the three sizes, the nine sha256 values the agent's machine (4 CPUs) gave: for example desktop frame 0 `9981c6f6de01...`, iPad frame 500 `afc9b69a60cc...`, iPhone frame 37 `f22ae314ae5b...`. So the stand-in scene is bit for bit the same across machines, above any PSNR line (`work.sharePsnrDb` 40). It must be measured again on the heavy scene, where float textures and many passes can differ.
 - P7, Dec 4, 2026, 11:55 PM MT, the working host (the lead, with `out/work/host/open.mjs`): the deployed build loads with no console error; `#/map` loads the app; the path `/map` is HTTP 404, so the routes stand after `#/` there (R07 fallback) and as real paths on a host that rewrites (`vercel.json` does). First load: `index.html` 416 bytes, CSS 625 bytes, JS 991,104 bytes (269,308 gzipped), 3 requests. Signed out the address is HTTP 403.
+- P8, Dec 5, 2026, 12:03 AM MT, Preview 01 (the lead, by `ffprobe` on the file the agent sent): 3300 frames counted, 30/1 constant, 960x540, h264 yuv420p, 110.000 s, AAC 48 kHz stereo 110.000 s from 0.000 s, 8,085,512 bytes, sha256 `a86c6d18...` equal to the agent's. The lead looked at the 24 frames of its contact image: at each of the nine fixed cues (frames 514, 548, 1028, 1097, 1645, 1920, 2057, 2194, 3085) the picture changes on the cue's frame and not on the frame before; no black frame; 11 stand-in cards name what is not made (the street, the phone in the hand, the home screen, the return). Not judged by anyone: how the cut feels on the music, since no agent can hear.
 
 ## Declined issues
 
@@ -271,19 +283,27 @@ none
 
 ## Running jobs
 
-none
+- The schedule measure in the data repo (`measure-schedule.yml`, an empty workflow every 5 minutes) runs until Sunday, Dec 6, 2026, 12:00 AM MT and then switches itself off. Read it with `node measure/schedule-gaps.mjs` in a clone of `Weather-App-Data`; write the result under "Source record".
+- Recorded days two and three (`kit/spec/DATA.md`, 10.12): owed on two other dates, one with rain in the forecast. First possible: Saturday, Dec 5, 2026 after 5:00 PM MT (a new UTC date) and Sunday, Dec 6. The Phase 1 gate does not wait for them.
 
 ## Running agents
 
-All on Claude Fable 5.2, the lead's own model, so none is weaker than the lead. Each has a 45 minute limit (`work.agentWaitMinutes`), a heartbeat push every 20 minutes and reports by message. The rules every agent reads: `kit/agents/RULES.md`.
+All on Claude Fable 5.2, the lead's own model, so none is weaker than the lead. Each has a 45 minute limit (`work.agentWaitMinutes`), a heartbeat push every 20 minutes and reports by message. The rules every agent reads: `kit/agents/RULES.md`. Ten at once at most (`work.agentsAtOnce`). Written again Dec 5, 2026, 12:06 AM MT.
 
-| Agent | Machine | Branch | Work | Started (MT) | Limit (MT) | State |
+| Agent (task name) | Machine | Branch | Work | Started (MT) | Limit (MT) | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sandbox_prober` | its own sandbox | `agent/sandbox-test` | Phase 0 step 7: clone, push, return a video, WebGL2 with no window, largest image a reviewer sees unscaled, detached jobs | Dec 4, 11:32 PM | 11:57 PM | reported 11:49 PM, checked (P1 to P5); now writing `kit/sheets/rainbow.md` on branch `agent/sheet-rainbow`, limit 12:37 AM |
-| `scaffold_builder` | its own sandbox | `agent/scaffold` | Phase 0 steps 8 and 19: Vite, React, TypeScript, three.js; config loader; seeded random; `window.drawn`; `capture`; `still`, `determinism`, `caps`, `budget`, `test`, `gate` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | reported 11:50 PM; checked and merged at `86781d7`; next: the skeleton's frame (see below) |
-| `glass_prober` | its own sandbox | `agent/glass` | Phase 0 steps 17 and 18: the heavy test scene and the glass route, under `src/world/test/` and `lab/glass/` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
-| `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14: `npm run audiomap`, `npm run cut`, the cut list tests | Dec 4, 11:32 PM | Dec 5, 12:17 AM | reported 11:45 PM; checked and merged at `e9571dd`; now on the rough cut (Preview 01) and `cut/SHOTS.md`, limit 12:32 AM |
-| `data_keeper` | the lead's machine, worktree `/home/user/workspace/wt/data` | `agent/data` | Phase 0 steps 15 and 16: the public repo `Weather-App-Data` with the scheduled job and its limits; the sources called from a browser; the first recorded day | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `frame_builder` (`/root/scaffold_builder`) | its own sandbox | `agent/frame` | Phase 1, the skeleton's frame: the store and the addresses (R06, R07, routes after `#/` and as paths), the five layouts (R01 to R05), the shared controls, a flat stand-in per screen, the check that every address opens on the three frames. Pushes `src/ui/screens/contract.ts` first | Dec 5, 12:00 AM | 12:45 AM | running |
+| `copy_type_builder` | its own sandbox | `agent/copy` | Phase 1: the one copy table `src/ui/copy.ts` (SCREENS section 6), pushed first; the type, `src/ui/type/` and `public/fonts/` (section 8) | Dec 5, 12:00 AM | 12:45 AM | running |
+| `value_map_builder` | its own sandbox | `agent/values` | Phase 1: `src/data/`: the units module, the parsers of the reply shapes, the value map (DATA section 3), kinds (section 4), the three ways in, the tests of SCREENS section 7 | Dec 5, 12:00 AM | 12:45 AM | running |
+| `sun_moon_builder` | its own sandbox | `agent/astro` | Phase 1: `src/data/astro/`: the sun, the moon and the sky inputs (DATA section 5) with its test values | Dec 5, 12:00 AM | 12:45 AM | running |
+| `showcase_data_builder` | its own sandbox | `agent/showcase` | Phase 1: `data/showcase/day/`, the 25 kinds, `npm run showcase` (DATA section 10) | Dec 5, 12:00 AM | 12:45 AM | running |
+| `interface_sheet_writer` | its own sandbox | `agent/sheet-interface` | Phase 1: `kit/sheets/interface.md` | Dec 5, 12:00 AM | 12:45 AM | running |
+| `glass_prober` | its own sandbox | `agent/glass` | Phase 0 steps 17 and 18: the heavy test scene and the glass route, `src/world/test/` and `lab/glass/` | Dec 4, 11:32 PM | 12:17 AM | pushed `6335d07` with `lab/glass/REPORT.md` at 11:57 PM; its message has not come yet; not merged, not checked |
+| `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14, then Preview 01 and `cut/SHOTS.md` | Dec 4, 11:32 PM | 12:32 AM | reported 12:01 AM; checked and merged at `3ebc1d5`. From 12:10 AM, as `street_prover`, branch `agent/street`, worktree `/home/user/workspace/wt/street`: the street's proof shot, one generated clip of the walk in at most 4 takes, silent; limit 12:55 AM |
+| `data_keeper` | the lead's machine, worktree `/home/user/workspace/wt/data` | `agent/data` | Phase 0 steps 15 and 16: the data repo, the job, the sources, the first recorded day | Dec 4, 11:32 PM | 12:17 AM | reported 12:04 AM; checked and merged at `b74154d`. From 12:10 AM: the file families written down first (for `showcase_data_builder`), then the storm blocks (DATA 8.5) and the rows of section 13 still owed; limit 12:55 AM |
+| `sandbox_prober` | its own sandbox | `agent/sheet-rainbow` | Phase 0 step 7, then `kit/sheets/rainbow.md` | Dec 4, 11:32 PM | 12:37 AM | reported 12:02 AM; checked (40 rows sampled against the files they cite, none wrong) and merged at `5ca63c2`. From 12:10 AM, as `stage_sheet_writer`, branch `agent/sheet-stage`: `kit/sheets/stage.md`; limit 12:55 AM |
+
+Ten are at work, the most allowed. Next to start as agents come free: the review page (`npm run review`); four screen agents on the contract of `frame_builder` (in `main` at `6923e71`); the glass lab's next piece after its report is checked.
 
 ## Rounds
 
@@ -313,12 +333,15 @@ none
 - Dec 4, 2026, 11:34 PM MT: `909a9db`; 11:35 PM MT: `23e658b` (first status).
 - Dec 4, 2026, 11:46 PM MT: `e9571dd`, the merge of `agent/audio` (music map proven, cue sheet compiled), and this record.
 - Dec 4, 2026, 11:50 PM MT: `2ce3cae` (`npm run status`). 11:53 PM MT: `86781d7`, the merge of `agent/scaffold`. 11:54 PM MT: first deploy to the working address.
+- Dec 5, 2026, 12:04 AM MT: `3ebc1d5` (merge of `agent/audio`: the rough cut), `b74154d` (merge of `agent/data`), `5ca63c2` (merge of `agent/sheet-rainbow`). 12:06 AM MT: deployed again (the same scaffold build).
+- Dec 5, 2026, 12:08 AM MT: `70c7f69` (merge of `agent/copy`, the copy table's first push), `6923e71` (merge of `agent/frame`, the screen contract).
 
 ## Session log
 
 - Task 1 started Dec 4, 2026, 11:19 PM MT (the opener). Read so far: `AGENTS.md`, `kit/00-README.md`, all of `kit/shared/`, `kit/01-BRIEF.md`, `kit/02-SUBJECT.md`, `kit/05-ARCHITECTURE.md`, `kit/08-BUILD-ORDER.md`, `kit/PROGRESS.md`, `kit/addenda/README.md` (no addendum), the blocks of `config/showcase.json`. Stop condition 1 checked: 178 of 178 approved pictures present, every hash matches (MEASURED, `sha256sum -c` from `references/approved/`).
 - Dec 4, 2026, 11:22 PM MT: Phase 0 steps 1, 2, 11, 12 done. Build marked in progress.
 - Dec 4, 2026, 11:34 PM MT: Phase 0 steps 3, 4 and 13 done; the music's hash checked; five agents started (Running agents); first status delivered with the contact sheet and the delivery test video. The scale test of quality-bar rule 37 cannot run: `studio-workflow` has no `anchors/`, so `kit/07-QUALITY-BAR.md`, Until the sets exist, holds from the first status (no unit above 6; a 6 is not a pass).
+- Dec 5, 2026, 12:07 AM MT: second status sent. Merged since the first: the music map and cue sheet, the scaffold, the rough cut (Preview 01), the first recorded day and the source record, the sheet of `rainbow`. Six agents started on the skeleton (D13). The quality clock has not started.
 
 ## From planning (Dec 4, 2026)
 
