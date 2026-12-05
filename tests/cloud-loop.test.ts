@@ -10,10 +10,11 @@ import type { Vec3 } from '../src/world/vapour/model';
 
 describe('cloud-loop', () => {
   it('every turn of a loop is a whole number, and the carrying moves', () => {
-    for (const n of [VAPOUR.phaseTurns, VAPOUR.jitterTurns, VAPOUR.backSteps]) expect(Number.isInteger(n)).toBe(true);
+    for (const n of [VAPOUR.phaseTurns, VAPOUR.jitterTurns]) expect(Number.isInteger(n)).toBe(true);
     expect(VAPOUR.phaseTurns).toBeGreaterThanOrEqual(1);
-    expect(VAPOUR.rollMps).toBeGreaterThan(0); // it moves (law M1)
-    expect(VAPOUR.eddyMps).toBeGreaterThan(0);
+    expect(VAPOUR.rolls.length).toBeGreaterThanOrEqual(2);
+    for (const roll of VAPOUR.rolls) expect(Math.abs(roll[3])).toBeGreaterThan(0); // it moves (law M1)
+    expect(VAPOUR.rolls[0][3] * VAPOUR.rolls[1][3]).toBeLessThan(0); // the two large rolls turn against each other: up the middle, down the walls
   });
   it('the GLSL reads the loop only as a whole number of turns of it', () => {
     const uses = GLSL.match(/uLoop[^,;)]*/g) ?? [];
