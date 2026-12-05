@@ -42,6 +42,34 @@ export const DROPS = {
   slidePerBeat: 0.004,
 } as const;
 
+/**
+ * Rings on the wet ground of the plate where drops land (kit/spec/FILM.md, part 1: rings in the puddles): a stand-in
+ * of flat ellipses, placed without chance from their own numbers, in the plate's own space so they ride its push.
+ */
+export const GROUND_RINGS = {
+  /** The wet ground on the plate, as shares of its width and height: from the far end of the street to the near edge. */
+  ground: { left: 0.04, right: 0.96, top: 0.6, bottom: 0.99 },
+  /** A place for a ring comes up this many times a beat; `share` of them hold a ring. */
+  placesPerBeat: 32,
+  /** The share of places that hold a ring: the first drops, the steady rain, and what is left of it in the ring-out. */
+  share: { firstDrops: 0.1, steady: 1, ringOut: 0.15 },
+  /** In the return the rain thins from this cue to this cue. */
+  thinsFromCue: 'return:hand',
+  thinsToCue: 'return:hold',
+  /** A ring spreads and fades over this many beats. */
+  lifeBeats: 1.5,
+  /** Its widest radius as a share of the plate's width: at the far end, at the near edge. */
+  radius: [0.006, 0.032],
+  /** How flat the ellipse lies: its height over its width, at the far end and at the near edge. */
+  flat: [0.2, 0.38],
+  colour: '255,236,206',
+  strength: 0.9,
+  /** The line of a ring, film px: never thinner than this, so it is seen in a 960 by 540 preview. */
+  linePx: 2.5,
+  /** The splash where the drop lands: a bright point for this share of the ring's life. */
+  splashShare: 0.2,
+} as const;
+
 /** The plate's light sliding on the wet phone from `street:rain`: one pass of a soft band every this many bars. */
 export const SHEEN = { everyBars: 1, width: 0.5, strength: 0.22 } as const;
 

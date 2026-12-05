@@ -1,15 +1,16 @@
 // The Warning sheet (kit/spec/SCREENS.md, section 4, screen 14): dark glass
 // over the Storm page with the Storm heading, the four facts two by two, a
 // rule, and the warning in the weather service's own words. It scrolls inside
-// itself (R30). The close button and the Escape key return to Storm.
+// itself (R30). The close button, a tap outside the sheet, the drag down on
+// iPhone and the frame's Escape key return to Storm.
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { controlName, copy } from '../../copy';
 import { Press } from '../../controls/Press';
 import { typeClass } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
-import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
+import { SHEET, SHEET_CLOSE_TOP, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, SHEET_UP_TOP, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
@@ -53,6 +54,27 @@ function Cross({ size }: { size: number }): ReactNode {
   );
 }
 
+/** Where a sheet let go at `at` comes to rest (R30): 'closed' past the closing line, raised when nearer the raised place, else at rest. `up` is under 0. */
+export function sheetRest(at: number, up: number, shut: number): number | 'closed' {
+  if (at > shut) return 'closed';
+  return at < up / 2 ? up : 0;
+}
+
+/** The stop Tab goes to among `count` stops inside the dialog when focus is on stop `on` (-1: on none of them), or null when the browser's own step stays inside. */
+export function nextStop(count: number, on: number, back: boolean): number | null {
+  if (count === 0) return -1;
+  if (on === -1) return back ? count - 1 : 0;
+  if (back && on === 0) return count - 1;
+  if (!back && on === count - 1) return 0;
+  return null;
+}
+
+/** The controls of the sheet that Tab stops at, in the order of the page. */
+function sheetStops(sheet: HTMLElement | null): HTMLElement[] {
+  if (sheet === null) return [];
+  return Array.from(sheet.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')).filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'));
+}
+
 export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: number) => number }): ReactNode {
   const { values, state, nav, layout, px } = props;
   const at = SHEET[layout];
@@ -65,22 +87,75 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const close = (): void => nav.go('storm');
   const words = headingWords(props);
 
+  // R30, iPhone: how far the sheet stands from its rest, px of the frame; under 0 it is raised.
+  const [drag, setDrag] = useState(0);
+  const held = useRef<{ pointer: number; from: number; start: number } | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const rest = at.box.top;
+  const up = px(SHEET_UP_TOP - rest);
+  const shut = px(SHEET_CLOSE_TOP - rest);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') nav.go('storm');
+      // The Escape key is the frame's: it closes the sheet (src/app/store.ts). A second answer here would go one screen too far.
+      if (event.key !== 'Tab') return;
+      // The sheet is a dialog: Tab goes round the controls inside it and does not leave it.
+      const stops = sheetStops(sheet.current);
+      const turn = nextStop(stops.length, stops.indexOf(document.activeElement as HTMLElement), event.shiftKey);
+      if (turn === null) return;
+      event.preventDefault();
+      stops[turn]?.focus();
+    };
+    // A tap on the storm outside the sheet closes it; a tap on another part of the page is that part's.
+    const onTap = (event: MouseEvent): void => {
+      const on = event.target instanceof Element ? event.target : null;
+      if (on !== null && on.closest('[data-part]') === null && on.closest('[data-interface]') !== null) nav.go('storm');
     };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('click', onTap);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('click', onTap);
+    };
   }, [nav]);
+
+  const grip = at.grab
+    ? {
+        onPointerDown: (event: ReactPointerEvent<HTMLSpanElement>): void => {
+          held.current = { pointer: event.pointerId, from: event.clientY, start: drag };
+          event.currentTarget.setPointerCapture?.(event.pointerId);
+        },
+        onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>): void => {
+          const hold = held.current;
+          if (hold === null || hold.pointer !== event.pointerId) return;
+          setDrag(Math.max(up, hold.start + event.clientY - hold.from));
+        },
+        onPointerUp: (event: ReactPointerEvent<HTMLSpanElement>): void => {
+          const hold = held.current;
+          if (hold === null || hold.pointer !== event.pointerId) return;
+          held.current = null;
+          const rests = sheetRest(Math.max(up, hold.start + event.clientY - hold.from), up, shut);
+          if (rests === 'closed') close();
+          else setDrag(rests);
+        },
+        onPointerCancel: (): void => {
+          held.current = null;
+          setDrag(sheetRest(drag, up, shut) === up ? up : 0);
+        },
+      }
+    : null;
 
   const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
   const corner = px(at.corner);
   return (
     <div
+      ref={sheet}
       className={styles.sheet}
-      style={{ background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
+      style={{ top: drag, height: drag === 0 ? undefined : `calc(100% - ${drag}px)`, background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
       data-sheet=""
+      data-sheet-at={drag === 0 ? 'rest' : drag === up ? 'up' : 'held'}
     >
+      {grip !== null ? <span className={styles.grip} style={{ height: px(SHEET_GRIP.height), right: px(SHEET_GRIP.rightIn) }} data-sheet-grip="" {...grip} /> : null}
       {at.grab ? <span className={styles.grab} style={{ top: px(at.grab.top), width: px(at.grab.width), height: px(at.grab.height) }} data-grab="" /> : null}
       <span className={styles.close} style={{ top: px(at.closeIn), right: px(at.closeIn), width: px(at.close), height: px(at.close) }}>
         <Press onPress={close} spoken={controlName('close')} part="close" style={{ width: '100%', height: '100%', display: 'block' }}>

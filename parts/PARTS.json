@@ -221,17 +221,17 @@
       "name": "platforms",
       "unit": "rainbow",
       "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
+      "file": "src/world/family/settings.ts",
+      "sha256": "e6b78b700198f6e42b5080bb9d2f8dc6bc45bd0f5e3f7ddf513975ea0adb14f5",
+      "says": "The row of platforms (method parts 11 and 1). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: the plates are drawn by the glass path (grade full on Desktop and iPad, light at 48 CSS px and under, D77) as shells with a rolled rim, a dished top, one fine ring and a third of the thickness under water; the top still reads flat cream with a dark side, because the glass path has no slab body yet. Counted a stand-in until its look round is logged. Before that it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
       "name": "small-icons",
       "unit": "rainbow",
       "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
+      "file": "src/world/family/settings.ts",
+      "sha256": "e6b78b700198f6e42b5080bb9d2f8dc6bc45bd0f5e3f7ddf513975ea0adb14f5",
+      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), drawn as shells because the glass path bends every body as a ball of at least 20 mm. Flags in src/world/family/settings.ts: STAND_IN_DROP_DRAWS (each drop of a rain icon is one draw), STAND_IN_SUN_DRAWS (the sun takes more draws than the table's), STAND_IN_SHOWCASE_CODES (the showcase codes are read from a list where the stage passes none), STAND_IN_REDUCED_MOTION (the reduced-motion word is not wired). Not matched yet: the amber of I01, the drops' rest pose, the icons' height over the plates, all motion. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",

@@ -179,6 +179,8 @@ export interface RuntimeOptions {
   recordedInstant?: ((id: string) => string | null) | null;
   /** Live: which launch this is. `first`: the 2 bars of a first launch. `later`: 2 beats. Null or left out: no opening. Capture reads `opening=<beats>` from the address. */
   opening?: OpeningForm | null;
+  /** Which drawer the world uses (src/world, `WorldDrawer`): `standins` makes no pipeline and draws every object as a flat stand-in. Left out: the pipeline. */
+  drawer?: 'pipeline' | 'standins';
   /** On Search: the address of the screen underneath, from the frame's store (`underAddress()`). Left out or null: the scene stages Search on its own. */
   under?: ((address: Address) => Address | null) | null;
   /** The film's bars, once the cue sheet exists. */
@@ -329,7 +331,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const bluePicture = (width: number, height: number): Uint8Array => {
     if (!blueHeld || blueHeld.width !== width || blueHeld.height !== height) {
       const pixels = new Uint8Array(width * height * 4);
-      for (let i = 0; i < pixels.length; i += 4) pixels.set([...OPENING_BLUE, 255], i);
+      const [red, green, blue] = OPENING_BLUE;
+      for (let i = 0; i < pixels.length; i += 4) {
+        pixels[i] = red;
+        pixels[i + 1] = green;
+        pixels[i + 2] = blue;
+        pixels[i + 3] = 255;
+      }
       blueHeld = { pixels, width, height };
     }
     return blueHeld.pixels;
@@ -367,7 +375,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (built === HEAVY_VIEW) {
       heavy = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio(), capture: address.mode === 'capture' });
     } else {
-      world = createWorld({ renderer: renderer.three, config, seed: random.seed });
+      // `drawer` (the seam's `WorldOptions.drawer`): spread, so it stands before and after the world's options hold the name.
+    world = createWorld({ renderer: renderer.three, config, seed: random.seed, ...(options.drawer ? { drawer: options.drawer } : {}) });
     }
     sealRandom();
   };
