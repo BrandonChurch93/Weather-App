@@ -6,9 +6,18 @@ import type { Layout } from '../../core/config';
 /** The pitch of the row of pillars, metres: an arrangement, not glass (MOTION 12.6, SP30). */
 export const PITCH_M: Readonly<Record<Layout, number>> = { desktop: 0.218, ipad: 0.218, iphone: 0.123 };
 
-/** Each day's pillar as a share of the tallest. Stand-in: the order of the showcase highs (84, 86, 88, 91, 85, 74, 79), not the heights of kit/spec/SCREENS.md. */
-export const HEIGHT_SHARES = [0.8, 0.86, 0.92, 1, 0.83, 0.52, 0.66] as const;
+/**
+ * Each day's pillar as a share of the tallest. Stand-in: not yet the heights of kit/spec/SCREENS.md. MEASURED on Desktop 03 with a grid,
+ * about 5 px either way (the floor round R4 blockout, fault 16): the pillars' tops at rows 415, 388, 370, 337, 400, 525 and 468 over a
+ * foot at row 622, so 207, 234, 252, 285, 222, 97 and 154 px.
+ */
+export const HEIGHT_SHARES = [0.73, 0.82, 0.88, 1, 0.78, 0.34, 0.54] as const;
 
-/** The icon over a pillar: its side and the gap under it, as shares of the pillar's width. */
-export const ICON_SIDE_SHARE = 0.6;
-export const ICON_GAP_SHARE = 0.3;
+/**
+ * The icon over a pillar: its side and the gap under it, as shares of the pillar's width. MEASURED with a grid, about 5 px either way
+ * (fault 16): on Desktop 03 icons 95 to 120 px wide over pillars 70 px wide, 25 px over the pillar's top; on iPhone 03 icons 40 to 45 px
+ * wide over a pitch of 51 px (this stand-in's pillar is 42 px wide there). One share on every layout: the glass is one real size (SP35,
+ * `tests/camera-rigid-glass.test.ts`), and the iPhone pitch leaves room for no more than this, so Desktop's icons are smaller than its picture's.
+ */
+export const ICON_SIDE_SHARE = 1.15;
+export const ICON_GAP_SHARE = 0.35;
