@@ -153,14 +153,14 @@ describe('Places', () => {
     expect(places.parts(props('iphone', 'places?page=2', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:seattle-wa', 'cell:atlanta-ga']);
     expect(places.parts(props('iphone', 'places?page=3', saved())).filter((p) => p.group === 'cells').map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:new-york-ny', 20, 685]]);
     expect(places.parts(props('iphone', 'places?page=9', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:new-york-ny']);
-    // The page dots are one control of the frame's, read aloud by the copy's words; a swipe is taken over the band of the domes and on each cell.
+    // The page dots are one control of the frame's, read aloud by the copy's words; a swipe is taken over one band that holds the domes and the cells (it lies under the cells and listens on the page).
     expect(ph.find((p) => p.name === 'own:dots')!.press).toBeUndefined();
     expect(html(ph)).toContain(`aria-label="${copy.readAloud.pageOf(1, 3)}"`);
     expect(html(ph)).toMatch(/data-pages="3" data-page="0"/);
     const last = html(places.parts(props('iphone', 'places?page=3', saved())));
     expect(last).toContain('aria-label="Page 3 of 3"');
     expect(last).toMatch(/data-pages="3" data-page="2"/);
-    expect((html(ph).match(/data-swipe=""/g) ?? []).length).toBe(3);
+    expect((html(ph).match(/data-swipe=""/g) ?? []).length).toBe(1);
     expect(ph.findIndex((p) => p.name === 'own:pages')).toBeLessThan(ph.findIndex((p) => p.group === 'cells'));
     const band = ph.find((p) => p.name === 'own:pages')!;
     // From reference y 416, where the far row stood, to the foot of the cells at 749 (the test's frame has no inset: 40 px up).

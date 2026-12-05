@@ -1,7 +1,7 @@
 // Screen 16, Places (kit/spec/SCREENS.md 4): the headline block, a cell of
 // type under each dome, the page dots and the word "Sources" on the foot
 // line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
-import type { ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
@@ -40,6 +40,8 @@ const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 2 };
  * START: no page of the kit gives the band; on iPhone it reaches up to y 416, where the far row stood before D79.
  */
 const SWIPE_OVER: Record<Size, number> = { desktop: 190, ipad: 190, iphone: 269 };
+/** The same on the Short layout, px of the frame over the cells' tops. START. */
+const SWIPE_OVER_SHORT = 80;
 
 /** The pages of Places: the page shown, counted from 0, how many there are, and the call that shows another. */
 interface Turn {
@@ -49,10 +51,59 @@ interface Turn {
   onPage: (page: number) => void;
 }
 
-/** A finger's sideways swipe over what it holds changes page (R33); a mouse does not swipe. It fills the part it stands in. */
-function Swipe({ turn, children }: { turn: Turn; children?: ReactNode }) {
+/**
+ * A finger's sideways swipe that starts inside this band changes page (R33); a mouse does not swipe. The band
+ * lies under the cells, and a cell is a control whose own target takes the finger first, so the band listens on
+ * the page and takes every touch that starts inside its box, on a cell or between them.
+ */
+function Swipe({ turn }: { turn: Turn }) {
   const swipe = usePageSwipe(turn.s, turn.page, turn.pages, turn.onPage);
-  return <span data-swipe="" style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }} {...swipe}>{children}</span>;
+  const band = useRef<HTMLSpanElement | null>(null);
+  const latest = useRef(swipe);
+  latest.current = swipe;
+  useEffect(() => {
+    const page = band.current?.ownerDocument;
+    if (!page) return undefined;
+    const inside = (x: number, y: number): boolean => {
+      const box = band.current?.getBoundingClientRect();
+      return Boolean(box) && x >= box!.left && x <= box!.right && y >= box!.top && y <= box!.bottom;
+    };
+    // A finger: the touch's own events, which go on to the lift even where the browser takes the move for a scroll.
+    const finger = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      return touch ? { pointerType: 'touch', pointerId: touch.identifier, clientX: touch.clientX, clientY: touch.clientY } : null;
+    };
+    const touchDown = (event: TouchEvent) => {
+      const at = finger(event);
+      if (at && event.touches.length === 1 && inside(at.clientX, at.clientY)) latest.current.onPointerDown(at as never);
+      else latest.current.onPointerCancel();
+    };
+    const touchUp = (event: TouchEvent) => {
+      const at = finger(event);
+      if (at) latest.current.onPointerUp(at as never);
+    };
+    // A pen has no touch events: its pointer events are read.
+    const penDown = (event: PointerEvent) => {
+      if (event.pointerType === 'pen' && inside(event.clientX, event.clientY)) latest.current.onPointerDown(event as never);
+    };
+    const penUp = (event: PointerEvent) => {
+      if (event.pointerType === 'pen') latest.current.onPointerUp(event as never);
+    };
+    const cancel = () => latest.current.onPointerCancel();
+    page.addEventListener('touchstart', touchDown, { passive: true });
+    page.addEventListener('touchend', touchUp);
+    page.addEventListener('touchcancel', cancel);
+    page.addEventListener('pointerdown', penDown);
+    page.addEventListener('pointerup', penUp);
+    return () => {
+      page.removeEventListener('touchstart', touchDown);
+      page.removeEventListener('touchend', touchUp);
+      page.removeEventListener('touchcancel', cancel);
+      page.removeEventListener('pointerdown', penDown);
+      page.removeEventListener('pointerup', penUp);
+    };
+  }, []);
+  return <span ref={band} data-swipe="" style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }} />;
 }
 
 /** The small arrow that marks the current place. */
@@ -79,7 +130,7 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   );
 }
 
-function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size, turn: Turn | null): ScreenPart | null {
+function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size): ScreenPart | null {
   const { frame, nav } = props;
   const name = own.get('place.name');
   if (!name) return null;
@@ -113,7 +164,7 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
     press: () => nav.go('now', { place: id }),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
-    content: turn ? <Swipe turn={turn}>{type}</Swipe> : type,
+    content: type,
   };
 }
 
@@ -174,11 +225,13 @@ function parts(props: ScreenProps): ScreenPart[] {
   const onPage = (to: number) => nav.set({ page: to + 1 }, 'replace');
   const turn: Turn | null = pages > 1 ? { s, page: page - 1, pages, onPage } : null;
   const grid = CELLS[size];
-  if (turn && !inFrame) {
-    // Under the cells, over the band the domes stand in: a swipe that starts on a dome turns the page too.
+  if (turn) {
+    // Under the cells, over the band the domes stand in: a swipe that starts on a dome or on a cell turns the page.
     out.push({
       name: 'own:pages',
-      at: { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
+      at: inFrame
+        ? { x: frame.area.x, y: frame.H - 100 - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
+        : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
       content: <Swipe turn={turn} />,
     });
   }
@@ -190,7 +243,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       layout === 'short'
         ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
         : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
-    const made = cell(props, id, own, at, size, turn);
+    const made = cell(props, id, own, at, size);
     if (made) out.push(made);
   });
 
