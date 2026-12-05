@@ -6,12 +6,12 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 - Build: in progress
 - Phase: 0 (Ground truth)
-- Step in hand: Phase 0. Done: 1 (opener checked), 2 (shared rules copied), 11 (opener against the config), 12 (manifest green). In hand: 3 (first push), then 4 (`npm run clock`, `npm run look`), 13 (wake-up), 5 (first status). Next: agents for steps 6 to 10 and 14 to 21. (Written again at every status.)
+- Step in hand: Phase 0. Done: 1, 2, 3 (first push), 4 (`npm run clock`, `npm run look`), 11, 12, 13 (wake-up set); 14 in part (the music is cloned at `audio/private/` and its hash matches). In hand: 5 (first status, sent with this push); agents on 7 (`sandbox_prober`), 8 and 19 (`scaffold_builder`), 17 and 18 (`glass_prober`), 14 (`music_mapper`), 15 and 16 (`data_keeper`). Next for the lead: read the agents' reports, check their branches, merge; 6 (workspace record, `npm run caps`), 9 (the scale test cannot run: no comparison pictures), 10 (deploy as soon as the scaffold builds), 20, 21. Every task starts with `npm run clock -- --start`. (Written again at every status.)
 - Review: not reached
 - Quality check: not reached
 - Extensions: 0
 - Shared rules: `kit/shared/` copied from `studio-workflow` at commit: 7921650d2b5e2288accaab67160e6c841546b52b (copied again by the Builder in Phase 0, step 2, Dec 4, 2026, 11:22 PM MT. MEASURED: `studio-workflow` HEAD is that same commit and all six files are byte for byte the planner's copy. `studio-workflow` has no `anchors/` folder, so the comparison pictures of quality-bar rule 28 do not exist: `kit/07-QUALITY-BAR.md`, Until the sets exist, holds.)
-- Wake-up: not set
+- Wake-up: set (Dec 4, 2026, 11:23 PM MT). One repeating wake-up every 30 minutes (`work.statusMaxGapMinutes`), named "Weather App build wake-up", automation id `eea3dbe3-24c1-4bae-8068-8146b9ad34fa`, delivered into this chat; first run 11:53 PM MT. MEASURED: created and active. What it does when it fires mid-turn is UNKNOWN until it is seen.
 - Review page: none
 - Working address: none (the build's own preview address, `host.whileBuilding`, written at Phase 0, step 10; every status carries it)
 - Public address: none (the address on Brandon's Vercel project, written when he connects it; `host.public`)
@@ -54,19 +54,31 @@ The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The 
 
 ## Latest pictures
 
-none
+- Dec 4, 2026, 11:33 PM MT, first status: `references/contact-sheet.jpg` (the 178 approved pictures, 4000x8129) and `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (10 s, five approved desktop screens; made by ffmpeg, kept in `out/work/status/`, not committed). Nothing drawn by the app exists yet.
 
 ## Clock
 
 Last tick of `npm run clock`.
 
-none
+```text
+Tick at Dec 4, 2026, 11:34 PM MT: 0 h 07 min since the last tick, 0 h 00 min added to the quality clock.
+
+Quality clock: 0 h 00 min used of 36 hours, 36 h 00 min left.
+The clock is not running; it has not started yet (making a unit for the first time is outside it).
+Quality check: not reached. Build team finished: no.
+Last tick: Dec 4, 2026, 11:34 PM MT. Last status: Dec 4, 2026, 11:34 PM MT.
+Aim 9, minimum 7. A 6 is a stand-in number, not a pass.
+Project: no number yet (none of the 41 units has a number). Lowest unit: none yet.
+Build time so far, a measurement only: Phase 0 0 h 07 min.
+```
+
+No unit has a number yet: nothing is built. The clock has not started; it starts when `rainbow` has no stand-in left and its floor round "First look" is logged.
 
 ## Phases
 
 | Phase | Plain summary (one line) | Brandon receives | Status |
 | --- | --- | --- | --- |
-| 0 | Ground truth: the repo, the shared rules, the clock, the pictures checked, the weather sources tried from a browser, one rough glass cloud over water at a working address | The first status with the contact sheet of the approved pictures; then the test scene on three sizes, the working address and the probe address | pending |
+| 0 | Ground truth: the repo, the shared rules, the clock, the pictures checked, the weather sources tried from a browser, one rough glass cloud over water at a working address | The first status with the contact sheet of the approved pictures; then the test scene on three sizes, the working address and the probe address | in progress |
 | 1 | The rough cut: the approved pictures laid on the music by the cue sheet, and the app's skeleton with every address in three layouts | Preview 01 as a video file, the working address with the skeleton, the working review page | pending |
 | 2 | Engine and blockout: the whole app and the whole film end to end on stand-ins, with the real cameras, type, data, clocks and moves | Preview 02, the whole film as a blockout on the music, and every screen walkable at the working address | pending |
 | 3 | The look sample: the unit `rainbow`, the Now screen at the moment, taken toward the bar on the three layouts | The look sample beside `desktop-01`, `ipad-01` and `iphone-01`, its close-up beside `showcase-rainbow`, and a clip of one loop | pending |
@@ -131,6 +143,7 @@ none
 - ElevenLabs budget: 0 for this chat (the opener, and `elevenlabs.cap`). This chat makes no call.
 - Ledger: no calls made, 0 credits spent
 - The track's record: `audio/records/music.md`, written at planning. This chat reads it and does not change it.
+- The music file: MEASURED Dec 4, 2026, 11:29 PM MT. `BrandonChurch93/Weather-App-Sound` cloned at `audio/private/` (git-ignored). `audio/private/Weather App - Track - 1m50s.wav`: sha256 `a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306`, equal to `music.sha256`. 110.08 s, 48 kHz, stereo, 16 bit PCM, 21,135,438 bytes. `npm run audiomap` (the proof of `cut/MAP.json` against the file) is with `music_mapper`.
 
 ## Workspace record
 
@@ -167,7 +180,12 @@ none
 
 ## Decisions made by the Builder
 
-none
+- D1, Dec 4, 2026, 11:26 PM MT. The Units table gains a column, Stand-ins. Why: `npm run clock` must print each unit's count of stand-ins "from the Units table" (`kit/05-ARCHITECTURE.md`, The quality clock) and the table had no place for it. It reads `not counted` until `parts/PARTS.json` exists; the first `--quality on` is refused while the look sample's cell is not 0.
+- D2, Dec 4, 2026, 11:26 PM MT. How the clock knows a restart: each `--start` and each first tick on a machine writes that machine's boot id (hashed) into `log`; a tick on a machine that has no such mark adds no time. `CLOCK_FILE`, `CLOCK_NOW` and `CLOCK_MACHINE` exist only for `npm run clock -- --selftest`, which works on a copy in the temp folder (MEASURED: 15 of 15 pass). No field of `kit/CLOCK.json` was added or renamed.
+- D3, Dec 4, 2026, 11:23 PM MT. The wake-up is visible in his list of automations (not hidden), so he can see it and pause it himself. It notifies only when a run delivers a status with new work, a `QUALITY CHECK`, a `BLOCKED` line or `BUILD COMPLETE`.
+- D4, Dec 4, 2026, 11:30 PM MT. `kit/agents/RULES.md` holds the rules every agent reads, so that a brief stays short and a restarted agent gets the same rules. `tools/note.mjs` is the lead's pen for this file (it edits one section and keeps the rest byte for byte).
+- D5, Dec 4, 2026, 11:31 PM MT. Local agents work in git worktrees beside the main clone (`/home/user/workspace/wt/<name>`), one branch each, so no two write in one working tree. Agents that draw work on their own sandboxes, because this machine has 2 CPUs and draws in software.
+- D6, Dec 4, 2026, 11:31 PM MT. The delivery test (Phase 0, step 5). The first status carries the contact sheet (a 5.4 MB JPEG, 4000x8129, sent whole because at 1200 px its 178 pictures cannot be read) and a 10 second test video, `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (five approved desktop screens, 0.65 MB). It takes no preview number. The largest file a delivered message carries is measured once, with the first real 3840x2160 clip of the test scene, so that no file of noise is put in his chat. Until then that number is UNKNOWN.
 
 ## Notes from Brandon
 
@@ -183,7 +201,8 @@ none
 
 ## Open items
 
-none
+- O1. The comparison pictures of quality-bar rule 28 do not exist (`studio-workflow` at 7921650 has no `anchors/`), so the scale test of rule 37 cannot be run and no unit can be given 7 or more. Not a blocker: `kit/07-QUALITY-BAR.md`, Until the sets exist. Said in the first status.
+- O2. The largest file a delivered message carries: UNKNOWN until the first real 3840x2160 clip is sent (decision D6).
 
 ## Review items not done
 
@@ -199,7 +218,15 @@ none
 
 ## Running agents
 
-none
+All on Claude Fable 5.2, the lead's own model, so none is weaker than the lead. Each has a 45 minute limit (`work.agentWaitMinutes`), a heartbeat push every 20 minutes and reports by message. The rules every agent reads: `kit/agents/RULES.md`.
+
+| Agent | Machine | Branch | Work | Started (MT) | Limit (MT) | State |
+| --- | --- | --- | --- | --- | --- | --- |
+| `sandbox_prober` | its own sandbox | `agent/sandbox-test` | Phase 0 step 7: clone, push, return a video, WebGL2 with no window, largest image a reviewer sees unscaled, detached jobs | Dec 4, 11:32 PM | 11:57 PM | running |
+| `scaffold_builder` | its own sandbox | `agent/scaffold` | Phase 0 steps 8 and 19: Vite, React, TypeScript, three.js; config loader; seeded random; `window.drawn`; `capture`; `still`, `determinism`, `caps`, `budget`, `test`, `gate` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `glass_prober` | its own sandbox | `agent/glass` | Phase 0 steps 17 and 18: the heavy test scene and the glass route, under `src/world/test/` and `lab/glass/` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14: `npm run audiomap`, `npm run cut`, the cut list tests | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `data_keeper` | the lead's machine, worktree `/home/user/workspace/wt/data` | `agent/data` | Phase 0 steps 15 and 16: the public repo `Weather-App-Data` with the scheduled job and its limits; the sources called from a browser; the first recorded day | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
 
 ## Rounds
 
@@ -223,12 +250,15 @@ none
 
 ## Push log
 
-none
+- Dec 4, 2026, 11:22 PM MT: `bdcc7a5` to `main`, first push, succeeded (MEASURED).
+- Dec 4, 2026, 11:27 PM MT: `47f06be` to `main` (clock, look).
+- Dec 4, 2026, 11:30 PM MT: `26ee5bd` to `main` (agent rules).
 
 ## Session log
 
 - Task 1 started Dec 4, 2026, 11:19 PM MT (the opener). Read so far: `AGENTS.md`, `kit/00-README.md`, all of `kit/shared/`, `kit/01-BRIEF.md`, `kit/02-SUBJECT.md`, `kit/05-ARCHITECTURE.md`, `kit/08-BUILD-ORDER.md`, `kit/PROGRESS.md`, `kit/addenda/README.md` (no addendum), the blocks of `config/showcase.json`. Stop condition 1 checked: 178 of 178 approved pictures present, every hash matches (MEASURED, `sha256sum -c` from `references/approved/`).
 - Dec 4, 2026, 11:22 PM MT: Phase 0 steps 1, 2, 11, 12 done. Build marked in progress.
+- Dec 4, 2026, 11:34 PM MT: Phase 0 steps 3, 4 and 13 done; the music's hash checked; five agents started (Running agents); first status delivered with the contact sheet and the delivery test video. The scale test of quality-bar rule 37 cannot run: `studio-workflow` has no `anchors/`, so `kit/07-QUALITY-BAR.md`, Until the sets exist, holds from the first status (no unit above 6; a 6 is not a pass).
 
 ## From planning (Dec 4, 2026)
 
