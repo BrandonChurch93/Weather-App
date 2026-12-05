@@ -397,7 +397,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   /** An address given from outside. The mode belongs to the page, not to a state set from inside it. */
   const adopted = (next: string): Address => {
-    const parsed = parseAddress(next, config);
+    // Read in the mode the page holds, as the store's `load` reads it: the names only capture reads (`ahead`, `opening`) are then read here too.
+    const parsed = (parseAddress as (address: string, config: AppConfig, held?: Address['mode']) => Address)(next, config, address.mode);
     return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
   };
 
