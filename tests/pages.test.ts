@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PageDots } from '../src/ui/controls/PageDots';
+import { Press } from '../src/ui/controls/Press';
 import { PAGE_DOTS, SWIPE_LEAST_PX, pageAfter, pageCount, pageForKey, swipeStep } from '../src/ui/controls/pages';
 
 describe('pages', () => {
@@ -46,5 +47,14 @@ describe('pages', () => {
   });
   it('with one page no dots are drawn', () => {
     expect(renderToStaticMarkup(createElement(PageDots, { s: 1, count: 1, page: 0, spoken: 'Page 1 of 1', onPage: () => undefined }))).toBe('');
+  });
+});
+
+describe('Press', () => {
+  it('writes aria-selected, true or false, only when `selected` is given', () => {
+    const html = (selected?: boolean) => renderToStaticMarkup(createElement(Press, { onPress: () => undefined, role: 'tab', selected }, 'Rain'));
+    expect(html(true)).toContain('aria-selected="true"');
+    expect(html(false)).toContain('aria-selected="false"');
+    expect(html()).not.toContain('aria-selected');
   });
 });
