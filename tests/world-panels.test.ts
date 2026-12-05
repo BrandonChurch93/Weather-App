@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldFrame, WorldPanel } from '../src/core/frame';
 import { PASSES, builtParts } from '../src/world';
 import { bellWeights, copySizes, drawnPanels, lookOf, quadOf, tapsFor } from '../src/world/panels';
-import { LOOKS, PANEL_PART, PANEL_PASS, RIM, SOFT } from '../src/world/panels/settings';
+import { LOOKS, LOOKS_BY_PANEL, PANEL_PART, PANEL_PASS, RIM, SOFT } from '../src/world/panels/settings';
 import { ICON_BOX_PART } from '../src/world/small/settings';
 import { readJson } from './helpers';
 
@@ -66,8 +66,14 @@ describe('the canvas\'s glass panels', () => {
   it('every state of the interface has a look, an unnamed one takes rest, and the lit one is the brighter', () => {
     for (const state of ['rest', 'hover', 'pressed', 'chosen']) expect(LOOKS[state], state).toBeDefined();
     expect(lookOf('never-heard-of')).toBe(LOOKS.rest);
+    // Search's list and its lit row have looks of their own by id, whatever state they are handed with; no other id has.
+    expect(lookOf('rest', 'search-list')).toBe(LOOKS_BY_PANEL['search-list']);
+    expect(lookOf('chosen', 'search-row-lit')).toBe(LOOKS_BY_PANEL['search-row-lit']);
+    expect(lookOf('chosen', 'tab-pill:now')).toBe(LOOKS.chosen);
+    expect(lookOf('rest', 'toString')).toBe(LOOKS.rest);
     const sum = (rgb: readonly number[]) => rgb[0]! + rgb[1]! + rgb[2]!;
     expect(sum(LOOKS.chosen!.tint)).toBeGreaterThan(sum(LOOKS.rest!.tint));
+    expect(sum(LOOKS_BY_PANEL['search-row-lit']!.tint)).toBeGreaterThan(sum(LOOKS_BY_PANEL['search-list']!.tint));
     for (const look of Object.values(LOOKS)) {
       expect(look.keep).toBeGreaterThan(0);
       expect(look.keep).toBeLessThanOrEqual(1);

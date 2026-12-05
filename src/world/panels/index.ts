@@ -4,29 +4,24 @@
 // copies of the scene as it stands when the pass begins: a half, a quarter and an eighth of the frame, the last one
 // blurred), kept under a blue grey lift, bent a little at the rim, with a line of light on its edge that is as bright
 // as light() falls on a face turned as the rim is, and a soft shadow under it. A `dim` panel takes a share of the
-// light behind it and nothing else. Drawn in the pass `over`: after the whole scene, before the small icons, the glow
-// and the last pass, so a panel takes the frame's exposure, grade and grain as the picture does. The page draws the
-// type, the hairlines and the touch areas over it. Nothing is kept between frames but targets and programs.
+// light behind it and nothing else. Drawn in the pass `over`: after the whole scene, the small icons with it (they
+// are drawn in the pass `glass`), before the glow and the last pass, so a panel takes the frame's exposure, grade and
+// grain as the picture does. The page draws the type, the hairlines and the touch areas over it. Nothing is kept between frames but targets and programs.
 import { Camera, CustomBlending, LinearFilter, Mesh, NoBlending, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, RGBAFormat, Scene, ShaderMaterial, WebGLRenderTarget, ZeroFactor, type Texture, type TextureDataType } from 'three';
 import type { FrameRect, WorldFrame, WorldPanel } from '../../core/frame';
 import { mToMiles } from '../../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
-import { LOOKS, LOOK_DEFAULT, PAGE_STILL_FILLS, PANEL_PART, PANEL_PASS, PANELS_VIEW, RIM, SHADOW, SOFT, type PanelLook } from './settings';
+import { LOOKS, LOOKS_BY_PANEL, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
 import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 
-// STAND-IN (`interface-panels` in parts/PARTS.json), flagged: the looks are fitted to the approved Desktop 01 Now
-// alone and judged by no look round; the rim's bend reads the soft copy, not the sharp scene; hover and pressed are
-// first numbers. While the page still lays its own flat fill (`controls-flat`), the panels are drawn only in the
-// view `diag=panels` of capture, where the page drops that fill (`canvasDrawsGlass`, src/ui/frame/panels.ts).
-export const STAND_IN_PANELS = true;
-
-/** Whether a frame's panels are drawn: always once the page lays no fill of its own; in the view `panels` alone until then. */
-export function panelsDrawn(diagnostic: string | null, pageFills: boolean = PAGE_STILL_FILLS): boolean {
-  return !pageFills || diagnostic === PANELS_VIEW;
-}
-
+// `interface-panels` in parts/PARTS.json. Every panel the frame carries is drawn, in every view: where the page lays
+// its own fill (the named fallback, `glassByCanvas` in src/ui/frame/panels.ts) the interface hands the canvas none.
+// Listed faults, not placeholders: a small icon that stands on a panel lies under its glass (Search's row icons:
+// the icons' pass comes first); the looks are fitted to the approved Now pictures and Desktop Search; the rim's bend reads the soft
+// copy, not the sharp scene; the looks `hover` and `pressed` are first numbers and no caller gives those states yet
+// (the page brightens a control under the pointer itself).
 
 /** The sizes of the scene's smaller copies for a frame of this CSS size: a half, a quarter, an eighth. */
 export function copySizes(width: number, height: number): [number, number][] {
@@ -58,9 +53,9 @@ export function quadOf(rect: FrameRect, margin: number, width: number, height: n
   return [(x0 + x1) / width - 1, 1 - (y0 + y1) / height, Math.max(0, x1 - x0) / width, Math.max(0, y1 - y0) / height];
 }
 
-/** The look of a panel's state; a state the table does not name takes the look at rest. */
-export function lookOf(state: string): PanelLook {
-  return LOOKS[state] ?? LOOKS[LOOK_DEFAULT]!;
+/** The look of a panel: its own where the panel has one by its id, else its state's; a state the table does not name takes the look at rest. */
+export function lookOf(state: string, id = ''): PanelLook {
+  return (Object.hasOwn(LOOKS_BY_PANEL, id) ? LOOKS_BY_PANEL[id] : undefined) ?? LOOKS[state] ?? LOOKS[LOOK_DEFAULT]!;
 }
 
 /** The panels of a frame that are drawn: those that have arrived at all and have a size. */
@@ -105,7 +100,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   return {
     passes: [PANEL_PASS],
     draw(pass: PartPass) {
-      const frame = pass.frame, format = frame.format, panels = panelsDrawn(format.diagnostic) ? drawnPanels(frame) : [];
+      const frame = pass.frame, format = frame.format, panels = drawnPanels(frame);
       // The target the pipeline bound: the scene as it stands. With none bound there is nothing to read.
       const into = renderer.getRenderTarget();
       if (panels.length === 0 || !into) { last = { panels: [], copies: [], taps: 0, sigmaTexels: 0 }; return; }
@@ -146,7 +141,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       const margin = (SHADOW.dropPx + SHADOW.softPx) * scale + 2;
       const readout: Readout[] = [];
       for (const one of panels) {
-        const glass = one.kind === 'glass', look = lookOf(one.state);
+        const glass = one.kind === 'glass', look = lookOf(one.state, one.id);
         panelU.uRect.value = [one.rect.x, one.rect.y, one.rect.width, one.rect.height];
         panelU.uRadius.value = one.radius; panelU.uPhase.value = Math.min(1, one.phase);
         panelU.uDim.value = glass ? 0 : 1 - Math.max(0, Math.min(1, one.brightness));

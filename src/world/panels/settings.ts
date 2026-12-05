@@ -6,15 +6,6 @@
 
 /** The part's name in parts/PARTS.json and in the registry. */
 export const PANEL_PART = 'interface-panels';
-/**
- * True while the page still lays its own flat fill under the shared controls (`STAND_IN_CONTROLS`,
- * src/ui/controls/standIn.ts; the two turn in one head, held together by tests/frame-panels-switch.test.ts): the
- * panels are then drawn only in the view `PANELS_VIEW` of capture, where the page drops that fill, so no panel is
- * ever filled twice.
- */
-export const PAGE_STILL_FILLS = true;
-/** The view of capture (`diag=panels`) that shows the canvas's glass before the page's fill is gone. */
-export const PANELS_VIEW = 'panels';
 /** The pass the panels are drawn in: over the finished scene, before the glow and the last pass. */
 export const PANEL_PASS = 'over';
 
@@ -44,7 +35,7 @@ export interface PanelLook {
   /** A fainter glow of the sheen's colour inside the whole rim: its share of the sheen at the very edge, and the way in, CSS px, it falls to 1/e over. */
   inner: number;
   innerFallPx: number;
-  /** The lit rim: its brightness on the upper arc, and the share of that on the sides and the lower edge. */
+  /** The lit rim: its brightness on the upper arc, and the share of that on the sides and the lower edge (over 1 where the lower line is the brighter). */
   rim: number;
   rimLeast: number;
   /** The share of the shadow (SHADOW.dark) this state lays: none under a panel that lies in another. */
@@ -71,6 +62,20 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
 };
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
+
+/**
+ * Search's list and its lit row (kit/spec/SCREENS.md, screen 15) are quieter glass than a control, and the interface
+ * names them by id with the states `rest` and `chosen`: these two looks stand for those ids. MEASURED on the approved
+ * Desktop 15 Search (2816 x 1584, device px) at x 2444: the list's body is the dimmed ground itself, 5, 13, 38
+ * against 5, 17, 41 beside it, under a line of 83, 87, 103 on its upper edge and 43, 53, 75 on its sides and foot,
+ * with no sheen; the lit row is a flat plate of 26, 32, 53 from its upper edge to its foot, with no upper line and a
+ * lower line of 42, 48, 67. The soft scene a panel reads is the scene before the dim, so `keep` carries the dim's
+ * share (0.72) as well.
+ */
+export const LOOKS_BY_PANEL: Readonly<Record<string, PanelLook>> = {
+  'search-list': { keep: 0.65, tint: [0.001, 0.0015, 0.004], sheen: [0, 0, 0], sheenFallPx: 11.5, sheenShape: 2, inner: 0, innerFallPx: 11, rim: 0.081, rimLeast: 0.45, shadow: 1 },
+  'search-row-lit': { keep: 0.65, tint: [0.0141, 0.0139, 0.0185], sheen: [0, 0, 0], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.02, rimLeast: 2, shadow: 0 },
+};
 
 /** The rim: the lit line and the bend of the picture behind. */
 export const RIM = {

@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "4a2b96e63d297177dd716a6db3a55e8f6c45a2a831a8b89fde4ae52cdba3098d",
+      "sha256": "0cce403c2ec0e1b6ec9c5b5e0fa4dfe18f0e63c5274929f6003df20ed6bb0f3f",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -156,10 +156,10 @@
     {
       "name": "interface-panels",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "1ce8c75eeb501d34c8d15217c83471b80dde9b915b88d1ec82b05e5ef43a17a5",
-      "says": "The canvas draws each panel the interface hands it as glass, in its own pass over the scene and under the small icons: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; the dim behind Search is one dark layer of the same pass. It is drawn only in the view diag=panels of capture, because the page still lays its flat fill everywhere else. Not yet: its numbers are fitted to the approved Desktop Now alone, no look round has judged it, it has not been looked at on iPad, iPhone, Search or at another hour, hover and pressed are first numbers, and the rim bends the blurred picture and not the sharp one."
+      "sha256": "f80d69ad48ba98ebe17f75cfde7ede3d9afa31cdd56d4fac8030b7d2183392d5",
+      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel lies under its glass, so Search's rows show no icons; its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, hover and pressed are first numbers that no caller gives yet, and the rim bends the blurred picture and not the sharp one."
     },
     {
       "name": "sky",

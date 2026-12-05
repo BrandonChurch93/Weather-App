@@ -15,7 +15,7 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
-import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
+import { glassByCanvas, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -292,8 +292,8 @@ function start(): void {
   let panelScroll: PanelScroll | null = null;
 
   // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
-  // stand-in drawer draws the picture, where no picture can be drawn at all, and while the controls are a stand-in.
-  let canvasGlass = canvasDrawsGlass(address.diag, drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+  // stand-in drawer draws the picture and where no picture can be drawn at all.
+  let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
 
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
