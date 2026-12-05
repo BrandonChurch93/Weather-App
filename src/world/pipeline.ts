@@ -22,6 +22,8 @@ import { buildSlots, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
+import { ringStamps, ringStampsMost, RING_STRIDE } from './water/rings';
+import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
@@ -302,8 +304,24 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRain = single(new THREE.Mesh(rainGeo, rainMat));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
-    uniforms: { ...slotU, uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: v3(RINGS.heightM) }, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM } } });
-  const sRing = single(new THREE.Mesh(rainGeo, ringMat));
+    uniforms: { uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
+  // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
+  // The list is the rain's own `landings`, made again only when the frame's lean changes.
+  const ringData = new Float32Array(ringStampsMost(slotsInUse, loopSec, MOTION.S) * RING_STRIDE);
+  const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
+  const ringGeo = new THREE.InstancedBufferGeometry();
+  ringGeo.index = unit.index; ringGeo.setAttribute('position', unit.attributes.position); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
+  const sRing = single(new THREE.Mesh(ringGeo, ringMat));
+  let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
+  const ringsNow = () => {
+    const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
+    const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
+    if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
+    if (!moved && ringsAt === loop) return;
+    ringsAt = loop;
+    ringGeo.instanceCount = ringStamps(hits, loop, loopSec, MOTION.S, ringData);
+    ringAttr.needsUpdate = true;
+  };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uCrownLife: { value: CROWN.lifeS }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
@@ -400,7 +418,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.setClearColor(black, 0);
     const pass = (target: THREE.WebGLRenderTarget, scene: THREE.Scene, camera: THREE.Camera, clear: boolean) => { r.setRenderTarget(target); if (clear) r.clear(true, true, false); r.render(scene, camera); };
     // 1. Rings: stamped squares into the top-down slope texture, from the list of drops alive now.
-    pass(rtRings, sRing, cam, true);
+    ringsNow(); pass(rtRings, sRing, cam, true);
     pass(rtSea, sSea, cam, false); // the open sea's slope texture, the water's own ground like the rings'
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
@@ -499,7 +517,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const mirrored = name === 'mirror';
       for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
     };
-    call('stamp', rtRings, true);
+    ringsNow(); call('stamp', rtRings, true);
     call('mirror', rtMirror, true);
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
@@ -537,7 +555,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, ringMat, crownMat, bowMat, copyMat, postMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
+    [cloud.geometry, rainGeo, ringGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose();
     pano.dispose();

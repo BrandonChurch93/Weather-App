@@ -106,7 +106,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
-    vec3 sky = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    // The sky the water gives back is the mean over the heights its small faces send the ray to (see settings, skySpan).
+    vec3 rUp = safeNormalize(vec3(r.x, r.y + ${WATER.skySpan.toFixed(4)}, r.z)), rDown = safeNormalize(vec3(r.x, max(r.y - ${WATER.skySpan.toFixed(4)}, 1e-3), r.z));
+    vec3 sky = (skyColor(r) + skyColor(rUp) + skyColor(rDown)) * (1.0 / 3.0) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -148,29 +150,29 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
 }`; }
 
 export const RING_VERT = /* glsl */ `
-${GUARD}${SLOT}
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight; uniform float uRingSpeed;
-varying vec2 vP; varying vec4 vRing;
+${GUARD}
+// One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
+attribute vec4 aRing;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade;
+varying vec2 vP, vC; varying vec4 vRing;
 void main(){
-  float land = slotAge() - uHang - aSlot2.w;
-  int cls = aSlot.w >= 2.0 ? 2 : (aSlot.w >= 1.2 ? 1 : 0);
+  int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
   float reach = uReach[cls]; float life = uLife[cls];
-  float ar = land * uS;
-  vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
-  // The stamp covers the ring's whole reach. (A stamp sized to the front and culled to the frame was tried in
-  // pieces 3 and 4: no gain in the frame's time that could be measured, and 52,485 pixels drew differently for a
-  // reason not found, so it waits for the ring trains made from the rain's landings.)
-  float cover = reach;
-  vP = position.xy * 2.0 * cover;
-  vRing = vec4(ar, reach, uCrests[cls], uHeight[cls] * (1.0 - smoothstep(0.5 * life, life, ar)));
-  float live = slotLive() * step(0.0, land) * step(ar, life);
-  gl_Position = live > 0.5 ? vec4((c + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
+  float ar = aRing.z;
+  // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
+  // that the ring draws, so a young ring is a small square.
+  float cover = min(reach, ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar + uRingPad);
+  vP = position.xy * 2.0 * cover; vC = aRing.xy;
+  // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
+  float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
+  vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
+  gl_Position = vec4((aRing.xy + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0);
 }`;
 
 export const RING_FRAG = /* glsl */ `
 ${GUARD}
-uniform float uRingSpeed, uCrestGap;
-varying vec2 vP; varying vec4 vRing;
+uniform float uRingSpeed, uCrestGap, uPix; uniform vec3 uCamPos;
+varying vec2 vP, vC; varying vec4 vRing;
 void main(){
   float r = length(vP); float ar = vRing.x;
   float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
@@ -185,8 +187,15 @@ void main(){
   // A crest finer than the stamp's texture can carry is faded out, softly: the turn of the wave across one texel
   // (see settings, fineRad). Without it the tight crests at the front fell between texels and stood as speckle.
   float fine = 1.0 - smoothstep(${RINGS.fineRad[0].toFixed(4)}, ${RINGS.fineRad[1].toFixed(4)}, dph * fwidth(r));
-  float slope = amp * envl * sin(ph) * dph * inside * fine;
-  gl_FragColor = vec4(safeNormalize2(vP) * slope, 0.0, 1.0);
+  // And a crest finer than the frame can carry (see settings, seenRad): one pixel of the frame covers this much of
+  // the water along the view and this much across it, and the wave turns along its own radius.
+  vec2 out2 = safeNormalize2(vP);
+  vec2 from = vC + vP - uCamPos.xz; float far = length(from); vec2 view = from / max(far, 1e-4);
+  float alongM = (far * far + uCamPos.y * uCamPos.y) * uPix / max(abs(uCamPos.y), 1e-3), acrossM = far * uPix;
+  float c = abs(dot(out2, view));
+  float seen = 1.0 - smoothstep(${RINGS.seenRad[0].toFixed(4)}, ${RINGS.seenRad[1].toFixed(4)}, dph * (c * alongM + sqrt(max(1.0 - c * c, 0.0)) * acrossM));
+  float slope = amp * envl * sin(ph) * dph * inside * fine * seen;
+  gl_FragColor = vec4(out2 * slope, 0.0, 1.0);
 }`;
 
 export const CROWN_VERT = /* glsl */ `

@@ -3,13 +3,36 @@
 export const RINGS = {
   speedMS: 0.26, // front speed, real: MOTION 2.2 (0.23 to 0.30)
   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
-  crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2], heightM: [0.00012, 0.0003, 0.0008],
-  crestGapM: 0.017, squareM: 2.0, // METHOD 3: the 2 m square
+  crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2],
+  // A ring's height by its drop's size: heightAtM at a drop of heightAtMm, growing with the size to the power
+  // heightPow, and never over heightMostM. FITTED to approved Desktop 01 Now (D132: the picture's rings are a few
+  // broad soft ripples, ours were fine even circles like a target). The rain shows many more drops than MOTION 2.2's
+  // table counts, and with one height a class every one of them drew a train as clear as the next. What a drop
+  // brings to the water grows with its volume (the size cubed), so the rare large drops raise the few trains that
+  // are seen and the many small ones add up to a soft grain.
+  heightAtM: 0.0005, heightAtMm: 2.0, heightPow: 3.0, heightMostM: 0.003,
+  // A train is clearest as it starts and sinks into the sea's own grain as it spreads: besides the fall with the
+  // square root of the radius, its height falls by 1/e in this many real seconds. FITTED to Desktop 01: its trains
+  // are clearest out to about 0.13 m and lost by twice that, which the front reaches in a second; without it the old wide rings of every
+  // large drop stood round the whole rain as one target.
+  fadeS: 0.9,
+  // FITTED to approved Desktop 01 Now, and over MOTION 2.2's 1 to 2.5 cm (the picture is the look, D132: a few
+  // broad soft ripples): seen from 0.1 m over the water a crest 2.5 cm from the next stands 3 to 5 pixels from it at
+  // 2816 x 1584 and the train read as thin even lines; the picture's crests stand about 10 pixels apart.
+  crestGapM: 0.04, squareM: 2.0, // METHOD 3: the 2 m square
+  // The classes' edges and the smallest drop that starts a ring, mm (MOTION 2.2's table: 0.5, 1.2 and 2 mm).
+  classMm: [1.2, 2.0], fromMm: 0.5,
+  // The stamp is no wider than the ring's front, plus this many texels of the rings' texture.
+  stampPadTexels: 2,
   // The front's radius as the drop lands, m (the size of the hit).
   frontStartM: 0.004,
   // The ring's crests are tightest at its front. Where the wave turns by more than fineRad[0] radians across one
   // texel of the rings' texture it begins to fade, and is gone at fineRad[1] (a texel can carry half a turn, pi).
   fineRad: [1.0, 3.0],
+  // The same for the frame: seen from low over the water a crest that runs across the view is squeezed many times
+  // over. Where the wave turns by more than seenRad[0] radians across one pixel of the frame it begins to fade and is
+  // gone at seenRad[1]: drawn finer than that it stood as thin hard lines and speckle (D106, D116: the speckle).
+  seenRad: [0.8, 2.0],
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
 };
 
@@ -66,7 +89,11 @@ export const WATER = {
   // D116: fitted again with the slope softened along the view alone (`footTaps`), on the join 011a70a. Desktop's
   // window left stands at 28 px long against the picture's 28 and right at 20 against 22, both 4 px tall as the
   // picture's; iPhone's near left 24 against 22 and near right 20 against 24, contrast 1.02 and 0.89 of the picture's.
-  chop: { desktop: [1.0, 1.55], ipad: [1.4, 1.35], iphone: [4.7, 2.4] },
+  // D132: Desktop's fine set raised from 1.55 to 1.9 with the sky read over a span of height (`skySpan`, below), which
+  // takes contrast out of what the water gives back. FITTED to approved Desktop 01 Now: window left 30 px long against
+  // the picture's 28 with contrast 1.00 of the picture's, window right 22 against 22 with contrast 0.86 (0.58 before).
+  // iPhone's and iPad's numbers moved with the span and are not fitted again: tests/water-measure.mjs says them.
+  chop: { desktop: [1.0, 1.9], ipad: [1.4, 1.35], iphone: [4.7, 2.4] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
@@ -78,6 +105,15 @@ export const WATER = {
   // approved Desktop 01 Now (window far: the picture's bands are 6 px tall with soft edges; a wave two to four px
   // long was drawn as hard lines 2 px tall).
   footSoft: 6,
+  // D132, the busy near water. The water's small faces send the mirrored ray to many heights, so what it gives back
+  // is the sky's mean over a span of height, not one row of it. Read at one height, a thin hard-edged band of the
+  // sky (the sky's builder MEASURED one 0.3 degree tall at 4.8 to 5.3 degrees up) stood in the water as hard
+  // two-toned patches with combed edges, and as a dark block with an upright side in the far water. The sky is read
+  // at the ray's height and at this much over and under it (in the ray's own height, about 3.4 degrees) and the
+  // three are averaged. FITTED to approved Desktop 01 Now (window left, the ruler's bright streaks: the picture has
+  // 1.6 in 1,000 px squared; ours had 11.4 at one height, 4.9 with a span of 0.03 and the old chop).
+  // The sky's builder has a truer mean on the way (`skySpan` in the light's ENV); when it is on main this gives way.
+  skySpan: 0.06,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
