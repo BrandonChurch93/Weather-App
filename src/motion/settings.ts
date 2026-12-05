@@ -156,3 +156,35 @@ export const UNTOUCHED_ID_START = 'world.';
 export const UNTOUCHED_IDS: readonly string[] = ['map.slab'];
 /** Degrees in a half turn, for the angles of a staged object and of the camera. */
 export const HALF_TURN_DEG = 180;
+
+/**
+ * The Map's hand (kit/spec/MOTION.md, 8.2: "Panning follows the finger one for one and everything on the slab keeps moving while it
+ * pans"; kit/spec/SCREENS.md, The Map, "Moving the map": drag pans; pinch, the wheel, double tap and the + and - keys zoom; arrow keys
+ * pan). The kit names the gestures and no number for them: each number below is a START, set after 9.7's scroll where it has a like.
+ */
+/** (start) */
+/** Let go: the view glides on and stops with `settle`, as the panels do (9.7: "in up to 2 beats"). */
+export const MAP_GLIDE_BEATS = 2;
+/** A finger slower than this at the lift, CSS px a beat, leaves the view where it is. */
+export const MAP_GLIDE_LEAST_PX_PER_BEAT = 40;
+/** A finger that stood still this many beats before the lift gives no glide. */
+export const MAP_GLIDE_FRESH_BEATS = 0.25;
+/** A nudge (the wheel, a double tap, a key) and a view the address names anew: the view goes there with `settle` in this many beats. */
+export const MAP_NUDGE_BEATS = 1;
+/** One step of zoom: the view's width is divided by this (in) or multiplied by it (out). */
+export const MAP_ZOOM_STEP = 1.5;
+/** One step of pan (an arrow key): this share of the frame's width. */
+export const MAP_PAN_STEP_SHARE = 0.25;
+/** The view as text (`lat,lon,span`, degrees): this many decimals; two views nearer than one step of the last are the same view. */
+export const MAP_VIEW_DECIMALS = 4;
+/** Finding the point of the earth under a point of the frame: Newton's steps at most, the miss allowed in CSS px, the step of a slope as a share of the view's width, and the damping that carries a step along a bound of the view. */
+export const MAP_SOLVE_STEPS = 12;
+export const MAP_SOLVE_WITHIN_PX = 1e-6;
+export const MAP_SOLVE_SLOPE_SHARE = 1e-4;
+export const MAP_SOLVE_DAMP = 1e-9;
+/** A point of the earth is taken as found when it is seen within this many times the miss allowed (the steps may end a hair off it). */
+export const MAP_SOLVE_LOOSE = 1000;
+/** One step of the view travels at most this share of the frame's width; a longer travel is taken in equal parts. */
+export const MAP_STEP_MOST_SHARE = 0.25;
+/** Two widths whose ratio is nearer 1 than this are one width: the middle then travels with the ease itself. */
+export const MAP_SAME_WIDTH_RATIO = 1e-9;

@@ -264,7 +264,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
 
   // Sky and sea.
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout]);
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
   // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
   const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
   const rtSea = new THREE.WebGLRenderTarget(WATER.tilePx, WATER.tilePx, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });
@@ -277,7 +277,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout]), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector2(...WATER.horizonRow[layout]) }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -358,6 +358,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
   const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
+  // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
+  const rainMirrorGeo = inst(unit, (id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm);
+  const sRainMirror = inFlight(rainMirrorGeo, rainMat, 0, RAIN.hangShownS + fallMostS);
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
@@ -388,6 +391,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
   const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; sRain.add(veil);
+  const veilMirror = new THREE.Mesh(cyl, veilMat); veilMirror.frustumCulled = false; veilMirror.renderOrder = -1; sRainMirror.add(veilMirror); // the veil in the mirror's own scene
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
@@ -510,7 +514,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     pass(rtSea, sSea, cam, false); // the open sea's slope texture, the water's own ground like the rings'
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
-    pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRain, camMirror, false);
+    pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
     mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     if (sPhys) {
       // three.js transmission route: its own pass order; three draws the scene again for the glass.
@@ -602,7 +606,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       r.render(sBow, c);
       if (behind) bowAt(1);
     }
-    if (part === 'rain' && sculptureHere) r.render(sRain, c);
+    if (part === 'rain' && sculptureHere) r.render(mirrored ? sRainMirror : sRain, c);
     if (part === 'water' && sculptureHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'glass' && pass.objects.length > 0) {
       if (pass.name === 'glass') drawVapourHalf(r, c);
@@ -696,7 +700,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, ...rainGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
+    [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();

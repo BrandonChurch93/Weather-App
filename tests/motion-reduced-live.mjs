@@ -9,7 +9,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps } from './motion-steps.mjs';
+import { dataOnHand, GATE_OFF, steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -35,7 +35,12 @@ async function openLive(browser, origin, address, reduced) {
   /** One step: the picture's hash, its mean byte, and its mean distance from the step before. */
   const step = async (ms = STEP_MS) => {
     await page.clock.fastForward(ms);
-    return page.evaluate(async () => {
+    const read = await drawnNow();
+    // The values of the state the page is going to are on hand before the next step (tests/motion-steps.mjs).
+    await dataOnHand(page);
+    return read;
+  };
+  const drawnNow = () => page.evaluate(async () => {
       const gl = document.querySelector('canvas').getContext('webgl2');
       const out = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -54,7 +59,6 @@ async function openLive(browser, origin, address, reduced) {
         hash: await window.drawn.pixelHash(), mean: sum / out.length, moved: before ? moved / out.length : null,
       };
     });
-  };
   const go = (hash) => page.evaluate((to) => { window.location.hash = to; }, hash);
   const reducedSeen = () => page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return { page, errors, step, go, reducedSeen, close: () => context.close() };

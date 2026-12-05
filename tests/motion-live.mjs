@@ -6,13 +6,13 @@
 // made twice on two fresh pages and gives the same pixels step for step.
 // A small frame unless `--size desktop` is given: a frame of the world costs seconds at full size in software
 // drawing, and the run has about 500 of them. At `--size desktop` it saves five instants of the drag under out/looks/motion/.
-// The limit is 20 minutes (90 at desktop); the time is printed by step.
+// The limit is 45 minutes (90 at desktop): the kind runs come last, after about 500 frames; the time is printed by step.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF } from './motion-steps.mjs';
+import { dataOnHand, GATE_OFF } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const arg = (name, fallback) => {
@@ -25,7 +25,7 @@ const size = arg('size', SMALL);
 const format = formatFor(config, size);
 /** The address word for the size: only the full run names one. */
 const SIZE = size === 'desktop' ? '&size=desktop' : '';
-const LIMIT_MINUTES = size === SMALL ? 20 : 90;
+const LIMIT_MINUTES = size === SMALL ? 45 : 90;
 const began = Date.now();
 const sinceS = () => ((Date.now() - began) / 1000).toFixed(1);
 const limit = setTimeout(() => { console.log(`NOT DONE: over the limit of ${LIMIT_MINUTES} minutes; ${failures.length} failed so far`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
@@ -120,6 +120,8 @@ async function kindRun(browser, origin, underFinger) {
     const at = await app.step();
     hashes.push(at.hash);
     moves.push(await app.page.evaluate(() => window.drawn.info().move));
+    // The new kind's values on hand before the next step: they come when they are read, not on a beat of the page's clock.
+    await dataOnHand(app.page);
   }
   const errors = app.errors.slice();
   await app.close();

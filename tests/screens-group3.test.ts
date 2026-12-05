@@ -353,3 +353,13 @@ describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
     expect(nextStop(0, -1, false)).toBe(-1);
   });
 });
+
+describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
+  it('iPhone 13 and iPhone 14: a fact\'s value stands 14 px under its label\'s top, on the Storm page and in the Warning sheet', () => {
+    // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "NE 25", "70", "1.00" and "50,000"
+    // y +0.8 on iPhone 13 and +1.1 on iPhone 14, their labels within 0.4.
+    expect(STORM_PLACES.iphone.value).toBe(14);
+    expect(STORM_PLACES.desktop.value).toBe(17.8);
+    expect(STORM_PLACES.ipad.value).toBe(17.8);
+  });
+});

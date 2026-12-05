@@ -20,10 +20,13 @@ const HOURS: Record<Size, readonly number[]> = {
 
 /** Where each point's type stands, reference px: centre x and the label's top, as the approved pictures set them above the ribbon. */
 const POINTS: Record<Size, readonly (readonly [number, number])[]> = {
-  desktop: [[116, 311], [287, 335], [457, 375], [608, 375], [747, 375], [890, 375], [1036, 359], [1173, 304], [1313, 251]],
-  ipad: [[99, 316], [244, 338], [388, 374], [504, 362], [629, 362], [756, 362], [875, 357], [993, 310], [1112, 264]],
-  iphone: [[55, 411.5], [128, 443.5], [206, 452.5], [276, 432.5], [343, 372.5]],
+  desktop: [[116, 312], [287, 336], [457, 375.5], [608, 375.5], [747, 375.5], [890, 375.5], [1036, 359.5], [1173, 304], [1313, 251]],
+  ipad: [[99.5, 317.5], [245.5, 338.5], [388, 374.5], [504.5, 362.5], [629.5, 362.5], [756.5, 362.5], [875.5, 357.5], [993, 310], [1112, 264.5]],
+  iphone: [[55, 412.5], [128, 444.5], [206, 452.5], [276, 433.5], [343, 372.5]],
 };
+/** The room between a point's label and its temperature, px of the reference frame, as the approved pictures 02 measure by the type's ink. */
+export const POINT_GAP: Record<Size, number> = { desktop: 5.5, ipad: 5.5, iphone: 3.5 };
+const sizeOf = (frame: ScreenProps['frame']): Size => (frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone');
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 const WIDTH: Record<Size, number> = { desktop: 72, ipad: 72, iphone: 56 };
 
@@ -102,7 +105,7 @@ function Fixed({ props, point, label, value }: { props: ScreenProps; point: Ribb
   const away = crossed(shownAt(at, props.time.motionBars), point, props.frame.s);
   return (
     <span data-away={away ? '' : undefined} style={away ? { visibility: 'hidden' } : undefined}>
-      <Point frame={props.frame} label={label} value={value} lit={point.k === 0} />
+      <Point frame={props.frame} label={label} value={value} lit={point.k === 0} gap={POINT_GAP[sizeOf(props.frame)]} />
     </span>
   );
 }
@@ -167,7 +170,7 @@ function Travel({ props, points, width }: { props: ScreenProps; points: readonly
     <span ref={origin} data-travel={shown ? shown.k : undefined} aria-hidden="true" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, pointerEvents: 'none' }}>
       {shown && label && temp && !(fixed && !pop) ? (
         <span style={{ position: 'absolute', left: shown.x - width / 2, top: shown.y, width, display: 'flex', justifyContent: 'center', whiteSpace: 'nowrap' }}>
-          <Point frame={frame} label={label.text} value={temp.text} third={pop?.text} lit hide={fixed} />
+          <Point frame={frame} label={label.text} value={temp.text} third={pop?.text} lit hide={fixed} gap={POINT_GAP[sizeOf(frame)]} />
         </span>
       ) : null}
     </span>
