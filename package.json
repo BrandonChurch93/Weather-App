@@ -11,6 +11,7 @@
     "clock": "node tools/clock.mjs",
     "look": "node tools/look.mjs",
     "audiomap": "python3 tools/audiomap.py",
-    "cut": "node tools/cut.mjs"
+    "cut": "node tools/cut.mjs",
+    "animatic": "node tools/animatic.mjs"
   }
 }
