@@ -11,6 +11,9 @@ import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/c
 import { barLabels, dayRuns, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
+import { loadConfig } from '../src/core/config';
+import { mapCityPoints } from '../src/scenes/map/chips';
+import { CHIP_DOT } from '../src/ui/screens/group3/chips';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], glance: [300, 300] } as const;
@@ -50,7 +53,7 @@ describe('The Map', () => {
 
   it.each(REFERENCE)('gives the title block, the layer row, the legend, the headline block and the time bar on %s', (layout) => {
     const parts = map.parts(props(FRAMES[layout], words(day)));
-    expect(parts.map((p) => p.name).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+    expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
     expect(parts.filter((p) => p.title).map((p) => p.name)).toEqual(['headline']);
     expect(html(named(parts, 'headline'))).toContain(`>${copy.screen.map}</h1>`);
     const at = MAP_PLACES[layout];
@@ -194,7 +197,7 @@ describe('The Map', () => {
       const frame = frameLayout(size[0], size[1]);
       expect(frame.layout).toBe('short');
       const parts = map.parts(props(size, words(day)));
-      expect(parts.map((p) => p.name).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+      expect(parts.map((p) => p.name).filter((name) => !name.startsWith('chip:')).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
       for (const part of parts) expect(part.at.space, part.name).toBe('frame');
       const bar = named(parts, 'time-bar')!.at;
       expect(bar.width).toBeLessThanOrEqual(353);
@@ -244,3 +247,98 @@ describe('The Map', () => {
     expect(parts.map((p) => p.name)).toEqual(['headline']);
   });
 });
+
+describe('The Map\'s chips (section 4, Chips, R24)', () => {
+  const chips = (parts: ScreenPart[]): ScreenPart[] => parts.filter((part) => part.name.startsWith('chip:'));
+  const idOf = (part: ScreenPart): string => part.name.slice('chip:'.length);
+  /** The middle of a chip's dot: the part hangs on the dot's outer edge, a label to the right by its left edge. */
+  const dotOf = (part: ScreenPart, scale = 1): { x: number; y: number } => {
+    const size = (idOf(part) === 'denver-co' ? CHIP_DOT.selected : CHIP_DOT.plain) * scale;
+    return { x: part.at.x + ((part.at.hang?.[0] ?? 'left') === 'left' ? size / 2 : -size / 2), y: part.at.y };
+  };
+
+  it.each(REFERENCE)('on %s every chip is a control of the group `chips`, its dot on the stage\'s own point for its city', (layout) => {
+    const [W, H] = FRAMES[layout];
+    const parts = chips(map.parts(props(FRAMES[layout], words(day))));
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.map(idOf)).toContain('denver-co');
+    const points = new Map(mapCityPoints({ config: loadConfig(), format: { layout, width: W, height: H }, address: { view: null }, values: day as never }).map((point) => [point.id, point]));
+    for (const part of parts) {
+      expect(part.group, part.name).toBe('chips');
+      expect(part.press, part.name).toBeTypeOf('function');
+      expect(part.spoken, part.name).toMatch(/\S/);
+      expect(part.at.space, part.name).toBe('frame');
+      const point = points.get(idOf(part))!;
+      expect(point.inFrame, part.name).toBe(true);
+      expect(Math.abs(dotOf(part).x - point.x), part.name).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it.each(REFERENCE)('on %s the dot of every city sits within 0.5 px of the same spot on all four layers (one map, one camera)', (layout) => {
+    const spots = LAYERS.map((layer) => new Map(chips(map.parts(props(FRAMES[layout], words(day), { layer }))).map((part) => [idOf(part), dotOf(part)])));
+    const seen = [...spots[0]!.keys()].filter((id) => spots.every((spot) => spot.has(id)));
+    expect(seen.length).toBeGreaterThan(0);
+    for (const id of seen) {
+      for (const spot of spots) {
+        expect(Math.abs(spot.get(id)!.x - spots[0]!.get(id)!.x), id).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(spot.get(id)!.y - spots[0]!.get(id)!.y), id).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it('the place in view is the selected chip and carries the layer\'s note; another city\'s chip carries none', () => {
+    const read = (layer: string, id: string): string => textOf(named(map.parts(props(FRAMES.desktop, words(day), { layer })), `chip:${id}`));
+    expect(read('rain', 'denver-co')).toBe('Denver|64°|Light rain');
+    expect(read('temperature', 'denver-co')).toBe('Denver|64°|Feels like 62°');
+    expect(read('wind', 'denver-co')).toBe('Denver|9|mph|Gusts 17');
+    expect(read('cloud', 'denver-co')).toBe('Denver|70%|Mostly cloudy');
+    expect(read('temperature', 'seattle-wa')).toBe('Seattle|63°');
+    expect(read('cloud', 'seattle-wa')).toBe('Seattle|100%');
+  });
+
+  it('the storm chip: its end on Rain, the storm\'s gust on Wind, a city\'s chip on Temperature and Cloud', () => {
+    const read = (layer: string): string => textOf(named(map.parts(props(FRAMES.desktop, words(day), { layer })), 'chip:atlanta-ga'));
+    expect(['Atlanta|79°|Thunderstorms until 11 PM EDT', 'Atlanta|79°|Thunderstorms', 'Atlanta|79°|Storms', 'Atlanta|79°']).toContain(read('rain'));
+    expect(read('wind')).toBe('Atlanta|18|mph|Gusts 70');
+    expect(read('temperature')).toBe('Atlanta|79°');
+    expect(read('cloud')).toBe('Atlanta|96%');
+  });
+
+  it('a tap: a storm chip opens Storm, the selected chip opens Now, any other makes its city the place in view and the map stays open', () => {
+    const went: unknown[][] = [];
+    const set: unknown[] = [];
+    const tap = (layer: string, id: string): void => {
+      const own = props(FRAMES.desktop, words(day), { layer }, set);
+      (own.nav as { go: unknown }).go = (...to: unknown[]) => went.push(to);
+      named(map.parts(own), `chip:${id}`)!.press!();
+    };
+    tap('rain', 'atlanta-ga');
+    tap('wind', 'atlanta-ga');
+    tap('rain', 'denver-co');
+    expect(went).toEqual([['storm', { storm: 'kffc-sv-0142' }], ['storm', { storm: 'kffc-sv-0142' }], ['now']]);
+    expect(set).toEqual([]);
+    tap('rain', 'seattle-wa');
+    tap('temperature', 'atlanta-ga');
+    expect(set).toEqual([{ place: 'seattle-wa' }, { place: 'atlanta-ga' }]);
+    expect(went).toHaveLength(3);
+  });
+
+  it('away from step 0 a chip shows its name alone; Glance and a bared screen show no chip', () => {
+    const later = map.parts(props(FRAMES.desktop, words(day), { step: 5 }));
+    expect(textOf(named(later, 'chip:denver-co'))).toBe('Denver');
+    expect(textOf(named(later, 'chip:atlanta-ga'))).toBe('Atlanta');
+    expect(chips(map.parts(props(FRAMES.glance, words(day))))).toEqual([]);
+    expect(chips(map.parts(props(FRAMES.desktop, words(day), {}, [], { bare: true })))).toEqual([]);
+  });
+
+  it('a city has at most one chip, and no layout shows more chips than its cap, on any layer of the three frames', () => {
+    for (const layout of REFERENCE) {
+      for (const layer of LAYERS) {
+        const names = chips(map.parts(props(FRAMES[layout], words(day), { layer }))).map((part) => part.name);
+        expect(new Set(names).size, `${layout} ${layer}`).toBe(names.length);
+        expect(names.length, `${layout} ${layer}`).toBeLessThanOrEqual({ desktop: 12, ipad: 11, iphone: 5 }[layout]);
+      }
+    }
+  });
+});
+

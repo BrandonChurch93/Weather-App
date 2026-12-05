@@ -30,7 +30,8 @@ describe('the rain\'s marks', () => {
     expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
     expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
     expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
-    expect(RAIN.bead.round).toBeLessThan(1); // the bead at a streak's foot is a ball, not a cone
+    expect(RAIN.bead.round).toBeLessThan(1); // a bead is a ball, not a cone
+    expect(RAIN_FRAG).toContain('body *= 1.0 - vLead.x * (1.0 - vKind.x)'); // no streak carries a ball (D155)
     expect(RAIN_FRAG).toContain('uBreak');
     expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
     expect(RAIN).not.toHaveProperty('dash');
@@ -56,15 +57,21 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    expect(RAIN.bead.fromMm).toBeLessThanOrEqual(RAIN.lead.fromMm); // every long streak ends in a bead
+    expect(RAIN.bead.fromMm).toBeLessThanOrEqual(RAIN.lead.fromMm);
+    // A bead is its own mark, fewer than the streaks (D155).
+    expect(RAIN.bead.apart).toBeGreaterThan(0); expect(RAIN.bead.apart).toBeLessThan(0.5);
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
     expect(RAIN.streak.speck).toBeLessThan(1);
     expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]); // the long streak takes more of the sun than a speck
     expect(RAIN.hangSeen).toBeGreaterThan(0); expect(RAIN.hangSeen).toBeLessThan(1);
   });
 
-  it('keeps the phone at the 3,920 marks its frame was measured at', () => {
-    expect(Math.round(RAIN.bornPerShownSecond * 8 * RAIN.iphoneCount)).toBe(3920);
+  it('sets the phone\'s count by the picture, never over the slots that are drawn (piece 7)', () => {
+    const phone = Math.round(RAIN.bornPerShownSecond * 8 * RAIN.layoutCount.iphone);
+    expect(phone).toBeGreaterThanOrEqual(3920); // MOTION 2.1's start, half of the gain of 10
+    expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
+    expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
+    expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
   });
 
   it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {

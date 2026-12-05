@@ -9,7 +9,7 @@ export const GLASS = {
   // 26 px wide on the left, top and right lobes, whose radii are about 110, 175 and 120 px (0.24, 0.16 and 0.22 of the
   // radius). The width is the same on a small lobe and a large one, so the wall is one thickness, as blown glass has:
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
-  wallM: 0.010,
+  wallM: 0.0145,
   wallShare: 0.24,
   // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
@@ -80,7 +80,7 @@ export const GLASS = {
   // of a wall of 17 px, where the top's has fallen to its plateau).
   // skyLine.domeLift: how far above the face's own direction the dome's colour is read (its hue alone: the high sky's
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
-  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 6.5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
   lineFirst: { from: 0.07, soft: 0.12, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.49, 0.63, 0.76, 0.88],
@@ -100,10 +100,15 @@ export const GLASS = {
   // the ring's own half width as a share of that radius.
   touchRing: { gain: 0.3, reach: 0.6, wide: 0.035 },
   sheen: 1.0,
+  // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
+  // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
+  // were read from the large cloud's vapour's settings, so each new fit of that vapour moved every small body. They
+  // stand at that vapour's numbers of the fifteenth join (its 76258e8), the ones the lead's eye last took.
+  milkFill: { gain: 0.42, zenith: 300, horizon: 0.05, sea: 0.4 },
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
-  faceSky: { lod: 4.0, gain: 3.5, middle: 0.08, tight: 2.5 },
+  faceSky: { lod: 4.0, gain: 3.5, middle: 0.15, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
@@ -120,7 +125,7 @@ export const GLASS = {
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).
-  wallPool: { low: 1.1, top: 1.0, swell: 0.45, leanPerM: 0.5 }, wallWave: [17.0, 11.0, 23.0, 1.3],
+  wallPool: { low: 1.1, top: 0.88, swell: 0.45, leanPerM: 0.5 }, wallWave: [17.0, 11.0, 23.0, 1.3],
   // lineBreak: the inner lines (the wall's own and the second) are broken, as the picture's are: `share` is what is
   // left of them where they break off, `scale` the breaking waves' count against the wall's own waves, `from` and `to`
   // the part of those waves' product (0 to 1, a half where either wave is at rest) over which they come back to full.

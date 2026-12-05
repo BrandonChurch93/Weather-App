@@ -129,7 +129,11 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
       vec3 Lm = fill + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
       // It never closes: at its thickest it still lets a named share of what is behind it through.
-      float am = uMilkLook.x * (1.0 - exp(-uMilk.x * thick)) * hollowIn;
+      float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
+      // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
+      Lm *= 1.0 + uMilkLook.z * (1.0 - deep);
+      // A faceted body (the small icons' gems): the light takes the face's own outer normal by a named share (uMilkLook.w; 0: none), so a facet turned from the sun is dark beside one turned to it.
+      Lm *= mix(1.0, smoothstep(-0.2, 0.8, dot(N, L.sunDir)), uMilkLook.w);
       trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
     }
   }
@@ -179,6 +183,7 @@ const HOLLOW = /* glsl */ `
   float tubeAt = 2.0 * R * sqrt(max(uBodyTube.x * (2.0 - uBodyTube.x), 0.0)); float tubeIn = (2.0 * R * abs(dot(N, V)) - tubeAt) / max(uBodyTube.z * R, 1e-6);
   if(!isSlab && uBodyTube.y > 0.0){
     float hollow = smoothstep(0.0, 1.5, tubeIn); hollowIn = hollow;
+    // MILK_SOFT
 #if ROUTE == 1
     trans = mix(trans, env(V), hollow);
 #else
@@ -187,7 +192,7 @@ const HOLLOW = /* glsl */ `
   }
 `;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1)}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them).\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, 2.0 * R * abs(dot(N, V)) - tubeAt);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -201,6 +206,17 @@ const EDGE_COVER = /* glsl */ `
     col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, cover);
   }
 `;
+// A small body's image in the sea (the 'mirror' pass) cannot take EDGE_COVER: that reads the picture behind the glass,
+// which in the mirror's pass still holds the frame before. Its outline is softened there by the blend instead: the
+// mirror's material of a small body with an edge cover is drawn with alpha (see dress.ts), and what it hands out as
+// alpha is the share of the pixel the body covers, by the same figure as EDGE_COVER's (the face's turn from the sight
+// against its change over one pixel). On the mirror's material uEdgeCover is the cover's width in pixels with a minus
+// before it (so the cover above stays off and no new uniform is needed); on every other it is zero or more and the
+// alpha stays 1. It reads nothing of the frame. (Asked by the family's builder, whose plates' and icons' images in the
+// sea kept stair-stepped outlines; the figure is its own to change.)
+const MIRROR_COVER = /* glsl */ `
+  if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }
+`;
 // A small body whose drawer leans it (a sheared model matrix: the stage's shear of a plate group, the lead's D111)
 // needs its own normal matrix: the shared vertex text turns normals by the model's own 3 by 3, which is right for a
 // turn and an even scale only. Where the model's x and z axes are not square to each other the face's normal is put
@@ -208,7 +224,7 @@ const EDGE_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook; uniform vec3 uMilkFill;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform vec4 uMilkFill;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -691,6 +707,6 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
 #endif
 }`; }

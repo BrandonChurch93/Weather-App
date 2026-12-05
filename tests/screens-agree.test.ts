@@ -163,16 +163,14 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     if (showcase) expect([chip('cloud', PLACE).value, chip('cloud', PLACE).notes]).toEqual(['70%', ['Mostly cloudy']]);
   });
 
-  // The same lines on the chips the Map draws. The Map draws no chip until the stage's points
-  // (`src/scenes/map/chips.ts`) are on main: each of these is expected to fail until then, and is turned
-  // on with the commit that draws the chips.
-  it.fails('1, 2, 3, 9, 10 (drawn): the place\'s chip on the Map, layer by layer', () => {
+  // The same lines on the chips the Map draws, at the stage's points (`src/scenes/map/chips.ts`).
+  it('1, 2, 3, 9, 10 (drawn): the place\'s chip on the Map, layer by layer', () => {
     expect(of(draw('#/map'), `chip:${PLACE}`).slice(1)).toEqual([get('now.temp')!, get('now.condition')!]);
     expect(of(draw('#/map?layer=temperature'), `chip:${PLACE}`).slice(1)).toEqual([get('now.temp')!, `Feels like ${get('now.feels')!}`]);
     const gust = short('wind.gust');
     expect(of(draw('#/map?layer=wind'), `chip:${PLACE}`).slice(1)).toEqual([short('wind.speed')!, 'mph', ...(gust === undefined ? [] : [`Gusts ${gust}`])]);
   });
-  it.fails('29, 30, 37 (drawn): every city\'s chip on the Map', () => {
+  it('29, 30, 37 (drawn): every city\'s chip on the Map', () => {
     const [rain, wind, cloud] = [draw('#/map'), draw('#/map?layer=wind'), draw('#/map?layer=cloud')];
     const ids = values.ids('city').filter((id) => rain.has(`chip:${id}`));
     expect(ids.length).toBeGreaterThan(1);
@@ -183,7 +181,7 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     }
     expect(of(cloud, `chip:${PLACE}`)[2]).toBe(get(`city[${PLACE}].sky`));
   });
-  it.runIf(showcase).fails('31, 35 (drawn): the storm chip on the Map', () => {
+  it.runIf(showcase)('31, 35 (drawn): the storm chip on the Map', () => {
     expect(of(draw('#/map?layer=wind'), 'chip:atlanta-ga').slice(1)).toEqual(['18', 'mph', 'Gusts 70']);
     expect(['Thunderstorms until 11 PM EDT', 'Thunderstorms', 'Storms']).toContain(of(draw('#/map'), 'chip:atlanta-ga')[2]);
   });
