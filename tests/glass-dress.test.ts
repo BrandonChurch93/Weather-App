@@ -79,4 +79,14 @@ describe('glass dressed on any closed mesh', () => {
     expect(() => pieceCount(new Float32Array([0, 0.5, 1]), 3)).toThrow(/whole number/);
     expect(() => pieceCount(new Float32Array([0, -1, 1]), 3)).toThrow(/whole number/);
   });
+
+  it('names the pixel\'s place in the frame before any route reads it (the single route lifting the smaller vapour)', () => {
+    for (const route of [0, 1, 2, 3]) for (const vapour of [undefined, 'lift', 'march', 'key'] as const) {
+      const src = glassFrag(route, false, 'shell', true, vapour ? { vapour } : {});
+      const named = src.indexOf('vec2 suv = gl_FragCoord.xy / uRT;');
+      expect(named).toBeGreaterThan(0);
+      expect(named).toBeLessThan(src.indexOf('#if ROUTE == 0\n  // One cast body'));
+      expect(src.indexOf('#if VAPOUR_AT >= 2\n  vec2 suv')).toBeLessThan(src.indexOf('#if ROUTE == 0\n  // One cast body'));
+    }
+  });
 });

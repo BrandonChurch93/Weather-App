@@ -241,7 +241,11 @@ describe('the glass\'s bright lines', () => {
     expect(wallTurnRadius(0.3)).toBeLessThan(0.3);
     const src = glassFrag(0, true);
     expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
-    expect(src).toContain('vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
+    // A named share of the face's sky is the far wall's mirror: the side of the look turned over, so the lobe turned
+    // from the low sun carries the sun's side of the sky. A share, never the whole; the sun's own part is not in it.
+    expect(src).toContain('vec3 db = safeNormalize(vec3(-side.x, side.y * uFaceLook.y, -side.z) + V * uFaceLook.x);');
+    expect(src).toContain('vec3 sky = mix(envLod(d, uFaceSky.x), envLod(db, uFaceSky.x), uFaceLook.w) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
+    expect(GLASS.faceLook.back).toBeGreaterThan(0); expect(GLASS.faceLook.back).toBeLessThanOrEqual(0.5);
     expect(src).toContain('vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
     expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * safePow(1.0 - ci, uFaceSun.z);');
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
