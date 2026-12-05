@@ -172,7 +172,7 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.6, skinShare: 0.08, skinTimes: 5, glow: 1.4, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 0.6, rootReach: 0.2, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 8, rayRimThin: 5, ballRim: 2, ballRimThin: 8,
+  bodyShare: 0.6, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 0.6, rootReach: 0.2, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 12, rayRimThin: 3.5, ballRim: 0.8, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
