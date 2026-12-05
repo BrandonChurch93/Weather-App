@@ -14,3 +14,8 @@ export const SHOWCASE_PLACE = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 160
 
 // Under this the sun no longer moves the bow's circle (the end of twilight).
 export const SUN_LOWEST_DEG = -18;
+
+// The panorama's blurred copy (METHOD part 1: reflections blurred by roughness). The cone's half-opening at
+// roughness 1 as a tangent (about 35 degrees), the centre tap's weight, and the roughness by which the copy is fully blurred.
+// Starting numbers.
+export const ROUGH = { coneTan: 0.7, centreWeight: 2, fullBy: 4 };

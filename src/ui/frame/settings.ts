@@ -32,3 +32,12 @@ const ANCHORS: readonly (readonly [name: string, state: string])[] = [
 ];
 /** The ids are the data module's own (`placeId` of src/data/places.ts): the data owns them. */
 export const ANCHOR_PLACES: readonly { id: string; name: string }[] = ANCHORS.map(([name, state]) => ({ id: placeId(name, state), name }));
+
+/**
+ * START: the share of white laid over a glass panel that is a control while the pointer is on it or it is
+ * pressed (D24: "a glass panel that is a control brightens only"). The kit gives no figure for the interface's
+ * glass; MOTION 9.6's 15% is the rim of the world's medium objects.
+ */
+export const GLASS_HOVER_WHITE = 0.08;
+/** D24: the share of white of a control of type while it is pressed. MEASURED from the ruling's own figure, 80%. */
+export const PRESSED_WHITE = 0.8;

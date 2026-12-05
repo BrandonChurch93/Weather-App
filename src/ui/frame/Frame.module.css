@@ -121,3 +121,14 @@
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
+
+/*
+ * The film's touch (D24): while the address says a control is touched (`data-touched` on the interface),
+ * the part a screen marked `data-touch` with that control's name wears the pressed look of a control of type.
+ */
+.interface[data-touched='now'] [data-touch='now'],
+.interface[data-touched='now'] [data-touch='now'] *,
+.interface[data-touched='ring'] [data-touch='ring'],
+.interface[data-touched='ring'] [data-touch='ring'] * {
+  color: rgb(255 255 255 / var(--pressed-white, 0.8)) !important;
+}

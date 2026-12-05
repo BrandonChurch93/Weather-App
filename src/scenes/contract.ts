@@ -40,6 +40,11 @@ export interface SceneValues {
 export interface SceneInput {
   /** The address in view: the route, the place, the kind, the layer and the rest of the state. */
   address: Address;
+  /**
+   * On Search only: the address of the screen underneath (the screen Search was opened from, with its own queries).
+   * Absent or null, Search stands over Now for the address in view (kit/spec/SCREENS.md, screen 15).
+   */
+  under?: Address | null;
   /** The format of the frame: the layout, W and H in CSS px, the pixel ratio, the tier. `format.layout` picks the staging. */
   format: WorldFormat;
   /** Motion time in bars. */

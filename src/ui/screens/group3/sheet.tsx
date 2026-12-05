@@ -1,0 +1,135 @@
+// The Warning sheet (kit/spec/SCREENS.md, section 4, screen 14): dark glass
+// over the Storm page with the Storm heading, the four facts two by two, a
+// rule, and the warning in the weather service's own words. It scrolls inside
+// itself (R30). The close button and the Escape key return to Storm.
+
+import { useEffect, type ReactNode } from 'react';
+import { controlName, copy } from '../../copy';
+import { Press } from '../../controls/Press';
+import { typeClass } from '../../type';
+import type { ScreenProps, ValueName, Values } from '../contract';
+import styles from './group3.module.css';
+import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
+import { FactBlock, Heading, headingWords, stormFacts } from './storm';
+
+export interface WarningPart {
+  id: 'text' | 'hazard' | 'source' | 'impact' | 'action' | 'path' | 'office';
+  label: string | undefined;
+  text: string;
+  /** True when the label stands above its text, not beside it. */
+  stacked: boolean;
+}
+
+/**
+ * The seven parts of the warning in order. A part the warning does not have
+ * is left out with its label. The office line is the office, a middle dot and
+ * "Issued" with the time, or the half of it the warning has.
+ */
+export function warningParts(values: Values): WarningPart[] {
+  const text = (name: ValueName): string | undefined => values.get(name)?.text;
+  const labels = copy.warningLabel;
+  const office = [text('warning.office'), text('warning.issued') === undefined ? undefined : `${ISSUED} ${text('warning.issued')}`].filter((part) => part !== undefined).join(' \u00b7 ');
+  const all: [WarningPart['id'], string | undefined, string | undefined, boolean][] = [
+    ['text', undefined, text('warning.text'), false],
+    ['hazard', labels.hazard, text('warning.hazard'), false],
+    ['source', labels.source, text('warning.source'), false],
+    ['impact', labels.impact, text('warning.impact'), false],
+    ['action', labels.whatToDo, text('warning.action'), true],
+    ['path', labels.inThePath, text('warning.path'), true],
+    ['office', undefined, office === '' ? undefined : office, false],
+  ];
+  return all.flatMap(([id, label, words, stacked]) => (words === undefined ? [] : [{ id, label, text: words, stacked }]));
+}
+
+/** The word before the time in the office line (section 4, part 7). */
+const ISSUED = 'Issued';
+
+/** The cross of the close button, drawn, so that no glyph of a font decides its weight. */
+function Cross({ size }: { size: number }): ReactNode {
+  return (
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M1 1 L9 9 M9 1 L1 9" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
+export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: number) => number }): ReactNode {
+  const { values, state, nav, layout, px } = props;
+  const at = SHEET[layout];
+  const facts = state.bare ? [] : stormFacts(values, false);
+  const parts = state.bare ? [] : warningParts(values);
+  const rows = Math.ceil(facts.length / 2);
+  const pitch = at.rows[1] - at.rows[0];
+  // With fewer rows of facts the rule and the text move up by the rows not there.
+  const lift = (2 - rows) * pitch;
+  const close = (): void => nav.go('storm');
+  const words = headingWords(props);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') nav.go('storm');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nav]);
+
+  const line = { fontSize: px(at.textSize), lineHeight: `${px(at.pitch)}px` } as const;
+  const corner = px(at.corner);
+  return (
+    <div
+      className={styles.sheet}
+      style={{ background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
+      data-sheet=""
+    >
+      {at.grab ? <span className={styles.grab} style={{ top: px(at.grab.top), width: px(at.grab.width), height: px(at.grab.height) }} data-grab="" /> : null}
+      <span className={styles.close} style={{ top: px(at.closeIn), right: px(at.closeIn), width: px(at.close), height: px(at.close) }}>
+        <Press onPress={close} spoken={controlName('close')} part="close" style={{ width: '100%', height: '100%', display: 'block' }}>
+          <span className={styles.closeFace}><Cross size={px(11)} /></span>
+        </Press>
+      </span>
+      <div className={styles.scroll} data-sheet-scroll="">
+        <div className={styles.top} style={{ height: px(at.rule - lift) }}>
+          <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
+            {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}
+            {words.event !== undefined || words.place !== undefined || words.end !== undefined || words.note !== null ? (
+              <h1 style={{ margin: 0, font: 'inherit', fontWeight: 'inherit' }}>
+                <Heading words={words} layout={layout} px={px} />
+              </h1>
+            ) : (
+              <h1 style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 }}>{copy.screen.warning}</h1>
+            )}
+          </span>
+          {facts.map((fact, i) => (
+            <span key={fact.id} className={styles.at} style={{ left: px(i % 2 === 0 ? at.pad : at.second), top: px(at.rows[Math.floor(i / 2)]!) }}>
+              <FactBlock fact={fact} value={px(STORM_PLACES[layout].value)} third={px(STORM_PLACES[layout].third)} />
+            </span>
+          ))}
+        </div>
+        <div style={{ margin: `0 ${px(at.pad)}px`, height: 1, background: SHEET_RULE }} data-sheet-rule="" />
+        <div style={{ padding: `${px(at.text - at.rule) - 1}px ${px(at.textIn)}px ${px(at.pad)}px ${px(at.pad)}px` }} data-sheet-text="">
+          {parts.map((part, i) => {
+            const before = i === 0 ? 0 : part.stacked ? at.beforeStacked : parts[i - 1]!.label === undefined ? at.afterText : part.label === undefined ? at.beforeStacked : at.between;
+            const words = `${styles.words} ${typeClass('body')}${part.id === 'hazard' ? ` ${styles.hazard}` : ''}${part.id === 'office' ? ` ${styles.office}` : ''}`;
+            if (part.label === undefined) {
+              return <p key={part.id} className={words} style={{ marginTop: px(before), ...(part.id === 'text' && at.opening !== undefined ? { maxWidth: px(at.opening) } : {}), ...line }} data-warning-part={part.id}>{part.text}</p>;
+            }
+            if (part.stacked) {
+              return (
+                <div key={part.id} style={{ marginTop: px(before) }} data-warning-part={part.id}>
+                  <div className={typeClass('label')} style={{ lineHeight: 1 }} data-warning-label="">{part.label}</div>
+                  <p className={words} style={{ marginTop: px(at.underLabel), ...line }}>{part.text}</p>
+                </div>
+              );
+            }
+            return (
+              <div key={part.id} className={styles.beside} style={{ marginTop: px(before) }} data-warning-part={part.id}>
+                <span className={`${styles.sideLabel} ${typeClass('label')}`} style={{ width: px(at.labelColumn), lineHeight: line.lineHeight }} data-warning-label="">{part.label}</span>
+                <p className={words} style={line}>{part.text}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

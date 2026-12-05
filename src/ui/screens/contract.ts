@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import type { Address, Route } from '../../app/address';
 import type { Across, Down, FrameLayout, LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
+import type { HandRead, TimeBarRead } from '../../motion/hand';
 
 export type { Address, Route } from '../../app/address';
 export type { Across, Down, FrameLayout, Insets, LayoutName, PhoneBands } from '../layout/layout';
@@ -117,6 +118,23 @@ export interface Values {
   instantMs?: number | null;
 }
 
+// ------------------------------------------------- the hours and the time bar
+
+/** The hours' hand, as `Runtime['hours']` of src/capture/drawn.ts gives it. */
+export interface HoursHand {
+  drag(fingerHour: number, lastHour: number): void;
+  letGo(): void;
+  toNow(): void;
+  read(): HandRead | null;
+  nowHour(): number;
+}
+
+/** The Map's time bar, as `Runtime['timeBar']` gives it. */
+export interface TimeBar {
+  play(): void;
+  read(): TimeBarRead;
+}
+
 // ----------------------------------------------------------------- the states
 
 /** The eleven states of SCREENS.md 5 (R36), by the names `state=` takes. */
@@ -184,6 +202,12 @@ export interface Navigation {
   closeSearch(): void;
   /** The address `go` would write, for a real link (`<a href>`). */
   href(route: Route, change?: AddressChange): string;
+  /**
+   * "Use my location" (R31): asks the device for its position, once, because the visitor asked. The answer
+   * comes back through the address and the values: Now opens on the place `here`, or `values.state` is
+   * `location-off`, `outside-us` or `source-down` until the next ask. In capture nothing is asked.
+   */
+  askLocation(): void;
 }
 
 // ------------------------------------------------------------------ the parts
@@ -297,6 +321,20 @@ export interface ScreenProps {
   time: { motionBars: number; worldMinutes: number };
   /** True with the device's reduced motion setting on. */
   reducedMotion: boolean;
+  /**
+   * The hours' hand of Now (kit/spec/MOTION.md 9.5), the runtime's own. The ring calls `drag` while a
+   * pointer is down on it and moves, `letGo` when it lifts, and `toNow` from the word NOW; the world's
+   * time follows by itself. Each frame the ring reads `read()`: null while the hand rests on now, else
+   * the point of light and the number stand at `shownHour` and NOW is lit when `atNow`. Hours count
+   * from the local midnight of the time now (an hour of tomorrow is over 24); `nowHour()` is the time
+   * now on that line. Null until the picture exists. A screen keeps no hour of its own.
+   */
+  hours?: HoursHand | null;
+  /**
+   * The Map's time bar (MOTION 8.2), the runtime's own: the play button calls `play()`; each frame the
+   * bar reads `read()` for the knob (`hoursFromNow`, `hourLit`, `playing`). Null until the picture exists.
+   */
+  timeBar?: TimeBar | null;
   /**
    * The move the frame being drawn is in (kit/spec/MOTION.md 9), or null when none runs:
    * `move.move.name`, `move.from`, `move.to`, `move.state.share` (0 to 1) and a traveller by

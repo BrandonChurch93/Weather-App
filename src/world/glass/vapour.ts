@@ -1,6 +1,6 @@
 // The cloud inside the glass, marched (kit/03-METHOD.md, part 2).
 import { GUARD } from '../shared/glsl';
-import { ENV } from '../light/env';
+import { ENV_PANO } from '../light/env';
 
 export const VAPOUR = /* glsl */ `
 #ifndef NL
@@ -57,7 +57,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
 `;
 
 export const VAPOUR_FRAG = /* glsl */ `
-${GUARD}${ENV}${VAPOUR}
+${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform float uVSteps;
 void main(){

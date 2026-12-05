@@ -285,6 +285,72 @@ await withApp(async ({ browser, origin }) => {
     if (seen.review !== null || (await page.evaluate(() => document.querySelector('[data-review]') !== null))) failures.push('the review menu is in a page without review=1');
     await context.close();
   }
+  // Hover and pressed (D24; MOTION 9.6): a control of type is full white under the pointer and 80% white while
+  // pressed; a control that is a glass panel brightens; the state is the app's (`data-state`), set in the frame
+  // the pointer lands on, and the control's box does not move.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/wind', { width: 1440, height: 900 });
+    const look = (control) =>
+      page.evaluate((name) => {
+        const el = document.querySelector(`[data-interface] [data-control="${name}"]`);
+        const word = el.querySelector('span:not([data-target])') ?? el;
+        const box = el.getBoundingClientRect();
+        return { state: el.dataset.state, colour: getComputedStyle(word).color, glass: getComputedStyle(el, '::before').backgroundColor, x: box.left + box.width / 2, y: box.top + box.height / 2, box: [box.left, box.top, box.width, box.height].join(',') };
+      }, control);
+    const pressLook = {};
+    for (const control of ['tab:map', 'back', 'page:humidity']) {
+      await page.mouse.move(5, 5);
+      const rest = await look(control);
+      await page.mouse.move(rest.x, rest.y);
+      const hover = await look(control);
+      await page.mouse.down();
+      const pressed = await look(control);
+      await page.mouse.move(5, 5);
+      await page.mouse.up();
+      const after = await look(control);
+      pressLook[control] = { rest: rest.colour, hover: hover.colour, pressed: pressed.colour, glass: [rest.glass, hover.glass, pressed.glass] };
+      const label = `hover and pressed, ${control}`;
+      if (rest.state !== 'rest' || hover.state !== 'hover' || pressed.state !== 'pressed' || after.state !== 'rest') failures.push(`${label}: states ${rest.state}, ${hover.state}, ${pressed.state}, ${after.state}`);
+      if (hover.colour !== 'rgb(255, 255, 255)') failures.push(`${label}: under the pointer the type is ${hover.colour}`);
+      if (pressed.colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`${label}: pressed, the type is ${pressed.colour}`);
+      if (after.colour !== rest.colour) failures.push(`${label}: after release the type is ${after.colour}, at rest it was ${rest.colour}`);
+      if (hover.box !== rest.box || pressed.box !== rest.box) failures.push(`${label}: the control moved (${rest.box} to ${hover.box} to ${pressed.box})`);
+      const isGlass = control === 'back';
+      const lit = (colour) => colour === 'rgba(255, 255, 255, 0.08)';
+      if (isGlass ? !(lit(hover.glass) && lit(pressed.glass)) || lit(rest.glass) : lit(hover.glass) || lit(pressed.glass)) failures.push(`${label}: glass ${rest.glass}, ${hover.glass}, ${pressed.glass}`);
+    }
+    // A press that is let go off the control does nothing; the address is still Wind.
+    if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
+    record.pressLook = pressLook;
+    for (const problem of problems) failures.push(`hover and pressed: ${problem}`);
+    await context.close();
+  }
+  // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
+  // the frame drawn after a drag reads the hour the hand shows; after `play()` on the Map the knob has left NOW.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/', { width: 1440, height: 900 });
+    const shown = () => page.evaluate(() => document.querySelector('[data-interface]').dataset.hourShown ?? null);
+    const frames = (n) => page.evaluate((count) => new Promise((done) => { let left = count; const step = () => (left-- > 0 ? requestAnimationFrame(step) : done()); step(); }), n);
+    const atRest = await shown();
+    const nowHour = await page.evaluate(() => window.drawn.hours.nowHour());
+    await page.evaluate(() => window.drawn.hours.drag(window.drawn.hours.nowHour() + 3, window.drawn.hours.nowHour() + 23));
+    await frames(4);
+    const dragged = await shown();
+    record.hours = { atRest, nowHour, dragged };
+    if (atRest !== null) failures.push(`hours: at rest the interface reads ${atRest}, wanted nothing`);
+    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowHour + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} the interface reads ${dragged}`);
+    await page.evaluate(() => window.drawn.hours.letGo());
+    await page.evaluate(() => { location.hash = '#/map'; });
+    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
+    const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
+    await page.evaluate(() => window.drawn.timeBar.play());
+    const moved = await page.waitForFunction(() => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    record.timeBar = { atRest: knobAtRest, moved };
+    if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
+    if (!moved) failures.push('time bar: after play() the knob never left NOW');
+    for (const problem of problems) failures.push(`hours and time bar: ${problem}`);
+    await context.close();
+  }
 });
 
 record.failures = failures;
