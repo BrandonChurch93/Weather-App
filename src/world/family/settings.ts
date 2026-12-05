@@ -25,7 +25,8 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  *   streak (MEASURED on a still, Dec 5, 2026); at 0.3 m it turns over the lit water behind the row, dark above and
  *   bright at its foot, as the ball of icons/platform I01 is.
  */
-export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3 } as const;
+/** `edgeCoverPx`: over how many pixels at its outline a small body fades into what is behind it (its own cover; the lead's D127 item 4, the stair-steps). */
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3, edgeCoverPx: 1.5 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
@@ -147,7 +148,7 @@ export const SUN = {
   amberAcross: [0.1, 0.95, 4.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
-  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 },
+  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 10, small: 4 },
   /**
    * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside
    * the ball an amber body with the one inner light of the family low in it (METHOD line 73: the sun sculpture's
@@ -172,9 +173,9 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.7, rootReach: 0.3, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 50, rayRimThin: 0.7, ballRim: 0.4, ballRimThin: 8,
-  /** The least share of the sky the rays mirror (the lead's piece 7: a ray's light is the sky's mirror, its lit rim and its warm root, not what is seen through it). Fitted against approved Desktop 01's rays on FRI and SUN. */
-  rayMirror: 0.5,
+  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.15, rootReach: 0.1, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 14, rayRimThin: 1.6,
+  /** How far behind a ray its bent sight is landed, metres: short, so the sea just behind is seen through it, bent, and not the glitter far off (the lead's D127 item 1: clear glass, no fill). */
+  rayReachM: 0.012, ballRim: 0.4, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;

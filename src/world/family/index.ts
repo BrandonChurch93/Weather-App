@@ -35,7 +35,7 @@ export interface IconPiece {
 export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
-  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SMALL_GLASS.fingerReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
+  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   const cloud = (share: number, smoke = false) => {
     const mesh = cloudMesh(spanM * share, scale);
@@ -63,7 +63,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
     const through = 2 * Math.min(wall * GLASS_FLOOR_RADIUS_M, GLASS.wallM);
     return across ? { body: 'shell', grade: GRADE[scale], wall, absorbPerM: across.map((v) => v / through) as [number, number, number] } : { body: 'shell', grade: GRADE[scale], wall };
   }
-  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM };
+  const solid: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx };
   if (piece.reachM !== undefined) solid.reachM = piece.reachM;
   if (piece.slabM !== undefined) solid.slabM = piece.slabM;
   // A tinted solid: what the glass takes across the ball's own middle, told as what it takes a metre of the true chord.
@@ -72,7 +72,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, rayMirror: SUN.rayMirror };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun };
   return solid;
 }
@@ -143,7 +143,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
         // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
         const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
         const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
-        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes }, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare } });
+        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: PLATE.body, grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, slabM: at.thickM, slabMirror: PLATE.topMirror, slabDew: PLATE.topDew, reachM: PLATE.roundReachM, rim: PLATE.rim, rimThin: PLATE.rimThin, absorbPerM: [PLATE.tintAcross[0] / at.thickM, PLATE.tintAcross[1] / at.thickM, PLATE.tintAcross[2] / at.thickM], slabEdge: { share: PLATE.edgeLight, footShare: PLATE.edgeFootShare, times: PLATE.edgeTimes }, slabRipple: { slope: PLATE.ripple.slope, waveM: at.widthM * PLATE.ripple.waveShare, reachM: at.widthM * PLATE.ripple.reachShare } });
         model.makeTranslation(at.x, at.y, at.z).multiply(shearOf(plate, lean)).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         one.dress.draw(pass, model);
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };

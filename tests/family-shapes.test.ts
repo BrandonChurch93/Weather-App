@@ -99,7 +99,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     // Across the amber body's own middle the glass takes SUN.amberAcross.
     const ball = of('I01', 'sun'), middle = 2 * span * SUN.aloneShare * SUN.ballShare * SUN.bodyShare;
     ball.absorbPerM!.forEach((v, c) => expect(v * middle).toBeCloseTo(SUN.amberAcross[c], 6));
-    expect(ball.reachM).toBe(SMALL_GLASS.fingerReachM);
+    expect(ball.reachM).toBe(SUN.rayReachM); expect(SUN.rayReachM).toBeLessThan(SMALL_GLASS.fingerReachM);
     // The bolt is a thick solid that bends by half its narrowest arm.
     expect(of('I17', 'bolt').slabM).toBeUndefined(); expect(boltMesh(span * BOLT.heightShare).radius[0]).toBeCloseTo((span * BOLT.heightShare * BOLT.narrowShare) / 2, 6);
     // A flat face carries the flat radius, so the glass reads it as a slab's; the plate's rolled rim keeps its own.
@@ -147,9 +147,13 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(GLASS.floorM).toBe(0.02);
     const small = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true });
     expect(small).toContain(`float R = max(vR, ${SMALL_GLASS.floorM});`); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
-    // One glass still: the small solid differs from the large one between the two marks of the solid branch only.
+    // One glass still: the small solid differs from the large one between the two marks of the solid branch, and by
+    // its own cover at the outline (D127 item 4: one block before the colour is written, behind `uEdgeCover`), only.
+    const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
+    expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(large).not.toContain('uEdgeCover');
   });
 
   it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {
