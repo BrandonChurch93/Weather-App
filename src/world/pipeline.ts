@@ -9,7 +9,7 @@ import { parseInstant } from '../core/time';
 import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
-import { STAND_INS, NOT_BUILT } from './shared/standins';
+import { PLAIN_LEVEL, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
 import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
 import { horizonRowShare } from './shared/horizon';
@@ -685,7 +685,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
-      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
+      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, plainLevel: PLAIN_LEVEL, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
