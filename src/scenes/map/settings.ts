@@ -19,6 +19,18 @@ export const SLAB_TURN_DEG = -4;
  */
 export const DENVER_ON_SLAB = { east: 0.34, south: 0.42 } as const;
 
+/**
+ * The slab's box in degrees (D71; the values' `source.values(address, worldMs, view)` asks the box the Map shows): the lower 48 states
+ * edge to edge, east and north positive. The mainland's far points, to a hundredth of a degree: Cape Alava in the west, Ballast Key in
+ * the south, West Quoddy Head in the east, the Northwest Angle in the north. STATED from the map, not measured on the pictures. The slab
+ * is one rigid body, so the box is the same on the three layouts; what a layout shows is the camera's cut of it. The slab is a plain box,
+ * even in longitude and latitude: a box of these four puts Denver 0.34 of the way east, as `DENVER_ON_SLAB` has it, and 0.39 south where
+ * `DENVER_ON_SLAB` (fitted to the pictures) has 0.42; that gap is the country's builder's, with its projection.
+ */
+export const SLAB_BOX_DEG = { west: -124.73, south: 24.52, east: -66.95, north: 49.38 } as const;
+/** The order of the four on the slab's object: `values.box` is a list of numbers (an object's value cannot be a record), in this order. */
+export const SLAB_BOX_ORDER = ['west', 'south', 'east', 'north'] as const;
+
 /** The column where Denver is seen on the reference frame, CSS px: read on iPhone (MOTION 12.7); on the others it follows from the slab's seen box. */
 export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop: null, ipad: null, iphone: 196 };
 

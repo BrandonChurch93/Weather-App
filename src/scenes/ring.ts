@@ -46,6 +46,17 @@ export function ringPointAt(config: AppConfig, format: WorldFormat, nowMinutes: 
   };
 }
 
+/** The hour of the local day, 0 to 24 with its fraction, at `worldMs` at a place `utcOffsetMinutes` from UTC. */
+export function hourOfLocalDay(worldMs: WorldInstantMs, utcOffsetMinutes: number): number {
+  return minutesOfLocalDay(worldMs, utcOffsetMinutes) / MINUTES_PER_HOUR;
+}
+
+/** The clock angle of an hour of the day on the ring's face, degrees clockwise from the top: twelve hours to a turn. */
+export function clockDegOfHour(hourOfDay: number): number {
+  const minutes = hourOfDay * MINUTES_PER_HOUR;
+  return (WHOLE_TURN_DEG * (((minutes % FACE_MINUTES) + FACE_MINUTES) % FACE_MINUTES)) / FACE_MINUTES;
+}
+
 /** The same point from the frame's own instant and place: `hoursAhead` hours after `worldMs` at a place `utcOffsetMinutes` from UTC. */
 export function ringHourPoint(config: AppConfig, format: WorldFormat, worldMs: WorldInstantMs, utcOffsetMinutes: number, hoursAhead: number): RingPoint | null {
   return ringPointAt(config, format, minutesOfLocalDay(worldMs, utcOffsetMinutes), hoursAhead);
