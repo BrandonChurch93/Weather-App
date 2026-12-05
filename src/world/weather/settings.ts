@@ -129,6 +129,11 @@ export const RAIN = {
   // way it goes while the shutter is open.
   head: 1.4,
   levelCount: { high: 1, medium: 1, low: 0.75 }, // starting numbers
+  // The drops in flight (./flight.ts): the slot list is cut by birth into `parts` runs, and a draw takes only the
+  // runs that hold a drop the frame can show (about one slot in eight; the picture is the same to the pixel).
+  // `marginShare`: the share of the loop a run is taken early and kept late, against the rounding of the shader's
+  // own clock.
+  flight: { parts: 64, marginShare: 0.0005 },
   // The veil (the lead's rulings D78, D107): the air under the cloud is full of drops too small to draw, and it dims
   // what stands behind it by the frame's visibility. Through `path` metres of the rain's oval the share that comes
   // through is exp(-3.912 * path * scale / visibility) (Koschmieder: 2 percent of contrast is left at the
