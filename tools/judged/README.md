@@ -62,7 +62,8 @@ Each is held in a row only where the row gives it: a row without them is drawn, 
 }
 ```
 
-- `"page": "film"` on the rows (the drafts' object with `"address": "/film.html?..."` is read as the same). Only `street`, `stage` and `desk` take it.
+- `"page": "film"` on the rows (the drafts' object with `"address": "/film.html?..."` is read as the same). Only `street`, `stage` and `desk` take it. In the config it stands on the unit (`units[<unit>].page`) or on each of the unit's stills and its clip; a unit is drawn on one page, so some rows with it and some without is refused.
+- `scale` is left out of a film row: the size names it. A clip drawn at half size is `"size": "960x540"`, not `1920x1080` with `"scale": 0.5` (refused).
 - The page is `film.html` served from `out/work/film-build/`, built by `flock /tmp/heavy.lock node tools/film.mjs --build-only`, never `npm run build` (D28). The tools open `/film.html?mode=capture&size=desktop` in a 1920x1080 page; a frame is reused while that build's hash stands, not `dist/`'s.
 - `size` is `1920x1080`, `960x540` or `3840x2160` (device scale 1, 0.5, 2). `npm run unit -- <unit> --size 960x540` draws the unit's rows at another of the three without changing the rows.
 - `frame` is the film's own frame, 0 to 6599 at 60 a second, drawn by `window.drawn.frame(n)` there. With `"count": "prompt"` it is a frame of Part 0 (0 to 446), drawn by `window.drawn.promptFrame(n)`.

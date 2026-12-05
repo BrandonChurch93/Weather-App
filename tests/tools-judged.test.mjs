@@ -151,6 +151,15 @@ test('judged rows: read from the config once the unit\'s stills there have frame
   assert.equal(rows.provisional, false);
   assert.equal(rows.clip.frames, 600);
   assert.equal(rows.stills[0].shows, unit.stills[0].shows);
+  // The film's page, named on the unit in the config or on each of its rows.
+  for (const where of ['unit', 'rows']) {
+    const film = structuredClone(config);
+    const desk = film.units.find((entry) => entry.id === 'desk');
+    if (where === 'unit') desk.page = 'film';
+    desk.stills = desk.stills.map((still, at) => ({ ...still, id: `view-${at}`, size: '960x540', frame: 3300 + at, ...(where === 'rows' ? { page: 'film' } : {}) }));
+    const read = readRows('desk', null, film);
+    assert.deepEqual([read.from, read.page, read.stills[0].page, read.stills[0].scale], ['config', 'film', 'film', 0.5]);
+  }
   // A file given by --rows is read whatever the config holds.
   assert.equal(readRows('rainbow', 'tools/judged/rainbow.json', written).from, 'the file given by --rows');
 });

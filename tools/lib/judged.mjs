@@ -79,7 +79,7 @@ export function readRows(unit, path = null, config = readJson('config/showcase.j
   let rows;
   if (inConfig) {
     file = `config/showcase.json, units[${unit}]`;
-    rows = { unit, fps: config.film.fps, provisional: false, says: null, stills: row.stills, clip: whole(row.clip?.frames) ? row.clip : null };
+    rows = { unit, page: row.page, fps: config.film.fps, provisional: false, says: null, stills: row.stills, clip: whole(row.clip?.frames) ? row.clip : null };
     text = JSON.stringify(rows);
   } else {
     file = path ?? rowsPathOf(unit);
@@ -92,7 +92,9 @@ export function readRows(unit, path = null, config = readJson('config/showcase.j
   if (rows.fps !== config.film.fps) fail(`${file}: fps is ${rows.fps}; frames count at film.fps, ${config.film.fps}.`);
   if (!Array.isArray(rows.stills) || rows.stills.length !== row.stills.length) fail(`${file}: ${row.stills.length} stills are owed (config, units), ${rows.stills?.length ?? 0} are given.`);
   const keys = new Map(config.keys.map((key) => [key.id, key]));
-  const page = pageOf(rows);
+  // The film's page is named on the unit's rows (`"page": "film"`), or on its stills and its clip, each one.
+  const page = pageOf(rows) === 'film' || (Array.isArray(rows.stills) && rows.stills.length > 0 && rows.stills.every((still) => pageOf(still) === 'film')) ? 'film' : 'app';
+  if (page === 'app' && [...(rows.stills ?? []), ...(rows.clip ? [rows.clip] : [])].some((one) => pageOf(one) === 'film')) fail(`${file}: some rows name the film's page and some do not; a unit is drawn on one page.`);
   if (page === 'film' && !FILM_UNITS.includes(unit)) fail(`${file}: only ${FILM_UNITS.join(', ')} are drawn on the film's page.`);
   const seen = new Set();
   const stills = rows.stills.map((still, at) => {
