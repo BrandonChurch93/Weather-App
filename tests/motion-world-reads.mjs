@@ -118,7 +118,8 @@ await withApp(async ({ browser, origin }) => {
     await app.page.evaluate(() => window.drawn.touch.hover(null, 2));
     const [bRest, bHover] = [brightest(rest, box), brightest(hovered, box)];
     console.log(`     ${id} in columns ${box.x0} to ${box.x1}, rows ${box.y0} to ${box.y1}: at rest its brightest twentieth ${bRest.top.toFixed(2)}, brightest pixel ${bRest.max.toFixed(1)}, mean ${bRest.mean.toFixed(2)}; hovered ${bHover.top.toFixed(2)}, ${bHover.max.toFixed(1)}, ${bHover.mean.toFixed(2)} (of 255)`);
-    check(handed !== null && Math.abs(handed.rimBrightness - 1.15) < 1e-9 && Math.abs(handed.rise - 0.03) < 1e-9, `half a beat into the hover ${id} is handed touch.rimBrightness ${handed ? handed.rimBrightness.toFixed(3) : 'nothing'} and rise ${handed ? handed.rise.toFixed(3) : 'nothing'}`);
+    // The plate is medium and rises 3%; the screen's one large sculpture brightens only (src/motion/touch.ts, `touchScaleOf`).
+    check(handed !== null && Math.abs(handed.rimBrightness - 1.15) < 1e-9 && Math.abs(handed.rise - (id === PLATE ? 0.03 : 0)) < 1e-9, `half a beat into the hover ${id} is handed touch.rimBrightness ${handed ? handed.rimBrightness.toFixed(3) : 'nothing'} and rise ${handed ? handed.rise.toFixed(3) : 'nothing'}`);
     check(bHover.top > bRest.top * BRIGHTER, `the rim of ${id} brightens on the frame: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter hovered than at rest (the rise alone moves the same pixels and brightens none)`);
     record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash };
   }

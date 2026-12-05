@@ -466,8 +466,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const degrees = Object.fromEntries(MAP_BOX_ORDER.map((name, at) => [name, box[at] as number])) as Record<(typeof MAP_BOX_ORDER)[number], number>;
     return { layout: target.layout, ...degrees };
   };
-  const stageShown = (shown: Shown): WorldFrame =>
-    stageFrame({
+  /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
+  const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
       address: shown.address,
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
@@ -479,7 +479,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
       values: options.values ? options.values(shown.address, worldMs) : null,
       config,
-    });
+  });
+  const stageShown = (shown: Shown): WorldFrame => stageFrame(inputOf(shown));
 
   /**
    * The one object the world draws this frame from, staged through the mover.
