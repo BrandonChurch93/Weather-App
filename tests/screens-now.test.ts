@@ -263,27 +263,28 @@ describe('Now in an opening (SCREENS.md R47; MOTION 9.3)', () => {
     expect(hero('desktop', opening(0.25)).replace(/ data-arriving="0\.25" style="opacity:0\.25"/, '')).toBe(still);
   });
 
-  it('the line through the hour dots comes up with the hours inside a box that stands; the ring\'s control draws nothing and stands', () => {
-    // The frame's browser check holds every part outside the arrivals' own names at full strength, so neither names `arrives`.
+  it('the ring and the line through the hour dots name the hours as their arrival, and the line carries no fade of its own; the frame reads the rest from groups and names', () => {
+    expect(named(give(now, 'ipad'), 'own:ring')!.arrives).toBe('hours');
+    expect(named(give(now, 'iphone'), 'own:ring')!.arrives).toBe('hours');
     const trace = (hours: number | null) => {
       const view = hours === null ? null : { state: 'opening', parts: { condition: 1, readings: 1, hours, week: 0, 'tab-pill': 0 }, numbers: true, words: true };
       const part = now.parts({ ...props(FRAMES.desktop!, day), opening: view } as unknown as ScreenProps).find((one) => one.name === 'own:trace')!;
-      expect(part.arrives).toBeUndefined();
+      expect(part.arrives).toBe('hours');
       return renderToStaticMarkup(createElement(Fragment, null, part.content));
     };
-    expect(trace(0.375)).toContain('data-arriving="0.375"');
-    expect(trace(0.375)).toContain('opacity:0.375');
-    expect(trace(0)).toContain('opacity:0');
+    // The frame fades the part by the hours' share, so the drawing inside is the same at every share.
+    expect(trace(0.375)).toBe(trace(null));
+    expect(trace(0)).toBe(trace(null));
     expect(trace(null)).not.toContain('data-arriving');
     expect(trace(null)).not.toContain('opacity:');
-    expect(trace(1)).toBe(trace(null));
-    for (const layout of ['ipad', 'iphone']) expect(named(give(now, layout), 'own:ring')!.arrives, layout).toBeUndefined();
-  });
-
-  it('the frame reads every arrival of Now from groups and names: the place, the hero, the line, the ring and the swipe stand', () => {
     for (const layout of THREE) {
       for (const part of give(now, layout)) {
-        if (['place', 'hero', 'own:swipe', 'own:trace', 'own:ring'].includes(part.name)) expect(arrivalOf(part), part.name).toBeNull();
+        if (part.name === 'own:trace' || part.name === 'own:ring') expect(arrivalOf(part), part.name).toBe('hours');
+      }
+    }
+    for (const layout of THREE) {
+      for (const part of give(now, layout)) {
+        if (['place', 'hero', 'own:swipe'].includes(part.name)) expect(arrivalOf(part), part.name).toBeNull();
         else expect(arrivalOf(part), part.name).not.toBeNull();
       }
     }
