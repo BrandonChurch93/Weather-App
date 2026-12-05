@@ -7,7 +7,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { screenValues, setValues } from '../src/data/load';
-import { emptyValues } from '../src/ui/frame/values';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
@@ -40,7 +39,8 @@ function props(frame: FrameLayout, values: Values, mode = 'capture', state: Scre
     reducedMotion: false,
   };
 }
-const empty = () => emptyValues({ data: 'showcase', state: null } as never);
+// The empty slot: every value absent (the frame's stand-in file that gave this is gone since the value source's plug).
+const empty = (): Values => ({ get: () => undefined, count: () => 0, ids: () => [], mode: 'showcase', state: null }) as unknown as Values;
 /** The pieces of type a part draws, in order. */
 const pieces = (part: ScreenPart): string[] => renderToStaticMarkup(createElement(Fragment, null, part.content)).replace(/<[^>]+>/g, '\u0001').split('\u0001').map((t) => t.replace(/&#x27;/g, "'").trim()).filter((t) => t !== '');
 const give = (screen: ScreenDefinition, layout: string, values: Values = day, mode = 'capture', state?: ScreenProps['state']) => screen.parts(props(FRAMES[layout]!, values, mode, state));
