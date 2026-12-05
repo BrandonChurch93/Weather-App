@@ -91,6 +91,10 @@ export const RAIN = {
   // the `grow` for each mm over that, to at most `most` times, and it is never shorter than the open shutter draws
   // it. A speck has only what the shutter draws: a dot. Then the share of its light a speck keeps beside the long
   // streaks (D96: the specks are the quieter second voice).
+  // Piece 8: `speckShutter`: the share of the open shutter's way a speck shows (a small drop falls slower);
+  // `speckRound`: a speck closes as a ball, with at most this many of its widths above the ball; `speckTail`: the
+  // share of its tail's light a falling speck keeps (none: a round dot, as the picture's specks are); `speck`: a
+  // speck's light beside a streak's (under the streak's own lens and cover, `lead.sky` times `lead.cover`).
   streak: { speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 3.0, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
@@ -165,5 +169,8 @@ export const RAIN = {
   // most it ever covers; `zenith`: the share of that light taken from the zenith's fill, the rest from the
   // horizon's (small drops under the open sky show the sky above them). The veil is drawn before the streaks, so the
   // marks stand on it at their full light.
-  veil: { scale: 2500, clearM: 16000, topM: 0.22, sky: 2.5, most: 0.5, zenith: 0.8 },
+  // Piece 8: Desktop 01's column stands 1.215 of the sky beside it (the column's median light a row over the
+  // sky's left of it, 1.217 over the sky's right of it); `scale` and `sky` are fitted so the veil lifts the column
+  // to 1.23 of the same still with the veil off (tests: read by the median, which the marks do not move).
+  veil: { scale: 4000, clearM: 16000, topM: 0.22, sky: 4.5, most: 0.5, zenith: 0.8 },
 };
