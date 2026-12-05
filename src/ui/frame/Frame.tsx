@@ -10,7 +10,7 @@ import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } f
 import { controlPlaces, type Box } from '../controls/places';
 import { nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
-import { copy } from '../copy';
+import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
 import type { HoursHand, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
@@ -297,7 +297,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
-              <BackPill s={frame.s} word={copy.backTo(copy.tab[underBack as Tab])} onBack={() => undefined} />
+              <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
           <ScreenHost key={underDefinition.route} definition={underDefinition} props={{ ...screenProps, address: underAddress, state: stateView(underAddress, values) }} />
@@ -311,7 +311,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
-          <BackPill s={frame.s} word={copy.backTo(copy.tab[backTo as Tab])} onBack={store.nav.back} />
+          <BackPill s={frame.s} word={copy.tab[backTo as Tab]} onBack={store.nav.back} />
         </div>
       ) : null}
       {places.tabPill ? (
@@ -333,6 +333,12 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
                 store.nav.openSearch();
               }
               store.nav.set({ q: text }, 'replace');
+            }}
+            clearWord={controlName('clear')}
+            onClear={() => {
+              // The field keeps the focus and Search stays open: the visitor goes on typing.
+              store.nav.set({ q: '' }, 'replace');
+              field.current?.focus();
             }}
             field={field}
           />
