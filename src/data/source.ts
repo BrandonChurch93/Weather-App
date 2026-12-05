@@ -20,8 +20,9 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
-import { liveSet, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
-import { SHOWCASE_DAY, kindFolder, shippedReader } from './shipped';
+import { path, liveSet, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
+import { parsePlaces, type Places } from './places';
+import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
 
 /** Where recorded days sit, from the root of the build that holds them. */
 export const RECORDED_ROOT = 'data/recorded';
@@ -48,6 +49,8 @@ export interface SourceOptions {
   wait?: Wait;
   /** Live: the places asked for, the place in view first. */
   livePlaces?: readonly LivePlace[];
+  /** Reads PLACES, the baked place list. Left out: the list of this build, when it holds one. */
+  places?: () => Promise<unknown | null>;
   /** Live: true while the device gives its position. */
   locationOn?: boolean;
 }
@@ -106,6 +109,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   let asked: number | null = null;
   let cache: { key: string; values: SourceValues } | null = null;
 
+  /** PLACES, read once and only when a set holds a warning: a storm's place, the next town, the names in its words. */
+  let gazetteer: Promise<Places | null> | null = null;
+  const placesFor = (raw: RawSet): Promise<Places | null> => {
+    const alerts = raw.files[path.alerts] as { features?: unknown[] } | null | undefined;
+    if (!alerts || !Array.isArray(alerts.features) || alerts.features.length === 0) return Promise.resolve(null);
+    gazetteer ??= (options.places ?? shippedPlaces)()
+      .then((list) => (list === null ? null : parsePlaces(list)))
+      .catch(() => {
+        log('PLACES could not be read: a storm has no next town and takes its first county as its place.');
+        return null;
+      });
+    return gazetteer;
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -121,7 +138,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase'), fetchedMs: null });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw) }), fetchedMs: null });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {
@@ -141,7 +158,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
     try {
       refuseAuthored(raw);
-      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded'), fetchedMs: null });
+      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', { gazetteer: await placesFor(raw) }), fetchedMs: null });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
       held.set(key, { failed: 'authored' });
@@ -162,7 +179,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
     offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
     if (offline) return;
-    held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', { instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null }), fetchedMs: worldMs });
+    held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null }), fetchedMs: worldMs });
   }
 
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {

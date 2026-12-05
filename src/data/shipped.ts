@@ -29,3 +29,12 @@ export function shippedKinds(): string[] {
   }
   return [...kinds].sort();
 }
+
+// PLACES, the baked place list (section 9): one piece of the site, fetched the first time a storm or a search asks for it.
+const PLACES = import.meta.glob<unknown>('../../data/places/places.json', { import: 'default' });
+
+/** The baked place list as shipped, or null while the build holds none. */
+export const shippedPlaces = async (): Promise<unknown | null> => {
+  const load = Object.values(PLACES)[0];
+  return load ? load() : null;
+};
