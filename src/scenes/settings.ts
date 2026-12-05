@@ -78,3 +78,12 @@ export const WORLD_ID_START = 'world.';
 
 /** The screen under Search when the address names none: Search loaded by its address alone stands over Now (SCREENS 15). */
 export const SEARCH_STANDS_OVER: Route = 'now';
+
+/**
+ * The opening's glass cloud (kit/spec/MOTION.md 9.3, Opening first launch; kit/spec/SCREENS.md R47 and the state `first-open`):
+ * its id, and its part, the glass every glass body is staged under (its vapour is marched inside the glass pass and is no
+ * object of its own). It is the showcase kind's own glass (`SHOWCASE_KIND`), read from that kind's Now, where that kind hangs it.
+ */
+export const OPENING_CLOUD_ID = 'opening.cloud';
+export const OPENING_CLOUD_PART = 'glass';
+

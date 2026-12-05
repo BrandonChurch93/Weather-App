@@ -99,6 +99,92 @@ describe('what the opening does to a staged frame', () => {
   });
 });
 
+describe('the opening\'s glass cloud as a staged object (9.3; SCREENS R47 and first-open)', () => {
+  const pose = (x: number) => ({ position: [x, 1, 0], rotation: [0, 0, 0], scale: [1, 1, 1] });
+  const object = (id: string, part: string, x = 0, box = [1, 1, 1]) => ({ id, part, unit: 'u', at: pose(x), box, values: { phase: 0 } } as unknown as motion.MovedObject);
+  const sky = object('world.sky', 'sky');
+  const cloud = object('opening.cloud', 'glass', -2, [2, 1, 1]);
+  const ids = (list: readonly motion.MovedObject[]) => list.map((one) => one.id);
+  describe('where the kind\'s sculpture is the cloud, the glass stays', () => {
+    const staged = [sky, object('now.sculpture', 'glass', 2, [4, 2, 1]), object('now.plates', 'plate')];
+    const opening = { cloud, becomes: 'now.sculpture' };
+    it('before the turn the cloud stands whole and alone; with no data it stays a cloud for as long as that lasts', () => {
+      for (const read of [at(0)!, at(1)!, at(2)!, at(40, null)!]) {
+        const out = motion.openingObjects(staged, read, opening);
+        expect(ids(out)).toEqual(['world.sky', 'opening.cloud']);
+        expect(out[1]).toBe(cloud);
+      }
+    });
+    it('through the turn one glass goes from the cloud\'s place and box to its own, with no arrival, and no second cloud is staged', () => {
+      let last = -2;
+      for (let b = 2 + STEP; b < 4; b += STEP) {
+        const out = motion.openingObjects(staged, at(b)!, opening);
+        expect(ids(out)).toEqual(['world.sky', 'now.sculpture', 'now.plates']);
+        const glass = out[1];
+        expect(glass.arrival).toBeUndefined();
+        expect(glass.part).toBe('glass');
+        expect(glass.at.position[0]).toBeGreaterThanOrEqual(last);
+        expect(glass.at.position[0]).toBeLessThanOrEqual(2);
+        last = glass.at.position[0];
+        expect(out[2].arrival).toMatchObject({ way: 'form' });
+      }
+      const half = motion.openingObjects(staged, at(3)!, opening)[1];
+      expect(half.at.position[0]).toBeCloseTo(0, 9);
+      expect(half.box).toEqual([3, 1.5, 1]);
+    });
+    it('a cloud at the sculpture\'s own place and box moves nothing: every frame of the turn is the sculpture itself', () => {
+      const same = { cloud: { ...staged[1], id: 'opening.cloud' }, becomes: 'now.sculpture' };
+      for (let b = 2 + STEP; b < 4; b += STEP) expect(motion.openingObjects(staged, at(b)!, same)[1]).toEqual(staged[1]);
+    });
+    it('after the turn there is no cloud and the frame is the staging', () => {
+      expect(motion.openingObjects(staged, at(4)!, opening)).toEqual(staged);
+      expect(motion.openingObjects(staged, at(7)!, opening)).toEqual(staged);
+    });
+    it('reduced motion: nothing travels; the kind\'s own glass stands at its place from the fade\'s first frame', () => {
+      const out = motion.openingObjects(staged, at(0.5, 0, 'first', true)!, opening);
+      expect(ids(out)).toEqual(['world.sky', 'now.sculpture', 'now.plates']);
+      expect(out[1]).toBe(staged[1]);
+      expect(ids(motion.openingObjects(staged, at(9, null, 'first', true)!, opening))).toEqual(['world.sky', 'opening.cloud']);
+    });
+  });
+  describe('where the sculpture is another thing, the cloud leaves as it arrives', () => {
+    const staged = [sky, object('now.sculpture', 'sun', 2), object('now.plates', 'plate')];
+    const opening = { cloud, becomes: null };
+    it('no frame between them is empty: the cloud is there by unform for as long as the sculpture is not yet whole', () => {
+      for (let b = 0; b < 4; b += STEP) {
+        const out = motion.openingObjects(staged, at(b)!, opening);
+        expect(ids(out)).toContain('opening.cloud');
+        const leaving = out.find((one) => one.id === 'opening.cloud')!;
+        if (b <= 2) expect(leaving.arrival).toBeUndefined();
+        else {
+          const share = (b - 2) / 2;
+          const gone = motion.unform(share * 2);
+          expect(leaving.arrival).toMatchObject({ way: 'unform', opacity: 1, weatherBorn: false, vapour: gone.vapour, glass: gone.glass });
+          expect(leaving.arrival!.share).toBeCloseTo(share, 9);
+          expect(leaving.at).toEqual(cloud.at);
+          expect(leaving.box).toEqual(cloud.box);
+          const come = motion.form(share * 2);
+          expect(out.find((one) => one.id === 'now.sculpture')!.arrival).toMatchObject({ way: 'form', vapour: come.vapour, glass: come.glass });
+        }
+      }
+      expect(ids(motion.openingObjects(staged, at(4)!, opening))).toEqual(ids(staged));
+    });
+    it('a `becomes` that names nothing staged is read as null', () => {
+      const out = motion.openingObjects(staged, at(3)!, { cloud, becomes: 'now.gone' });
+      expect(ids(out)).toEqual(['world.sky', 'now.sculpture', 'now.plates', 'opening.cloud']);
+    });
+    it('reduced motion: the cloud fades out as the fade runs, whole glass, and does not travel', () => {
+      const out = motion.openingObjects(staged, at(0.25, 0, 'first', true)!, opening);
+      expect(out.find((one) => one.id === 'opening.cloud')!.arrival).toEqual({ way: 'unform', share: 0.25, vapour: 1, glass: 1, opacity: 0.75, weatherBorn: false });
+    });
+  });
+  it('with no cloud given the opening is as it was', () => {
+    const staged = [sky, object('now.sculpture', 'glass')];
+    expect(motion.openingObjects(staged, at(3)!)).toEqual(motion.openingObjects(staged, at(3)!, null));
+    expect(ids(motion.openingObjects(staged, at(0)!))).toEqual(['world.sky']);
+  });
+});
+
 describe('the camera answers the pointer (12.10)', () => {
   const camera = loadConfig().camera as { answer: { sideMm: number; heightMm: number }; breathe: { sideMm: number; heightMm: number }; maxDriftPx: number };
   it('the answer for the frame\'s edges is camera.answer either way, and it is there after 2 beats by settle', () => {

@@ -133,6 +133,8 @@ export function typeCss(): string {
     `/* "%" on a reading sits ${UNIT_GAP_PERCENT_PX} px after the number. */`,
     `.unit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
     `.readingUnit.percent {\n  margin-left: calc((${UNIT_GAP_PERCENT_PX} - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}`,
+    '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
+    `.white {\n  color: ${WHITE_COLOUR};\n}`,
     '',
   ].join('\n\n').replace(/\n\n$/, '\n');
 }

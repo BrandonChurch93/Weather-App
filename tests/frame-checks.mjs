@@ -112,12 +112,17 @@ await withApp(async ({ browser, origin }) => {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
     return page.evaluate(read);
   };
+  // A still's own limit. The library's 30 s is a default, not a rule of the kit: on a machine with no
+  // graphics card a live Desktop frame takes 7 to 9 s and a screenshot waits about three of them
+  // (MEASURED by the lead, Dec 5, 2026, on the tenth and the eleventh join: 24 to 34 s). The page's other
+  // waits in this file are 120 s; so is this one. What the checks assert is unchanged.
+  const SHOT_MS = 120000;
   const still = async (page, name) => {
     const box = await page.evaluate(() => {
       const r = document.querySelector('[data-frame="app"]').getBoundingClientRect();
       return { x: r.left, y: r.top, width: r.width, height: r.height };
     });
-    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png', clip: box });
+    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png', clip: box, timeout: SHOT_MS });
     record.stills.push(`${name}.png`);
   };
 
@@ -553,7 +558,7 @@ await withApp(async ({ browser, origin }) => {
         // A capture page draws no frame until one is asked for (MEASURED: `info().framesDrawn` is 0 after `ready`,
         // and the still's ground is black, 0 0 0, where a drawn frame gives 8 12 27): draw one before the still.
         await page.evaluate(() => window.drawn.frame(0));
-        await page.screenshot({ path: join(OUT, `field-in-use-${size}.png`), type: 'png' });
+        await page.screenshot({ path: join(OUT, `field-in-use-${size}.png`), type: 'png', timeout: SHOT_MS });
         // A press 12 px left of the disc's centre is still the clear button's (inside its 44 px target).
         await page.mouse.click(seen.clear.x + seen.clear.width / 2 - 12, seen.clear.y + seen.clear.height / 2);
         const after = await seenAt(page);
@@ -850,7 +855,7 @@ await withApp(async ({ browser, origin }) => {
       if (rest.pill.stop) failures.push('iPhone Warning: the Back pill is a Tab stop while the dialog holds the focus');
       if (!rest.sheet || !(rest.sheet.top > rest.pill.y + rest.pill.height)) failures.push(`iPhone Warning: the sheet at rest is not below the pill (${JSON.stringify(rest.sheet)})`);
       await page.evaluate(() => window.drawn.frame(0));
-      await page.screenshot({ path: join(OUT, 'phone-warning-back-pill.png'), type: 'png' });
+      await page.screenshot({ path: join(OUT, 'phone-warning-back-pill.png'), type: 'png', timeout: SHOT_MS });
       record.stills.push('phone-warning-back-pill.png');
       // The sheet dragged to its raised rest: its top stands over the pill, which is covered.
       const grip = await page.evaluate(() => {

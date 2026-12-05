@@ -61,7 +61,8 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   glass: 0xd9e4ee,
   rain: 0x7f9fc0,
   rainbow: 0xe0a060,
-  'hour-ring': 0xf0e6d0,
+  // Dim, near the dusk sky (the lead's word of 6:16 AM MT, Dec 5, 2026): until the ring's glass exists its hours are the quietest stand-in.
+  'hour-ring': 0x4a5670,
   platforms: 0xb8c4d0,
   'small-icons': 0xf2c14e,
   ribbon: 0xc9a0dc,
@@ -160,6 +161,14 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'northern-lights-shoreline': 0x101418,
 };
 export const OTHER_COLOUR = 0xa0a0a0;
+
+/**
+ * The quiet stand-ins (the lead's word of 6:16 AM MT, Dec 5, 2026): a part named here is drawn at this share of its staged
+ * box, about the box's middle. The staged box is not changed: it stays the picture's (the hour ring's is the small
+ * sculpture's box, measured on approved iPad 01 and iPhone 01). A starting number, by eye: the twelve hours of the ring
+ * were the loudest stand-in on iPad and iPhone as whole boxes.
+ */
+export const QUIET_SIZE_SHARES: Readonly<Record<string, number>> = { 'hour-ring': 0.3 };
 
 /** The share of the flat colour each face of a box takes, so its shape reads with no light: +x, -x, +y, -y, +z, -z. */
 export const FACE_SHARES = [0.8, 0.62, 1, 0.45, 0.9, 0.7] as const;
