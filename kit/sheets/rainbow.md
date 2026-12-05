@@ -84,7 +84,7 @@ All figures are starting numbers unless called a ruling; a figure named by a con
 
 ## 4. Objects
 
-Ranks on this screen: the showcase is the hero (large); platform icons and hour sculptures are medium; anything drawn at 48 CSS px or less is small (`kit/spec/MOTION.md`, 1.2 The motion laws, M9). The ring stands upright in front on iPad and iPhone, the platform row in front on all three; wind comes from screen left (`kit/spec/MOTION.md`, 3.0 What every block shares).
+Ranks on this screen: the showcase is the hero (large); platform icons and hour sculptures are medium; anything drawn at 48 CSS px or less is small (`kit/spec/MOTION.md`, 1.2 The motion laws, M9). The ring stands upright in front on iPad and iPhone, and the platform row is in front on all three (`kit/spec/MOTION.md`, 3.0 What every block shares). At the moment the across-screen wind is 0.88 of the speed, to screen right (`kit/spec/MOTION.md`, 12.4 Heading).
 
 ### 4.1 The glass cloud
 
@@ -305,6 +305,7 @@ Positions are CSS px of the reference frame. Full pixel list: `kit/spec/SCREENS.
 |---|---|
 | Hours (desktop six): "8 PM" I12 "40%" "62°"; "9 PM" I09 "61°"; "10 PM" I06 "60°"; "11 PM" I06 "59°"; "12 AM" I07 "59°"; "1 AM" I07 "58°" | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Hours (iPad adds): "2 AM" "58°"; "3 AM" "57°"; "4 AM" "57°"; "5 AM" "57°"; "6 AM" "58°"; "7 AM" "61°"; the "NOW" mark on iPad and iPhone | `kit/spec/SCREENS.md`, Screen 1. Now |
+| Hours (iPhone names every second one, k 1, 3, 5, 7, 9, 11): "8 PM" "62°" "40%"; "10 PM" "60°"; "12 AM" "59°"; "2 AM" "58°"; "4 AM" "57°"; "6 AM" "58°"; all twelve hour sculptures stay | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Readings: "WIND" "W 9 mph" "Gusts 17"; "HUMIDITY" "71%" "Dew point 54°"; "PRESSURE" "29.92 in" "Steady"; "SUNSET" "8:30 PM" "In 48 min" (third lines on desktop only) | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Week: "TODAY" 84°/57°; "FRI" 86°/58°; "SAT" 88°/60°; "SUN" 91°/62°; "MON" 85°/59°; "TUE" 74°/54°; "WED" 79°/55° | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Address: Now is route `/` with `place`; queries a builder uses here: `kind`, `time`, `size`, `chrome`, `state`, `mode` (`live`, `autopilot`, `capture`, `probe`), `diag`, `data` (`live`, `showcase`). Any of `kind`, `time` or `data=showcase` puts the app in Showcase mode | `kit/spec/SCREENS.md`, 3. The journey, Addresses |
