@@ -13,6 +13,8 @@ export interface FamilyMesh {
   radius: Float32Array;
   /** Per vertex, 0 at the top of a bolt to 1 at its tip; 0 elsewhere. For the pulse, when the glass takes one. */
   along: Float32Array;
+  /** Per vertex, a whole number: the piece the vertex belongs to, where one mesh is several bodies that move apart (the glass's `GlassMesh.piece`: one mesh, one draw, a place for each piece). None: one body. */
+  piece?: Float32Array;
 }
 
 const TURN = 2 * Math.PI;
@@ -62,6 +64,14 @@ export function merge(meshes: readonly FamilyMesh[]): FamilyMesh {
     v += m.radius.length; i += m.indices.length;
   }
   return out;
+}
+
+/** Several bodies as one mesh that names its pieces: each keeps its own middle as its origin, and the glass stands each at a place of its own in one draw. */
+export function pieced(meshes: readonly FamilyMesh[]): FamilyMesh {
+  const out = merge(meshes), piece = new Float32Array(out.radius.length);
+  let v = 0;
+  meshes.forEach((m, n) => { piece.fill(n, v, v + m.radius.length); v += m.radius.length; });
+  return { ...out, piece };
 }
 
 /** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */

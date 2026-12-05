@@ -10,7 +10,7 @@ import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
-import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
 import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
@@ -32,8 +32,10 @@ export interface IconPiece {
   blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number };
 }
 
-/** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
-export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPiece[] {
+/** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout.
+ * `drops`: a rain icon's drops as `one` piece (one mesh that names a piece a lane, one draw: what the platforms' drawer draws, the table's 2 draws an object) or `each` its own piece
+ * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move). */
+export function iconPieces(code: BuiltCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each'): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
@@ -50,9 +52,14 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
-  if (code === 'I12') return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, scale === 'small'
-    ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
-    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
+  if (code === 'I12') {
+    const drop = (lane: (typeof DROPS.lanes)[number]): FamilyMesh => scale === 'small'
+      ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
+      : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale);
+    const worn = { reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim };
+    if (drops === 'one') return [cloud(CLOUD.aloneShare), piece('drops', 'drop', 'solid', null, pieced(DROPS.lanes.map(drop)), worn)];
+    return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, drop(lane), { lane: n, ...worn }))];
+  }
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
   const boltM = spanM * BOLT.heightShare;
   return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: { masses: [[0, 0, 0, boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill } })];
@@ -212,7 +219,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
 
 export function createIconsDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
-  const model = new Matrix4(), turn = new Matrix4();
+  const model = new Matrix4(), turn = new Matrix4(), lanePlaces = DROPS.lanes.map(() => new Matrix4());
   let last: { id: string; code: string; scale: Scale | null; triangles: number; draws: number }[] = [];
   return {
     passes: GLASS_PASSES,
@@ -236,7 +243,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
         const y = rest + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
-        const pieces = iconPieces(code as BuiltCode, span, scale);
+        const pieces = iconPieces(code as BuiltCode, span, scale, 'one');
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
         const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
@@ -244,12 +251,20 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}`, () => piece.mesh, dressOf(piece, scale));
           triangles += one.triangles;
           if (piece.place === 'drop') {
-            const lane = DROPS.lanes[piece.lane], state = dropAt(piece.lane, loop);
-            if (state.size <= 0 || !cloud) continue;
-            const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
-            const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
-            model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0)).multiply(turn.makeScale(state.size, state.size, state.size));
-            if (one.dress.draw(pass, model)) draws += 1;
+            // All the drops of the icon are one mesh and one draw: a place for each lane in the icon's own space (the glass's `draw(pass, model, places)`); a lane whose drop is not out is hidden by a scale of 0.
+            if (!cloud) continue;
+            let out = 0;
+            DROPS.lanes.forEach((lane, n) => {
+              const state = dropAt(n, loop);
+              if (state.size <= 0) { lanePlaces[n].makeScale(0, 0, 0); return; }
+              const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
+              const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
+              lanePlaces[n].makeTranslation(dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), 0).multiply(turn.makeScale(state.size, state.size, state.size));
+              out += 1;
+            });
+            if (out === 0) continue;
+            model.makeTranslation(x, 0, z);
+            if (one.dress.draw(pass, model, lanePlaces)) draws += 1;
             continue;
           }
           const p = places[piece.place];
