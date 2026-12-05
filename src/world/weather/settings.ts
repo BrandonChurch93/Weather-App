@@ -174,5 +174,11 @@ export const RAIN = {
   // to 1.23 of the same still with the veil off (tests: read by the median, which the marks do not move).
   // `layoutSky`: the veil's light by layout, as a share of Desktop's: on the iPad and the phone the column stands
   // before a darker ground, and at Desktop's light it read as a pale haze over the marks.
-  veil: { scale: 4000, clearM: 16000, topM: 0.22, sky: 4.5, most: 0.5, zenith: 0.8, layoutSky: { desktop: 1.0, ipad: 0.6, iphone: 0.55 } },
+  veil: { scale: 4000, clearM: 16000, topM: 0.22, sky: 4.0, most: 0.5, zenith: 0.8, layoutSky: { desktop: 1.0, ipad: 0.6, iphone: 0.55 },
+    // The column has no edge (D193). `side`: the power by which the rain thins from the column's axis to the oval's
+    // rim (0: a column of one density, whose rim shows as an edge); `foot`: the share of the column's height, from
+    // the sea up, over which it comes to its full density; `top`: the share of its height from which it thins away
+    // toward the belly.
+    // `hide`: the share of what stands behind it the veil hides (none: it only adds light, as the marks do).
+    soft: { side: 2.0, foot: 0.6, top: 0.45 }, hide: 0.0 },
 };

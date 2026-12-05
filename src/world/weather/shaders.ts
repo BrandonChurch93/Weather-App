@@ -207,7 +207,7 @@ void main(){
 
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval;
+uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
 varying vec3 vWp;
 void main(){
   // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
@@ -220,9 +220,19 @@ void main(){
   float ya = (0.0 - cameraPosition.y) / dy, yb = (uVeil.y - cameraPosition.y) / dy;
   t0 = max(max(t0, min(ya, yb)), 0.0); t1 = min(t1, max(ya, yb));
   float path = max(t1 - t0, 0.0) * step(0.0, disc);
-  float cover = min(1.0 - exp(-uVeil.x * path), uVeil.w);
+  // The column has no edge (the lead's order, D193): the rain is densest under the cloud's middle and thins to
+  // nothing at the oval's rim, toward the sea and toward the belly. across is 1 on the ray through the column's
+  // axis and 0 on the ray that grazes its rim (1 less the square of the ray's nearest way to the axis, in the oval's
+  // own units); high is the middle height of the ray's way through the column, as a share of the column's height.
+  float across = clamp(disc / qa, 0.0, 1.0);
+  float high = clamp((cameraPosition.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
+  float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
+  float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w);
   Light veilLight = light(vWp, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
   // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
   vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
-  gl_FragColor = vec4(col * cover, cover);
+  // The veil is drops that throw the sky's light toward the eye: it adds its light to what stands behind it and
+  // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
+  // step of its own along the horizon or at its foot.
+  gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
 }`;

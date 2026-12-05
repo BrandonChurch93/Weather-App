@@ -88,6 +88,17 @@ describe('the rain\'s marks', () => {
     expect(VEIL_FRAG).toContain('light('); // no lamp of its own
   });
 
+  it('gives the veil no edge (D193): it thins to nothing at the rim, toward the sea and toward the belly', () => {
+    expect(RAIN.veil.soft.side).toBeGreaterThanOrEqual(1); // no step at the oval's rim
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(0.2); // a long fade toward the sea
+    expect(RAIN.veil.soft.top).toBeLessThan(0.8); // and toward the belly
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(RAIN.veil.soft.top - 0.3); // widest and brightest in the middle
+    expect(RAIN.veil.hide).toBe(0); // it adds light only: no step of its own along the horizon
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    expect(u.uVeilSoft.value.w).toBe(RAIN.veil.hide);
+    expect(VEIL_FRAG).toContain('path * thin');
+  });
+
   it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {
     expect(CROWN.burst.parts).toBeGreaterThanOrEqual(8);
     expect(CROWN.burst.outMS[0]).toBeLessThan(CROWN.burst.outMS[1]);
