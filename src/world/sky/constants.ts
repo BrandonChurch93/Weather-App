@@ -215,8 +215,11 @@ export const BREAK_KIND_DEFAULT = 'rainbow';
 // round the kind's own number: far = clear x (reading / own) ^ follow, held between the thick end and the thin end.
 // In the kinds whose weather is the air itself the reading is the far air.
 export const FAR_AIR = {
-  // The kind's clear-air visibility, km. rainbow: FITTED to Desktop 01 (14.5 km, the reading itself, browns the low sun out).
-  clearKm: { rainbow: 70 } as Record<string, number>,
+  // The kind's clear-air visibility, km. rainbow: FITTED (14.5 km, the reading itself, browns the low sun out).
+  // D131: 85, for the pictures' chroma and far contrast. Cells within 15 of the three pictures: 44 at 70 km, 46 at
+  // 85, 48 at 100, 45 at 120; 85 is the clearest that leaves the right column's rows at the horizon within 4
+  // display values of where they stood (clearer air lights them further: at 100 two of them go 6 and 7 farther).
+  clearKm: { rainbow: 85 } as Record<string, number>,
   // For a kind not listed. A starting number.
   clearDefaultKm: 70,
   // The reading at which the kind's far air stands at its own number, miles. rainbow: the Showcase's reading.
