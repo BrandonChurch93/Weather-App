@@ -218,9 +218,9 @@ export const FACTS_ACROSS = 3;
  */
 export function StateNote({ note, after }: { note: string; after: boolean }): ReactNode {
   return (
-    <span className={typeClass('body')} style={{ fontSize: 'inherit', lineHeight: 'inherit', whiteSpace: 'pre' }} data-state-note="">
+    <span className={typeClass('body')} style={{ fontSize: 'inherit', lineHeight: 'inherit', whiteSpace: 'pre' }}>
       {after ? ' \u00b7 ' : ''}
-      {note}
+      <span data-state-note="">{note}</span>
     </span>
   );
 }

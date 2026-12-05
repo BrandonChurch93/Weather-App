@@ -14,7 +14,6 @@ import map from '../src/ui/screens/map';
 import { diskSet, SHOWCASE } from './dataSet';
 
 const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], glance: [300, 300] } as const;
-type Layout = keyof typeof FRAMES;
 const REFERENCE = ['desktop', 'ipad', 'iphone'] as const;
 const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
 
@@ -84,6 +83,8 @@ describe('The Map', () => {
   it('puts the words of a state where the headline goes', () => {
     const text = textOf(named(map.parts(props(FRAMES.desktop, words(day), {}, [], { name: 'first-open', words: ['Reading the sky'], slot: 'headline', bare: true })), 'headline'));
     expect(text).toBe(`${copy.screen.map}|Reading the sky`);
+    expect(html(named(map.parts(props(FRAMES.desktop, words(day), {}, [], { name: 'first-open', words: ['Reading the sky'], slot: 'headline', bare: true })), 'headline')).match(/data-state-words="headline"/g)).toHaveLength(1);
+    expect(html(named(map.parts(props(FRAMES.desktop, words(day))), 'headline'))).not.toContain('data-state-words');
   });
 
   it('names the view: the lower 48 on Desktop and iPad, the region round the place on iPhone (R22)', () => {

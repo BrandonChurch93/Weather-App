@@ -40,6 +40,8 @@ const map: ScreenDefinition = {
     const said = state.slot === 'headline' && state.words.length > 0;
     const headline = said ? state.words[0] : step === 0 && !state.bare ? values.get('map.headline')?.text : undefined;
     const line = said ? state.words[1] : step === 0 && !state.bare ? values.get('map.line')?.text : undefined;
+    // The words of a state are marked for the slot they stand in (SCREENS.md 5).
+    const marked = said ? { 'data-state-words': 'headline' } : {};
     const label = TYPE_ROLES.label.size[layout];
     // The line under the headline measures as the `line` role on the pictures (15, 15 and 13 px, weight 500), in the body's share of white.
     const body = TYPE_ROLES.line.size[layout];
@@ -47,14 +49,14 @@ const map: ScreenDefinition = {
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
-        {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="">{headline}</p> : null}
-        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, color: lineColour }} data-map-line="">{line}</p> : null}
+        {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{headline}</p> : null}
+        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, color: lineColour }} data-map-line="" {...marked}>{line}</p> : null}
       </span>
     ) : (
       <span className={styles.block} data-map-headline="">
         {stamp !== undefined ? <span className={`${styles.row} ${typeClass('label', { lit: true })}`} style={{ marginTop: px(at.headline.stamp), ...ONE }} data-map-stamp="">{stamp}</span> : null}
-        {headline !== undefined ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="">{headline}</span> : null}
-        {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), color: lineColour, ...ONE }} data-map-line="">{line}</span> : null}
+        {headline !== undefined ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="" {...marked}>{headline}</span> : null}
+        {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), color: lineColour, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
       </span>
     );
     const room = frame.area.width / frame.s;
