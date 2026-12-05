@@ -67,6 +67,16 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         box(under, WHOLE, `background:radial-gradient(circle ${radius}px at ${centre.x}px ${centre.y}px,rgba(${colour},${(strength * layer.glow).toFixed(4)}) 0%,rgba(${colour},0) 100%);`, 'violet-glow');
       }
       if (layer.surface) box(under, layer.surface, `background:${DESK_ROOM.surfaceColour};border-top:2px solid ${DESK_ROOM.edgeColour};`, 'desk-surface');
+      if (layer.desk) {
+        // The desk's own objects, all stand-ins: the room lit by lightning, the monitor's stand, each screen's light on the desk.
+        const { flash, pools, stand } = DESK_ROOM;
+        if (layer.desk.flash > 0) box(under, WHOLE, `background:radial-gradient(circle 1500px at 960px 400px,rgba(${flash.colour},${(flash.strength * layer.desk.flash).toFixed(4)}) 0%,rgba(${flash.colour},${(flash.strength * layer.desk.flash * 0.35).toFixed(4)}) 100%);`, 'room-flash');
+        for (const part of layer.desk.stand) box(under, part, `background:${stand.colour};border-radius:4px;`, 'monitor-stand');
+        for (const one of layer.desk.pools) {
+          const strength = Math.min(1, pools.strength * (1 + 2 * layer.desk.flash));
+          box(under, one.rect, `background:radial-gradient(ellipse at 50% 50%,rgba(${one.colour},${strength.toFixed(4)}) 0%,rgba(${one.colour},0) 70%);`, 'desk-light');
+        }
+      }
       for (const device of layer.devices) {
         const element = box(under, device.rect, 'background:#12151b;border:2px solid #2b303a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;', `device-${device.name}`);
         const picture = panes[device.name];

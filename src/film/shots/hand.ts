@@ -3,15 +3,15 @@
 // which arrives on `sizes:phone` (a join, not a cut).
 
 import { cueFrame, shotAt } from '../timeline';
-import { FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
+import { FILM_PAGE, HAND_DISTANCE_M, HAND_HOURS, HAND_LENS_MM } from '../settings';
 import { APP_STAND_IN, addressOf, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 import { streetFrame } from './street';
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {
-  if (frame < cueFrame('hand:turn')) return 3 * share(frame, cueFrame('hand:close'), cueFrame('hand:turn'));
-  if (frame < cueFrame('hand:now')) return 3;
-  return 3 * (1 - swell(share(frame, cueFrame('hand:now'), cueFrame('hand:gust'))));
+  if (frame < cueFrame('hand:turn')) return HAND_HOURS * share(frame, cueFrame('hand:close'), cueFrame('hand:turn'));
+  if (frame < cueFrame('hand:now')) return HAND_HOURS;
+  return HAND_HOURS * (1 - swell(share(frame, cueFrame('hand:now'), cueFrame('hand:gust'))));
 }
 
 function touchAt(frame: number): FilmLayer['touch'] {
