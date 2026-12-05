@@ -17,6 +17,7 @@ import {
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { stageFrame, stagingOf } from '../scenes';
+import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { layoutOf } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
@@ -76,8 +77,8 @@ export interface DrawnMove {
   from: string;
   to: string;
   startedAtBars: number;
-  /** The move's length in beats where the film's cues give it (a size step takes the beats between its cues). Left out: the table's length. */
-  lengthBeats?: number;
+  /** The move's length in beats where the film's cues give it (a size step takes the beats between its cues). Left out or null: the table's length. */
+  lengthBeats?: number | null;
   /** Reduced motion: the move is a 1-beat fade. */
   reducedMotion?: boolean;
 }
@@ -115,6 +116,8 @@ export interface RuntimeOptions {
   clock: InjectedClock | null;
   /** The real instant at start, for Live data only. */
   realStartMs: number | null;
+  /** The values of the address in view for the scenes, from the value source of src/data/. Null or left out: a scene stages from the config's own figures. */
+  values?: ((address: Address, worldMs: number) => SceneValues | null) | null;
   /** The film's bars, once the cue sheet exists. */
   bars: readonly FilmBar[] | null;
 }
@@ -231,7 +234,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
-      values: null,
+      values: options.values ? options.values(shown.address, worldMs) : null,
       config,
     });
 
@@ -357,18 +360,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     async setMove(move, worldTime, motionTime) {
       const from = adopted(move.from);
       address = adopted(move.to);
-      const sized = address.size.width !== null && address.size.height !== null && (address.size.width !== css.width || address.size.height !== css.height);
-      if (address.size.width !== null && address.size.height !== null) {
-        css = { width: address.size.width, height: address.size.height };
+      diagnostic = address.diag;
+      frameNumber = null;
+      motionBars = motionTime;
+      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
+      // The frame follows the move: between two sizes the canvas goes from one to the other as the camera does, in whole CSS px.
+      const wide = address.size.width === null ? css.width : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!));
+      const high = address.size.height === null ? css.height : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.height ?? address.size.height!));
+      const sized = wide !== css.width || high !== css.height;
+      if (sized) {
+        css = { width: wide, height: high };
         canvas.style.width = `${css.width}px`;
         canvas.style.height = `${css.height}px`;
       }
-      diagnostic = address.diag;
-      // The world is built again only where the frame or the view changed: every instant of one move is drawn by one world.
+      // The world is built again only where the frame or the view changed: every other instant of one move is drawn by one world.
       if (sized || view() !== built) rebuild();
-      frameNumber = null;
-      motionBars = motionTime;
-      mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats, reducedMotion: move.reducedMotion });
       worldMs = worldTime === null ? worldStartNow() : parseInstant(worldTime);
       draw();
       await shown();
