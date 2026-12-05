@@ -1,0 +1,293 @@
+// THE VALUE SOURCE. One for the app, made once from the config and the
+// address the page loaded at. For the address in view and a world instant it
+// gives the screens' `Values` (src/ui/screens/contract.ts) and the scenes'
+// `SceneValues` (src/scenes/contract.ts) as one object.
+//
+// Three ways in, one parser path (kit/spec/DATA.md 1.4):
+//   Showcase   the showcase day, or one of the 25 kinds by `?kind=`: files
+//              that ship with the app, read from the app's own origin.
+//   Recorded   `?recorded=<id>`: `data/recorded/<id>/` of the build that
+//              holds it (never dist/), read from the app's own origin.
+//   Live       the calls of section 2 through the reader the app hands in.
+//
+// Nothing here blocks a frame: `values` answers at once from what has
+// arrived, and `load` is the promise a caller waits on where it must
+// (`capture` waits on it before `window.drawn.ready`). Nothing here reads a
+// clock or holds a timer: the instant is passed in, and so is the wait.
+
+import type { Address } from '../app/address';
+import type { AppConfig } from '../core/config';
+import type { SceneValues } from '../scenes/contract';
+import type { Value, ValueName, Values } from '../ui/screens/contract';
+import { AuthoredError } from './parse';
+import { path, liveSet, parseManifest, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
+import { pressureStepsOf } from './fields';
+import { parsePlaces, type Places } from './places';
+import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
+
+/** Where recorded days sit, from the root of the build that holds them. */
+export const RECORDED_ROOT = 'data/recorded';
+/** Live: a set is asked for again when the one held is this old (2.3: the observation's refresh). */
+export const LIVE_REFRESH_MS = 5 * 60 * 1000;
+
+/** The values of the address in view. One object fits both contracts. */
+export interface SourceValues extends Values, SceneValues {
+  get(name: ValueName | string): Value | undefined;
+  /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
+  recorded: string | null;
+  /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
+  instantMs: number | null;
+}
+
+export interface SourceOptions {
+  /** Reads a file that ships with the app. Left out: the shipped sets of this build. */
+  shipped?: ReadJson;
+  /** Reads a file of the app's own origin by its path from the root, for a recorded day. Left out: no recorded day can play. */
+  sameOrigin?: ReadJson | null;
+  /** Live: reads an address of a source (section 2). Left out: Live gives `offline` and calls nothing. */
+  outside?: ReadJson | null;
+  /** Live: waits between retries. Needed with `outside`. */
+  wait?: Wait;
+  /** Live: the places asked for, the place in view first. */
+  livePlaces?: readonly LivePlace[];
+  /** Reads the bytes of a picture of a shipped set (FIELDS), by its path from the root. Left out: no field is read, and the hour pressure has its NOW column alone. */
+  shippedBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
+  /** Reads PLACES, the baked place list. Left out: the list of this build, when it holds one. */
+  places?: () => Promise<unknown | null>;
+  /** Live: true while the device gives its position. */
+  locationOn?: boolean;
+}
+
+export interface Source {
+  /** Resolves when the values of this address have arrived (or cannot). Never rejects. In Live it needs the instant, and resolves after the round of calls it starts or finds running. */
+  load(address: Readonly<Address>, worldMs?: number): Promise<void>;
+  /** The values of the address at the instant, at once: empty and `loading` until they arrive. */
+  values(address: Readonly<Address>, worldMs: number): SourceValues;
+  /** The same values for a scene, or null until they have arrived: a scene then stages from the config's own figures. */
+  scene(address: Readonly<Address>, worldMs: number): SceneValues | null;
+  /** Calls back each time values arrive or change. Gives the call that ends it. */
+  onChange(listener: () => void): () => void;
+  /** What was ignored or refused, in plain lines (1.3: ignored parameters are logged). */
+  log(): readonly string[];
+}
+
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null } | { failed: string };
+
+const isHeld = (held: Held | undefined): held is Exclude<Held, { failed: string }> => held !== undefined && !('failed' in held);
+
+/** The set an address names: a recorded day, a kind, the showcase day, or Live. */
+export function setKeyOf(address: Readonly<Address>): string {
+  if (address.recorded !== null) return `recorded:${address.recorded}`;
+  if (address.data === 'showcase') return address.kind !== null ? `kind:${address.kind}` : 'day';
+  return 'live';
+}
+
+/** As if `recorded` were not given (1.3): Live for a visitor, the showcase day everywhere else. */
+function withoutRecorded(address: Readonly<Address>): Address {
+  const showcase = address.mode !== 'live' || address.kind !== null || address.time !== null;
+  return { ...address, recorded: null, data: showcase ? 'showcase' : 'live' };
+}
+
+export function createSource(config: AppConfig, loadedAt: Readonly<Address>, options: SourceOptions = {}): Source {
+  const shipped = options.shipped ?? shippedReader;
+  const sameOrigin = options.sameOrigin ?? null;
+  const outside = options.outside ?? null;
+  const held = new Map<string, Held>();
+  const loading = new Map<string, Promise<void>>();
+  const listeners = new Set<() => void>();
+  const lines: string[] = [];
+  const said = new Set<string>();
+  const log = (line: string) => {
+    if (said.has(line)) return;
+    said.add(line);
+    lines.push(line);
+  };
+  const tell = () => {
+    cache = null;
+    listeners.forEach((listener) => listener());
+  };
+  void config;
+  /** Live: true after a round in which every call failed; the instant of the last round asked. */
+  let offline = false;
+  let asked: number | null = null;
+  let cache: { key: string; values: SourceValues } | null = null;
+
+  /** PLACES, read once and only when a set holds a warning: a storm's place, the next town, the names in its words. */
+  let gazetteer: Promise<Places | null> | null = null;
+  const placesFor = (raw: RawSet): Promise<Places | null> => {
+    const alerts = raw.files[path.alerts] as { features?: unknown[] } | null | undefined;
+    if (!alerts || !Array.isArray(alerts.features) || alerts.features.length === 0) return Promise.resolve(null);
+    gazetteer ??= (options.places ?? shippedPlaces)()
+      .then((list) => (list === null ? null : parsePlaces(list)))
+      .catch(() => {
+        log('PLACES could not be read: a storm has no next town and takes its first county as its place.');
+        return null;
+      });
+    return gazetteer;
+  };
+
+  /** FIELDS of a set in a folder: the `pres` layer at each place of the set, for the hour pressure. Absent files give nothing. */
+  const stepsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      if (manifest.instantMs === null) return null;
+      return await pressureStepsOf(manifest.places, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
+  /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
+  const keyOf = (address: Readonly<Address>): string => {
+    const key = setKeyOf(address);
+    const found = held.get(key);
+    if (key.startsWith('recorded:') && found && 'failed' in found) return setKeyOf(withoutRecorded(address));
+    return key;
+  };
+
+  async function readShowcase(key: string, folder: string): Promise<void> {
+    const raw = await readSet(folder, shipped);
+    if (raw.manifest === null || raw.manifest === undefined) {
+      held.set(key, { failed: `${folder} is not shipped with this build.` });
+      log(`No set at ${folder}: its values are absent.`);
+      return;
+    }
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
+  }
+
+  async function readRecorded(key: string, id: string): Promise<void> {
+    const folder = recordedFolder(RECORDED_ROOT, id);
+    let raw: RawSet | null = null;
+    if (sameOrigin !== null) {
+      try {
+        raw = await readSet(folder, sameOrigin);
+      } catch {
+        raw = null;
+      }
+    }
+    if (raw === null || raw.manifest === null || raw.manifest === undefined) {
+      held.set(key, { failed: 'no folder' });
+      log(`recorded=${id} has no folder in this build: ignored.`);
+      return;
+    }
+    try {
+      refuseAuthored(raw);
+      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', { gazetteer: await placesFor(raw) }), fetchedMs: null });
+    } catch (error) {
+      if (!(error instanceof AuthoredError)) throw error;
+      held.set(key, { failed: 'authored' });
+      log(`recorded=${id} holds an authored file (${error.file}): refused (10.1).`);
+    }
+  }
+
+  async function readLive(key: string, worldMs: number): Promise<void> {
+    const places = options.livePlaces ?? [];
+    if (outside === null || options.wait === undefined || places.length === 0) {
+      log('Live has no reader or no place: nothing is called.');
+      asked = worldMs;
+      return;
+    }
+    const raw = await liveSet(places, outside, options.wait);
+    refuseAuthored(raw);
+    asked = worldMs;
+    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
+    offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
+    if (offline) return;
+    held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null }), fetchedMs: worldMs });
+  }
+
+  function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
+    const key = setKeyOf(address);
+    const found = held.get(key);
+    if (found && 'failed' in found && key.startsWith('recorded:')) return load(withoutRecorded(address), worldMs);
+    if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
+    // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
+    if (key === 'live' && worldMs === undefined) return loading.get(key) ?? Promise.resolve();
+    const fresh = key === 'live' ? asked !== null && (worldMs === undefined || worldMs - asked < LIVE_REFRESH_MS) : isHeld(found);
+    if (fresh) return Promise.resolve();
+    const running = loading.get(key);
+    if (running) return running;
+    const work = (async () => {
+      try {
+        if (key.startsWith('recorded:')) await readRecorded(key, address.recorded!);
+        else if (key === 'live') await readLive(key, worldMs ?? 0);
+        else await readShowcase(key, address.kind !== null ? kindFolder(address.kind) : SHOWCASE_DAY);
+      } catch (error) {
+        held.set(key, held.get(key) ?? { failed: String((error as Error).message) });
+        log(`${key}: ${String((error as Error).message)}`);
+      } finally {
+        loading.delete(key);
+      }
+      // A recorded day that could not play: the address is read as if it were not given.
+      const after = held.get(key);
+      if (key.startsWith('recorded:') && after && 'failed' in after) await load(withoutRecorded(address), worldMs);
+      tell();
+    })();
+    loading.set(key, work);
+    return work;
+  }
+
+  function values(address: Readonly<Address>, worldMs: number): SourceValues {
+    const key = keyOf(address);
+    const live = key === 'live';
+    // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
+    if (live && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
+    const cacheKey = `${key}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    if (cache !== null && cache.key === cacheKey) return cache.values;
+    const made = make(address, key, live);
+    cache = { key: cacheKey, values: made };
+    return made;
+  }
+
+  function make(address: Readonly<Address>, key: string, live: boolean): SourceValues {
+    const found = held.get(key);
+    if (!isHeld(found)) {
+      const failed = found !== undefined || (live && (offline || outside === null));
+      return {
+        get: () => undefined,
+        count: () => 0,
+        ids: () => [],
+        mode: live ? 'live' : 'showcase',
+        state: address.state ?? (failed ? (live ? 'offline' : null) : 'loading'),
+        down: null,
+        locationOn: live ? options.locationOn === true : true,
+        recorded: null,
+        instantMs: null,
+      };
+    }
+    const set = found.values;
+    // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
+    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    return {
+      get: (name) => slot.get(name as ValueName),
+      count: slot.count,
+      ids: slot.ids,
+      mode: slot.mode,
+      state: address.state ?? (live && offline ? 'offline' : slot.state),
+      updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
+      down: place?.down[0] ?? null,
+      locationOn: live ? options.locationOn === true : set.currentPlace !== null,
+      recorded: found.way === 'recorded' ? found.id : null,
+      instantMs: set.instantMs,
+    };
+  }
+
+  // The loaded address starts loading at once, so the values are on their way before the first frame.
+  void load(loadedAt);
+
+  return {
+    load,
+    values,
+    scene: (address, worldMs) => {
+      const now = values(address, worldMs);
+      return now.instantMs === null ? null : now;
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    log: () => lines,
+  };
+}

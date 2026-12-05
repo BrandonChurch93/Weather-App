@@ -10,7 +10,7 @@ import { ROOT } from './lib/facts.mjs';
 const names = process.argv.slice(2).filter((word) => !word.startsWith('-'));
 // `--full` adds the slow checks that open every address in a browser (tests/every-address.test.ts).
 // They also run when named: `npm run test -- every-address`.
-const full = process.argv.includes('--full') || names.includes('every-address');
+const full = process.argv.includes('--full') || names.includes('every-address') || names.includes('frame-checks');
 if (full) process.env.TEST_FULL = '1';
 const flags = process.argv.slice(2).filter((word) => word.startsWith('-') && word !== '--full');
 const all = readdirSync(join(ROOT, 'tests'));
