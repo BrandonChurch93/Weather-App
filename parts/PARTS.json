@@ -916,10 +916,10 @@
     {
       "name": "pitched-view",
       "unit": "world",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "0bbc143fc143a751f9bdb5d7606882551792fc46884d4859746e98a73bf34fef",
-      "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Stand-in: the pipeline's sky and sea are made for a level camera, so this view is drawn by the stand-in drawer alone, with the plain sky and sea of the stand-ins."
+      "sha256": "01f0037f6f00d23b39dbe69e07fcb3ac1fc09d24646375fe56e4ab0993ddb163",
+      "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     }
   ]
 }

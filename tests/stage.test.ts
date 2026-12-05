@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
-import { stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
+import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
+import { ringPointAt } from '../src/scenes/ring';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,6 +21,11 @@ const parts = readJson<{ parts: { name: string; state: string }[] }>('parts/PART
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 /** CSS px: the readings of the pictures agree within about 3 px (MOTION 12.2). */
 const WITHIN_PX = 3;
+// D60: the rainbow's one height is 0.3708 m, so its box misses the measured one by the solver's stated 3 px (2.999 at the top);
+// the margin over it is one px. The picture's own tolerance is wider: `framing.boxPx`.
+const SCULPTURE_MISS_PX = 3;
+const SCULPTURE_MARGIN_PX = 1;
+const SCULPTURE_WITHIN_PX = SCULPTURE_MISS_PX + SCULPTURE_MARGIN_PX;
 
 function frameOf(layout: Layout, motionBars = 0, scale = 1): WorldFrame {
   const size = config.sizes[layout];
@@ -72,11 +78,12 @@ describe('the stage', () => {
       const [x, y] = sculpture.at.position;
       const low = onFrame(frame, [x - sculpture.box[0] / 2, y - sculpture.box[1] / 2, 0]);
       const high = onFrame(frame, [x + sculpture.box[0] / 2, y + sculpture.box[1] / 2, 0]);
-      expect(Math.abs(low.x - box.x0)).toBeLessThan(WITHIN_PX);
-      expect(Math.abs(high.x - box.x1)).toBeLessThan(WITHIN_PX);
-      expect(Math.abs(low.y - box.y1)).toBeLessThan(WITHIN_PX);
-      expect(Math.abs(high.y - box.y0)).toBeLessThan(WITHIN_PX);
+      expect(Math.abs(low.x - box.x0)).toBeLessThan(SCULPTURE_WITHIN_PX);
+      expect(Math.abs(high.x - box.x1)).toBeLessThan(SCULPTURE_WITHIN_PX);
+      expect(Math.abs(low.y - box.y1)).toBeLessThan(SCULPTURE_WITHIN_PX);
+      expect(Math.abs(high.y - box.y0)).toBeLessThan(SCULPTURE_WITHIN_PX);
     }
+    expect(SCULPTURE_WITHIN_PX).toBeLessThanOrEqual((config.framing as { boxPx: number }).boxPx);
   });
 
   it('the ring stands on iPad and iPhone where it is seen, and not on desktop', () => {
@@ -274,8 +281,77 @@ describe('the world is one world on every screen (D47)', () => {
     const routes = ROUTES.filter(named);
     expect(routes).toEqual(ROUTES);
     for (const layout of LAYOUTS) {
+      // Search on iPhone has no scene (SCREENS 15) and still holds the world's own objects (`NO_SCENE_KEEPS_WORLD`).
       for (const from of routes) for (const to of routes) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
     }
+  });
+});
+
+describe('Search (SCREENS 15, the row Behind)', () => {
+  const staged = (path: string, layout: Layout, under?: string) => {
+    const size = config.sizes[layout];
+    return stageFrame({
+      address: parseAddress(path, config),
+      under: under ? parseAddress(under, config) : undefined,
+      format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: frameAt('now', layout).worldMs,
+      place: frameAt('now', layout).place,
+      values: null,
+      config,
+    });
+  };
+  const seen = (frame: ReturnType<typeof staged>) => ({ unit: frame.unit, stagedBy: frame.stagedBy, camera: frame.camera, air: frame.air, objects: frame.objects });
+
+  it('on Desktop and iPad shows the screen underneath, not moved, whichever it is', () => {
+    for (const layout of ['desktop', 'ipad'] as const) {
+      for (const under of ['/tonight', '/moon', '/map', '/places', '/now?kind=snow', '/storm']) {
+        const behind = staged('/search?q=Sea', layout, under);
+        expect(seen(behind), `${under} ${layout}`).toEqual(seen(staged(under, layout)));
+        expect(behind.objects.length, `${under} ${layout}`).toBeGreaterThan(0);
+      }
+      // Loaded by its address alone, Search stands over Now for the address in view.
+      expect(seen(staged('/search?q=Sea&kind=snow', layout))).toEqual(seen(staged('/now?kind=snow', layout)));
+      expect(seen(staged('/search', layout))).toEqual(seen(staged('/now', layout)));
+    }
+  });
+
+  it('on iPhone has no scene: no object of any screen, only the world\'s own, and the camera and the air of the screen underneath, so nothing moves', () => {
+    for (const under of [undefined, '/tonight', '/map', '/places']) {
+      const behind = staged('/search?q=Sea', 'iphone', under);
+      const below = staged(under ?? '/now', 'iphone');
+      expect(below.objects.some((object) => !object.id.startsWith('world.')), String(under)).toBe(true);
+      expect(behind.objects, String(under)).toEqual(below.objects.filter((object) => object.id.startsWith('world.')));
+      expect(behind.camera).toEqual(below.camera);
+      expect(behind.air).toEqual(below.air);
+      expect(behind.unit).toBe(below.unit);
+    }
+    expect(hasScene({ address: parseAddress('/search', config), format: frameAt('now', 'iphone').format, config })).toBe(false);
+    for (const layout of LAYOUTS) expect(hasScene({ address: parseAddress('/places', config), format: frameAt('now', layout).format, config })).toBe(true);
+  });
+});
+
+describe('the hour mark on the ring (the film\'s `touch=ring`)', () => {
+  it('is on the measured ring at the hour\'s clock angle on iPad and iPhone, and null on Desktop, where no ring is measured', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const format = frameAt('now', layout).format;
+      const ring = camera.ring[layout].seen!;
+      // Noon and no hours ahead: the top of the ring. Three hours on: its right. Twelve hours on: the top again.
+      const top = ringPointAt(config, format, 12 * 60, 0)!;
+      expect(top.x).toBeCloseTo(ring.x, 6);
+      expect(top.y).toBeCloseTo(ring.y - ring.radiusPx, 6);
+      const right = ringPointAt(config, format, 12 * 60, 3)!;
+      expect(right.x).toBeCloseTo(ring.x + ring.radiusPx, 6);
+      expect(right.y).toBeCloseTo(ring.y, 6);
+      const round = ringPointAt(config, format, 12 * 60, 12)!;
+      expect(round.x).toBeCloseTo(top.x, 6);
+      expect(round.y).toBeCloseTo(top.y, 6);
+      for (let hours = 0; hours <= 24; hours += 1) {
+        const point = ringPointAt(config, format, 7 * 60 + 12, hours)!;
+        expect(Math.hypot(point.x - ring.x, point.y - ring.y)).toBeCloseTo(ring.radiusPx, 6);
+      }
+    }
+    expect(ringPointAt(config, frameAt('now', 'desktop').format, 12 * 60, 3)).toBeNull();
   });
 });
 
