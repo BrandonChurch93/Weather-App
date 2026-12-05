@@ -26,8 +26,10 @@ vec3 lightFill(vec3 n){
 }
 // The one light (METHOD part 4): the direct light after the air, where it comes from, and the three fills.
 // The short-lived lights of part 6 join here when lightning is built.
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol, uSunDir, uZenithLight, uHorizonLight, uSeaUp); }
+// sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
+// lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
+struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
 `;
 
 const n = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -69,6 +71,8 @@ vec3 lightFill(vec3 n){
   float up = 0.5 + 0.5 * n.y;
   return uZenithLight * up * up + uHorizonLight * (1.0 - n.y * n.y) * 0.5 + uSeaUp * (1.0 - up);
 }
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol, uSunDir, uZenithLight, uHorizonLight, uSeaUp); }
+// sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
+// lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
+struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
 `;

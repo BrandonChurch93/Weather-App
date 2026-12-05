@@ -12,7 +12,7 @@
 
 import { CUTLIST, barBeatAt, cueFrame, partAt, shotAt } from '../timeline';
 import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M } from '../settings';
-import { BOW, DROPS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, DROPS, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
 
 export interface StreetRect {
   x: number;
@@ -31,6 +31,17 @@ export interface StreetDrop {
   ring: number;
 }
 
+/** A ring on the wet ground, in shares of the plate: where it is, its radius across, how flat it lies, how far it has spread (1: gone). */
+export interface StreetRing {
+  n: number;
+  landedOn: number;
+  x: number;
+  y: number;
+  r: number;
+  flat: number;
+  spread: number;
+}
+
 export interface StreetFrame {
   name: 'street';
   /** The fallback of kit/spec/FILM.md: no generated video, no walker, no hand. */
@@ -44,6 +55,8 @@ export interface StreetFrame {
   /** The walk's movement on this frame, film px (up is negative). Later shots add it to their own phone. */
   walk: number;
   drops: StreetDrop[];
+  /** The rings where drops land on the wet ground of the plate. */
+  rings: StreetRing[];
   /** The plate's light sliding on the wet glass: where the band's centre is across the pane (-0.5 to 1.5), or null. */
   sheen: number | null;
   /** The screen lighting through bar 5, 0 to 1. */
@@ -123,6 +136,40 @@ function dropsAt(frame: number): StreetDrop[] {
   return drops;
 }
 
+/** The share of ring places that hold a ring for a drop landing on this frame: none before the first drops, thin in the ring-out. */
+export function rainShare(frame: number): number {
+  if (frame < cueFrame('street:drops')) return 0;
+  if (frame < cueFrame('street:rain')) return GROUND_RINGS.share.firstDrops;
+  const thin = ease(share(frame, cueFrame(GROUND_RINGS.thinsFromCue), cueFrame(GROUND_RINGS.thinsToCue)));
+  return lerp(GROUND_RINGS.share.steady, GROUND_RINGS.share.ringOut, thin);
+}
+
+const PLACE_FRAMES = BEAT_FRAMES / GROUND_RINGS.placesPerBeat;
+const RING_LIFE_FRAMES = GROUND_RINGS.lifeBeats * BEAT_FRAMES;
+
+/** The rings alive on a frame: every place whose drop has landed within a ring's life, if the place holds one. */
+export function ringsAt(frame: number): StreetRing[] {
+  const rings: StreetRing[] = [];
+  const g = GROUND_RINGS.ground;
+  const first = Math.max(0, Math.ceil((frame - RING_LIFE_FRAMES) / PLACE_FRAMES));
+  for (let n = first; n * PLACE_FRAMES <= frame; n += 1) {
+    const landedOn = Math.round(n * PLACE_FRAMES);
+    if (landedOn > frame || frame - landedOn >= RING_LIFE_FRAMES) continue;
+    if (spread(n, 21) >= rainShare(landedOn)) continue;
+    const near = spread(n, 23);
+    rings.push({
+      n,
+      landedOn,
+      x: lerp(g.left, g.right, spread(n, 22)),
+      y: lerp(g.top, g.bottom, near),
+      r: lerp(GROUND_RINGS.radius[0], GROUND_RINGS.radius[1], near) * (0.6 + 0.8 * spread(n, 24)),
+      flat: lerp(GROUND_RINGS.flat[0], GROUND_RINGS.flat[1], near),
+      spread: (frame - landedOn) / RING_LIFE_FRAMES,
+    });
+  }
+  return rings;
+}
+
 /** The phone of Part 1: its glass in film px, seen through the street's lens. */
 function streetPhone(frame: number): { body: StreetRect; pane: StreetRect } {
   const rise = ease(share(frame, cueFrame('street:pocket'), cueFrame('home:phone')));
@@ -160,9 +207,11 @@ export function streetFrame(frame: number, soft = false): StreetFrame {
   const bow = frame >= bowFrom ? { drawn: ease(share(frame, bowFrom, cueFrame(BOW.toCue))) } : null;
   const screenLight = inStreet ? 0 : early ? ease(share(frame, cueFrame(SCREEN_LIGHT.fromCue), cueFrame(SCREEN_LIGHT.toCue))) : 1;
   const drops = inStreet ? dropsAt(frame) : [];
+  const rings = ringsAt(frame);
 
   const standIns = ['phone box'];
   if (drops.length > 0) standIns.push('drops');
+  if (rings.length > 0) standIns.push('ground rings');
   if (raining) standIns.push('light on the wet glass');
   if (!inStreet && early && screenLight < 1) standIns.push('screen light');
   if (bow) standIns.push('bow arcs');
@@ -176,6 +225,7 @@ export function streetFrame(frame: number, soft = false): StreetFrame {
     phone: inStreet ? streetPhone(frame) : null,
     walk: walkAt(frame),
     drops,
+    rings,
     sheen: raining ? ((bars / SHEEN.everyBars) % 1) * 2 - 0.5 : null,
     screenLight,
     bow,
