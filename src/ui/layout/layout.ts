@@ -76,6 +76,15 @@ export function pickLayout(W: number, H: number, before: LayoutName | null = nul
   return now;
 }
 
+/**
+ * D58 (MOTION 9.3): inside a move between two sizes the interface lays out by the pane's width of the instant,
+ * coming from the layout the move left, with R04's 24 px of give at each boundary. A function of the move
+ * and the instant alone, and the same rule the runtime uses for the world (`info().format.layout`).
+ */
+export function layoutInMove(from: { width: number; height: number }, at: { width: number; height: number }): LayoutName {
+  return pickLayout(at.width, at.height, layoutOf(from.width, from.height));
+}
+
 /** The scale s of R03. */
 export function scaleOf(layout: LayoutName, W: number, H: number): number {
   if (layout === 'desktop') return Math.min(W / REFERENCES.desktop.width, H / REFERENCES.desktop.height);
