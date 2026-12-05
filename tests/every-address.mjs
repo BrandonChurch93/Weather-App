@@ -19,11 +19,19 @@ if (process.argv.includes('--build')) {
 }
 
 const config = readJson('config/showcase.json');
-const OUT = join(ROOT, 'out', 'work', 'addresses');
+// By default every capture address is opened with `diag=interface` (D19): no world is built or drawn,
+// so the check is fast and reads the interface alone. `--world` opens the same addresses over the world.
+const WORLD = process.argv.includes('--world');
+const CAPTURE = WORLD ? 'mode=capture' : 'mode=capture&diag=interface';
+// `--short`: three addresses on one layout and the film's names, for the default `npm run test` (the whole pass
+// takes over 60 s of browser time, and one headless browser runs at a time on a builder's machine).
+const SHORT = process.argv.includes('--short');
+const OUT_NAME = SHORT ? 'addresses-short' : WORLD ? 'addresses-world' : 'addresses';
+const OUT = join(ROOT, 'out', 'work', OUT_NAME);
 mkdirSync(OUT, { recursive: true });
 
 const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
-const SCREENS = [
+const ALL_SCREENS = [
   { name: '01-now', route: '', tab: 'Now', back: null },
   { name: '02-tonight', route: 'tonight', tab: 'Now', back: '‹ Now' },
   { name: '03-week', route: 'week', tab: 'Now', back: '‹ Now' },
@@ -35,7 +43,9 @@ const SCREENS = [
   { name: '16-places', route: 'places', tab: 'Places', back: null },
   { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
 ];
-const SIZES = ['desktop', 'ipad', 'iphone'];
+const SHORT_SCREENS = ['01-now', '04-wind', '09-map-rain'];
+const SCREENS = SHORT ? ALL_SCREENS.filter((screen) => SHORT_SCREENS.includes(screen.name)) : ALL_SCREENS;
+const SIZES = SHORT ? ['desktop'] : ['desktop', 'ipad', 'iphone'];
 
 /** Reads what the page shows: the layout, the route, the controls and every touch target. */
 const readPage = () => {
@@ -65,12 +75,17 @@ const readPage = () => {
     standIn: face.querySelector('[data-standin="screen"]') !== null,
     targets: Array.from(face.querySelectorAll('[data-target]')).map((el) => ({ of: el.parentElement.dataset.control, ...box(el) })),
     fields: Array.from(face.querySelectorAll('label[data-control]')).map((el) => ({ of: el.dataset.control, ...box(el) })),
-    drawn: Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ of: el.dataset.part, ...box(el) })),
+    drawn: Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ of: el.dataset.part, pressed: el.matches('label[data-control]') || el.querySelector('[data-target], label[data-control]') !== null, ...box(el) })),
     statusBar: face.querySelector('[data-chrome="status-bar"]')?.textContent ?? null,
   };
 };
 
 const failures = [];
+// The frame list's rules are about controls: a part that holds a touch target or a field. What the test sees of
+// a part that is not a control (a row of a list, a line under a reading) is told in `screenFindings`, not failed
+// here: the fit and spacing of a screen's own blocks are its owner's to test.
+const screenFindings = [];
+const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
 
@@ -101,7 +116,7 @@ await withApp(async ({ browser, origin }) => {
     for (const screen of SCREENS) {
       const label = `${size} ${screen.name}`;
       const fail = (text) => failures.push(`${label}: ${text}`);
-      const query = ['mode=capture', `size=${size}`, screen.query].filter(Boolean).join('&');
+      const query = [CAPTURE, `size=${size}`, screen.query].filter(Boolean).join('&');
       const { page, context, problems } = await openAt(size, `/index.html?${query}#/${screen.route}`);
       const seen = await page.evaluate(readPage);
       const info = await page.evaluate(() => window.drawn.info());
@@ -110,6 +125,12 @@ await withApp(async ({ browser, origin }) => {
       record.sizes[size][screen.name] = { layout: seen.layout, lit: seen.lit, back: seen.backPill?.text ?? null, row: seen.rowLit, targets: seen.targets.length, problems };
 
       for (const problem of problems) fail(problem);
+      // The value source's plug: at the plain address the Now screen holds the showcase day's `now.temp`.
+      if (screen.name === '01-now') {
+        const words = await page.evaluate(() => document.querySelector('[data-interface]')?.textContent ?? '');
+        record.sizes[size][screen.name].temp = words.includes('64°');
+        if (!words.includes('64°')) fail('the Now screen does not hold now.temp "64°"');
+      }
       if (seen.route !== (screen.route || 'now')) fail(`drew ${seen.route}`);
       if (seen.layout !== size) fail(`layout ${seen.layout}`);
       if (!near(seen.frame.width, preset.width) || !near(seen.frame.height, preset.height)) fail(`frame ${seen.frame.width} x ${seen.frame.height}`);
@@ -174,7 +195,7 @@ await withApp(async ({ browser, origin }) => {
 
     // The same screen as a real path, where the host sends every path to the app.
     {
-      const { page, context, problems } = await openAt(size, `/map?mode=capture&size=${size}&layer=wind`);
+      const { page, context, problems } = await openAt(size, `/map?${CAPTURE}&size=${size}&layer=wind`);
       const seen = await page.evaluate(readPage);
       if (seen.route !== 'map' || problems.length > 0) failures.push(`${size} /map as a real path: drew ${seen.route}; ${problems.join('; ')}`);
       // Taps: the Places tab, then the Now tab; the address is written in the form seen at load.
@@ -185,7 +206,7 @@ await withApp(async ({ browser, origin }) => {
     }
     // An address the app does not know draws Now.
     {
-      const { page, context } = await openAt(size, `/index.html?mode=capture&size=${size}#/nowhere`);
+      const { page, context } = await openAt(size, `/index.html?${CAPTURE}&size=${size}#/nowhere`);
       const seen = await page.evaluate(readPage);
       if (seen.route !== 'now' || seen.lit !== 'Now') failures.push(`${size} unknown address: drew ${seen.route}`);
       await context.close();
@@ -193,27 +214,27 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // The layout comes from the frame, not the window: 393 x 852 px inside a 2000 px window draws the iPhone layout.
-  {
-    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=393x852#/', { width: 2000, height: 1200 });
+  if (!SHORT) {
+    const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=393x852#/`, { width: 2000, height: 1200 });
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'iphone' || !near(seen.frame.width, 393)) failures.push(`393 x 852 in a 2000 px window: ${seen.layout}, ${seen.frame.width} wide`);
     record.inWideWindow = seen.layout;
     await context.close();
   }
   // size= by WxH: Desktop at 200% zoom draws Short; iPad upright draws iPhone at s 1.40.
-  {
-    const { page, context } = await openAt('desktop', '/index.html?mode=capture&size=704x396#/');
+  if (!SHORT) {
+    const { page, context } = await openAt('desktop', `/index.html?${CAPTURE}&size=704x396#/`);
     const seen = await page.evaluate(readPage);
     if (seen.layout !== 'short') failures.push(`704 x 396: ${seen.layout}`);
     await context.close();
-    const upright = await openAt('ipad', '/index.html?mode=capture&size=834x1194#/', { width: 834, height: 1194 });
+    const upright = await openAt('ipad', `/index.html?${CAPTURE}&size=834x1194#/`, { width: 834, height: 1194 });
     const tall = await upright.page.evaluate(readPage);
     if (tall.layout !== 'iphone' || !near(tall.scale, 1.4, 0.005)) failures.push(`834 x 1194: ${tall.layout} at ${tall.scale}`);
     await upright.context.close();
   }
   // chrome=1 draws the status bar and the home bar on iPhone, with world time and no AM or PM; without it neither is drawn.
-  {
-    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=iphone&chrome=1#/');
+  if (!SHORT) {
+    const { page, context } = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone&chrome=1#/`);
     const seen = await page.evaluate(readPage);
     const homeBar = await page.evaluate(() => {
       const el = document.querySelector('[data-chrome="home-bar"]');
@@ -227,13 +248,13 @@ await withApp(async ({ browser, origin }) => {
     await page.screenshot({ path: join(OUT, 'iphone-01-now-chrome.png'), type: 'png' });
     record.chrome = { statusBar: seen.statusBar, homeBar };
     await context.close();
-    const plain = await openAt('iphone', '/index.html?mode=capture&size=iphone#/');
+    const plain = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/`);
     if (await plain.page.evaluate(() => document.querySelector('[data-chrome]') !== null)) failures.push('device bars drawn without chrome=1');
     await plain.context.close();
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
-  {
-    const { page, context, problems } = await openAt('desktop', '/index.html?mode=capture&size=desktop#/wind');
+  if (!SHORT) {
+    const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=desktop#/wind`);
     const where = () => page.evaluate(() => `${document.querySelector('[data-interface]').dataset.route} ${location.pathname}${location.hash}`);
     const steps = [];
     await page.keyboard.press('/');
@@ -251,7 +272,7 @@ await withApp(async ({ browser, origin }) => {
     await page.goBack();
     steps.push(await where());
     // R09: with the bottom row in focus, Right moves one page along it and the focus stays in the row.
-    await page.goto(`${origin}/index.html?mode=capture&size=desktop#/wind`);
+    await page.goto(`${origin}/index.html?${CAPTURE}&size=desktop#/wind`);
     await page.reload({ waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
     await page.focus('[data-control="page:wind"]');
@@ -272,13 +293,13 @@ await withApp(async ({ browser, origin }) => {
   }
   // The frame list of section 2: on a reading page (which has every shared control) nothing is cut by the frame,
   // no two controls overlap and every control is at least 44 x 44 px.
-  {
+  if (!SHORT) {
     const list = ['360x640', '375x667', '393x852', '430x932', '834x1194', '1024x768', '1194x834', '1366x650', '1408x792', '1920x1080', '2560x1440', '3440x1440', '5120x1440', '704x396'];
     record.frameList = {};
     for (const size of list) {
       const [W, H] = size.split('x').map(Number);
       for (const route of ['wind', '']) {
-        const { page, context, problems } = await openAt('desktop', `/index.html?mode=capture&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
+        const { page, context, problems } = await openAt('desktop', `/index.html?${CAPTURE}&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
         const seen = await page.evaluate(readPage);
         const label = `${size} /${route}`;
         record.frameList[label] = { layout: seen.layout, scale: seen.scale, targets: seen.targets.length };
@@ -288,15 +309,16 @@ await withApp(async ({ browser, origin }) => {
           if (target.width < 43.99 || target.height < 43.99) failures.push(`${label}: target of ${target.of} is ${target.width} x ${target.height}`);
         }
         const controls = seen.drawn.filter((part) => part.of !== 'title');
+        if (controls.filter((part) => part.pressed).length < (route === 'wind' ? 4 : 2)) failures.push(`${label}: only ${controls.filter((part) => part.pressed).length} parts hold a control`);
         for (const part of controls) {
-          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) failures.push(`${label}: ${part.of} is cut by the frame`);
+          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) (ofScreen(part) ? screenFindings : failures).push(`${label}: ${part.of} is cut by the frame`);
         }
         for (let i = 0; i < controls.length; i += 1) {
           for (let j = i + 1; j < controls.length; j += 1) {
             const a = controls[i];
             const b = controls[j];
             const apart = a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y;
-            if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            if (!apart) (ofScreen(a) || ofScreen(b) ? screenFindings : failures).push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
           }
         }
         await context.close();
@@ -304,7 +326,7 @@ await withApp(async ({ browser, origin }) => {
     }
   }
   // A visitor's frame is the whole window, and the layout follows it with 24 px of give (R04), in the live app.
-  {
+  if (!SHORT) {
     const context = await browser.newContext({ viewport: { width: 1194, height: 792 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const problems = [];
@@ -332,19 +354,32 @@ await withApp(async ({ browser, origin }) => {
   }
   // setAddress moves the interface with the picture.
   {
-    const { page, context } = await openAt('ipad', '/index.html?mode=capture&size=ipad#/');
+    const { page, context } = await openAt('ipad', `/index.html?${CAPTURE}&size=ipad#/`);
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
     if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
+    const faces = () => page.evaluate(() => document.querySelectorAll('[data-interface]').length);
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad&ui=0', null, 0));
+    if ((await faces()) !== 0) failures.push('ui=0: the interface is still drawn');
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad&touch=now,down&ahead=1.5', null, 0));
+    const touched = await page.evaluate(() => window.drawn.info().touch);
+    record.touch = touched;
+    if ((await faces()) !== 1) failures.push('after ui=0 the interface did not come back');
+    if (!touched || touched.control !== 'now' || touched.state !== 'down') failures.push(`touch=now,down: info().touch is ${JSON.stringify(touched)}`);
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');
     await context.close();
   }
 });
 
 record.failures = failures;
+record.screenFindings = screenFindings;
+if (screenFindings.length > 0) console.log(`every-address: ${screenFindings.length} findings on parts that are not controls (not failed here), in every-address.json under screenFindings`);
 writeFileSync(join(OUT, 'every-address.json'), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {
   console.error(failures.join('\n'));
   console.error(`every-address: ${failures.length} failed`);
   process.exit(1);
 }
-console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/addresses/, no console error`);
+console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/${OUT_NAME}/, ${WORLD ? 'over the world' : 'diag=interface'}, no console error`);

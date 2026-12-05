@@ -12,6 +12,7 @@ import { nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
+import type { MoveNow } from '../../motion';
 import type { ScreenDefinition, ScreenProps, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
@@ -33,6 +34,8 @@ export interface FrameProps {
   worldMinutes: number;
   motionBars: number;
   reducedMotion: boolean;
+  /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
+  moving?: MoveNow | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -98,7 +101,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, moving = null, kinds = [], recordedDays = [] }: FrameProps) {
   const address = useSyncExternalStore(store.subscribe, store.address);
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
@@ -223,6 +226,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     state,
     time: { motionBars, worldMinutes },
     reducedMotion,
+    move: moving,
   };
   // Glance: the showcase, the temperature and the condition, nothing else: Now's parts, whatever the route.
   // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
@@ -237,7 +241,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
 
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (

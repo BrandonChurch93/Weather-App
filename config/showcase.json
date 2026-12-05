@@ -4711,11 +4711,11 @@
       },
       "drop": {
         "widthM": 0.4,
-        "heightM": 0.74,
+        "heightM": 0.73,
         "hoverM": {
           "desktop": 0.06,
           "ipad": 0.06,
-          "iphone": 0.02
+          "iphone": 0.033
         }
       },
       "archWide": {
@@ -4735,7 +4735,7 @@
       },
       "ball": {
         "widthM": 0.66,
-        "hoverM": 0.07
+        "hoverM": 0.084
       },
       "domes": {
         "widthM": 0.84,
@@ -5209,7 +5209,7 @@
           "heightM": 0.561
         },
         "iphone": {
-          "horizonY": 333,
+          "horizonY": 335,
           "box": {
             "x0": 21,
             "x1": 372,
@@ -5218,7 +5218,7 @@
           },
           "contactY": 673,
           "distanceM": 5.39,
-          "heightM": 2.06
+          "heightM": 2.047
         }
       }
     },
@@ -5360,7 +5360,7 @@
     "maxShots": 23,
     "realDataLine": "Real data from the National Weather Service API and NOAA",
     "realDataShot": "tour:map",
-    "realDataDay": null
+    "realDataDay": "20261205T0639Z"
   },
   "loop": {
     "kinds": [

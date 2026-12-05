@@ -3,12 +3,14 @@
 // This file names no global: the app passes them, so a test passes fakes.
 // No timer is held: a wait is counted on the app's clock, one frame at a time.
 
-import type { ReadJson, Wait } from './load';
+import { DATA_REPO, type Kept, type ReadJson, type Wait } from './load';
 import { shippedPictureAddress } from './shipped';
 import type { SourceOptions } from './source';
 
 /** As much of `fetch` as is used. */
-export type Fetch = (address: string) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+export type Fetch = (address: string, init?: { cache: 'no-cache' }) => Promise<{ ok: boolean; json(): Promise<unknown>; arrayBuffer(): Promise<ArrayBuffer> }>;
+/** The data repo's `index.json` is checked again with its host on every read, never trusted from a cached copy (6.6, D47). Every other call honours the cache headers it was sent: the browser's own cache does that, and no call here turns it off (2.4). */
+const recheck = (address: string): { cache: 'no-cache' } | undefined => (address === `${DATA_REPO}index.json` ? { cache: 'no-cache' } : undefined);
 /** The app's one live clock (src/core/time.ts, InjectedClock). */
 export interface SecondsClock {
   seconds(): number;
@@ -32,8 +34,21 @@ export function sameOriginReader(fetchOf: Fetch, root: string): ReadJson {
 export function outsideReader(fetchOf: Fetch): ReadJson {
   return async (address) => {
     try {
-      const reply = await fetchOf(address);
+      const reply = await fetchOf(address, recheck(address));
       return reply.ok ? await reply.json() : null;
+    } catch {
+      return null;
+    }
+  };
+}
+
+/** Reads the bytes of a picture of the data repo (FIELDS). No header is added. */
+export function outsideBytesReader(fetchOf: Fetch): (address: string) => Promise<Uint8Array | null> {
+  return async (address) => {
+    try {
+      if (!address.startsWith(DATA_REPO)) return null;
+      const reply = await fetchOf(address);
+      return reply.ok ? new Uint8Array(await reply.arrayBuffer()) : null;
     } catch {
       return null;
     }
@@ -74,15 +89,19 @@ export interface BrowserParts {
   /** The live clock and the frame callback. Null in `capture`, which is given no clock: Live then calls nothing. */
   clock: SecondsClock | null;
   nextFrame: NextFrame | null;
+  /** The device's store (`window.localStorage`), or left out: nothing is kept between visits. */
+  kept?: Kept | null;
 }
 
 /** The options of `createSource` for a page in a browser. */
-export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'outside' | 'wait' | 'shippedBytes'> {
+export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept'> {
   const live = parts.clock !== null && parts.nextFrame !== null;
   return {
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
     outside: live ? outsideReader(parts.fetch) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,
+    outsideBytes: live ? outsideBytesReader(parts.fetch) : null,
+    kept: live ? (parts.kept ?? null) : null,
   };
 }

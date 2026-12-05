@@ -22,6 +22,8 @@ export interface Places {
   latitude: readonly number[];
   longitude: readonly number[];
   population: readonly (number | null)[];
+  /** Land area in square miles, where the list gives it: the order of places with no population (9.2). */
+  land?: readonly (number | null)[];
 }
 
 /** 8.1: a storm with no place inside its polygon takes the largest within this many miles of its position. */
@@ -51,7 +53,16 @@ export function parsePlaces(raw: unknown): Places {
   const count = name.length;
   if ([state, latitude, longitude, population].some((list) => list.length !== count)) throw new ShapeError('PLACES', 'the columns differ in length');
   if (count > 0 && (typeof name[0] !== 'string' || typeof state[0] !== 'string' || typeof latitude[0] !== 'number' || typeof longitude[0] !== 'number')) throw new ShapeError('PLACES', 'a column holds the wrong kind of value');
-  return { count, name: name as string[], state: state as string[], latitude: latitude as number[], longitude: longitude as number[], population: population as (number | null)[] };
+  const land = (raw.columns as Record<string, unknown>).landSqMi;
+  return {
+    count,
+    name: name as string[],
+    state: state as string[],
+    latitude: latitude as number[],
+    longitude: longitude as number[],
+    population: population as (number | null)[],
+    ...(Array.isArray(land) && land.length === count ? { land: land as (number | null)[] } : {}),
+  };
 }
 
 export const placeAt = (places: Places, i: number): Place => ({ name: places.name[i]!, state: places.state[i]!, latitude: places.latitude[i]!, longitude: places.longitude[i]!, population: places.population[i] ?? null });
@@ -131,4 +142,53 @@ export function parseStormsIndex(raw: unknown): StormEntry[] {
     const mph = motion ? num(motion.mph) : null;
     return [{ id: storm.id, blockMs: Number.isNaN(time) ? null : time, echoTopKm: num(storm.echoTopKm), motion: to !== null && mph !== null ? { toDegrees: to, mph } : null }];
   });
+}
+
+// ---- Search (9.2) ----
+
+/** Search starts at this many typed letters, and shows this many rows. */
+export const SEARCH_FROM_LETTERS = 2;
+export const SEARCH_ROWS = 6;
+
+/** Letter case and accents are ignored. */
+const fold = (text: string): string => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+const folded = new WeakMap<Places, string[]>();
+const foldedNames = (places: Places): string[] => {
+  let names = folded.get(places);
+  if (!names) folded.set(places, (names = places.name.map(fold)));
+  return names;
+};
+
+/**
+ * The rows of Search for the typed text, as indexes into the list, in the order of 9.2: names that start with
+ * the text, then names where a later word starts with it; inside each group the larger population first, places
+ * with none after all others by land area; ties by name, then state code. Text after a comma filters by state
+ * code or state name.
+ */
+export function searchPlaces(places: Places, typed: string, stateNames: Readonly<Record<string, string>> = {}): number[] {
+  const comma = typed.indexOf(',');
+  const text = fold(comma < 0 ? typed : typed.slice(0, comma));
+  const filter = comma < 0 ? '' : fold(typed.slice(comma + 1));
+  if (text.length < SEARCH_FROM_LETTERS) return [];
+  const names = foldedNames(places);
+  const stateFits = (code: string): boolean => filter === '' || code.toLowerCase() === filter || fold(stateNames[code.toUpperCase()] ?? '').startsWith(filter);
+  const found: { i: number; group: number }[] = [];
+  for (let i = 0; i < places.count; i += 1) {
+    const name = names[i]!;
+    const at = name.indexOf(text);
+    if (at < 0 || !stateFits(places.state[i]!)) continue;
+    if (at === 0) found.push({ i, group: 0 });
+    else if (name.split(/[^a-z0-9]+/).some((word, k) => k > 0 && word.startsWith(text))) found.push({ i, group: 1 });
+  }
+  const people = (i: number): number => places.population[i] ?? 0;
+  const land = (i: number): number => places.land?.[i] ?? 0;
+  found.sort((a, b) => {
+    if (a.group !== b.group) return a.group - b.group;
+    const [pa, pb] = [people(a.i), people(b.i)];
+    if (pa !== pb) return pb - pa;
+    if (pa === 0 && land(a.i) !== land(b.i)) return land(b.i) - land(a.i);
+    const byName = names[a.i]! < names[b.i]! ? -1 : names[a.i]! > names[b.i]! ? 1 : 0;
+    return byName !== 0 ? byName : places.state[a.i]! < places.state[b.i]! ? -1 : places.state[a.i]! > places.state[b.i]! ? 1 : 0;
+  });
+  return found.slice(0, SEARCH_ROWS).map((f) => f.i);
 }

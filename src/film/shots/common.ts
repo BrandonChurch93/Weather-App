@@ -50,7 +50,15 @@ export interface FilmLayer {
   /** The phone's box and its screen. `app`: the app's own frame is its screen. */
   phone: { body: Rect; pane: Rect; screen: 'asleep' | 'home' | 'app'; wake: number } | null;
   /** The home screen's one icon in colour. Its label is `app.shortName`. */
-  icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number } | null;
+  icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number; press: number } | null;
+  /** The slow sheen on the home screen's dark icons: which icon it is on (counted along the rows) and how far across. */
+  sheen: { icon: number; share: number } | null;
+  /** The violet glow behind the desk's monitor, 1 at its middle strength. */
+  glow: number | null;
+  /** The desk's surface, carried by the camera. */
+  surface: Rect | null;
+  /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
+  stage: { corner: number } | null;
   /** Flat boxes for devices that carry no app yet. */
   devices: FilmPane[];
   /** The thumb, as the cue sheet names its touches. */
@@ -160,7 +168,7 @@ export function widening(u: number): { size: string; width: number; height: numb
 }
 
 export function emptyLayer(): FilmLayer {
-  return { street: null, room: false, phone: null, icon: null, devices: [], touch: null, line: null, standIns: [] };
+  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, stage: null, devices: [], touch: null, line: null, standIns: [] };
 }
 
 export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {

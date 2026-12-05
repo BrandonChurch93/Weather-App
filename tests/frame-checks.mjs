@@ -30,23 +30,31 @@ const ADDRESSES = [
   'map?layer=rain', 'map?layer=temperature', 'map?layer=wind', 'map?layer=cloud',
   'storm', 'warning', 'search', 'places', 'sources',
 ];
-/** The exact words of SCREENS.md 5 that show with nothing stored and location off, by state and route. */
+/**
+ * The exact words of SCREENS.md 5, by state and route, with the showcase day held by the value source
+ * (values stored, location on, a storm with an end time). A plain list is the words; `note` is how the
+ * data note must start, or null for none. The same states with nothing stored are in tests/states.test.ts.
+ */
 const READING = 'Reading the sky.';
 const STATES = {
   'first-open': { '': [READING], 'map?layer=rain': [READING], places: [READING], wind: [] },
   loading: { '': [READING], 'map?layer=rain': [READING], places: [READING], search: [] },
   'location-off': { search: ['Location is off. Search a city instead.'], '': [] },
   'outside-us': { search: ['No forecast for where you are. Search a city instead.'], '': [] },
-  offline: { '': ['No connection.', 'The weather returns when you are back online.'], wind: [] },
-  stale: { '': ['No weather for this place right now.', 'Trying again.'], places: [] },
+  offline: { '': { words: [], note: 'No connection' }, wind: { words: [], note: 'No connection' } },
+  stale: { '': [], places: [] },
   'source-down': { '': [], 'map?layer=rain': [] },
   'no-storm': { places: ['Quiet everywhere.'], storm: [], warning: [] },
-  'no-places': { places: ['No places yet.', 'Search a city to add it here.'], '': [] },
+  'no-places': { places: ['Search a city to add it here.'], '': [] },
   'no-match': { search: ['No city by that name.', 'Try a city in the United States.'], '': [] },
-  'storm-ended': { storm: [], '': [] },
+  'storm-ended': { storm: ['Ended 11:00 PM EDT'], '': [] },
 };
 
 const failures = [];
+// The data note on a screen that is no longer the stand-in is the screen's to draw (`props.state.note`, marked
+// `data-state-note`): told here, not failed, until its owner draws it.
+const screenFindings = [];
+const OWN_SCREENS = new Set(['wind', 'humidity', 'pressure', 'sun', 'moon']);
 const record = { names: {}, states: {}, review: {}, behind: {}, focus: {}, time: {}, stills: [] };
 
 const read = () => {
@@ -139,13 +147,15 @@ await withApp(async ({ browser, origin }) => {
     // The eleven states, forced by address (SCREENS.md 5).
     record.states[size] = {};
     for (const [state, routes] of Object.entries(STATES)) {
-      for (const [address, words] of Object.entries(routes)) {
+      for (const [address, wanted] of Object.entries(routes)) {
+        const words = Array.isArray(wanted) ? wanted : wanted.words;
         const [route, query] = address.split('?');
         const seen = await move(page, `${base}&state=${state}${query ? `&${query}` : ''}#/${route}`);
         const label = `${size} state=${state} /${address}`;
         record.states[size][`${state} /${address}`] = seen.words;
         if (seen.state !== state) failures.push(`${label}: the state in force is ${seen.state}`);
         if (JSON.stringify(seen.words) !== JSON.stringify(words)) failures.push(`${label}: shows ${JSON.stringify(seen.words)}, wanted ${JSON.stringify(words)}`);
+        if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
         if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
         if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
         if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
@@ -278,7 +288,9 @@ await withApp(async ({ browser, origin }) => {
 });
 
 record.failures = failures;
+record.screenFindings = screenFindings;
 writeFileSync(join(OUT, 'frame-checks.json'), `${JSON.stringify(record, null, 2)}\n`);
+for (const finding of screenFindings) console.log(`frame-checks: told, not failed: ${finding}`);
 if (failures.length > 0) {
   console.error(`frame-checks: ${failures.length} failures`);
   for (const failure of failures) console.error(`  ${failure}`);

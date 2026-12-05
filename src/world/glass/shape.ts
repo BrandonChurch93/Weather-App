@@ -90,3 +90,17 @@ export function undersideY(lobes: Lobe[], k: number, x: number, z: number): numb
   for (let i = 0; i < 80; i++) { const d = sdf(x, y, z); if (d < 1e-5) return y; y += d; if (y > 1) break; }
   return -1;
 }
+
+/**
+ * Moves the lobes' centres up or down, about the lowest lobe, so the shape is `heightM` tall from its low point.
+ * The radii stay, so every lobe stays a ball.
+ */
+export function stretchLobes(lobes: Lobe[], heightM: number): Lobe[] {
+  let low = 0, top = 0;
+  lobes.forEach((L, i) => { if (L[1] - L[3] < lobes[low][1] - lobes[low][3]) low = i; if (L[1] + L[3] > lobes[top][1] + lobes[top][3]) top = i; });
+  const c0 = lobes[low][1], bottom = c0 - lobes[low][3];
+  const span = lobes[top][1] - c0;
+  if (span <= 0) return lobes;
+  const s = (bottom + heightM - lobes[top][3] - c0) / span;
+  return lobes.map((L) => [L[0], c0 + (L[1] - c0) * s, L[2], L[3]] as Lobe);
+}
