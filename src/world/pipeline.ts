@@ -147,10 +147,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     c.position.set(0, y, camCfg.distanceM); c.updateMatrixWorld(true);
     c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    // The two cameras are written whole from the frame's camera each frame (any pitch, any yaw): the renderer must not
+    // rebuild them from a place and a turn it does not hold.
+    c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false;
     return c;
   };
   const cam = mkCam(camCfg.heightM, 1), camMirror = mkCam(-camCfg.heightM, -1);
   const viewProj = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+  const overWater = new THREE.Matrix4().makeScale(1, -1, 1); // the world turned over at the resting water (y = 0)
 
   // Targets.
   const mkRT = (w: number, h: number, depth: boolean, filter: THREE.MagnificationTextureFilter = THREE.LinearFilter) => new THREE.WebGLRenderTarget(w, h, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: depth, minFilter: filter, magFilter: filter, colorSpace: THREE.NoColorSpace });
@@ -237,7 +241,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(WATER.trains), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -378,16 +382,15 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The frame's camera, written into the two cameras this pipeline keeps (the rest view and its mirror in the water).
   function setCameras(frame: WorldFrame, camera: THREE.Camera) {
     const c = frame.camera;
-    const hy = c.horizonY ?? height / 2;
     cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
     cam.matrixWorld.copy(camera.matrixWorld); cam.matrixWorldInverse.copy(camera.matrixWorldInverse); cam.position.setFromMatrixPosition(cam.matrixWorld);
-    const ox = (2 * c.axisX) / width - 1, oy = 1 - (2 * hy) / height;
-    camMirror.projectionMatrix.set((2 * c.focalPx) / width, 0, -ox, 0, 0, (-2 * c.focalPx) / height, -oy, 0, 0, 0, (c.far + c.near) / (c.near - c.far), (2 * c.far * c.near) / (c.near - c.far), 0, 0, -1, 0);
-    camMirror.projectionMatrixInverse.copy(camMirror.projectionMatrix).invert();
-    camMirror.position.set(c.position[0], -c.position[1], c.position[2]); camMirror.rotation.set(0, rad(c.yawDeg), 0, 'YXZ');
-    camMirror.updateMatrix(); camMirror.updateMatrixWorld(true); camMirror.matrixWorldInverse.copy(camMirror.matrixWorld).invert();
+    // The mirror camera is the frame's camera seen in the resting water: the same lens, the world turned over at the
+    // water's level. It holds for any pitch and yaw; the horizon falls where the camera puts it, also off the frame.
+    camMirror.projectionMatrix.copy(cam.projectionMatrix); camMirror.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    camMirror.matrixWorld.multiplyMatrices(overWater, cam.matrixWorld); camMirror.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, overWater);
+    camMirror.position.setFromMatrixPosition(camMirror.matrixWorld);
     viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, hy);
+    bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }
 
