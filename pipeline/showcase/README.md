@@ -9,6 +9,6 @@ The scripts that write `data/showcase/` (DATA.md section 10), so the sets can be
 
 `npm run showcase` checks every set against section 10 and prints one line per check.
 
-- `fields.mjs` writes the map fields in the file families the scheduled job publishes. Run it after `build.mjs`: `node pipeline/showcase/fields.mjs`. So far it writes the `rain` family and `fields/index.json`.
+- `fields.mjs` writes the map fields in the file families the scheduled job publishes. Run it after `build.mjs`: `node pipeline/showcase/fields.mjs`. So far it writes `fields/index.json`, the `rain` family for every set, and for the day the `now` family (temp, wind, cloud, pres at step 0) as smooth fields from the table of 10.8.
 
-Not written yet: the `now` and `forecast` families (temp, wind, cloud, pres) and the storm block (10.7, 10.8).
+Not written yet: the `forecast` family (the later steps), the region lines of 10.8 that the headlines need, and the storm block (10.7).

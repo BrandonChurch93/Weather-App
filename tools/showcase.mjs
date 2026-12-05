@@ -9,7 +9,7 @@ import {
   humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
   KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
-import { gridMetres, halfCell, cellCentre, RAIN_META } from '../pipeline/showcase/fields.mjs';
+import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META } from '../pipeline/showcase/fields.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const RECORDED = join(ROOT, 'data', 'recorded', '20261205T0639Z');
@@ -86,6 +86,17 @@ const AURORA = { value: 60, south: 41, north: 44 };
 const RAIN = { files: 12, first: '2026-06-19T00:45:00Z', newest: '2026-06-19T01:40:00Z', denverByte: 3, bandInches: [0.03, 0.15], stormInches: [1, 2], dryMiles: 100, eastMph: 18, frontRangeMiles: 150 };
 const DRY_CITIES = { 'New York': [40.7128, -74.006], Seattle: [47.6062, -122.3321], Phoenix: [33.4484, -112.074], Chicago: [41.8781, -87.6298], Miami: [25.7617, -80.1918], Dallas: [32.7767, -96.797], 'Los Angeles': [34.0522, -118.2437], 'San Francisco': [37.7749, -122.4194], Minneapolis: [44.9778, -93.265], Omaha: [41.2565, -95.9345], Albuquerque: [35.0844, -106.6504], 'El Paso': [31.7619, -106.485], Boise: [43.615, -116.2023] };
 const PLACE_OF = Object.fromEntries(readJson(join(ROOT, 'pipeline', 'showcase', 'places.json')).map((p) => [p.id, p]));
+
+// 10.8, the table of step 0: temperature °F, wind mph, cloud percent; null where the table says free.
+const FIELD_CITIES = [
+  ['Denver', 39.7392, -104.9903, 64, 9, 70], ['Atlanta', 33.749, -84.388, 79, 18, 96], ['New York', 40.7128, -74.006, 75, 9, 30], ['Seattle', 47.6062, -122.3321, 63, 6, 100],
+  ['Phoenix', 33.4484, -112.074, 103, 7, 0], ['Chicago', 41.8781, -87.6298, 77, 15, 100], ['Miami', 25.7617, -80.1918, 83, 10, 10], ['Dallas', 32.7767, -96.797, 93, 16, 10],
+  ['Los Angeles', 34.0522, -118.2437, 70, 8, 5], ['San Francisco', 37.7749, -122.4194, 59, 14, 35], ['Minneapolis', 44.9778, -93.265, 74, 12, 40], ['Omaha', 41.2565, -95.9345, null, 21, null],
+  ['Albuquerque', 35.0844, -106.6504, 85, 12, 10], ['El Paso', 31.7619, -106.485, 96, 11, 0], ['Boise', 43.615, -116.2023, 82, 8, 30],
+];
+const STORM_WIND = { lat: 33.862, lon: -84.177, east: 16, north: 9, gust: 70, mph: 18, fromDeg: 241 }; // 10.7
+const PLAINS_WIND = { mph: 20, points: [['western Kansas', 38.5, -100.6], ['western Nebraska', 41.4, -101.2]] }; // 10.8
+const DENVER_GUST = 17;
 
 // Reads a PNG as the data repo writes it: IHDR, one IDAT, IEND, 8 bits, rows unfiltered.
 function readPng(path) {
@@ -185,7 +196,7 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
-  else if (!has('fields/storms/index.json')) note(set, 'of the map fields only the rain family is written; temp, wind, cloud, pres, the forecast steps and the storm block (10.7, 10.8) are not');
+  else if (!has('fields/storms/index.json')) note(set, set === 'day' ? 'of the map fields the rain family and step 0 (now) are written; the forecast steps, the region lines of 10.8 and the storm block (10.7) are not' : 'of the map fields only the rain family is written');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -292,6 +303,44 @@ function checkSet(set, dir, expect) {
   return { read, stationOf, instant, alerts };
 }
 
+function nowFields(set, dir, read, family) {
+  const L = NOW_META.layers;
+  const names = ['temp', 'wind', 'cloud', 'pres'];
+  const there = family.files.length === 4 && family.files.every((f, i) => f.path === `now/${family.valid.replace(/[-T]/g, '').slice(0, 10)}/${names[i]}.png` && existsSync(join(dir, 'fields', f.path)) && statSync(join(dir, 'fields', f.path)).size === f.bytes);
+  check(set, 'fields: now, the four layers temp, wind, cloud, pres are there under the valid hour, with their sizes in index.json', there && existsSync(join(dir, 'fields', family.meta)));
+  if (!there) return;
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-now-meta.json')), read(`fields/${family.meta}`), '', out);
+  check(set, 'shape: the now meta.json is the data repo file\'s, key for key', out.length === 0, out.join('; '));
+  const P = Object.fromEntries(names.map((n, i) => [n, readPng(join(dir, 'fields', family.files[i].path))]));
+  const form = (p, layer, colour) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === colour && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain;
+  check(set, 'fields: now PNGs: temp and cloud grey 900 by 530, wind RGB 900 by 530, pres RGB 450 by 265, IHDR IDAT IEND alone', form(P.temp, L.temp, 0) && form(P.cloud, L.cloud, 0) && form(P.wind, L.wind, 2) && form(P.pres, L.pres, 2));
+  const value = (layer, ch, byte) => L[layer].channels[ch].offset + L[layer].channels[ch].step * byte;
+  const at = (lat, lon) => {
+    const c = halfCell(lat, lon, L.temp);
+    const east = value('wind', 0, P.wind.at(c.c, c.row, 0));
+    const north = value('wind', 1, P.wind.at(c.c, c.row, 1));
+    const q = halfCell(lat, lon, L.pres);
+    return { temp: roundHalfUp(value('temp', 0, P.temp.at(c.c, c.row))), east, north, mph: roundHalfUp(Math.hypot(east, north)), fromDeg: (Math.round((Math.atan2(-east, -north) * 180) / Math.PI) + 360) % 360, gust: value('wind', 2, P.wind.at(c.c, c.row, 2)), cloud: value('cloud', 0, P.cloud.at(c.c, c.row)), hPa: L.pres.channels[0].offset + L.pres.channels[0].step * (P.pres.at(q.c, q.row, 0) * 256 + P.pres.at(q.c, q.row, 1)), blue: P.pres.at(q.c, q.row, 2) };
+  };
+  const got = {};
+  for (const [name, lat, lon, temp, wind, cloud] of FIELD_CITIES) {
+    const v = at(lat, lon);
+    got[name] = v;
+    check(set, `10.8: the fields at ${name} give ${temp === null ? 'a free temperature' : `${temp}°`}, wind ${wind} mph, ${cloud === null ? 'free cloud' : `cloud ${cloud}`}`, (temp === null || v.temp === temp) && v.mph === wind && (cloud === null || v.cloud === cloud), `${v.temp}°, ${v.mph} mph, cloud ${v.cloud}`);
+  }
+  check(set, '10.8: Denver\'s wind is from the west with gust 17; Omaha\'s is from the south', got.Denver.fromDeg === 270 && got.Denver.gust === DENVER_GUST && got.Omaha.fromDeg === 180, `Denver from ${got.Denver.fromDeg} gust ${got.Denver.gust}, Omaha from ${got.Omaha.fromDeg}`);
+  const warmest = Object.entries(got).sort((a, b) => b[1].temp - a[1].temp)[0][0];
+  const windiest = Object.entries(got).filter(([name]) => name !== 'Atlanta').sort((a, b) => b[1].mph - a[1].mph)[0][0];
+  check(set, '10.8: of the listed cities Phoenix is the warmest and Omaha the windiest', warmest === 'Phoenix' && windiest === 'Omaha' && got.Omaha.mph > got.Atlanta.mph, `${warmest}, ${windiest}`);
+  const storm = at(STORM_WIND.lat, STORM_WIND.lon);
+  check(set, '10.7: at the storm\'s place (33.862 N, 84.177 W) the wind field holds east +16, north +9, gust 70: 18 mph from 241 degrees', storm.east === STORM_WIND.east && storm.north === STORM_WIND.north && storm.gust === STORM_WIND.gust && storm.mph === STORM_WIND.mph && storm.fromDeg === STORM_WIND.fromDeg, JSON.stringify(storm));
+  const plains = PLAINS_WIND.points.map(([name, lat, lon]) => [name, Math.hypot(at(lat, lon).east, at(lat, lon).north)]);
+  check(set, '10.8: wind of 20 mph or more at a point of western Kansas and a point of western Nebraska', plains.every(([, mph]) => mph >= PLAINS_WIND.mph), plains.map(([n, v]) => `${n} ${v}`).join(', '));
+  const obsPa = read(`obs/${read('stations/denver-co.json').features[0].properties.stationIdentifier}.json`).properties.seaLevelPressure.value;
+  check(set, 'agree: the pres field at Denver is the sea level pressure of Denver\'s OBS, and blue is 0', near(got.Denver.hPa, obsPa / 100) && got.Denver.blue === 0, `${got.Denver.hPa} hPa against ${obsPa} Pa`);
+}
+
 function rainFields(set, dir, read, instant, expect, alerts) {
   const index = read('fields/index.json');
   const layer = RAIN_META.layers.rain;
@@ -308,6 +357,7 @@ function rainFields(set, dir, read, instant, expect, alerts) {
   check(set, 'shape: fields/rain/meta.json is the data repo file\'s, key for key, with the same grid', out.length === 0 && JSON.stringify(meta.grid) === JSON.stringify(RAIN_META.grid), out.join('; '));
   const pngs = files.map((f) => readPng(join(dir, 'fields', f.path)));
   check(set, `fields: each rain PNG is ${layer.columns} by ${layer.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, pngs.every((p) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === 0 && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain));
+  if (index.families.now) nowFields(set, dir, read, index.families.now);
   const newest = pngs[pngs.length - 1];
   const place = PLACE_OF[expect.saved[0]];
   const cell = halfCell(place.latitude, place.longitude);

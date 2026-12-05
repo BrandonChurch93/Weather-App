@@ -106,6 +106,11 @@
     "files": [
         "alerts.json",
         "fields/index.json",
+        "fields/now/2026061902/cloud.png",
+        "fields/now/2026061902/meta.json",
+        "fields/now/2026061902/pres.png",
+        "fields/now/2026061902/temp.png",
+        "fields/now/2026061902/wind.png",
         "fields/rain/20260619-004500.png",
         "fields/rain/20260619-005000.png",
         "fields/rain/20260619-005500.png",
