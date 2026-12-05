@@ -1,27 +1,49 @@
 // The sea with the sky above it in one full-frame pass, the rings stamped into a slope texture, the crowns.
 import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
-import { FAR_WATER } from '../sky/constants';
+import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
-import { CROWN } from './settings';
-import { WATER } from './settings';
+import { CROWN, RINGS, WATER } from './settings';
 
-export function backgroundFrag(nw: number): string { return /* glsl */ `
-#define NW ${nw}
+/** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
+export function seaTileFrag(per: number): string { return /* glsl */ `
+#define NS ${per}
+${GUARD}
+varying vec2 vUv;
+uniform vec4 uSeaA[NS], uSeaB[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop
+uniform float uSeaPhA[NS], uSeaPhB[NS]; uniform float uSeaLoop;
+void main(){
+  vec2 a = vec2(0.0), b = vec2(0.0);
+  for(int i = 0; i < NS; i++){
+    a += safeNormalize2(uSeaA[i].xy) * uSeaA[i].z * sin(6.28318530718 * (dot(uSeaA[i].xy, vUv) - uSeaA[i].w * uSeaLoop) + uSeaPhA[i]);
+    b += safeNormalize2(uSeaB[i].xy) * uSeaB[i].z * sin(6.28318530718 * (dot(uSeaB[i].xy, vUv) - uSeaB[i].w * uSeaLoop) + uSeaPhB[i]);
+  }
+  gl_FragColor = vec4(a, b) * ${WATER.tileGain.toFixed(2)} + 0.5;
+}`; }
+
+export function backgroundFrag(levels: number): string { return /* glsl */ `
+#define NL ${levels}
+#define TAPS ${WATER.columnTaps}
 ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
-uniform sampler2D uRings, uMirror; uniform vec3 uRingRect;
-uniform vec4 uWave[NW]; uniform float uWavePh[NW];
-uniform vec4 uGroup[NW];   // xy: the group wave's vector, z: its turns in the loop, w: its phase
+uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
+uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
+uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
+uniform float uChop;       // the slope's gain for this layout
+uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
-uniform float uGroupDepth;
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
 float standShare(float tz){
   float near = clamp((uStand.x - tz) / max(uStand.x, 1e-4), 0.0, 1.0);
   float mid = clamp((uStand.y - tz) / max(uStand.y, 1e-4), 0.0, 1.0);
   float s = mix(near, mid, smoothstep(uStand.x * (1.0 - uStand.z), uStand.x * (1.0 + uStand.w), tz));
   return mix(s, 1.0, smoothstep(uStand.y * (1.0 - uStand.z), uStand.y * (1.0 + uStand.z), tz));
+}
+float lostAt(float lost[NL], float lod){
+  int i = int(floor(lod)); int j = i + 1 < NL ? i + 1 : NL - 1;
+  return mix(lost[i], lost[j], fract(lod));
 }
 void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
@@ -33,27 +55,21 @@ void main(){
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;
     float foot = t * uPix / max(-d.y, 1e-4);
-    vec2 sl = vec2(0.0);
-    float lost = 0.0; // the mean square slope of the waves too small to draw at this distance
-    for(int i = 0; i < NW; i++){
-      vec2 k = uWave[i].xy; float kk = length(k);
-      float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
-      float w = exp(-${WATER.footFade.toFixed(4)} * kk * kk * foot * foot);
-      // The train's slope swells and fades in groups: a slower wave of its own, a whole number of turns in the loop.
-      // The groups fade with the pixel's footprint as the train does, so no group is drawn smaller than a pixel.
-      float gk = length(uGroup[i].xy);
-      float wg = exp(-${WATER.footFade.toFixed(4)} * gk * gk * foot * foot);
-      float grp = 1.0 + uGroupDepth * wg * sin(dot(uGroup[i].xy, p.xz) - 6.28318530718 * uGroup[i].z * uLoop + uGroup[i].w);
-      float a = uWave[i].z * grp;
-      // Crests sharper than troughs: the second harmonic in step with the first (a Stokes wave's slope).
-      sl += (k / kk) * a * (sin(ph) + a * sin(2.0 * ph)) * w;
-      // What is not drawn tilts the far water by its mean: the train's own slope, the groups averaged in.
-      lost += 0.5 * uWave[i].z * uWave[i].z * (1.0 + 0.5 * uGroupDepth * uGroupDepth) * (1.0 - w * w);
-    }
+    // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
+    // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
+    float top = float(NL - 1);
+    float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
+    float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
+    vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5)) / ${WATER.tileGain.toFixed(2)};
+    sl *= uChop;
+    float lost = (lostAt(uLostA, lodA) + lostAt(uLostB, lodB)) * uChop * uChop;
+    // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
+    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop / ${WATER.tileGain.toFixed(2)};
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
-      sl += texture2D(uRings, ruv).xy * e.x * e.y;
+      vec2 ring = texture2D(uRings, ruv).xy * e.x * e.y;
+      sl += ring; slow += ring;
     }
     vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
@@ -62,17 +78,45 @@ void main(){
     // the mean tilt of the faces seen, for slopes of mean square lost looked at from the angle th, is
     // lost / (th + rms * sqrt(2 / pi)); the ray leaves twice that higher and meets the face that much less flat.
     // The fine wind ripple the trains do not carry, lost to the eye once a pixel covers more than its length.
-    float kr = ${(2 * Math.PI / FAR_WATER.rippleLengthM).toFixed(2)};
-    lost += ${FAR_WATER.rippleMeanSquare.toFixed(5)} * (1.0 - exp(-0.16 * kr * kr * foot * foot));
-    float th = max(-d.y, 0.0);
-    float tilt = lost / (th + 0.7978846 * sqrt(lost) + 1e-4);
-    r = safeNormalize(vec3(r.x, r.y + 2.0 * tilt, r.z));
-    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
+${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
-    vec3 refl = skyColor(r);
-    float share = standShare(dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)));
+    // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
+    float under = 0.0;
+    for(int i = 0; i < ${WATER.platesMost}; i++){
+      float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
+      under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
+    }
+    vec3 refl = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+    float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
     vec4 m = texture2D(uMirror, muv);
+    // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
+    // fixed offsets, spread by how high it stands (the same share), and dimmed (see settings; METHOD 3).
+    float tall = share * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
+    vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
+    vec4 soft = vec4(0.0); float sum = 0.0;
+    float blur = log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${WATER.columnSoft.toFixed(4)}, 1.0));
+    float behind = smoothstep(uStand.x, uStand.x * (1.0 + ${WATER.columnBehind.toFixed(4)}), tz);
+    for(int j = 0; j < TAPS; j++){
+      float o = (float(j) + 0.5) / float(TAPS) - 0.5;
+      float side = fract(float(j) * 0.61803399) - 0.5; // a fixed spread across, never a new random number
+      float wj = 1.0 - 4.0 * o * o;
+      vec2 tuv = cuv + vec2(side * tall * ${WATER.columnWide.toFixed(4)} * uRes.y / uRes.x, o * tall);
+      // Water behind the plates mirrors nothing that stands at the plates' row (the rows below uRow).
+      float keep = 1.0 - behind * (1.0 - smoothstep(uRow.x - ${WATER.columnRowSoft.toFixed(4)}, uRow.x, tuv.y));
+      soft += wj * keep * textureLod(uMirror, tuv, blur);
+      sum += wj;
+    }
+    // A thing lower over the water than columnFromM keeps its tight image (a plate's rim); the share at which a thing
+    // of the height h is mirrored is h / (the eye's height + h).
+    // Before the plates the height is told from the plates' near rim, where their images begin.
+    float rim = max(uStand.x - uRow.y, 1e-4);
+    float high = clamp((rim - tz) / rim, 0.0, 1.0);
+    vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
+    m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(from.x, from.y, mix(high, share, behind)));
+    // Water beyond the farthest mirrored thing mirrors none of them.
+    m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     refl = refl * (1.0 - m.a) + m.rgb;
     col = uDeep * (1.0 - F) + refl * F;
     col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
@@ -82,7 +126,7 @@ void main(){
 
 export const RING_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests, uHeight; uniform float uRingSpeed;
 varying vec2 vP; varying vec4 vRing;
 void main(){
   float land = slotAge() - uHang - aSlot2.w;
@@ -90,9 +134,17 @@ void main(){
   float reach = uReach[cls]; float life = uLife[cls];
   float ar = land * uS;
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
-  vP = position.xy * 2.0 * reach;
+  // The stamp covers only what the ring has reached: the front's radius (the fragment's own line), never past the
+  // reach, and a pad of one texel. Outside the front the slope is nothing, so the smaller stamp draws the same.
+  float cover = min(${RINGS.frontStartM.toFixed(4)} + uRingSpeed * max(ar, 0.0), reach) + ${RINGS.padM.toFixed(4)};
+  vP = position.xy * 2.0 * cover;
   vRing = vec4(ar, reach, uCrests[cls], uHeight[cls] * (1.0 - smoothstep(0.5 * life, life, ar)));
   float live = slotLive() * step(0.0, land) * step(ar, life);
+  // Only what is inside the frame is stamped: the ring's middle on the water, seen by the frame's camera, with
+  // the stamp's own half width as the margin on every side.
+  vec4 seen = projectionMatrix * viewMatrix * vec4(c.x, 0.0, c.y, 1.0);
+  float edge = seen.w + cover * (max(projectionMatrix[0][0], projectionMatrix[1][1]) + 1.0);
+  live *= step(-cover, seen.w) * step(abs(seen.x), edge) * step(abs(seen.y), edge);
   gl_Position = live > 0.5 ? vec4((c + vP - uRingRect.xy) / uRingRect.z * 2.0, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
@@ -102,7 +154,7 @@ uniform float uRingSpeed, uCrestGap;
 varying vec2 vP; varying vec4 vRing;
 void main(){
   float r = length(vP); float ar = vRing.x;
-  float rf = 0.004 + uRingSpeed * ar;        // the front
+  float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
   float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, 0.25, ar));
   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
   float inside = step(0.0, u) * step(u, 1.0);
@@ -118,27 +170,28 @@ void main(){
 export const CROWN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
 uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // r0, r1, h0, h1
-varying vec3 vWp, vN; varying float vA;
+varying vec3 vWp, vN; varying float vA; varying vec3 vSpray;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
   float k = clamp(ac / uCrownLife, 0.0, 1.0);
   vec4 cz = aSlot.w >= 2.0 ? uCrownTall : uCrownLow;
   float rad = mix(cz.x, cz.y, aSlot2.y) * (0.4 + 0.6 * sqrt(k));
-  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * k);
+  float hh = mix(cz.z, cz.w, aSlot2.z) * sin(3.14159265 * (${CROWN.rise[0].toFixed(3)} + ${CROWN.rise[1].toFixed(3)} * k)); // thrown up: it is still in the air as it fades
   float yy = position.y + 0.5;
   float ang = safeAtan(position.z, position.x);
   float pts = 1.0 + 0.3 * yy * cos(ang * 7.0 + aSlot2.y * 6.0);
-  float flare = 1.0 + 0.5 * yy;
+  float flare = 1.0 + ${CROWN.flare.toFixed(3)} * yy * (0.5 + k); // thrown up and out
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
   vec3 wp = vec3(c.x + position.x * rad * flare, yy * hh * pts, c.y + position.z * rad * flare);
   vWp = wp; vN = vec3(position.x, 0.35, position.z); vA = 1.0 - smoothstep(0.75, 1.0, k);
-  float live = slotLive() * step(1.2, aSlot.w) * step(0.0, land) * step(ac, uCrownLife);
+  vSpray = vec3(ang, yy, aSlot2.y);
+  float live = slotLive() * step(${CROWN.fromMm.toFixed(3)}, aSlot.w) * step(0.0, land) * step(ac, uCrownLife);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const CROWN_FRAG = /* glsl */ `
 ${GUARD}${ENV}
-varying vec3 vWp, vN; varying float vA;
+varying vec3 vWp, vN; varying float vA; varying vec3 vSpray;
 void main(){
   vec3 V = safeNormalize(vWp - cameraPosition); vec3 N = safeNormalize(vN);
   if(dot(N, V) > 0.0) N = -N;
@@ -147,8 +200,16 @@ void main(){
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it.
   Light crownLight = light(vWp, N);
   col += 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
-  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z))));
-  // A crown is a thin sheet of water: clear where it is seen square on, bright at its edges and its lip.
-  float a = vA * clamp(${CROWN.sheet.toFixed(3)} + F, 0.0, 0.9);
+  col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, smoothstep(-0.2, 0.8, dot(safeNormalize(vec3(vN.x, 0.0, vN.z)), safeNormalize(vec3(crownLight.sunDir.x, 0.0, crownLight.sunDir.z)))));
+  // A crown is a burst of beads thrown up and out, not a sheet: the sheet shows only as a faint film, and the beads
+  // stand in cells around it and up it, each at a seeded place in its cell, some cells empty.
+  vec2 cell = vec2(vSpray.x / 6.2831853 * ${CROWN.beads[0].toFixed(1)} + vSpray.z * 7.0, vSpray.y * ${CROWN.beads[1].toFixed(1)});
+  vec2 id = floor(cell);
+  float h1 = fract(dot(id, vec2(0.1031, 0.11369)) + vSpray.z * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
+  float h2 = fract(h1 * 61.7 + 0.37);
+  vec2 at = fract(cell) - 0.5 - (vec2(h1, h2) - 0.5) * 0.6;
+  float beadR = ${CROWN.beads[2].toFixed(3)} * (0.6 + 0.8 * h2);
+  float beadOn = smoothstep(beadR, beadR * 0.4, length(at)) * step(${CROWN.beads[3].toFixed(3)}, h1);
+  float a = vA * clamp(${CROWN.sheet.toFixed(3)} * (0.3 + F) + 0.9 * beadOn, 0.0, 0.9);
   gl_FragColor = vec4(col * a, a);
 }`;

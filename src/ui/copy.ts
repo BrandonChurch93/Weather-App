@@ -728,6 +728,8 @@ export const copy = {
     /** dome and its cell, button: "Denver, current place, 64 degrees, light rain, 7:42 PM. Opens Now." */
     dome: (place: string, current: boolean, temp: string, condition: string, clockTime: string): string =>
       `${place},${current ? ' current place,' : ''} ${temp} degrees, ${condition.toLowerCase()}, ${clockTime}. Opens Now.`,
+    /** the round remove button of a cell in edit state (R35), button: "Remove Nampa". No row of SCREENS names it. */
+    removePlace: (place: string): string => `Remove ${place}`,
     /** the word "Sources" on Places, link. */
     sourcesLink: 'Sources. Opens the sources page.',
     /** A change of the place in view, announced once, politely: "Now showing Atlanta." */

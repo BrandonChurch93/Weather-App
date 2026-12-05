@@ -38,7 +38,7 @@ const ALL_SCREENS = [
   ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: 'Now', row: route })),
   ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
   { name: '13-storm', route: 'storm', tab: 'Map', back: 'Map' },
-  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
+  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill'] },
   { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill'] },
   { name: '16-places', route: 'places', tab: 'Places', back: null },
   { name: '17-sources', route: 'sources', tab: 'Places', back: 'Places' },
@@ -86,6 +86,8 @@ const failures = [];
 // a part that is not a control (a row of a list, a line under a reading) is told in `screenFindings`, not failed
 // here: the fit and spacing of a screen's own blocks are its owner's to test.
 const screenFindings = [];
+// What the rule before Dec 5, 2026 told (any part that is no control less than 8 px from another part): kept as a count, so the two can be read side by side.
+let toldByTheOldRule = 0;
 const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
@@ -312,14 +314,31 @@ await withApp(async ({ browser, origin }) => {
         const controls = seen.drawn.filter((part) => part.of !== 'title');
         if (controls.filter((part) => part.pressed).length < (route === 'wind' ? 4 : 2)) failures.push(`${label}: only ${controls.filter((part) => part.pressed).length} parts hold a control`);
         for (const part of controls) {
-          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) (ofScreen(part) ? screenFindings : failures).push(`${label}: ${part.of} is cut by the frame`);
+          const cut = part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5;
+          if (cut) (ofScreen(part) ? screenFindings : failures).push(`${label}: ${part.of} is cut by the frame`);
+          if (cut && ofScreen(part)) toldByTheOldRule += 1;
         }
         for (let i = 0; i < controls.length; i += 1) {
           for (let j = i + 1; j < controls.length; j += 1) {
             const a = controls[i];
             const b = controls[j];
             const apart = a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y;
-            if (!apart) (ofScreen(a) || ofScreen(b) ? screenFindings : failures).push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            // Two controls: the 8 px rule, failed here. A part that is no control (ruled by the lead, 4:01 AM MT):
+            // against the control that holds it nothing is said (a row is a lane of its one control, R14);
+            // against another part that is no control only a true overlap is told (the boxes cross by more
+            // than 1 px on both axes), so type over type is still seen; against a control that does not hold
+            // it the 8 px rule is told.
+            const holds = (outer, inner) => inner.x >= outer.x - 1 && inner.y >= outer.y - 1 && inner.x + inner.width <= outer.x + outer.width + 1 && inner.y + inner.height <= outer.y + outer.height + 1;
+            const crossed = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+            if (!apart && (ofScreen(a) || ofScreen(b))) toldByTheOldRule += 1;
+            if (!ofScreen(a) && !ofScreen(b)) {
+              if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            } else if (ofScreen(a) && ofScreen(b)) {
+              if (crossed) screenFindings.push(`${label}: ${a.of} and ${b.of} overlap`);
+            } else {
+              const [control, part] = ofScreen(a) ? [b, a] : [a, b];
+              if (!apart && !holds(control, part)) screenFindings.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            }
           }
         }
         await context.close();
@@ -379,13 +398,15 @@ await withApp(async ({ browser, origin }) => {
           mark = document.createElement('span');
           mark.dataset.touch = 'now';
           mark.textContent = 'NOW';
-          mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;color:rgb(255 255 255)';
+          // The stand-in mark reads its white as the type does (D74): its own share, moved to the look's by how far the look has gone.
+          mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;--type-white:1;color:rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)))';
           face.append(mark);
         }
         // The centre is read from the mark itself: a real screen may mark its own part (the ring's NOW label), which the test must not assume is absent.
         const box = mark.getBoundingClientRect();
         const face0 = (document.querySelector('[data-frame="app"]') ?? face).getBoundingClientRect();
-        return { colour: getComputedStyle(mark).color, touch: window.drawn.info().touch, centre: { x: box.left + box.width / 2 - face0.left, y: box.top + box.height / 2 - face0.top } };
+        // The look is worn by the type inside the mark (D74): the mark's first piece of type, or the mark itself when it is the type.
+        return { colour: getComputedStyle(mark.querySelector('*') ?? mark).color, touch: window.drawn.info().touch, centre: { x: box.left + box.width / 2 - face0.left, y: box.top + box.height / 2 - face0.top } };
       });
     };
     await marked('up');
@@ -426,6 +447,8 @@ await withApp(async ({ browser, origin }) => {
 
 record.failures = failures;
 record.screenFindings = screenFindings;
+record.toldByTheOldRule = toldByTheOldRule;
+console.log(`every-address: parts that are not controls: ${screenFindings.length} findings (the 8 px rule on every pair told ${toldByTheOldRule})`);
 if (screenFindings.length > 0) console.log(`every-address: ${screenFindings.length} findings on parts that are not controls (not failed here), in every-address.json under screenFindings`);
 writeFileSync(join(OUT, 'every-address.json'), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {

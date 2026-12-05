@@ -38,8 +38,9 @@ export function ipadParts(props: ScreenProps): ScreenPart[] {
   return [
     ...placePart(props, { x: 44, y: 43 }, 'canonical', 27.5),
     ...heroPart(props, { x: 44, y: 136 }, { numeral: -16.5, condition: 148, feels: 187.5, note: 231, inset: 11.5 }),
-    ...ringType(props, { cx: frame.x(598), cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: frame.px(183), mark: [frame.px(22), frame.px(-14.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
+    // The hours' type MEASURED against approved iPad 01: 1 px left of the reach, 1.5 px up at the top and the foot, 2 px down at the sides; the word NOW 3 px down.
+    ...ringType(props, { cx: frame.x(598), cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: frame.px(183), centre: [frame.x(598), frame.y(370)], shift: [frame.px(-1), frame.px(-1.5)], drop: frame.px(3.5), mark: [frame.px(22), frame.px(-11.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
     ...readingBlock(props),
-    ...weekRow(props, { first: 190, step: 136.9, y: 751, width: 110, height: 48, form: 'line', rows: [5, 24.5, 0] }),
+    ...weekRow(props, { first: 192.2, step: 136.67, y: 752, width: 110, height: 48, form: 'line', rows: [5, 24.5, 0] }),
   ];
 }
