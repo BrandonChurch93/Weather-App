@@ -11,6 +11,7 @@ import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 import { moved } from './shared/move';
 import { whiteAt } from '../type';
+import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -295,13 +296,13 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
       {time ? (
         <Put frame={frame} y={rows.time}>
           <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
-            <T role="label" lit>{time.text}</T>
+            <T role="label">{time.text}</T>
             {current ? <Arrow size={frame.px(9)} /> : null}
           </span>
         </Put>
       ) : null}
       <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
-      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400 }}>{temp.text}</T></Put> : null}
+      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400, letterSpacing: `${PLACES_TEMP_TRACKING_EM}em` }}>{temp.text}</T></Put> : null}
       {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
       {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
     </Box>

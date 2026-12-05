@@ -390,7 +390,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
               <span data-dot="" style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px) }} />
             </Put>
           ) : null}
-          <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put>
+          <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value">{row.temp.text}</T></Put>
           {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
           {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
         </Box>

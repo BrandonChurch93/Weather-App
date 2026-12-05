@@ -15,7 +15,7 @@ import pressure from '../src/ui/screens/pressure';
 import { chartColumns, dotHeights, factPieces } from '../src/ui/screens/reading/parts';
 import { splitUnit } from '../src/ui/screens/shared/words';
 import { markPoint, type MarkLayout, type MarkPlace } from '../src/ui/screens/reading/marks';
-import { PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
+import { CHART_VALUE, PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
 import wind, { litSides } from '../src/ui/screens/wind';
 import { loadConfig } from '../src/core/config';
@@ -78,6 +78,23 @@ beforeAll(async () => {
 
 describe('the five reading pages on the showcase day', () => {
   const SCREENS = [wind, humidity, pressure, sun, moon];
+
+  it('Desktop 04, 05, 06: a value over a column of the hour chart is 13 px at weight 600 and 86% white, the first column full white', () => {
+    // MEASURED on the three pictures: at the second line's own 500 and 74% the numbers carried a fifth less ink.
+    expect(CHART_VALUE).toEqual({ weight: 600, white: 0.86 });
+    for (const screen of [wind, humidity, pressure]) {
+      for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+        // The Pressure chart stands on the hour pressures of DATA 10.5, the day with its fields.
+        const chart = renderToStaticMarkup(part(partsOf(screen, layout, screen === pressure ? stepped : day), 'own:chart')!.content as ReactElement);
+        const styles = [...chart.matchAll(/class="[^"]*secondLine[^"]*" style="([^"]*)"[^>]*data-chart-value=""/g)].map((m) => m[1]!);
+        expect(styles, `${screen.route} ${layout}`).toHaveLength(8);
+        styles.forEach((style, i) => {
+          expect(style).toContain('font-weight:600');
+          expect(style).toContain(i === 0 ? '--type-white:1' : '--type-white:0.86');
+        });
+      }
+    }
+  });
 
   it('none is a stand-in and each answers its own route', () => {
     expect(SCREENS.map((s) => [s.route, s.standIn])).toEqual([['wind', false], ['humidity', false], ['pressure', false], ['sun', false], ['moon', false]]);

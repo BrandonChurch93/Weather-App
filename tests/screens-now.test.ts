@@ -135,6 +135,18 @@ describe('every screen, every layout', () => {
 });
 
 describe('Now', () => {
+  it('Desktop 01: a temperature in the hours list is the value at its own weight, 600, as the days\' are', () => {
+    // MEASURED on approved Desktop 01: "62°" to "58°" carry the ink of the days' "84°" beside them; at weight 500
+    // ours carried 13 to 15% less. SCREENS 8 gives the value 600 for readings, facts, hours and days.
+    const parts = give(now, 'desktop');
+    for (const name of ['hour:1', 'hour:6', 'day:0']) {
+      const drawn = renderToStaticMarkup(createElement(Fragment, null, named(parts, name)!.content));
+      const temp = /<[a-z0-9]+ class="([^"]*value[^"]*)" style="([^"]*)">\d+°</.exec(drawn);
+      expect(temp, name).not.toBeNull();
+      expect(temp![2], name).not.toContain('font-weight');
+    }
+  });
+
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
     expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:swipe']);

@@ -69,6 +69,15 @@ describe('Search, Places, Sources: what every layout gives', () => {
 });
 
 describe('Search', () => {
+  it('Desktop 15: the letters not typed are quieter at the name\'s own weight, and a row\'s temperature is the value at its own weight', () => {
+    // MEASURED on approved Desktop 15: "ttle" of "Seattle" and "63°" carry the ink of weight 600; at 500 ours carried 12 to 17% less.
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const row = html(search.parts(props(size, 'search?q=Sea', sea())).filter((part) => part.name === 'own:row:0'));
+      expect(row, size).toMatch(/Sea<span class="[^"]*" style="--type-white:0\.74">ttle<\/span>/);
+      expect(row, size).not.toContain('font-weight');
+    }
+  });
+
   it('draws a row for each result in order, 45 px apart on Desktop and 56 on iPhone, and a row opens Now for its place', () => {
     for (const [size, step] of [['desktop', 45], ['ipad', 45], ['iphone', 56]] as const) {
       const p = props(size, 'search?q=Sea', sea());
@@ -142,6 +151,21 @@ describe('Search', () => {
 });
 
 describe('Places', () => {
+  it('Desktop 16: the time over a cell is a label at its own 85% of white, not lit', () => {
+    // MEASURED on approved Desktop 16: the brightest of "7:42 PM" is 227 of 255, the label's 85%; ours stood at full white.
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    const time = /<[a-z0-9]+ class="([^"]*)"[^>]*>7:42 PM</.exec(cell);
+    expect(time).not.toBeNull();
+    expect(time![1]).toContain('label');
+    expect(time![1]).not.toContain('lit');
+  });
+
+  it('Desktop 16: the temperature in a cell is the title at weight 400 with its letters pulled together by 0.02 of the size, the name and the headline by the title\'s own share', () => {
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="[^"]*font-weight:400;letter-spacing:-0\.02em[^"]*">64°</);
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="(?![^"]*letter-spacing)[^"]*">Denver</);
+  });
+
   it('draws five cells on Desktop and iPad and two to a page on iPhone (D79), at the places the pictures give, each opening Now for its place', () => {
     const d = places.parts(props('desktop', 'places', saved())).filter((p) => p.group === 'cells');
     expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607, 670], ['cell:atlanta-ga', 886, 670], ['cell:new-york-ny', 1166, 670]]);

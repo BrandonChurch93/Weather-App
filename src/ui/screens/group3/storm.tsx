@@ -15,7 +15,8 @@ import { HEADING, PLACE_TRACKING_EM, ROD, ROD_CLEAR_FT, ROD_STEP_FT, WARNING_DOT
 
 const ONE = { lineHeight: 1 } as const;
 /** The unit of the top rod mark keeps its small letters inside the label role's capitals. */
-const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1 } as const;
+/** The unit at the rod's top mark: written as it is, at the mark's own size (Desktop 13: "ft" at 12 px beside "50,000"). */
+const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1, fontSize: 'inherit' } as const;
 
 export interface HeadingWords {
   event: string | undefined;
