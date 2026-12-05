@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, EYE, RAIN } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'hurricane';
 
@@ -23,7 +24,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'hurricane-spiral', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.eye', 'hurricane-eye', EYE, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },
     });
