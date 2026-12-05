@@ -112,8 +112,8 @@ const SMALL_SOLID = /* glsl */ `
     }
     // The wet top scatters the light of light() by named shares of the zenith, the horizon and the sea (uSlabFill; none by default), less inside a bead.
     refl += (L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z) * (slabUp * slabWet);
-    // A touch brightens the rim (kit/spec/MOTION.md 9.6): all of the slab but its flat top, by the amount named for the draw (uSlabFill.w; 1: none), the bright lines with it (the dress scales them).
-    if(!isSlab){ trans *= uSlabFill.w; refl *= uSlabFill.w; }
+    // A touch brightens the slab (kit/spec/MOTION.md 9.6): its rim and the wet top that mirrors beside it, by the amount named for the draw (uSlabFill.w; 1: none), the bright lines with it (the dress scales them).
+    trans *= uSlabFill.w; refl *= uSlabFill.w;
   }
 `;
 

@@ -116,7 +116,7 @@ export interface GlassDress {
    * names none, it throws.
    */
   draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean;
-  /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab all of it but its flat top, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
+  /** A touch brightens a small body's rim for the draws that follow (kit/spec/MOTION.md 9.6): its bright lines' amount, and on a slab its glass whole, times this. 1: as dressed; never under 1. Nothing on a body that is not small. */
   rimTimes(times: number): void;
   dispose(): void;
 }
