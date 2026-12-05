@@ -101,7 +101,8 @@
   font-size: calc(var(--type-hero-numeral) * 1px * var(--type-s) * var(--hero-fit, 1));
   line-height: 1;
   font-weight: 200;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.05em;
 }
 
@@ -113,7 +114,8 @@
   font-size: calc(var(--type-reading) * 1px * var(--type-s));
   line-height: 1;
   font-weight: 300;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: calc(var(--type-reading-tracking) * 1em);
   font-variant-numeric: proportional-nums;
 }
@@ -122,7 +124,8 @@
   font-size: calc(var(--type-reading-unit) * 1px * var(--type-s));
   line-height: 1;
   font-weight: 300;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
 
@@ -130,75 +133,85 @@
   font-size: calc(var(--type-headline) * 1px * var(--type-s) * var(--type-f));
   line-height: calc(var(--type-headline-line) * 1px * var(--type-s) * var(--type-f));
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .condition {
   font-size: calc(var(--type-condition) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .title {
   font-size: calc(var(--type-title) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .value {
   font-size: calc(var(--type-value) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 600;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .sentence {
   font-size: calc(var(--type-sentence) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .body {
   font-size: calc(var(--type-body) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 450;
-  color: rgb(255 255 255 / 0.76);
+  --type-white: 0.76;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .line {
   font-size: calc(var(--type-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord {
   font-size: calc(var(--type-row-word) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord.lit {
   font-weight: 600;
-  color: rgb(255 255 255);
+  --type-white: 1;
 }
 
 .secondLine {
   font-size: calc(var(--type-second-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .unit {
   font-size: calc(var(--type-unit) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   margin-left: calc(3px * var(--type-s));
 }
 
@@ -206,13 +219,14 @@
   font-size: calc(var(--type-label) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 600;
-  color: rgb(255 255 255 / 0.85);
+  --type-white: 0.85;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
 .label.lit {
-  color: rgb(255 255 255);
+  --type-white: 1;
 }
 
 .chanceOfRain {
