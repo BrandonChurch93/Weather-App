@@ -239,10 +239,12 @@ export interface RuntimeOptions {
    * The interface's own hour ring on one frame (O13, D153; the seam's `WorldFormat.ring`): its middle and the radius of its centre
    * line, CSS px of the frame, from the layout's own arithmetic, which alone knows the window's insets. Asked for every state staged,
    * in capture and live, at rest and in a move, with the CSS px the frame is drawn at and the layout that state is staged in; null
-   * where that layout has no ring (Desktop). Pure: the same size gives the same answer. Left out or null: the format carries no ring
+   * where that layout has no ring (Desktop). The address is the staged state's own: in a move between two sizes each end is asked with its
+   * own, so that the insets are those of its size and the start of the move is the left address staged alone (M11). Pure: the same size and
+   * address give the same answer. Left out or null: the format carries no ring
    * and the stage takes the config's `camera.ring.<layout>.seen`, as before.
    */
-  ring?: ((size: FaceSize) => WorldRing | null) | null;
+  ring?: ((size: FaceSize, address: Address) => WorldRing | null) | null;
   /**
    * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
    * null for a place it cannot place yet (`here` before it is located). Left out or null: the place list's own zones answer.
@@ -556,7 +558,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }) } : {}) },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }, shown.address) } : {}) },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
