@@ -5360,7 +5360,7 @@
     "maxShots": 23,
     "realDataLine": "Real data from the National Weather Service API and NOAA",
     "realDataShot": "tour:map",
-    "realDataDay": null
+    "realDataDay": "20261205T0639Z"
   },
   "loop": {
     "kinds": [
