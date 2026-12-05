@@ -213,9 +213,17 @@
       "name": "hour-ring",
       "unit": "rainbow",
       "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). Stand-in: one still box at each hour of the ring."
+      "file": "src/world/small/settings.ts",
+      "sha256": "c4ada803cfcff613894cebdf6e2e40a3127cbee7b4c7112b94dc0c3fe4207de0",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). In work by the small things' builder in src/world/small/ since Dec 5, 2026, 7:00 AM MT: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17 and I25; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77). Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece; the ring's own tube is a plain clear ring and its mark a bright bead."
+    },
+    {
+      "name": "icon-boxes",
+      "unit": "icons",
+      "state": "stand-in",
+      "file": "src/world/small/settings.ts",
+      "sha256": "c4ada803cfcff613894cebdf6e2e40a3127cbee7b4c7112b94dc0c3fe4207de0",
+      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {
       "name": "platforms",
@@ -918,7 +926,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "24fd6d183426b58df49c38e1d1886ac8d67359b0cbc983223e47c9db2ffb1ab9",
+      "sha256": "5ac925f4898eab1b1a52c8d8d1f73c9eb7ab90d7a1b6163c40ec48278089e3db",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
