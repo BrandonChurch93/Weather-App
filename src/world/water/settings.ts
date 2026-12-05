@@ -167,11 +167,26 @@ export const WATER = {
   // 1.05; iPad near left 1.13 and 1.88, length 5.0 and 5.0, height 1.0 and 1.0, contrast 0.92; iPhone near right 7.50
   // and 10.69, length 1.67 and 1.0, height 0.67 and 0.33, contrast 0.96. Not met: Desktop right and low contrast
   // (0.63, 0.59), iPad near right (1.31), iPhone near right's streak size.
-  chop: { desktop: [1.6, 2.1], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
-  // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
-  // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
-  // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
-  slopeFall: [-0.8, -0.5],
+  // D187: Desktop's fine set up from 1.9 to 2.5 with its slope moved to its shorter waves (`slopeFall`, below), which
+  // the softening along the view takes more of. FITTED to approved Desktop 01 Now on main fd0befc (picture then
+  // ours): window left contrast 0.90 of the picture's (0.71 at 1.9), bright streaks per 1000 px2 1.61 and 2.32 (2.46
+  // at 2.6, over the bar). The median streak stands at 1.5 by 0.5 CSS px against 3.0 by 1.0: not met.
+  chop: { desktop: [1.6, 2.5], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
+  // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
+  // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
+  // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
+  // picture's 22 and 24, Desktop's 80 against 28).
+  // D187: the long straight bands. The lead's eye on Desktop left at full size: long, level bands of 200 to 500 px
+  // where the picture has short curved crests of 30 to 80. MEASURED (tests/water-measure.mjs, the long end: the
+  // share of streak pixels in streaks over 100 px of the picture, and the 90th percentile streak length): with
+  // Desktop's long set off the share stood at 0.61 (0.52 with it), with the read's span as it was; with the fine
+  // set's slope moved to its shorter waves (0 to -1.0) it fell to 0.00, the picture's. So the bands were the fine
+  // set's own longest waves (5 to 7.5 cm), which alone outlast the softening along the view; neither the long
+  // swell nor the read's span. On iPad and iPhone, whose chop lies in the long set, the same move in the long set
+  // (-0.8 to -1.6) took iPad's near left from 0.40 to 0.00 (picture 0.00) and iPhone's near right from 0.57 to
+  // 0.40 (picture 0.39); Desktop's long set stays at -0.8 (at -1.6 its 90th percentile fell to 0.65 of the
+  // picture's). FITTED to approved Desktop 01 Now, iPad 01 Now and iPhone 01 Now on main fd0befc.
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [-1.6, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
@@ -204,6 +219,12 @@ export const WATER = {
   // height, turned by every small face) and is the nearer on iPad. The wavelets themselves are not the sky read's:
   // they are carried by the fall of the sky's share with the face's cosine (`steepFall`).
   skySpan: { desktop: 0.06, ipad: 0, iphone: 0.06 },
+  // D187, the far half. The sky's own colour at the horizon is laid over the sea from the horizon down to
+  // horizonRow[0] under it (in the ray's height), with the share horizonRow[1] at the horizon: the line where sea
+  // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
+  // old share a pale lilac band stood along it (the sky's builder MEASURED iPad's right at 4 px under the horizon
+  // at 53, 50, 81 against the picture's 10, 34, 60): the share is FITTED down for those two.
+  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] },
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
