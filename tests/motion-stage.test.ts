@@ -8,16 +8,14 @@ import { parseAddress, ROUTES, type Address } from '../src/app/address';
 import { loadConfig, type Layout } from '../src/core/config';
 import type { WorldAir, WorldCamera, WorldObject } from '../src/core/frame';
 import * as motion from '../src/motion';
-import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { FIRST_PLACE_AT } from '../src/scenes/settings';
 
 const config = loadConfig();
 const KINDS = Object.keys(config.kinds);
 const FRAME_BARS = 1 / 60 / motion.liveSecondsOfBars(1);
 /** No word leaves faster than `spring`, under 4.2 times its mean speed (tests/motion.test.ts, M11). */
 const FASTEST = 4.2;
-const WEATHER = 'now.weather';
+const WEATHER = 'world.weather';
 const address = (path: string): Address => parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config);
 const shown = (path: string, layout: Layout = 'desktop'): motion.Shown => ({ address: address(path), layout });
 
@@ -45,8 +43,8 @@ function madeUp(state: motion.Shown, motionBars: number): Staged {
     camera: cameraOf(n),
     air: airOf(kind ?? 'rainbow'),
     objects: [
-      object('now.sky', 'sky', 0),
-      object('now.water', 'water', 0),
+      object('world.sky', 'sky', 0),
+      object('world.water', 'water', 0),
       object(WEATHER, 'rain', 0, { phase: motion.loopPhase(motionBars) }),
       object('now.sculpture', 'glass', n * 0.01, { code: kind ?? 'rainbow', lift: n }),
       object(`${route}.own`, 'platforms', 1),
@@ -54,21 +52,6 @@ function madeUp(state: motion.Shown, motionBars: number): Staged {
       object(`place.${place}`, 'platforms', 2),
     ],
   };
-}
-
-/** The real staging, through `stageFrame`: until the other screens land, every route falls back to the rainbow staging. */
-function real(state: motion.Shown, motionBars: number): Staged {
-  const size = config.sizes[state.layout];
-  const frame = stageFrame({
-    address: state.address,
-    format: { layout: state.layout, width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
-    motionBars,
-    worldMs: 0,
-    place: { id: state.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 },
-    values: null,
-    config,
-  });
-  return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
 }
 
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
@@ -158,7 +141,7 @@ describe('stageMove: one staging from two and a move', () => {
   it('an object both hold with one staging is handed through untouched; one that stands differently travels with the camera', () => {
     const mid = at(2.5);
     const b = madeUp(to, 2.5);
-    for (const id of ['now.sky', 'now.water', WEATHER]) {
+    for (const id of ['world.sky', 'world.water', WEATHER]) {
       const one = mid.objects.find((item) => item.id === id) as motion.MovedObject;
       expect(one).toEqual(b.objects.find((item) => item.id === id));
       expect(one.arrival).toBeUndefined();
@@ -246,9 +229,6 @@ describe('the mover: M11 at 60 frames a second', () => {
     }
     expect(pairs).toBe(182);
   });
-  it('every pair of the 14 routes, through stageFrame (the fallback staging until the screens land)', () => {
-    for (const from of ROUTES) for (const to of ROUTES) if (from !== to) run(shown(`/${from}`), shown(`/${to}`), real, 'now.rain');
-  });
   it('every kind to every kind, on made-up stagings: the full square', () => {
     let pairs = 0;
     for (const from of KINDS) for (const to of KINDS) {
@@ -258,21 +238,11 @@ describe('the mover: M11 at 60 frames a second', () => {
     }
     expect(pairs).toBe(KINDS.length * (KINDS.length - 1));
   });
-  it('kind to kind through stageFrame: from rainbow to every kind and from every kind to rainbow (48 of the 600 pairs)', () => {
-    for (const kind of KINDS) {
-      if (kind === 'rainbow') continue;
-      run(shown('/now?kind=rainbow'), shown(`/now?kind=${kind}`), real, 'now.rain');
-      run(shown(`/now?kind=${kind}`), shown('/now?kind=rainbow'), real, 'now.rain');
-    }
-  });
-  it('a place change, an hour move and a layout change, on both stagings', () => {
-    for (const stage of [madeUp, real]) {
-      const weather = stage === madeUp ? WEATHER : 'now.rain';
-      expect(run(shown('/now?place=denver-co'), shown('/now?place=boise-id'), stage, weather).frames).toBeGreaterThan(60);
-      run(shown('/now?time=06:00'), shown('/now?time=18:00'), stage, weather);
-      run(shown('/now?time=06:00'), shown('/now?time=05:00', 'desktop'), stage, weather);
-      for (const [a, b] of [['iphone', 'desktop'], ['desktop', 'ipad'], ['ipad', 'iphone']] as [Layout, Layout][]) run(shown('/now', a), shown('/now', b), stage, weather);
-    }
+  it('a place change, an hour move and a layout change, on made-up stagings (the real ones: tests/motion-every.test.ts)', () => {
+    expect(run(shown('/now?place=denver-co'), shown('/now?place=boise-id'), madeUp, WEATHER).frames).toBeGreaterThan(60);
+    run(shown('/now?time=06:00'), shown('/now?time=18:00'), madeUp, WEATHER);
+    run(shown('/now?time=06:00'), shown('/now?time=05:00', 'desktop'), madeUp, WEATHER);
+    for (const [a, b] of [['iphone', 'desktop'], ['desktop', 'ipad'], ['ipad', 'iphone']] as [Layout, Layout][]) run(shown('/now', a), shown('/now', b), madeUp, WEATHER);
   });
   it('each change takes its own move from the table', () => {
     const name = (a: motion.Shown, b: motion.Shown) => motion.moveBetween(a, b)?.name ?? null;
