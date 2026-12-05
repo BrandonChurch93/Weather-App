@@ -1,0 +1,119 @@
+// Writes `type.module.css` from the table of roles, so the CSS never holds a
+// size, a weight or a share of white that the table does not. The app does
+// not import this file; `tests/type.test.ts` holds the CSS on disk to it.
+// To write the CSS again after a change to the table:
+//   WRITE_TYPE_CSS=1 npm run test -- type
+
+import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES, type TypeLayout, type TypeRoleName } from './roles';
+import {
+  FONT_FALLBACK,
+  FONT_FAMILY,
+  FONT_PUBLIC_PATH,
+  FONT_WEIGHT_RANGE,
+  HERO_FIT_VARIABLE,
+  HERO_FLOOR_IPHONE_PX,
+  LINE_HEIGHT_DEFAULT,
+  LINE_HEIGHT_NUMERAL,
+  SCALE_VARIABLE,
+  TEXT_SIZE_FACTOR,
+  TEXT_SIZE_VARIABLE,
+  TYPE_SHADOW,
+  UNIT_GAP_PERCENT_PX,
+  UNIT_GAP_PX,
+} from './settings';
+
+const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+const white = (share: number): string => (share === 1 ? 'rgb(255 255 255)' : `rgb(255 255 255 / ${share})`);
+const sizeVariable = (name: TypeRoleName): string => `--type-${kebab(name)}`;
+
+function layoutBlock(layout: TypeLayout): string {
+  const lines: string[] = [];
+  // Desktop and iPad are multiplied by s. On iPhone type never goes under the size given.
+  lines.push(`  --type-s: ${layout === 'iphone' ? `max(1, var(${SCALE_VARIABLE}, 1))` : `var(${SCALE_VARIABLE}, 1)`};`);
+  for (const name of TYPE_ROLE_NAMES) {
+    const role = TYPE_ROLES[name];
+    lines.push(`  ${sizeVariable(name)}: ${role.size[layout]};`);
+    if (role.unitSize) lines.push(`  ${sizeVariable(name)}-unit: ${role.unitSize[layout]};`);
+    if (role.lineHeight) lines.push(`  ${sizeVariable(name)}-line: ${role.lineHeight[layout]};`);
+  }
+  return `.${layout} {\n${lines.join('\n')}\n}`;
+}
+
+function roleBlock(name: TypeRoleName): string {
+  const role = TYPE_ROLES[name];
+  const scale = role.fixedAtTextSize ? 'var(--type-s)' : 'var(--type-s) * var(--type-f)';
+  const fit = name === 'heroNumeral' ? ` * var(${HERO_FIT_VARIABLE}, 1)` : '';
+  const lines: string[] = [];
+  lines.push(`  font-size: calc(var(${sizeVariable(name)}) * 1px * ${scale}${fit});`);
+  if (role.lineHeight) lines.push(`  line-height: calc(var(${sizeVariable(name)}-line) * 1px * ${scale});`);
+  else lines.push(`  line-height: ${role.fixedAtTextSize ? LINE_HEIGHT_NUMERAL : LINE_HEIGHT_DEFAULT};`);
+  lines.push(`  font-weight: ${role.weight};`);
+  lines.push(`  color: ${role.colour ?? white(role.white)};`);
+  if (role.tracking !== undefined) lines.push(`  letter-spacing: ${role.tracking}em;`);
+  if (role.capitals) lines.push('  text-transform: uppercase;');
+  const blocks = [`.${name} {\n${lines.join('\n')}\n}`];
+  if (name === 'heroNumeral') {
+    blocks.push(`.iphone .${name} {\n  font-size: max(${HERO_FLOOR_IPHONE_PX}px, calc(var(${sizeVariable(name)}) * 1px * ${scale}${fit}));\n}`);
+  }
+  if (role.litWeight !== undefined || role.litWhite !== undefined) {
+    const lit: string[] = [];
+    if (role.litWeight !== undefined) lit.push(`  font-weight: ${role.litWeight};`);
+    if (role.litWhite !== undefined) lit.push(`  color: ${white(role.litWhite)};`);
+    blocks.push(`.${name}.lit {\n${lit.join('\n')}\n}`);
+  }
+  if (role.unitSize) {
+    blocks.push(
+      [
+        `.${name}Unit {`,
+        `  font-size: calc(var(${sizeVariable(name)}-unit) * 1px * ${scale});`,
+        `  line-height: ${LINE_HEIGHT_NUMERAL};`,
+        `  font-weight: ${role.weight};`,
+        `  color: ${white(role.unitWhite ?? role.white)};`,
+        `  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));`,
+        '}',
+      ].join('\n'),
+    );
+  }
+  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));\n}`);
+  return blocks.join('\n\n');
+}
+
+export function typeCss(): string {
+  const [r, g, b] = TYPE_SHADOW.rgb;
+  return [
+    '/* Written from roles.ts by typeCss() in css.ts. Do not edit by hand: change the table, then run WRITE_TYPE_CSS=1 npm run test -- type */',
+    [
+      '@font-face {',
+      `  font-family: '${FONT_FAMILY}';`,
+      `  src: url('${FONT_PUBLIC_PATH}') format('woff2');`,
+      `  font-weight: ${FONT_WEIGHT_RANGE[0]} ${FONT_WEIGHT_RANGE[1]};`,
+      '  font-style: normal;',
+      '  font-display: block;',
+      '}',
+    ].join('\n'),
+    '/* One of these three on the frame, or on any element that holds type. The frame sets the scale s and may set f (R44). */',
+    ...TYPE_LAYOUTS.map(layoutBlock),
+    '/* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */',
+    [
+      '.type {',
+      `  --type-f: clamp(${TEXT_SIZE_FACTOR.min}, var(${TEXT_SIZE_VARIABLE}, 1), ${TEXT_SIZE_FACTOR.max});`,
+      '  margin: 0;',
+      `  font-family: '${FONT_FAMILY}', ${FONT_FALLBACK};`,
+      '  font-style: normal;',
+      '  font-synthesis: none;',
+      '  font-optical-sizing: auto;',
+      '  font-variant-numeric: tabular-nums;',
+      '  font-kerning: normal;',
+      `  text-shadow: 0 calc(${TYPE_SHADOW.downPx}px * var(--type-s)) calc(${TYPE_SHADOW.blurPx}px * var(--type-s)) rgb(${r} ${g} ${b} / ${TYPE_SHADOW.share});`,
+      '  -webkit-font-smoothing: antialiased;',
+      '  -moz-osx-font-smoothing: grayscale;',
+      '  text-rendering: geometricPrecision;',
+      '}',
+    ].join('\n'),
+    '.type :is(em, i, cite, dfn, var, address) {\n  font-style: normal;\n}',
+    ...TYPE_ROLE_NAMES.map(roleBlock),
+    `/* "%" on a reading sits ${UNIT_GAP_PERCENT_PX} px after the number. */`,
+    `.unit.percent,\n.readingUnit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
+    '',
+  ].join('\n\n').replace(/\n\n$/, '\n');
+}
