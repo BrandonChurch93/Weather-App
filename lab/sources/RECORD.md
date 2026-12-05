@@ -57,3 +57,136 @@ Winter night sizes, one step: rain 17 KB, temp 135 KB, cloud 208 KB, wind 497 KB
 
 - Storm blocks (DATA.md 8.5): `storms/index.json` lists the active warnings with `blocksBuilt: false`. The 33 reflectivity levels, echo top and ProbSevere are not fetched yet.
 - The 12 minute hold test of D46 has its switch (`hold_forecast_minutes`) and has not been run.
+
+## File families, as published
+
+Written Dec 5, 2026, 12:14 AM MST, from the job's code at `BrandonChurch93/Weather-App-Data` (`job/lib.py`, `job/tasks.py`, `job/merge.py`). Everything from `index.json` to `sky/aurora.json` is PUBLISHED and MEASURED on the live address. The storm block files are the form the job is being built to in this same piece; a line below this section will say when they are live. The showcase day keeps the same relative paths under `data/showcase/day/fields/`.
+
+All JSON is written with no spaces (`separators=(',', ':')`) and one closing newline. All times are UTC, `YYYY-MM-DDTHH:MM:SSZ`.
+
+### Paths
+
+| Path | `{…}` form | Example |
+|---|---|---|
+| `index.json` | fixed name | |
+| `rain/{time}.png`, `rain/meta.json` | MRMS file time, `YYYYMMDD-HHMMSS` | `rain/20261205-064200.png` |
+| `now/{valid}/{layer}.png`, `now/{valid}/meta.json` | valid hour `YYYYMMDDHH`; layers `temp`, `wind`, `cloud`, `pres` | `now/2026120507/wind.png` |
+| `forecast/{run}/{layer}-f{FF}.png`, `forecast/{run}/meta.json` | run `YYYYMMDDHH`; `FF` 02 to 33, two digits; layers `rain`, `temp`, `wind`, `cloud`, `pres` | `forecast/2026120500/pres-f09.png` |
+| `storms/index.json` | fixed name | |
+| `storms/{id}/{time}-levels.png`, `storms/{id}/{time}.json` | id as DATA.md 8.1 (`kffc-sv-0142`); time `YYYYMMDDTHHMMZ` (the MRMS file time cut to the minute) | `storms/kffc-sv-0142/20260619T0136Z-levels.png` |
+| `sky/aurora.json` | fixed name | |
+
+### The grid of the map layers
+
+HRRR's own grid, Lambert conformal on a sphere of radius 6,371,229 m: reference latitude and the one standard parallel 38.5, central longitude -97.5, first point (south-west corner, the centre of cell 0,0) 21.138123 north, -122.719528 east, cells of 3,000 m, 1799 columns by 1059 rows.
+
+- Half size (`rain`, `temp`, `wind`, `cloud`): 900 columns by 530 rows. Cell (c, r), with r counted from the south, is the mean of the full cells with column 2c and 2c+1 and row 2r and 2r+1 (a missing full cell is left out of the mean; the last column and row repeat the edge). Its centre is at full-grid position 0.5 + 2c east and 0.5 + 2r north of the first point.
+- Quarter size (`pres`): 450 by 265, the same with 4: centre at 1.5 + 4c, 1.5 + 4r.
+- In the PNG the first row is the NORTH row: picture row y holds grid row r = rows - 1 - y. Columns run west to east.
+- MRMS rain is put on the half grid by taking each MRMS cell centre to its grid position (i, j), cell c = floor((i + 0.5) / 2), r = floor((j + 0.5) / 2), and averaging the MRMS cells in each half cell. A half cell with no MRMS cell, or only negative ones, is no data.
+
+### The PNG, for every layer
+
+8 bits a channel, no alpha, no palette, not interlaced. Chunks: `IHDR`, one `IDAT`, `IEND`, nothing else (no gamma, no colour profile). One-channel layers are colour type 0 (grey); `wind` and `pres` are colour type 2 (RGB). The value of a channel is `offset + step x byte`. A reader must read raw bytes, never colour-managed pixels.
+
+| Layer | Size | PNG | Channel: unit, offset, step, byte range | No data |
+|---|---|---|---|---|
+| `rain` | 900 x 530 | grey | rate, mm per hour, 0, 0.5, bytes 0 to 254 (0 to 127 mm/h; higher is clipped to 254) | 255 |
+| `temp` | 900 x 530 | grey | temperature, °F, -60, 0.75, bytes 0 to 254 (-60 to 130.5) | 255 |
+| `wind` | 900 x 530 | RGB | R: east part, mph, -127, 1, bytes 0 to 254. G: north part, the same. B: gust, mph, 0, 1, bytes 0 to 254. Parts are toward true east and true north (already turned from the grid's axes); a wind FROM the west has a positive east part | 255 in that channel |
+| `cloud` | 900 x 530 | grey | cover, percent, 0, 1, bytes 0 to 100 | 255 |
+| `pres` | 450 x 265 | RGB | sea level pressure, hPa, 900, 0.01, on the two-byte number R x 256 + G, 0 to 65534. B is always 0 | R = 255 and G = 255 (65535) |
+
+Rounding is to the nearest byte (`numpy.rint`, halves to even), then clipped to the byte range. Source units: HRRR kelvin to °F by (K - 273.15) x 1.8 + 32; metres per second x 2.2369363 = mph; rain rate kg/m²/s x 3600 = mm/h; pascals / 100 = hPa. The mean over cells is taken in the layer's unit before rounding, and the wind is turned before the mean.
+
+### `index.json`
+
+```
+{"schema":1,
+ "families":{
+  "rain":{"generated":T,"meta":"rain/meta.json",
+          "files":[{"path":"rain/20261205-064200.png","valid":T,"source":"MRMS_PrecipRate_00.00_20261205-064200.grib2.gz"}, …up to 12, oldest first]},
+  "storms":{"generated":T,"activeWarnings":N,"blocksBuilt":true,
+          "files":[{"path":"storms/index.json","valid":T},{"path":"storms/kffc-sv-0142/20260619T0136Z-levels.png","valid":T},{"path":"storms/kffc-sv-0142/20260619T0136Z.json","valid":T}, …]},
+  "now":{"generated":T,"run":"2026120506","valid":T,"meta":"now/2026120507/meta.json",
+          "files":[{"path":"now/2026120507/temp.png","valid":T,"bytes":N}, …wind, cloud, pres]},
+  "forecast":{"generated":T,"run":"2026120500","meta":"forecast/2026120500/meta.json",
+          "files":[{"valid":T,"files":["forecast/2026120500/rain-f02.png","forecast/2026120500/temp-f02.png","forecast/2026120500/wind-f02.png","forecast/2026120500/cloud-f02.png","forecast/2026120500/pres-f02.png"]}, …32 entries, f02 to f33]},
+  "sky":{"generated":T,"observation":T,"forecast":T,"files":[{"path":"sky/aurora.json","valid":T}]}},
+ "generated":T}
+```
+
+`schema` is a whole number and rises when a shape changes. A family that was never published is absent. `run` is `YYYYMMDDHH`. In `storms`, `valid` of a block file is the block's MRMS time. Under 20 KB (8,541 bytes now).
+
+### `meta.json` (`rain/`, `now/{valid}/`, `forecast/{run}/`)
+
+```
+{"schema":1,
+ "grid":{"projection":"lambert_conformal","earthRadiusMetres":6371229.0,"referenceLatitude":38.5,"standardParallel":38.5,
+         "centralLongitude":-97.5,"firstPoint":{"latitude":21.138123,"longitude":-122.719528,"corner":"south-west"},
+         "cellMetres":3000.0,"columns":1799,"rows":1059},
+ "windParts":"true east and true north","sourceWindRelativeToGrid":true,      (not in rain/meta.json)
+ "layers":{"temp":{"unit":"degF","columns":900,"rows":530,"rowOrder":"north to south","stride":2,"centreOfFirstCell":0.5,"note":"…",
+                   "channels":[{"name":"temperature","offset":-60.0,"step":0.75,"highest":254}],"noData":255,"value":"offset + step x byte"},
+           "wind":{…"unit":"mph","channels":[{"name":"east","offset":-127.0,"step":1.0,"highest":254},{"name":"north","offset":-127.0,"step":1.0,"highest":254},{"name":"gust","offset":0.0,"step":1.0,"highest":254}],"noData":255},
+           "cloud":{…"unit":"percent","channels":[{"name":"cover","offset":0.0,"step":1.0,"highest":100}],"noData":255},
+           "pres":{…"unit":"hPa","columns":450,"rows":265,"stride":4,"centreOfFirstCell":1.5,
+                   "channels":[{"name":"pressure","offset":900.0,"step":0.01,"bytes":2,"order":"red is the high byte, green the low byte, blue is 0","highest":65534}],"noData":65535},
+           "rain":{…"unit":"mm/h","channels":[{"name":"rate","offset":0.0,"step":0.5,"highest":254}],"noData":255}},
+ "run":"2026120500","source":"HRRR"}        (now/ adds "valid":T; rain/meta.json has "source":"MRMS PrecipRate", no "run", and the one layer "rain")
+```
+
+`firstPoint.longitude` is written as the file gives it after 237.280472 - 360, so it may read `-122.71952799999997`.
+
+### `sky/aurora.json`
+
+```
+{"schema":1,"source":"NOAA Space Weather Prediction Center, OVATION aurora","observation":T,"forecast":T,
+ "north":54,"south":24,"west":-126,"east":-66,"rows":31,"columns":61,
+ "order":"rows north to south, columns west to east, one value per whole degree",
+ "values":[1891 whole numbers, 0 to 100]}
+```
+
+`values[row x 61 + column]` is the value at latitude 54 - row, longitude -126 + column.
+
+### `storms/index.json`
+
+```
+{"schema":1,"generated":T,"activeWarnings":N,"blocksBuilt":true,
+ "storms":[{"id":"kffc-sv-0142",
+            "trackingCode":"/O.NEW.KFFC.SV.W.0142.260619T0138Z-260619T0300Z/",
+            "kind":"Severe Thunderstorm Warning",            (or "Tornado Warning")
+            "sent":"2026-06-18T21:38:00-04:00","ends":"2026-06-18T23:00:00-04:00",     (as the NWS writes them)
+            "damageThreat":"CONSIDERABLE",                  (or null)
+            "maxWindGust":70,"maxHailSize":1.0,             (numbers, mph and inches, or null)
+            "polygon":[[-84.50,33.66],[-84.44,33.90],[-83.92,34.06],[-83.86,33.84],[-84.50,33.66]],   (outer ring, longitude then latitude, closed)
+            "block":{"levels":"storms/kffc-sv-0142/20260619T0136Z-levels.png","json":"storms/kffc-sv-0142/20260619T0136Z.json"},   (or null: no block, DATA.md 8.6)
+            "blockTime":"2026-06-19T01:36:00Z",             (or null)
+            "echoTopKm":15.24,                              (or null)
+            "probSevere":null}, …up to 8, in the order of DATA.md 8.2]}
+```
+
+`probSevere`, when an outline overlaps the polygon: `{"id":"105303","probSevere":9,"probHail":1,"probWind":6,"probTor":1,"flashRate":2,"motion":{"toDegrees":32,"mph":18}}` (percent; flashes per minute; where the cell is going, degrees clockwise from north).
+
+### The storm block
+
+Box: the polygon's bounding box; side S km = the larger of its width and height in km, plus 60, held to 120 at least and 300 at most; centred on the bounding box's centre; rows = round(S / 1.11195), columns = round(S / (1.11195 x cos(centre latitude))); snapped so that cell edges fall on whole hundredths of a degree (MRMS cell centres are at x.xx5). Cells are 0.01 degree. One degree of latitude is taken as 111.195 km.
+
+`{time}-levels.png`: grey, 8 bits, the PNG rules above. Width = 33 x columns, height = rows. Slice k (0 = 0.5 km, 32 = 19 km) holds picture columns k x columns to (k + 1) x columns - 1. In a slice the first row is the north row and columns run west to east. dBZ = byte x 0.5 - 10; byte 0 = no echo (also missing, no coverage, anything under -9.75 dBZ, and a level whose file was absent). The highest byte is 255 (117.5 dBZ).
+
+`{time}.json`:
+
+```
+{"schema":1,"id":"kffc-sv-0142","time":"2026-06-19T01:36:00Z","source":"MRMS MergedReflectivityQC",
+ "box":{"west":-85.64,"south":32.51,"east":-82.72,"north":35.21},      (outer edges of the outer cells)
+ "columns":292,"rows":270,"cellDegrees":0.01,"sideKm":300.0,
+ "heightsMetres":[500,750,1000,1250,1500,1750,2000,2250,2500,2750,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,8000,8500,9000,10000,11000,12000,13000,14000,15000,16000,17000,18000,19000],
+ "levelsPresent":33,                                                   (how many of the 33 level files were read; under 20 means 8.6 row 1)
+ "scale":{"offset":-10.0,"step":0.5,"noEcho":0,"value":"dBZ = offset + step x byte"},
+ "layout":{"slices":33,"sliceColumns":292,"order":"lowest level first, left to right","rowOrder":"north to south"},
+ "echoTopKm":15.24,                                                    (highest 18 dBZ echo top inside the polygon, km above sea level; null when none)
+ "profile":[{"heightMetres":500,"maxDbz":41.5,"areaKm2":812.4,"centre":[-84.21,33.85]}, …33 rows, lowest first],
+ "flashRate":null,"motion":null}                                       (from ProbSevere when matched: a number, and {"toDegrees":N,"mph":N})
+```
+
+`profile` counts only cells whose centre lies inside the polygon. `maxDbz` is the strongest echo there, to 0.5, or null with no echo. `areaKm2` is the area of those cells at 20 dBZ or more (each cell 1.11195 km by 1.11195 x cos(its latitude) km), 0 with none, to one decimal. `centre` is the mean longitude and latitude of those cells, to 3 decimals, or null with none.
