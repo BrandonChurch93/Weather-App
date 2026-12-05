@@ -445,7 +445,10 @@ ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.arrival ? 'uniform vec3 uArrival;\n' : ''}${ownShape ? 'uniform vec3 uSeamMass;\n' : ''}uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+uniform vec3 uSeamMass;
+#endif
+uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
@@ -788,7 +791,9 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
   sunFar = uSunFar.x * (safePow(farAt, uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0) + safePow(farAt, uSunFill.z) * uSunFill.x * (1.0 - smoothstep(1.0 - uSunFill.y, 1.0, place)));
 ${own.arrival ? VAPOUR_RAY.slice(1) : ''}  if(dot(dc, dc) < 0.5){
-${ownShape ? wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', own.arrival === true).slice(1) : ''}    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
+#if OWN_SHAPE == 1
+${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', own.arrival === true).slice(1)}#endif
+    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
     // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.
     vec3 dr = reflect(dg, N2);
     vec3 P3r = P2 + dr * t1; vec3 N3r = safeNormalize(P3r - C);
@@ -804,7 +809,9 @@ ${ownShape ? wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seam
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
     seen = mix(seen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
 #endif
-${ownShape ? SEAM_MASS_WALL.slice(1) : ''}    trans = seen;
+#if OWN_SHAPE == 1
+${SEAM_MASS_WALL.slice(1)}#endif
+    trans = seen;
     path += t1;
   } else {
 #if ROUTE == 1

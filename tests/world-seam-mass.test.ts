@@ -32,8 +32,16 @@ describe('a seam before the mass', () => {
     expect(large.split('massCover = vp.a;').length - 1).toBe(2);
   });
 
-  it('a body that is not the large cloud reads none of it', () => {
-    expect(other).not.toContain('uniform vec3 uSeamMass;');
-    expect(other).not.toContain('wallVap');
+  it('a body that is not the large cloud reads none of it: every line of it stands under OWN_SHAPE == 1', () => {
+    expect(other).toContain('#define OWN_SHAPE 0');
+    const open: string[] = []; let lines = 0;
+    for (const line of other.split('\n')) {
+      const word = line.trim();
+      if (word.startsWith('#if')) open.push(word);
+      else if (word.startsWith('#else') || word.startsWith('#elif')) open[open.length - 1] = 'not ' + open[open.length - 1];
+      else if (word.startsWith('#endif')) open.pop();
+      else if (/uSeamMass|wallVap/.test(line)) { lines += 1; expect(open.some((o) => o.startsWith('#if OWN_SHAPE == 1')), line).toBe(true); }
+    }
+    expect(lines).toBeGreaterThan(4);
   });
 });
