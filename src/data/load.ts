@@ -372,6 +372,23 @@ export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: 
   };
 }
 
+/** The device gives no position in this long: `location-off` (12.1). */
+export const POSITION_WAIT_MS = 10 * 1000;
+/** The id of the place at the device's position (9.1). */
+export const HERE = 'here';
+/** An address answered with its status and body, or null when no answer came. */
+export type ReadAnswer = (address: string) => Promise<{ status: number; body: unknown | null } | null>;
+/**
+ * 12.6: the device's position is outside the forecast's area when POINT answers 404, or answers 200 with no
+ * `forecastHourly`, or answers 200 with the type "marine". Any other answer is not this.
+ */
+export function pointIsOutside(answer: { status: number; body: unknown | null }): boolean {
+  if (answer.status === 404) return true;
+  if (answer.status !== 200) return false;
+  const p = isObject(answer.body) && isObject(answer.body.properties) ? answer.body.properties : null;
+  return p !== null && (p.forecastHourly === null || p.forecastHourly === undefined || p.type === 'marine');
+}
+
 /** At most 4 decimals and no trailing zero: the form the source answers without sending the call elsewhere first. */
 const coordinate = (degrees: number): string => String(Number(degrees.toFixed(POINT_DECIMALS)));
 export const pointAddress = (latitude: number, longitude: number): string => `${NWS}/points/${coordinate(latitude)},${coordinate(longitude)}`;
