@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { WorldObject } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import type { Lobe } from '../src/world/glass/shape';
-import { BIRTHS_WHOLE, bornAtRate, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
+import { BIRTHS_REDUCED, BIRTHS_WHOLE, bornAtRate, rainBirths, rateK, slotAgeS, slotBorn, slotRank, veilShare } from '../src/world/weather/births';
 import { RAIN } from '../src/world/weather/settings';
 import { rainUniforms, updateRainUniforms, updateRainWeather, veilPerM } from '../src/world/weather/setup';
 import { SLOT } from '../src/world/weather/shaders';
@@ -100,6 +100,36 @@ describe('the births of the rain', () => {
     const more = rainBirths(rain({ born: 1, rateMmH: 15 }), at);
     expect(more.countK).toBe(1);
     expect(more.rateK).toBeCloseTo(383 / 98, 9);
+  });
+
+  it('falls at half its count under reduced motion (law M10), the same half on every frame, and whole without it', () => {
+    const object = rain({ rateMmH: RAIN.rate.listMmH, born: 1 });
+    // false, or not said: today's rain, number for number
+    for (const reducedMotion of [false, undefined]) {
+      const u = own();
+      expect(updateRainWeather(u, object, { ...at, reducedMotion })).toEqual(BIRTHS_WHOLE);
+      expect(u.uBirths.value.toArray()).toEqual([0, 0, 0, 1]);
+    }
+    // true: half the count, by the named setting, with or without an object in the frame
+    const u = own();
+    const reduced = updateRainWeather(u, object, { ...at, reducedMotion: true });
+    expect(reduced).toEqual(BIRTHS_REDUCED);
+    expect(rainBirths(undefined, { ...at, reducedMotion: true })).toEqual(BIRTHS_REDUCED);
+    expect(reduced.reduced).toBe(true);
+    expect(RAIN.reduced.countK).toBe(0.5);
+    expect(u.uBirths.value.z).toBe(1 - RAIN.reduced.countK);
+    const keptAt = (loop: number) => slots.map((slot, id) => (slotBorn(slot, loop, LOOP_S, reduced) ? id : -1)).filter((id) => id >= 0);
+    const kept = keptAt(0.2);
+    expect(Math.abs(kept.length / slots.length - RAIN.reduced.countK)).toBeLessThan(0.08);
+    for (const loop of [0, 0.51, 0.99]) expect(keptAt(loop)).toEqual(kept); // the same drops fall on every frame: none blinks in or out
+    // the dimples and rings are of the drops that fall: a slot left out is left out of the landings by the same test
+    for (const id of kept) expect(slotRank(slots[id])).toBeGreaterThanOrEqual(1 - RAIN.reduced.countK);
+    // it rides on the births and the rate: a rain that stopped is still stopped, a lower rate is halved again
+    const stopping = rainBirths(rain({ born: 0 }, { way: 'unform', share: 0.5, weatherBorn: false }), { ...at, reducedMotion: true });
+    expect(stopping.stoppedS).toBeGreaterThan(0);
+    expect(stopping.countK).toBe(RAIN.reduced.countK);
+    expect(rainBirths(rain({ born: 1, rateMmH: 1.3 }), { ...at, reducedMotion: true }).countK).toBeCloseTo((89 / 98) * RAIN.reduced.countK, 9);
+    expect(rainBirths(rain({ born: 1, rateMmH: 15 }), { ...at, reducedMotion: true }).countK).toBe(RAIN.reduced.countK);
   });
 
   it('thins the veil as the last drops land and gathers it as the first fall', () => {

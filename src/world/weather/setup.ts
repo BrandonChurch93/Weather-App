@@ -62,9 +62,10 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
 /**
  * Writes the frame's rain object into the rain's uniforms: when its drops are born, and how many (./births.ts).
  * Called once a frame after `updateRainUniforms`, with the frame's object of part `rain` as the frame gives it, or
- * undefined where the frame holds none. Returns the births, for whoever draws the rings by `slotBorn`.
+ * undefined where the frame holds none; `at.reducedMotion` is the frame's `reducedMotion` (law M10: half the count).
+ * Returns the births, for whoever draws the rings by `slotBorn` and the crowns by `reduced`.
  */
-export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number }): RainBirths {
+export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean }): RainBirths {
   const births = rainBirths(rain, at);
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
   u.uVeil.value.x *= veilShare(births);
