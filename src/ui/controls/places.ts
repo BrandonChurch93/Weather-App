@@ -14,6 +14,11 @@ export const CONTROL = {
   searchRest: 236,
   searchOpen: 300,
   searchButton: 44,
+  /** iPhone Search (screen 15): the field is 289 px wide from the left margin; "Cancel" stands at its right, 8 px clear (SCREENS.md 9). */
+  searchPhone: 289,
+  cancelGap: 8,
+  /** What iPhone 15 leaves for "Cancel": 393 less two margins of 20, the field and the gap. */
+  cancelWidth: 393 - 2 * 20 - 289 - 8,
   /** The bottom row: type size and the gap between words. */
   rowType: 15, rowTypePhone: 13, rowGap: 24, rowGapPhone: 22,
   /** The top of the bottom row in each reference frame. */
@@ -40,6 +45,8 @@ export interface ControlPlaces {
   searchField: Box | null;
   /** The round button on iPhone and Short. */
   searchButton: Box | null;
+  /** "Cancel" at the right of the field, on the Search screen of iPhone and Short. */
+  cancel: Box | null;
   bottomRow: Box | null;
 }
 
@@ -47,7 +54,7 @@ const READING: readonly Route[] = ['wind', 'humidity', 'pressure', 'sun', 'moon'
 
 export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean): ControlPlaces {
   const { layout, s, W, H, margin, top, area } = frame;
-  const none: ControlPlaces = { tabPill: null, backPill: null, searchField: null, searchButton: null, bottomRow: null };
+  const none: ControlPlaces = { tabPill: null, backPill: null, searchField: null, searchButton: null, cancel: null, bottomRow: null };
   if (layout === 'glance') return none;
   const pill = CONTROL.pillHeight * s;
   const left = area.x + margin;
@@ -63,6 +70,7 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
       backPill: hasBack ? { x: left, y: top, width: null, height: pill, centred: false } : null,
       searchField: { x: right - width, y: top, width, height: pill, centred: false },
       searchButton: null,
+      cancel: null,
       bottomRow: reading
         ? { x: left, y: frame.y(layout === 'desktop' ? CONTROL.rowTopDesktop : CONTROL.rowTopIpad, 'bottom'), width: null, height: CONTROL.rowType * s * 1.4, centred: false }
         : null,
@@ -75,8 +83,12 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
     return {
       tabPill: covered ? null : { x: centre, y: H - LAYOUT_RULES.tabPillOverBottom - pill, width: null, height: pill, centred: true },
       backPill: hasBack && !covered ? { x: left, y: top, width: null, height: pill, centred: false } : null,
-      searchField: null,
+      searchField: route === 'search' ? { x: left, y: top, width: CONTROL.searchPhone * s, height: pill, centred: false } : null,
       searchButton: route === 'search' ? null : { x: right - CONTROL.searchButton * s, y: top, width: CONTROL.searchButton * s, height: CONTROL.searchButton * s, centred: false },
+      cancel:
+        route === 'search'
+          ? { x: left + (CONTROL.searchPhone + CONTROL.cancelGap) * s, y: top, width: CONTROL.cancelWidth * s, height: pill, centred: false }
+          : null,
       bottomRow: reading ? { x: centre, y: frame.y(CONTROL.rowTopPhone, 'bottom'), width: null, height: CONTROL.rowTypePhone * s * 1.4, centred: true } : null,
     };
   }
@@ -84,10 +96,12 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
   // Short: the tab pill top centre and the search button top right, both 12 px from the top; the bottom row along the foot.
   const shortTop = Math.max(CONTROL.shortTop, frame.insets.top + LAYOUT_RULES.clearOfInset);
   return {
-    tabPill: { x: W / 2, y: shortTop, width: null, height: pill, centred: true },
+    // Search uses the iPhone screen on Short: the field and "Cancel", no tab pill.
+    tabPill: route === 'search' ? null : { x: W / 2, y: shortTop, width: null, height: pill, centred: true },
     backPill: hasBack ? { x: margin, y: shortTop, width: null, height: pill, centred: false } : null,
-    searchField: null,
+    searchField: route === 'search' ? { x: margin, y: shortTop, width: CONTROL.searchPhone, height: pill, centred: false } : null,
     searchButton: route === 'search' ? null : { x: W - margin - CONTROL.searchButton, y: shortTop, width: CONTROL.searchButton, height: CONTROL.searchButton, centred: false },
+    cancel: route === 'search' ? { x: margin + CONTROL.searchPhone + CONTROL.cancelGap, y: shortTop, width: CONTROL.cancelWidth, height: pill, centred: false } : null,
     bottomRow: reading ? { x: margin, y: H - margin - CONTROL.rowTypePhone * 1.4, width: null, height: CONTROL.rowTypePhone * 1.4, centred: false } : null,
   };
 }

@@ -7,7 +7,8 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { placesSummary, sortStorms, stormValues } from './storm';
+import { parseStormsIndex, type Places } from './places';
+import { placesSummary, sortStorms, stormValuesWith } from './storm';
 import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
@@ -55,6 +56,8 @@ export const path = {
   alerts: 'alerts.json',
   /** SKY: the trimmed aurora grid of the data repo (6.3). */
   aurora: 'fields/sky/aurora.json',
+  /** STORMS: the index of the storm blocks (6.3, 8.5). */
+  storms: 'fields/storms/index.json',
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -103,6 +106,10 @@ export interface SetOptions {
   deviceZone?: string | null;
   /** Live mode: the id of the place that came from the device's own position, if any. */
   currentPlace?: string | null;
+  /** FIELDS: S(0) to S(7) of the `pres` layer at each place, in hPa, by place id (3.5). */
+  pressureSteps?: Record<string, readonly (number | null)[]> | null;
+  /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
+  gazetteer?: Places | null;
 }
 export interface SetValues {
   way: Way;
@@ -168,11 +175,11 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
-    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
-  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValues(w) }));
+  const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }) }));
   return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null) };
 }
 
@@ -203,6 +210,7 @@ export async function readSet(folder: string, readJson: ReadJson): Promise<RawSe
   }
   await take(path.alerts);
   await take(path.aurora);
+  await take(path.storms);
   return { manifest, files };
 }
 

@@ -21,6 +21,8 @@ const probe = (file) => JSON.parse(run('ffprobe', ['-v', 'error', '-print_format
 /** The words a visitor reads: the page without its markup. */
 const visible = (html) => html.replace(/<!doctype html>/i, '').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 
+/** The bytes of the typeface, carried in the style sheet: letters of base64, not words. */
+const CARRIED = /data:font\/woff2;base64,[A-Za-z0-9+/=]+/g;
 const RECORD = 'made by a maker of pictures';
 const WORKING_ADDRESS = 'https://working.invalid/the-working-address';
 const fx = mkdtempSync(join(tmpdir(), 'review-fixture-'));
@@ -218,8 +220,13 @@ test('no outside request and relative paths only', () => {
     }
     const css = readFileSync(join(built.out, 'page.css'), 'utf8');
     const script = readFileSync(join(built.out, 'page.js'), 'utf8');
-    for (const text of [css, script]) assert.doesNotMatch(text, /https?:|\/\/[a-z]|@import|fetch\(|XMLHttpRequest|import\(/i);
-    for (const url of [...css.matchAll(/url\(['"]?([^'")]+)/g)].map((m) => m[1])) assert.ok(existsSync(join(built.out, url)), `missing: ${url}`);
+    for (const text of [css.replace(CARRIED, ''), script]) assert.doesNotMatch(text, /https?:|\/\/[a-z]|@import|fetch\(|XMLHttpRequest|import\(/i);
+    // The one address in the style sheet is the typeface, carried inside it, so a sandboxed frame has it too.
+    const urls = [...css.matchAll(/url\(['"]?([^'")]+)/g)].map((m) => m[1]);
+    assert.equal(urls.length, 1);
+    assert.ok(urls[0].startsWith('data:font/woff2;base64,'));
+    assert.ok(Buffer.from(urls[0].slice('data:font/woff2;base64,'.length), 'base64').equals(readFileSync(join(ROOT, 'public', 'fonts', 'InterVariable.woff2'))), 'the typeface is not the app\'s');
+    assert.ok(existsSync(join(built.out, 'fonts', 'LICENSE.txt')));
     assert.doesNotMatch(script, /Math\.random|Date\.now|performance\.now/);
   }
 });
@@ -232,7 +239,7 @@ test('no banned word or mark in either page, and the screens and kinds carry the
       assert.doesNotMatch(file.slice(built.out.length), /perplexity|[!\u2014]/i);
     }
     for (const file of walk(built.out).filter((f) => /\.(html|css|js|json)$/.test(f))) {
-      const text = readFileSync(file, 'utf8');
+      const text = readFileSync(file, 'utf8').replace(CARRIED, '');
       assert.doesNotMatch(text, /\u2014|&mdash;|&#8212;|&#x2014;/i, `${file} has an em dash`);
       assert.doesNotMatch(text, /claude|anthropic|openai|chatgpt|\bAI\b|ffmpeg|ffprobe|playwright|vite\b|chromium|node\.js|\bnpm\b|generated (?:by|with)|built (?:by|with)|made (?:by|with)|powered by/i, `${file} names a tool or a builder`);
     }
