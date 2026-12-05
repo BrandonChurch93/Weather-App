@@ -413,7 +413,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
     // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null });
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout });
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
