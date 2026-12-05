@@ -32,7 +32,8 @@ type HumField = 'value' | 'dew' | 'comfort' | 'visibility' | 'low_tonight' | 'ou
 type PresField = 'value' | 'trend' | 'next6' | 'past3' | 'outlook';
 type SunField = 'next' | 'next_time' | 'until' | 'rise' | 'set' | 'daylight' | 'last_light' | 'first_light' | 'outlook';
 type MoonField = 'lit' | 'phase' | 'set' | 'rise' | 'next_full' | 'outlook';
-type CityField = 'temp' | 'wind' | 'cloud' | 'sky' | 'condition';
+/** `name` is the city's own name; `gust` is there only when it is 3 mph or more over the speed, and for a city under a warning it is the warning's highest gust (kit/spec/DATA.md 3.8, 7.6). */
+type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition';
 /** `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}". */
 type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
 /** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */

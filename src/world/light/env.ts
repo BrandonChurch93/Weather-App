@@ -42,6 +42,9 @@ vec3 skySpan(vec3 d, float span){
   }
   return sum / max(all, 1e-4);
 }
+// The same blurred copy at the ray, one read: for a reader that needs the sky softly and cheaply (near water at the
+// frame's foot). Up and down one texel is 1 / PANORAMA.softHeight of the sine of the height; no sun's disc is in it.
+vec3 skySoft(vec3 d){ return textureLod(uPanoSoft, vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d.y, 0.0)), 0.0).rgb; }
 vec3 envSoft(vec3 d){ return d.y >= 0.0 ? skyBlend(d, 1.0) : seaShort(d); }
 // The panorama blurred by roughness: the centre and four fixed taps on a cone that opens with roughness.
 vec3 envRough(vec3 d, float rough){

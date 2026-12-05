@@ -1,7 +1,7 @@
 // The hits of the rain: one pure function that the crowns and the water's rings both read (the lead's ruling D88).
 import { describe, expect, it } from 'vitest';
 import { landings, sinceLandS } from '../src/world/weather/hits';
-import type { Slot } from '../src/world/weather/slots';
+import { slotInUse, type Slot } from '../src/world/weather/slots';
 
 const slots: Slot[] = [
   { birth: 0.1, x: 0.05, z: 0.02, sizeMm: 1.2, beadY: 0.23, fallShownS: 0.433 },
@@ -28,6 +28,18 @@ describe('the hits of the rain', () => {
     const still = landings(slots, { ...setup, lean: [0, 0] });
     expect(still[0].x).toBe(slots[0].x);
     expect(still[0].z).toBe(slots[0].z);
+  });
+
+  it('takes the slots in use evenly through the list, so a thinner rain falls all through the loop', () => {
+    const count = 20384, inUse = 3920; // Desktop's slots and the phone's
+    const used = Array.from({ length: count }, (_, id) => slotInUse(id, inUse, count));
+    expect(used.filter(Boolean)).toHaveLength(inUse);
+    for (let part = 0; part < 16; part++) {
+      const here = used.slice(part * count / 16, (part + 1) * count / 16).filter(Boolean).length;
+      expect(Math.abs(here - inUse / 16)).toBeLessThanOrEqual(1);
+    }
+    expect(Array.from({ length: count }, (_, id) => slotInUse(id, count, count)).every(Boolean)).toBe(true);
+    expect(Array.from({ length: count }, (_, id) => slotInUse(id, 0, count)).some(Boolean)).toBe(false);
   });
 
   it('counts only the slots in use and tells the time since a landing', () => {
