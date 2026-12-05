@@ -197,6 +197,45 @@ describe('stageMove: one staging from two and a move', () => {
       lastGlass = glass;
     }
   });
+  it('a fall both kinds hold (D48): one sculpture, the rate eases and the fall never stops; two sculptures, it stops on beat 1 and the new rate holds from beat 3; never an arrival', () => {
+    const kind = motion.MOVES['kind-to-kind'];
+    const staged = (code: string, sculpture: string, rateMmH: number): Staged => ({
+      ...madeUp(from, 0), air: airOf(code),
+      objects: [object('world.sky', 'sky', 0), object('world.rain', 'rain', 0, { rateMmH, born: 1 }), object(sculpture, 'glass', 0)],
+    });
+    const rainAt = (a: Staged, b: Staged, beat: number) => {
+      const rain = motion.stageMove(a, b, motion.moveState(kind, 0, motion.barsOfBeats(beat), { film: true })).objects.filter((one) => one.id === 'world.rain');
+      expect(rain).toHaveLength(1);
+      expect(rain[0].arrival).toBeUndefined();
+      return rain[0].values;
+    };
+    // One sculpture: the same glass at both ends.
+    const light = staged('rain', 'now.sculpture', 2.5);
+    const heavy = staged('heavy_rain', 'now.sculpture', 50);
+    expect(motion.fallStops(light, heavy)).toBe(false);
+    let last = 2.5;
+    for (let f = 1; f < 240; f += 1) {
+      const values = rainAt(light, heavy, (f / 240) * kind.lengthBeats);
+      expect(values.born).toBe(1);
+      expect(values.rateMmH as number).toBeGreaterThanOrEqual(last);
+      last = values.rateMmH as number;
+    }
+    expect(last).toBeGreaterThan(49);
+    // Two sculptures: the fall stops and starts.
+    const other = staged('thunderstorm', 'thunderstorm.sculpture', 50);
+    expect(motion.fallStops(light, other)).toBe(true);
+    for (let f = 1; f < 240; f += 1) {
+      const beat = (f / 240) * kind.lengthBeats;
+      const values = rainAt(light, other, beat);
+      const started = beat >= (kind.newWeatherStartsBeat as number);
+      expect(values.born).toBe(started ? 1 : 0);
+      expect(values.rateMmH).toBe(started ? 50 : 2.5);
+    }
+    // One rate in both kinds and two sculptures: it still stops.
+    expect(rainAt(staged('rain', 'now.sculpture', 50), other, 1).born).toBe(0);
+    // A kind with no fall of its own is not touched.
+    expect(motion.stageMove(light, heavy, motion.moveState(kind, 0, 0.5, { film: true })).objects.find((one) => one.id === 'world.sky')?.values.born).toBeUndefined();
+  });
   it('reduced motion: a fade, nothing travels, the camera stands at one end or the other, the weather stays', () => {
     const fade = motion.reducedMove(move);
     const cameras = new Set<string>();

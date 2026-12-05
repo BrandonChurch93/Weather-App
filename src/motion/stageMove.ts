@@ -136,6 +136,40 @@ function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: b
   return { id: to.id, part: late ? to.part : from.part, unit: late ? to.unit : from.unit, at: poseBetween(from.at, to.at, place), box: mixVec(from.box, to.box, place), values };
 }
 
+/**
+ * The one value every falling part reads for how much is being born (D48;
+ * kit/spec/MOTION.md, 9.3, Kind to kind): the share of the part's own full
+ * birth rate, 0 to 1. The stager writes 1 on every falling part, in every
+ * kind that holds it, and that is the mark of a falling part. The mover alone
+ * writes anything else, and only here.
+ */
+export const BORN = 'born';
+/** The ids of the world's own objects, the same on every screen of one kind (D47). */
+export const WORLDS = 'world.';
+const fallsIn = (object: WorldObject): boolean => object.id.startsWith(WORLDS) && typeof object.values[BORN] === 'number';
+/** What a staging holds that is not the world's own: its sculpture and its screen's things, by name and part. */
+const ownOf = (staged: Staged): string => staged.objects.filter((one) => !one.id.startsWith(WORLDS)).map((one) => `${one.id} ${one.part}`).sort().join('|');
+/**
+ * Whether the fall stops and starts in this move: the kind changes and the
+ * sculpture is another one (something not the world's leaves, arrives or
+ * changes its part). With one sculpture at both ends the glass stays, the
+ * values ease across the whole move and the fall never stops.
+ */
+export function fallStops(from: Staged, to: Staged): boolean {
+  return from.air.kind !== to.air.kind && ownOf(from) !== ownOf(to);
+}
+/**
+ * A falling part of the world through a move in which the fall stops: the
+ * old kind's values hold with nothing born while what is in the air lands,
+ * and the new kind's hold from the beat the new weather starts. No arrival:
+ * the stop and the start are in the value `born`.
+ */
+function fallBetween(old: MovedObject, next: MovedObject, state: MoveState): MovedObject {
+  const held = state.newWeatherBorn ? next : old;
+  const born = state.newWeatherBorn || state.oldWeatherBorn ? (held.values[BORN] as number) : 0;
+  return { ...held, values: { ...held.values, [BORN]: born } };
+}
+
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
 function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArrival | undefined {
@@ -159,12 +193,14 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   const toById = new Map<string, MovedObject>(to.objects.map((object) => [object.id, object]));
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
+  const stops = !reduced && fallStops(from, to);
 
   for (const old of from.objects as MovedObject[]) {
     const next = toById.get(old.id);
     if (next) {
       // One object through the move.
-      if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
+      if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
+      else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
       else if (reduced) objects.push(late ? next : old);
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
