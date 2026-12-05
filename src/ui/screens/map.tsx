@@ -12,6 +12,7 @@ import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapTitle, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, MAP_SHORT, STEPS, type Layer } from './group3/mapPlaces';
 import type { Group3Layout } from './group3/places';
+import { moved } from './shared/move';
 
 /** The page's name, there to be read aloud; the headline block under it is what is seen. */
 const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 } as const;
@@ -134,4 +135,4 @@ const map: ScreenDefinition = {
   },
 };
 
-export default map;
+export default moved(map);

@@ -36,3 +36,12 @@ export function typeClass(role: TypeRoleName, options: TypeOptions = {}): string
 export function unitClass(options: { reading?: boolean; percent?: boolean } = {}): string {
   return [styles.type, options.reading ? styles.readingUnit : styles.unit, options.percent ? styles.percent : ''].filter(Boolean).join(' ');
 }
+
+/**
+ * A piece at its own share of white, 0 to 1: a word inside a role that is lighter or quieter than the role, or a
+ * drawn mark in a control (its paths take `currentColor`). Spread it on the element: `<span {...whiteAt(0.74)}>`.
+ * Unlike a colour set by hand it brightens and dims with the control it is in.
+ */
+export function whiteAt(share: number): { className: string; style: Record<string, number> } {
+  return { className: styles.white!, style: { '--type-white': share } };
+}

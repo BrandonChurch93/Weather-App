@@ -1,10 +1,11 @@
 // The glass's bright lines (lead's ruling D63): each comes from the one body of light(), is zero when that light is
 // zero, and stands on the body's side toward the sun. Held on the closed forms (src/world/glass/lines.ts) and on the
 // shader's text; the same held on a drawn frame is listed as still to do.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceKeep, faceShare, faceSky, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSunShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -24,6 +25,33 @@ describe('the glass\'s bright lines', () => {
     for (const place of [EDGE, BAND, SECOND]) expect(sunLine([0, 0, 0], V, LEFT, S, place).map(Math.abs)).toEqual([0, 0, 0]);
     expect(sunFar([0, 0, 0], V, RIGHT, S, EDGE).map(Math.abs)).toEqual([0, 0, 0]);
     expect(sunGlint([0, 0, 0], S, S).map(Math.abs)).toEqual([0, 0, 0]);
+    expect(sunCore([0, 0, 0], V, LEFT, S, EDGE).map(Math.abs)).toEqual([0, 0, 0]);
+  });
+
+  it('carry the sun\'s hard heart as one small spot on the rim toward the sun, with a hard edge', () => {
+    const S = sunAt(-38, 7.5), c = GLASS.sunCore;
+    // where the spot stands: the sun's side across the view ray, raised by the named share of the up direction
+    const t = S[0] * V[0] + S[1] * V[1] + S[2] * V[2], side = [S[0] - V[0] * t, S[1] - V[1] * t, 0], sl = Math.hypot(side[0]!, side[1]!);
+    const raw = [side[0]! / sl, side[1]! / sl + c.lift, 0], rl = Math.hypot(raw[0]!, raw[1]!), at = [raw[0]! / rl, raw[1]! / rl, 0] as const;
+    const turned = (byDeg: number) => [at[0] * Math.cos(byDeg * deg) - at[1] * Math.sin(byDeg * deg), at[0] * Math.sin(byDeg * deg) + at[1] * Math.cos(byDeg * deg), 0] as const;
+    // full at its heart: the gain times the sun, times how far ahead of the eye the sun stands
+    expect(sunCore(SUN, V, at, S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    expect(c.gain * SUN[0]).toBeGreaterThan(10); // many times white, so it clips and the glow stands round it
+    // a hard edge: still full at half its radius, gone at its radius, along the outline and into the wall
+    expect(sunCore(SUN, V, turned(c.halfDeg * (1 - c.edge) * 0.99), S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 6);
+    expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
+    expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
+    expect(sunCore(SUN, V, at, S, c.reach * 1.01)[0]).toBe(0);
+    expect(c.reach).toBeLessThan(1); // it stays in the wall
+    // one spot: nothing on the far side, nothing under the body, nothing from a sun behind the eye
+    expect(sunCore(SUN, V, RIGHT, S, EDGE)[0]).toBe(0);
+    expect(sunCore(SUN, V, [0, -1, 0], S, EDGE)[0]).toBe(0);
+    expect(sunCore(SUN, V, at, [-S[0], S[1], -S[2]], EDGE)[0]).toBe(0);
+    // it moves with the sun: the sun on the right, the spot on the right
+    expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    const src = glassFrag(0, true);
+    expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);');
+    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
   });
 
   it('give exactly zero from the sky when the sky is black, and a line all round when it is not', () => {
@@ -83,11 +111,59 @@ describe('the glass\'s bright lines', () => {
     expect(sunGlint(SUN, sunAt(-18, 7.5), S)[0]).toBeLessThan(1e-6);
   });
 
+  it('are placed on the large cloud by its lobes\' own shape, not by its mesh or a drawn target (no stepped bands at a seam)', () => {
+    const src = glassFrag(0, true), dressed = glassFrag(0, true, 'shell', false);
+    expect(Number.isInteger(GLASS.ontoShape) && GLASS.ontoShape >= 1).toBe(true);
+    expect(src).toContain(`for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }`);
+    expect(src).toContain('float bodyBehind = behindLobes(Wp, V) - 2.0 * R * ci;');
+    expect(src).toContain('float bodyBeside = besideLobes(Wp + No * (inM * uSeamOut.x + uSeamOut.y), V, length(Wp - cameraPosition));');
+    expect(src).toContain('vec3 Nb = lobeNormal(P3);');
+    // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
+    const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));
+    expect(main(dressed)).toMatch(/#if OWN_SHAPE == 1[\s\S]*#else\s+float bodyBehind = bk\.a - length\(Wp - cameraPosition\) - 2\.0 \* R \* ci;/);
+  });
+
+  it('answer a touch (MOTION 9.6): the rim brighter by the share handed, a ring of light from the point touched, both of the light of light() and the sky', () => {
+    const t = GLASS.touchRing, reach = 0.4;
+    // The ring stands at the share of its reach done, strongest as it leaves and gone as it arrives.
+    expect(touchRing(0.5 * reach, 0.5, reach)).toBeCloseTo(t.gain * 0.5, 12);
+    expect(touchRing(0, 0, reach)).toBeCloseTo(t.gain, 12);
+    expect(touchRing(reach, 1, reach)).toBe(0);
+    expect(touchRing(0.5 * reach + 4 * reach * t.wide, 0.5, reach)).toBeLessThan(t.gain * 1e-6);
+    expect(t.reach).toBeGreaterThan(0); expect(t.reach).toBeLessThanOrEqual(1); expect(t.wide).toBeLessThan(0.25);
+    // What the shader is handed: nothing at rest, the same ring under a press.
+    expect(touchUniforms(null, [0.5, 0.5], reach).ring).toEqual([0.5, 0.5, 0, 0]);
+    expect(touchUniforms(0.25, [0.3, 0.7], reach)).toEqual({ ring: [0.3, 0.7, 0.25 * reach, t.gain * 0.75], wide: reach * t.wide });
+    const src = glassFrag(0, true);
+    expect(src).toContain('lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));');
+    expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
+    // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU } });");
+    expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
+    expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);
+  });
+
+  it('are drawn by a pipeline that is kept through a size move: a new width or height resizes the targets in place', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain("const made = [f.layout, f.pixelRatio, f.tier, f.capture, glassHeightM].join('|');");
+    // a screen with no sculpture keeps the pipeline in hand: the height is only ever taken from a frame that has one
+    expect(pipeline).toContain('if (glass) glassHeightM = glass.box[1];');
+    expect(pipeline).toContain('inner.resize(f.width, f.height);');
+    expect(pipeline).toContain('for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);');
+    expect(pipeline).toContain('uRT: { value: rtSize }');
+    // The frame's cameras are the camera handed with the frame, whole: the config's horizon row is read only to fit
+    // the cloud to its seen box at rest and to make the two cameras before the first frame.
+    const run = pipeline.slice(pipeline.indexOf('function setCameras'), pipeline.indexOf('function drawPart'));
+    expect(run).toContain('cam.projectionMatrix.copy(camera.projectionMatrix)');
+    expect(run).not.toMatch(/camCfg\.horizonY|config\.camera\.now/);
+  });
+
   it('are drawn by the shader only as shares of the body of light() and of the sky\'s own picture', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');
     expect(src).toContain('Light L = light(vWp, N); vec3 sunNow = bodyLight(L);');
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);');
+    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
     expect(src).toContain('vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }');
     expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
     expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.y, N.z)), uSkyDome.x); }');
@@ -103,11 +179,24 @@ describe('the glass\'s bright lines', () => {
     // seen in the middle of a lobe, more toward the rim, and only a named share of it over the wall
     expect(faceShare(1, 12)).toBeCloseTo(GLASS.faceSky.middle, 9);
     expect(faceShare(0.3, 3)).toBeGreaterThan(faceShare(0.9, 3));
-    expect(faceShare(0.3, 0.5)).toBeCloseTo(GLASS.faceLook.wall * (Math.pow(0.7, GLASS.faceSky.tight) + GLASS.faceSky.middle + GLASS.faceBand.gain), 9);
+    expect(faceShare(0.3, 0.5)).toBeCloseTo(Math.pow(0.7, GLASS.faceSky.tight) + GLASS.faceSky.middle + GLASS.faceBand.gain, 9);
+    // the wall is clear glass: over it the sky's part and the sun's part keep their named shares, whole past the second line
+    expect(faceWall(0.5)).toEqual([GLASS.faceLook.wall, GLASS.faceSun.wall]);
+    expect(faceWall(12)).toEqual([1, 1]);
+    expect(GLASS.faceLook.wall).toBeLessThanOrEqual(0.1);
+    // the inner lines are broken: full over a part of the body, a named share of them over the next
+    expect(lineWhole(1)).toBe(1);
+    expect(lineWhole(0)).toBeCloseTo(GLASS.lineBreak.share, 9);
+    expect(GLASS.lineBreak.share).toBeLessThan(0.5);
     // warm and bright on the faces turned to the sun, the sky alone on those turned away
-    const lit = faceSky(SKY, SUN, V, toSun, S, 0.4, 3), far = faceSky(SKY, SUN, V, away, S, 0.4, 3), sky = faceSky(SKY, NONE, V, away, S, 0.4, 3);
+    const lit = faceSky(SKY, SUN, V, toSun, S, 0.05, 3), far = faceSky(SKY, SUN, V, away, S, 0.05, 3), sky = faceSky(SKY, NONE, V, away, S, 0.05, 3);
     expect(lit[0]).toBeGreaterThan(2 * far[0]);
     expect(far[2]).toBeCloseTo(sky[2], 3);
+    // the middle of a lobe is clear: seen straight on and far inside the second line, the sun adds nothing to the face
+    expect(faceSunShare(1, 12)).toBe(0);
+    expect(faceSky(NONE, SUN, V, toSun, S, 1, 12)).toEqual([0, 0, 0]);
+    expect(faceSky(SKY, SUN, V, toSun, S, 1, 12)[2]).toBeCloseTo(SKY[2] * GLASS.faceSky.gain * GLASS.faceSky.middle, 9);
+    expect(GLASS.faceSun.rim).toBeGreaterThan(GLASS.faceSky.tight);
     // a face turned down to the sea keeps a named share; a seam keeps its sheen only as far as its face looks up
     expect(faceKeep(0)).toBe(1);
     expect(faceKeep(1)).toBeCloseTo(GLASS.faceLook.under, 9);
@@ -127,8 +216,13 @@ describe('the glass\'s bright lines', () => {
     expect(wallTurnRadius(0.02)).toBeGreaterThan(0.02);
     expect(wallTurnRadius(0.3)).toBeLessThan(0.3);
     const src = glassFrag(0, true);
-    expect(src).toContain('vec3 lit = envLod(d, uFaceSky.x) * uFaceSky.y + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y));');
-    expect(src).toContain('return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));');
+    expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
+    expect(src).toContain('vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
+    expect(src).toContain('vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
+    expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);');
+    expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
+    expect(src).toContain('vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);');
+    expect(src).toContain('vec3 thin = vec3(firstCrisp(place), wallPeak(place), shp.z) * keep;');
     expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 

@@ -19,7 +19,7 @@ uniform float uVLen, uVSigma, uVTile, uVShrink, uLobeK; uniform vec2 uVDeep; uni
 uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The vapour's own noise and its kind, set by vapourUniforms(). Where the drawer has not joined them (uVOwn is 0) the
 // shared noise stands in and the kind is the default one.
-uniform sampler3D uVapourNoise; uniform float uVOwn, uVLoopSec; uniform vec4 uVKind;
+uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec; uniform vec4 uVKind;
 float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
@@ -46,8 +46,9 @@ float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * 
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
 float vBody(vec3 u, float n0, float fill){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
-  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y));
+  float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
+  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y)) * rs;
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
@@ -93,9 +94,27 @@ float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 +
 float vHash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float ign(vec2 p){
   p = floor(p);
-  float h = vHash(p) - 0.25 * (vHash(p + vec2(1.0, 0.0)) + vHash(p - vec2(1.0, 0.0)) + vHash(p + vec2(0.0, 1.0)) + vHash(p - vec2(0.0, 1.0)));
   float turn = uLoop * ${f(V.jitterTurns)};
+  if(uVOwn > 0.5) return fract(texture(uVBlue, (p + 0.5) / ${f(V.blueTile)}).r * ${f(255 / 256)} + turn);
+  float h = vHash(p) - 0.25 * (vHash(p + vec2(1.0, 0.0)) + vHash(p - vec2(1.0, 0.0)) + vHash(p + vec2(0.0, 1.0)) + vHash(p - vec2(0.0, 1.0)));
   return fract(0.5 + ${f(V.jitterSpread)} * h + turn);
+}
+// The half-size march laid up to full size with care for edges (METHOD part 2). halfTex: the march's premultiplied
+// colour and cover at half size; keyTex: in its red, how far from the eye each half-size pixel's own start on the
+// inner wall lies, metres. uv: this pixel's place in the frame, 0 to 1; halfSize: the half-size targets' size in px;
+// key: this pixel's own distance. The four nearest are weighed by nearness and by how close their distance is to
+// this pixel's own, so the vapour does not run across a seam or the outline; where none is close, the closest stands.
+vec4 vapourLift(sampler2D halfTex, sampler2D keyTex, vec2 uv, vec2 halfSize, float key){
+  vec2 g = uv * halfSize - 0.5; vec2 b = floor(g); g -= b;
+  vec4 sum = vec4(0.0), best = vec4(0.0); float ws = 0.0, bd = 1e9;
+  for(int j = 0; j < 2; j++){ for(int i = 0; i < 2; i++){
+    vec2 st = (b + vec2(float(i), float(j)) + 0.5) / halfSize;
+    vec4 c = texture(halfTex, st); float dk = abs(texture(keyTex, st).r - key);
+    float w = (i == 0 ? 1.0 - g.x : g.x) * (j == 0 ? 1.0 - g.y : g.y) * exp(-min(dk / ${f(V.liftDepthM)}, 40.0));
+    sum += c * w; ws += w;
+    if(dk < bd){ bd = dk; best = c; }
+  } }
+  return ws > 1e-4 ? sum / ws : best;
 }
 // Front to back; 6 short steps toward the sun or moon at each step (METHOD part 2). Premultiplied colour, and cover.
 vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
@@ -104,7 +123,8 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
-  vec3 ld = safeNormalize(mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}));
+  vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
+  vec3 ld = safeNormalize(lb);
   float phase = mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566;
   // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
   // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and

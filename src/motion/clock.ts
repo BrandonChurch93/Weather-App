@@ -9,7 +9,7 @@ import { liveBarSeconds, motionAtFilmSeconds, motionAtSeconds, type FilmBar, typ
 import {
   AWAY_LATER_LAUNCH_MINUTES, AWAY_TRAVEL_FROM_MINUTES, CYCLE_MARGIN, HALF_SPEED, HALF_SPEED_KINDS, LIGHTNING_GAP_BEATS,
   LIGHTNING_GAP_SECONDS, LIVE_FRAME_CAP_SECONDS, LOOP_BARS, MAP_HOLD_BEATS, MAP_PLAY_BARS, MAP_PLAY_FALLBACK_BARS, MAP_STEPS,
-  PHASE_STEPS, REAL_SPEED, SCHEDULE_BARS, SKY_HOURS_PER_BEAT,
+  OTHER_BAR_STEP, PHASE_STEPS, REAL_SPEED, SCHEDULE_BARS, SKY_HOURS_PER_BEAT,
 } from './settings';
 
 export type Beats = number;
@@ -173,30 +173,80 @@ export const EVENT_NAMES: readonly EventName[] = [
 /** An instant of an event that a cue of the film can stand on a beat (kit/spec/FILM.md, the column Instant). */
 export type EventInstant = 'start' | 'peak' | 'let-go' | 'overshoot' | 'touch' | 'launch' | 'landing';
 /**
- * One event line of an object's block: how many times it fires per schedule, its written length,
- * the beats from its start to each named instant, and whether it comes once on arrival.
+ * Where a line's starts may stand on the schedule: any whole beat (2.1), a bar line ("starting on a bar line",
+ * 3.25; "on the first beat of a bar", 3.22), or the first beat of every other bar (3.1).
  */
-export interface EventLine { name: EventName; timesPerSchedule: number; lengthBeats: Beats; instants?: Partial<Record<EventInstant, Beats>>; arrival?: boolean }
+export type EventStarts = 'beat' | 'bar' | 'other-bar';
+/**
+ * One event line of an object's block: how many times it fires per schedule, its written length,
+ * the beats from its start to each named instant, and whether it comes once on arrival. The last
+ * three fields are the rules a kind's own Events line adds to 2.1; each is left out where the kit writes none.
+ */
+export interface EventLine {
+  name: EventName; timesPerSchedule: number; lengthBeats: Beats; instants?: Partial<Record<EventInstant, Beats>>; arrival?: boolean;
+  /** Where its starts stand. Left out: any whole beat. */
+  starts?: EventStarts;
+  /** "Never inside a `burst`" (3.5): the first `clearBeats` of the event never run while an event of that name on the same object runs. */
+  neverInside?: { name: EventName; clearBeats: Beats };
+  /** "Never two in one beat" (3.21): two starts of the line stand at least this many beats apart, round the schedule. */
+  apartBeats?: Beats;
+}
 /** One start on the schedule: a whole beat from 0 up to the schedule's beats. */
 export interface ScheduledEvent { name: EventName; startBeat: Beats; lengthBeats: Beats }
 export interface MoveSpan { startBars: MotionBars; endBars: MotionBars }
 export interface EventState { name: EventName; share: Share; startBars: MotionBars }
 
-/** The natural schedule of one object (2.1): starts are seeded, on whole beats, and no two events of one object start on the same beat. */
+/** The beats a line's starts may stand on. `other-bar`: the even bars or the odd ones, by the object's seed and the line. */
+function startSlots(starts: EventStarts, objectSeed: number, lineIndex: number): Beats[] {
+  const beats = SCHEDULE_BARS * BEATS_PER_BAR;
+  if (starts === 'beat') return Array.from({ length: beats }, (_, beat) => beat);
+  const bars = Array.from({ length: SCHEDULE_BARS }, (_, bar) => bar);
+  if (starts === 'bar') return bars.map((bar) => bar * BEATS_PER_BAR);
+  const first = Math.floor(hashToUnit(hashSeed(objectSeed, starts), lineIndex) * OTHER_BAR_STEP);
+  return bars.filter((bar) => bar % OTHER_BAR_STEP === first).map((bar) => bar * BEATS_PER_BAR);
+}
+/** The beats from `from` on to `to`, going round the schedule. */
+const beatsOn = (from: Beats, to: Beats, beats: Beats): Beats => (((to - from) % beats) + beats) % beats;
+
+/**
+ * The natural schedule of one object (2.1): starts are seeded, on whole beats, and no two events of one object
+ * start on the same beat. A line's own rule is kept: its starts stand only where the line lets them, and a seeded
+ * start that breaks a rule moves on to the next place that keeps it. The lines whose places are fewest are set
+ * first (bar lines, then the lines another must stay out of, then those that stay out, then the rest), each group
+ * in the block's order, so an object none of whose lines has a rule is scheduled as 2.1 alone says.
+ */
 export function eventSchedule(seed: number, objectName: string, lines: readonly EventLine[]): ScheduledEvent[] {
   const beats = SCHEDULE_BARS * BEATS_PER_BAR;
   const objectSeed = hashSeed(seed, objectName);
   const taken = new Set<number>();
   const events: ScheduledEvent[] = [];
-  lines.forEach((line, lineIndex) => {
+  const kept = new Set(lines.map((line) => line.neverInside?.name));
+  const rank = (line: EventLine): number => (line.starts !== undefined && line.starts !== 'beat' ? 0 : line.neverInside ? 2 : kept.has(line.name) ? 1 : 3);
+  const order = lines.map((line, lineIndex) => ({ line, lineIndex })).sort((a, b) => rank(a.line) - rank(b.line) || a.lineIndex - b.lineIndex);
+  for (const { line, lineIndex } of order) {
+    const slots = startSlots(line.starts ?? 'beat', objectSeed, lineIndex);
+    const own: Beats[] = [];
+    const free = (beat: Beats): boolean => {
+      if (taken.has(beat)) return false;
+      const out = line.neverInside;
+      if (out && events.some((one) => one.name === out.name && (beatsOn(one.startBeat, beat, beats) < one.lengthBeats || beatsOn(beat, one.startBeat, beats) < out.clearBeats))) return false;
+      const apart = line.apartBeats;
+      return apart === undefined || own.every((one) => Math.min(beatsOn(one, beat, beats), beatsOn(beat, one, beats)) >= apart);
+    };
     for (let n = 0; n < line.timesPerSchedule; n += 1) {
-      if (taken.size >= beats) throw new Error(`${objectName} has more event starts than the schedule has beats.`);
-      let beat = Math.floor(hashToUnit(objectSeed, lineIndex, n) * beats);
-      while (taken.has(beat)) beat = (beat + 1) % beats;
+      let slot = Math.floor(hashToUnit(objectSeed, lineIndex, n) * slots.length);
+      let tried = 0;
+      while (!free(slots[slot]!)) {
+        tried += 1;
+        if (tried >= slots.length) throw new Error(`${objectName}: no place on the schedule is left for ${line.name} ${n + 1} of ${line.timesPerSchedule} that keeps its rule.`);
+        slot = (slot + 1) % slots.length;
+      }
+      const beat = slots[slot]!;
       taken.add(beat);
+      own.push(beat);
       events.push({ name: line.name, startBeat: beat, lengthBeats: line.lengthBeats });
     }
-  });
+  }
   return events.sort((a, b) => a.startBeat - b.startBeat);
 }
 

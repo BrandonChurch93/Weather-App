@@ -4,6 +4,7 @@
 import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
 import { readingParts } from './reading/parts';
+import { moved } from './shared/move';
 
 /** The crescent is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
 const GLYPH_TRIM = 3;
@@ -30,4 +31,4 @@ const moon: ScreenDefinition = {
   },
 };
 
-export default moon;
+export default moved(moon);

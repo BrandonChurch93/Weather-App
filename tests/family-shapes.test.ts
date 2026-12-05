@@ -149,7 +149,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(small).toContain(`float R = max(vR, ${SMALL_GLASS.floorM});`); expect(small).toContain('isSlab ? uSlabReach : uOwnReach');
     // One glass still: the small solid differs from the large one between the two marks of the solid branch only.
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec2 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
   });
 
   it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {

@@ -41,6 +41,12 @@ export interface PlatePlace {
   depthM: number;
   nearM: number;
   farM: number;
+  /**
+   * The shear the drawer gives the plate in the ground plane about its middle (the lead's D111; `PLATE_SHEAR_SHARE` in
+   * `now/settings.ts`): a point of the disc `away` metres farther from the rest camera than the middle stands `shear * away`
+   * metres farther across (+x). 0 for a plate that is not sheared. The rim's reach along the view is not changed by it.
+   */
+  shear: number;
 }
 
 export interface PlateDepths {
@@ -77,6 +83,7 @@ function placeOf(frame: WorldFrame, plate: WorldObject, draughtShare: number): P
   return {
     id: plate.id,
     part: plate.part,
+    shear: typeof plate.values.shear === 'number' ? plate.values.shear : 0,
     x,
     z,
     radiusM,
