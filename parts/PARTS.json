@@ -221,17 +221,17 @@
       "name": "platforms",
       "unit": "rainbow",
       "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The row of platforms (method parts 11 and 1). Stand-in: one bobbing box a plate."
+      "file": "src/world/family/settings.ts",
+      "sha256": "aa3481632fb39795261e5c7b30297d1f03539fba38d0e5334f1903f965df4ea0",
+      "says": "The row of platforms (method parts 11 and 1). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: the plates are drawn by the glass path (grade full on Desktop and iPad, light at 48 CSS px and under, D77) in a first form, a flat disc; not yet the picture's rolled rim, dished top and lower third under water. Counted a stand-in until its look round is logged. Before that it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
       "name": "small-icons",
       "unit": "rainbow",
       "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
+      "file": "src/world/family/settings.ts",
+      "sha256": "aa3481632fb39795261e5c7b30297d1f03539fba38d0e5334f1903f965df4ea0",
+      "says": "The icons the moment shows on the platforms (method part 11). In work by the family's builder in src/world/family/ since Dec 5, 2026, 2:40 AM MT: four codes (the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt) in a first form, icon span 0.68 of the plate (D77); each drop of a rain icon is one draw (STAND_IN_DROP_DRAWS), the showcase codes are read from a flagged list where the stage passes none, and the reduced-motion word is not wired. Counted a stand-in until its look round is logged. Before that it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",
