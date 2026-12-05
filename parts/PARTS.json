@@ -198,7 +198,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "d231ab9ff7df6a01ed01018fe15a8bddfd210e4533f57d9667b8c21fbd46dc96",
+      "sha256": "f26a86794e6684967d5d5b143d226a0a29329f0579c30d07f694577ced425f6f",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -214,40 +214,40 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/light/bow.ts",
-      "sha256": "00368ab958ec233189a1d4cf810df41813dfb10793c48b55e9079567d162a631",
+      "sha256": "395e34545990880c7c1fd9d420616c2dc59faa047db9481c85a1d5b5d4112524",
       "says": "The rainbow (method part 8). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The bow stands on its upright plane behind the glass (this file) and is drawn by the pipeline's `rainbow` drawer in the mirror and behind passes when the frame's air is `rainbow`. At the plain level, by the world's own list (STATED): six blended colours, which is the section's named fallback taken at first making without three failed tries of the baked strip, so the row is `built` with the strip owed and not `fallback`; its strength is constant with a shimmer, not rain met along the ray times sunlight. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "hour-ring",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/small/settings.ts",
-      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
-      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). In work by the small things' builder in src/world/small/ since Dec 5, 2026, 7:00 AM MT: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17 and I25; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77). Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece; the ring's own tube (the small things' builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone, and its NOW mark a bright bead of glass, not a light."
+      "state": "built",
+      "file": "src/world/small/index.ts",
+      "sha256": "7329e65a23ab6c2d8d04da24f7f09966d3c17a94672be4e0671bb1ae397df566",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts). No stand-in path is left in it. At the plain level, judged by no look round yet: the tube is darker than the picture (1.20 times the sky beside it against the picture's 1.81; left as ruling D206 says), the moons are thinner than the picture's, the stars are flat silver with small warm hearts, and the sculptures on iPhone are the list-size shapes."
     },
     {
       "name": "icon-boxes",
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
-      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
+      "sha256": "0f9a7df95ce846c98adc4468ad14b35bc9a3dffc5e69876ea7945de31dbb1b5e",
+      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge and sunset are at 2 (two bodies of different glass; their shared body look is Phase 4's). In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {
       "name": "platforms",
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "dca9b11f9835aad44a274c2f06b40f30b5e68213d149d7309862d4bbc9e1efed",
-      "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
+      "sha256": "1ee86ebec338f6fbcda7d9f42283303393908b7be89265b31adca224c41920c3",
+      "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
       "name": "small-icons",
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "dca9b11f9835aad44a274c2f06b40f30b5e68213d149d7309862d4bbc9e1efed",
-      "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one), STAND_IN_REDUCED_MOTION and STAND_IN_CLOUD_BESIDE_SUN (both false). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
+      "sha256": "1ee86ebec338f6fbcda7d9f42283303393908b7be89265b31adca224c41920c3",
+      "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
       "name": "place-at",

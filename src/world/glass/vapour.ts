@@ -203,7 +203,7 @@ ${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's 
           if(hh > 0.0) far = max(far, (sqrt(hh) - b) * min(hh / (R * R * ${f(V.shadeGraze)} + 1e-6), 1.0));
         }`}
         far = max(far + ${f(V.shadeRoughM)} * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
-        tauL = far * sigma * ${f(V.shadeMean)} * pow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});
+        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
         if(tauL < ${f(V.shadeSkip)}){
           tau6 = 0.0; float sl = uVSunStep;
@@ -221,7 +221,7 @@ ${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's 
       // round the body). The sky's light comes the same way, or from above: more the higher the place stands.
       float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
       float reach = max(Tl * mix(exp(-tauL), 1.0, ${f(V.shadeGlow)}), ${f(V.sunTop)} * top);
-      float sky = max(pow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
+      float sky = max(safePow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
       vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;

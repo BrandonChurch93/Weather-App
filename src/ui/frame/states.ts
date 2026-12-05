@@ -42,11 +42,27 @@ export function routeDrawn(route: Route, state: StateName | null): Route {
 
 const NONE: Pick<StateView, 'words' | 'slot' | 'note' | 'bare'> = { words: [], slot: null, note: null, bare: false };
 
-export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
+/** The state in view by name, as `stateView` names it. */
+export function stateNameOf(address: Pick<Address, 'state'>, values: Pick<Values, 'state' | 'instantMs'>): StateName | null {
   // A set that never arrived (the value source says so with `instantMs: null` and no state of its own) is
   // `stale` with nothing stored, "No weather for this place right now.", and never an empty screen.
   const absent = values.state === null && address.state === null && values.instantMs === null;
-  const name = stateName(values.state ?? address.state) ?? (absent ? 'stale' : null);
+  return stateName(values.state ?? address.state) ?? (absent ? 'stale' : null);
+}
+
+/**
+ * The address the interface is drawn for. An address that has nothing to show falls back whole, not half: under
+ * `no-storm` a Storm or Warning address is drawn as the Map's own, so the screen, the frame's controls (the tab
+ * pill, no Back pill), their panels and the screen's icons are all the Map's. The store's address is not changed:
+ * the bar of the browser keeps what was asked for.
+ */
+export function addressDrawn<A extends Pick<Address, 'route' | 'state' | 'storm'>>(address: A, values: Pick<Values, 'state' | 'instantMs'>): A {
+  const route = routeDrawn(address.route, stateNameOf(address, values));
+  return route === address.route ? address : { ...address, route, storm: null };
+}
+
+export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
+  const name = stateNameOf(address, values);
   const route = routeDrawn(address.route, name);
   const say = (words: readonly string[], slot: StateSlot): Pick<StateView, 'words' | 'slot'> => ({ words, slot });
   const stored = values.get('now.temp') !== undefined;

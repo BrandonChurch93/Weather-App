@@ -14,7 +14,7 @@ import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
-import { faceOf, screenPropsOf, type IconsOf } from '../ui/frame/face';
+import { faceOf, screenPropsOf, type IconsOf, type PanelsOf } from '../ui/frame/face';
 import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
@@ -26,7 +26,8 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
-import { screenIcons } from '../ui/screens/icons';
+import { ringSeen, screenIcons } from '../ui/screens/icons';
+import * as screensFace from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -50,6 +51,11 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 /** A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, beside the shared controls'. */
 const SCREEN_ICONS: IconsOf = screenIcons;
+/**
+ * A screen's own glass panels for the canvas (D214): the screens' `screenPanels(props)`, Search's list and its lit
+ * row, after the shared controls'. Until the screens' file on main has the call, no screen has glass of its own.
+ */
+const SCREEN_PANELS: PanelsOf | null = (screensFace as { screenPanels?: PanelsOf }).screenPanels ?? null;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
@@ -310,6 +316,7 @@ function start(): void {
       under,
       fontWordWidth(frame.layout),
       SCREEN_ICONS,
+      SCREEN_PANELS,
     );
   /**
    * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
@@ -404,6 +411,8 @@ function start(): void {
         under: (at) => (at.route === 'search' ? store.underAddress() : null),
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
+        // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -435,6 +444,8 @@ function start(): void {
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
+      // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
+      ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
