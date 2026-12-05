@@ -95,8 +95,10 @@ export const GLASS = {
   faceSky: { lod: 4.0, gain: 3.5, middle: 0.08, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
   // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
-  // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is.
-  faceSun: { gain: 2, tight: 12, wall: 0.05 },
+  // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is;
+  // wall its share over the wall itself; rim how fast it falls from the rim inward (it has no share in the middle of
+  // a face: the picture's lobes are clear deep blue in their middles, 26, 51, 84 high in the top lobe).
+  faceSun: { gain: 2, tight: 12, wall: 0.05, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
   faceBand: { gain: 0.5, to: 1.85, soft: 0.35 },
   faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0, under: 0.2, seam: 0.0 },

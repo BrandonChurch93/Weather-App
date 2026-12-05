@@ -152,7 +152,7 @@ uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
-uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec2 uFaceSun;
+uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -198,11 +198,14 @@ vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   // Over the wall itself the sky's part keeps only a named share (the wall is clear glass, not frost) and the sun's
   // part its own: the rim turned to the low sun glows warm across its whole wall, the rim turned away stays clear.
   float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);
-  vec3 lit = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past)) + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));
+  vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));
+  vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));
   // Its share over the face: a soft band just inside the second line (the bulb's own pale band, as wide as the wall
   // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
-  float share = uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + uFaceBand.x * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
-  return lit * share;
+  // The sun's part keeps to the rim by its own tighter power and has no share in the middle: the middle of a lobe
+  // is clear, the sky's cool light alone, with no warm sheen across it.
+  float band = uFaceBand.x * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
+  return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);
 }
 // The wall is blown, not turned on a lathe: thin at the top of the body, pooled thick low on it, and swelling and
 // thinning slowly over it (two slow waves of the place on the body, a formula and no noise).

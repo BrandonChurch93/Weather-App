@@ -154,6 +154,11 @@ export function faceLook(V: V3, N: V3): V3 {
 }
 
 /** faceSky's share at a place: a small share in the middle of the face, a rise toward the rim, the pale band inside the second line. */
+/** The sun's share of the face's light: the band inside the second line and a rise to the rim by its own power; none in the middle of a face. */
+export function faceSunShare(ci: number, place: number): number {
+  const b = GLASS.faceBand;
+  return Math.pow(Math.max(1 - ci, 0), GLASS.faceSun.rim) + b.gain * (1 - smooth(b.to, b.to + b.soft, place));
+}
 export function faceShare(ci: number, place: number): number {
   const f = GLASS.faceSky, b = GLASS.faceBand;
   return f.middle + Math.pow(Math.max(1 - ci, 0), f.tight) + b.gain * (1 - smooth(b.to, b.to + b.soft, place));
@@ -170,9 +175,9 @@ export function faceWall(place: number): [number, number] {
  * there) and the ONE sun of light() on the faces that look toward it. Black sky and no sun, no light.
  */
 export function faceSky(sky: V3, sun: V3, V: V3, N: V3, S: V3, ci: number, place: number): V3 {
-  const d = faceLook(V, N), k = faceShare(ci, place), [ws, wq] = faceWall(place);
-  const g = GLASS.faceSky.gain * ws, q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight) * wq;
-  return [(sky[0] * g + sun[0] * q) * k, (sky[1] * g + sun[1] * q) * k, (sky[2] * g + sun[2] * q) * k];
+  const d = faceLook(V, N), k = faceShare(ci, place), ks = faceSunShare(ci, place), [ws, wq] = faceWall(place);
+  const g = GLASS.faceSky.gain * ws * k, q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight) * wq * ks;
+  return [sky[0] * g + sun[0] * q, sky[1] * g + sun[1] * q, sky[2] * g + sun[2] * q];
 }
 
 /** How much of the inner lines stands at a place on the body (lineBreak): `wave` is the third slow wave there, 0 to 1. */
