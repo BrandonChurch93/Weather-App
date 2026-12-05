@@ -165,13 +165,18 @@ const fireLight = /* glsl */ `
     refl = mix(skyDome(N), refl, clamp(F / max(dm, 1e-6), 0.0, 1.0)); F = max(F, dm);
     // The ball's own bright line: thinner than a finger's (a named power) and of its own amount.
     if(dot(foc, foc) < 1.02 * fRb * fRb){ sunShare = safePow(sunShare, uFireMore.z) * uFireMore.y; skyShare = safePow(skyShare, uFireMore.z) * uFireMore.y; }
-    else { sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; }
+    else {
+      sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z;
+      // Clear glass outside the ball (the rays) mirrors the sky by at least a named share (uFireRay; 0: Fresnel alone,
+      // as before): a thin ray's light is the sky it mirrors, its lit rim and its warm root, not what is seen through it.
+      F = max(F, uFireRay);
+    }
   }
 `;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
 ${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  if(!isSlab){ sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; }'}
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform float uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {

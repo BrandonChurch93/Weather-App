@@ -68,7 +68,7 @@ export interface GlassDressOptions {
    * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; /** The least share of the sky the clear glass outside the ball (the rays) mirrors; 0 or unset: Fresnel alone. */ rayMirror?: number };
   /**
    * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
    * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
@@ -133,6 +133,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uFireBody = { value: new THREE.Vector4(f.bodyShare, f.skinShare, f.skinTimes, f.low) };
       own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
       own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
+      own.uFireRay = { value: f.rayMirror ?? 0 };
     }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };
