@@ -62,6 +62,10 @@ export const GLASS = {
   // The shapes by the picture's top profile, in walls from the outline (a wall is about 27 px of the desktop picture):
   // the first line full to 0.07 with a shoulder to 0.28, a dip at the sky's own value, the band rising at 0.44 to its
   // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
+  // Since the lead's D93 (the wall as clear glass between thin bright lines) the numbers below are no longer those
+  // places: the band rises over 0.52 to 0.64 and falls over 0.86 to 0.96, the second line stands at 1.25, a wall is
+  // about 20 px of the desktop picture, and the sun's light takes only the thin parts of the three shapes (the first
+  // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
   // linePeak: the band's bright leading part ends at `to`, falling over `soft` to the `plateau` share.
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
@@ -80,6 +84,10 @@ export const GLASS = {
   // where the picture's two flares stand).
   sunCore: { gain: 300, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
+  // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
+  // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
+  // the ring's own half width as a share of that radius.
+  touchRing: { gain: 0.3, reach: 0.6, wide: 0.035 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the

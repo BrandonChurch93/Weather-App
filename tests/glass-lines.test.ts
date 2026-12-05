@@ -1,10 +1,11 @@
 // The glass's bright lines (lead's ruling D63): each comes from the one body of light(), is zero when that light is
 // zero, and stands on the body's side toward the sun. Held on the closed forms (src/world/glass/lines.ts) and on the
 // shader's text; the same held on a drawn frame is listed as still to do.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceKeep, faceShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -120,6 +121,40 @@ describe('the glass\'s bright lines', () => {
     // A dressed mesh has no lobes: it keeps the reads of the drawn back faces.
     const main = (text: string) => text.slice(text.lastIndexOf('void main(){'));
     expect(main(dressed)).toMatch(/#if OWN_SHAPE == 1[\s\S]*#else\s+float bodyBehind = bk\.a - length\(Wp - cameraPosition\) - 2\.0 \* R \* ci;/);
+  });
+
+  it('answer a touch (MOTION 9.6): the rim brighter by the share handed, a ring of light from the point touched, both of the light of light() and the sky', () => {
+    const t = GLASS.touchRing, reach = 0.4;
+    // The ring stands at the share of its reach done, strongest as it leaves and gone as it arrives.
+    expect(touchRing(0.5 * reach, 0.5, reach)).toBeCloseTo(t.gain * 0.5, 12);
+    expect(touchRing(0, 0, reach)).toBeCloseTo(t.gain, 12);
+    expect(touchRing(reach, 1, reach)).toBe(0);
+    expect(touchRing(0.5 * reach + 4 * reach * t.wide, 0.5, reach)).toBeLessThan(t.gain * 1e-6);
+    expect(t.reach).toBeGreaterThan(0); expect(t.reach).toBeLessThanOrEqual(1); expect(t.wide).toBeLessThan(0.25);
+    // What the shader is handed: nothing at rest, the same ring under a press.
+    expect(touchUniforms(null, [0.5, 0.5], reach).ring).toEqual([0.5, 0.5, 0, 0]);
+    expect(touchUniforms(0.25, [0.3, 0.7], reach)).toEqual({ ring: [0.3, 0.7, 0.25 * reach, t.gain * 0.75], wide: reach * t.wide });
+    const src = glassFrag(0, true);
+    expect(src).toContain('lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));');
+    expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
+    // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU } });");
+    expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
+    expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);
+  });
+
+  it('are drawn by a pipeline that is kept through a size move: a new width or height resizes the targets in place', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(pipeline).toContain("const made = [f.layout, f.pixelRatio, f.tier, f.capture, glass ? glass.box[1] : 0].join('|');");
+    expect(pipeline).toContain('inner.resize(f.width, f.height);');
+    expect(pipeline).toContain('for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);');
+    expect(pipeline).toContain('uRT: { value: rtSize }');
+    // The frame's cameras are the camera handed with the frame, whole: the config's horizon row is read only to fit
+    // the cloud to its seen box at rest and to make the two cameras before the first frame.
+    const run = pipeline.slice(pipeline.indexOf('function setCameras'), pipeline.indexOf('function drawPart'));
+    expect(run).toContain('cam.projectionMatrix.copy(camera.projectionMatrix)');
+    expect(run).not.toMatch(/camCfg\.horizonY|config\.camera\.now/);
   });
 
   it('are drawn by the shader only as shares of the body of light() and of the sky\'s own picture', () => {

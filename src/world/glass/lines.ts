@@ -121,6 +121,20 @@ export function sunLine(sun: V3, V: V3, N: V3, S: V3, place: number): V3 {
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
+/**
+ * touchRing: the ring of light of a press (MOTION 9.6) at a distance from the point touched, when a share of its
+ * beat is done: a ring at the share of its reach, strongest as it leaves and gone as it arrives. Lengths in one unit.
+ */
+export function touchRing(distance: number, share: number, reach: number): number {
+  const t = GLASS.touchRing, x = (distance - share * reach) / Math.max(reach * t.wide, 1e-4);
+  return t.gain * (1 - share) * Math.exp(-x * x);
+}
+/** What the shader is handed for a touch: [middle x, middle y, radius, strength] and the ring's half width; lengths in frame heights. */
+export function touchUniforms(share: number | null, middle: readonly [number, number], reach: number): { ring: [number, number, number, number]; wide: number } {
+  if (share === null) return { ring: [middle[0], middle[1], 0, 0], wide: reach * GLASS.touchRing.wide };
+  return { ring: [middle[0], middle[1], share * reach, GLASS.touchRing.gain * (1 - share)], wide: reach * GLASS.touchRing.wide };
+}
+
 /** sunGlint: the sun's own mirror image on the outer face, before the face's mirror share: mirrored ray rd, the way to the sun S. */
 export function sunGlint(sun: V3, rd: V3, S: V3): V3 {
   const k = GLASS.sunGlint.gain * Math.pow(Math.max(dot(rd, S), 0), GLASS.sunGlint.tight);

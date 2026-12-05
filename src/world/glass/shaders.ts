@@ -279,6 +279,16 @@ float faceRadius(vec3 p, vec3 V, vec3 N, float R){
   return clamp(uCurve.x / max(length(N2 - N), 1e-6), uCurve.y * R, uCurve.z * R);
 }
 vec2 proj(vec3 p){ vec4 c = uViewProj * vec4(p, 1.0); return c.xy / max(c.w, 1e-5) * 0.5 + 0.5; }
+// A touch (MOTION 9.6), read by the one body that is touched; a body that is handed none of the three reads zeros
+// and is at rest. uTouchRim: how much brighter the wall's lines stand (0 at rest). uTouchRing: the ring of light of
+// a press: its middle on the frame (x and y as shares, from the lower left), its radius and its strength; lengths
+// in frame heights. Its light is the sun's of light() and the sky's own picture: dark where they are dark.
+uniform float uTouchRim, uTouchWide; uniform vec4 uTouchRing;
+float touchRing(vec2 at){
+  if(uTouchRing.w <= 0.0) return 0.0;
+  float x = (length((at - uTouchRing.xy) * vec2(uRT.x / uRT.y, 1.0)) - uTouchRing.z) / max(uTouchWide, 1e-4);
+  return uTouchRing.w * exp(-x * x);
+}
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
   vec3 Wp = vWp;
@@ -457,6 +467,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   }
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
+  lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * path), refl, F) + face;
   gl_FragColor = vec4(col, 1.0);
 }`; }
