@@ -858,18 +858,13 @@ describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own 
     expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
 
-  // Fault 28 (`kit/FAULTS.md`): a kind's set is to be a base week with the kind laid over the hours round its
-  // instant, as `rainbow` is (DATA 10.10: a summer base and a winter base; the lead's ruling of Dec 5, 2026,
-  // 4:36 PM MT). Today 24 of the 25 sets repeat one day seven times: their files are the pipeline's, and the
-  // values read them as they are. These run with `it.fails` and turn red the day the sets are mended.
-  const FLAT = keys.filter((key) => key !== 'rainbow' && key !== 'none');
-  /** A week reads as a week from this many different days of its seven on. */
+  // Fault 28 (`kit/FAULTS.md`): a kind's set is a base week with the kind laid over its own day, as `rainbow` is
+  // (DATA 10.10: a summer base and a winter base; the lead's ruling of Dec 5, 2026, 4:36 PM MT). A week of one day
+  // seven times does not read as a week.
+  /** A week reads as a week from this many different days of its six after today on. */
   const DAYS_APART = 4;
-  it.each(keys.filter((key) => !FLAT.includes(key)))('%s: its week is not one day seven times', async (key) => {
+  it.each(keys)('%s: its week is not one day seven times', async (key) => {
     if (key === 'none') return;
-    expect(weekOf(setValues(await diskSet(join(KINDS, key)), 'showcase')).size).toBeGreaterThanOrEqual(DAYS_APART);
-  });
-  it.fails.each(FLAT)('%s: its week is not one day seven times (waits on the sets, fault 28)', async (key) => {
     expect(weekOf(setValues(await diskSet(join(KINDS, key)), 'showcase')).size).toBeGreaterThanOrEqual(DAYS_APART);
   });
 });
