@@ -32,6 +32,24 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
+/** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
+const kept = {
+  get: (key: string): string | null => {
+    try {
+      return window.localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  set: (key: string, value: string): void => {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch {
+      // Nothing is kept.
+    }
+  },
+};
+
 declare global {
   interface Window {
     drawn: Drawn;
@@ -122,7 +140,14 @@ function start(): void {
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
   const source = createSource(config, address, {
-    ...browserOptions({ fetch: (at) => fetch(at), root: document.baseURI, clock: liveClock, nextFrame: liveClock ? (step) => requestAnimationFrame(step) : null }),
+    ...browserOptions({
+      fetch: (at, init) => fetch(at, init),
+      root: document.baseURI,
+      clock: liveClock,
+      nextFrame: liveClock ? (step) => requestAnimationFrame(step) : null,
+      // The device's store (the saved places, and what Live keeps per place): never in capture.
+      kept: liveClock ? kept : undefined,
+    }),
     // Live asks for the first place until PLACES and the saved places exist.
     livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
   });
