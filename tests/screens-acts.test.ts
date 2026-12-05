@@ -22,7 +22,8 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { SavedPlacesAct, ScreenDefinition, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
-import { addShows } from '../src/ui/screens/now/desktop';
+import { HERE } from '../src/data/load';
+import { addShows, HERE_ID, savedFull } from '../src/ui/screens/now/desktop';
 import places, { editKey } from '../src/ui/screens/places';
 import { diskSet, SHOWCASE } from './dataSet';
 
@@ -228,5 +229,14 @@ describe('Now, the pill "Add" pressed (R13, R34)', () => {
     expect(addShows({ place: 'seatac-wa', bars: 4, refused: false }, 'boise-id', 4.2, true)).toBe('add');
     // Motion time set back (the film, a capture): an old tap shows nothing.
     expect(addShows({ place: 'seatac-wa', bars: 4, refused: false }, 'seatac-wa', 2, true)).toBe('add');
+  });
+
+  it('the current location stands in the list and is not one of the twelve (D123)', () => {
+    expect(HERE_ID).toBe(HERE);
+    const twelve = Array.from({ length: 12 }, (_, i) => `place-${i}`);
+    expect(savedFull(twelve)).toBe(true);
+    expect(savedFull(twelve.slice(1))).toBe(false);
+    expect(savedFull([HERE, ...twelve.slice(1)])).toBe(false);
+    expect(savedFull([HERE, ...twelve])).toBe(true);
   });
 });

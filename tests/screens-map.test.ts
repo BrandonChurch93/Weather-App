@@ -8,7 +8,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, legendLabels, mapTitle, playStep, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -212,15 +212,31 @@ describe('The Map', () => {
     }
   });
 
-  it('writes the UPDATED stamp with the rain file\'s own time at NOW on the rain layer, only while the state is stale and the value map gives the time (R49)', () => {
-    const old = { ...words(day), updated: (of: string) => (of === 'rain' ? value('7:20 PM') : undefined) } as unknown as Values;
-    const stale = { name: 'stale' } as Partial<ScreenProps['state']>;
-    expect(stampWords(0, '7:42 PM', 'Thursday, June 18', '7:20 PM')).toBe('UPDATED · 7:20 PM');
-    expect(stampWords(3, '7:42 PM', 'Thursday, June 18', '7:20 PM')).toBe('FORECAST · THU 11 PM');
-    expect(textOf(named(map.parts(props(FRAMES.desktop, old, {}, [], stale)), 'headline'))).toContain('UPDATED · 7:20 PM');
-    expect(textOf(named(map.parts(props(FRAMES.desktop, old)), 'headline'))).toContain('NOW · 7:42 PM');
-    expect(textOf(named(map.parts(props(FRAMES.desktop, old, { layer: 'wind' }, [], stale)), 'headline'))).toContain('NOW · 7:42 PM');
-    expect(textOf(named(map.parts(props(FRAMES.desktop, words(day), {}, [], stale)), 'headline'))).toContain('NOW · 7:42 PM');
+  it('at NOW on the rain layer the stamp follows the form the value source names for the rain file: UPDATED with its own time, FORECAST with the hour of the forecast rain, NOW otherwise (R49, D123)', () => {
+    const rain = (answer: Value | undefined) => ({ ...words(day), updated: (of: string) => (of === 'rain' ? answer : undefined) }) as unknown as Values;
+    const old = rain(value('7:20 PM', 'old'));
+    const forecast = rain({ text: 'THU 7 PM', spoken: 'Thursday 7 PM', raw: 'forecast' });
+    const stamp = (values: Values, asked: Record<string, unknown> = {}) => textOf(named(map.parts(props(FRAMES.desktop, values, asked)), 'headline'));
+    expect(rainFile(value('7:20 PM', 'old'))).toEqual({ form: 'old', text: '7:20 PM' });
+    expect(rainFile(value('7:37 PM', 'fresh'))).toBeUndefined();
+    expect(rainFile(value('7:20 PM'))).toBeUndefined();
+    expect(rainFile(undefined)).toBeUndefined();
+    expect(stampWords(0, '7:42 PM', 'Thursday, June 18', { form: 'old', text: '7:20 PM' })).toBe('UPDATED · 7:20 PM');
+    expect(stampWords(0, '7:42 PM', 'Thursday, June 18', { form: 'forecast', text: 'THU 7 PM' })).toBe('FORECAST · THU 7 PM');
+    expect(stampWords(3, '7:42 PM', 'Thursday, June 18', { form: 'old', text: '7:20 PM' })).toBe('FORECAST · THU 11 PM');
+    // With no clock of the place the file's form still stands.
+    expect(stampWords(0, undefined, undefined, { form: 'forecast', text: 'THU 7 PM' })).toBe('FORECAST · THU 7 PM');
+    expect(stamp(old)).toContain('UPDATED · 7:20 PM');
+    expect(stamp(forecast)).toContain('FORECAST · THU 7 PM');
+    expect(stamp(forecast)).not.toContain('NOW');
+    // The headline and the line speak of now and stay at step 0.
+    expect(stamp(forecast)).toContain('Storms over Atlanta.');
+    expect(stamp(rain(value('7:37 PM', 'fresh')))).toContain('NOW · 7:42 PM');
+    expect(stamp(rain(undefined))).toContain('NOW · 7:42 PM');
+    // The other layers have no rain file; away from step 0 the stamp is the step's.
+    expect(stamp(old, { layer: 'wind' })).toContain('NOW · 7:42 PM');
+    expect(stamp(forecast, { layer: 'cloud' })).toContain('NOW · 7:42 PM');
+    expect(stamp(old, { step: 3 })).toContain('FORECAST · THU 11 PM');
   });
 
   it('gives Glance the headline block alone', () => {
