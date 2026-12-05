@@ -239,6 +239,30 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(late.get('now.temp')?.text).toBe('36°');
     expect(late.get('hour[2].temp')?.text).toMatch(/°$/);
   });
+  it('`storm-ended`: a storm on screen that leaves the warnings keeps its last facts and is called ended', async () => {
+    // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).
+    const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: unknown[] };
+    let warned = true;
+    const outside = async (a: string) => (a.includes('/alerts/') ? (warned ? day : { ...day, features: [] }) : answer(a));
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    const id = source.values(address, INSTANT).ids('storm')[0]!;
+    const storm = { ...address, route: 'storm' as const, storm: id };
+    const until = source.values(storm, INSTANT).get('storm.until')?.text;
+    expect(until).toMatch(/^Until /);
+    expect(source.values(storm, INSTANT).state).not.toBe('storm-ended');
+    warned = false;
+    source.values(storm, INSTANT + 61 * 1000);
+    await settle();
+    const after = source.values(storm, INSTANT + 61 * 1000);
+    expect(after.count('storm')).toBe(0);
+    expect(after.state).toBe('storm-ended');
+    expect(after.get('storm.until')?.text).toBe(until);
+    expect(after.get('warning.event')?.text).toBe(source.values(storm, INSTANT + 61 * 1000).get('warning.event')?.text);
+    // A storm never shown is not "ended": with none left the Map draws.
+    expect(source.values({ ...storm, storm: 'never-seen' }, INSTANT + 61 * 1000).state).toBe('no-storm');
+    expect(source.values(address, INSTANT + 61 * 1000).state).not.toBe('storm-ended');
+  });
   it('asks the warnings alone again after 60 seconds, and the time ticks with no other call', async () => {
     const called: string[] = [];
     const outside = async (a: string) => {

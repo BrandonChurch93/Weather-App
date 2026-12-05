@@ -223,7 +223,14 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
     if (offline) return;
     const made: SetOptions = { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null };
-    held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', made), fetchedMs: worldMs, made });
+    held.set(key, { way: 'live', id: null, raw, values: remember(setValues(raw, 'live', made)), fetchedMs: worldMs, made });
+  }
+
+  /** Live: the facts of each storm as last read, kept so that a storm that ends on screen keeps them (`storm-ended`, 12.1). */
+  const lastFacts = new Map<string, SetValues['storms'][number]['values']>();
+  function remember(values: SetValues): SetValues {
+    for (const storm of values.storms) lastFacts.set(storm.id, storm.values);
+    return values;
   }
 
   /** Live, every minute: the same replies read at the new instant, so the time and the times until tick. No call is made. */
@@ -233,7 +240,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const raw = files === null ? found.raw : { ...found.raw, files };
     const made: SetOptions = { ...found.made, ...change, instantMs: worldMs };
     try {
-      held.set(key, { ...found, raw, values: setValues(raw, 'live', made), made });
+      held.set(key, { ...found, raw, values: remember(setValues(raw, 'live', made)), made });
       cache = null;
     } catch (error) {
       log(`live: ${String((error as Error).message)}`);
@@ -398,16 +405,24 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     const mapDown = address.route === 'map' && (note === 'radar' || (note === 'rain-map' && address.layer === 'rain')) ? note : null;
-    const noStorm = set.alerts !== null && set.storms.length === 0 && (address.route === 'storm' || address.route === 'warning');
+    const stormAsked = address.route === 'storm' || address.route === 'warning';
+    // `storm-ended` (12.1): the storm of the address was shown, ALERTS answered, and it is no longer among the
+    // warnings (its end has passed, or its newest message cancels it: 8.1). Its last facts stay.
+    const ended = live && stormAsked && address.storm !== null && set.alerts !== null && !set.storms.some((s) => s.id === address.storm) ? (lastFacts.get(address.storm) ?? null) : null;
+    const noStorm = ended === null && set.alerts !== null && set.storms.length === 0 && stormAsked;
+    const last = (name: string) => {
+      const w = ended?.[name];
+      return w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined;
+    };
     return {
-      get: (name) => slot.get(name as ValueName),
+      get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
       // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
       // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
       // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
-      state: address.state ?? (live && offline ? 'offline' : (slot.state ?? (mapDown !== null ? 'source-down' : noStorm ? 'no-storm' : null))),
+      state: address.state ?? (live && offline ? 'offline' : (slot.state ?? (mapDown !== null ? 'source-down' : ended !== null ? 'storm-ended' : noStorm ? 'no-storm' : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
       down: place?.down[0] ?? (slot.state === null ? mapDown : null),
       locationOn: live ? options.locationOn === true : set.currentPlace !== null,
