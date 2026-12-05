@@ -31,7 +31,9 @@ export function standInScreen(route: Route, title: string): ScreenDefinition {
     route,
     title,
     standIn: true,
-    parts({ frame, address, state }) {
+    parts({ frame, address, state, values }) {
+      // One value of the place in view, so that the slot is seen to be filled. Absent: nothing is drawn in its place.
+      const temp = route === 'now' && !state.bare ? values.get('now.temp') : undefined;
       return [
         {
           name: 'title',
@@ -42,6 +44,7 @@ export function standInScreen(route: Route, title: string): ScreenDefinition {
               <h1 className={typeClass('title')}>{title}</h1>
               <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>Stand-in screen, {frame.layout} layout</p>
               <p className={`${typeClass('body')} ${frameStyles.blockNote}`}>{reads(address)}</p>
+              {temp !== undefined ? <p className={`${typeClass('sentence')} ${frameStyles.blockNote}`} data-value="now.temp" aria-label={temp.spoken}>{temp.text}</p> : null}
               {state.words.map((line) => (
                 <p key={line} className={`${typeClass('sentence')} ${frameStyles.blockNote}`} data-state-words={state.slot ?? ''}>{line}</p>
               ))}

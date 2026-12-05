@@ -7,7 +7,7 @@ import { loadConfig } from '../core/config';
 import type { MotionBars } from '../core/time';
 import { beatsOfBars, clamp01, loopPhase, type Beats, type Share } from './clock';
 import { settle, spring, swell } from './ease';
-import { ANSWER_BEATS, BREATHE_CYCLES_PER_LOOP, REDUCED_FADE_BEATS, SIZE_REFLOW_BEATS, VIEW_RETURN_BEATS } from './settings';
+import { ANSWER_BEATS, BREATHE_CYCLES_PER_LOOP, REDUCED_FADE_BEATS, SIZE_REFLOW_BEATS, VIEW_RETURN_BEATS, MM_PER_M } from './settings';
 
 function cameraNumber(block: string, key: string): number {
   const camera = loadConfig().camera as Record<string, unknown>;
@@ -159,4 +159,41 @@ export function cameraAcrossLayouts<T extends Record<string, number>>(from: T, t
 /** Reduced motion only: the cross-fade from the old layout's picture to the new, 0 to 1 over 1 beat. */
 export function layoutFade(change: LayoutChange, nowBars: MotionBars): Share {
   return changeShare(change, nowBars);
+}
+
+// ------------------------------------------------------- the camera as drawn
+
+/** The parts of the staged camera the drift moves (src/core/frame.ts, WorldCamera). */
+export interface DriftCamera { position: readonly [number, number, number]; yawDeg: number; pitchDeg: number }
+const RADIANS = Math.PI / 180;
+/** The half of a fade, where a reduced-motion change hands over (9.2). */
+const HALF = 0.5;
+
+/** Breathing and answering on the staged camera: sideways along the stage's x and in height, millimetres. */
+export function cameraWithDrift<T extends DriftCamera>(camera: T, drift: Breath): T {
+  if (drift.sideMm === 0 && drift.heightMm === 0) return camera;
+  const [x, y, z] = camera.position;
+  return { ...camera, position: [x + drift.sideMm / MM_PER_M, y + drift.heightMm / MM_PER_M, z] as const };
+}
+
+/**
+ * A turned view on the staged camera (12.9): the camera goes along the level
+ * arc about the stage's upright axis (the hero's), then rises or sinks on the
+ * arc about the foot of that axis, never under `camera.turn.minHeightM`, and
+ * the view turns with it so that it stays on the hero. Under reduced motion
+ * the turned view holds until the half of its fade and is the rest view from
+ * there, as the camera of a reduced move does (9.2).
+ */
+export function cameraTurned<T extends DriftCamera>(camera: T, view: ViewTurn): T {
+  if ((view.yawDegrees === 0 && view.pitchDegrees === 0) || view.fadeToRest >= HALF) return camera;
+  const [x, y, z] = camera.position;
+  const yaw = view.yawDegrees * RADIANS;
+  const acrossX = x * Math.cos(yaw) + z * Math.sin(yaw);
+  const acrossZ = -x * Math.sin(yaw) + z * Math.cos(yaw);
+  const reach = Math.hypot(acrossX, acrossZ);
+  const far = Math.hypot(reach, y);
+  const rise = Math.atan2(y, reach) + view.pitchDegrees * RADIANS;
+  const height = Math.max(cameraNumber('turn', 'minHeightM'), far * Math.sin(rise));
+  const out = reach === 0 ? 1 : Math.sqrt(Math.max(0, far * far - height * height)) / reach;
+  return { ...camera, position: [acrossX * out, height, acrossZ * out] as const, yawDeg: camera.yawDeg + view.yawDegrees, pitchDeg: camera.pitchDeg + view.pitchDegrees };
 }

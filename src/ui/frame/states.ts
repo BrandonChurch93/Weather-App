@@ -43,7 +43,10 @@ export function routeDrawn(route: Route, state: StateName | null): Route {
 const NONE: Pick<StateView, 'words' | 'slot' | 'note' | 'bare'> = { words: [], slot: null, note: null, bare: false };
 
 export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
-  const name = stateName(values.state ?? address.state);
+  // A set that never arrived (the value source says so with `instantMs: null` and no state of its own) is
+  // `stale` with nothing stored, "No weather for this place right now.", and never an empty screen.
+  const absent = values.state === null && address.state === null && values.instantMs === null;
+  const name = stateName(values.state ?? address.state) ?? (absent ? 'stale' : null);
   const route = routeDrawn(address.route, name);
   const say = (words: readonly string[], slot: StateSlot): Pick<StateView, 'words' | 'slot'> => ({ words, slot });
   const stored = values.get('now.temp') !== undefined;
@@ -85,7 +88,8 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
     case 'no-match':
       return route === 'search' ? view(say(copy.state.noMatch, 'list')) : view({});
     case 'storm-ended': {
-      const until = values.get('storm.until')?.text;
+      // The end line takes the bare time with its zone ("11:00 PM EDT"); `storm.until` is the Warning's "Until ..." line.
+      const until = values.get('storm.untilTime')?.text;
       return STORM_ROUTES.includes(route) && until !== undefined ? view(say([copy.state.ended(until)], 'end-line')) : view({});
     }
   }

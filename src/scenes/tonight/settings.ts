@@ -4,8 +4,8 @@
 
 import type { Layout } from '../../core/config';
 
-/** The hours on the ribbon (MOTION 7.3: nine on desktop, five on iPhone; iPad's count is not given and is a guess). */
-export const HOURS: Readonly<Record<Layout, number>> = { desktop: 9, ipad: 7, iphone: 5 };
+/** The hours on the ribbon (MOTION 7.3: nine on desktop and iPad, five on iPhone: one a labelled point, SCREENS screen 2). */
+export const HOURS: Readonly<Record<Layout, number>> = { desktop: 9, ipad: 9, iphone: 5 };
 
 /** The column of the ribbon's lowest point on the reference frame, CSS px (MOTION 12.6). */
 export const LOWEST_X: Readonly<Record<Layout, number>> = { desktop: 840, ipad: 720, iphone: 241 };

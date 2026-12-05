@@ -26,10 +26,12 @@ export function glassFrag(route: number, split: boolean): string { return /* gls
 ${GUARD}${ENV}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
-uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform vec3 uSeam; uniform float uWallM, uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
 // The low sun as a light with a shape: a wide warm glow round its place, seen only in the glass.
 // The glow is wide; the core is the sun's own small bright image, the highlight of cast glass.
 vec3 sunGlow(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * (uGlint * safePow(mu, uGlintTight) + uCore * safePow(mu, uCoreTight)); }
+// The sun's own small image alone, for a ray that has crossed the wall and left it: the broad glow is the mirror's.
+vec3 sunDisc(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * uCore * safePow(mu, uCoreTight); }
 // The shell's own surface, lobe by lobe, so a seam between two lobes is as sharp as the shape and not as the mesh.
 float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }
 vec3 lobeNormal(vec3 p){
@@ -46,7 +48,16 @@ void main(){
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   vec3 refl = env(rd) * uMirror + sunGlow(rd);
-  float R = max(vR, 0.02); float w = uWall * R; float Ri = R - w;
+  float R = max(vR, 0.02); float w = min(uWall * R, uWallM);
+#if ROUTE == 0
+  // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
+  // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
+  vec2 suv = gl_FragCoord.xy / uRT;
+  vec4 bk = texture2D(uBack, suv);
+  float bodyBehind = bk.a - length(vWp - cameraPosition) - 2.0 * R * ci;
+  w = mix(w, min(w, uSeam.x), smoothstep(uSeam.y, uSeam.z, bodyBehind));
+#endif
+  float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
   float b = R * dot(N, dg);
@@ -62,7 +73,14 @@ void main(){
     vec3 dor = refract(dr, -N3r, uIor);
     if(dot(dor, dor) < 0.5) dor = reflect(dr, -N3r);
     // STAND-IN for the light carried round inside the wall and let out at the rim (edge-lit glass): a share of the sun's glow, not a traced path.
-    trans = env(dor) * uMirror + sunGlow(dor) + sunGlow(dg) * uRimGuide;
+    // Where that ray leaves toward the far side it shows the picture behind, bent, as the rest of the glass does;
+    // where it is thrown back toward the eye's side it shows the sky or the sea there.
+    vec3 seen = env(dor);
+#if ROUTE != 1
+    vec2 uvr = proj(P3r + dor * uReach);
+    if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+#endif
+    trans = seen + sunDisc(dor) + sunGlow(dg) * uRimGuide;
     path += t1;
   } else {
 #if ROUTE == 1
@@ -75,8 +93,6 @@ void main(){
     trans = inFrame(uv) ? texture2D(uBehind, uv).rgb : env(dc);
     path += t1;
 #else
-    vec2 suv = gl_FragCoord.xy / uRT;
-    vec4 bk = texture2D(uBack, suv);
     float cav = max(bk.a - length(vWp - cameraPosition) - 2.0 * w, 0.0);
     vec3 P3 = P2 + dc * cav;
     vec4 bk3 = texture2D(uBack, proj(P3)); if(bk3.a < 0.001) bk3 = bk;
@@ -105,9 +121,16 @@ void main(){
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
     float ci2 = max(dot(-dg, N2), 0.0);
-    F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ci2, 5.0));
-    vec3 ri = reflect(V, N2);
-    refl2 = env(ri) * uMirror + sunGlow(ri);
+    // Seen from inside the glass the inner wall turns to a full mirror at the angle where the ray can no longer leave,
+    // not at grazing: the mirror strength is read by the angle the ray would leave at, in the hollow.
+    float ct2 = sqrt(max(1.0 - uIor * uIor * (1.0 - ci2 * ci2), 0.0));
+    F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
+    // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
+    vec3 ri = reflect(dg, N2);
+    vec3 Nri = safeNormalize(P2 + ri * t1 - C);
+    vec3 ro = refract(ri, -Nri, uIor);
+    if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
+    refl2 = env(ro) * uMirror + sunGlow(ro);
   }
   vec3 col = mix(mix(trans, refl2, min(F2, 1.0)) * exp(-uAbsorb * path), refl, F);
   gl_FragColor = vec4(col, 1.0);
