@@ -115,7 +115,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'I07') {
     // Each star swells in its turn (the stand-in for its core's light).
     const shape = where === 'ring' ? STARS.ring : STARS.list;
-    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: { ...pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.sparkle : PEARL), edgeCoverPx: THIN_EDGE_PX }, pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
+    return (where === 'ring' ? STARS.ringAt : STARS.at).map((at, index): Piece => ({ key: 'star', mesh: () => starMesh(spanM, shape), dress: { ...pearlDress(scale, spanM * shape.waist * 2, where === 'ring' ? RING.sparkle : PEARL), edgeCoverPx: STARS.edgePx }, pose: (moment) => ({ x: at[0], y: at[1], z: 0, turn: 0, size: starSwell(index, moment.loop) }) }));
   }
   if (code === 'I09') {
     const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;

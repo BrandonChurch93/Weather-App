@@ -60,7 +60,7 @@ export const TEAR = {
   appear: 0.1, apart: 1 / 3, gap: 0.03,
 } as const;
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
-/** Over how many pixels at its outline a body of this folder fades into what is behind it (piece 6, D174 item 2). The family's 1.5 is fitted to bodies of 96 px; on a 30 px body with coarse faces the fade's measure (the face's turn to the eye) reaches the outline unevenly, so this folder's bodies fade over more. */
+/** Over how many pixels at its outline a body of this folder fades into what is behind it (piece 6, D174 item 2). The family's 1.5 is fitted to bodies of 96 px; on a 30 px body with coarse faces the fade's measure (the face's turn to the eye) reaches the outline unevenly, so this folder's bodies fade over more. Piece 9 (D206 item 1), MEASURED Dec 5, 2026, 11:00 AM MT: the picture's 8 PM cloud goes from 10% to 90% of its contrast in 1.65 px; with 3 px and the rim's line at 10 ours was 1.32 px and stepped (the line, several times white, clips where the fade has left a few percent of the body); with the line lowered and 2.25 px it is 1.46 px. */
 export const EDGE_PX = 2.25;
 /** The same for this folder's thin bodies (the wind's ribbons, the gauge's arc, the sunset's frame and arrow): a body 2 or 3 px wide is all outline, and a wider fade takes its rim. */
 export const THIN_EDGE_PX = 1;
@@ -68,7 +68,7 @@ export const THIN_EDGE_PX = 1;
 /** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube takes the zenith's blue with a little of the horizon; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
 export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [60, 3, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
-export const TITLE_GLYPH = { share: 0.97, left: 0.3, fill: SILVER.star, sun: 0.4, cover: 0.45 } as const;
+export const TITLE_GLYPH = { share: 0.97, left: 0.3, fill: SILVER.star, sun: 1, cover: 0.45 } as const;
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
 export const FROST = { massTimes: 3, depthAcross: 1.2, bright: 0.68, cover: 0.8, sun: 3, fill: SILVER.thin } as const;
@@ -95,12 +95,14 @@ export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthS
 export const STARS = {
   at: [[-0.23, 0.28], [0.27, 0.27], [0.02, 0.0], [-0.28, -0.23], [0.34, -0.22]] as const,
   /** The list's star (Desktop 01's hours list): eight points, four long and four a little shorter, cut like a gem. */
-  list: { points: 8, long: 0.215, short: 0.15, waist: 0.055, depth: 0.07, taper: { at: 0.4, wide: 0.042, power: 1 } },
+  list: { points: 8, long: 0.18, short: 0.145, waist: 0.055, depth: 0.07, taper: { at: 0.4, wide: 0.06, power: 0.6, sides: 4, steps: 4 } },
   /** The ring's sparkle (iPad 01 and iPhone 01): a gem of eight points (the lead's eye, D154): the upright pair the longest, the level pair about two thirds of them (MEASURED by eye about 1.5 to 1), four short ones between, and a round bead at the heart; five to an hour, spread wider than the list's. */
-  ring: { points: 8, long: 0.34, short: 0.25, waist: 0.045, depth: 0.07, reach: [0.34, 0.13, 0.25, 0.13, 0.34, 0.13, 0.25, 0.13] as const, heart: 0.045, taper: { at: 0.33, wide: 0.04, power: 0.9 } },
+  ring: { points: 8, long: 0.34, short: 0.25, waist: 0.045, depth: 0.07, reach: [0.34, 0.13, 0.25, 0.13, 0.34, 0.13, 0.25, 0.13] as const, heart: 0.045, taper: { at: 0.33, wide: 0.04, power: 0.9, sides: 6, steps: 8 } },
   ringAt: [[-0.3, 0.22], [0.12, 0.34], [0.36, 0.02], [-0.1, -0.08], [0.16, -0.36]] as const,
   long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
+  /** Over how many pixels a star's outline fades into what is behind it (the round star, D206 item 1: the picture's ring star goes from 10% to 90% in 1.5 px). */
+  edgePx: 1.5,
   swell: 0.15, apart: 1 / 5, coreShare: 0.05,
 } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
