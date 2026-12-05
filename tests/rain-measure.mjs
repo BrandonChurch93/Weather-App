@@ -72,6 +72,17 @@ export function marksIn(image, box, scale = 1) {
     for (let x = 0; x < w; x++) { let m = 1; for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) m = Math.min(m, L[y * w + k]); low[x] = m; }
     for (let x = 0; x < w; x++) { let m = 0; for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) m = Math.max(m, low[k]); ground[y * w + x] = m; }
   }
+  // The colour of a mark's own light (D117): the lift of red, of green and of blue over each one's own ground (the
+  // same opening along the row). A mark's own red over blue is that of its pixels, ground and all, and a thin pale
+  // mark takes the colour of its ground; this is the colour the mark adds.
+  const liftOf = [0, 1, 2].map((c) => {
+    const lift = new Float32Array(w * h), row = new Float32Array(w);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) { let m = 255; for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) m = Math.min(m, image.rgb[((y + y0) * image.width + k + x0) * 3 + c]); row[x] = m; }
+      for (let x = 0; x < w; x++) { let m = 0; for (let k = Math.max(0, x - half); k <= Math.min(w - 1, x + half); k++) m = Math.max(m, row[k]); lift[y * w + x] = Math.max(image.rgb[((y + y0) * image.width + x + x0) * 3 + c] - m, 0); }
+    }
+    return lift;
+  });
   const inX0 = Math.round(box[0]) - x0, inX1 = Math.round(box[2]) - x0;
   const on = new Uint8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = inX0; x < inX1; x++) if (L[y * w + x] - ground[y * w + x] > MEASURE.over) on[y * w + x] = 1;
@@ -94,6 +105,7 @@ export function marksIn(image, box, scale = 1) {
     let mx = 0, my = 0, sl = 0, sg = 0, red = 0, blue = 0;
     for (const p of px) { mx += p % w; my += Math.floor(p / w); sl += L[p]; sg += ground[p]; const i = ((Math.floor(p / w) + y0) * image.width + (p % w) + x0) * 3; red += image.rgb[i]; blue += image.rgb[i + 2]; }
     mx /= px.length; my /= px.length;
+    const own = [0, 0, 0]; for (const p of px) for (let c = 0; c < 3; c++) own[c] += liftOf[c][p];
     let xx = 0, yy = 0, xy = 0;
     for (const p of px) { const dx = (p % w) - mx, dy = Math.floor(p / w) - my; xx += dx * dx; yy += dy * dy; xy += dx * dy; }
     const ang = 0.5 * Math.atan2(2 * xy, xx - yy); // the long axis, from the row
@@ -124,7 +136,7 @@ export function marksIn(image, box, scale = 1) {
       for (let t = from; t < rows.length; t++) if (rows[t] >= 0.5 * (own + most)) { tall++; sl2 += lift[t]; n2 += rows[t]; }
       bead = { wide: most / scale, tall: tall / scale, lift: n2 ? sl2 / n2 : NaN, over: most / Math.max(own, 1) };
     }
-    marks.push({ across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
+    marks.push({ own, across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
   }
   return marks;
 }
@@ -140,7 +152,8 @@ function tailOf(marks, px) {
 
 export function summary(marks) {
   const leans = marks.map((m) => m.lean).filter((v) => v !== null);
-  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), specks: marks.filter((m) => m.long < MEASURE.speckPx).length, upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
+  const own = [0, 1, 2].map((c) => marks.reduce((a, m) => a + m.own[c], 0));
+  return { ownWarm: own[0] / Math.max(own[2], 1), ownGreen: own[0] / Math.max(own[1], 1), count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), specks: marks.filter((m) => m.long < MEASURE.speckPx).length, upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
 }
 
 /** Every window of a layout, read from one image. Lengths are in px of the approved picture's size. */
@@ -246,7 +259,7 @@ export function rimCrossings(image, layout = 'desktop') {
 }
 
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
-const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)}`;
+const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)} | its own light's red over blue ${f(s.ownWarm, 2)}, red over green ${f(s.ownGreen, 2)}`;
 const tailLine = (s) => s.tail.map((t) => `over ${t.px} px: ${String(t.count).padStart(2)}, mean ${f(t.long)} px long, ${f(t.wide, 2)} px wide, ${f(t.bright, 2)} x ground, red over blue ${f(t.warm, 2)}`).join(' | ');
 const lightLine = (s) => `specks under ${MEASURE.speckPx} px: ${String(s.specks).padStart(3)} of ${s.count} | streaks over ${s.tail[0].px} px: light across ${f(s.tail[0].across, 2)} px of lift a px of length (${f(s.tail[0].acrossWhite, 2)} px of white, on ground ${f(s.tail[0].ground, 2)}) | bead at the foot ${f(s.tail[0].beadWide)} px wide (${f(s.tail[0].beadOver, 2)} x its streak), ${f(s.tail[0].beadTall)} px tall, ${f(s.tail[0].beadLift, 2)} x ground`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');

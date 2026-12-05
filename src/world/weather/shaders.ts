@@ -48,7 +48,12 @@ void main(){
   float minW = uMinPx * length(c - cameraPosition) / uFocal;
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
-  float seen = max(D, minW * mix(uFine.z, 1.0, bead)); float wdt = seen / uEdge;
+  float seen = max(D, minW * mix(uFine.z, 1.0, bead));
+  // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
+  // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
+  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(aSlot.w * 0.001 / lineW, 1.0);
+  // The card holds the long streak's line with its soft edge: it is never narrower than this many of its widths.
+  float wdt = max(seen / uEdge, lead * uLead.w * lineW);
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
   // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
   float shut = uG * tr * uS * uShutter;
@@ -80,9 +85,6 @@ void main(){
   vUv = position.xy + 0.5; vInfo = vec4(len / wdt, D / seen, aSlot2.z, lit);
   // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
   // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
-  // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
-  // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
-  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(aSlot.w * 0.001 / lineW, 1.0);
   vHead = vec4(taper / wdt, 0.5 * lineW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back) * keep, back);
   // Under the belly the cloud hides the sky above a drop; the sky opens to it as it falls clear.
   vKind = vec3(bead, hang, mix(uOpen.x, 1.0, smoothstep(0.0, uOpen.y, drop)));
@@ -99,7 +101,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec3 uBreak; uniform vec3 uLeadSky;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -107,23 +109,35 @@ void main(){
   float h = asp * (1.0 - vUv.y);
   float rs = 0.5 * uEdge; float sb = 0.5 - rs;
   float up = max(h - 0.5, 0.0);
-  float k0 = 1.0 - clamp(up / max(vHead.x, 1e-3), 0.0, 1.0);
-  float r = rs * k0 * k0; // the head narrows fast above its round end: a bead with a short tail
-  float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * k0 * step(up, vHead.x);
+  // The bead at a long streak's foot is a round ball of water (D117): its taper above the ball is at most this many
+  // of its widths; the streak is its tail.
+  float tap = mix(vHead.x, min(vHead.x, uLeadSky.w), vKind.x * vLead.x);
+  float k0 = 1.0 - clamp(up / max(tap, 1e-3), 0.0, 1.0);
+  // The head narrows fast above its round end: a bead with a short tail. At a long streak's foot it closes as a
+  // ball does, round above as below.
+  float ball = vKind.x * vLead.x; float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
+  float r = rs * mix(k0 * k0, sqrt(max(1.0 - upK * upK, 0.0)), ball);
+  float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * mix(k0, 1.0, ball) * step(up, tap);
   // The hair: a thread narrower than a pixel from the drop up to the card's top. While it hangs from the belly it
   // is brightest at the belly and fades downward; once it has let go it is brightest at the drop and its tail fades.
   float hb = 0.5 * uEdge;
   float down = clamp((asp - h) / max(asp - hb, 1e-3), 0.0, 1.0);
   float fromBright = mix(down, 1.0 - down, max(smoothstep(0.0, 0.35, vHead.w), vLead.x));
+  // A long streak of water breaks into a string of drops as it falls (D117: two to four parts, each of its own
+  // length and width, as the picture's are). Along it, from the foot up, it stands in cells; in each cell a part
+  // stands from the cell's low end for a seeded share of it, and the rest is the gap, where a share of the light
+  // stays so the string reads as one line at the app's size. No clock: the string rides with its drop.
+  float lenFloors = max(asp - hb, 1e-3) * vLead.z;
+  float nParts = clamp(floor(lenFloors / uBreak.x + 0.5), 1.0, uBreak.y);
+  float cellAt = (1.0 - down) * nParts; float cellId = min(floor(cellAt), nParts - 1.0); float fr = cellAt - cellId;
+  float n0 = fract((cellId + 1.0) * 0.1031 + vInfo.z * 7.31); n0 = fract(n0 * (n0 + 33.33) * 17.0);
+  float n1 = fract(n0 * 61.7 + 0.37); float n2 = fract(n0 * 113.3 + 0.71);
+  float soft = uBreak.w * nParts / lenFloors; float share = mix(uPart.x, uPart.y, n1);
+  float whole = smoothstep(share + soft, share - soft, fr) * mix(1.0, smoothstep(0.0, 2.0 * soft, fr), step(0.5, cellId));
+  float partWide = mix(1.0, mix(uPart.z, uPart.w, n2), vLead.x);
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
-  float across = px / max(vHead.y * mix(1.0, mix(uLeadLight.y, 1.0, down), vLead.x), 1e-3);
+  float across = px / max(vHead.y * partWide * mix(1.0, mix(uLeadLight.y, 1.0, down), vLead.x), 1e-3);
   float hair = exp(-across * across) * step(hb, h) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
-  // A long streak of water breaks into a string of drops as it falls: along it, in cells of the floor's width, a
-  // seeded number says where it stands whole and where it has parted (no clock: the string rides with its drop).
-  float cellAt = h * vLead.z / uBreak.x + vInfo.z * 37.0; float cellId = floor(cellAt);
-  float n0 = fract(cellId * 0.1031 + vInfo.z * 7.31); n0 = fract(n0 * (n0 + 33.33) * 17.0);
-  float n1 = fract((cellId + 1.0) * 0.1031 + vInfo.z * 7.31); n1 = fract(n1 * (n1 + 33.33) * 17.0);
-  float whole = smoothstep(uBreak.y - 0.12, uBreak.y + 0.12, mix(n0, n1, smoothstep(0.0, 1.0, fract(cellAt))));
   hair *= mix(1.0, mix(uBreak.z, 1.0, whole), smoothstep(0.0, 0.3, vLead.x));
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
@@ -136,7 +150,7 @@ void main(){
   // A streak or a hair is a lens narrower than a pixel: it gathers the sky that stands behind it, brighter than that
   // sky is seen bare, and the zenith's cool fill from above. So it stands over its ground by the same share all
   // across the fall, pale and cool.
-  vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y) * vKind.z;
+  vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y + sunLight.horizon * uAdd.y) * vKind.z;
   fineCol *= mix(1.0, uLeadSky.x, vLead.x); // a long streak is a wider lens: it gathers more of the sky
   // The bead at a streak's foot is the streak's own water gathered: it is white as its streak for this share, and
   // shows the world upside down for the rest.
@@ -151,7 +165,9 @@ void main(){
   float aHair = hair * uGain.z * mix(1.0, uLeadSky.y, vLead.x);
   // The specks are the quieter voice: they keep this share of their light beside the long streaks.
   float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(vLead.x, vKind.x)) * vLead.y;
-  gl_FragColor = vec4(col * a, a);
+  // A mark of rain is a lens: it adds the light it gathers to what stands behind it and hides little of it (the
+  // picture's marks show the same colour of their own on the pink sky and on the blue).
+  gl_FragColor = vec4(col * a, a * uAdd.x);
 }`;
 
 // The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline

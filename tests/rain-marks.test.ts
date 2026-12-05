@@ -21,12 +21,16 @@ describe('the rain\'s marks', () => {
   });
 
   it('draws a long streak as a string of parts that reads as one line at the app\'s size, and has no fitted lean', () => {
-    // The parts are cells of this many floors: at 1408 wide a floor is one px of the frame, so a gap between two
-    // parts is under two px there and the dimmed part between keeps a share of its light. The line does not break.
-    const [cellFloors, wholeShare, partedLight] = RAIN.lead.parts;
-    expect(cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame a cell
-    expect(wholeShare).toBeLessThan(0.5); // more of the string stands whole than has parted
-    expect(partedLight).toBeGreaterThan(0); // a parted cell is dimmed, never cut
+    // The parts stand in cells of the string, two to four a streak. A gap is the rest of a part's cell: at 1408 wide
+    // a floor is one px of the frame, so the longest gap is a few px there, and it keeps a share of its light. The
+    // line does not break.
+    const { cellFloors, most, share, wide, gapLight } = RAIN.lead.parts;
+    expect(most).toBeGreaterThanOrEqual(2); expect(most).toBeLessThanOrEqual(4); // two to four parts (D117)
+    expect((1 - share[0]) * cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame, the longest gap
+    expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
+    expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
+    expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
+    expect(RAIN.bead.round).toBeLessThan(1); // the bead at a streak's foot is a ball, not a cone
     expect(RAIN_FRAG).toContain('uBreak');
     expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
     expect(RAIN).not.toHaveProperty('dash');
