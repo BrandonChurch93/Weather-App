@@ -74,12 +74,12 @@ export const GLASS = {
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.
   faceSky: { lod: 4.0, gain: 3.5, middle: 0.02, tight: 2.5 },
   // Where a face looks for it: forward is the lean toward the view ray, low the share of the face's up or down kept
-  // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself.
+  // (less than 1 holds the look toward the low sky), rise the walls over which it comes in past the second line, wall its share over the wall itself, under its share on a face that looks straight down (it is turned to the sea, darker than the sky; a crease under the body stays one thin line, not a band of sheen), seam its share at a seam between lobes where the face does not look up (the sky lights a shoulder; a crease at the side is one thin line).
   // faceSun: the sun's own share in it, on the faces that look toward the sun: its gain and how tight its lobe is.
   faceSun: { gain: 1.4, tight: 4.0 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
   faceBand: { gain: 0.3, to: 1.55, soft: 0.35 },
-  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0.3 },
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0.3, under: 0.2, seam: 0.0 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.5 },

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceShare, faceSky, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSky, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -108,6 +108,11 @@ describe('the glass\'s bright lines', () => {
     const lit = faceSky(SKY, SUN, V, toSun, S, 0.4, 3), far = faceSky(SKY, SUN, V, away, S, 0.4, 3), sky = faceSky(SKY, NONE, V, away, S, 0.4, 3);
     expect(lit[0]).toBeGreaterThan(2 * far[0]);
     expect(far[2]).toBeCloseTo(sky[2], 3);
+    // a face turned down to the sea keeps a named share; a seam keeps its sheen only as far as its face looks up
+    expect(faceKeep(0)).toBe(1);
+    expect(faceKeep(1)).toBeCloseTo(GLASS.faceLook.under, 9);
+    expect(faceKeep(0, 1, 0)).toBeCloseTo(GLASS.faceLook.seam, 9);
+    expect(faceKeep(0, 1, 1)).toBe(1);
     // the wall is a lens: it looks to the body's side at the outline and outward where the hollow begins
     const Ns: [number, number, number] = [-1, 0, 0];
     expect(wallLook(V, Ns, 0)[0]).toBeGreaterThan(0);
@@ -124,7 +129,7 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 lit = envLod(d, uFaceSky.x) * uFaceSky.y + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y));');
     expect(src).toContain('return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));');
-    expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir);');
+    expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 
   it('glow only from what is brighter than the look\'s threshold, spread by its share of the frame\'s width', () => {

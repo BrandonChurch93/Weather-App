@@ -137,6 +137,12 @@ export function faceSky(sky: V3, sun: V3, V: V3, N: V3, S: V3, ci: number, place
   return [(sky[0] * GLASS.faceSky.gain + sun[0] * q) * k, (sky[1] * GLASS.faceSky.gain + sun[1] * q) * k, (sky[2] * GLASS.faceSky.gain + sun[2] * q) * k];
 }
 
+/** What a face keeps of faceSky by where it is turned: `down` (0 to 1) how far it looks down across the view ray, `up` how far up, `seam` (0 to 1) how much of a seam between lobes stands under the pixel. */
+export function faceKeep(down: number, seam = 0, up = 0): number {
+  const l = GLASS.faceLook;
+  return (1 + (l.under - 1) * down) * (1 + (l.seam - 1) * seam * (1 - Math.max(up, 0)));
+}
+
 /** The blown wall's thickness against its named one: by the height on the body (0 low, 1 at the top) and two slow waves (their product, -1 to 1). */
 export function wallUneven(height: number, wave: number): number {
   const p = GLASS.wallPool, h = Math.min(Math.max(height, 0), 1);
