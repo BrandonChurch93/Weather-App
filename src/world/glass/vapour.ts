@@ -187,10 +187,15 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
         // The long shade (ruling D146): how far the way toward the sun runs inside the lobes' own balls from here,
         // times a mean density that grows with the length. The six steps reach a third of the body; this carries the
         // lit end's shadow across all of it. No reads: one ball's crossing a lobe.
+        // It is measured from this place brought flat along the ray toward the mass's middle plane (shadeFlat), so the
+        // shadow's edge is one line on the picture: a lit sheet thinner than a step in front of shade is hit by one
+        // pixel's step and missed by the next, and shows as dots.
+        float rzs = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 ps = pl + vRay * (${f(V.shadeFlat)} * (uVMassC.z - pl.z) / rzs);
         float far = 0.0;
         for(int k = 0; k < NL; k++){
-          vec3 oc = pl - uLobe[k].xyz; float R = uLobe[k].w * uVShrink, b = dot(oc, ln), hh = b * b - dot(oc, oc) + R * R;
-          if(hh > 0.0) far = max(far, sqrt(hh) - b);
+          vec3 oc = ps - uLobe[k].xyz; float R = uLobe[k].w * uVShrink, b = dot(oc, ln), hh = b * b - dot(oc, oc) + R * R;
+          // A way that only grazes a ball counts by how deep it cuts it (shadeGraze), so no ball's rim rules a line.
+          if(hh > 0.0) far = max(far, (sqrt(hh) - b) * min(hh / (R * R * ${f(V.shadeGraze)} + 1e-6), 1.0));
         }
         far = max(far + ${f(V.shadeRoughM)} * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
         tauL = far * sigma * ${f(V.shadeMean)} * pow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});

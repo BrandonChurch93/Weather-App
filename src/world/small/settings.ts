@@ -60,27 +60,31 @@ export const TEAR = {
   appear: 0.1, apart: 1 / 3, gap: 0.03,
 } as const;
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
+/** Over how many pixels at its outline a body of this folder fades into what is behind it (piece 6, D174 item 2). The family's 1.5 is fitted to bodies of 96 px; on a 30 px body with coarse faces the fade's measure (the face's turn to the eye) reaches the outline unevenly, so this folder's bodies fade over more. */
+export const EDGE_PX = 3;
+/** The same for this folder's thin bodies (the wind's ribbons, the gauge's arc, the sunset's frame and arrow): a body 2 or 3 px wide is all outline, and a wider fade takes its rim. */
+export const THIN_EDGE_PX = 1;
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
 export const FROST = { massTimes: 3, depthAcross: 1.2, bright: 0.15, cover: 0.45, sun: 18 } as const;
 /** The list-size cloud's own pale glass (the lead's D164, item 1: Desktop 01's hour rows show it cream clear glass with white lights, the palest thing of its row). Its soft masses stand side by side across the body: where (shares of the body's width, from its middle), how wide (share of its width), and the body's look. */
-export const LIST_CLOUD = { at: [[-0.27, -0.08], [0, 0.1], [0.27, -0.08]] as const, massTimes: 0.24, depthAcross: 3, noise: 0, bright: 0.2, cover: 0.38, sun: 4.1, blur: 0.3, rim: 8, rimThin: 1.2 } as const;
+export const LIST_CLOUD = { at: [[-0.24, 0.0], [0.03, 0.17], [0.27, 0.0]] as const, massTimes: 0.17, depthAcross: 3, noise: 0, bright: 0.24, cover: 0.55, sun: 4.1, blur: 0.3, rim: 2, rimThin: 1.2 } as const;
 /** The drop's warm inner light (D164, item 3): one soft mass low in the body, where (shares of the span) and its look. */
-export const DROP_LIGHT = { at: [0.1, -0.33] as const, massTimes: 0.45, depthAcross: 2.5, noise: 0, bright: 0.05, cover: 0.7, sun: 36, blur: 0.3, rim: 8, rimThin: 1.2 } as const;
+export const DROP_LIGHT = { at: [0.05, -0.25] as const, massTimes: 0.75, depthAcross: 2.5, noise: 0, bright: 0.12, cover: 0.5, sun: 14, blur: 0.3, rim: 5, rimThin: 1.2 } as const;
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
-export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.09, cover: 0.85, sun: 10, blur: 0.6, rim: 6, rimThin: 1.5 } as const;
+export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.09, cover: 0.85, sun: 10, blur: 0.6, rim: 2, rimThin: 1.5 } as const;
 /** The small moon of clear dark glass (Desktop 01's hours list, iPhone 01's ring): a strong warm bright line, wide enough to read at 30 px, and a thin warm body along the crescent's middle line for the inner shading. The sun's share is high and the fill's low so the body takes the sun's colour of `light()` (piece 3). */
 /** The small moon's glass (Desktop 01's list, iPhone 01's ring): a clear body with a warm line on the sun's side (D164, item 2). Its soft masses stand along the outer outline, `out` half thicknesses from the middle line, so only their inner half falls in the body. */
-export const MOON_GLASS = { along: [0.04, 0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.46, 0.52, 0.58, 0.64, 0.7, 0.76, 0.82, 0.88, 0.94] as const, out: 1.0, massTimes: 0.165, depthAcross: 4, noise: 0, bright: 0.1, cover: 0.85, sun: 30, blur: 0.3, rim: 4, rimThin: 1.0 } as const;
-/** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. */
-export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.17 }, ringMedium: { tiltDeg: 26, thick: 0.2 }, ringSmall: { tiltDeg: 28, thick: 0.17 } } as const;
+export const MOON_GLASS = { along: [0.04, 0.1, 0.16, 0.22, 0.28, 0.34, 0.4, 0.46, 0.52, 0.58, 0.64, 0.7, 0.76, 0.82, 0.88, 0.94] as const, out: 1.0, massTimes: 0.165, depthAcross: 4, noise: 0, bright: 0.1, cover: 0.85, sun: 30, blur: 0.55, rim: 2, rimThin: 1.0 } as const;
+/** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. `skew` over 1 puts the thickest place below the middle and draws the upper horn longer and thinner (iPad 01); `size` is the moon's share of its span (iPad 01's moon is 92 px tall where a whole span drew 101: MEASURED). */
+export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.17, skew: 1, size: 1 }, ringMedium: { tiltDeg: 26, thick: 0.2, skew: 1.3, size: 0.92 }, ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 1 } } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
 export const BEAD = { depthAcross: 6, bright: 0.3, cover: 0.6, sun: 10, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
 
 /** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
   /** The swept body (piece 2): its middle line's radius and half its sweep, its half thickness at the middle, the power that draws it to the horns, a horn's least half thickness, how flat its section is, and its steps. */
-  arc: 0.42, halfDeg: 112, thick: 0.17, sharp: 0.7, hornShare: 0.012, flat: 0.6, sides: 8, sweepSteps: 16,
+  arc: 0.42, halfDeg: 112, thick: 0.17, sharp: 0.7, hornShare: 0.012, flat: 0.6, sides: 16, sweepSteps: 16,
   behindShare: 0.68, at: [0.02, 0, 0] as const, gleamShare: 0.045, passes: 1 } as const;
 /** The stars (I07). MEASURED by eye on Free stars: five stars of eight points, four long and four short. */
 export const STARS = {

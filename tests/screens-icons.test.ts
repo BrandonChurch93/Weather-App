@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
+import { createSource } from '../src/data/source';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { OpeningView, ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
@@ -166,6 +167,28 @@ describe('the small icons of a screen', () => {
       }
       expect(screenIcons(propsOf('#/search?q=Sea', 'desktop', results(false)))).toEqual([]);
       expect(screenIcons(propsOf('#/search?q=Sea', 'glance', results(true)))).toEqual([]);
+    });
+
+    it('with the app\'s own values a row gives an icon where the set holds that place\'s weather, and no other row does', async () => {
+      // SCREENS, screen 15: "A row's icon and temperature appear when they arrive; the row does not wait for them."
+      // Search asks no source for a row's weather (the values' own rule), so on the showcase day "Sea" gives its six
+      // icons, "de" Denver's alone, and "bo" none: the set holds no weather of Boston, Boise or Boulder. The rows stand all the same.
+      const places = async () => JSON.parse(readFileSync('data/places/places.json', 'utf8')) as unknown;
+      const iconsFor = async (typed: string) => {
+        const address = parseAddress(`/search?mode=capture&q=${encodeURIComponent(typed)}`, CONFIG);
+        const source = createSource(CONFIG, address, { places });
+        await source.load(address);
+        source.values(address, Date.parse(CONFIG.showcase.moment)).count('result');
+        await new Promise<void>((resolve) => queueMicrotask(resolve));
+        await places();
+        await Promise.resolve();
+        const values = source.values(address, Date.parse(CONFIG.showcase.moment)) as unknown as Values;
+        const props = { ...propsOf(`#/search?q=${encodeURIComponent(typed)}`, 'desktop', values), address: { ...address, place: 'denver-co' } } as ScreenProps;
+        return { icons: screenIcons(props).filter((icon) => icon.id.startsWith('own:row:')).map((icon) => [icon.id, icon.code]), rows: [...partsOf(props).keys()].filter((name) => name.startsWith('own:row:')).length };
+      };
+      expect(await iconsFor('Sea')).toEqual({ icons: [['own:row:0:icon', 'I27'], ['own:row:1:icon', 'I27'], ['own:row:2:icon', 'I27'], ['own:row:3:icon', 'I01'], ['own:row:4:icon', 'I06'], ['own:row:5:icon', 'I06']], rows: 6 });
+      expect(await iconsFor('de')).toEqual({ icons: [['own:row:0:icon', 'I16']], rows: 6 });
+      expect(await iconsFor('bo')).toEqual({ icons: [], rows: 6 });
     });
 
     it('the icons stand where approved Desktop 15, iPad 15 and iPhone 15 draw them', () => {

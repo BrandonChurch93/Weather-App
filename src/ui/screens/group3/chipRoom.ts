@@ -6,7 +6,7 @@ import { copy } from '../../copy';
 import { interfacePanels } from '../../frame/panels';
 import { LAYOUT_RULES, type FrameLayout } from '../../layout/layout';
 import { TYPE_ROLES } from '../../type';
-import { typeWidth } from '../../type/width';
+import { typeWidth, type MeasuredWeight } from '../../type/width';
 import type { Place } from '../contract';
 import type { Box } from './chips';
 import { MAP_PLACES, MAP_SHORT } from './mapPlaces';
@@ -25,8 +25,40 @@ export interface MapBlockPlaces {
 
 export const group3Layout = (frame: FrameLayout): Group3Layout => (frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone');
 
-/** The places of the Map's blocks. Short: the same blocks in the frame's own px (two columns, the text in the left one). */
-export function mapBlockPlaces(frame: FrameLayout): MapBlockPlaces {
+/** The pitch of the lines of the line under the headline where it wraps (iPhone), as a share of its size. */
+export const MAP_LINE_PITCH = 1.36;
+/** The weight of the line under the headline, as the pictures measure it. */
+const LINE_WEIGHT = 500;
+/**
+ * A word is taken to the next line this many px before the measure is full: the widths are the font's own
+ * without kerning, and a legend that drops for a line that then fits is the lesser fault.
+ */
+const WRAP_SLACK = 2;
+
+/** The lines a run of words takes in `width` px by the type's own widths: a word that does not fit starts a line. */
+export function linesIn(text: string, size: number, weight: MeasuredWeight, width: number): number {
+  const space = typeWidth(' ', size, weight);
+  let lines = 1;
+  let used = 0;
+  for (const word of text.split(' ')) {
+    if (word.length === 0) continue;
+    const wide = typeWidth(word, size, weight);
+    if (used > 0 && used + space + wide > width - WRAP_SLACK) {
+      lines += 1;
+      used = wide;
+    } else {
+      used += (used > 0 ? space : 0) + wide;
+    }
+  }
+  return lines;
+}
+
+/**
+ * The places of the Map's blocks. Short: the same blocks in the frame's own px (two columns, the text in the
+ * left one). On a phone the legend stands under the line: the pictures' line is one line (iPhone 09 to 12),
+ * and a line that takes more moves the legend down by its further lines.
+ */
+export function mapBlockPlaces(frame: FrameLayout, words: Pick<MapBlockWords, 'line'> = {}): MapBlockPlaces {
   const layout = group3Layout(frame);
   const phone = layout === 'iphone';
   const short = frame.layout === 'short';
@@ -35,14 +67,18 @@ export function mapBlockPlaces(frame: FrameLayout): MapBlockPlaces {
   const room = frame.area.width / frame.s;
   const foot = frame.H - frame.margin - MAP_SHORT.barOverFoot - at.bar.height;
   // On a phone narrower than the reference frame the bar keeps its margins and closes up its steps.
+  const measure = at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left);
+  const lineSize = TYPE_ROLES.line.size[layout];
+  const further = phone && !short && words.line !== undefined && measure !== undefined ? linesIn(words.line, lineSize, LINE_WEIGHT, measure) - 1 : 0;
+  const legendTop = at.legend.top + further * lineSize * MAP_LINE_PITCH;
   const barWidth = short ? Math.min(at.bar.width, frame.W - 2 * frame.margin) : phone ? Math.min(at.bar.width, room - 2 * at.bar.left) : at.bar.width;
   return {
     headline: short
       ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill + MAP_SHORT.headline, width: column, space: 'frame' }
-      : { x: at.headline.left, y: at.headline.top, width: at.headline.width === undefined ? undefined : Math.min(at.headline.width, room - 2 * at.headline.left), from: ['left', phone ? 'top' : 'bottom'] },
+      : { x: at.headline.left, y: at.headline.top, width: measure, from: ['left', phone ? 'top' : 'bottom'] },
     title: short ? { x: frame.margin, y: frame.top + MAP_SHORT.underPill, space: 'frame' } : { x: at.title.left, y: at.title.top, from: ['left', 'top'] },
     row: short ? { x: frame.margin, y: foot - MAP_SHORT.rowOverBar, space: 'frame' } : { x: at.row.left, y: at.row.top, from: ['left', phone ? 'bottom' : 'top'] },
-    legend: short ? { x: frame.W - frame.margin - at.legend.width, y: frame.top + MAP_SHORT.legendUnderSearch, space: 'frame' } : { x: at.legend.left, y: at.legend.top, from: ['left', 'top'] },
+    legend: short ? { x: frame.W - frame.margin - at.legend.width, y: frame.top + MAP_SHORT.legendUnderSearch, space: 'frame' } : { x: at.legend.left, y: legendTop, from: ['left', 'top'] },
     bar: short ? { x: frame.margin, y: foot, width: barWidth, height: at.bar.height, space: 'frame' } : { x: at.bar.left, y: at.bar.top, width: barWidth, height: at.bar.height, from: ['left', 'bottom'] },
     barWidth,
   };
@@ -61,7 +97,7 @@ export interface MapBlockWords {
 const HEAVY = 600;
 /** The lines a headline and its line may take on a phone, where both wrap: two each (iPhone 09 to 12). */
 const PHONE_LINES = 2;
-const LINE_PITCH = 1.36;
+const LINE_PITCH = MAP_LINE_PITCH;
 
 /** The box of a block of `width` by `height` px of the reference frame standing at a place. */
 function boxAt(frame: FrameLayout, at: Place, width: number, height: number): Box {
@@ -78,7 +114,7 @@ function boxAt(frame: FrameLayout, at: Place, width: number, height: number): Bo
 export function chipRoom(frame: FrameLayout, words: MapBlockWords): { keepOut: Box[]; within: Box } {
   const layout = group3Layout(frame);
   const at = MAP_PLACES[layout];
-  const place = mapBlockPlaces(frame);
+  const place = mapBlockPlaces(frame, words);
   const size = (role: keyof typeof TYPE_ROLES): number => TYPE_ROLES[role].size[layout];
   const wide = (text: string | undefined, role: keyof typeof TYPE_ROLES): number => (text === undefined ? 0 : typeWidth(text, size(role), HEAVY));
   const keepOut: Box[] = [];
