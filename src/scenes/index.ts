@@ -3,11 +3,11 @@
 // export is a `defineScene(...)`. There is no list to edit; adding a folder
 // adds the scene.
 
-import type { AppConfig, Layout } from '../core/config';
 import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
-import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, STAGINGS, WORLD_ID_START } from './settings';
+import { stagingOf } from './staging';
+import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
 import { SCULPTURE_ID } from './plates';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
@@ -67,26 +67,7 @@ export function unitOf(input: Pick<SceneInput, 'address' | 'under'>): string {
   return behind ?? address.kind ?? SHOWCASE_KIND;
 }
 
-/**
- * The staging of a frame: the layout the interface names when it is one of
- * the three, else the reference frame whose shape is nearest (a short or
- * very small window still gets a whole picture).
- */
-export function stagingOf(layoutName: string, width: number, height: number, config: AppConfig): Layout {
-  const named = STAGINGS.find((layout) => layout === layoutName);
-  if (named) return named;
-  let best = STAGINGS[0];
-  let least = Infinity;
-  for (const layout of STAGINGS) {
-    const size = config.sizes[layout];
-    const off = Math.abs(Math.log(width / height / (size.width / size.height)));
-    if (off < least) {
-      least = off;
-      best = layout;
-    }
-  }
-  return best;
-}
+export { stagingOf };
 
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
 export function stageFrame(input: SceneInput): WorldFrame {
