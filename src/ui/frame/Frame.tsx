@@ -21,6 +21,7 @@ import { SearchDim } from './dim';
 import { PartView } from './PartView';
 import { Review, type ReviewProps } from './Review';
 import { routeDrawn, stateView } from './states';
+import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
 import styles from './Frame.module.css';
 
 export interface FrameProps {
@@ -240,8 +241,12 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
 
+  // The film's touch (`touch=<control>,<state>`, capture only): the control marked `data-touch` wears its pressed look while the finger is down.
+  const touch = store.address().touch;
+  const touched = touch !== null && touch.state !== 'up' ? touch.control : null;
+
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (

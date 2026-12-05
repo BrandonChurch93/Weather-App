@@ -367,6 +367,30 @@ await withApp(async ({ browser, origin }) => {
     record.touch = touched;
     if ((await faces()) !== 1) failures.push('after ui=0 the interface did not come back');
     if (!touched || touched.control !== 'now' || touched.state !== 'down') failures.push(`touch=now,down: info().touch is ${JSON.stringify(touched)}`);
+    // A part a screen marks `data-touch="now"` (here a mark put in by the test: the stand-in Now has none) wears the
+    // pressed look while the finger is down or drags, not once it is up, and `info().touch` gives its centre.
+    const marked = async (state) => {
+      await page.evaluate((to) => window.drawn.setAddress(`/?size=ipad&touch=now,${to}`, null, 0), state);
+      return page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        let mark = face.querySelector('[data-touch="now"]');
+        if (!mark) {
+          mark = document.createElement('span');
+          mark.dataset.touch = 'now';
+          mark.textContent = 'NOW';
+          mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;color:rgb(255 255 255)';
+          face.append(mark);
+        }
+        return { colour: getComputedStyle(mark).color, touch: window.drawn.info().touch };
+      });
+    };
+    await marked('up');
+    const looks = { down: await marked('down'), drag: await marked('drag'), up: await marked('up') };
+    record.touchLooks = looks;
+    for (const state of ['down', 'drag']) if (looks[state].colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look`);
+    if (looks.up.colour !== 'rgb(255, 255, 255)') failures.push(`touch=now,up: the marked part is ${looks.up.colour}`);
+    if (!near(looks.down.touch?.x ?? -1, 120) || !near(looks.down.touch?.y ?? -1, 210)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is 120, 210`);
+    await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
     if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');
     await context.close();
