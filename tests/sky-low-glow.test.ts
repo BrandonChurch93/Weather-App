@@ -1,6 +1,7 @@
 // The low glow on the horizon (D148): authored, a painted light of the approved pictures, not physics. A band that
 // only adds, in the colour of the model's own sun through the far air, whose place, reach, height and gain are given
 // by layout. With no layout given it is off, so a caller that does not name one draws the sky as it was.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { LOW_GLOW } from '../src/world/sky/constants';
@@ -56,6 +57,12 @@ describe('the authored low glow', () => {
     expect(body).not.toMatch(/-\s*skyBandSun|1\.0 - along|1\.0 - upTo/);
     const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('));
     expect(blend).toContain('+ skyGlow(up);');
+  });
+
+  it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
+    const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    expect(src).toContain('+ skyGlow(d), cloud.a);');
+    expect(src).toContain("'uLowGlow', 'uLowGlowGain'");
   });
 
   it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');
