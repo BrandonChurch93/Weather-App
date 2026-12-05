@@ -1,0 +1,122 @@
+// The shared Now staging: what every one of the 25 kinds has on Now. It sets
+// the camera at its rest value (kit/spec/MOTION.md 12.2), reads the air from
+// `config.kinds`, and places the sky, the water, the hour ring of iPad and
+// iPhone and the row of platforms with an icon over each (12.3). A kind's own
+// folder says what stands on the axis (the sculpture, its weather, the sky's
+// bodies) and hands it in as `own`. This folder has no `index.ts`: it is not
+// a unit's scene, and the scenes are found by folder.
+
+import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
+import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
+import { restCamera } from '../camera';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
+
+/** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
+export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
+
+const NO_TURN: Vec3 = [0, 0, 0];
+const TRUE_SIZE: Vec3 = [1, 1, 1];
+const WHOLE_TURN_DEG = 360;
+const RAD = Math.PI / 180;
+
+export const at = (position: Vec3, rotation: Vec3 = NO_TURN) => ({ position, rotation, scale: TRUE_SIZE });
+
+/** The sculpture's box as the config and this layout's picture give it (MOTION 2.1 and 12.2), metres. */
+export interface SculptureBox {
+  widthM: number;
+  /** Its lowest point over the resting water. */
+  lowM: number;
+  heightM: number;
+  depthM: number;
+}
+
+/** What a kind's own staging is handed. */
+export interface NowContext {
+  input: SceneInput;
+  layout: Layout;
+  unit: string;
+  /** The kind on show and its entry in `config.kinds`. */
+  kindName: string;
+  kind: SceneInput['config']['kinds'][string];
+  camera: CameraConfig;
+  rest: RestValue & { box: { x0: number; x1: number; y0: number; y1: number } };
+  air: WorldAir;
+  sculpture: SculptureBox;
+  /** One object of this unit: its id, part, centre, box, values and turn. */
+  place(id: string, part: string, position: Vec3, box: Vec3, values?: Readonly<Record<string, ObjectValue>>, rotation?: Vec3): WorldObject;
+}
+
+export interface NowKind {
+  unit: string;
+  /** The kind on show; the unit itself unless the scene says otherwise. */
+  kindOf?(input: SceneInput): string;
+  /** What the kind's air carries beyond the config's wind and rate. */
+  air?(context: Omit<NowContext, 'air' | 'place'>): Partial<WorldAir>;
+  /** The kind's own objects: they stand after the sky and the water and before the ring and the plates. */
+  own(context: NowContext): WorldObject[];
+}
+
+export function stageNow(input: SceneInput, spec: NowKind): Staged {
+  const { format, config } = input;
+  const layout = format.layout;
+  const unit = spec.unit;
+  const camera = cameraConfig(config);
+  const rest = camera.now[layout];
+  const kindName = spec.kindOf ? spec.kindOf(input) : unit;
+  const kind = config.kinds[kindName] ?? config.kinds[unit];
+
+  // The sculpture: 0.60 m wide, its lowest point 0.23 m over the resting water (MOTION 2.1); its height from the box seen on this layout's picture.
+  const width = config.world.sculptureWidthM;
+  const low = config.world.sculptureLowM;
+  const height = (width * (rest.box.y1 - rest.box.y0)) / (rest.box.x1 - rest.box.x0);
+  const sculpture: SculptureBox = { widthM: width, lowM: low, heightM: height, depthM: width * SCULPTURE_DEPTH_SHARE };
+  const base = { input, layout, unit, kindName, kind, camera, rest, sculpture };
+
+  const air: WorldAir = {
+    kind: kindName,
+    windFromDeg: kind.windFromDeg,
+    windMph: kind.windMph,
+    gustMph: kind.gustMph,
+    rateMmH: kind.rateMmH ?? null,
+    snowWord: null,
+    cloudCoverPct: null,
+    visibilityM: null,
+    temperatureF: null,
+    humidityPct: null,
+    ...(spec.air ? spec.air(base) : {}),
+  };
+
+  const place: NowContext['place'] = (id, part, position, box, values = {}, rotation = NO_TURN) => ({ id, part, unit, at: at(position, rotation), box, values });
+
+  const objects: WorldObject[] = [place('now.sky', 'sky', [0, 0, 0], [0, 0, 0]), place('now.water', 'water', [0, 0, 0], [0, 0, 0])];
+  objects.push(...spec.own({ ...base, air, place }));
+
+  // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
+  const seen = camera.ring[layout].seen;
+  if (seen) {
+    const radius = camera.ring.radiusM;
+    const mPerPx = radius / seen.radiusPx;
+    const centre: Vec3 = [(seen.x - rest.axisX) * mPerPx, rest.heightM + (rest.horizonY - seen.y) * mPerPx, rest.distanceM - camera.focalPx[layout] * mPerPx];
+    const box: Vec3 = [radius * RING_HOUR_BOX[0], radius * RING_HOUR_BOX[1], radius * RING_HOUR_BOX[2]];
+    for (let hour = 0; hour < RING_HOURS; hour += 1) {
+      const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
+      const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
+      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS }, [0, 0, -turnDeg]));
+    }
+  }
+
+  // The row of platforms: they lie on the water in front of the sculpture, centred on the axis, with an icon over each (MOTION 12.3).
+  const plates = camera.plates[layout];
+  const count = PLATE_COUNT[layout];
+  const thick = plates.widthM * PLATE_THICK_SHARE;
+  const side = plates.widthM * ICON_SIDE_SHARE;
+  const z = rest.distanceM - plates.distanceM;
+  for (let index = 0; index < count; index += 1) {
+    const x = (index - (count - 1) / 2) * plates.pitchM;
+    const phase = index / count;
+    objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plates.widthM, thick, plates.widthM], { index, phase }));
+    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plates.widthM * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, code: null }));
+  }
+
+  return { camera: restCamera(config, format, rest, kind.headingDeg), air, objects };
+}
