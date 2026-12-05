@@ -59,7 +59,8 @@ function Chevron({ s }: { s: number }) {
   const { backChevron: wide, backChevronTall: tall, backStroke: stroke } = CONTROL;
   const half = stroke / 2;
   return (
-    <svg className={styles.glyph} width={wide * s} height={tall * s} viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" data-standin="glyph" data-chevron="">
+    // The chevron takes the colour of the lit word beside it (the type's class), so it wears the control's look with it (D74).
+    <svg className={`${styles.glyph} ${typeClass('rowWord', { lit: true })}`} width={wide * s} height={tall * s} viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" data-standin="glyph" data-chevron="">
       <path d={`M${wide - half} ${half} L${half} ${tall / 2} L${wide - half} ${tall - half}`} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

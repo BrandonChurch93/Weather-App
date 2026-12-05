@@ -8,7 +8,7 @@ import { LAYERS, type Route } from '../../app/address';
 import { BACK_TREE, READING_PAGES, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
-import { nearestControl } from '../controls/Press';
+import { LookTime, nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
@@ -299,6 +299,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const touched = touch !== null && touch.state !== 'up' ? touch.control : null;
 
   return (
+    <LookTime.Provider value={motionBars}>
     <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
@@ -398,5 +399,6 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
         </>
       ) : null}
     </div>
+    </LookTime.Provider>
   );
 }

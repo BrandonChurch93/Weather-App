@@ -398,13 +398,15 @@ await withApp(async ({ browser, origin }) => {
           mark = document.createElement('span');
           mark.dataset.touch = 'now';
           mark.textContent = 'NOW';
-          mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;color:rgb(255 255 255)';
+          // The stand-in mark reads its white as the type does (D74): its own share, moved to the look's by how far the look has gone.
+          mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;--type-white:1;color:rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)))';
           face.append(mark);
         }
         // The centre is read from the mark itself: a real screen may mark its own part (the ring's NOW label), which the test must not assume is absent.
         const box = mark.getBoundingClientRect();
         const face0 = (document.querySelector('[data-frame="app"]') ?? face).getBoundingClientRect();
-        return { colour: getComputedStyle(mark).color, touch: window.drawn.info().touch, centre: { x: box.left + box.width / 2 - face0.left, y: box.top + box.height / 2 - face0.top } };
+        // The look is worn by the type inside the mark (D74): the mark's first piece of type, or the mark itself when it is the type.
+        return { colour: getComputedStyle(mark.querySelector('*') ?? mark).color, touch: window.drawn.info().touch, centre: { x: box.left + box.width / 2 - face0.left, y: box.top + box.height / 2 - face0.top } };
       });
     };
     await marked('up');
