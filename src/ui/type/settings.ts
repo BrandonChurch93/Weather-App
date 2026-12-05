@@ -26,7 +26,8 @@ export const HERO_FLOOR_IPHONE_PX = 88;
 export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 } as const;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
-export const UNIT_GAP_PX = 3;
+/** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
+export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
 export const UNIT_GAP_PERCENT_PX = 1;
 
 /**

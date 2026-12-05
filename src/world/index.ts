@@ -30,10 +30,11 @@ export interface PartContext {
  * world's pipeline, src/world/pipeline.ts, which will own and run them):
  * a part's own offscreen targets; the scene flipped about the water; all that
  * lies behind glass; the glass's back faces; the glass, which reads a copy of
- * what lies behind it; what is in front of the glass. Until the pipeline
+ * what lies behind it; what is in front of the glass; the interface's own
+ * glass over the whole picture. Until the pipeline
  * runs them, the world draws the one pass `behind` into the frame.
  */
-export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front'] as const;
+export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front', 'over'] as const;
 export type PassName = (typeof PASSES)[number];
 
 /** The light of one frame, worked out once by the pipeline from the frame's instant, place and heading. */

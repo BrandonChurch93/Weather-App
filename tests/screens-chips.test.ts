@@ -7,10 +7,11 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_BARE, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_DOT, CHIP_SLIDE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_BARE, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_DOT, CHIP_SLIDE, CHIP_FROM_DOT, chipOver, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
 import { chipRoom, linesIn, MAP_LINE_PITCH, mapBlockPlaces } from '../src/ui/screens/group3/chipRoom';
 import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
+import { HOVER_RIM } from '../src/motion/settings';
 import { typeWidth } from '../src/ui/type/width';
 
 type Layout = 'desktop' | 'ipad' | 'iphone';
@@ -324,6 +325,47 @@ describe('a chip under the pointer (section 4, Chips; MOTION 9.6)', () => {
     expect(markup('denver-co', 'denver-co')).toBe(markup(null, 'denver-co'));
     // The drawing asks the browser for no hover of its own.
     expect(markup('chicago-il', 'chicago-il')).not.toMatch(/onpointer|:hover/i);
+  });
+
+  it('the note opens with the hover the runtime tells of the chip and closes with it: the glass grows by the share, and no frame gains or loses a note whole', () => {
+    // SEEN in a live page, Desktop Cloud, a mouse over Seattle (Dec 5, 2026, 11:03 AM MT): "Overcast" stood whole in the first frame
+    // and left whole a beat after the mouse, the glass 62 px wider and narrower in one frame.
+    expect(chipOver(null)).toBe(0);
+    expect(chipOver(undefined)).toBe(0);
+    expect(chipOver({ rimBrightness: 1 })).toBe(0);
+    expect(chipOver({ rimBrightness: 1 + HOVER_RIM / 2 })).toBeCloseTo(0.5, 9);
+    expect(chipOver({ rimBrightness: 1 + HOVER_RIM })).toBe(1);
+    // The spring back to rest may pass under 1: never a share under 0.
+    expect(chipOver({ rimBrightness: 0.99 })).toBe(0);
+    const values = valuesOf(DESKTOP_09.map(([id]) => id));
+    const input = inputOf('desktop', 'rain', DESKTOP_09);
+    const chips = placeChips({ ...input, words: (id) => chipWords('cloud', id, values, input.kind(id), false) });
+    const seattle = chips.find((chip) => chip.id === 'seattle-wa')!;
+    const drawn = (share: number, id = 'seattle-wa'): string => renderToStaticMarkup(createElement(Fragment, null, chipParts(chips, 'desktop', 1, (one) => (one === id ? share : 0), () => undefined).find((one) => one.name === `chip:${id}`)!.content));
+    const room = labelWidth('desktop', seattle.words, 'Overcast') - labelWidth('desktop', seattle.words, undefined);
+    const noteOf = (markup: string): { width: number; margin: number; opacity: number } | null => {
+      const found = /<span class="[^"]*" style="([^"]*)" data-chip-note="" data-chip-note-open="[\d.]+">Overcast<\/span>/.exec(markup);
+      if (found === null) return null;
+      const read = (name: string): number => Number(new RegExp(`(?:^|;)${name}:(-?[\\d.e-]+)`).exec(found[1]!)![1]);
+      return { width: read('width'), margin: read('margin-left'), opacity: read('opacity') };
+    };
+    expect(drawn(0)).not.toContain('data-chip-note');
+    let last = 0;
+    for (const share of [0.02, 0.25, 0.5, 0.75, 0.98]) {
+      const note = noteOf(drawn(share));
+      expect(note, `${share}`).not.toBeNull();
+      // What the label gains: the note's letters and its gap, by the share.
+      expect(note!.width + note!.margin + 6, `${share}`).toBeCloseTo(room * share, 6);
+      expect(note!.opacity, `${share}`).toBeCloseTo(share, 9);
+      expect(note!.width + note!.margin + 6).toBeGreaterThan(last);
+      last = note!.width + note!.margin + 6;
+    }
+    // Open: the note as the selected chip carries its own, at its own width.
+    expect(drawn(1)).toContain('data-chip-note="">Overcast</span>');
+    expect(drawn(1)).not.toContain('data-chip-note-open');
+    // A chip that carries its note is the same drawing at every share, and a share past 1 is 1.
+    expect(drawn(0.5, 'denver-co')).toBe(drawn(0, 'denver-co'));
+    expect(drawn(3)).toBe(drawn(1));
   });
 });
 
