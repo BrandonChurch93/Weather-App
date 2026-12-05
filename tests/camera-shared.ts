@@ -83,21 +83,76 @@ function corners(object: WorldObject): [number, number, number][] {
   return out;
 }
 
-/** The hero's box in CSS px of the reference frame, cut by the frame's sides; null for a camera that is not level. */
+/** A point of the world on the reference frame under a camera that looks down (the Map, 12.7): the turn is about x, the axis meets the frame at `axisX` and the frame's middle row, as src/world/index.ts sets it. */
+export function seenUnderPitch(frame: WorldFrame, layout: Layout, point: readonly [number, number, number]): [number, number] {
+  const { camera } = frame;
+  const pitch = camera.pitchDeg * DEG;
+  const v = [point[0] - camera.position[0], point[1] - camera.position[1], point[2] - camera.position[2]];
+  const depth = -v[1] * Math.sin(pitch) - v[2] * Math.cos(pitch);
+  const up = v[1] * Math.cos(pitch) - v[2] * Math.sin(pitch);
+  const row = camera.horizonY ?? config.sizes[layout].height / 2;
+  return [camera.axisX + (camera.focalPx * v[0]) / depth, row - (camera.focalPx * up) / depth];
+}
+
+/** The eight corners of the staged objects that match, in the world. */
+export function cornersOf(frame: WorldFrame, id: RegExp): [number, number, number][] {
+  return frame.objects.filter((object) => id.test(object.id)).flatMap(corners);
+}
+
+/**
+ * The hero's box in CSS px of the reference frame, cut by the frame's sides.
+ * Under a level camera each box is taken at its own plane, as section 12
+ * solves a box; under a camera that looks down every corner is seen in true
+ * perspective.
+ */
 export function heroBox(frame: WorldFrame, screen: Screen, layout: Layout): Box | null {
   const { camera } = frame;
-  if (camera.pitchDeg !== 0 || camera.horizonY === null) return null;
   const heroes = frame.objects.filter((object) => screen.hero.test(object.id));
   if (heroes.length === 0) return null;
   const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+  const take = (px: number, py: number) => { box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py); };
   for (const hero of heroes) {
-    const depth = camera.position[2] - hero.at.position[2];
-    for (const [x, y] of corners(hero)) {
-      const px = camera.axisX + (camera.focalPx * (x - camera.position[0])) / depth;
-      const py = camera.horizonY - (camera.focalPx * (y - camera.position[1])) / depth;
-      box.x0 = Math.min(box.x0, px); box.x1 = Math.max(box.x1, px); box.y0 = Math.min(box.y0, py); box.y1 = Math.max(box.y1, py);
+    if (camera.pitchDeg !== 0 || camera.horizonY === null) {
+      for (const corner of corners(hero)) take(...seenUnderPitch(frame, layout, corner));
+      continue;
     }
+    const depth = camera.position[2] - hero.at.position[2];
+    for (const [x, y] of corners(hero)) take(camera.axisX + (camera.focalPx * (x - camera.position[0])) / depth, camera.horizonY - (camera.focalPx * (y - camera.position[1])) / depth);
   }
   const width = config.sizes[layout].width;
   return { x0: Math.max(0, box.x0), x1: Math.min(width, box.x1), y0: box.y0, y1: box.y1 };
+}
+
+/**
+ * The box the framing test holds a screen to (12.15: where a ruling departs
+ * from a picture by name, the ruled box). The config's, but for round glass
+ * (SP27, the lead's rulings D53 and D56):
+ * - the Moon's ball: the true circle centred in the picture's box (top and
+ *   bottom about 10 px inside the picture's on desktop and iPad);
+ * - the instrument ring of Wind and Pressure: 0.66 by 0.70 m as the screen's
+ *   camera sees it on the picture's centre column, its foot where the hover
+ *   puts it (the hover is that of the pointed mark under the ring).
+ */
+export function ruledBox(screen: Screen, layout: Layout): Box | null {
+  const box = ruled(screen, layout).box;
+  if (box === null) return null;
+  if (screen.key === 'moon') {
+    const middle = (box.y0 + box.y1) / 2;
+    const half = (box.x1 - box.x0) / 2;
+    return { x0: box.x0, x1: box.x1, y0: middle - half, y1: middle + half };
+  }
+  if (screen.key === 'wind' || screen.key === 'pressure') {
+    const camera = config.camera as unknown as {
+      focalPx: Record<Layout, number>;
+      heroes: { instrumentRing: { widthM: number; heightM: number; hoverM: number } };
+      screens: Record<string, Record<Layout, { horizonY: number; distanceM: number; heightM: number; boxWithPoints: Box }>>;
+    };
+    const rest = camera.screens[screen.key][layout];
+    const ring = camera.heroes.instrumentRing;
+    const pxPerM = camera.focalPx[layout] / rest.distanceM;
+    const centre = (box.x0 + box.x1) / 2;
+    const foot = rest.horizonY + (rest.heightM - ring.hoverM) * pxPerM - (rest.boxWithPoints.y1 - box.y1);
+    return { x0: centre - (ring.widthM / 2) * pxPerM, x1: centre + (ring.widthM / 2) * pxPerM, y0: foot - ring.heightM * pxPerM, y1: foot };
+  }
+  return box;
 }
