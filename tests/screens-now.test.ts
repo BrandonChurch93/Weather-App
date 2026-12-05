@@ -134,7 +134,22 @@ describe('every screen, every layout', () => {
 describe('Now', () => {
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
-    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    // The line through the six dots (approved Desktop 01) lies under the rows, starts and ends 15 px past the first and last dot, and passes through each dot.
+    const trace = parts.find((p) => p.name === 'own:trace')!;
+    expect(trace.press).toBeUndefined();
+    const drawn = renderToStaticMarkup(createElement(Fragment, null, trace.content));
+    const numbers = /<path d="([^"]+)"/.exec(drawn)![1]!.replace(/[MC]/g, ' ').trim().split(/\s+/).map(Number);
+    // M x y, then seven curves of three points each: the last point of each is where the line passes.
+    expect(numbers.length).toBe(2 + 7 * 6);
+    const ends = [[numbers[0]!, numbers[1]!], ...Array.from({ length: 7 }, (_, k) => [numbers[2 + k * 6 + 4]!, numbers[2 + k * 6 + 5]!])];
+    // 62, 61, 60, 59, 59, 58 degrees: the warmest at 231 (x 1289), the coolest at 160 (x 1218), the rest in proportion; rows 36 px apart.
+    expect(ends.slice(1, 7).map(([x, y]) => [Math.round(x! * 100) / 100, y])).toEqual([[231, 18], [213.25, 54], [195.5, 90], [177.75, 126], [177.75, 162], [160, 198]]);
+    expect(Math.hypot(ends[0]![0]! - 231, ends[0]![1]! - 18)).toBeCloseTo(15, 5);
+    expect(Math.hypot(ends[7]![0]! - 160, ends[7]![1]! - 198)).toBeCloseTo(15, 5);
+    expect(ends[0]![1]!).toBeLessThan(18);
+    expect(ends[7]![1]!).toBeGreaterThan(198);
+    expect(drawn).toContain('aria-hidden="true"');
     expect(text(parts, 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM']);
     expect(text(parts, 'hero')).toEqual(['64°', 'Light rain', 'Feels like 62° · High 84° · Low 57°', 'Sun breaking through.', 'Rainbow in the eastern sky.']);
     expect([1, 2, 3, 4, 5, 6].map((k) => text(parts, `hour:${k}`))).toEqual([['8 PM', '40%', '62°'], ['9 PM', '61°'], ['10 PM', '60°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°']]);
