@@ -8,18 +8,7 @@
 // the Warning sheet (8.4, "the sheet's text fades up over the second beat") and gives no other rule for type.
 import type { ReactNode } from 'react';
 import type { MoveNow } from '../../../motion';
-import type { PartName, Route, ScreenPart, ScreenProps } from '../contract';
-
-/** The groups of Now that arrive one after another in an opening (MOTION 9.3; `ARRIVAL_ORDER` of src/motion/moves.ts). */
-export type Arrival = 'condition' | 'readings' | 'hours' | 'week';
-
-/** The group a part of Now arrives with, or null for one that is there from the first frame (the place, the temperature). */
-export function arrivalOf(name: PartName): Arrival | null {
-  if (name === 'place' || name === 'hero' || name === 'own:swipe') return null;
-  if (name.startsWith('reading:') || name === 'own:readings') return 'readings';
-  if (name.startsWith('day:') || name.startsWith('own:week') || name.startsWith('own:day')) return 'week';
-  return 'hours';
-}
+import type { Route, ScreenPart, ScreenProps } from '../contract';
 
 /** The screens whose numbers are the place's: a change of place fades them. On the others (the Map, Places, Search, Storm, Warning, Sources) the parts stay. */
 const OF_THE_PLACE: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
@@ -53,10 +42,10 @@ type Ends = Pick<MoveNow['from'], 'route' | 'place'>;
  * - Place to place, 1 bar: the numbers of the place left go through beat 2 and those of the new place come up
  *   through beat 3, as its glass clears. Only on the screens whose numbers are the place's.
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
- * - An opening: the place and the temperature are there from the first frame; the condition, the readings,
- *   the hours and the week come up one after another, each as its glass clears. `group` names the one asked for.
+ * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
+ * `props.opening`).
  */
-export function partShown(move: MoveNow | null | undefined, name: PartName, drawn?: Ends | null, group: Arrival | null = arrivalOf(name)): number {
+export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null): number {
   if (!move || move.state.done || !move.state.running) return 1;
   const routes = move.from.route !== move.to.route;
   const places = move.from.place !== move.to.place;
@@ -68,12 +57,6 @@ export function partShown(move: MoveNow | null | undefined, name: PartName, draw
   if (fade) {
     if (!routes && !(places && OF_THE_PLACE.includes(route))) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
-  }
-  // An opening ends on Now.
-  if (move.move.travels.some((one) => one.name === 'sculpture') && move.to.route === 'now') {
-    if (group === null) return 1;
-    const own = traveller(move, group) ?? traveller(move, 'interface');
-    return own ? own.clearing : 1;
   }
   if (routes) {
     // The rest of the two screens: the move forms one and unforms the other (going back swaps them).
@@ -115,7 +98,7 @@ function Shown({ shown, inControl, children }: { shown: number; inControl: boole
 /** The screen's parts as the move has them. Every screen hands its list through this. */
 export function inMove(props: ScreenProps, parts: ScreenPart[]): ScreenPart[] {
   const move = props.move ?? null;
-  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, part.name, props.address)} inControl={part.press !== undefined}>{part.content}</Shown> }));
+  return parts.map((part) => ({ ...part, content: <Shown shown={partShown(move, props.address)} inControl={part.press !== undefined}>{part.content}</Shown> }));
 }
 
 /** A screen whose parts follow the move. */

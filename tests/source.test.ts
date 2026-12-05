@@ -446,8 +446,29 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       source.values(at, RECORDED_AT);
       await new Promise<void>((resolve) => source.onChange(resolve));
       const v = source.values(at, RECORDED_AT);
-      return { state: v.state, down: v.down, asked: called.filter((a) => a === `${DATA_REPO}index.json`).length };
+      return { state: v.state, down: v.down, asked: called.filter((a) => a === `${DATA_REPO}index.json`).length, rain: v.updated?.('rain') };
     };
+    // The rain layer's form at step 0, named for the screen (DATA 6.5): fresh, old (20 to 60 minutes), forecast (forecast rain drawn).
+    const MIN = 60 * 1000;
+    expect(await seen(list(10 * MIN, false))).toMatchObject({ state: null, rain: { raw: 'fresh', text: '11:29 PM' } });
+    expect(await seen(list(20 * MIN, false))).toMatchObject({ state: null, rain: { raw: 'fresh', text: '11:19 PM' } });
+    expect(await seen(list(20 * MIN + 1, false))).toMatchObject({ state: 'stale', down: null, rain: { raw: 'old', text: '11:18 PM', spoken: '11:18 PM' } });
+    expect(await seen(list(60 * MIN, true))).toMatchObject({ state: 'stale', rain: { raw: 'old', text: '10:39 PM' } });
+    expect(await seen(list(61 * MIN, true))).toMatchObject({ state: null, down: null, rain: { raw: 'forecast', text: 'FRI 11 PM', spoken: 'Friday 11 PM' } });
+    expect(await seen(list(null, true))).toMatchObject({ state: null, rain: { raw: 'forecast', text: 'FRI 11 PM' } });
+    expect((await seen(list(61 * MIN, false))).rain).toBeUndefined();
+    expect((await seen(null)).rain).toBeUndefined();
+    // Old rain is `stale` on the rain layer alone; the form is told on every layer.
+    expect(await seen(list(25 * MIN, false), { ...map, layer: 'wind' as const })).toMatchObject({ state: null, rain: { raw: 'old', text: '11:14 PM' } });
+    // Forced by address: the file's own time, whatever its age.
+    expect(await seen(list(10 * MIN, false), { ...map, state: 'stale' as const })).toMatchObject({ state: 'stale', rain: { raw: 'old', text: '11:29 PM' } });
+    // Showcase mode: the day's own rain file, 2 minutes before its instant.
+    const shown = at('/map?mode=capture');
+    const showcase = createSource(config, shown, { sameOrigin: repo });
+    await showcase.load(shown);
+    expect(showcase.values(shown, INSTANT).updated?.('rain')).toEqual({ raw: 'fresh', text: '7:40 PM', spoken: '7:40 PM' });
+    expect(showcase.values(shown, INSTANT).state).toBeNull();
+    expect(showcase.values(at('/map?mode=capture&state=stale'), INSTANT).updated?.('rain')).toMatchObject({ raw: 'old', text: '7:40 PM' });
     expect(await seen(list(10 * 60 * 1000, false))).toMatchObject({ state: null, down: null, asked: 1 });
     expect(await seen(list(61 * 60 * 1000, true))).toMatchObject({ state: null, down: null });
     expect(await seen(list(61 * 60 * 1000, false))).toMatchObject({ state: 'source-down', down: 'rain-map' });
@@ -653,6 +674,13 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await here.load(address, RECORDED_AT);
     await settle();
     expect(here.values(address, RECORDED_AT).ids('place')[0]).toBe('here');
+    // The clock of `here` is the zone POINT named; a listed place answers with no load at all.
+    expect(pointOf.properties.timeZone).toBe('America/Denver');
+    expect(here.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
+    expect(here.utcOffsetMinutes('here', Date.parse('2026-06-19T01:42:00Z'))).toBe(-360);
+    expect(down.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(down.utcOffsetMinutes('denver-co', Date.parse('2026-06-19T01:42:00Z'))).toBe(-360);
+    expect(down.utcOffsetMinutes('phoenix-az', Date.parse('2026-06-19T01:42:00Z'))).toBe(-420);
   });
 
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
@@ -836,6 +864,182 @@ describe('saved places (DATA 9.4)', () => {
     expect([...text.entries()]).toEqual([...before.entries()]);
     expect(text.get(KEPT_PLACES)).toBe(before.get(KEPT_PLACES));
     expect(asked).toEqual({ gets: 0, sets: 0 });
+  });
+
+  const turn = async () => {
+    for (let i = 0; i < 60; i += 1) await Promise.resolve();
+    await new Promise<void>((done) => setImmediate(done));
+    for (let i = 0; i < 60; i += 1) await Promise.resolve();
+  };
+  const stored = (text: Map<string, string>) => JSON.parse(text.get(KEPT_PLACES)!) as { version: number; places: { id: string }[]; here?: Record<string, unknown> };
+
+  it('the three acts through the source (savedPlaces): Live writes the device, the page is told, and a reload agrees', async () => {
+    const { kept, text } = device();
+    const address = at('/places');
+    const calls: string[] = [];
+    // The place list's own positions differ from the recorded day's in the third decimal: POINT for them is answered by the recorded reply.
+    const listed: Record<string, string> = { '47.6193,-122.3515': '47.6062,-122.3321', '33.7629,-84.4227': '33.749,-84.388' };
+    const counted = async (a: string) => (calls.push(a), outside(a.replace(/[-\d.]+,[-\d.]+$/, (at) => listed[at] ?? at)));
+    const source = createSource(config, address, { outside: counted, wait, kept, firstPlace: place('denver-co'), sameOrigin: repo });
+    let told = 0;
+    source.onChange(() => (told += 1));
+    await source.load(address, RECORDED_AT);
+    // A first open: Denver is in view and is not a saved place.
+    let v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual([]);
+    expect(v.count('place')).toBe(0);
+    expect(v.get('place.name')?.text).toBe('Denver');
+    expect(v.get('now.temp')?.text).toBe('36°');
+    expect(text.has(KEPT_PLACES)).toBe(false);
+    // Save ("Add").
+    told = 0;
+    const before = calls.length;
+    expect(source.savedPlaces({ act: 'save', place: 'denver-co' })).toBe(true);
+    expect(told).toBe(1);
+    expect(calls.length).toBe(before);
+    v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(['denver-co']);
+    expect(v.get('now.temp')?.text).toBe('36°');
+    expect(stored(text).places.map((p) => p.id)).toEqual(['denver-co']);
+    // A place already saved changes nothing, and the page is not told.
+    told = 0;
+    expect(source.savedPlaces({ act: 'save', place: 'denver-co' })).toBe(false);
+    expect(source.savedPlaces({ act: 'save', place: 'no-such-place-zz' })).toBe(false);
+    expect(source.savedPlaces({ act: 'remove', place: 'seattle-wa' })).toBe(false);
+    expect(source.savedPlaces({ act: 'move', place: 'seattle-wa', index: 0 })).toBe(false);
+    expect(source.savedPlaces({ act: 'move', place: 'denver-co', index: 0 })).toBe(false);
+    expect(told).toBe(0);
+    // A place from the place list: named at once, its weather when its own calls land. The others are not asked again.
+    source.values(at('/search?q=seattle'), RECORDED_AT);
+    await turn();
+    const seattleCalls = calls.length;
+    expect(source.savedPlaces({ act: 'save', place: 'seattle-wa' })).toBe(true);
+    expect(source.savedPlaces({ act: 'save', place: 'atlanta-ga' })).toBe(true);
+    v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(['denver-co', 'seattle-wa', 'atlanta-ga']);
+    expect(v.of('seattle-wa')?.get('place.name')?.text).toBe('Seattle');
+    await turn();
+    await turn();
+    v = source.values(address, RECORDED_AT);
+    expect(v.of('seattle-wa')?.get('now.temp')?.text).toMatch(/^-?\d+°$/);
+    expect(v.of('atlanta-ga')?.get('now.temp')?.text).toMatch(/^-?\d+°$/);
+    expect(calls.slice(seattleCalls).some((a) => a.includes('39.7392'))).toBe(false);
+    // Move: Atlanta to the front; past the end is the end.
+    expect(source.savedPlaces({ act: 'move', place: 'atlanta-ga', index: 0 })).toBe(true);
+    expect(source.values(address, RECORDED_AT).ids('place')).toEqual(['atlanta-ga', 'denver-co', 'seattle-wa']);
+    expect(source.savedPlaces({ act: 'move', place: 'atlanta-ga', index: 99 })).toBe(true);
+    expect(source.values(address, RECORDED_AT).ids('place')).toEqual(['denver-co', 'seattle-wa', 'atlanta-ga']);
+    // Remove.
+    expect(source.savedPlaces({ act: 'remove', place: 'seattle-wa' })).toBe(true);
+    v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(['denver-co', 'atlanta-ga']);
+    expect(v.of('seattle-wa')).toBeUndefined();
+    expect(stored(text).places.map((p) => p.id)).toEqual(['denver-co', 'atlanta-ga']);
+    expect((await reload(kept)).ids('place')).toEqual(['denver-co', 'atlanta-ga']);
+    // The place in view taken out of the list stays in view, as a place that is not saved.
+    expect(source.savedPlaces({ act: 'remove', place: 'denver-co' })).toBe(true);
+    v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(['atlanta-ga']);
+    expect(v.get('place.name')?.text).toBe('Denver');
+    expect(v.get('now.temp')?.text).toBe('36°');
+  });
+
+  it('`here` is not a saved place: it is kept in the same one key outside the list, and a visitor with 12 saved places still has their own location', async () => {
+    const { kept, text } = device();
+    const twelve = Array.from({ length: 12 }, (_, i) => ({ ...place(i === 0 ? 'denver-co' : 'seattle-wa'), id: i === 0 ? 'denver-co' : `place-${i}` }));
+    writeSavedPlaces(kept, twelve);
+    const address = at('/places');
+    const pointOf = (await outside('https://api.weather.gov/points/39.7392,-104.9903')) as { properties: Record<string, unknown> };
+    let given = true;
+    const options = { outside, wait: async (ms?: number) => (ms === 10000 ? new Promise<void>(() => undefined) : undefined), kept, position: async () => ({ latitude: 40.014986, longitude: -105.270546 }), answer: async () => ({ status: 200, body: pointOf as unknown }), locationOn: () => given };
+    const source = createSource(config, address, options);
+    await source.load(address, RECORDED_AT);
+    expect(source.values(address, RECORDED_AT).count('place')).toBe(12);
+    expect(await source.locate(RECORDED_AT)).toBe('here');
+    await source.load(address, RECORDED_AT);
+    await turn();
+    let v = source.values(address, RECORDED_AT);
+    // Thirteen cells: the visitor's own location first, then the 12 saved places.
+    expect(v.ids('place')).toEqual(['here', ...twelve.map((p) => p.id)]);
+    expect(v.count('place')).toBe(13);
+    expect(v.locationOn).toBe(true);
+    // One key (D31): the list holds the 12, `here` is a field of its own beside it.
+    expect([...text.keys()].filter((k) => k === KEPT_PLACES)).toHaveLength(1);
+    expect(stored(text).places.map((p) => p.id)).toEqual(twelve.map((p) => p.id));
+    expect(stored(text).here).toMatchObject({ id: 'here', latitude: 40.015, longitude: -105.2705, zone: 'America/Denver' });
+    expect(readSavedPlaces(kept).map((p) => p.id)).toEqual(twelve.map((p) => p.id));
+    // A thirteenth saved place is refused with or without `here`; `here` cannot be saved, moved or removed.
+    for (const act of [{ act: 'save', place: 'atlanta-ga' }, { act: 'save', place: 'here' }, { act: 'remove', place: 'here' }, { act: 'move', place: 'here', index: 3 }] as const) expect(source.savedPlaces(act)).toBe(false);
+    // A move counts in the order shown: index 0 is `here`'s, so the place lands right after it.
+    expect(source.savedPlaces({ act: 'move', place: 'place-5', index: 0 })).toBe(true);
+    expect(source.values(address, RECORDED_AT).ids('place').slice(0, 3)).toEqual(['here', 'place-5', 'denver-co']);
+    expect(source.savedPlaces({ act: 'move', place: 'place-5', index: 6 })).toBe(true);
+    expect(source.values(address, RECORDED_AT).ids('place')).toEqual(['here', ...twelve.map((p) => p.id)]);
+    // An act keeps `here` in the store; a removal makes room for one more.
+    expect(source.savedPlaces({ act: 'remove', place: 'place-11' })).toBe(true);
+    expect(stored(text).here).toMatchObject({ id: 'here' });
+    expect(stored(text).places).toHaveLength(11);
+    expect(source.savedPlaces({ act: 'save', place: 'denver-co' })).toBe(false);
+    // A reload: the 11 and `here`, with its clock, before the device is asked again.
+    const again = createSource(config, address, options);
+    await again.load(address, RECORDED_AT);
+    expect(again.values(address, RECORDED_AT).ids('place')).toEqual(['here', ...twelve.slice(0, 11).map((p) => p.id)]);
+    expect(again.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
+    // Location turned off in the browser: read at the next values(), and the own location is not shown.
+    given = false;
+    v = again.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(twelve.slice(0, 11).map((p) => p.id));
+    expect(v.locationOn).toBe(false);
+    given = true;
+    expect(again.values(address, RECORDED_AT).locationOn).toBe(true);
+  });
+
+  it('Showcase mode and a recorded day: the acts change the list of the visit alone; the device is never read or written', async () => {
+    const { kept, text, asked } = device();
+    writeSavedPlaces(kept, [place('seattle-wa')]);
+    const before = text.get(KEPT_PLACES);
+    asked.gets = 0;
+    asked.sets = 0;
+    const address = at('/places?mode=capture');
+    const source = createSource(config, address, { kept, sameOrigin: repo });
+    let told = 0;
+    source.onChange(() => (told += 1));
+    await source.load(address);
+    told = 0;
+    const ids = () => source.values(address, INSTANT).ids('place');
+    expect(ids()).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    // The current place stays first and cannot be moved or removed; a place the set does not hold cannot be saved.
+    for (const act of [{ act: 'remove', place: 'denver-co' }, { act: 'move', place: 'denver-co', index: 2 }, { act: 'save', place: 'nampa-id' }, { act: 'save', place: 'boise-id' }, { act: 'move', place: 'nampa-id', index: 1 }] as const) expect(source.savedPlaces(act)).toBe(false);
+    expect(told).toBe(0);
+    expect(source.savedPlaces({ act: 'move', place: 'new-york-ny', index: 0 })).toBe(true);
+    expect(ids()).toEqual(['denver-co', 'new-york-ny', 'nampa-id', 'seattle-wa', 'atlanta-ga']);
+    expect(source.savedPlaces({ act: 'remove', place: 'seattle-wa' })).toBe(true);
+    expect(ids()).toEqual(['denver-co', 'new-york-ny', 'nampa-id', 'atlanta-ga']);
+    // A place the set holds for Search (SeaTac) is saved from its row, and is named and has its weather at once.
+    expect(source.savedPlaces({ act: 'save', place: 'seatac-wa' })).toBe(true);
+    expect(ids()).toEqual(['denver-co', 'new-york-ny', 'nampa-id', 'atlanta-ga', 'seatac-wa']);
+    expect(told).toBe(3);
+    const v = source.values(address, INSTANT);
+    expect(v.count('place')).toBe(5);
+    expect(v.of('seatac-wa')?.get('place.name')?.text).toBe('SeaTac');
+    expect(v.of('seatac-wa')?.get('now.temp')?.text).toMatch(/^\d+°$/);
+    expect(v.get('place.name')?.text).toBe('Denver');
+    // Every other value of the set is as it was.
+    const fresh = createSource(config, address, { sameOrigin: repo });
+    await fresh.load(address);
+    const untouched = fresh.values(address, INSTANT);
+    for (const name of ['now.temp', 'now.condition', 'now.wind', 'hour[3].temp', 'day[2].high', 'sun.sunset']) expect(v.get(name)?.text, name).toBe(untouched.get(name)?.text);
+    // A recorded day: the same, on its own list.
+    const day = at('/places?recorded=20261205T0639Z');
+    const recorded = createSource(config, day, { kept, outside, wait, sameOrigin: repo });
+    await recorded.load(day);
+    expect(recorded.values(day, RECORDED_AT).ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    expect(recorded.savedPlaces({ act: 'move', place: 'atlanta-ga', index: 1 })).toBe(true);
+    expect(recorded.savedPlaces({ act: 'remove', place: 'nampa-id' })).toBe(true);
+    expect(recorded.values(day, RECORDED_AT).ids('place')).toEqual(['denver-co', 'atlanta-ga', 'seattle-wa', 'new-york-ny']);
+    // The device's store: not one read, not one write, and the same text.
+    expect(asked).toEqual({ gets: 0, sets: 0 });
+    expect(text.get(KEPT_PLACES)).toBe(before);
   });
 });
 
