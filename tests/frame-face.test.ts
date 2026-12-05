@@ -6,7 +6,7 @@ import { parseAddress, type Address } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
 import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
-import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf } from '../src/ui/frame/face';
+import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf, type PanelsOf } from '../src/ui/frame/face';
 import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
 import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
@@ -148,5 +148,25 @@ describe('a storm address with no storm', () => {
       const address = at(hash);
       expect(addressDrawn(address, quiet)).toBe(address);
     }
+  });
+});
+
+// A screen's own glass (D214): Search's list and its lit row come from the screens' function and lie over the
+// shared controls' panels, the dim among them.
+describe('a screen\'s own panels for the canvas', () => {
+  const panelsOf: PanelsOf = (given) => (given.address.route === 'search' ? [{ id: 'search-list', rect: { x: 10, y: 20, width: 300, height: 200 }, radius: 22, kind: 'glass', brightness: 1, state: 'rest', phase: 1 }] : []);
+
+  it('follow the shared controls\' panels, and change none of them', () => {
+    const shared = faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf);
+    const face = faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf, panelsOf);
+    expect(face.panels.slice(0, shared.panels.length)).toEqual(shared.panels);
+    expect(face.panels.slice(shared.panels.length).map((panel) => panel.id)).toEqual(['search-list']);
+    expect(face.panels.findIndex((panel) => panel.id === 'search-list')).toBeGreaterThan(face.panels.findIndex((panel) => panel.kind === 'dim'));
+    expect(face.icons).toEqual(shared.icons);
+  });
+  it('are none off the screen that has them, with no interface, and with no function given', () => {
+    expect(faceOf(props(at('#/wind')), null, wide, iconsOf, panelsOf)).toEqual(faceOf(props(at('#/wind')), null, wide, iconsOf));
+    expect(faceOf(props(at('?mode=capture&ui=0#/search')), null, wide, iconsOf, panelsOf).panels).toEqual([]);
+    expect(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf, null)).toEqual(faceOf(props(at('#/search')), at('#/wind'), wide, iconsOf));
   });
 });
