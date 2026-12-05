@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { PICTURE_WHITE, CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { PICTURE_WHITE, CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -263,13 +263,16 @@ describe('the CSS the three layouts read', () => {
     expect(css).toMatch(/\.unit\.percent \{\n {2}margin-left: calc\(1px \* var\(--type-s\)\);/);
     // D49: the large value on a reading page, one rule for the five pages: proportional figures, its tracking and the gap before its unit a layout.
     expect(READING_TRACKING_EM).toEqual({ desktop: -0.035, ipad: -0.035, iphone: -0.035 });
-    expect(READING_UNIT_GAP_PX).toEqual({ desktop: 8, ipad: 8, iphone: 5.5 });
+    expect(READING_UNIT_GAP_PX).toEqual({ desktop: 7.5, ipad: 7.5, iphone: 5.8 });
     expect(css).toMatch(/\.reading \{[^}]*letter-spacing: calc\(var\(--type-reading-tracking\) \* 1em\);\n {2}font-variant-numeric: proportional-nums;/);
     expect(css.match(/proportional-nums/g)!.length).toBe(1);
-    expect(css).toMatch(/\.iphone \{[^}]*--type-reading-tracking: -0\.035;\n {2}--type-reading-unit-gap: 5\.5;/);
+    expect(css).toMatch(/\.iphone \{[^}]*--type-reading-tracking: -0\.035;\n {2}--type-reading-unit-gap: 5\.8;\n {2}--type-reading-percent-gap: 1\.2;/);
     // The tracking that trails the number's last letter is given back, so the gap is the gap asked.
     expect(css).toMatch(/\.readingUnit \{[^}]*margin-left: calc\(\(var\(--type-reading-unit-gap\) - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
-    expect(css).toMatch(/\.readingUnit\.percent \{\n {2}margin-left: calc\(\(1 - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
+    // Desktop, iPad and iPhone 05 and 08: "%" after the large value by the pictures' own gap, 1.5 px on Desktop and iPad, 1.2 px on iPhone.
+    expect(READING_PERCENT_GAP_PX).toEqual({ desktop: 1.5, ipad: 1.5, iphone: 1.2 });
+    expect(css).toMatch(/\.desktop \{[^}]*--type-reading-unit-gap: 7\.5;\n {2}--type-reading-percent-gap: 1\.5;/);
+    expect(css).toMatch(/\.readingUnit\.percent \{\n {2}margin-left: calc\(\(var\(--type-reading-percent-gap\) - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
     expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;[^}]*text-transform: uppercase;/);
     expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
     expect(css).toMatch(/\.iphone \.heroNumeral \{\n {2}font-size: max\(88px,/);

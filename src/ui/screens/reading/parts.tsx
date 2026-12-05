@@ -8,7 +8,7 @@ import { copy } from '../../copy';
 import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
 import { splitUnit } from '../shared/words';
-import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** A large value with its unit beside it. */
@@ -248,7 +248,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: 'own:reading',
       at: at(left, places.reading),
-      content: <Reading text={spec.reading.text} hang={px(places.hang)} />,
+      content: <Reading text={spec.reading.text} hang={px(places.hang * hangShare(spec.reading.text))} />,
     });
   }
   if (frame.layout === 'glance') return parts;

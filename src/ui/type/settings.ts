@@ -43,8 +43,18 @@ export const READING_TRACKING_EM = { desktop: -0.035, ipad: -0.035, iphone: -0.0
  * at weight 420; at 300 they carried 22 to 27% less ink than the pictures'.
  */
 export const READING_UNIT_WEIGHT = 420;
-/** Space between the large value and its unit, CSS px in the reference frame; "%" keeps its 1 px. */
-export const READING_UNIT_GAP_PX = { desktop: 8, ipad: 8, iphone: 5.5 } as const;
+/**
+ * Space between the large value and its unit, CSS px in the reference frame. MEASURED on Desktop, iPad and iPhone 04,
+ * 06 and 07 ("9 mph", "29.92 in", "8:30 PM"): the unit starts 9.6 px after the number's box on Desktop and iPad and
+ * 7.4 px on iPhone, of which the number's own tracking takes 2.1 and 1.6.
+ */
+export const READING_UNIT_GAP_PX = { desktop: 7.5, ipad: 7.5, iphone: 5.8 } as const;
+/**
+ * Space between the large value and "%". MEASURED on Desktop, iPad and iPhone 05 and 08 ("71%", "16%"): "%" starts
+ * 3.6 px after the number's box on Desktop and iPad and 2.8 px on iPhone, of which the tracking takes 2.1 and 1.6.
+ * A small value's "%" keeps `UNIT_GAP_PERCENT_PX`.
+ */
+export const READING_PERCENT_GAP_PX = { desktop: 1.5, ipad: 1.5, iphone: 1.2 } as const;
 
 /**
  * Letters pulled together where SCREENS 8 names no spacing and the approved pictures have one (the pictures win on
