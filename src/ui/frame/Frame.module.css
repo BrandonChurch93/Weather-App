@@ -132,3 +132,12 @@
 .interface[data-touched='ring'] [data-touch='ring'] * {
   color: rgb(255 255 255 / var(--pressed-white, 0.8)) !important;
 }
+
+/*
+ * The Back pill over the iPhone Warning sheet: shown while the sheet's top is below it, covered while the sheet
+ * stands at its raised rest (top 104, the pill's own bottom edge). The sheet tells where it stands with
+ * `data-sheet-at` (`rest`, `held`, `up`): src/ui/screens/group3/sheet.tsx.
+ */
+.interface:has([data-sheet-at='up']) .part[data-part='back-pill'] {
+  visibility: hidden;
+}

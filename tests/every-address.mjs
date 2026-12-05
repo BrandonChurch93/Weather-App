@@ -38,7 +38,7 @@ const ALL_SCREENS = [
   ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: 'Now', row: route })),
   ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
   { name: '13-storm', route: 'storm', tab: 'Map', back: 'Map' },
-  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
+  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill'] },
   { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill'] },
   { name: '16-places', route: 'places', tab: 'Places', back: null },
   { name: '17-sources', route: 'sources', tab: 'Places', back: 'Places' },
@@ -319,7 +319,21 @@ await withApp(async ({ browser, origin }) => {
             const a = controls[i];
             const b = controls[j];
             const apart = a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y;
-            if (!apart) (ofScreen(a) || ofScreen(b) ? screenFindings : failures).push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            // Two controls: the 8 px rule, failed here. A part that is no control (ruled by the lead, 4:01 AM MT):
+            // against the control that holds it nothing is said (a row is a lane of its one control, R14);
+            // against another part that is no control only a true overlap is told (the boxes cross by more
+            // than 1 px on both axes), so type over type is still seen; against a control that does not hold
+            // it the 8 px rule is told.
+            const holds = (outer, inner) => inner.x >= outer.x - 1 && inner.y >= outer.y - 1 && inner.x + inner.width <= outer.x + outer.width + 1 && inner.y + inner.height <= outer.y + outer.height + 1;
+            const crossed = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+            if (!ofScreen(a) && !ofScreen(b)) {
+              if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            } else if (ofScreen(a) && ofScreen(b)) {
+              if (crossed) screenFindings.push(`${label}: ${a.of} and ${b.of} overlap`);
+            } else {
+              const [control, part] = ofScreen(a) ? [b, a] : [a, b];
+              if (!apart && !holds(control, part)) screenFindings.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+            }
           }
         }
         await context.close();

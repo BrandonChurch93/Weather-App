@@ -66,10 +66,11 @@ function Chevron({ s }: { s: number }) {
 }
 
 /** `word` is the tab's own word ("Now"): the pill is read aloud by it, without a sign (D27). */
-export function BackPill({ s, word, onBack }: { s: number; word: string; onBack: () => void }) {
+/** `stop` false: no Tab stop (over the Warning sheet on iPhone, where the dialog holds the focus). */
+export function BackPill({ s, word, onBack, stop = true }: { s: number; word: string; onBack: () => void; stop?: boolean }) {
   const height = CONTROL.pillHeight * s;
   return (
-    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${CONTROL.backRight * s}px 0 ${CONTROL.backLeft * s}px`, gap: CONTROL.backGap * s }}>
+    <Press part="back" glass stop={stop} onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${CONTROL.backRight * s}px 0 ${CONTROL.backLeft * s}px`, gap: CONTROL.backGap * s }}>
       <Chevron s={s} />
       <span className={typeClass('rowWord', { lit: true })}>{word}</span>
     </Press>

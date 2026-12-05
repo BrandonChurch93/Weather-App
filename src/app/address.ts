@@ -37,6 +37,8 @@ export interface Address {
   storm: string | null;
   q: string;
   page: number;
+  /** `/places?edit=1` (D86, by R06): Places is in its edit state. Absent means not editing; read on Places alone. */
+  editing: boolean;
   data: DataMode;
   recorded: string | null;
   kind: string | null;
@@ -153,6 +155,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     storm: get('storm'),
     q: get('q') ?? '',
     page: wholeNumber(get('page'), 1, 9999, 1),
+    editing: route === 'places' && get('edit') === '1',
     data,
     recorded: get('recorded') && /^\d{8}T\d{4}Z$/.test(get('recorded')!) ? get('recorded') : null,
     kind,
@@ -182,6 +185,7 @@ export function formatQuery(address: Address): string {
   if (address.storm !== null) query.set('storm', address.storm);
   if (address.q !== '') query.set('q', address.q);
   if (address.page !== 1) query.set('page', String(address.page));
+  if (address.editing && address.route === 'places') query.set('edit', '1');
   if (address.data === 'showcase' && address.kind === null && address.time === null && address.mode !== 'capture' && address.mode !== 'autopilot' && address.recorded === null) query.set('data', 'showcase');
   if (address.recorded !== null) query.set('recorded', address.recorded);
   if (address.kind !== null) query.set('kind', address.kind);

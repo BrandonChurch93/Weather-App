@@ -235,7 +235,8 @@ await withApp(async ({ browser, origin }) => {
         if (at.route !== (route === '' ? 'now' : route)) check(false, `${size} /${route}: Tab alone changed the screen to ${at.route} at stop ${stops.length} (${at.name})`);
       }
       record.walk[`${size} /${route}`] = stops;
-      check(stops.length >= 2, `${size} /${route}: ${stops.length} stops by Tab: ${stops.map((one) => one.name).join(', ')}`);
+      // The Warning sheet is a dialog that holds the focus: its close button may be the one stop.
+      check(stops.length >= (route === 'warning' ? 1 : 2), `${size} /${route}: ${stops.length} stops by Tab: ${stops.map((one) => one.name).join(', ')}`);
       // The arrow keys inside a group (SCREENS 9, Keyboard): in each group of the screen's parts that holds two
       // buttons or more, and in the tab pill and the bottom row, the arrow that goes on moves the focus from the
       // first button to the second, the arrow that goes back returns it, and the screen stays.

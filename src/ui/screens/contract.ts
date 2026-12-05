@@ -195,6 +195,12 @@ export interface Navigation {
   go(route: Route, change?: AddressChange): void;
   /** Changes queries on the screen in view. `replace` leaves no step in the browser's history (typing, dragging the map). */
   set(change: AddressChange, how?: 'push' | 'replace'): void;
+  /**
+   * Places' edit state (D86): on Places, writes `/places?edit=1` or takes it away, with `replace`, so the state
+   * has an address (R06) and leaves no step in the browser's history. The screen reads `props.address.editing`.
+   * Leaving Places ends it. Off Places the call does nothing.
+   */
+  setEditing(editing: boolean): void;
   /** The Back pill (R08): up the fixed tree, never back through history. */
   back(): void;
   /** Opens Search over the screen in view; `closeSearch` returns to that screen. */

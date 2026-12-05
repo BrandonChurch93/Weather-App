@@ -17,6 +17,8 @@ export interface PressProps {
   spoken?: string;
   /** True for the lit word of a row: read as the current one. */
   current?: boolean;
+  /** Given, the control is one of a set where one is chosen (a tab of a `tablist`): written as `aria-selected`, true or false. */
+  selected?: boolean;
   /** False takes the control out of the Tab order; its group moves to it with the arrow keys. */
   stop?: boolean;
   role?: string;
@@ -28,7 +30,7 @@ export interface PressProps {
   children?: ReactNode;
 }
 
-export function Press({ onPress, spoken, current, stop = true, role, style, className, part, glass = false, children }: PressProps) {
+export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
   const [state, setState] = useState<PressState>('rest');
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
@@ -39,6 +41,7 @@ export function Press({ onPress, spoken, current, stop = true, role, style, clas
       style={style}
       aria-label={spoken}
       aria-current={current ? 'page' : undefined}
+      aria-selected={selected}
       tabIndex={stop ? 0 : -1}
       data-control={part ?? ''}
       data-state={state}

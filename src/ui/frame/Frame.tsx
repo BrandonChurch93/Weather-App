@@ -318,7 +318,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={arriving(boxStyle(places.backPill))} data-part="back-pill">
-          <BackPill s={frame.s} word={copy.tab[backTo as Tab]} onBack={store.nav.back} />
+          {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
+          <BackPill
+            s={frame.s}
+            word={copy.tab[backTo as Tab]}
+            onBack={route === 'warning' && frame.layout === 'iphone' ? store.escape : store.nav.back}
+            stop={!(route === 'warning' && frame.layout === 'iphone')}
+          />
         </div>
       ) : null}
       {places.tabPill ? (

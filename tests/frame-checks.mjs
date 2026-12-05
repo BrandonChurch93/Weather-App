@@ -338,7 +338,9 @@ await withApp(async ({ browser, origin }) => {
     const dragged = await shown();
     record.hours = { atRest, nowHour, dragged };
     if (atRest !== null) failures.push(`hours: at rest the interface reads ${atRest}, wanted nothing`);
-    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowHour + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} the interface reads ${dragged}`);
+    // The time now goes on while the frames are drawn (a frame of the world takes seconds here): the hand is read against the time now after them.
+    const nowAfter = await page.evaluate(() => window.drawn.hours.nowHour());
+    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowAfter + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} (${nowAfter} after the frames) the interface reads ${dragged}`);
     await page.evaluate(() => window.drawn.hours.letGo());
     await page.evaluate(() => { location.hash = '#/map'; });
     await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
@@ -761,6 +763,69 @@ await withApp(async ({ browser, origin }) => {
     else {
       if (!/^rgb\(/.test(dark.colour)) failures.push(`iPhone Search: the dark screen is not opaque (${dark.colour})`);
       if (!dark.covers) failures.push('iPhone Search: the dark screen does not cover the frame');
+    }
+    await context.close();
+  }
+  // The Back pill on iPhone Warning (ruled by the lead, 4:01 AM MT; approved iPhone 14): "Map" stands at top left above
+  // the open sheet. It is covered only while the sheet's top stands over it (the raised rest, top 104), it is no
+  // Tab stop while the dialog holds the focus, and a tap on it is a tap outside: it closes the sheet.
+  {
+    const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/warning');
+    const read = () =>
+      page.evaluate(() => {
+        const part = document.querySelector('[data-part="back-pill"]');
+        const button = part?.querySelector('button') ?? null;
+        const sheet = document.querySelector('[data-sheet]');
+        const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+        const box = button?.getBoundingClientRect() ?? null;
+        return {
+          pill: box && button ? { x: box.left - frame.left, y: box.top - frame.top, height: box.height, text: button.textContent, stop: button.tabIndex === 0, shown: getComputedStyle(button).visibility === 'visible' } : null,
+          sheet: sheet ? { at: sheet.getAttribute('data-sheet-at'), top: sheet.getBoundingClientRect().top - frame.top } : null,
+          route: document.querySelector('[data-interface]')?.getAttribute('data-route') ?? location.hash,
+        };
+      });
+    const rest = await read();
+    record.phoneWarningBack = { rest };
+    if (!rest.pill) failures.push('iPhone Warning: no Back pill above the open sheet');
+    else {
+      if (!rest.pill.shown) failures.push('iPhone Warning: the Back pill is covered while the sheet is at rest');
+      if (rest.pill.text !== 'Map') failures.push(`iPhone Warning: the Back pill reads ${rest.pill.text}`);
+      if (Math.abs(rest.pill.x - 20) > 0.6 || Math.abs(rest.pill.y - 60) > 0.6 || Math.abs(rest.pill.height - 44) > 0.6) failures.push(`iPhone Warning: the Back pill at ${rest.pill.x}, ${rest.pill.y}, ${rest.pill.height} tall`);
+      if (rest.pill.stop) failures.push('iPhone Warning: the Back pill is a Tab stop while the dialog holds the focus');
+      if (!rest.sheet || !(rest.sheet.top > rest.pill.y + rest.pill.height)) failures.push(`iPhone Warning: the sheet at rest is not below the pill (${JSON.stringify(rest.sheet)})`);
+      await page.evaluate(() => window.drawn.frame(0));
+      await page.screenshot({ path: join(OUT, 'phone-warning-back-pill.png'), type: 'png' });
+      record.stills.push('phone-warning-back-pill.png');
+      // The sheet dragged to its raised rest: its top stands over the pill, which is covered.
+      const grip = await page.evaluate(() => {
+        const box = document.querySelector('[data-sheet-grip]')?.getBoundingClientRect();
+        return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+      });
+      if (!grip) failures.push('iPhone Warning: the sheet has no grip to raise it by');
+      else {
+        await page.mouse.move(grip.x, grip.y);
+        await page.mouse.down();
+        await page.mouse.move(grip.x, grip.y - 150, { steps: 4 });
+        await page.mouse.move(grip.x, grip.y - 300, { steps: 4 });
+        await page.mouse.up();
+        const raised = await read();
+        record.phoneWarningBack.raised = raised;
+        if (raised.sheet?.at !== 'up') failures.push(`iPhone Warning: after the drag up the sheet is ${JSON.stringify(raised.sheet)}`);
+        else if (raised.pill?.shown) failures.push('iPhone Warning: the Back pill shows over the raised sheet');
+        await page.mouse.move(grip.x, grip.y - 300);
+        await page.mouse.down();
+        await page.mouse.move(grip.x, grip.y - 150, { steps: 4 });
+        await page.mouse.move(grip.x, grip.y, { steps: 4 });
+        await page.mouse.up();
+        const lowered = await read();
+        record.phoneWarningBack.lowered = lowered;
+        if (lowered.sheet?.at === 'rest' && !lowered.pill?.shown) failures.push('iPhone Warning: the Back pill stays covered after the sheet comes down');
+      }
+      // A tap on the pill is a tap outside: the sheet closes, the Storm screen stands.
+      await page.evaluate(() => document.querySelector('[data-part="back-pill"] button').click());
+      const after = await page.evaluate(() => ({ hash: location.hash, sheet: document.querySelector('[data-sheet]') !== null }));
+      record.phoneWarningBack.after = after;
+      if (!/^#\/storm/.test(after.hash) || after.sheet) failures.push(`iPhone Warning: a tap on the Back pill leaves ${JSON.stringify(after)}`);
     }
     await context.close();
   }

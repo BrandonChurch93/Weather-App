@@ -102,7 +102,9 @@ await withApp(async ({ browser, origin }) => {
     record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: arrived.info.address, bars: arrived.info.motionTime, live: arrived.hash, alone: alone.hash, liveTier: arrived.info.format?.tier ?? null, aloneTier: alone.info.format?.tier ?? null });
   };
 
-  await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().click(), 'map');
+  // The tap is made without a pointer in the frame: a mouse over the frame moves the camera (the pointer's answer,
+  // MOTION 12.10, `view.point`), and then the live picture is rightly not the address alone.
+  await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
   await play('link-tonight', () => live.page.evaluate(() => {
     window.location.hash = '#/tonight';
   }), 'tonight');
