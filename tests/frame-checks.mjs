@@ -14,7 +14,8 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { chromium } from 'playwright-core';
+import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -905,15 +906,25 @@ await withApp(async ({ browser, origin }) => {
     await context.close();
   }
 
-  // O14: a still is a function of its address and frame alone. The same frame in fresh pages whose clocks stand ten
-  // minutes and half a year apart, the last with the font's answer held back (a load order): the screenshot is the
-  // same bytes each time. The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the
-  // whole picture the same way, by hand.
+  // O14: a still is a function of its address and frame alone. Found (Dec 5, 2026): the app reads no clock and no
+  // load order in capture; what differed was the browser. Chromium draws the page's type on its graphics process,
+  // whose glyph and path store is carried from one page of a browser to the next, so the nth page of one browser
+  // can differ from its first by 1 of 255 in a few dozen px of the large numerals. So two things are checked here
+  // and a third is told:
+  //   1. with the browser's own software drawing of the page (`--disable-gpu-rasterization`), fresh pages whose
+  //      clocks stand ten minutes and half a year apart, other screens drawn between them, the last with the font's
+  //      answer held back 1.5 s, give the same bytes: the app is a function of its address and frame;
+  //   2. with the tools' own flags, the first page of each of two fresh browsers, the clock moved ten minutes
+  //      between them, gives the same bytes: what `npm run still` makes (one browser a still) repeats;
+  //   3. told, not failed: whether a later page of one browser with the tools' flags differs from its first.
+  // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
   {
-    const shots = [];
-    for (const [clock, slowFont] of [['2026-12-05T14:00:00Z', false], ['2026-12-05T14:10:00Z', false], ['2027-06-21T03:00:00Z', true]]) {
-      const preset = config.sizes.desktop;
-      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+    const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
+    const OTHERS = ['/index.html?mode=capture&size=iphone&drawer=standins#/wind', '/index.html?mode=capture&size=ipad&drawer=standins#/moon'];
+    const preset = config.sizes.desktop;
+    /** One still of frame 600 in a fresh page of `from`, the page's clock at `clock`. */
+    const still = async (from, clock, slowFont, url = STILL_URL, size = preset) => {
+      const context = await from.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
       const page = await context.newPage();
       await page.clock.install({ time: new Date(clock) });
       if (slowFont) {
@@ -922,18 +933,48 @@ await withApp(async ({ browser, origin }) => {
           await route.continue();
         });
       }
-      await page.goto(`${origin}/index.html?mode=capture&size=desktop&drawer=standins#/`, { waitUntil: 'load' });
+      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
       await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
       await page.evaluate(() => window.drawn.ready);
       await page.evaluate(() => window.drawn.frame(600));
       const world = await page.evaluate(() => window.drawn.pixelHash());
       const png = await page.screenshot({ type: 'png', timeout: 120000 });
-      shots.push({ clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) });
       await context.close();
+      return { clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) };
+    };
+    const fresh = (flags) => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS, ...flags] });
+    const differ = (shots) => shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world);
+
+    // 1. The page drawn in software: three pages of one browser, other screens between them.
+    const software = await fresh(['--disable-gpu-rasterization']);
+    const plain = [];
+    try {
+      plain.push(await still(software, '2026-12-05T14:00:00Z', false));
+      await still(software, '2026-12-05T14:05:00Z', false, OTHERS[0], config.sizes.iphone);
+      plain.push(await still(software, '2026-12-05T14:10:00Z', false));
+      await still(software, '2026-12-05T14:15:00Z', false, OTHERS[1], config.sizes.ipad);
+      plain.push(await still(software, '2027-06-21T03:00:00Z', true));
+    } finally {
+      await software.close();
     }
-    record.stillClock = shots;
-    if (shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world)) failures.push(`a still follows the machine's clock or a load order: ${JSON.stringify(shots)}`);
-    else console.log(`still: frame 600 on Desktop is the same bytes with the page's clock at ${shots.map((shot) => shot.clock).join(', ')} and the font held back 1.5 s (${shots[0].bytes})`);
+    // 2. The tools' flags: the first page of two fresh browsers.
+    const firsts = [];
+    for (const clock of ['2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z']) {
+      const one = await fresh([]);
+      try {
+        firsts.push(await still(one, clock, false));
+      } finally {
+        await one.close();
+      }
+    }
+    // 3. The tools' flags: a later page of this run's own browser, which has drawn many pages by now.
+    const later = await still(browser, '2026-12-05T14:10:00Z', false);
+    record.stillClock = { software: plain, firstPages: firsts, laterPage: later };
+    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (the page drawn in software): ${JSON.stringify(plain)}`);
+    if (differ(firsts)) failures.push(`a still follows the page's clock (the first page of two fresh browsers): ${JSON.stringify(firsts)}`);
+    if (later.world !== firsts[0].world) failures.push(`the world's pixels differ between two pages: ${later.world} and ${firsts[0].world}`);
+    if (later.bytes !== firsts[0].bytes) screenFindings.push(`a later page of one browser gives other bytes than a browser's first page for the same frame (${later.bytes} and ${firsts[0].bytes}): the browser's graphics process carries its glyph store from page to page; the app's side is the same (the world's hash ${later.world})`);
+    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (software drawing, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
   }
 });
 

@@ -13,8 +13,9 @@ import { HERE } from '../data/load';
 import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, frameLayout, layoutOf, type Insets, type LayoutName } from '../ui/layout/layout';
-import { interfacePanels, type InterfacePanels } from '../ui/frame/panels';
+import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
+import { faceOf, screenPropsOf, type Face, type FaceInstant, type FaceSize, type IconsOf } from '../ui/frame/face';
+import type { InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -24,7 +25,8 @@ import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MOVE_HALF, PLACE_UTC_OFFSET_MINUTE
 import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import type { PanelScroll } from '../ui/screens/contract';
+import type { MoveNow } from '../motion';
+import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
 import { mapViewOf, type MapView } from './mapView';
@@ -43,6 +45,11 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
+/**
+ * A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, wired here when it
+ * stands on main (`src/ui/screens/icons.ts`). Null until then: the shared controls alone.
+ */
+const SCREEN_ICONS: IconsOf | null = null;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
@@ -256,6 +263,51 @@ function start(): void {
    */
   let panelScroll: PanelScroll | null = null;
 
+  /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
+  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
+    faceOf(
+      screenPropsOf({
+        frame,
+        address: at,
+        nav: store.nav,
+        values,
+        motionBars,
+        worldMinutes: minutes,
+        reducedMotion,
+        moving,
+        opening: openingView(openingRead),
+        hours: runtime ? runtime.hours : null,
+        timeBar: runtime ? runtime.timeBar : null,
+        touch: runtime ? runtime.drawn.touch : null,
+        scroll: panelScroll,
+      }),
+      under,
+      fontWordWidth(frame.layout),
+      SCREEN_ICONS,
+    );
+  /**
+   * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
+   * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
+   */
+  const faceNow = (): InterfacePanels => {
+    const now = shownAddress();
+    const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
+    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, valuesNow(), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null);
+  };
+  /**
+   * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
+   * so a frame's panels and icons are its address and its time and nothing of the frame before. The screen under
+   * Search is the store's. It asks the values without the Map's view: the view is read off a staged frame, and a
+   * frame cannot wait on itself.
+   */
+  const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
+    const frame = frameLayout(size.width, size.height, insets(), size.layout ?? null);
+    const minutes = instant.worldMinutes ?? at.time ?? minutesOfLocalDay(instant.worldMs, source.utcOffsetMinutes(at.place, instant.worldMs) ?? PLACE_UTC_OFFSET_MINUTES);
+    const under = at.route === 'search' ? store.underAddress() : null;
+    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, minutes, instant.move, instant.opening ?? null);
+    return { panels, icons };
+  };
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
@@ -327,6 +379,8 @@ function start(): void {
           opening: capture ? null : opening,
           under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
         } as object),
+        // The interface's panels and icons for a frame staged (D153), spread in until the runtime's type holds the name.
+        ...({ face: (at: Address, size: FaceSize, instant: FaceInstant): Face => faceFor(at, size, instant) } as object),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -355,11 +409,7 @@ function start(): void {
       // The shared controls as panels and icons, for the canvas: the frame's own answer for the frame drawn,
       // with the widths of its words from the font. A test compares it with the boxes on the page.
       ...({
-        interfacePanels: (): InterfacePanels => {
-          const now = shownAddress();
-          const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
-          return interfacePanels(now, frame, now.route === 'search' ? store.underAddress().route : null, fontWordWidth(frame.layout));
-        },
+        interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
       ...live.drawn,
       ready,

@@ -1,13 +1,19 @@
 // O14: a still is a function of its address and frame alone. One frame of the built app in capture, the whole
-// picture, drawn in fresh pages: two on the machine's own clock, then with the page's clock at instants ten minutes,
-// a day's end and half a year apart, the last with the font's answer held back 1.5 s (a load order). Every
-// screenshot must be the same bytes, the world's hash and the interface's boxes and words the same.
-// By hand (about half a minute a page with no graphics card; tests/frame-checks.mjs runs the quick form):
-//   node tests/still-clock.mjs [--size desktop] [--frame 600] [--route wind]
+// picture, drawn six times, each in a fresh browser with the tools' own flags as `npm run still` does: two on the
+// machine's own clock, then with the page's clock at instants ten minutes, a day's end and half a year apart, the
+// last with the font's answer held back 1.5 s (a load order). Every screenshot must be the same bytes, the world's
+// hash and the interface's boxes and words the same.
+// `--one-browser` draws the six in one browser instead: there a later page can differ from the first by 1 of 255
+// in a few dozen px of the large numerals, since Chromium's graphics process carries its glyph and path store from
+// page to page (found Dec 5, 2026); add `--software` (the page drawn with `--disable-gpu-rasterization`) and the
+// six are the same bytes again.
+// By hand (about 15 s a page with no graphics card; tests/frame-checks.mjs runs the quick form on the stand-ins):
+//   node tests/still-clock.mjs [--size desktop] [--frame 600] [--route wind] [--one-browser] [--software]
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { formatFor, withApp } from '../tools/lib/browser.mjs';
+import { chromium } from 'playwright-core';
+import { LAUNCH_FLAGS, findBrowser, formatFor, serveDist } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 
 const args = process.argv.slice(2);
@@ -22,9 +28,16 @@ mkdirSync(OUT, { recursive: true });
 const CLOCKS = [null, null, '2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z', '2026-12-05T23:59:58Z', '2027-06-21T03:00:00Z'];
 const SLOW_FONT_MS = 1500;
 
-await withApp(async ({ browser, origin }) => {
+const oneBrowser = args.includes('--one-browser');
+const flags = [...LAUNCH_FLAGS, ...(args.includes('--software') ? ['--disable-gpu-rasterization'] : [])];
+const fresh = () => chromium.launch({ executablePath: findBrowser(), headless: true, args: flags });
+const server = await serveDist();
+const origin = server.origin;
+const shared = oneBrowser ? await fresh() : null;
+try {
   const rows = [];
   for (const [i, clock] of CLOCKS.entries()) {
+    const browser = shared ?? (await fresh());
     const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
     const page = await context.newPage();
     const errors = [];
@@ -51,8 +64,12 @@ await withApp(async ({ browser, origin }) => {
     rows.push({ i, clock, slowFont, world: pixels.slice(0, 16), png: createHash('sha256').update(png).digest('hex').slice(0, 16), dom: createHash('sha256').update(dom).digest('hex').slice(0, 16), errors: errors.length });
     console.log(JSON.stringify(rows[rows.length - 1]));
     await context.close();
+    if (!shared) await browser.close();
   }
   const same = rows.every((row) => row.png === rows[0].png && row.world === rows[0].world && row.dom === rows[0].dom);
   console.log(same ? 'every screenshot is the same bytes' : 'the screenshots differ');
   process.exitCode = same ? 0 : 1;
-});
+} finally {
+  if (shared) await shared.close();
+  await server.close();
+}
