@@ -54,6 +54,18 @@ export const VAPOUR = {
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.285, veilTop: 0.95,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
+  // THE ARRIVAL (kit/spec/MOTION.md, 9.1: form, "vapour gathers out of the air into the object's outline", then "the
+  // glass clears from its core outward"; unform, "the glass clouds over into vapour", then "the vapour thins away").
+  // The drawer hands the object's arrival to updateVapourUniforms; at rest (none, or all 1) nothing here is read.
+  // formSoftM: with the glass gone the fade toward the wall is this much deeper, metres, so the free mass has no cut
+  // edge. formRimM: and it starts this far inside the wall. formEven: the share by which the gaps, the threads and the
+  // creases even out as the glass goes (the glass clouds over), each to its own mean: formGap the eaten share,
+  // formMilk the fine read's share, formCrease the creases' share. formThinM: as the vapour thins away its fade toward
+  // the wall deepens by this many metres more, and its density falls with what is left of it.
+  // formDim: the share of its light the milk loses with the glass gone, and formLoose the share of its density: free
+  // of its wall the mass stands looser and the sky shows through it, so it is no lamp against the sky (FITTED on the
+  // keeper's measure of tests/motion-world-reads.mjs with a probe of the shell gone: see the report of this piece).
+  formSoftM: 0.07, formRimM: 0.0, formEven: 1.0, formMilk: 0.19, formGap: 0.5, formCrease: 0.25, formThinM: 0.06, formDim: 0.4, formLoose: 0.55,
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
   // place the flow brought them from, so the mass's own edge rolls and the reads are wound into curled filaments.
