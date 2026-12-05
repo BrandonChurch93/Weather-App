@@ -29,7 +29,7 @@ float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
@@ -59,7 +59,9 @@ void main(){
   float wdt = max(seen / uEdge, lead * uLead.w * lineW);
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
   // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
-  float shut = uG * tr * uS * uShutter;
+  // A speck is a small drop: it shows this share of the way the open shutter draws a heavy one (small drops fall
+  // slower; the picture's small marks are round dots, the lead's order, piece 8).
+  float shut = uG * tr * uS * uShutter * mix(uSpeckShut, 1.0, max(lead, bead));
   // A drop draws a streak of water behind it, as long at the rim as at the sea, and a heavier drop a longer one:
   // the picture's long bright streaks end in its beads. It is never shorter than the open shutter draws it.
   float streak = max(lead * uStreak.w * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z), shut * uHead.y);
@@ -104,24 +106,30 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
+  // A streak of middle length is a streak, not a speck: it has its full light from this share of the way to a
+  // full long streak (its length and width still grow all the way).
+  float leadL = smoothstep(0.0, uFoot.w, vLead.x);
   // A teardrop: a round head at the low end, tapering upward to a point. h is the way up from the low end, in widths.
   float h = asp * (1.0 - vUv.y);
   float rs = 0.5 * uEdge; float sb = 0.5 - rs;
   float up = max(h - 0.5, 0.0);
   // A bead is a round ball of water (D117, D155): its taper above the ball is at most this many of its widths.
-  float tap = mix(vHead.x, min(vHead.x, uLeadSky.w), vKind.x);
+  // A speck is a round dot too (the lead's order, piece 8: the picture's specks are round dots, not commas): a mark
+  // with no streak closes as a ball does, with at most this many of its widths above the ball.
+  float speck = 1.0 - step(1e-4, vLead.x); float ball = max(vKind.x, speck);
+  float tap = mix(vHead.x, min(vHead.x, mix(uLeadSky.w, uSpeckRound.x, speck * (1.0 - vKind.x))), ball);
   float k0 = 1.0 - clamp(up / max(tap, 1e-3), 0.0, 1.0);
   // The head narrows fast above its round end. A bead closes as a ball does, round above as below.
-  float ball = vKind.x; float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
+  float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
   float r = rs * mix(k0 * k0, sqrt(max(1.0 - upK * upK, 0.0)), ball);
   float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * mix(k0, 1.0, ball) * step(up, tap);
   // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
   // the card's width read as a bead on every one. The streak ends as a line does.
-  body *= 1.0 - vLead.x * (1.0 - vKind.x);
+  body *= 1.0 - leadL * (1.0 - vKind.x);
   // The hair: a thread narrower than a pixel from the drop up to the card's top. While it hangs from the belly it
   // is brightest at the belly and fades downward; once it has let go it is brightest at the drop and its tail fades.
   float hb = 0.5 * uEdge;
@@ -146,6 +154,14 @@ void main(){
   // The line's soft edge dies before the card's own edge, so a wide part is never cut square.
   float hair = exp(-across * across) * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, hb, h), vLead.x) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
   hair *= mix(1.0, mix(uBreak.z, 1.0, whole), smoothstep(0.0, 0.3, vLead.x));
+  // A speck that has let go of the belly keeps this share of its tail's light: with none it is a round dot.
+  hair *= mix(1.0, mix(1.0, uSpeckRound.y, smoothstep(0.0, 0.35, vHead.w)), speck);
+  // The foot (the lead's order, piece 8): a share of the long streaks end in a round bead of the streak's own light,
+  // by the streak's seed, of uneven size, a little wider than the line; the rest end as a line does.
+  float footOn = step(fract(vInfo.z * 5.9 + 0.43), uFoot.x) * step(0.999, vLead.x) * (1.0 - vKind.x);
+  float footR = vHead.y * mix(uFoot.y, uFoot.z, fract(vInfo.z * 9.7 + 0.11));
+  float foot = smoothstep(1.25 * footR, 0.6 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
+  hair = max(hair, foot);
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
   float lit = mix(uShade.w, 1.0, vInfo.w);
@@ -158,7 +174,7 @@ void main(){
   // sky is seen bare, and the zenith's cool fill from above. So it stands over its ground by the same share all
   // across the fall, pale and cool.
   vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y + sunLight.horizon * uAdd.y) * vKind.z;
-  fineCol *= mix(1.0, uLeadSky.x, vLead.x); // a long streak is a wider lens: it gathers more of the sky
+  fineCol *= mix(1.0, uLeadSky.x, leadL); // a long streak is a wider lens: it gathers more of the sky
   // The bead at a streak's foot is the streak's own water gathered: it is white as its streak for this share, and
   // shows the world upside down for the rest.
   beadCol = mix(beadCol, fineCol * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide)), uLeadSky.z);
@@ -169,9 +185,9 @@ void main(){
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
   // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
   float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
-  float aHair = hair * uGain.z * mix(1.0, uLeadSky.y, vLead.x);
+  float aHair = hair * uGain.z * mix(1.0, uLeadSky.y, leadL);
   // The specks are the quieter voice: they keep this share of their light beside the long streaks.
-  float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(vLead.x, vKind.x)) * vLead.y;
+  float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(leadL, vKind.x)) * vLead.y;
   // A mark of rain is a lens: it adds the light it gathers to what stands behind it and hides little of it (the
   // picture's marks show the same colour of their own on the pink sky and on the blue).
   gl_FragColor = vec4(col * a, a * uAdd.x);
@@ -191,7 +207,7 @@ void main(){
 
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval;
+uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform vec4 uVeilSoft;
 varying vec3 vWp;
 void main(){
   // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
@@ -204,9 +220,19 @@ void main(){
   float ya = (0.0 - cameraPosition.y) / dy, yb = (uVeil.y - cameraPosition.y) / dy;
   t0 = max(max(t0, min(ya, yb)), 0.0); t1 = min(t1, max(ya, yb));
   float path = max(t1 - t0, 0.0) * step(0.0, disc);
-  float cover = min(1.0 - exp(-uVeil.x * path), uVeil.w);
+  // The column has no edge (the lead's order, D193): the rain is densest under the cloud's middle and thins to
+  // nothing at the oval's rim, toward the sea and toward the belly. across is 1 on the ray through the column's
+  // axis and 0 on the ray that grazes its rim (1 less the square of the ray's nearest way to the axis, in the oval's
+  // own units); high is the middle height of the ray's way through the column, as a share of the column's height.
+  float across = clamp(disc / qa, 0.0, 1.0);
+  float high = clamp((cameraPosition.y + d.y * 0.5 * (t0 + t1)) / uVeil.y, 0.0, 1.0);
+  float thin = safePow(across, uVeilSoft.x) * smoothstep(0.0, uVeilSoft.y, high) * (1.0 - smoothstep(uVeilSoft.z, 1.0, high));
+  float cover = min(1.0 - exp(-uVeil.x * path * thin), uVeil.w);
   Light veilLight = light(vWp, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
   // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
   vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
-  gl_FragColor = vec4(col * cover, cover);
+  // The veil is drops that throw the sky's light toward the eye: it adds its light to what stands behind it and
+  // hides this share of it. Hiding none, it adds the same light before the sky and before the sea, so it lays no
+  // step of its own along the horizon or at its foot.
+  gl_FragColor = vec4(col * cover, cover * uVeilSoft.w);
 }`;

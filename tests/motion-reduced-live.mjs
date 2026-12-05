@@ -126,7 +126,8 @@ await withApp(async ({ browser, origin }) => {
   check(shares.every((share, i) => i === 0 || share > shares[i - 1]), `the second fade runs on with the first's end underneath it: shares ${shares.map((n) => n.toFixed(2)).join(', ')}`);
   const last = both.steps[both.steps.length - 1];
   check(last.move === null && /thunderstorm/.test(last.address), `at the last step the page stands at ${last.address} with no move`);
-  check(both.steps.every((one, i) => one.hash === again.steps[i].hash), 'the same run on a fresh page gives the same pixels, step for step');
+  const unlike = both.steps.filter((one, i) => one.hash !== again.steps[i].hash).map((one) => `${one.label} (${one.hash.slice(0, 12)}, again ${again.steps[both.steps.indexOf(one)].hash.slice(0, 12)})`);
+  check(unlike.length === 0, `the same run on a fresh page gives the same pixels, step for step${unlike.length > 0 ? `; unlike at ${unlike.join(', ')}` : ''}`);
   const errors = [...none.errors, ...twin.errors, ...both.errors, ...again.errors];
   check(errors.length === 0, `no page errors (${errors.length})${errors.length > 0 ? `: ${errors[0]}` : ''}`);
 });

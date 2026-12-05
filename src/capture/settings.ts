@@ -27,3 +27,11 @@ export const PROOF_PIXEL = { x: 0, y: 0, width: 1, height: 1, bytes: 4 } as cons
  * a part with no place on the other side goes in the first half of the move and a new one comes in the second).
  */
 export const FACE_TURNS_AT_SHARE = 0.5;
+
+/**
+ * The live opening's count (kit/spec/MOTION.md, 9.3: "from the first frame"): the opening counts from the first live frame that
+ * starts after this many were drawn, so the cost of the page before its first picture, and of that first picture, is no beat
+ * of the opening. One: the first frame is on the glass when the second starts (in software drawing a draw is paid at the next
+ * read, see `PROOF_PIXEL`), and the blue of beat 1 stands on both.
+ */
+export const OPENING_COUNTS_AFTER_FRAMES = 1;

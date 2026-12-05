@@ -31,8 +31,9 @@ export function trainStream(seed: number): (i: number) => number {
  * The sea's waves: WATER.trains of them in sets, one set to a scale of the tiling slope texture. Each has a whole
  * number of turns across its set's tile (so the texture tiles) and in the loop (so the sea loops).
  * `windToRad` is the heading the wind blows toward, seen from the camera (0 away from the eye, positive to screen right).
+ * `slopeFall` is the layout's (see settings): how each set's slope goes with a wave's length.
  */
-export function waveTrains(windToRad: number, loopSeconds: number, seed: number, g: number, timeScale: number): WaveTrain[] {
+export function waveTrains(windToRad: number, loopSeconds: number, seed: number, g: number, timeScale: number, slopeFall: readonly number[] = WATER.slopeFall.desktop): WaveTrain[] {
   const rnd = trainStream(seed), rad = (deg: number) => (deg * Math.PI) / 180;
   const sets = WATER.tileM.length, per = Math.floor(WATER.trains / sets);
   const trains: WaveTrain[] = [], taken = new Set<string>();
@@ -64,7 +65,7 @@ export function waveTrains(windToRad: number, loopSeconds: number, seed: number,
       taken.add(lengthM.toFixed(6));
       const period = TAU / Math.sqrt(g * k + SURFACE_TENSION * k * k * k) / timeScale;
       set.push({
-        kx: (TAU * m) / tile, kz: (TAU * n) / tile, slope: Math.pow(lengthM / WATER.longestM[s], WATER.slopeFall[s]),
+        kx: (TAU * m) / tile, kz: (TAU * n) / tile, slope: Math.pow(lengthM / WATER.longestM[s], slopeFall[s]),
         turns: Math.max(1, Math.round(loopSeconds / period)), phase: rnd(i + 1000) * TAU, set: s, m, n, lengthM,
       });
     }
