@@ -343,14 +343,14 @@ async function cueCheck(page, film) {
     const where = `The cue ${cue.cue} (frame ${cue.frame}, bar ${cue.atBars})`;
     if (at.address === null) throw new Error(`${where} fires ${cue.name}, and the film shows no app on that frame.`);
     if (!Array.isArray(at.events)) throw new Error(`${where}: the app's info() carries no events.`);
-    const held = at.events.map((one) => `${one.name} by ${one.by}`).join(', ') || 'nothing';
+    const held = at.events.map((one) => `${one.name} by ${one.by}${one.waiting ? ' (waiting)' : ''}`).join(', ') || 'nothing';
     const fired = at.events
-      .filter((one) => one.name === cue.name && one.by === 'cue' && (one.on ?? null) === (cue.on ?? null) && one.startBars <= cue.atBars + 1e-9)
+      .filter((one) => one.name === cue.name && one.by === 'cue' && !one.waiting && (one.on ?? null) === (cue.on ?? null) && one.startBars <= cue.atBars + 1e-9)
       .sort((a, b) => b.startBars - a.startBars)[0];
     if (!fired) throw new Error(`${where} did not fire ${cue.name} in the app: info().events holds ${held}.`);
     if (at.events.some((one) => one.by === 'schedule')) throw new Error(`${where}: the natural schedule fired in the film (info().events holds ${held}); with cues set only the cues fire (kit/spec/MOTION.md M6).`);
     if (cue.startsAtBars !== null && Math.abs(fired.startBars - cue.startsAtBars) > 1e-9) throw new Error(`${where}: ${cue.name} starts on bar ${fired.startBars} in the app; the cue sheet says ${cue.startsAtBars}.`);
-    checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.map((one) => ({ name: one.name, by: one.by })) });
+    checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.filter((one) => !one.waiting).map((one) => ({ name: one.name, by: one.by })), waiting: at.events.filter((one) => one.waiting).map((one) => ({ name: one.name, by: one.by })) });
   }
   return { handedToTheApp: true, readFrom: 'info().events on each cue\'s own frame, before the recording', cues: checked };
 }
@@ -432,6 +432,7 @@ async function record() {
   let film = null;
   let eventCues = { handedToTheApp: false, cues: [] };
   const eventFrames = {};
+  const eventWaits = {};
   const outside = [];
   const errors = [];
   const timings = [];
@@ -598,7 +599,13 @@ async function record() {
         // With the cues handed over, the natural schedule is held off through the whole film (kit/spec/MOTION.md M6).
         const bySchedule = eventCues.handedToTheApp && at.address !== 'null' ? at.events.filter((one) => one.by === 'schedule') : [];
         if (bySchedule.length > 0) throw new Error(`The natural schedule fired in the film on frame ${f}: ${bySchedule.map((one) => one.name).join(', ')}. With cues set only the cues fire.`);
-        for (const one of at.events) if (at.address !== 'null') eventFrames[`${one.name} by ${one.by}`] = (eventFrames[`${one.name} by ${one.by}`] ?? 0) + 1;
+        // A bow that waits (held dark until its cue launches it: `waiting` in info().events) is not running: its frames
+        // are counted apart (the runtime keeper, Dec 5, 2026).
+        for (const one of at.events) {
+          if (at.address === 'null') continue;
+          const into = one.waiting ? eventWaits : eventFrames;
+          into[`${one.name} by ${one.by}`] = (into[`${one.name} by ${one.by}`] ?? 0) + 1;
+        }
         if (at.hoursTurned !== 0) turnedByTheHand += 1;
         const first = at.inMove ? at : instants.get(at.address);
         if (at.inMove) movedByCue += 1;
@@ -741,7 +748,7 @@ async function record() {
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     appDrawnBy: APP_DRAWN_BY,
-    events: { ...eventCues, framesRunning: eventFrames },
+    events: { ...eventCues, framesRunning: eventFrames, framesWaiting: eventWaits },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
