@@ -26,6 +26,9 @@ const REFERENCE: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 const EMPTY: Values = { get: () => undefined, count: () => 0, ids: () => [], mode: 'showcase' } as unknown as Values;
 let day: Values;
 let late: Values;
+let stepped: Values;
+// The showcase day's hour pressure at Denver as the change from step 0 in hPa (DATA 10.5), for the day the forecast fields are not on disk.
+const DENVER_STEPS = [0, 0, 0.34, 0.68, 1.02, 1.35, 1.69, 2.03].map((change) => 1013.25 + change);
 
 function props(layout: Layout, values: Values, route: string): ScreenProps {
   const [W, H] = FRAMES[layout];
@@ -65,6 +68,7 @@ function swap(values: Values, name: string, value: Value | undefined): Values {
 beforeAll(async () => {
   const set = await diskSet(SHOWCASE);
   day = screenValues(setValues(set, 'showcase'), 'denver-co');
+  stepped = screenValues(setValues(set, 'showcase', { pressureSteps: { 'denver-co': DENVER_STEPS } }), 'denver-co');
   // After sunset (SCREENS, screen 7): the showcase set keeps its own instant, so the one value that turns the page is given here.
   late = swap(day, 'sun.next', { text: 'sunrise', spoken: 'sunrise', raw: 'sunrise' });
 });
@@ -117,6 +121,18 @@ describe('the five reading pages on the showcase day', () => {
     if (day.get('pres.outlook') !== undefined) expect(textOf(part(parts, 'own:sentence'))).toBe('Rising slowly overnight.');
     if (day.get('pres.next6') !== undefined) expect(textOf(part(parts, 'fact:0'))).toBe('NEXT 6 HOURS|+0.05|in');
     if (day.get('hour[8].pres') !== undefined) expect(chartOf(parts).values).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
+  });
+
+  it.each(REFERENCE)('Pressure on %s with the hour pressures of the showcase day: the sentence, the next 6 hours and the eight columns', (layout) => {
+    const parts = partsOf(pressure, layout, stepped);
+    expect(textOf(part(parts, 'own:reading'))).toBe('29.92|in');
+    expect(textOf(part(parts, 'own:line'))).toBe('Steady');
+    expect(textOf(part(parts, 'own:sentence'))).toBe('Rising slowly overnight.');
+    expect(textOf(part(parts, 'fact:0'))).toBe('NEXT 6 HOURS|+0.05|in');
+    expect(textOf(part(parts, 'fact:1'))).toBe('PAST 3 HOURS|+0.01|in');
+    const chart = chartOf(parts);
+    expect(chart.values).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
+    expect(chart.labels[0]).toBe('NOW');
   });
 
   it.each(REFERENCE)('Sun on %s: the next event is the sunset, no chart', (layout) => {
