@@ -126,6 +126,10 @@ export const RAIN = {
   // `foot`: the share of the long streaks that end in a round bead of the streak's own light, and the bead's half
   // width as a multiple of the line's, least and most by the streak's seed (the lead's order, piece 8: the foot a
   // bead for a share of them, uneven, never a ball on every one).
+  // The mirror on the sea draws a share of the list (D193 item 2 e, the world's builder's line): only the drops of
+  // `fromMm` and over, about two in five, the ones that draw a streak one can find in the rippled sea. The time of
+  // a rain draw is in the list's length.
+  mirror: { fromMm: 0.8 },
   // D193: `core`: the streak is a hair-thin bright core inside a soft pale line: `soft` is the share of the light at
   // its axis that the soft line has (the rest is the core's), `narrow` how many times narrower the core is, squared.
   // `foot.rim`: the share of the ground the dark rim about the foot's bead hides.

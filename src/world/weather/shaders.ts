@@ -199,7 +199,7 @@ void main(){
   vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
   // The specks are uneven by seed (D193): the larger a speck the brighter, most of them faint and a few bright, and
   // a share of them show a dark side, away from the sun, as a ball of water does.
-  float speckOnly = speck * (1.0 - vKind.x); float speckBy = safePow(fract(vInfo.z * 11.3 + 0.27), uSpeckSkew.x);
+  float speckOnly = (1.0 - leadL) * (1.0 - vKind.x); float speckBy = safePow(fract(vInfo.z * 11.3 + 0.27), uSpeckSkew.x);
   col *= mix(1.0, mix(uSpeckSkew.z, 1.0, smoothstep(-0.5, 0.5, sunSide)), speckOnly * step(fract(vInfo.z * 17.9 + 0.61), uSpeckSkew.y));
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
