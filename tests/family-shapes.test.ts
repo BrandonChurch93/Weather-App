@@ -6,7 +6,7 @@ import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, p
 import { dressOf, iconPieces } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, STAND_IN_SUN_GLOW, SUN } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -129,8 +129,10 @@ describe('family shapes: closed bodies for the one glass', () => {
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);
     expect(ball.blur).toBe(1); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
-    expect(ball.fire!.bodyShare).toBeLessThan(1); expect(ball.fire!.root).toBeLessThanOrEqual(1);
-    expect(STAND_IN_SUN_GLOW).toBe(true);
+    expect(ball.fire!.bodyShare).toBeLessThan(1); expect(ball.fire!.root).toBe(0);
+    // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
+    expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
+    expect(glassFrag(0, false, 'solid', false)).not.toContain('uSlabNear');
     for (const one of [cloud, of('I17', 'cloud'), of('I12', 'drop0'), of('I17', 'bolt')]) expect(one.fire).toBeUndefined();
     // The shader carries a body's words only where a dress names one.
     const clear = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true });
@@ -156,7 +158,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
   });
 
