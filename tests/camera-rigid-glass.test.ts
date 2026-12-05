@@ -22,9 +22,6 @@ const MAKES: { id: RegExp; makes: Layout[][] }[] = [
 
 /** Routes where a size differs between layouts today, and why (Dec 5, 2026). They run with `it.fails` and turn red the day they hold. */
 const OPEN: Record<string, string> = {
-  '/now': "rainbow's sculpture takes its height from each layout's box of 12.2, and the three boxes are 0.610, 0.627 and 0.625 as tall as wide: 0.366, 0.376 and 0.375 m, 2.8% apart",
-  '/search': 'as /now, which lies underneath',
-  '/now?kind=rainbow': 'as /now',
   '/tonight': "the ribbon's stand-in pieces are cut to each layout's frame, so their lengths differ; the hour sculptures hold",
   '/storm': "the slab's stand-in is 4.28 m wide on desktop and 4.10 m on iPad",
   '/warning': 'as /storm',

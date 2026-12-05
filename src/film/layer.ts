@@ -3,7 +3,7 @@
 // the desk's boxes, the ripple of a touch, the real-data line and the prompt page.
 // It is redrawn whole from a frame's state; it keeps nothing between frames.
 
-import { APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
+import { DESK_ROOM, HOME_MOTION, STAGE, APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
 import type { PromptState } from './shots/prompt';
 import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
@@ -60,6 +60,13 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
         words(note, layer.street.cue, LABEL);
       }
       if (layer.room) box(under, WHOLE, `background:${DESK.room};`, 'room');
+      if (layer.stage) box(under, WHOLE, `background:${STAGE.frost};`, 'frosted-stage');
+      if (layer.glow !== null) {
+        // The violet glow behind the monitor: a stand-in, a soft round light whose strength is the state's.
+        const { colour, strength, centre, radius } = DESK_ROOM.glow;
+        box(under, WHOLE, `background:radial-gradient(circle ${radius}px at ${centre.x}px ${centre.y}px,rgba(${colour},${(strength * layer.glow).toFixed(4)}) 0%,rgba(${colour},0) 100%);`, 'violet-glow');
+      }
+      if (layer.surface) box(under, layer.surface, `background:${DESK_ROOM.surfaceColour};border-top:2px solid ${DESK_ROOM.edgeColour};`, 'desk-surface');
       for (const device of layer.devices) {
         const element = box(under, device.rect, 'background:#12151b;border:2px solid #2b303a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;', `device-${device.name}`);
         const picture = panes[device.name];
@@ -80,23 +87,35 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           const screen = box(over, layer.phone.pane, `background:${awake ? HOME_SCREEN.wallpaper : HOME_SCREEN.asleep};overflow:hidden;opacity:1;`, 'home-screen');
           if (awake) {
             const k = layer.phone.pane.height / APP_FRAMES.iphone.height;
+            // As the app's icon swells the other icons slide away from it and fade; before that a slow sheen crosses them, one a bar.
+            const grow = layer.icon ? layer.icon.swell : 0;
+            const step = { x: HOME_SCREEN.iconSize + HOME_SCREEN.gapX, y: HOME_SCREEN.iconSize + HOME_SCREEN.gapY };
+            const fade = Math.max(0, 1 - grow / HOME_MOTION.gone);
+            let dark = 0;
             for (let row = 0; row < HOME_SCREEN.rows; row += 1) {
               for (let column = 0; column < HOME_SCREEN.columns; column += 1) {
                 if (row === HOME_SCREEN.appIcon.row && column === HOME_SCREEN.appIcon.column) continue;
+                const away = { x: (column - HOME_SCREEN.appIcon.column) * step.x, y: (row - HOME_SCREEN.appIcon.row) * step.y };
+                const far = Math.hypot(away.x, away.y);
+                const slide = (grow * HOME_MOTION.slide * APP_FRAMES.iphone.width) / far;
                 const rect = {
-                  x: (HOME_SCREEN.left + column * (HOME_SCREEN.iconSize + HOME_SCREEN.gapX)) * k,
-                  y: (HOME_SCREEN.top + row * (HOME_SCREEN.iconSize + HOME_SCREEN.gapY)) * k,
+                  x: (HOME_SCREEN.left + column * step.x + away.x * slide) * k,
+                  y: (HOME_SCREEN.top + row * step.y + away.y * slide) * k,
                   width: HOME_SCREEN.iconSize * k,
                   height: HOME_SCREEN.iconSize * k,
                 };
-                box(screen, rect, `background:${HOME_SCREEN.darkIcon};border-radius:${px(rect.width * 0.22)};opacity:${layer.phone.wake};`, 'icon-dark');
+                const lit = layer.sheen && layer.sheen.icon === dark ? `linear-gradient(115deg,transparent ${layer.sheen.share * 140 - 40}%,rgba(255,255,255,0.16) ${layer.sheen.share * 140 - 20}%,transparent ${layer.sheen.share * 140}%),` : '';
+                box(screen, rect, `background:${lit}${HOME_SCREEN.darkIcon};border-radius:${px(rect.width * 0.22)};opacity:${layer.phone.wake * fade};`, 'icon-dark');
+                dark += 1;
               }
             }
           }
         }
       }
       if (layer.icon) {
-        const { rect, glint, swell } = layer.icon;
+        const { glint, swell, press } = layer.icon;
+        // The press: the icon is smaller about its own centre for a quarter beat from the tap.
+        const rect = { x: layer.icon.rect.x + (layer.icon.rect.width * (1 - press)) / 2, y: layer.icon.rect.y + (layer.icon.rect.height * (1 - press)) / 2, width: layer.icon.rect.width * press, height: layer.icon.rect.height * press };
         const shine = glint > 0 ? `linear-gradient(115deg,transparent ${glint * 100 - 18}%,rgba(255,255,255,0.75) ${glint * 100}%,transparent ${glint * 100 + 18}%),` : '';
         box(over, rect, `background:${shine}${HOME_SCREEN.appBlue};border-radius:${px(rect.width * 0.22 * (1 - swell))};opacity:${layer.phone ? layer.phone.wake : 1};`, 'icon-app');
         if (swell < 1) {

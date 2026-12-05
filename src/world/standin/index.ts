@@ -1,19 +1,19 @@
 // STAND-IN. The stand-in drawer (kit/03-METHOD.md, The parts register and
 // fallback chain): every part with no built drawer is drawn here as a plain
-// unlit shape of its box, turning or bobbing as a formula of motion time; the
+// unlit shape of its box (a thin slab, or a cone, a sphere or a ring where `SHAPES` names one), turning or bobbing as a formula of motion time; the
 // sea is one flat plane and the sky one flat colour that follows the hour.
 // Every part it draws is listed in parts/PARTS.json against this file.
 //
 // It keeps one box, one plane and one material; everything a pixel depends on
 // is set again from the `WorldFrame` on every draw.
 
-import { BoxGeometry, BufferAttribute, Color, Mesh, MeshBasicMaterial, PlaneGeometry, Scene } from 'three';
+import { BoxGeometry, BufferAttribute, type BufferGeometry, Color, ConeGeometry, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, SphereGeometry, TorusGeometry } from 'three';
 import { STANDINS_COLOUR } from '../../app/settings';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, SEA_REACH, SEA_SHARE, SKY_NIGHT, SKY_NOON, SLAB_SHARE } from './settings';
+import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, TUBE_STEPS } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -21,6 +21,7 @@ export const STAND_IN_DRAWER = true;
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
 const VERTS_PER_FACE = 4;
+const HALF = 0.5;
 /** A plane is made upright; this lays it flat, facing up. */
 const LAID_FLAT_DEG = -90;
 
@@ -58,6 +59,20 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
   FACE_SHARES.forEach((share, face) => shares.fill(share, face * VERTS_PER_FACE * 3, (face + 1) * VERTS_PER_FACE * 3));
   box.setAttribute('color', new BufferAttribute(shares, 3));
   const plane = new PlaneGeometry(1, 1);
+  // The round shapes, each one unit wide, tall and deep about its middle, shaded from foot to top.
+  const shaded = <G extends BufferGeometry>(geometry: G): G => {
+    const at = geometry.getAttribute('position');
+    const colours = new Float32Array(at.count * 3);
+    for (let n = 0; n < at.count; n++) colours.fill(ROUND_SHADES[0] + (ROUND_SHADES[1] - ROUND_SHADES[0]) * (at.getY(n) + HALF), n * 3, n * 3 + 3);
+    geometry.setAttribute('color', new BufferAttribute(colours, 3));
+    return geometry;
+  };
+  const shapes = {
+    // A funnel: wide at the top, its point at the foot.
+    cone: shaded(new ConeGeometry(HALF, 1, ROUND_STEPS).rotateZ(Math.PI)),
+    sphere: shaded(new SphereGeometry(HALF, ROUND_STEPS, ROUND_STEPS / 2)),
+    ring: shaded(new TorusGeometry(HALF - RING_TUBE_SHARE, RING_TUBE_SHARE, TUBE_STEPS, ROUND_STEPS).scale(1, 1, HALF / RING_TUBE_SHARE)),
+  };
   const materials = new Map<number, MeshBasicMaterial>();
   const materialOf = (colour: Color, faces: boolean): MeshBasicMaterial => {
     const key = colour.getHex() * 2 + (faces ? 1 : 0);
@@ -105,10 +120,12 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           material.depthWrite = false;
           passing.push(material);
         }
-        const mesh = new Mesh(box, material);
+        // A cone and a sphere are flattened to the object's own plane like a slab, so the outline seen is the staged one; a ring keeps its depth.
+        const shape = SHAPES[object.part];
+        const mesh = new Mesh(shape ? shapes[shape] : box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
-        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2] * (FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
+        mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2] * (shape === 'ring' || FLAT_PARTS.has(object.part) ? 1 : SLAB_SHARE));
         scene.add(mesh);
       }
       renderer.render(scene, camera);
@@ -118,6 +135,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
     info: () => ({ standIn: true, drawn }),
     dispose() {
       box.dispose();
+      for (const geometry of Object.values(shapes)) geometry.dispose();
       plane.dispose();
       for (const material of materials.values()) material.dispose();
       materials.clear();

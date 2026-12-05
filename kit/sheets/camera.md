@@ -2,6 +2,31 @@
 
 The camera solver's sheet for `kit/spec/MOTION.md` section 12 (the open measurements Phase 2 owes). Written Dec 5, 2026, about 1:35 AM Mountain Time, from `npm run framing -- --all` (`tools/framing.mjs`, which writes `out/work/framing.json` and one sheet a layout, `out/work/framing-<layout>.jpg`). Every figure is CSS px of the layout's reference frame. Each claim is marked MEASURED, STATED or UNKNOWN.
 
+## Rulings since the first count (D53, D56; Dec 5, 2026, about 1:55 AM Mountain Time)
+
+The lead ruled on this sheet's first findings, and five values of `config/showcase.json` changed in the commit that carries this section. `kit/spec/MOTION.md` is not rewritten; its superseded figures are named here.
+
+| Key | Was | Is | Supersedes in `kit/spec/MOTION.md` |
+|---|---|---|---|
+| `camera.screens.places.iphone.horizonY` | 333 | 335 | 12.6's iPhone table (16 Places, 333) and SP32's "the horizon is at 333", "68 px under the horizon" (66) and "340 px under it" (338) |
+| `camera.screens.places.iphone.heightM` | 2.06 | 2.047 | 12.6's hero table "5.39, 2.06 (near row)" and SP32's "2.06 m high"; SP32's far row "on the water at 500" is 504.0 |
+| `camera.heroes.ball.hoverM` | 0.07 | 0.084 | 12.6's "Moon's ball ... lowest point 0.07 m over the water" and "the ball's hover reads 0.072, 0.074 and 0.076 m (ruled 0.07)", which is the hover of the picture's 4% tall ball |
+| `camera.heroes.drop.heightM` | 0.74 | 0.73 | 12.6's "Humidity's drop: 0.40 m wide, 0.74 m tall" |
+| `camera.heroes.drop.hoverM.iphone` | 0.02 | 0.033 | 12.6's "(0.02 m on iPhone)" and SP28's "hovers at 0.02 m" |
+
+MEASURED after the change, by staging through `stageFrame` and projecting (stand-in minus ruled box, CSS px, top and bottom):
+
+- Places, iPhone: the lead counted the picture's horizon unseeded over rows 300 to 372 and 197 columns and found 335.0 (STATED by the lead); this sheet's seeded count gave 336. With 335 and 2.047 m the near row's plates meet the water at 673.0 and stand on columns 21 to 372. The far row is not held: SP32 leaves it UNKNOWN until it is judged on a drawn still with its type, and names a fallback. Staged by SP32 with the stand-in's 1.30 m dome it is: plates 108.7 to 284.3 on the water at 504.0, each 82.6 px wide, domes 69.4 px wide, top at 392.4.
+- Moon: the test's box is SP27's ruled circle, centred in the picture's box. Top and bottom alike: desktop +0.7, iPad +2.2, iPhone -2.2. Against the picture's own box that is desktop +10.6 and -9.2, iPad +12.1 and -7.7, iPhone -1.9 and -2.5.
+- Humidity: desktop -2.8 and -2.3, iPad -1.5 and -1.1, iPhone +5.8 and -5.8. The iPhone picture's drop is 3.6% taller for its width than the other two (307 by 162 px against 545 by 298); one glass cannot be both, and the hover centres the short drop in the picture's box.
+- The instrument ring (Wind, Pressure): no change of size. SP27 names the ring with the ball, so the test's box is the ruled one: 0.66 by 0.70 m as the screen's camera sees it, its foot where the hover puts it. The stand-in is on that box within 1 px. Against the pictures that leaves, at the top: desktop 1.5 px tall, iPad 8.2 px short, iPhone 8.0 px tall. The pictures draw the ring 1.059, 1.078 and 1.024 as tall as wide.
+- Places' dome: 1.39 m tall (a named setting of the stager's, `DOME_HEIGHT_SHARE`, since the kit gives neither key nor figure). The desktop and iPad pictures ask heights 10% apart (the top stands 1.372 and 1.509 plate widths over the water). 1.39 m leaves the same share of the tolerance on both: desktop 17.6 px tall of 27.6, iPad 15.0 px short of 23.3. Computed, not staged, until the stager's commit.
+- Tonight: the top misses of 8.5, 10.6 and 8.9 px are NOT the hour sculpture's size, as this sheet first said. The stand-in tube reaches the box's full rise only at the frame's far edge and the last hour stands half a pitch inside it. The stager closes it with one line; no key.
+- Rainbow: one height on the three layouts, 0.3708 m (`SCULPTURE_HEIGHT_SHARE` 0.618 in `src/scenes/rainbow/settings.ts`). Its top is 3.0 px over the box on desktop, 3.0 px under on iPad and 1.3 px under on iPhone; the planner's three boxes differ in shape by 2.8% because they were read by eye.
+- The Map: the stand-in slab is a plain box. Seen by 12.7's camera in true perspective it is, against the config's box (left, right, top, bottom): desktop -91.8, +168.9, +10.2, +18.1; iPad -64.7, +92.0 (cut by the frame), -3.2, -19.6. On iPhone, against 12.7's rows: the far edge 31 and 51 px over the pictured 301 and 337, the near edge 171 px under 537, Denver's dot 12 px over 438. These agree with the stager's stills within 0.5 px. The cause is the slab's outline (the states narrow to the south), not yet staged; whether the camera is also off is UNKNOWN until it is.
+
+The sections below are the first count and stand as they were written, but for the rows these rulings changed.
+
 ## How each column was made
 
 - Config: `config.camera.now.<layout>` and `config.camera.screens.<screen>.<layout>` as they stand. STATED by the kit (read by eye by the planner and three readers, 3 to 5 px).

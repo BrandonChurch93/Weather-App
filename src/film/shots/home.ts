@@ -4,8 +4,8 @@
 // it and it swells until its blue fills the pane (a join, not a cut).
 
 import { cueFrame, shotAt } from '../timeline';
-import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN } from '../settings';
-import { BEAT_FRAMES, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, state, swell, type Rect, type ShotState } from './common';
+import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, HOME_MOTION } from '../settings';
+import { BAR_FRAMES, BEAT_FRAMES, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, state, swell, type Rect, type ShotState } from './common';
 import { streetFrame } from './street';
 import { walkAt } from '../street';
 
@@ -32,7 +32,11 @@ export function shotState(frame: number): ShotState {
   const wake = share(frame, cueFrame('home:wake'), cueFrame('home:wake') + BEAT_FRAMES);
   const grow = swell(share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')));
   const rest = iconRect(pane);
-  const glintAt = (frame - cueFrame('home:glint')) / BEAT_FRAMES;
+  const glintAt = (frame - cueFrame('home:glint')) / (BEAT_FRAMES * HOME_MOTION.glintBeats);
+  // The press: down on the frame of the tap's beat, deepest halfway through, whole again as the swell takes over.
+  const pressed = (frame - cueFrame('home:tap')) / (BEAT_FRAMES * HOME_MOTION.pressBeats);
+  const press = pressed >= 0 && pressed < 1 ? 1 - (1 - HOME_MOTION.pressScale) * Math.sin(Math.PI * pressed) : 1;
+  const sheenAt = ((frame - cueFrame('home:wake')) / BAR_FRAMES) * HOME_MOTION.sheenIconsPerBar;
   const layer = emptyLayer();
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: frame < cueFrame('home:wake') ? 'asleep' : 'home', wake };
@@ -49,9 +53,12 @@ export function shotState(frame: number): ShotState {
           labelKey: 'app.shortName',
           glint: glintAt >= 0 && glintAt < 1 ? glintAt : 0,
           swell: grow,
+          press,
         };
+  const darkIcons = HOME_SCREEN.columns * HOME_SCREEN.rows - 1;
+  layer.sheen = frame >= cueFrame('home:wake') && frame < cueFrame('home:tap') ? { icon: Math.floor(sheenAt) % darkIcons, share: sheenAt - Math.floor(sheenAt) } : null;
   layer.touch = frame >= cueFrame('home:tap') ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')) } : null;
-  layer.standIns = [...layer.street.standIns, 'home screen'];
+  layer.standIns = [...layer.street.standIns, 'home screen', 'icon sheen', 'icon glint', 'icon press'];
   const moving = false;
   return state(frame, 'home', shotAt(frame).shot, {
     camera: {

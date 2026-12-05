@@ -124,14 +124,58 @@ export const CUTS = ['With Prompt', 'Without Prompt'] as const;
 export type CutName = (typeof CUTS)[number];
 
 /**
- * The film's six moves run through the app's own `setMove` when the app carries it (the lead's ruling 3, Dec 5, 2026).
- * False: the film draws as before it existed, whatever the app carries.
- */
-export const MOVES_THROUGH_THE_APP = true;
-
-/**
  * The capture-only address names (`opening`, `ui`, `ahead`, `touch`) are added to the app's address frame by frame
  * (src/film/names.ts). False until src/app/address.ts carries them: an address name the app does not know is the
  * app's to refuse, and the film is not to find that out on a whole run.
  */
 export const ADDRESS_NAMES_IN_THE_APP = false;
+
+/**
+ * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so
+ * the film asks for a move with one call. False: the film first gives the app the address of the instant, then
+ * asks for the move (three draws in a size move, two in a kind move). It is true on `agent/frame` from
+ * `51d2d2a` (measured Dec 5, 2026: the same pictures either way); flip it with ADDRESS_NAMES_IN_THE_APP when
+ * that branch is in main.
+ */
+export const SET_MOVE_CARRIES_THE_FRAME = false;
+
+/**
+ * The film's own camera at rest and on its moves: the starting numbers of kit/spec/FILM.md, The film's own camera
+ * (kit/spec/MOTION.md, 12.14). A push is a share of the frame's size a bar.
+ */
+export const CAMERA = {
+  desk: { lensMm: 35, distanceM: 1.6, pushPerBar: 0.02 },
+  closeup: { lensMm: 85, distanceM: 0.1, pushPerBar: 0.04, runPushPerBeat: 0.02 },
+} as const;
+
+/** The home screen's own motion (kit/spec/MOTION.md, 10, The home screen). Stand-ins, on their cues. */
+export const HOME_MOTION = {
+  /** The glint across the app's icon, in beats, from `home:glint`. */
+  glintBeats: 0.5,
+  /** A slow sheen crosses the dark icons, this many icons a bar, from `home:wake`. */
+  sheenIconsPerBar: 1,
+  /** The press of the tap: the icon is this size at the deepest of it, and is whole again after `pressBeats`. */
+  pressScale: 0.94,
+  pressBeats: 0.25,
+  /** As the icon swells the other icons slide away from it by this share of the pane's width, and are gone by `gone` of the swell. */
+  slide: 0.6,
+  gone: 0.6,
+} as const;
+
+/** The desk's room (kit/spec/MOTION.md, 10, The three devices on a desk). Stand-ins. */
+export const DESK_ROOM = {
+  /** The violet glow behind the monitor: it rises and falls by `swing`, once every `everyBars` bars, highest on the bar line. */
+  glow: { colour: '108,72,200', strength: 0.42, swing: 0.05, everyBars: 2, centre: { x: 960, y: 400 }, radius: 760 },
+  /** The desk's surface, in the film px of the desk at rest; it is carried by the camera like the devices. */
+  surface: { x: -1920, y: 880, width: 5760, height: 1400 },
+  surfaceColour: '#0b0d12',
+  edgeColour: '#1a1e27',
+} as const;
+
+/** The frosted stage round the pane that changes size (kit/spec/MOTION.md, 10, The pane that changes size). A stand-in. */
+export const STAGE = {
+  frost: 'linear-gradient(160deg,#1b2430 0%,#141a23 55%,#10141b 100%)',
+  /** The pane's corner on each device, in the app's CSS px; it is gone where the pane meets the frame. */
+  corner: { iphone: 47, ipad: 18, desktop: 10 },
+  edge: 'rgba(255,255,255,0.14)',
+} as const;
