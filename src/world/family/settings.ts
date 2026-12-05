@@ -261,6 +261,13 @@ export const BOLT = {
   pulsesPerLoop: 2,
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
   blur: 0.8, rim: 6,
+  /**
+   * The bolt's own colour (the lead's piece 5, item 4: a body colour, no pulse yet): a pale body all through the
+   * glass, lit by light() as the cloud's vapour is (the sky's fill, the sun on its own side), so it is no lamp. One
+   * soft mass `massShare` of the bolt's height wide, so the body is even; `depthAcross` and `cover` as the cloud's;
+   * `bright` times the light. Starting numbers, by eye against the bolt of approved Desktop 01 and iPhone 01.
+   */
+  body: { massShare: 4, depthAcross: 4, cover: 0.9, bright: 5, sun: 0.5 },
 } as const;
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
