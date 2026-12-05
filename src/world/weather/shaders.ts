@@ -29,8 +29,8 @@ float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uHead, uTail; uniform vec4 uHair, uHairLen, uBead, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec2 vKind;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine, uStreak; uniform vec4 uHair, uHairLen, uBead, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
@@ -46,21 +46,24 @@ void main(){
   float minW = uMinPx * length(c - cameraPosition) / uFocal;
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
-  float seen = max(D, minW); float wdt = seen / uEdge;
+  float seen = max(D, minW * mix(uFine.z, 1.0, bead)); float wdt = seen / uEdge;
   c.y -= 0.5 * seen; // the mark's top is at the glass while it hangs: the bead hangs under the belly, not across it
   // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
   float shut = uG * tr * uS * uShutter;
-  float taper = max(shut * uHead.y * bead, uHead.x * seen) * (1.0 - hang);
+  // A heavier drop draws a longer streak of water behind it: the picture's long bright streaks end in its beads.
+  float streak = uHead.y * min(exp(uStreak.x * (aSlot.w - uStreak.y)), uStreak.z);
+  float taper = max(shut * uHead.y, uHead.x * seen) * (1.0 - hang);
   float headLen = seen * (1.0 + 0.5 * hang) + taper;
   // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
   // until the drop has fallen the hair's own length; then it lets go of the belly and falls behind the drop, thinning
   // away from its upper end.
-  float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, aSlot.w)) * mix(uHairLen.w, 1.0, aSlot2.y);
+  float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, aSlot.w)) * mix(uHairLen.w, 1.0, aSlot2.y)
+    * step(aSlot2.z, uTail.z); // only a few drops draw a hair out of the belly; the rest let go clean
   float tLet = sqrt(2.0 * own / uG) / uS; // the shown seconds from let-go to the hair's break
   float back = smoothstep(0.0, uHair.y, fallAge - tLet);
   // Once the hair has thinned away, what is left behind the drop is the way it goes while the shutter is open: a
   // short tail that fades (METHOD part 5).
-  float hairLen = min(drop, max(own * (1.0 - back), shut * uTail.y)) * pathK * (1.0 - hang);
+  float hairLen = min(drop, max(own * (1.0 - back), shut * streak)) * pathK * (1.0 - hang);
   float hairOn = step(1e-5, hairLen);
   float len = max(max(headLen, wdt), 0.5 * seen + hairLen);
   vec2 off = side * (position.x * wdt) + axis * ((position.y - 0.5) * len + 0.5 * seen);
@@ -74,8 +77,10 @@ void main(){
   vUv = position.xy + 0.5; vInfo = vec4(len / wdt, D / seen, aSlot2.z, lit);
   // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
   // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
-  vHead = vec4(taper / wdt, 0.5 * uHair.x * minW / wdt, hairOn * mix(uTail.x, 1.0, 1.0 - back), back);
-  vKind = vec2(bead, hang);
+  vHead = vec4(taper / wdt, 0.5 * uHair.x * minW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back), back);
+  // Under the belly the cloud hides the sky above a drop; the sky opens to it as it falls clear.
+  vKind = vec3(bead, hang, mix(uOpen.x, 1.0, smoothstep(0.0, uOpen.y, drop)));
+  vDir = safeNormalize(c - cameraPosition);
   float live = slotLive() * step(drop, y0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0), 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
@@ -86,8 +91,8 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain; uniform float uEdge; uniform vec4 uHair, uBead, uShade;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec2 vKind;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
   // A teardrop: a round head at the low end, tapering upward to a point. h is the way up from the low end, in widths.
@@ -112,13 +117,15 @@ void main(){
   vec3 dir = safeNormalize(vec3(-px * 1.8, 0.6 * ny + 0.12, -0.55));
   float sunEdge = smoothstep(0.1, 0.9, sunSide);
   vec3 beadCol = (1.5 * env(dir) + 0.25 * (sunLight.zenith + sunLight.horizon)) * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide));
-  // A hair or a speck is narrower than a pixel: it shows the mean of the sky's fill around it, pale and cool.
-  vec3 fineCol = 0.5 * (sunLight.zenith + sunLight.horizon) * uGain.y;
+  // A streak or a hair is a lens narrower than a pixel: it gathers the sky that stands behind it, brighter than that
+  // sky is seen bare, and the zenith's cool fill from above. So it stands over its ground by the same share all
+  // across the fall, pale and cool.
+  vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y) * vKind.z;
   vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   col += sunLight.sun * lit * mix(uRim.y, uRim.x * sunEdge, vKind.x * step(hair, body));
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
-  float aHead = body * mix(vInfo.y, uBead.w, vKind.x);
+  float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w, vKind.x);
   float aHair = hair * uGain.z;
   float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x;
   gl_FragColor = vec4(col * a, a);
