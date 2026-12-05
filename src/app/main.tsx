@@ -19,9 +19,12 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { PLACE_UTC_OFFSET_MINUTES } from './settings';
-import { createPointerHand, openingFor, type ViewCalls } from './pointer';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { createFrameGate } from './frameGate';
+import { writeTextSize } from './textSize';
+import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
+import type { PanelScroll } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
 import { mapViewOf, type MapView } from './mapView';
@@ -142,6 +145,9 @@ function start(): void {
     return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
+  // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
+  writeTextSize(document.documentElement, address.mode === 'capture');
+  if (address.mode !== 'capture') window.addEventListener('resize', () => writeTextSize(document.documentElement, false));
   // The device's reduced motion setting: read once, and again when it changes. Never in capture.
   const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedQuery !== null && reducedQuery.matches;
@@ -166,6 +172,18 @@ function start(): void {
     frameTime = next;
     return moved;
   };
+  /**
+   * The address the interface draws (D120): the one the picture drawn last stands on. Live, a move's first half
+   * stands on the address it leaves and its second on the one it arrives at, as capture's `setMove` does, so the
+   * leaving screen is seen leaving; and a newer address waits for its own frame, so page and picture change
+   * together. Null until a frame is drawn, and always in capture, where the store is set to the address drawn.
+   */
+  let shown: Address | null = null;
+  const takeShown = (live: Runtime): void => {
+    const moving = live.moveNow();
+    shown = moving !== null && moving.state.share < MOVE_HALF ? moving.from : store.address();
+  };
+  const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
 
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
@@ -225,11 +243,17 @@ function start(): void {
    * runtime's `info().mapBox`. The source takes the third argument from its next build; until then it reads two.
    */
   const valuesNow = () => {
-    const at = store.address();
+    const at = shownAddress();
     const box = runtime ? (runtime.drawn.info() as { mapBox?: unknown }).mapBox : null;
     const ask = source.values as (address: Readonly<Address>, worldMs: number, view?: MapView | null) => ReturnType<typeof source.values>;
     return ask.call(source, at, worldMs(), mapViewOf(at.route, box));
   };
+
+  /**
+   * The panels' scroll as a screen is handed it (MOTION 9.7): the runtime's own, with the finger's speed turned
+   * from px a second into px a beat by the bar drawn last. Null until the picture exists.
+   */
+  let panelScroll: PanelScroll | null = null;
 
   const render = () => {
     root.render(
@@ -246,9 +270,12 @@ function start(): void {
             reducedMotion={reducedMotion}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
+            shown={shown}
             opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
+            touch={runtime ? runtime.drawn.touch : null}
+            scroll={panelScroll}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -311,6 +338,14 @@ function start(): void {
       return;
     }
     const live = runtime;
+    panelScroll = {
+      drag: (px, minPx, maxPx) => live.drawn.scroll.drag(px, minPx, maxPx),
+      letGo: (pxPerSecond) => live.drawn.scroll.letGo(pxPerBeat(pxPerSecond, live.drawn.info().barSeconds)),
+      read: () => live.drawn.scroll.read(),
+    };
+    // A broken program is told in capture, where the checks read the console, and at `debug=shaders`. A live
+    // page does not wait on three's read of each program's link status (D114).
+    live.renderer.checkShaders(address.mode === 'capture' || debugShadersOf(window.location.href));
     window.drawn = {
       // The hours' hand and the time bar on the page, for a test and the film; the runtime's own `drawn` gives the same two and wins.
       ...({ hours: live.hours, timeBar: live.timeBar } as object),
@@ -318,7 +353,7 @@ function start(): void {
       // with the widths of its words from the font. A test compares it with the boxes on the page.
       ...({
         interfacePanels: (): InterfacePanels => {
-          const now = store.address();
+          const now = shownAddress();
           const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
           return interfacePanels(now, frame, now.route === 'search' ? store.underAddress().route : null, fontWordWidth(frame.layout));
         },
@@ -353,7 +388,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
-        if (moving !== null && moving.state.share < 0.5) store.load(move.from);
+        if (moving !== null && moving.state.share < MOVE_HALF) store.load(move.from);
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
@@ -408,12 +443,14 @@ function start(): void {
     }
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
+    let pointerFrame: () => void = () => undefined;
 
     // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
     // `drawn` as they stand: `view.drag` and `view.release` are on main; `view.point`, `view.pointAway` and
     // `endOpening` are called once the runtime has them (`agent/motion` `7a77ace`).
     {
       const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
+      const touch: TouchCalls = live.drawn.touch;
       const frameElement = canvas.parentElement ?? canvas;
       const hand = createPointerHand({
         view: () => {
@@ -425,7 +462,11 @@ function start(): void {
         frame: () => frameElement.getBoundingClientRect(),
         opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
         endOpening: () => calls.endOpening?.(),
+        // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front.
+        touch: () => touch,
+        partOf: (target) => (target instanceof Element ? (target.closest<HTMLElement>('[data-part]')?.dataset.part ?? null) : null),
       });
+      pointerFrame = hand.frame;
       frameElement.addEventListener('pointerdown', hand.down);
       frameElement.addEventListener('pointermove', hand.move);
       frameElement.addEventListener('pointerleave', hand.leave);
@@ -449,11 +490,39 @@ function start(): void {
       });
       return;
     }
+    // The frame gate (src/app/frameGate.ts): the word is read once, where the page was opened.
+    const gl = live.renderer.gl;
+    const gate = createFrameGate<WebGLSync | null>(
+      frameGateOf(window.location.href) ?? FRAME_GATE,
+      FRAME_GATE_SLOW_SECONDS,
+      {
+        set: () => {
+          const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          return fence;
+        },
+        // A lost context ends no fence: the gate does not hold the page for it.
+        ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
+        drop: (fence) => gl.deleteSync(fence),
+      },
+      () => liveClock!.seconds(),
+    );
+    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
     const tick = () => {
+      // Held back: nothing is drawn and no time is read; the next tick asks again.
+      if (!gate.mayDraw()) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      pointerFrame();
       if (address.mode === 'autopilot') live.drawAutopilot();
       else live.drawLive();
-      // The store's time follows the injected clock: the interface is drawn again when the frame's times moved.
-      if (takeTime(live)) render();
+      // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
+      // inside the same animation frame as the picture, so the two are shown together. Left to React's own
+      // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
+      takeShown(live);
+      if (takeTime(live)) flushSync(render);
+      gate.drew();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

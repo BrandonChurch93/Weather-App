@@ -305,7 +305,8 @@ await withApp(async ({ browser, origin }) => {
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
-    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface#/wind`, { waitUntil: 'load' });
+    // `gate=off`: stepped time, so every step must draw (src/app/frameGate.ts).
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     const beatMs = (await page.evaluate(() => window.drawn.info().barSeconds)) * 250;
@@ -647,7 +648,7 @@ await withApp(async ({ browser, origin }) => {
           const face = document.querySelector('[data-interface]');
           const strength = (el) => Number(getComputedStyle(el).opacity);
           const parts = {};
-          for (const el of face.querySelectorAll('[data-part]')) parts[el.dataset.part] = { strength: strength(el), group: el.dataset.group ?? null, marked: el.dataset.arriving ?? null };
+          for (const el of face.querySelectorAll('[data-part]')) parts[el.dataset.part] = { strength: strength(el), group: el.dataset.group ?? null, marked: el.dataset.arriving ?? null, arrives: el.dataset.arrives ?? null };
           return { read: window.drawn.info().opening, told: face.dataset.opening ?? null, parts };
         });
       };
@@ -660,15 +661,26 @@ await withApp(async ({ browser, origin }) => {
       if (!mid.read || mid.told !== 'opening') failures.push(`${key}: at opening=5.25 the runtime reads ${JSON.stringify(mid.read)} and the interface tells ${mid.told}`);
       else {
         const want = mid.read.parts;
-        const group = (name, one) => (one.group === 'hours' || name.startsWith('hour:') || name === 'own:hours' || name === 'own:now-mark' ? 'hours' : one.group === 'days' || name.startsWith('day:') ? 'week' : name.startsWith('reading:') || name === 'own:readings' ? 'readings' : ['tab-pill', 'search-field', 'back-pill', 'bottom-row'].includes(name) ? 'tab-pill' : null);
+        // R47: only the place and the temperature stand; the rest arrives as condition, readings, hours, week, tab pill.
+        // A part of a screen follows the arrival it names on the page (`data-arrives`: `ScreenPart.arrives`, else its
+        // group and name, src/ui/frame/opening.ts). The check keeps its own reading of the names it knows, so a part
+        // of the hours, the week or the readings cannot name another arrival or none; a part it does not know by name
+        // (the hour dots' line, the ring) follows what it names.
+        const byName = (name, one) => (one.group === 'hours' || name.startsWith('hour:') || name === 'own:hours' || name === 'own:now-mark' ? 'hours' : one.group === 'days' || name.startsWith('day:') ? 'week' : name.startsWith('reading:') || name === 'own:readings' ? 'readings' : ['tab-pill', 'search-field', 'back-pill', 'bottom-row'].includes(name) ? 'tab-pill' : null);
+        const group = (name, one) => {
+          const known = byName(name, one);
+          if (known === 'tab-pill') return known;
+          if (known !== null && one.arrives !== known) failures.push(`${key}: the part ${name} names the arrival ${one.arrives}, wanted ${known}`);
+          return one.arrives ?? known;
+        };
         const counts = { readings: 0, hours: 0, week: 0, 'tab-pill': 0, stands: 0 };
         for (const [name, one] of Object.entries(mid.parts)) {
           const arrival = group(name, one);
           if (arrival === null) {
             counts.stands += 1;
-            if (one.strength !== 1) failures.push(`${key}: the part ${name} stands at ${one.strength}, wanted 1 (it is no arrival of R47)`);
+            if (one.strength !== 1) failures.push(`${key}: the part ${name} stands at ${one.strength}, wanted 1 (it names no arrival of R47)`);
           } else {
-            counts[arrival] += 1;
+            counts[arrival] = (counts[arrival] ?? 0) + 1;
             if (!near2(one.strength, want[arrival])) failures.push(`${key}: the part ${name} stands at ${one.strength}, the runtime reads ${want[arrival]} for ${arrival}`);
           }
         }

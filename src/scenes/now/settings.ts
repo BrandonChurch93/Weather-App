@@ -80,12 +80,11 @@ export const ICON_GAP_SHARE = 0.02;
  * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot
  * they stand 0.66 to 0.73 of the plate's width on Desktop (suns 89 px of 132.3), 0.68 to 0.71 on iPhone (suns 34.2 px of 49.35)
  * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). Desktop and iPhone keep
- * `ICON_SIDE_SHARE`. iPad's reading is 0.64 (the mean of its suns and its rain cloud) and it is HELD at `ICON_SIDE_SHARE`: the
- * seam's test of a move between layouts (`tests/motion-sizes.test.ts`, "the plates ease to the new size as one whole") holds the
- * icon's share of its plate the same on every frame of the move, which two shares cannot meet. 0.64 goes in when that is ruled.
+ * `ICON_SIDE_SHARE`. iPad's reading is 0.64 (the mean of its suns and its rain cloud) and iPad stands at it (the lead's D128): a move
+ * between two layouts eases the icon's share between the two layouts' own (`src/motion/`, the keeper's `d0dcb63`).
  */
 export const ICON_SIDE_SHARE_IPAD_MEASURED = 0.64;
-export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE, iphone: ICON_SIDE_SHARE };
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE_IPAD_MEASURED, iphone: ICON_SIDE_SHARE };
 
 /**
  * FITTED (the lead's D111, Dec 5, 2026): how much of the lens's lean the row takes back, 0 to 1. A level disc off the camera's
