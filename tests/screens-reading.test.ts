@@ -305,6 +305,21 @@ describe('the layout the five share', () => {
     }
   });
 
+  it('Desktop, iPad and iPhone 04 Wind and 06 Pressure: the side marks stand on the ink of the pictures, measured at full size', () => {
+    // The ink's near edge on each approved picture, as px from the middle of the instrument's box.
+    expect([WIND_MARKS.desktop.west.dx, WIND_MARKS.ipad.west.dx, WIND_MARKS.iphone.west.dx]).toEqual([-271.5, -277.7, -136.2]);
+    expect([WIND_MARKS.desktop.east.dx, WIND_MARKS.ipad.east.dx, WIND_MARKS.iphone.east.dx]).toEqual([280.1, 282.3, 131.7]);
+    expect([PRESSURE_MARKS.desktop.low.dx, PRESSURE_MARKS.ipad.low.dx, PRESSURE_MARKS.iphone.low.dx]).toEqual([-271.5, -277.7, -129.7]);
+    expect([PRESSURE_MARKS.desktop.high.dx, PRESSURE_MARKS.ipad.high.dx, PRESSURE_MARKS.iphone.high.dx]).toEqual([279.6, 281.8, 131.7]);
+    // iPad 04: "N" and "E" stood 0.8 and 0.9 px high; iPhone 04: "N" stood 0.7 px left.
+    expect([WIND_MARKS.ipad.north.dy, WIND_MARKS.ipad.east.dy, WIND_MARKS.iphone.north.dx]).toEqual([-307.2, -4.1, 2.2]);
+    // A left mark hangs by its right edge and a right mark by its left, so a longer word grows away from the instrument.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect([WIND_MARKS[layout].west.edge, PRESSURE_MARKS[layout].low.edge]).toEqual(['right', 'right']);
+      expect([WIND_MARKS[layout].east.edge, PRESSURE_MARKS[layout].high.edge]).toEqual(['left', 'left']);
+    }
+  });
+
   it('the lit side of the Wind ring: one letter one side, two letters both, three letters the side it leans to; calm air lights none', () => {
     expect(litSides('W')).toEqual(['west']);
     expect(litSides('NW')).toEqual(['north', 'west']);
