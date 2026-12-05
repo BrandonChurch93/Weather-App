@@ -1,5 +1,5 @@
 picture: references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png
-ours:    out/work/stills/t1-desktop.png
+ours:    out/work/stills/f2-desktop.png
 measure                            picture    ours   ratio
 left +10 px brightness               0.424   0.542    1.28
 left +10 px red / blue               1.443   1.440    1.00

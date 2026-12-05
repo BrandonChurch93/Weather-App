@@ -1,5 +1,5 @@
 picture: references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png
-ours:    out/work/stills/t1-ipad.png
+ours:    out/work/stills/f2-ipad.png
 measure                            picture    ours   ratio
 nearLeft mean brightness             0.243   0.136    0.56
 nearLeft band contrast               0.249   0.247    0.99

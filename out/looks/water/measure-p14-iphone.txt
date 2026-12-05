@@ -1,5 +1,5 @@
 picture: references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png
-ours:    out/work/stills/t1-iphone.png
+ours:    out/work/stills/f2-iphone.png
 measure                            picture    ours   ratio
 nearLeft mean brightness             0.199   0.135    0.68
 nearLeft band contrast               0.388   0.539    1.39

@@ -50,6 +50,14 @@ export const RINGS = {
   stampSides: 8,
 };
 
+// D227, the hollow under a landing: the water's own, drawn in the ring's stamp from the rain's `landings` and
+// `sinceLandS` only (D88: no second mechanism), as agreed with the rain's builder. A soft dark disc under the hit
+// while its crown stands: `baseTimes` the crown's base (`CROWN.lowR`, `CROWN.tallR`, their larger ends) is its
+// radius, soft over its outer `softShare`, `depth` the share of the water's light it takes at the hit, fading to
+// none over `CROWN.lifeS`, for drops of `CROWN.fromMm` and over; `towardEye`: how far its middle sits toward the
+// eye, as a share of its radius (the rain's builder's eye on Desktop 01 Now: the dark sits a little toward the
+// viewer of the splash). STATED shape, not yet measured against the picture.
+export const HOLLOW = { baseTimes: 1.5, softShare: 1 / 3, depth: 0.6, towardEye: 0.5 };
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
   // The crown is a small burst from the hit (the lead's rulings D107 and D117): a few tall uneven blobs of broken
