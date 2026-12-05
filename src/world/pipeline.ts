@@ -29,6 +29,7 @@ import { POST_FRAG } from './light/post';
 import { moonInStage, sunInStage, type StageMoon } from './light/bodies';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
+import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, setSky, skyUniforms } from './sky';
@@ -320,7 +321,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0]) {
+  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -329,7 +330,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     moon = moonInStage(ms, at, headingDeg);
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p });
+    // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null });
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
@@ -428,7 +430,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sculptureHere = glass !== undefined;
     updateVapourUniforms(vapOwn, { kind: frame.air.kind ?? undefined });
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
-    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
+    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air);
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
