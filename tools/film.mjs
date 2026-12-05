@@ -13,6 +13,12 @@
 //   --panes            record the desk's iPad and phone panes in their own passes (the app's own frame at the pane's
 //                      own size, for the same film frame) and lay them into the desk by frame number
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
+//   --stop             end the detached recordings of this tool (by their pid files); the frames recorded stay
+//   --help             print these lines and do nothing else
+//
+//   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
+//   page they were recorded from (--status says which); a run from another commit or another build refuses them
+//   unless --fresh, which records every frame again.
 //
 // It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
 import { execFileSync, spawn } from 'node:child_process';
@@ -25,6 +31,33 @@ import { fileURLToPath } from 'node:url';
 import { LAUNCH_FLAGS, launch } from './lib/browser.mjs';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
+
+// What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
+const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
+const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
+const SELF = fileURLToPath(import.meta.url);
+function refuse(line) {
+  console.error(`${line} Nothing was started. \`npm run film -- --help\` lists what the tool takes.`);
+  process.exit(2);
+}
+{
+  const words = process.argv.slice(2);
+  if (words.includes('--help') || words.includes('-h')) {
+    const source = readFileSync(SELF, 'utf8').split('\n');
+    console.log(source.slice(0, source.findIndex((line) => !line.startsWith('//'))).map((line) => line.replace(/^\/\/ ?/, '')).join('\n'));
+    process.exit(0);
+  }
+  for (let i = 0; i < words.length; i += 1) {
+    const name = words[i].startsWith('--') ? words[i].slice(2) : null;
+    if (name !== null && FLAGS.includes(name)) continue;
+    if (name !== null && VALUES.includes(name)) {
+      if (i + 1 >= words.length || words[i + 1].startsWith('--')) refuse(`--${name} needs a value after it.`);
+      i += 1;
+      continue;
+    }
+    refuse(`The film tool does not know \`${words[i]}\`.`);
+  }
+}
 
 const config = readJson('config/showcase.json');
 const cut = readJson('cut/CUTLIST.json');
@@ -52,6 +85,69 @@ const STILLS = join(WORK, 'stills');
 const stillsWanted = arg('stills') ? arg('stills').split(',') : null;
 const MUSIC = join(ROOT, cut.music.file);
 const fps = cut.fps / every;
+
+if (!Number.isInteger(every) || every < 1) refuse(`--every takes a whole number of film frames, 1 or more; it was given \`${arg('every')}\`.`);
+if (shotsWanted) {
+  const unknown = shotsWanted.filter((n) => !cut.shots.some((shot) => shot.shot === n));
+  if (unknown.length > 0) refuse(`--shots names ${unknown.join(', ')}; the cut list has shots 1 to ${cut.shots.length}.`);
+}
+if (stillsWanted) {
+  const unknown = stillsWanted.filter((id) => !cut.cues.some((cue) => cue.id === id));
+  if (unknown.length > 0) refuse(`--stills names ${unknown.join(', ')}; the cut list has no such cue.`);
+}
+
+/** The commit the tree is on, and whether tracked files differ from it. */
+function commitNow() {
+  try {
+    const git = (...words) => execFileSync('git', words, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return { commit: git('rev-parse', 'HEAD'), changed: git('status', '--porcelain', '--untracked-files=no') !== '' };
+  } catch {
+    return { commit: 'unknown', changed: false };
+  }
+}
+const short = (commit) => (commit && commit !== 'unknown' ? `commit ${commit.slice(0, 7)}` : 'a commit that was not kept');
+const framesBefore = () => (existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null);
+/** Why the frames on disk are not this run's frames, or null. They are refused unless --fresh. */
+function notThisRun(before, buildHash = null) {
+  if (!before || flag('fresh')) return null;
+  const here = commitNow();
+  const where = relative(ROOT, FRAMES);
+  if (before.commit && before.commit !== here.commit) return `The frames under ${where} were recorded from ${short(before.commit)}; the tree is on ${short(here.commit)}. Run with --fresh to record them again.`;
+  if (buildHash && before.buildHash !== buildHash) return `The frames under ${where} were recorded from another build of the film page (${String(before.buildHash).slice(0, 12)}, now ${buildHash.slice(0, 12)}). Run with --fresh to record them again.`;
+  return null;
+}
+
+const pidFile = (name = NAME) => join(PREVIEWS, `${name}.pid`);
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+/** The process, if it is a recording of this tool and still runs. */
+function recordingOf(file) {
+  if (!existsSync(file)) return null;
+  const pid = Number(readFileSync(file, 'utf8').trim());
+  if (!Number.isInteger(pid) || pid < 2 || !alive(pid)) return null;
+  try {
+    const command = execFileSync('ps', ['-p', String(pid), '-o', 'command='], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    return command.includes('film.mjs') ? pid : null;
+  } catch {
+    return null;
+  }
+}
+/** Ends every detached recording of this tool, by its pid file. The frames recorded stay. */
+function stop() {
+  const files = existsSync(PREVIEWS) ? readdirSync(PREVIEWS).filter((name) => name.endsWith('.pid')) : [];
+  let stopped = 0;
+  for (const name of files) {
+    const file = join(PREVIEWS, name);
+    const pid = recordingOf(file);
+    if (pid !== null) {
+      // The recording leads its own process group (it was started detached): the browser goes with it.
+      try { process.kill(-pid, 'SIGTERM'); } catch { process.kill(pid, 'SIGTERM'); }
+      stopped += 1;
+      console.log(`stopped: ${name.replace(/\.pid$/, '')} (process ${pid}); its frames stay, the same command goes on from them`);
+    }
+    rmSync(file, { force: true });
+  }
+  if (stopped === 0) console.log('no detached recording of the film is running');
+}
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 const now = () => new Date().toISOString();
@@ -215,6 +311,16 @@ function status() {
     console.log(`shot ${String(shot.shot).padStart(2)} ${shot.starts_on.padEnd(20)} ${done} of ${frames.length} frames`);
   }
   console.log(`${have} of ${want} frames recorded under ${relative(ROOT, FRAMES)}`);
+  const before = framesBefore();
+  const here = commitNow();
+  if (before) {
+    console.log(`recorded from: ${short(before.commit)}${before.changed ? ', with changes not committed' : ''}, film page build ${String(before.buildHash).slice(0, 12)}`);
+    console.log(`the tree is on: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}${before.commit && before.commit !== here.commit ? ' (another commit: a run refuses these frames unless --fresh)' : ''}`);
+  } else {
+    console.log(`the tree is on: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}; no frames recorded yet`);
+  }
+  const running = recordingOf(pidFile());
+  console.log(running !== null ? `recording now: process ${running} (npm run film -- --stop ends it)` : 'recording now: no');
   console.log(existsSync(OUT) ? `made: ${relative(ROOT, OUT)}` : `not made yet: ${relative(ROOT, OUT)}`);
   console.log(`log: ${relative(ROOT, LOG)}`);
 }
@@ -232,15 +338,20 @@ async function record() {
   const buildHash = sha256(Buffer.concat([readFileSync(join(FILM_BUILD, 'film.html')), ...built]));
   say(`built: ${buildHash.slice(0, 12)}`);
 
-  // Frames recorded from another build of the film are not this film's frames.
-  const before = existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null;
-  if (flag('fresh') || (before && before.buildHash !== buildHash)) {
-    say(before && before.buildHash !== buildHash ? 'the film page changed since the frames on disk were recorded: recording them again' : 'fresh: recording every frame again');
+  // Frames recorded from another commit or another build of the film page are not this film's frames.
+  const before = framesBefore();
+  // Stills make no frames of the film: they neither read the frames on disk nor change what is known of them.
+  const refused = stillsWanted ? null : notThisRun(before, buildHash);
+  if (refused) throw Object.assign(new Error(refused), { refused: true });
+  if (flag('fresh') && !stillsWanted) {
+    say('fresh: recording every frame again');
     rmSync(FRAMES, { recursive: true, force: true });
     mkdirSync(FRAMES, { recursive: true });
   }
-  const progress = { buildHash, name: NAME, every, shots: {}, started: now() };
-  const saveProgress = () => writeJson(PROGRESS, progress);
+  const here = commitNow();
+  say(`recording from: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}`);
+  const progress = { buildHash, commit: here.commit, changed: here.changed, name: NAME, every, shots: {}, started: now() };
+  const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
 
   const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
@@ -517,7 +628,9 @@ async function record() {
   say(`record: ${relative(ROOT, RECORD)}`);
 }
 
-if (flag('status')) {
+if (flag('stop')) {
+  stop();
+} else if (flag('status')) {
   status();
 } else if (flag('build-only')) {
   await buildFilm();
@@ -533,18 +646,24 @@ if (flag('status')) {
     await record();
   } catch (error) {
     say(`STOPPED: ${error.message}`);
-    say('Run the same command again to go on from the frames already recorded.');
+    if (!error.refused) say('Run the same command again to go on from the frames already recorded.');
     process.exitCode = 1;
   }
+  // A detached recording takes its pid file with it when it ends.
+  if (process.env.FILM_DETACHED && existsSync(pidFile()) && readFileSync(pidFile(), 'utf8').trim() === String(process.pid)) rmSync(pidFile(), { force: true });
 } else {
   // Detached, with a log: the recording can outrun one step.
   mkdirSync(PREVIEWS, { recursive: true });
+  const running = recordingOf(pidFile());
+  if (running !== null) refuse(`This recording is already running (process ${running}); \`npm run film -- --stop\` ends it.`);
+  const refused = stillsWanted ? null : notThisRun(framesBefore());
+  if (refused) refuse(refused);
   const log = openSync(LOG, 'a');
-  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2), '--foreground'], {
+  const child = spawn(process.execPath, [SELF, ...process.argv.slice(2), '--foreground'], {
     cwd: ROOT, detached: true, stdio: ['ignore', log, log], env: { ...process.env, FILM_DETACHED: '1' },
   });
   child.unref();
-  writeFileSync(join(PREVIEWS, `${NAME}.pid`), `${child.pid}\n`);
+  writeFileSync(pidFile(), `${child.pid}\n`);
   console.log(`recording, detached (process ${child.pid})`);
   console.log(`log: ${relative(ROOT, LOG)}`);
   console.log(`how far: npm run film -- ${process.argv.slice(2).join(' ')} --status`);
