@@ -229,8 +229,13 @@ export const SUN = {
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
 
-/** The cloud before the sun is lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`) until light() carries the sun's ball as a nearby light (`L.nearby`, the lead's D127 item 6: the handle is not on main yet). */
-export const STAND_IN_CLOUD_BESIDE_SUN = true;
+/**
+ * The cloud before the sun was lit warm by a share of light()'s sun of its own (`CLOUD.milk.sunBeside`, `fillBeside`,
+ * `sunBesideEven`) until light() carried the sun's ball as a nearby light. It does now (`L.nearby`, the lead's D127 item 6,
+ * D199 item 5): the suns are written where light() reads them (`sunLights` in index.ts) and the mass takes them by
+ * `CLOUD.milk.near`, so the stand-in is off. Its numbers stay behind this flag for a comparison only.
+ */
+export const STAND_IN_CLOUD_BESIDE_SUN = false;
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
@@ -278,6 +283,9 @@ export const CLOUD = {
    *   zenith, it stood at 1.24, 1.65, 2.02, MEASURED). The horizon's light alone is the near-neutral one.
    * - `sunBeside`, `fillBeside`: the same for the cloud that stands before the sun (I03): warm by the sun of
    *   light(). See STAND_IN_CLOUD_BESIDE_SUN.
+   * - `near`: the share the white mass takes of light()'s nearby lights (the suns' balls, each the inner light through
+   *   the amber, falling by the square of the way from the ball): the warm side of the cloud before the sun, and a
+   *   little on a cloud whose neighbour is a sun. A starting number, by the Desktop row (D199 item 5).
    *   The lead's D199 (SAT and WED the right way round: one setting cannot, so the sun's side has its own term):
    *   `sunBesideEven` is the share of the sun this cloud takes evenly, whatever side light()'s sun stands on, since
    *   the sun it stands before is its own; at 1 the two days come alike (MEASURED: within 3%, WED still the brighter) but the mass loses its form, so it stands under 1.
@@ -309,7 +317,7 @@ export const CLOUD = {
    * `smokeFill`: the thunder cloud's, refitted the same way.
    * The vapour fills the hollow only: the glass holds it inside the tube's inner line (see `tube`).
    */
-  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 3.3, smokeBright: 0.118, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.36, facet: 0, billow: 1.1, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
+  milk: { rimShare: 0.0, softShare: 0.95, leastShare: 0.12, drawIn: 0.95, smokeSoftShare: 0.62, smokeDrawIn: 0.7, depthAcross: 2.2, smokeDepthAcross: 4, cover: 0.9, smokeCover: 0.98, tileShare: 0.35, noise: 0.8, bright: 3.3, smokeBright: 0.118, sun: 0.35, fill: [0.3, 1.6, 0.1], sunBeside: 1.5, sunBesideEven: 0.15, near: 0.6, fillBeside: [0.25, 0.8, 0.07], thinBright: 0.3, rimSoft: 0.36, facet: 0, billow: 1.1, shade: 5.0, smokeBillow: 0, smokeThinBright: 9, smokeSun: 0.15, smokeFill: [1.0, 1.6, 0.1] },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */

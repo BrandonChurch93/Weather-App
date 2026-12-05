@@ -9,9 +9,10 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import { setNear, type NearLight } from '../light/bodies';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -28,7 +29,7 @@ export interface IconPiece {
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; billow?: number; shade?: number };
+  blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; widthM?: number; footShare?: number; sideLean?: number; lobes?: { centreTimes: number; radiusTimes: number; joinM: number } }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number; rimSoft?: number; facet?: number; sunEven?: number; near?: number; billow?: number; shade?: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
@@ -38,12 +39,14 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   const cloud = (share: number, smoke = false, beside = false) => {
+    // The cloud before the sun takes the sun's ball as light()'s nearby light (`CLOUD.milk.near`); the stand-in's own share of the sun is kept behind its flag.
+    const standIn = beside && STAND_IN_CLOUD_BESIDE_SUN;
     const mesh = cloudMesh(spanM * share, scale);
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
     const soft = (lobe: readonly [number, number, number, number]) => (smoke ? M.smokeSoftShare : M.softShare) * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: { inShare: CLOUD.tube.inShare, amount: CLOUD.tube.amount, wideShare: CLOUD.tube.wideShare, bandShare: CLOUD.tube.bandShare, widthM: W * CLOUD.tube.widthShare, footShare: CLOUD.tube.footShare, sideLean: CLOUD.tube.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * CLOUD.tube.joinShare } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: smoke ? M.smokeSun : beside ? M.sunBeside : M.sun, sunEven: beside && !smoke ? M.sunBesideEven : 0, fill: smoke ? M.smokeFill : beside ? M.fillBeside : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade } });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: { inShare: CLOUD.tube.inShare, amount: CLOUD.tube.amount, wideShare: CLOUD.tube.wideShare, bandShare: CLOUD.tube.bandShare, widthM: W * CLOUD.tube.widthShare, footShare: CLOUD.tube.footShare, sideLean: CLOUD.tube.sideLean, lobes: { centreTimes: 1 / drawIn, radiusTimes: 1 / (smoke ? M.smokeSoftShare : M.softShare), joinM: W * CLOUD.tube.joinShare } }, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: smoke ? M.smokeSun : standIn ? M.sunBeside : M.sun, sunEven: standIn && !smoke ? M.sunBesideEven : 0, near: smoke ? 0 : M.near, fill: smoke ? M.smokeFill : standIn ? M.fillBeside : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright, rimSoft: M.rimSoft, facet: smoke ? 0 : M.facet, billow: smoke ? M.smokeBillow : M.billow, shade: smoke ? 0 : M.shade } });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
@@ -75,7 +78,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast };
-  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}) };
+  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}) };
   return solid;
 }
 
@@ -137,6 +140,40 @@ function shearOf(object: WorldObject, into: Matrix4): Matrix4 {
  */
 const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount(object) * depthM;
 
+/**
+ * The suns of the frame as the scene's small lights (the lead's D127 item 6, D165 item 4, D199 item 5: the bodies take the
+ * world's `near`, now in light()): each sun's ball where the icons' drawer stands it, its radius, and its colour at its own
+ * surface, which is no number of its own: the inner light (`SUN.glow`) through the amber as the glass leads it out of the
+ * ball's middle (`SUN.amberAcross` over `SUN.climb` half way). A formula of the frame alone, so it is the same in every pass.
+ */
+export function sunLights(frame: WorldFrame): NearLight[] {
+  const loop = loopAt(frame.motionBars), lights: NearLight[] = [];
+  const plates = frame.objects.filter((object) => object.part === 'platforms');
+  const colour = SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)) as [number, number, number];
+  for (const icon of frame.objects) {
+    if (icon.part !== 'small-icons' || !here(icon)) continue;
+    const code = codeOf(icon);
+    if (!(BUILT_CODES as readonly string[]).includes(code)) continue;
+    const at = (PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>).sun;
+    if (!at) continue;
+    const index = typeof icon.values.index === 'number' ? icon.values.index : 0;
+    const plate = plates.find((object) => object.id === icon.id.replace(/\.icon$/, ''));
+    const floats = plate ? plateAt(plate, frame, plates.length) : null;
+    const span = floats ? floats.widthM * ICON.spanShare : icon.box[0] * icon.at.scale[0];
+    const [x, y0, z] = icon.at.position;
+    const far = Math.hypot(frame.camera.position[0] - x, frame.camera.position[2] - z);
+    const scale: Scale = (span * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+    const sun = iconPieces(code as BuiltCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
+    if (!sun) continue;
+    const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
+    const y = rest + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
+    lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour });
+  }
+  return lights;
+}
+/** Writes the frame's suns where light() reads them, where the pipeline hands the place; more suns than the light holds are left out, in the frame's order. */
+const writeNear = (pass: PartPass): void => { if (pass.shared.near) setNear(pass.shared.near, sunLights(pass.frame)); };
+
 export function createPlatesDrawer(context: PartContext): PartDrawer {
   const clothes = wardrobe(context);
   const model = new Matrix4(), turn = new Matrix4(), lean = new Matrix4();
@@ -145,6 +182,7 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
     passes: GLASS_PASSES,
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) clothes.next();
+      writeNear(pass);
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
         const at = plateAt(plate, pass.frame, pass.objects.length);
@@ -170,6 +208,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
     passes: GLASS_PASSES,
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) clothes.next();
+      writeNear(pass);
       const frame = pass.frame, loop = loopAt(frame.motionBars), readout: typeof last = [];
       const plates = frame.objects.filter((object) => object.part === 'platforms');
       for (const icon of pass.objects) {
