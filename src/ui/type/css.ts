@@ -17,6 +17,7 @@ import {
   LOOK_VARIABLE,
   LOOK_WHITE_VARIABLE,
   PICTURE_TRACKING_EM,
+  PICTURE_WHITE,
   READING_TRACKING_EM,
   READING_UNIT_WEIGHT,
   READING_UNIT_GAP_PX,
@@ -67,7 +68,7 @@ function roleBlock(name: TypeRoleName): string {
   lines.push(`  font-weight: ${role.weight};`);
   // The one colour that is not a share of white keeps its own rule; a look never eases it.
   if (role.colour !== undefined) lines.push(`  color: ${role.colour};`);
-  else lines.push(share(role.white), `  color: ${WHITE_COLOUR};`);
+  else lines.push(share((PICTURE_WHITE as Partial<Record<TypeRoleName, number>>)[name] ?? role.white), `  color: ${WHITE_COLOUR};`);
   // SCREENS 8's own spacing first; where it names none, the approved pictures' (PICTURE_TRACKING_EM). A unit
   // inside a value keeps the letters as written, as on the pictures.
   const tracking = role.tracking ?? (PICTURE_TRACKING_EM as Partial<Record<TypeRoleName, number>>)[name] ?? (name === 'unit' ? 0 : undefined);

@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { PICTURE_WHITE, CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -280,7 +280,8 @@ describe('the CSS the three layouts read', () => {
     const colours = [...css.matchAll(/\n {2}color: ([^;]+);/g)].map((match) => match[1]!);
     expect(new Set(colours)).toEqual(new Set([WHITE_COLOUR, '#9ad6ff']));
     const shares = [...css.matchAll(/\n {2}--type-white: ([^;]+);/g)].map((match) => Number(match[1]!));
-    expect([...new Set(shares)].sort()).toEqual([0.74, 0.76, 0.85, 1]);
+    // SCREENS 8's four shares, and the two the approved pictures set for a whole role (ruling D213: 0.82 for a row word not lit, 0.88 for the line).
+    expect([...new Set(shares)].sort()).toEqual([0.74, 0.76, 0.82, 0.85, 0.88, 1]);
     expect(css).not.toMatch(/rgb\(255 255 255 \/ 0\.\d+\)/);
   });
 
@@ -295,7 +296,8 @@ describe('the CSS the three layouts read', () => {
         expect(block).not.toContain('--type-white');
         continue;
       }
-      expect(block).toContain(`--type-white: ${role.white};\n  color: ${WHITE_COLOUR};`);
+      // The table's share, or the pictures' where a named setting gives one for the whole role (ruling D213).
+      expect(block).toContain(`--type-white: ${(PICTURE_WHITE as { [role: string]: number | undefined })[name] ?? role.white};\n  color: ${WHITE_COLOUR};`);
       if (role.litWhite !== undefined) {
         const lit = css.match(new RegExp(`\\n\\.${name}\\.lit \\{\\n([^}]+)\\}`))![1]!;
         expect(lit).toContain(`--type-white: ${role.litWhite};`);

@@ -190,7 +190,7 @@
   font-size: calc(var(--type-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  --type-white: 1;
+  --type-white: 0.88;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
@@ -198,7 +198,7 @@
   font-size: calc(var(--type-row-word) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  --type-white: 0.74;
+  --type-white: 0.82;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 

@@ -57,6 +57,51 @@ export const PICTURE_TRACKING_EM = { headline: -0.018, title: -0.012, condition:
 /** The temperature in a Places cell (Desktop 16, iPad 16, iPhone 16): the title's size at weight 400, pulled together by this share. */
 export const PLACES_TEMP_TRACKING_EM = -0.02;
 
+/**
+ * Ruling D213, item 1: where the ink of the approved pictures differs from the table of SCREENS 8, the type takes the
+ * pictures' (the pictures win on look; SCREENS line 9). Each number below was MEASURED on the approved PNGs at their
+ * full size (2816, 2388 and 1179 px wide): the share of white by the ink's peak over its ground, (peak - ground) /
+ * (255 - ground), the brightest 0.7% of the run's box against its median; the weight by the ink's area against the
+ * font's own outlines. By the same measure the date line of Desktop 01 reads 0.760 and 450, "WIND" there 0.850 and
+ * 600, a low temperature 0.739 and 490: SCREENS 8's own numbers, so the measure holds. Each raises or keeps the
+ * contrast SCREENS 8 asks, but for `LINE_WHITE`, which is held to the limit on the brightest sky by its own test.
+ */
+/**
+ * The feels line of Now ("Feels like 62° · High 84° · Low 57°"). Desktop 01: white 0.881, weight 480 by the ink;
+ * iPad 01: 0.886, 480; iPhone 01: 0.880, 480. SCREENS 8, body: 450 at 76%.
+ */
+export const FEELS_LINE_INK = { weight: 500, white: 0.88 } as const;
+/**
+ * The place under a page's title ("Denver, Colorado" on Tonight and This week). Desktop 02 and 03: white 0.877 and
+ * 0.880, weight 490; iPad 02 and 03: 0.879 and 0.878, 490; iPhone 02 and 03: 0.877 and 0.878, 480 to 490.
+ * SCREENS 8, body: 450 at 76%.
+ */
+export const PLACE_LINE_INK = { weight: 500, white: 0.88 } as const;
+/**
+ * The line under the Map's headline. Desktop 09: white 0.879; Desktop 10: 0.877; iPad 10: 0.877 (weight 500 to 510,
+ * the weight it has). SCREENS 8, body: 76%.
+ */
+export const HEADLINE_LINE_WHITE = 0.88;
+/**
+ * The label that names a reading page ("WIND", "HUMIDITY", "PRESSURE", "SUNSET", "MOON"): white 1.000 on each of the
+ * fifteen pictures 04 to 08, weight 590 to 610. SCREENS 8, label: 85%, white only on NOW and TODAY.
+ */
+export const PAGE_LABEL_WHITE = 1;
+/**
+ * The `line` role: the line under a reading ("From the west"; 0.876 to 0.879 on the fifteen pictures 04 to 08,
+ * weight 480 to 490) and the line that ends the Storm heading ("Until 11:00 PM EDT"; 0.875 to 0.879 on the six
+ * pictures 13 and 14, weight 510 to 520). SCREENS 8, line: white.
+ */
+export const LINE_WHITE = 0.88;
+/**
+ * A word not lit in a row of words. The layer row of Desktop 10: white 0.816 to 0.819, weight 490; iPad 10: 0.818 to
+ * 0.825; iPhone 10: 0.824 to 0.839. The bottom row of the reading pages reads the same 0.82 on the drawings the
+ * pictures are made from. SCREENS 8, row word: 74%.
+ */
+export const ROW_WORD_WHITE = 0.82;
+/** The shares of white the pictures set for a whole role, over the table's: read by `typeCss()`. */
+export const PICTURE_WHITE = { line: LINE_WHITE, rowWord: ROW_WORD_WHITE } as const;
+
 /** The legibility rule: every text block has at least this contrast against what is behind it. */
 export const CONTRAST_FLOOR = 4.5;
 
