@@ -130,8 +130,10 @@ export const GLASS = {
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
+  crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
+  radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
-  ontoShape: 2, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
+  ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
   chosen: 'full',
 };

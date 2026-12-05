@@ -302,23 +302,40 @@ float sunCore(vec3 V, vec3 Ns, vec3 S, float place){
 float glintLobe(vec3 rd, vec3 S){ return uSunGlint.x * safePow(max(dot(rd, S), 0.0), uSunGlint.y); }
 // The shell's own surface, lobe by lobe, so a seam between two lobes is as sharp as the shape and not as the mesh.
 float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }
-// besideLobes: how far the view ray through a point passes inside the lobes' one shape: each lobe's nearest approach
-// to the ray, joined by the same smooth minimum as the shape. 1 where the ray is inside, 0 outside, fading over
-// uSeamSoft pixels at the point's distance.
-float besideLobes(vec3 q, vec3 V, float dist){
+// insideLobes: how far inside the whole body's outline the view ray through a point passes, in metres: each lobe's
+// nearest approach to the ray inside its own round outline, joined by the same smooth minimum as the shape. On a
+// lone lobe it is the distance in from that lobe's own outline; where another lobe's outline reaches further out
+// on the picture (a crease between two lobes, a notch where two outlines cross) it is more.
+float insideLobes(vec3 q, vec3 V){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
   float d = 1e3;
   for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; d = sminf(d, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
-  float soft = uSeamSoft * dist * 2.0 / (uRT.y * length(vec3(uViewProj[0][1], uViewProj[1][1], uViewProj[2][1])));
-  return 1.0 - smoothstep(-soft, soft, d);
+  return -d;
 }
-// behindLobes: how far along the view ray from a point on the shell the lobes still stand: the farthest way out of
-// any lobe the ray passes through, 0 where it passes through none.
+// behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
+// own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
+// the point stands on (the nearest face). Both are the lobes' own spheres, so a face's blended radius beside a seam
+// names no body behind it that is not there.
 float behindLobes(vec3 p, vec3 V){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
-  float far = 0.0;
-  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc; far = max(far, step(0.0, h) * (tc + sqrt(max(h, 0.0)))); }
-  return far;
+  float far = 0.0; float own = 0.0; float near = 1e3;
+  for(int i = 0; i < NL; i++){
+    vec3 c = uLobe[i].xyz - pl; float tc = dot(c, vl); float h = uLobe[i].w * uLobe[i].w - dot(c, c) + tc * tc;
+    float out_ = step(0.0, h) * (tc + sqrt(max(h, 0.0))); far = max(far, out_);
+    float off = abs(length(c) - uLobe[i].w); if(off < near){ near = off; own = out_; }
+  }
+  return far - own;
+}
+// The radius of the lobe a point of the shell belongs to, read from the lobes themselves and not from the mesh's
+// corners (which hand it on in flat triangles, torn where two lobes of unlike size meet): each lobe's radius by how
+// near its own face is, blended over a named distance, so it turns smoothly from one lobe's to the next through a seam.
+uniform float uRadiusBlend; uniform vec2 uCrease;
+float lobeRadius(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float dmin = 1e3;
+  for(int i = 0; i < NL; i++){ dmin = min(dmin, length(pl - uLobe[i].xyz) - uLobe[i].w); }
+  float ws = 0.0; float rs = 0.0;
+  for(int i = 0; i < NL; i++){ float w = exp(-(length(pl - uLobe[i].xyz) - uLobe[i].w - dmin) / max(uRadiusBlend, 1e-5)); ws += w; rs += w * uLobe[i].w; }
+  return rs / max(ws, 1e-6);
 }
 vec3 lobeNormal(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec2 e = vec2(uNormalStep, -uNormalStep);
@@ -361,7 +378,12 @@ void main(){
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
   vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
-  float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)}); float w = min(uWall * R, uWallM);
+#if OWN_SHAPE == 1
+  float R = max(lobeRadius(Wp), ${glslFloat(own.floorM ?? GLASS.floorM)});
+#else
+  float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)});
+#endif
+  float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
   float Rc = faceRadius(Wp, V, N, R);
 #else
@@ -386,7 +408,7 @@ void main(){
 #if OWN_SHAPE == 1
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
   // triangles, and their corners would show as steps in the wall's width beside a seam).
-  float bodyBehind = behindLobes(Wp, V) - 2.0 * R * ci;
+  float bodyBehind = behindLobes(Wp, V);
 #else
   float bodyBehind = bk.a - length(Wp - cameraPosition) - 2.0 * R * ci;
 #endif
@@ -397,16 +419,17 @@ void main(){
   float inM = Rc * (1.0 - sqrt(max(1.0 - ci * ci, 0.0)));
   vec3 No = safeNormalize(N - V * dot(N, V));
 #if OWN_SHAPE == 1
-  // The large cloud knows its lobes: the body stands on the view ray through the stepped point where the ray passes
-  // inside the lobes' one smooth shape. Asked of the shape and not of a drawn target, so the answer has no stair:
-  // it fades over a named count of pixels.
-  float bodyBeside = besideLobes(Wp + No * (inM * uSeamOut.x + uSeamOut.y), V, length(Wp - cameraPosition));
+  // The large cloud knows its lobes: the point is at a seam by how much further in from the whole body's outline it
+  // stands than from its own lobe's. No step outward and no hard answer: the measure rises smoothly from nothing
+  // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
+  float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
+  seamAt = max(seamAt, bodyBeside);
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
   vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
   float bodyBeside = 0.25 * (step(0.001, texture2D(uBack, ub + ud).a) + step(0.001, texture2D(uBack, ub - ud).a) + step(0.001, texture2D(uBack, ub + vec2(ud.x, -ud.y)).a) + step(0.001, texture2D(uBack, ub + vec2(-ud.x, ud.y)).a));
-#endif
   seamAt = max(seamAt, bodyBeside * (1.0 - smoothstep(uSeamOut.z * w, uSeamOut.w * w, inM)));
+#endif
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
