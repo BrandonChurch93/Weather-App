@@ -49,22 +49,34 @@ export const LAB_BOXES: readonly { id: string; code: string; x: number; y: numbe
 ];
 
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
+/** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
+export const MIRRORED = 'mirrored';
 export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
 
+/** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
+export const TEAR = { height: 0.22 } as const;
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
-export const CLEAR = { blur: 0.3, rim: 5, rimThin: 1.2 } as const;
+export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
-export const FROST = { massTimes: 0.7, depthAcross: 1.2, bright: 1.2, cover: 0.35, sun: 1.5 } as const;
+export const FROST = { massTimes: 3, depthAcross: 1.2, bright: 1, cover: 0.3, sun: 1.5 } as const;
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
-export const PEARL = { massTimes: 1, depthAcross: 2, noise: 0, bright: 1.5, cover: 0.12, sun: 0.5, blur: 0.8, rim: 14, rimThin: 4 } as const;
+export const PEARL = { massTimes: 1, depthAcross: 1, noise: 0, bright: 0.7, cover: 0.45, sun: 2.5, blur: 0.6, rim: 6, rimThin: 1.5 } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
-export const BEAD = { depthAcross: 6, bright: 4, cover: 0.95, sun: 0.3, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
+export const BEAD = { depthAcross: 6, bright: 2.5, cover: 0.8, sun: 0.3, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
 
 /** The crescent (I06, `clear-night`; behind the cloud of I09). MEASURED by eye on Free clear-night: the outer disc about 0.86 of the square, horns to the upper right. */
-export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20, behindShare: 0.62, at: [0.02, 0, 0] as const, gleamShare: 0.07, passes: 1 } as const;
+export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
+  /** The swept body (piece 2): its middle line's radius and half its sweep, its half thickness at the middle, the power that draws it to the horns, a horn's least half thickness, how flat its section is, and its steps. */
+  arc: 0.42, halfDeg: 112, thick: 0.17, sharp: 0.7, hornShare: 0.012, flat: 0.6, sides: 8, sweepSteps: 16,
+  behindShare: 0.62, at: [0.02, 0, 0] as const, gleamShare: 0.045, passes: 1 } as const;
 /** The stars (I07). MEASURED by eye on Free stars: five stars of eight points, four long and four short. */
 export const STARS = {
   at: [[-0.25, 0.27], [0.22, 0.26], [0.02, 0.0], [-0.27, -0.25], [0.27, -0.23]] as const,
+  /** The list's star (Desktop 01's hours list): eight points, four long and four a little shorter, cut like a gem. */
+  list: { points: 8, long: 0.18, short: 0.15, waist: 0.065, depth: 0.07 },
+  /** The ring's sparkle (iPad 01 and iPhone 01): four points, the upright pair the longer, MEASURED by eye about 1.5 to 1; five to an hour, spread wider than the list's. */
+  ring: { points: 4, long: 0.27, short: 0.16, waist: 0.065, depth: 0.08 },
+  ringAt: [[-0.3, 0.22], [0.12, 0.34], [0.36, 0.02], [-0.1, -0.08], [0.16, -0.36]] as const,
   long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
   swell: 0.15, apart: 1 / 5, coreShare: 0.05,
@@ -77,11 +89,11 @@ export const BOLT_GLOW = { share: 0.07, rest: 0.6, swell: 0.4, beatsPerSwell: 2 
 
 /** The wind ribbons (`wind`, I25). MEASURED by eye on Free wind: three ribbons, the upper two curl up, the lowest curls down. Each: its tail, where its straight ends, the curl's middle and radii, and the way it turns. */
 export const WIND = {
-  tube: 0.052, sides: 6, curlSteps: 18, curlTurn: 1.15,
+  tube: 0.042, sides: 6, curlSteps: 18, curlTurn: 0.85,
   ribbons: [
-    { tail: [-0.2, 0.16], end: [0.1, 0.16], r0: 0.13, r1: 0.05, up: true },
-    { tail: [-0.48, 0.0], end: [0.24, 0.0], r0: 0.115, r1: 0.045, up: true },
-    { tail: [-0.44, -0.15], end: [0.02, -0.15], r0: 0.12, r1: 0.05, up: false },
+    { tail: [-0.2, 0.16], end: [0.1, 0.16], r0: 0.13, r1: 0.085, up: true },
+    { tail: [-0.48, 0.0], end: [0.24, 0.0], r0: 0.115, r1: 0.08, up: true },
+    { tail: [-0.44, -0.15], end: [0.02, -0.15], r0: 0.12, r1: 0.085, up: false },
   ] as const,
   /** MOTION 4.4 `ribbons`: passes a loop by the wind: 2 up to 7 mph, 4 from 8 to 18, 8 from 19. */
   passes: [{ upToMph: 7, passes: 2 }, { upToMph: 18, passes: 4 }, { upToMph: Infinity, passes: 8 }] as const,
@@ -89,10 +101,12 @@ export const WIND = {
   noWindPasses: 4, beadShare: 0.065, lag: 0.17,
 } as const;
 /** The drop (`drop`). MEASURED by eye on Free drop: 0.86 of the square high. The gleam slides down its right flank from shoulder to tip (the picture's highlight is low right). */
-export const DROP = { height: 0.86, widest: 0.31, rings: 10, steps: 12, gleamShare: 0.07, from: [0.1, 0.12] as const, to: [0.14, -0.26] as const, passes: 1 } as const;
+export const DROP = { height: 0.9, widest: 0.31, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 0.7, rings: 10, steps: 12, gleamShare: 0.07, from: [0.1, 0.12] as const, to: [0.14, -0.26] as const, passes: 1 } as const;
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
-  ring: 0.34, tube: 0.075, fromDeg: -35, toDeg: 215, steps: 28, sides: 8, at: [0, -0.02] as const,
+  ring: 0.36, tube: 0.06, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.02] as const,
+  /** The dial's band of ticks inside the horseshoe (the picture's banded dial): where each stands, from and to as shares of the span, and its thickness (1.9 px at 48 CSS px). */
+  ticksDeg: [0, 45, 90, 135, 180] as const, tickFrom: 0.19, tickTo: 0.27, tickTube: 0.02,
   hub: [0.06, -0.28] as const, hubR: 0.075, needle: 0.36, needleFoot: 0.045, restDeg: -28,
   /** MOTION 5: ±2 degrees (start), once per 2 beats. Tuned: the tip must travel the 1.5 CSS px of the glyph rules, so the swing is the larger of the two (logged in the report of Dec 5, 2026). */
   quiverDeg: 2, beatsPerQuiver: 2,
@@ -105,7 +119,25 @@ export const SUNSET = {
   /** MOTION 5: 1.5 px down and back, once per 4 beats. */
   sinkPx: 1.5, beatsPerSink: 4,
   amberAcross: [0.1, 0.95, 4.0] as const, glow: 1.4,
+  /** The half sun's inner light: the family's sun keeps it low in its ball, under the middle, where this dome is cut away; here it stands this share of the radius over the foot, and is this many times as bright. */
+  lightLow: -0.35, lightTimes: [2, 2.4, 2.4] as const,
+  /** What the dome keeps of the family sun's own colour per channel: less green taken, so the half sun reads amber and not red at 30 px. MEASURED by eye on Desktop 01. */
+  absorbTimes: [1, 0.5, 0.8] as const,
 } as const;
 
 /** The ring's own tube and mark (stand-ins): the tube's radius as a share of the ring's, and the mark's bead as a share of its box. */
-export const RING = { tubeShare: 6 / 183, steps: 96, sides: 8, markShare: 0.5 } as const;
+export const RING = {
+  tubeShare: 6 / 183, steps: 96, sides: 8,
+  /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
+  markShare: 0.9,
+  /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */
+  ticks: { count: 60, every: 5, from: 0.955, to: 0.905, hourTo: 0.88, tube: 0.007 },
+  /** The ring's pearl bodies (its moons and sparkles): brighter and fuller than the list's, as iPad 01 shows them. */
+  pearl: { massTimes: 1.5, depthAcross: 1, noise: 0, bright: 0.6, cover: 0.8, sun: 3, blur: 0.8, rim: 6, rimThin: 1.5 },
+  /** What a ring pearl takes of red, green and blue across its own width: the warm cream of iPad 01's moons. MEASURED by eye. */
+  warmAcross: [0, 0.12, 0.4],
+  /** The NOW mark's light: a ball brighter than everything on the ring (a stand-in for a point of light, as the gleam's bead is). */
+  markLook: { depthAcross: 6, bright: 5, cover: 1, sun: 0.3, blur: 1, rim: 2 },
+  /** How far in front of the ring's middle plane the hour sculptures stand, in tube radii, so they sit on the tube as iPad 01 shows them and are not cut by it. */
+  frontTubes: 2.5,
+} as const;
