@@ -373,6 +373,11 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     // The five places held for Search alone carry Now and no forecast (10.3, D33).
     expect(shown.places).toHaveLength(10);
     expect(screenValues(shown, 'denver-co').count('place')).toBe(5);
+    // A cell of Places reads another place of the set through `of`; a place the set does not hold has none.
+    const cells = screenValues(shown, 'denver-co');
+    expect(cells.ids('place').map((id) => cells.of(id)?.get('place.name')?.text)).toEqual(['Denver', 'Nampa', 'Seattle', 'Atlanta', 'New York']);
+    expect(cells.ids('place').every((id) => /^-?\d+°$/.test(cells.of(id)?.get('now.temp')?.text ?? ''))).toBe(true);
+    expect(cells.of('boise-id')).toBeUndefined();
     expect(shown.places[5]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
   it('1, 3, 4: now, feels, high and low', () => {

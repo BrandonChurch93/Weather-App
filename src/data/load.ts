@@ -612,6 +612,8 @@ export interface ScreenValues {
   /** A recorded day plays in Showcase mode (1.2, D51). */
   mode: 'live' | 'showcase';
   state: string | null;
+  /** The values of another place the set holds (a cell of Places): the same storm and layer. Undefined for a place it does not hold. */
+  of(placeId: string): ScreenValues | undefined;
 }
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', cloud: 'air.cover', sky: 'now.condition', condition: 'now.condition' };
@@ -654,5 +656,6 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
+    of: (id) => (set.places.some((p) => p.id === id) ? screenValues(set, id, stormId, layer) : undefined),
   };
 }
