@@ -40,7 +40,7 @@ export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonl
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
 }
 /** The row for a body read from its mesh: round its middle, in `bins` turns, the farthest of its points, drawn in by `inset` of its width. */
-export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number }): GlassDressOptions {
+export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number; body?: { step: number; thinBright: number; sunEven: number; lean: readonly [number, number, number] } }): GlassDressOptions {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, far = new Float64Array(look.bins);
@@ -56,7 +56,31 @@ export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins
     const t = ((k + 0.5) / look.bins) * 2 * Math.PI, r = Math.max(0, reach - look.inset * wide);
     at.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
   }
-  return rimDress(scale, look.mass * wide, look, at);
+  const body = look.body;
+  if (!body) return rimDress(scale, look.mass * wide, look, at);
+  // A filled body (the list's cloud, D232): no row; the masses stand in an even field inside the body's own outline, close enough to be one body, each at least `inset` of the width from the outline
+  // (read off the mesh's own triangles as the eye sees them, so the rim is as thin all round); lit evenly, and the brighter where it is thin (the glass's own `thinBright`), so the middle is pale and the rim brighter.
+  // The masses are a little smaller toward `lean` (a direction, and how much across the body's width), so the body is thinner and paler there and thicker, a soft darker band, on the far side.
+  const P = mesh.positions, I = mesh.indices;
+  const within = (x: number, y: number): boolean => {
+    for (let t = 0; t < I.length; t += 3) {
+      const ax = P[I[t] * 3], ay = P[I[t] * 3 + 1], bx = P[I[t + 1] * 3], by = P[I[t + 1] * 3 + 1], qx = P[I[t + 2] * 3], qy = P[I[t + 2] * 3 + 1];
+      const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by), d2 = (x - qx) * (by - qy) - (bx - qx) * (y - qy), d3 = (x - ax) * (qy - ay) - (qx - ax) * (y - ay);
+      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+    }
+    return false;
+  };
+  const step = body.step * wide, clear = look.inset * wide, inner: Point[] = [], radii: number[] = [];
+  for (let row = Math.ceil((y0 - cy) / (step * 0.866)); row * step * 0.866 <= y1 - cy; row++) {
+    for (let col = Math.ceil((x0 - cx) / step) - 1; col * step <= x1 - cx; col++) {
+      const dx = (col + (row & 1 ? 0.5 : 0)) * step, dy = row * step * 0.866;
+      let deep = within(cx + dx, cy + dy);
+      for (let k = 0; deep && k < 8; k++) deep = within(cx + dx + clear * Math.cos((k * Math.PI) / 4), cy + dy + clear * Math.sin((k * Math.PI) / 4));
+      if (deep) { inner.push([cx + dx, cy + dy]); radii.push(look.mass * wide * (1 - body.lean[2] * (dx * body.lean[0] + dy * body.lean[1]) / wide)); }
+    }
+  }
+  const dress = rimDress(scale, look.mass * wide, look, inner);
+  return { ...dress, milk: { ...dress.milk!, thinBright: body.thinBright, sunEven: body.sunEven, lobes: inner.map((p, k) => [p[0], p[1], 0, radii[k]] as const) } };
 }
 export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };

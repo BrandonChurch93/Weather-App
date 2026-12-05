@@ -76,12 +76,14 @@ describe('the small things: shapes', () => {
   it('the stand-ins flag themselves', () => {
     expect([STAND_IN_SMALL_SHAPES, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY]).toEqual([true, true, true, true]);
   });
-  it('lights the list-size cloud by a row of masses round its rim and leaves the ring\'s cloud to the family (D164, D215)', () => {
+  it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
       const list = piecesOf(code, SPAN, 'small', 30)!.find((piece) => piece.key === 'cloud')!, ring = piecesOf(code, SPAN, 'medium', 96, 'ring')!.find((piece) => piece.key === 'cloud')!;
       expect(list.dress.milk?.bright, code).toBe(RIM_LIGHT.cloud.bright);
       expect(list.dress.milk?.lobes.length, code).toBeGreaterThan(RIM_LIGHT.cloud.bins / 2);
       expect(ring.dress.milk?.lobes.length ?? 0, code).toBeLessThan(RIM_LIGHT.cloud.bins / 2);
+      expect(list.dress.milk?.thinBright, code).toBe(RIM_LIGHT.cloud.body.thinBright);
+      expect(list.dress.milk?.sunEven, code).toBe(1);
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
