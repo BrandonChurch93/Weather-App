@@ -8,6 +8,7 @@ import type { WorldIcon } from '../src/core/frame';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
 import { controlShares, faceOf, screenPropsOf, underPropsOf, UNDER_ID, type IconsOf } from '../src/ui/frame/face';
 import { interfacePanels, type WordWidth } from '../src/ui/frame/panels';
+import { addressDrawn } from '../src/ui/frame/states';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Navigation, ScreenProps, Values } from '../src/ui/screens/contract';
 import { readJson } from './helpers';
@@ -102,5 +103,50 @@ describe('the interface for the canvas', () => {
     // The panel for the canvas follows the pill.
     const face = faceOf({ ...props(at('#/wind')), move: moveAt('#/', '#/wind', 2) }, null, wide, null);
     expect(face.panels.find((panel) => panel.id === 'back-pill')?.phase).toBe(arriving.backPill);
+  });
+});
+
+// An address that has nothing to show falls back whole, not half (the lead's line of 12:41 PM MT, Dec 5; SCREENS.md 5):
+// under `no-storm` a Storm or Warning address is the Map's for the screen, the frame's controls and the canvas.
+describe('a storm address with no storm', () => {
+  const quiet = { ...values, state: 'no-storm' } as unknown as Values;
+  const drawn = (address: Address, frame = desktop, given: Values = quiet): ScreenProps => screenPropsOf({ frame, address, nav: {} as Navigation, values: given, motionBars: 3, worldMinutes: 600, reducedMotion: false, moving: null, opening: null, hours: null, timeBar: null, touch: null, scroll: null });
+
+  it('is drawn as the Map: the screen props stand on the Map and name no storm', () => {
+    for (const hash of ['#/storm', '#/storm?storm=s1', '#/warning?storm=s1']) {
+      const props = drawn(at(hash));
+      expect(props.address.route).toBe('map');
+      expect(props.address.storm).toBeNull();
+      expect(props.state.name).toBe('no-storm');
+    }
+    expect(addressDrawn(at('#/storm'), quiet)).toMatchObject({ route: 'map', storm: null });
+  });
+  it('carries the Map\'s controls and no Back pill, on every layout, and the Map\'s icons', () => {
+    for (const frame of [desktop, iphone]) {
+      for (const hash of ['#/storm', '#/warning?storm=s1']) {
+        const face = faceOf(drawn(at(hash), frame), null, wide, iconsOf);
+        const map = faceOf(drawn(at('#/map'), frame), null, wide, iconsOf);
+        expect(face).toEqual(map);
+        expect(face.panels.map((panel) => panel.id)).not.toContain('back-pill');
+        expect(face.panels.map((panel) => panel.id)).toContain('tab-pill');
+        expect(face.icons.map((icon) => icon.id)).toContain('map:icon');
+      }
+    }
+  });
+  it('lies under Search as the Map', () => {
+    const face = faceOf(drawn(at('#/search')), at('#/storm'), wide, iconsOf);
+    expect(face.icons.map((icon) => icon.id)).toContain(`${UNDER_ID}map:icon`);
+    expect(face.panels.map((panel) => panel.id).some((id) => id.includes('back-pill'))).toBe(false);
+    expect(underPropsOf(drawn(at('#/search')), at('#/storm')).address.route).toBe('map');
+  });
+  it('leaves every other address, and a storm address with a storm, as given', () => {
+    const storm = at('#/storm?storm=s1');
+    expect(addressDrawn(storm, values)).toBe(storm);
+    expect(drawn(storm, desktop, values).address).toBe(storm);
+    expect(faceOf(drawn(storm, desktop, values), null, wide, null).panels.map((panel) => panel.id)).toContain('back-pill');
+    for (const hash of ['#/', '#/map', '#/places', '#/wind', '#/search']) {
+      const address = at(hash);
+      expect(addressDrawn(address, quiet)).toBe(address);
+    }
   });
 });
