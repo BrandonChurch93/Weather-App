@@ -23,7 +23,7 @@ import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
 import { lostByLevel, waveTrains } from './water/trains';
-import { standDepths } from './water/stand';
+import { plateDiscs, standDepths } from './water/stand';
 import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG } from './light/bow';
@@ -250,7 +250,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -407,6 +407,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
     const stood = standDepths(frame.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
+    plateDiscs(frame.objects, WATER.platesMost).forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(...d));
     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }

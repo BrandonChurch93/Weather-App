@@ -1,7 +1,7 @@
 // The sea with the sky above it in one full-frame pass, the rings stamped into a slope texture, the crowns.
 import { GUARD } from '../shared/glsl';
 import { ENV } from '../light/env';
-import { FAR_WATER } from '../sky/constants';
+import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
 import { CROWN } from './settings';
 import { WATER } from './settings';
@@ -31,6 +31,7 @@ uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; 
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
+uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
 float standShare(float tz){
@@ -75,15 +76,17 @@ void main(){
     // the mean tilt of the faces seen, for slopes of mean square lost looked at from the angle th, is
     // lost / (th + rms * sqrt(2 / pi)); the ray leaves twice that higher and meets the face that much less flat.
     // The fine wind ripple the trains do not carry, lost to the eye once a pixel covers more than its length.
-    float kr = ${(2 * Math.PI / FAR_WATER.rippleLengthM).toFixed(2)};
-    lost += ${FAR_WATER.rippleMeanSquare.toFixed(5)} * (1.0 - exp(-0.16 * kr * kr * foot * foot));
-    float th = max(-d.y, 0.0);
-    float tilt = lost / (th + 0.7978846 * sqrt(lost) + 1e-4);
-    r = safeNormalize(vec3(r.x, r.y + 2.0 * tilt, r.z));
-    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
+${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float F = 0.02 + 0.98 * safePow(1.0 - c, 5.0);
-    vec3 refl = skyColor(r);
-    float share = standShare(dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)));
+    // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
+    float under = 0.0;
+    for(int i = 0; i < ${WATER.platesMost}; i++){
+      float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
+      under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
+    }
+    vec3 refl = skyColor(r) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+    float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
     vec4 m = texture2D(uMirror, muv);
     // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
@@ -99,6 +102,8 @@ void main(){
       sum += wj;
     }
     m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(${WATER.columnFrom[0].toFixed(4)}, ${WATER.columnFrom[1].toFixed(4)}, share));
+    // Water beyond the farthest mirrored thing mirrors none of them.
+    m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     refl = refl * (1.0 - m.a) + m.rgb;
     col = uDeep * (1.0 - F) + refl * F;
     col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);

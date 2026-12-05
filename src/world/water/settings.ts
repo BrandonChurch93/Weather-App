@@ -65,6 +65,14 @@ export const WATER = {
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
   columnTaps: 24, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.25, columnFrom: [0.03, 0.12], columnLevel: 3,
+  // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
+  // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
+  // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
+  mirrorPastM: [0.15, 0.5],
+  // METHOD 3: the sea is darker close under a platform, because the platform hides the sky from it. The sky's share
+  // of the mirror falls by `underDark` at a plate's rim and recovers over `underReachM` away from it. FITTED by eye
+  // to approved Desktop 01 Now (each plate meets the water in a dark line); not yet measured by the ruler.
+  underDark: 0.75, underReachM: 0.008, platesMost: 8,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   deep: [0.012, 0.017, 0.02],
