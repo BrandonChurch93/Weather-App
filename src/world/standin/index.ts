@@ -21,6 +21,8 @@ export const STAND_IN_DRAWER = true;
 const RAD = Math.PI / 180;
 const TURN = 2 * Math.PI;
 const VERTS_PER_FACE = 4;
+/** A plane is made upright; this lays it flat, facing up. */
+const LAID_FLAT_DEG = -90;
 
 /** The share of daylight at a minute of the local day: 0 at midnight, 1 at noon. */
 export function daylightShare(minutes: number): number {
@@ -78,7 +80,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         if (object.part === 'water') {
           const sea = new Mesh(plane, materialOf(flagged ? flag : sky.clone().multiplyScalar(SEA_SHARE), false));
           const reach = 2 * SEA_REACH * frame.camera.far;
-          sea.rotation.x = -90 * RAD;
+          sea.rotation.x = LAID_FLAT_DEG * RAD;
           sea.scale.set(reach, reach, 1);
           sea.position.set(frame.camera.position[0], object.at.position[1], frame.camera.position[2]);
           scene.add(sea);
