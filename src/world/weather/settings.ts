@@ -134,8 +134,9 @@ export const RAIN = {
   mirror: { fromMm: 0.8 },
   // D193: `core`: the streak is a hair-thin bright core inside a soft pale line: `soft` is the share of the light at
   // its axis that the soft line has (the rest is the core's), `narrow` how many times narrower the core is, squared.
-  // `foot.rim`: the share of the ground the dark rim about the foot's bead hides.
-  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.6, top: [0.8, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45 },
+  // `foot.rim`: the share of the ground the dark rim about the foot's bead hides. `foot.swell` (D217): the thread
+  // widens into its drop over this last share of its length, so the drop is no separate dot on the line's end.
+  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.6, top: [0.8, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45, swell: 0.333 },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -168,12 +169,19 @@ export const RAIN = {
   // its widths (the picture's beads are round blobs; a longer taper reads as a cone, D117).
   // `apart`: the share of these drops that fall as beads (the lead's ruling D155: a bead is its own mark, fewer
   // than the streaks; no streak carries a ball at its foot). The rest draw the long streak.
-  // `fleck` (the dark flecks, D177's last item): a fat drop is a ball of glass and shows the dark sea upside down
-  // in its heart, so the picture's fat drops are a bright rim about a dark fleck. `hide`: the share of the ground
-  // the fleck hides (it adds no light there); `wide`: its half width as a share of the ball's; `up`: how far above
-  // the ball's middle it stands, and `side` how far to the side away from the sun, as shares of the ball's half
-  // width: the light is left as a crescent low on the sun's side.
-  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.3, fleck: { hide: 0.75, wide: 1.0, up: 0.4, side: 0.3 } },
+  // D217 (the lead's eye: a fat drop is a teardrop, bright cream over most of its body, brightest low on the sun's
+  // side, round below and drawn out thin above into its thread; its dark is a thin ragged mark at one edge, never a
+  // round dot in its middle and never a ring). `light`: the fat drop's light as a multiple of a speck's lens;
+  // `point`: the power its outline above the ball is raised to (0.5: an egg; higher: drawn out to a point);
+  // `low`: how much of the gradient across it goes to its low end against its sun's side; `sun`: the share of
+  // light().sun its body takes where that gradient is full (the low sun on a ball of water: its cream).
+  // `fleck`: the dark mark, a thin arc along the edge away from the sun. `hide`: the share of the ground it hides
+  // (it adds no light); `at`: the arc's distance from the ball's middle and `wide` its half width, as shares of the
+  // ball's half width; `up`: how far the arc's middle is turned upward from the side away from the sun, and `tall`
+  // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
+  // the drop's seed.
+  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.3, light: 2.6, point: 1.5, low: 0.5, sun: 0.4,
+    fleck: { hide: 0.75, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
