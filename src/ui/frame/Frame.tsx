@@ -24,7 +24,7 @@ import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
 import { routeDrawn } from './states';
-import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
+import { GLASS_HOVER_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
 import { fontWordWidth } from './wordWidth';
 import styles from './Frame.module.css';
 
@@ -39,6 +39,12 @@ export interface FrameProps {
   worldMinutes: number;
   motionBars: number;
   reducedMotion: boolean;
+  /**
+   * True where the canvas draws the panels' glass and the dim behind Search (`canvasDrawsGlass`, panels.ts): the
+   * page lays no fill of its own under a shared control, and dims the interface under Search and not the picture.
+   * Left out: the page's own fill.
+   */
+  canvasGlass?: boolean;
   /**
    * The layout the frame came from, for R04's give. Left out (a visitor's window): the layout the frame last had.
    * Given (capture): null for an address alone, so a frame is a function of its address; inside a move between
@@ -76,6 +82,8 @@ const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): Review
 
 /** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
 const OVER = OVER_ROUTES;
+/** The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the three, Controls.tsx). */
+const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent' } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
@@ -127,7 +135,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, canvasGlass = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
   const held = useSyncExternalStore(store.subscribe, store.address);
   const address: Readonly<Address> = shown ?? held;
   const before = useRef<LayoutName | null>(null);
@@ -321,9 +329,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   return (
     <LookTime.Provider value={motionBars}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE, ...(canvasGlass ? NO_PAGE_GLASS : null) }} data-interface="" data-panels={canvasGlass ? 'canvas' : 'page'} data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
-        <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+        <div key="under" className={styles.under} style={canvasGlass ? { filter: `brightness(${SEARCH_DIM_BRIGHTNESS})` } : undefined} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
             <div className={styles.part} style={boxStyle(underPlaces.backPill)}>
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
@@ -337,7 +345,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           ) : null}
         </div>
       ) : null}
-      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
+      {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} canvas={canvasGlass} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={fading(boxStyle(places.backPill), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
