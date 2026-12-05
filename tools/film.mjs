@@ -47,9 +47,9 @@ const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
  * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
  * and written in the record; the run goes on. When the case passes, the run says so: take it off this list.
  */
-const EXPECTED_FAILS = [
-  { case: 'recorded day', waitsOn: 'the runtime keeper\'s fix (src/capture/drawn.ts): with `?recorded=<id>` world time is the manifest\'s instant, not the showcase moment (kit/spec/DATA.md 48; the lead\'s ruling, Dec 5, 2026, 2:05 AM MT)' },
-];
+// Empty since Dec 5, 2026, 3:31 AM MT: the case `recorded day` (shot 6) passes on main 4a332a9, MEASURED in the run of
+// Preview 02 (world time 2026-12-05T06:39:00.000Z, the manifest's instant). A recorded day off its instant stops the run.
+const EXPECTED_FAILS = [];
 const SELF = fileURLToPath(import.meta.url);
 function refuse(line) {
   console.error(`${line} Nothing was started. \`npm run film -- --help\` lists what the tool takes.`);
@@ -326,6 +326,10 @@ function promptBySkill() {
 }
 
 /** The film frames a shot gives the preview: every `every`th frame of the body that lies in the shot. */
+/** The address's own instant: world time as the app shows it, less the hours its hand has turned the sky on (whole milliseconds). */
+function instantUnderTheHand(shown, hoursTurned) {
+  return new Date(Date.parse(shown) - Math.round(hoursTurned * 3600000)).toISOString();
+}
 function framesOfShot(shot) {
   const frames = [];
   for (let f = Math.ceil(shot.from_frame / every) * every; f < shot.to_frame; f += every) frames.push(f);
@@ -541,15 +545,22 @@ async function record() {
       // World time in the film comes from the cue sheet, never from the frame number (the lead's ruling D50): through a
       // shot one address is one instant, whichever frame asks for it. Read on every frame; the run stops if it moves.
       // The frames of a move are left out: there a cue moves it, and it glides from one address's instant to the next.
+      // The hours the hand turns the ring (shot 3: `hand:close` to `hand:gust`) are the cue sheet's too, and the app
+      // adds them to the address's instant (src/capture/drawn.ts, `captureWorldMs`, on main since 4a332a9): they are
+      // read from the app's own hand and taken off, so what is held to one value is the address's instant itself.
       const instants = new Map();
       let movedByCue = 0;
+      let turnedByTheHand = 0;
       for (const f of missing) {
         const at = await page.evaluate(async (n) => {
           await window.drawn.frame(n);
           const info = window.drawn.info();
           const state = window.drawn.filmState(n);
-          return { address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, worldTime: info.worldTime, minutes: info.worldTimeMinutes };
+          const turned = window.drawn.hours.read();
+          return { address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, shown: info.worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0, minutes: info.worldTimeMinutes };
         }, f);
+        at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);
+        if (at.hoursTurned !== 0) turnedByTheHand += 1;
         const first = at.inMove ? at : instants.get(at.address);
         if (at.inMove) movedByCue += 1;
         else if (!first) instants.set(at.address, { frame: f, ...at });
@@ -562,7 +573,7 @@ async function record() {
       }
       const seconds = (Date.now() - shotStarted) / 1000;
       timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames: missing.length, seconds, secondsAFrame: seconds / missing.length });
-      worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
+      worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, framesTheHandTurned: turnedByTheHand, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
       // A recorded day: world time is the manifest's instant and nothing else (kit/spec/DATA.md 48; the lead's ruling
       // of Dec 5, 2026, 2:05 AM MT). A case on the list of expected fails is logged and recorded, not stopped on.
       for (const one of instants.values()) {
@@ -690,7 +701,7 @@ async function record() {
     timings,
     appDrawnBy: APP_DRAWN_BY,
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
-    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
+    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },
     outsideCalls: outside,
