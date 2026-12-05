@@ -1,14 +1,21 @@
 // Startup: read the address, check the config, lay out the frame, make the
 // one renderer and hand `window.drawn` to whoever asks.
 
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
 import { createRuntime, type Drawn, type Runtime } from '../capture/drawn';
+import { minutesOfLocalDay, parseInstant } from '../core/time';
+import { Frame } from '../ui/frame/Frame';
+import { emptyValues } from '../ui/frame/values';
+import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import '../ui/global.css';
-import { parseAddress, type Address } from './address';
+import { chooseWriteForm, type Address } from './address';
+import { PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { createStore, windowHost } from './store';
 
 declare global {
   interface Window {
@@ -32,10 +39,33 @@ function start(): void {
     throw error;
   }
 
-  const address: Address = parseAddress(window.location.href, config);
-  const sized = address.size.width !== null && address.size.height !== null;
-  const frameWidth = () => (sized ? address.size.width! : window.innerWidth);
-  const frameHeight = () => (sized ? address.size.height! : window.innerHeight);
+  // R07: which form the app writes is chosen once, here, from the path the page was loaded at.
+  const loadedAt = window.location.pathname;
+  const store = createStore(config, windowHost(), chooseWriteForm(loadedAt), loadedAt);
+  /** The address the page was loaded at: the mode and the data mode never change after this. */
+  const address: Address = store.address();
+  const size = () => store.address().size;
+  const isSized = () => size().width !== null && size().height !== null;
+  const sized = isSized();
+  const frameWidth = () => (isSized() ? size().width! : window.innerWidth);
+  const frameHeight = () => (isSized() ? size().height! : window.innerHeight);
+  // The insets: from the size preset under `size=`, from the device for a visitor (SCREENS.md 2, The frame).
+  const insets = (): Insets => {
+    const name = size().name;
+    if (name !== null && name in config.sizes) return config.sizes[name as keyof typeof config.sizes].insets;
+    if (isSized()) return NO_INSETS;
+    device ??= deviceInsets();
+    return device;
+  };
+  let device: Insets | null = null;
+  const worldMinutes = (): number => {
+    const now = store.address();
+    if (now.time !== null) return now.time;
+    const instant = now.data === 'showcase' ? parseInstant(config.showcase.moment) : startedMs;
+    return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
+  };
+  const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
+  const reducedMotion = address.mode !== 'capture' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let resolveReady: () => void = () => undefined;
   let rejectReady: (error: unknown) => void = () => undefined;
@@ -51,8 +81,29 @@ function start(): void {
   let note: string | null = null;
 
   const render = () => {
-    root.render(<Shell width={sized ? frameWidth() : null} height={sized ? frameHeight() : null} onCanvas={onCanvas} note={note} />);
+    root.render(
+      <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
+        {address.mode === 'probe' ? null : (
+          <Frame
+            W={frameWidth()}
+            H={frameHeight()}
+            insets={insets()}
+            store={store}
+            values={emptyValues(store.address())}
+            worldMinutes={worldMinutes()}
+            motionBars={0}
+            reducedMotion={reducedMotion}
+          />
+        )}
+      </Shell>,
+    );
   };
+  if (!sized) {
+    window.addEventListener('resize', () => {
+      device = null;
+      render();
+    });
+  }
 
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (!canvas || runtime) return;
@@ -76,8 +127,26 @@ function start(): void {
       return;
     }
     const live = runtime;
-    window.drawn = { ...live.drawn, ready };
+    window.drawn = {
+      ...live.drawn,
+      ready,
+      // The interface follows the address the film sets, then the picture is drawn.
+      async setAddress(next, worldTime, motionTime) {
+        store.load(next);
+        flushSync(render);
+        await live.drawn.setAddress(next, worldTime, motionTime);
+      },
+    };
     resolveReady();
+
+    // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
+    if (address.mode === 'live' && loadedAt === '/') {
+      fetch('/sources', { method: 'HEAD' })
+        .then((reply) => {
+          if (reply.ok && (reply.headers.get('content-type') ?? '').includes('text/html')) store.setForm('path');
+        })
+        .catch(() => undefined);
+    }
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
 
@@ -101,6 +170,19 @@ function start(): void {
   };
 
   render();
+}
+
+/** The parts the device covers, read from the safe area the browser reports. */
+function deviceInsets(): Insets {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';
+  document.body.appendChild(probe);
+  const style = getComputedStyle(probe);
+  const read = (value: string) => Number.parseFloat(value) || 0;
+  const found = { top: read(style.paddingTop), right: read(style.paddingRight), bottom: read(style.paddingBottom), left: read(style.paddingLeft) };
+  probe.remove();
+  return found;
 }
 
 /** Draws `tiers.probeFrames` frames and ends in plain text that can be copied. */
