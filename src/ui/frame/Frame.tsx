@@ -76,6 +76,12 @@ export interface FrameProps {
    * beat the two pictures cross by the share, the one without them underneath and out of reach.
    */
   late?: LateRead | null;
+  /**
+   * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2): its
+   * address and its values. While it is given the frame draws that side's screen too, under the one it stands on and
+   * out of reach; how much of each is there is the screens' own word (`partShown`). Null or left out: one side.
+   */
+  other?: { address: Readonly<Address>; values: Values } | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -144,7 +150,7 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
   const valuesTaken = valuesGiven;
@@ -338,6 +344,10 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
   const beforeProps: ScreenProps | null = crossing ? screenPropsOf({ frame, address, nav: store.nav, values: valuesBefore(valuesTaken), motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
   const beforeRegistered = beforeProps ? SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, beforeProps.state.name)] : null;
   const beforeDefinition = beforeRegistered ? (beforeRegistered.not?.includes(frame.layout) ? standInScreen(beforeRegistered.route, beforeRegistered.title) : beforeRegistered) : null;
+  // The numbers' cross of a move (cross.ts): the move's other side, the same screen on the other address and values.
+  const otherProps: ScreenProps | null = other && frame.layout !== 'glance' ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes, reducedMotion, moving, opening, hours: null, timeBar: null, touch: null, scroll: null }) : null;
+  const otherRegistered = otherProps ? SCREENS[routeDrawn(otherProps.address.route, otherProps.state.name)] : null;
+  const otherDefinition = otherRegistered ? (otherRegistered.not?.includes(frame.layout) ? standInScreen(otherRegistered.route, otherRegistered.title) : otherRegistered) : null;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
@@ -426,6 +436,11 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       {crossing && beforeDefinition && beforeProps ? (
         <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           <ScreenHost definition={beforeDefinition} props={beforeProps} />
+        </div>
+      ) : null}
+      {otherDefinition && otherProps ? (
+        <div key="move-other" className={styles.under} data-move-other={otherProps.address.place} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
+          <ScreenHost definition={otherDefinition} props={otherProps} />
         </div>
       ) : null}
       <ScreenHost key={definition.route} definition={definition} props={screenProps} share={crossing ? lateNow.numbers : 1} />

@@ -4,6 +4,7 @@
 // Pure: no DOM, no clock, no timer. The frame on the page (`Frame.tsx`) and the frame staged for the canvas
 // build the screen's props through the one function here, so the two cannot differ.
 
+import { OTHER_ID } from './cross';
 import type { Address } from '../../app/address';
 import { BACK_TREE } from '../../app/store';
 import type { WorldIcon } from '../../core/frame';
@@ -165,8 +166,10 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
  * the shared ones, so Search's list lies on the dimmed screen), then the under screen's icons (Desktop and iPad,
  * where a screen lies behind Search), then those of the screen in view. `under` is the address of the screen
  * behind Search, or null. `iconsOf` null: the shared controls alone. `panelsOf` null: no screen has glass of its own.
+ * `other`: the props of the other side of a move whose numbers cross (cross.ts), or null; its icons are handed too,
+ * their ids starting `other:`.
  */
-export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null, panelsOf: PanelsOf | null = null): InterfacePanels {
+export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null, panelsOf: PanelsOf | null = null, other: ScreenProps | null = null): InterfacePanels {
   const { frame, address } = props;
   const out = interfacePanels(address, frame, under ? addressDrawn(under, props.values).route : null, wordWidth, litMove(props.move ?? null));
   // The Back pill's panel arrives and leaves with the pill on the page.
@@ -185,5 +188,8 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // not handed while the canvas draws the small icons under the panels.
   const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass').map((panel) => panel.rect) : [];
   const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect)));
-  return { ...out, icons: [...out.icons, ...below, ...own] };
+  // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share
+  // (`phase`, the screens' `partShown` for that side), so an icon goes as its number goes and none changes at a cut.
+  const crossed = other ? iconsOf(other).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map((icon) => ({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];
+  return { ...out, icons: [...out.icons, ...below, ...crossed, ...own] };
 }
