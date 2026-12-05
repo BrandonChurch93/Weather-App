@@ -507,3 +507,30 @@ MEASURED, computed from the function, not read on a render. What stays over 6: A
 iPhone, two readings of one picture (D149, D150). The point MOTION 12.7 calls Florida's tip, about 346, 691 on iPhone 09, is the south tip of Texas (El Paso's dot stands at 148.3, 561.3 on the land's west corner; Florida is off the frame); the fit puts that tip at 333, 672, 23 px off, having given it a fifth of a dot's weight (three dots nearly on one meridian do not fix the land's width alone). The land's 0.722 is written as the second reading: the slab is whole, 3.0 m, rigid (SP35), and the iPhone camera stands farther from the land than from its cloud, `sightM` / 0.722 = 3.09 m against 2.23 m, so the slab's scale and the sculptures' scale are two numbers there; the same holds, slightly, on Desktop (0.952) and iPad (0.969). The points are the same under either reading. The stage itself still has one camera at `sightM` with the cloud 0.12 m over the slab; moving it to the second reading (the camera at `sightM` over the share, the cloud raised on the sight line: about 0.13, 0.12 and 0.74 m over the land) is left to the Map's unit's next piece.
 
 Tests: `tests/map-cities.test.ts` (the kit's own: every city within 0.5 px of the same spot on the four layers; the bar of 6 against the table of dots; the staged camera's own projection).
+
+## 12. The place on the earth, and the close-up (Dec 5, 2026)
+
+The place (`place-at`, built; D223, D235). `stageFrame` (`src/scenes/index.ts`) sets the frame's place from the values of the place in view before the scene and the world read it: `placeOnEarth` in `src/scenes/place.ts` reads `place.lat`, `place.lon` and `place.elevation_m` (the names are `PLACE_AT_VALUES` in `src/scenes/settings.ts`). A latitude or longitude that is absent or not a number leaves the handed place as it is; a height that is absent is 0 m (`HEIGHT_WHEN_ABSENT_M`). With no values at all (`first-open`, a test with none) the handed place stands: the runtime hands `FIRST_PLACE_AT`, Denver, which is the named fallback and no longer a stand-in. Tests: `tests/place-at.test.ts`.
+
+| Place on the showcase day, through the source | Latitude | Longitude | Height, m | Sun at the moment |
+|---|---|---|---|---|
+| `denver-co` | 39.7392 | -104.9903 | 1609 | 7.54 up at 294.39 |
+| `nampa-id` | 43.5407 | -116.5635 | 776.0208 | 16.90 up at 286.56 |
+| `seattle-wa` | 47.6062 | -122.3321 | 73.152 | 21.79 up at 281.40 |
+| `atlanta-ga` | 33.749 | -84.388 | 305.1048 | 9.19 under at 306.88 |
+| `new-york-ny` | 40.7128 | -74.006 | 2.1336 | 10.89 under at 315.19 |
+
+MEASURED, by the test with `STAGE_OFFSETS=1`.
+
+The close-up (D126; the fourth judged still of a kind's Now). In capture, on Desktop, `diag=closeup` takes it, and `ui=0` beside it draws no interface: `/?mode=capture&size=desktop&diag=closeup&ui=0`. Live no address holds `diag`, and on iPad and iPhone the word does nothing. `src/scenes/now/closeup.ts` solves the camera from where the approved picture `showcase-rainbow` shows the glass and the horizon (`CLOSEUP_SEEN` in `src/scenes/now/settings.ts`, CSS px of Desktop's reference frame, the picture at half size): the distance from the sculpture's width over its width seen, the height from the glass's middle row against the horizon's, the axis on the glass's middle column. Nothing staged moves in metres; the hour ring, the platforms and their icons are left out, as the interface is. It is a look comparison for the sculpture's size and side, not a camera match.
+
+| The close-up on Desktop, 1408 by 792 | The picture | Staged (the box) | Read on a render, 10 px grid |
+|---|---|---|---|
+| Glass, left to right | 408 to 1064 | 408.0 to 1064.0 | 407 to 1062 |
+| Glass, top | 90 | 85.8 | 90 |
+| Glass, lowest point | 487 | 491.2 | 474 (the kind's glass does not reach its box's floor) |
+| Horizon's row | 616 | 616 | 615 |
+| Camera | not solved | 0.1159 m up, 0.9567 m from the sculpture's middle, focal 1046 | |
+| Fill of the frame's height, glass top to the water under it | 0.80 (the lead's, D126) | 0.829 | 0.82 |
+
+Tests: `tests/closeup.test.ts`.
