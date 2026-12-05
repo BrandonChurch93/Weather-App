@@ -35,6 +35,9 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
+/** The key the places last opened are kept under on the device (R31). */
+const KEPT_OPENED = 'opened';
+
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
   get: (key: string): string | null => {
@@ -168,10 +171,29 @@ function start(): void {
     }),
     // The device's position, asked only when the visitor asks ("Use my location", R31); never in capture.
     position: liveClock ? devicePosition : undefined,
+    // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
+    opened: liveClock ? () => store.opened() : undefined,
     // Live asks for the first place until PLACES and the saved places exist.
     livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
   });
   const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
+
+  // The places last opened are kept on the device in Live; in Showcase they last while the app is open.
+  if (liveClock && address.data === 'live') {
+    try {
+      const list: unknown = JSON.parse(kept.get(KEPT_OPENED) ?? '[]');
+      if (Array.isArray(list)) store.seedOpened(list.filter((id): id is string => typeof id === 'string' && /^[a-z0-9-]+$/.test(id)));
+    } catch {
+      // Nothing was kept.
+    }
+    let written = JSON.stringify(store.opened());
+    store.subscribe(() => {
+      const now = JSON.stringify(store.opened());
+      if (now === written) return;
+      written = now;
+      kept.set(KEPT_OPENED, now);
+    });
+  }
 
   // "Use my location": Live only. `here` opens Now on the device's place; any other answer is a state on the values.
   store.onAskLocation(() => {
