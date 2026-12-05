@@ -246,3 +246,40 @@ export function hourLookOf(input: Pick<KindInputs, 'code' | 'day' | 'intensity' 
   if (!base) return null;
   return hotOrCold(input) ?? base;
 }
+
+// ---- the aurora number A (4.5) ----
+
+/** A is the highest value from the place's latitude to this many degrees north of it. */
+export const AURORA_REACH_NORTH_DEG = 4;
+/** And within this many degrees of longitude either side. */
+export const AURORA_REACH_SIDE_DEG = 2;
+/** The copy must be under this old, or rule 4 is false. */
+export const AURORA_MAX_AGE_MS = 3 * 3600000;
+export interface AuroraGrid {
+  observation: number | null;
+  north: number;
+  south: number;
+  west: number;
+  east: number;
+  rows: number;
+  columns: number;
+  values: number[];
+}
+/** The aurora number A at a place and an instant; null when the copy is missing, too old, or holds no point in reach. */
+export function auroraAt(grid: AuroraGrid | null | undefined, latitude: number, longitude: number, instantMs: number): number | null {
+  if (!grid || grid.observation === null || instantMs - grid.observation >= AURORA_MAX_AGE_MS) return null;
+  const stepLat = grid.rows > 1 ? (grid.north - grid.south) / (grid.rows - 1) : 1;
+  const stepLon = grid.columns > 1 ? (grid.east - grid.west) / (grid.columns - 1) : 1;
+  let highest: number | null = null;
+  for (let row = 0; row < grid.rows; row += 1) {
+    const lat = grid.north - row * stepLat;
+    if (lat < latitude || lat > latitude + AURORA_REACH_NORTH_DEG) continue;
+    for (let column = 0; column < grid.columns; column += 1) {
+      const lon = grid.west + column * stepLon;
+      if (Math.abs(lon - longitude) > AURORA_REACH_SIDE_DEG) continue;
+      const value = grid.values[row * grid.columns + column] ?? 0;
+      highest = highest === null ? value : Math.max(highest, value);
+    }
+  }
+  return highest;
+}

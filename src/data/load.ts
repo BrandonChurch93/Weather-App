@@ -3,7 +3,8 @@
 // by their path in a set's folder. From there one path runs for all three:
 // parse, then the value map. Nothing here reads a clock; the instant is the
 // set's own or, in Live mode, the one passed in.
-import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
+import { auroraAt } from './codes';
+import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { placesSummary, sortStorms, stormValues } from './storm';
@@ -52,6 +53,8 @@ export const path = {
   forecast: (place: string) => `forecast/${place}.json`,
   grid: (place: string) => `grid/${place}.json`,
   alerts: 'alerts.json',
+  /** SKY: the trimmed aurora grid of the data repo (6.3). */
+  aurora: 'fields/sky/aurora.json',
 };
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -162,9 +165,10 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (instantMs === null) throw new ShapeError('manifest', 'no instant');
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
   const alerts = read(set.files, path.alerts, parseAlerts);
+  const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
-    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
@@ -198,6 +202,7 @@ export async function readSet(folder: string, readJson: ReadJson): Promise<RawSe
     }
   }
   await take(path.alerts);
+  await take(path.aurora);
   return { manifest, files };
 }
 

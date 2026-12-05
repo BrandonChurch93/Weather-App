@@ -373,3 +373,25 @@ export function parseAlerts(reply: unknown): Alerts {
   }
   return { updated: isObject(reply) ? instant(reply.updated) : null, warnings };
 }
+
+// ---- SKY: the trimmed aurora grid (4.5, 6.3) ----
+
+export interface Aurora {
+  /** The source's observation time; null when the file gives none. */
+  observation: number | null;
+  north: number;
+  south: number;
+  west: number;
+  east: number;
+  rows: number;
+  columns: number;
+  /** Rows north to south, columns west to east, one value per whole degree. */
+  values: number[];
+}
+export function parseAurora(reply: unknown): Aurora {
+  if (!isObject(reply)) throw new ShapeError('SKY', 'not an object');
+  const [north, south, west, east, rows, columns] = [reply.north, reply.south, reply.west, reply.east, reply.rows, reply.columns].map(number);
+  const values = Array.isArray(reply.values) ? reply.values : null;
+  if (north == null || south == null || west == null || east == null || rows == null || columns == null || values === null || values.length !== rows * columns) throw new ShapeError('SKY', 'not a grid');
+  return { observation: instant(reply.observation), north, south, west, east, rows, columns, values: values.map((v) => number(v) ?? 0) };
+}

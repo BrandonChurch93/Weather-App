@@ -1,6 +1,6 @@
 // The value map on the recorded day, the three ways in, and the numbers that
 // must agree (kit/spec/DATA.md 1.4, 3, 10.1, 10.12; kit/spec/SCREENS.md 7).
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
@@ -459,5 +459,15 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(screenValues(shown, 'denver-co').get('places.line')?.text).toBe('Rain ends in Denver by 10 PM. Quiet elsewhere.');
     expect(screenValues(shown, 'denver-co').get('places.headline')?.text).toBe('Storms over Atlanta.');
     expect(['I11', 'I12', 'I13', 'I14', 'I15', 'I17']).not.toContain(text(d, `hour[${hourAt('10 PM')}].icon`));
+  });
+});
+
+const KINDS = join(SHOWCASE, '..', 'kinds');
+describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own kind (section 4)', () => {
+  const keys = existsSync(KINDS) ? readdirSync(KINDS).sort() : ['none'];
+  it.each(keys)('%s', async (key) => {
+    const shown = setValues(await diskSet(join(KINDS, key)), 'showcase');
+    expect(shown.places[0]!.kind).toBe(key);
+    expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
 });

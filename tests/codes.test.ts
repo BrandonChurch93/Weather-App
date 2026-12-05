@@ -1,6 +1,6 @@
 // From forecast codes to kinds (kit/spec/DATA.md section 4).
 import { describe, expect, it } from 'vitest';
-import { ALL_CODES, AURORA_FROM, COLD_TEMP_MOST_F, HOT_FROM_F, WINDY_GUST_FROM_MPH, WINDY_SPEED_FROM_MPH, chosenPart, hourLookOf, kindOf, lookOf, moonRule, parseIconAddress, type KindInputs } from '../src/data/codes';
+import { ALL_CODES, AURORA_FROM, AURORA_MAX_AGE_MS, auroraAt, COLD_TEMP_MOST_F, HOT_FROM_F, WINDY_GUST_FROM_MPH, WINDY_SPEED_FROM_MPH, chosenPart, hourLookOf, kindOf, lookOf, moonRule, parseIconAddress, type KindInputs } from '../src/data/codes';
 
 const quiet: KindInputs = { code: 'skc', day: true, intensity: 'moderate', moon: null, sunAltitudeDeg: 50, inTornadoWarning: false, inThunderstormWarning: false, skyCoverPercent: 10, auroraA: null, windMph: 5, gustMph: null, tempF: 64, feelsF: 62 };
 
@@ -83,5 +83,28 @@ describe('the computed kinds, in order (4.5)', () => {
     expect(moonRule({ altitudeDeg: 20, litPercent: 65 })).toEqual({ icon: 'I38', kind: 'clear_night' });
     expect(moonRule({ altitudeDeg: 20, litPercent: 97 })).toEqual({ icon: 'I39', kind: 'full_moon' });
     expect(kindOf({ ...quiet, day: false, sunAltitudeDeg: -30, moon: { altitudeDeg: 30, litPercent: 99 } })?.kind).toBe('full_moon');
+  });
+});
+
+describe('the aurora number A (4.5)', () => {
+  const T = Date.parse('2026-01-19T05:00:00Z');
+  // A grid of whole degrees, 54 to 24 north and 126 to 66 west, with one value at 43 north, 105 west.
+  const grid = (value: number, observation: number | null = T - 600000) => {
+    const values = new Array<number>(31 * 61).fill(0);
+    values[(54 - 43) * 61 + (-105 - -126)] = value;
+    return { observation, north: 54, south: 24, west: -126, east: -66, rows: 31, columns: 61, values };
+  };
+  it('is the highest value from the place to 4 degrees north and 2 degrees either side', () => {
+    expect(auroraAt(grid(60), 39.7392, -104.9903, T)).toBe(60);
+    expect(auroraAt(grid(60), 38.9, -104.9903, T)).toBe(0);
+    expect(auroraAt(grid(60), 43.5, -104.9903, T)).toBe(0);
+    expect(auroraAt(grid(60), 39.7392, -102.9, T)).toBe(0);
+    expect(auroraAt(grid(29), 39.7392, -104.9903, T)).toBe(29);
+  });
+  it('a copy 3 hours old, with no time, or missing gives no number', () => {
+    expect(auroraAt(grid(60, T - AURORA_MAX_AGE_MS), 39.7392, -104.9903, T)).toBeNull();
+    expect(auroraAt(grid(60, T - AURORA_MAX_AGE_MS + 1), 39.7392, -104.9903, T)).toBe(60);
+    expect(auroraAt(grid(60, null), 39.7392, -104.9903, T)).toBeNull();
+    expect(auroraAt(null, 39.7392, -104.9903, T)).toBeNull();
   });
 });
