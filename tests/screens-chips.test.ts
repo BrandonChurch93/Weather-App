@@ -7,8 +7,8 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
-import { chipRoom } from '../src/ui/screens/group3/chipRoom';
+import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_BARE, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_DOT, CHIP_SLIDE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { chipRoom, linesIn, MAP_LINE_PITCH, mapBlockPlaces } from '../src/ui/screens/group3/chipRoom';
 import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
 import { typeWidth } from '../src/ui/type/width';
@@ -150,32 +150,59 @@ describe('the placing of the chips (R24)', () => {
     const denver = place('iphone', 'wind', IPHONE_11)[0]!;
     expect(393 - 20 - (denver.label.x + denver.label.width)).toBeGreaterThanOrEqual(CHIP_CLEAR_SELECTED_NOTE_IPHONE);
     expect(393 - 20 - (denver.label.x + denver.label.width)).toBeLessThan(CHIP_CLEAR);
-    expect(shown(place('iphone', 'wind', [['denver-co', 198.5, 437.1], ...IPHONE_11.slice(1)]))[0]).toBe('Denver 9 mph');
+    expect(denver.slide).toBe(0);
+    // D170 (a): the stage's points are fitted within 6 px, and the label slides toward its dot by up to 6 px to stay inside.
+    // At the stage's fitted Denver (202.8, 438.9) the note stands by a slide of about 5 px and the dot does not move.
+    const fitted = place('iphone', 'wind', [['denver-co', 202.8, 438.9], ...IPHONE_11.slice(1)])[0]!;
+    expect(shown([fitted])).toEqual(['Denver 9 mph Gusts 17']);
+    expect(fitted.dot.x).toBe(202.8);
+    expect(fitted.slide).toBeGreaterThan(4);
+    expect(fitted.slide).toBeLessThanOrEqual(CHIP_SLIDE);
+    expect(393 - 20 - (fitted.label.x + fitted.label.width)).toBeCloseTo(CHIP_CLEAR_SELECTED_NOTE_IPHONE, 6);
+    expect(fitted.label.x - fitted.dot.x).toBeCloseTo(CHIP_FROM_DOT.selected - fitted.slide, 6);
+    // Past the slide the note is dropped.
+    expect(shown(place('iphone', 'wind', [['denver-co', 204.5, 437.1], ...IPHONE_11.slice(1)]))[0]).toBe('Denver 9 mph');
   });
 
-  it('D159 is the selected chip\'s note on iPhone alone: another chip, and the selected chip on iPad, keep 8 px from the margin', () => {
-    // A plain chip whose label would end 6 px from the margin line goes to the left of its dot.
+  it('D170 (b): a chip with no note keeps its side to the margin line; a note keeps 8 px of it (4 for the chosen chip on iPhone); either slides up to 6 px', () => {
     const values = valuesOf(['denver-co', 'albuquerque-nm']);
     const frame = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
     const room = chipRoom(frame, { ...BLOCKS.iphone.wind, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
     const plain = chipWords('wind', 'albuquerque-nm', values, 'plain', false)!;
-    const x = 393 - 20 - 6 - labelWidth('iphone', plain, undefined) - CHIP_FROM_DOT.plain;
-    const chips = placeChips({ layout: 'iphone', scale: 1, points: [{ id: 'albuquerque-nm', x, y: 437.1, inFrame: true }], words: () => plain, kind: () => 'plain', ...room });
-    expect(chips.map((chip) => chip.side)).toEqual(['left']);
-    // The selected chip with no note keeps 8 px too: 6 px from the line it goes to the left.
-    const bare = { ...chipWords('wind', 'denver-co', values, 'selected', false)!, notes: [] };
-    const bareX = 393 - 20 - 6 - labelWidth('iphone', bare, undefined) - CHIP_FROM_DOT.selected;
-    expect(placeChips({ layout: 'iphone', scale: 1, points: [{ id: 'denver-co', x: bareX, y: 437.1, inFrame: true }], words: () => bare, kind: () => 'selected', ...room }).map((chip) => chip.side)).toEqual(['left']);
-    // iPad: the selected chip's note 6 px from the margin line is dropped.
+    const line = 393 - 20;
+    /** A plain chip whose label, unslid, would end `past` px past the margin line. */
+    const plainAt = (past: number): PlacedChip => placeChips({ layout: 'iphone', scale: 1, points: [{ id: 'albuquerque-nm', x: line + past - labelWidth('iphone', plain, undefined) - CHIP_FROM_DOT.plain, y: 437.1, inFrame: true }], words: () => plain, kind: () => 'plain', ...room })[0]!;
+    expect([plainAt(-6).side, plainAt(-6).slide]).toEqual(['right', 0]);
+    expect(plainAt(0).side).toBe('right');
+    expect(plainAt(3).side).toBe('right');
+    expect(plainAt(3).slide).toBeCloseTo(3, 6);
+    expect(plainAt(3).label.x + plainAt(3).label.width).toBeCloseTo(line, 6);
+    // At the full slide the label touches the dot's ring and does not cover it.
+    expect(plainAt(6).label.x - plainAt(6).dot.x).toBeCloseTo(CHIP_DOT.plain / 2 + CHIP_DOT.ring, 6);
+    expect(plainAt(6.5).side).toBe('left');
+    // iPad: the chosen chip's note keeps 8 px of the margin line: 6 px from it the label slides 2 px, and past the slide the note is dropped.
     const pad = frameLayout(1194, 834);
     const padRoom = chipRoom(pad, { ...BLOCKS.ipad.wind, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
     const noted = chipWords('wind', 'denver-co', values, 'selected', false)!;
-    const padX = 1194 - 44 - 6 - labelWidth('ipad', noted, noted.notes[0]) - CHIP_FROM_DOT.selected;
-    const onPad = placeChips({ layout: 'ipad', scale: 1, points: [{ id: 'denver-co', x: padX, y: 400, inFrame: true }], words: () => noted, kind: () => 'selected', ...padRoom });
-    expect(onPad.map((chip) => [chip.side, chip.note])).toEqual([['right', undefined]]);
+    const padAt = (from: number): PlacedChip => placeChips({ layout: 'ipad', scale: 1, points: [{ id: 'denver-co', x: 1194 - 44 - from - labelWidth('ipad', noted, noted.notes[0]) - CHIP_FROM_DOT.selected, y: 400, inFrame: true }], words: () => noted, kind: () => 'selected', ...padRoom })[0]!;
+    expect([padAt(6).side, padAt(6).note]).toEqual(['right', noted.notes[0]]);
+    expect(padAt(6).slide).toBeCloseTo(2, 6);
+    expect([padAt(1).side, padAt(1).note]).toEqual(['right', undefined]);
   });
 
-  it('keeps every chip 8 px from every other, from the blocks and from the margin, and no more chips than the cap', () => {
+  it('iPad 09 (D170 b): New York stands right of its dot as the picture has it, at the picture\'s dot and at the stage\'s fitted point', () => {
+    const york = (dots: Dots): PlacedChip => place('ipad', 'rain', dots).find((chip) => chip.id === 'new-york-ny')!;
+    const pictured = york(IPAD_09);
+    expect([pictured.side, pictured.slide]).toEqual(['right', 0]);
+    expect(1194 - 44 - (pictured.label.x + pictured.label.width)).toBeGreaterThanOrEqual(0);
+    const fitted = york(IPAD_09.map((dot) => (dot[0] === 'new-york-ny' ? ['new-york-ny', 1034.3, 397.9] : dot)));
+    expect(fitted.side).toBe('right');
+    expect(fitted.slide).toBeGreaterThan(0);
+    expect(fitted.slide).toBeLessThan(3);
+    expect(fitted.label.x + fitted.label.width).toBeCloseTo(1194 - 44, 6);
+  });
+
+  it('keeps every chip 8 px from every other and from the blocks, inside the margin by its own rule, and no more chips than the cap', () => {
     for (const [layout, layer, dots] of [['desktop', 'rain', DESKTOP_09], ['desktop', 'wind', DESKTOP_11], ['ipad', 'rain', IPAD_09], ['iphone', 'rain', IPHONE_09], ['iphone', 'wind', IPHONE_11]] as const) {
       const chips = place(layout, layer, dots);
       const [W, H] = FRAMES[layout];
@@ -185,7 +212,7 @@ describe('the placing of the chips (R24)', () => {
         for (const other of chips) if (other !== chip) expect(boxGap(chip.body, other.body), `${chip.id} and ${other.id}`).toBeGreaterThanOrEqual(CHIP_CLEAR);
         for (const box of room.keepOut) expect(boxGap(chip.body, box), `${chip.id} and a block`).toBeGreaterThanOrEqual(CHIP_CLEAR);
         expect(chip.body.x).toBeGreaterThanOrEqual(room.within.x + CHIP_CLEAR);
-        const edge = layout === 'iphone' && chip.kind === 'selected' && chip.note !== undefined ? CHIP_CLEAR_SELECTED_NOTE_IPHONE : CHIP_CLEAR;
+        const edge = chip.note === undefined ? CHIP_CLEAR_BARE : layout === 'iphone' && chip.kind === 'selected' ? CHIP_CLEAR_SELECTED_NOTE_IPHONE : CHIP_CLEAR;
         expect(chip.body.x + chip.body.width).toBeLessThanOrEqual(room.within.x + room.within.width - edge);
       }
     }
@@ -259,7 +286,7 @@ describe('the chips as parts', () => {
   it('each is one control of the group `chips`, hung on its dot, and draws its name, value and note in that order', () => {
     const chips = place('desktop', 'rain', DESKTOP_09);
     const pressed: string[] = [];
-    const parts = chipParts(chips, 'desktop', 1, true, (chip) => pressed.push(chip.id));
+    const parts = chipParts(chips, 'desktop', 1, () => false, (chip) => pressed.push(chip.id));
     expect(parts.map((part) => part.name)).toEqual(chips.map((chip) => `chip:${chip.id}`));
     for (const [at, part] of parts.entries()) {
       const chip = chips[at]!;
@@ -278,6 +305,25 @@ describe('the chips as parts', () => {
     // The storm chip's label stands at the end of its 28 px leader.
     const storm = chips.find((chip) => chip.kind === 'storm')!;
     expect(storm.label.x - storm.dot.x).toBeCloseTo(CHIP_FROM_DOT.storm, 6);
+  });
+});
+
+describe('a chip under the pointer (section 4, Chips; MOTION 9.6)', () => {
+  it('shows its note while the app says the pointer is over it, and the chip that carries its note is the same drawing', () => {
+    // Cloud: every city has its sky's word, the selected chip carries it and another keeps it for the pointer.
+    const values = valuesOf(DESKTOP_09.map(([id]) => id));
+    const input = inputOf('desktop', 'rain', DESKTOP_09);
+    const chips = placeChips({ ...input, words: (id) => chipWords('cloud', id, values, input.kind(id), false) });
+    const markup = (over: string | null, id: string): string => {
+      const part = chipParts(chips, 'desktop', 1, (one) => one === over, () => undefined).find((one) => one.name === `chip:${id}`)!;
+      return renderToStaticMarkup(createElement(Fragment, null, part.content));
+    };
+    expect(markup(null, 'chicago-il')).not.toContain('data-chip-note');
+    expect(markup('chicago-il', 'chicago-il')).toContain('data-chip-note');
+    expect(markup('chicago-il', 'phoenix-az')).not.toContain('data-chip-note');
+    expect(markup('denver-co', 'denver-co')).toBe(markup(null, 'denver-co'));
+    // The drawing asks the browser for no hover of its own.
+    expect(markup('chicago-il', 'chicago-il')).not.toMatch(/onpointer|:hover/i);
   });
 });
 
@@ -335,7 +381,7 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     const move = chipsNow(first.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01);
     const rested = chipsNow(move.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + CHIP_REST_BEATS * BEAT);
     const quarter = chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + (CHIP_REST_BEATS + CHIP_FADE_BEATS / 4) * BEAT);
-    const parts = chipParts(quarter.chips, 'desktop', 1, true, () => undefined, quarter.fade);
+    const parts = chipParts(quarter.chips, 'desktop', 1, () => false, () => undefined, quarter.fade);
     const markup = (name: string): string => renderToStaticMarkup(createElement(Fragment, null, parts.find((part) => part.name === name)!.content));
     expect(parts[0]!.name).toBe('own:chip-leaving:denver-co');
     expect(parts[0]!.press).toBeUndefined();
@@ -349,6 +395,149 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     expect(markup('chip:omaha-ne')).toContain('data-chip-fade="0.25"');
     expect(markup('chip:atlanta-ga')).not.toContain('opacity');
     // With no fade the parts are the chips alone.
-    expect(chipParts(quarter.chips, 'desktop', 1, true, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
+    expect(chipParts(quarter.chips, 'desktop', 1, () => false, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
   });
+});
+
+describe('the dots\' swell (MOTION 11, City chips)', () => {
+  const motion = (bars: number, reduced = false) => ({ bars, reduced, seed: 20260618 });
+
+  it('the chosen chip\'s dot swells on beat 1 of each bar and is at rest for the other three beats', () => {
+    expect(chipSwell('denver-co', true, motion(7))).toBe(0);
+    expect(chipSwell('denver-co', true, motion(7 + CHIP_SWELL.beats / 8))).toBeCloseTo(1, 6);
+    expect(chipSwell('denver-co', true, motion(7 + CHIP_SWELL.beats / 16))).toBeCloseTo(0.5, 6);
+    for (const beat of [1, 1.5, 2, 3, 3.99]) expect(chipSwell('denver-co', true, motion(7 + beat / 4)), `beat ${beat}`).toBe(0);
+  });
+
+  it('every other chip\'s dot swells once a bar from its own seeded start, the same one bar later', () => {
+    const starts = new Set<number>();
+    for (const id of ['atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa']) {
+      const swollen: number[] = [];
+      for (let step = 0; step < 64; step += 1) swollen.push(chipSwell(id, false, motion(3 + step / 64)));
+      // One swell a bar: one run of frames above rest, a quarter of the bar long.
+      const runs = swollen.filter((now, at) => now > 0 && !(swollen[(at + 63) % 64]! > 0)).length;
+      expect(runs, id).toBe(1);
+      expect(swollen.filter((now) => now > 0).length, id).toBeGreaterThanOrEqual(15);
+      expect(swollen.filter((now) => now > 0).length, id).toBeLessThanOrEqual(16);
+      starts.add(swollen.findIndex((now, at) => now > 0 && !(swollen[(at + 63) % 64]! > 0)));
+      for (let step = 0; step < 64; step += 7) expect(chipSwell(id, false, motion(4 + step / 64))).toBeCloseTo(swollen[step]!, 9);
+      // Not the chosen chip's start, and never moved by being chosen or not elsewhere.
+      expect(chipSwell(id, false, motion(3))).toBe(chipSwell(id, false, motion(11)));
+    }
+    expect(starts.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('with reduced motion the dots swell once a loop', () => {
+    const loop = 2;
+    const swollen: number[] = [];
+    for (let step = 0; step < 128; step += 1) swollen.push(chipSwell('denver-co', true, motion(6 + (step * loop) / 128, true)));
+    expect(swollen.filter((now, at) => now > 0 && !(swollen[(at + 127) % 128]! > 0)).length).toBe(1);
+    expect(chipSwell('denver-co', true, motion(6 + 1, true))).toBe(0);
+    expect(chipSwell('denver-co', true, motion(6 + CHIP_SWELL.beats / 8, true))).toBeCloseTo(1, 6);
+  });
+
+  it('is drawn on the dot alone: the dot grows about its middle, the label and the part\'s place stay', () => {
+    const chips = place('desktop', 'rain', DESKTOP_09);
+    const still = chipParts(chips, 'desktop', 1, () => false, () => undefined, undefined, motion(7));
+    const swollen = chipParts(chips, 'desktop', 1, () => false, () => undefined, undefined, motion(7 + CHIP_SWELL.beats / 8));
+    const markup = (parts: typeof still): string => renderToStaticMarkup(createElement(Fragment, null, parts[0]!.content));
+    expect(markup(still)).not.toContain('scale(');
+    expect(markup(swollen)).toContain(`transform:scale(${1 + CHIP_SWELL.by})`);
+    expect(markup(swollen)).toContain('data-chip-swell="1"');
+    expect(markup(swollen).replace(/;transform:scale\([0-9.]+\)/, '').replace(' data-chip-swell="1"', '')).toBe(markup(still));
+    expect(swollen.map((part) => part.at)).toEqual(still.map((part) => part.at));
+  });
+});
+
+describe('the legend under the line on a phone (iPhone 09 to 12; DATA 3.11 lines of other days)', () => {
+  const phone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
+  const ONE_LINE = ['Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Strongest east of Denver. 12 mph in Albuquerque.', '96° in El Paso. Cooler behind the rain in Denver.', 'Overcast north of Boise. Clear south of Albuquerque.'];
+  const TWO_LINES = 'South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.';
+
+  it('the pictures\' own lines take one line of the 353 px and the legend stands at the pictures\' 232', () => {
+    for (const line of ONE_LINE) {
+      expect(linesIn(line, 13, 500, 353), line).toBe(1);
+      expect(mapBlockPlaces(phone, { line }).legend.y).toBe(232);
+    }
+    expect(mapBlockPlaces(phone).legend.y).toBe(232);
+  });
+
+  it('a line of two lines moves the legend, and the box the chips keep clear of, down by one line of it', () => {
+    expect(linesIn(TWO_LINES, 13, 500, 353)).toBe(2);
+    const drop = 13 * MAP_LINE_PITCH;
+    expect(mapBlockPlaces(phone, { line: TWO_LINES }).legend.y).toBeCloseTo(232 + drop, 6);
+    const legendOf = (line: string) => chipRoom(phone, { title: 'Mountain West', headline: 'Wind across the Plains.', line }).keepOut[2]!;
+    expect(legendOf(TWO_LINES).y - legendOf(ONE_LINE[1]!).y).toBeCloseTo(drop, 6);
+    // The line's own foot stays above the legend: the line starts 77.4 under the block's top at 124.
+    expect(124 + 77.4 + 2 * drop).toBeLessThan(232 + drop);
+  });
+
+  it('a narrower phone wraps sooner, and Desktop, iPad and Short never move their legend', () => {
+    const narrow = frameLayout(320, 640, { top: 20, right: 0, bottom: 0, left: 0 });
+    expect(mapBlockPlaces(narrow, { line: ONE_LINE[0] }).legend.y).toBeGreaterThan(232);
+    for (const [W, H] of [[1408, 792], [1194, 834], [667, 375]] as const) {
+      const frame = frameLayout(W, H);
+      expect(mapBlockPlaces(frame, { line: TWO_LINES }).legend.y).toBe(mapBlockPlaces(frame).legend.y);
+    }
+  });
+
+  it('counts by whole words and never less than one line', () => {
+    expect(linesIn('', 13, 500, 353)).toBe(1);
+    expect(linesIn('Overcast', 13, 500, 10)).toBe(1);
+    expect(linesIn('one two three', 13, 500, 30)).toBe(3);
+  });
+});
+
+// The chips of the twelve approved Map pictures (Desktop, iPad and iPhone 09 to 12), read from their drawings:
+// a city's id, its dot's middle in CSS px of the reference frame, and the chip as the picture shows it. The
+// chosen chip stands first, then the storm's city, then the headline's (Omaha), as the values list them.
+const PICTURES: Record<string, readonly (readonly [string, number, number, string])[]> = {
+  'desktop:rain': [['denver-co', 533.2, 404.5, 'Denver 64° Light rain'], ['atlanta-ga', 961.5, 502.1, 'Atlanta 79° Thunderstorms until 11 PM EDT'], ['phoenix-az', 354.1, 497.9, 'Phoenix 103°'], ['chicago-il', 860.7, 371.3, 'Chicago 77°'], ['new-york-ny', 1113.6, 364.3, 'New York 75°'], ['seattle-wa', 293.5, 255.9, 'Seattle 63°'], ['miami-fl', 1114.6, 642.0, 'Miami 83°'], ['dallas-tx', 688.6, 530.1, 'Dallas 93°'], ['los-angeles-ca', 231.3, 469.9, 'Los Angeles 70° (left)'], ['san-francisco-ca', 191.0, 395.8, 'San Francisco 59°'], ['minneapolis-mn', 753.6, 327.8, 'Minneapolis 74°']],
+  'desktop:temperature': [['denver-co', 532.7, 407.1, 'Denver 64° Feels like 62°'], ['atlanta-ga', 960.8, 507.9, 'Atlanta 79°'], ['phoenix-az', 353.7, 503.6, 'Phoenix 103°'], ['chicago-il', 860.1, 372.8, 'Chicago 77°'], ['new-york-ny', 1112.8, 365.6, 'New York 75°'], ['seattle-wa', 293.2, 253.5, 'Seattle 63°'], ['miami-fl', 1113.8, 652.4, 'Miami 83°'], ['dallas-tx', 688.0, 536.9, 'Dallas 93°'], ['los-angeles-ca', 231.0, 474.6, 'Los Angeles 70° (left)'], ['san-francisco-ca', 190.7, 398.1, 'San Francisco 59°'], ['minneapolis-mn', 753.1, 327.8, 'Minneapolis 74°']],
+  'desktop:wind': [['denver-co', 532.6, 403.2, 'Denver 9 mph'], ['atlanta-ga', 960.0, 500.1, 'Atlanta 18 mph Gusts 70'], ['omaha-ne', 707.0, 384.1, 'Omaha 21 mph'], ['phoenix-az', 353.9, 495.9, 'Phoenix 7 mph'], ['chicago-il', 859.4, 370.2, 'Chicago 15 mph'], ['new-york-ny', 1111.7, 363.2, 'New York 9 mph'], ['seattle-wa', 293.4, 255.5, 'Seattle 6 mph'], ['miami-fl', 1112.7, 639.0, 'Miami 10 mph'], ['dallas-tx', 687.7, 527.9, 'Dallas 16 mph'], ['los-angeles-ca', 231.4, 468.1, 'Los Angeles 8 mph (left)'], ['san-francisco-ca', 191.2, 394.5, 'San Francisco 14 mph'], ['minneapolis-mn', 752.6, 327.0, 'Minneapolis 12 mph']],
+  'desktop:cloud': [['denver-co', 533.7, 402.8, 'Denver 70% Mostly cloudy'], ['atlanta-ga', 961.7, 499.9, 'Atlanta 96%'], ['phoenix-az', 354.9, 495.8, 'Phoenix 0%'], ['chicago-il', 861.0, 369.7, 'Chicago 100%'], ['new-york-ny', 1113.7, 362.8, 'New York 30%'], ['seattle-wa', 294.3, 254.9, 'Seattle 100%'], ['miami-fl', 1114.6, 639.1, 'Miami 10%'], ['dallas-tx', 689.0, 527.8, 'Dallas 10%'], ['los-angeles-ca', 232.2, 467.8, 'Los Angeles 5% (left)'], ['san-francisco-ca', 191.9, 394.2, 'San Francisco 35%'], ['minneapolis-mn', 754.0, 326.4, 'Minneapolis 40%']],
+  'ipad:rain': [['denver-co', 449.6, 438.2, 'Denver 64° Light rain'], ['atlanta-ga', 887.8, 536.0, 'Atlanta 79° Thunderstorms'], ['phoenix-az', 273.2, 531.8, 'Phoenix 103°'], ['chicago-il', 777.4, 404.6, 'Chicago 77°'], ['new-york-ny', 1030.9, 397.5, 'New York 75°'], ['seattle-wa', 205.3, 286.5, 'Seattle 63°'], ['miami-fl', 1023.3, 673.5, 'Miami 83°'], ['dallas-tx', 605.1, 563.8, 'Dallas 93°'], ['san-francisco-ca', 107.3, 429.5, 'San Francisco 59°'], ['minneapolis-mn', 670.2, 360.4, 'Minneapolis 74°']],
+  'ipad:temperature': [['denver-co', 440.5, 423.6, 'Denver 64° Feels like 62°'], ['atlanta-ga', 864.9, 524.0, 'Atlanta 79°'], ['phoenix-az', 264.8, 519.7, 'Phoenix 103°'], ['chicago-il', 766.9, 389.1, 'Chicago 77°'], ['new-york-ny', 1019.4, 381.8, 'New York 75°'], ['seattle-wa', 197.2, 267.8, 'Seattle 63°'], ['miami-fl', 1011.8, 665.2, 'Miami 83°'], ['dallas-tx', 595.3, 552.5, 'Dallas 93°'], ['san-francisco-ca', 99.6, 414.6, 'San Francisco 59°'], ['minneapolis-mn', 660.2, 343.6, 'Minneapolis 74°']],
+  'ipad:wind': [['denver-co', 435.6, 422.0, 'Denver 9 mph'], ['atlanta-ga', 865.9, 520.3, 'Atlanta 18 mph Gusts 70'], ['omaha-ne', 612.0, 402.4, 'Omaha 21 mph'], ['phoenix-az', 257.6, 516.1, 'Phoenix 7 mph'], ['new-york-ny', 1022.5, 381.0, 'New York 9 mph (left)'], ['seattle-wa', 189.0, 269.2, 'Seattle 6 mph'], ['miami-fl', 1014.8, 658.7, 'Miami 10 mph'], ['dallas-tx', 592.6, 548.3, 'Dallas 16 mph'], ['san-francisco-ca', 90.1, 413.1, 'San Francisco 14 mph'], ['minneapolis-mn', 658.4, 343.6, 'Minneapolis 12 mph']],
+  'ipad:cloud': [['denver-co', 445.9, 434.3, 'Denver 70% Mostly cloudy'], ['atlanta-ga', 866.9, 530.8, 'Atlanta 96%'], ['phoenix-az', 271.7, 526.7, 'Phoenix 0%'], ['chicago-il', 769.7, 401.1, 'Chicago 100%'], ['new-york-ny', 1020.1, 394.1, 'New York 30%'], ['seattle-wa', 204.6, 284.4, 'Seattle 100%'], ['miami-fl', 1012.6, 666.6, 'Miami 10%'], ['dallas-tx', 599.5, 558.2, 'Dallas 10%'], ['san-francisco-ca', 107.9, 425.6, 'San Francisco 35%'], ['minneapolis-mn', 663.9, 357.4, 'Minneapolis 40%']],
+  'iphone:rain': [['denver-co', 197.0, 438.4, 'Denver 64° Light rain'], ['albuquerque-nm', 156.1, 505.8, 'Albuquerque 85°'], ['el-paso-tx', 148.3, 561.2, 'El Paso 96°']],
+  'iphone:temperature': [['denver-co', 196.7, 438.2, 'Denver 64°'], ['albuquerque-nm', 156.5, 505.6, 'Albuquerque 85°'], ['boise-id', 46.2, 371.6, 'Boise 82°'], ['el-paso-tx', 148.9, 561.0, 'El Paso 96°']],
+  'iphone:wind': [['denver-co', 197.5, 437.1, 'Denver 9 mph Gusts 17'], ['albuquerque-nm', 157.4, 503.9, 'Albuquerque 12 mph'], ['boise-id', 47.3, 371.1, 'Boise 8 mph'], ['el-paso-tx', 149.8, 558.9, 'El Paso 11 mph']],
+  'iphone:cloud': [['denver-co', 197.4, 438.0, 'Denver 70%'], ['albuquerque-nm', 157.2, 505.6, 'Albuquerque 10%'], ['boise-id', 46.7, 371.3, 'Boise 30%'], ['el-paso-tx', 149.5, 561.1, 'El Paso 0%']],
+};
+const PICTURE_BLOCKS: Record<'wide' | 'iphone', Record<Layer, { headline: string; line: string }>> = {
+  wide: {
+    rain: { headline: 'Storms over Atlanta.', line: 'Thunderstorms until 11 PM EDT.' },
+    temperature: { headline: 'Heat in the Southwest.', line: '103° in Phoenix. Cooler behind the rain in Denver.' },
+    wind: { headline: 'Wind across the Plains.', line: 'South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.' },
+    cloud: { headline: 'Cloud over the Great Lakes.', line: 'Overcast in Chicago and Seattle. Storm cloud over Atlanta.' },
+  },
+  iphone: {
+    rain: { headline: 'Rain over the Front Range.', line: 'Moving east at 18 mph. Rain ends in Denver by 10 PM.' },
+    temperature: { headline: 'Heat in the Southwest.', line: '96° in El Paso. Cooler behind the rain in Denver.' },
+    wind: { headline: 'Wind across the Plains.', line: 'Strongest east of Denver. 12 mph in Albuquerque.' },
+    cloud: { headline: 'Cloud over the Northwest.', line: 'Overcast north of Boise. Clear south of Albuquerque.' },
+  },
+};
+
+function picture(key: string, moved: (id: string) => readonly [number, number] = () => [0, 0]): PlacedChip[] {
+  const [layout, layer] = key.split(':') as [Layout, Layer];
+  const dots = PICTURES[key]!;
+  const [W, H] = FRAMES[layout];
+  const frame = frameLayout(W, H, layout === 'iphone' ? { top: 54, right: 0, bottom: 22, left: 0 } : undefined);
+  const values = valuesOf(dots.map(([id]) => id));
+  const warned = stormCity(values);
+  const kind = (id: string): ChipKind => (id === 'denver-co' ? 'selected' : id === warned && layer === 'rain' ? 'storm' : 'plain');
+  const points: ChipPoint[] = dots.map(([id, x, y]) => ({ id, x: x + moved(id)[0], y: y + moved(id)[1], inFrame: true }));
+  const blocks = PICTURE_BLOCKS[layout === 'iphone' ? 'iphone' : 'wide'][layer];
+  const room = chipRoom(frame, { title: layout === 'iphone' ? 'Mountain West' : 'United States', ...blocks, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
+  return placeChips({ layout, scale: 1, points, words: (id) => chipWords(layer, id, values, kind(id), id === warned), kind, ...room });
+}
+
+describe('the twelve approved Map pictures (D159, D170)', () => {
+  for (const key of Object.keys(PICTURES)) {
+    it(`${key}: every chip of the picture stands on the picture's side with the picture's words`, () => {
+      expect(shown(picture(key))).toEqual(PICTURES[key]!.map((chip) => chip[3]));
+    });
+  }
 });

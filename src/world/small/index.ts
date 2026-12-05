@@ -14,7 +14,7 @@ import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
-import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, LIST_CLOUD, MOON_GLASS, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -27,9 +27,9 @@ export interface Piece { key: string; mesh: () => FamilyMesh; dress: GlassDressO
 
 const still = (x = 0, y = 0, z = 0): Piece['pose'] => () => ({ x, y, z, turn: 0, size: 1 });
 
-/** The dresses of this folder's own bodies. Each fades into what is behind it over the family's fitted `SMALL_GLASS.edgeCoverPx` at its outline (the stair-steps; the world's builder's word, Dec 5, 2026, 7:38 AM MT). */
+/** The dresses of this folder's own bodies. Each fades into what is behind it over this folder's `EDGE_PX` at its outline (the stair-steps; the world's builder's word, Dec 5, 2026, 7:38 AM MT, and D174 item 2). */
 export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
-  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: SMALL_GLASS.edgeCoverPx, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
+  const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: EDGE_PX, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
   return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
 }
 const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun });
@@ -96,7 +96,7 @@ export type Where = 'box' | 'ring';
 /** The pieces of one small thing, by its code or its glyph's name; null where this piece draws none. `px`: its span in CSS px. */
 export function piecesOf(code: string, spanM: number, scale: Scale, px: number, where: Where = 'box'): Piece[] | null {
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
-  const pale = clearDress(scale, spanM);
+  const pale: GlassDressOptions = { ...clearDress(scale, spanM), edgeCoverPx: THIN_EDGE_PX };
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px, where);
   const shape = where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall;
   const moon = (share: number, x: number, y: number, z: number): Piece => {
@@ -108,9 +108,9 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   };
   if (code === 'I06' || code === 'clear-night') {
     // iPad 01's ring moon has no gleam (D164, item 2).
-    if (where === 'ring' && scale === 'medium') return [moon(1, ...MOON.at)];
+    if (where === 'ring' && scale === 'medium') return [moon(shape.size, ...MOON.at)];
     const path = crescentMiddle(shape).map((p): Point => [p[0] + MOON.at[0], p[1] + MOON.at[1]]);
-    return [moon(1, ...MOON.at), bead('moon', spanM, px, scale, MOON.gleamShare, follow(path, () => MOON.passes, MOON.outer * MOON.depthShare))];
+    return [moon(shape.size, ...MOON.at), bead('moon', spanM, px, scale, MOON.gleamShare, follow(path, () => MOON.passes, MOON.outer * MOON.depthShare))];
   }
   if (code === 'I07') {
     // Each star swells in its turn (the stand-in for its core's light).
