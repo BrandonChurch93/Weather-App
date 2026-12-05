@@ -79,22 +79,35 @@ export function filmEventCues(): FilmEventCue[] {
 }
 
 /** One cue as the runtime takes it (`FilmCue` of src/motion/events.ts, through `window.drawn.setCues`). */
-export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: null; instant: CueInstant; on?: string; startBars?: number }
+export interface CueForTheApp { name: EventName; atBars: number; lengthBeats: null; instant: CueInstant; on?: string; startBars?: number; heldFromBars?: number }
 
 /**
  * The cue sheet's events as they are handed to the app, once, at ready. A cue's length is the event's own written
  * one (null). Where the cue sheet names the event's start (the mercury on 37.1, the funnel on 41.1) the start is
  * handed too, and the runtime fits the event to both.
+ *
+ * Where a `hold` of the cue sheet ends in the cue (the hold names the cue's event, and the cue is the next to fire
+ * it), the bar the hold starts on is handed as `heldFromBars` (`FilmCue` of src/motion/events.ts; the runtime
+ * keeper's words: the `fromBars` of the hold whose `untilBars` is the cue's `atBars`). The runtime reads it for
+ * `bow.shoot`: from `closeups:back` (43.1) the bow of `hand:bow` is no longer standing, it waits, dark, until
+ * `closeups:bow` (43.2) launches it. Where several holds end in one cue (`lightning.glow` is held from `tour:week`,
+ * `tour:map` and `desk:gather`, all until `desk:glow`), the first of them is the bar the event is held from.
  */
 export function cuesForTheApp(): CueForTheApp[] {
-  return filmEventCues().map((cue) => ({
-    name: cue.name,
-    atBars: cue.atBars,
-    lengthBeats: null,
-    instant: cue.instant,
-    ...(cue.on === null ? {} : { on: cue.on }),
-    ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }),
-  }));
+  const holds = filmHolds();
+  return filmEventCues().map((cue) => {
+    const ending = holds.filter((hold) => hold.name === cue.name && hold.untilBars === cue.atBars);
+    const heldFromBars = ending.length === 0 ? null : Math.min(...ending.map((hold) => hold.fromBars));
+    return {
+      name: cue.name,
+      atBars: cue.atBars,
+      lengthBeats: null,
+      instant: cue.instant,
+      ...(cue.on === null ? {} : { on: cue.on }),
+      ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }),
+      ...(heldFromBars === null ? {} : { heldFromBars }),
+    };
+  });
 }
 
 export interface FilmHold {
