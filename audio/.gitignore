@@ -1,0 +1,10 @@
+# The film's track is never in this repo (AGENTS.md, Sound). In a worktree audio/private is a link, not a folder,
+# and the root rule "audio/private/" names a folder only, so the link is named here too. No sound file is committed.
+private
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.aif
+*.aiff
+*.ogg

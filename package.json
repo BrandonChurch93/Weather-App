@@ -18,7 +18,9 @@
     "caps": "node tools/caps.mjs",
     "budget": "node tools/budget.mjs",
     "test": "node tools/test.mjs",
-    "gate": "node tools/gate.mjs"
+    "gate": "node tools/gate.mjs",
+    "audiomap": "python3 tools/audiomap.py",
+    "cut": "node tools/cut.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

@@ -144,6 +144,8 @@ none
 - Ledger: no calls made, 0 credits spent
 - The track's record: `audio/records/music.md`, written at planning. This chat reads it and does not change it.
 - The music file: MEASURED Dec 4, 2026, 11:29 PM MT. `BrandonChurch93/Weather-App-Sound` cloned at `audio/private/` (git-ignored). `audio/private/Weather App - Track - 1m50s.wav`: sha256 `a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306`, equal to `music.sha256`. 110.08 s, 48 kHz, stereo, 16 bit PCM, 21,135,438 bytes. `npm run audiomap` (the proof of `cut/MAP.json` against the file) is with `music_mapper`.
+- The map is proven against the file: MEASURED by the lead, Dec 4, 2026, 11:47 PM MT, on `main` after the merge of `agent/audio`. `npm run audiomap`: 28 PASS, 0 FAIL, "PROVEN: cut/MAP.json is the map of this file and is left as it is". Two ways that need no ears: the grid (104.999 BPM found without the map against 105; 68 sharp onsets on the map's beats, 0.90 ms RMS, 3.51 ms at worst) and the hits (368 of 368 eighth notes read as the map has them; 11 of 11 landmarks within 5 ms). Record: `audio/records/audiomap.md`. `click_track_by_ear` stays UNKNOWN: nobody in the build can hear. The skill's own `analyze.py` cannot run here (no librosa, no soundfile), so `tools/audiomap.py` carries its measures with numpy and scipy; if the proof ever fails, remaking the map needs those two packages.
+- The cue sheet: MEASURED by the lead, same time. `npm run cut`: 18 lint lines PASS, 0 FAIL; 6600 frames, 110 s at 60 fps; 20 shots (`film.maxShots` 23); 69 cues; 9 parts; 46 bars; no gap, no overlap; the nine fixed cues each on the frame of its hit or the frame before. `node --test tests/`: 17 of 17.
 
 ## Workspace record
 
@@ -186,6 +188,8 @@ none
 - D4, Dec 4, 2026, 11:30 PM MT. `kit/agents/RULES.md` holds the rules every agent reads, so that a brief stays short and a restarted agent gets the same rules. `tools/note.mjs` is the lead's pen for this file (it edits one section and keeps the rest byte for byte).
 - D5, Dec 4, 2026, 11:31 PM MT. Local agents work in git worktrees beside the main clone (`/home/user/workspace/wt/<name>`), one branch each, so no two write in one working tree. Agents that draw work on their own sandboxes, because this machine has 2 CPUs and draws in software.
 - D6, Dec 4, 2026, 11:31 PM MT. The delivery test (Phase 0, step 5). The first status carries the contact sheet (a 5.4 MB JPEG, 4000x8129, sent whole because at 1200 px its 178 pictures cannot be read) and a 10 second test video, `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (five approved desktop screens, 0.65 MB). It takes no preview number. The largest file a delivered message carries is measured once, with the first real 3840x2160 clip of the test scene, so that no file of noise is put in his chat. Until then that number is UNKNOWN.
+- D7, Dec 4, 2026, 11:48 PM MT. An agent whose Phase 0 work is checked and merged goes on to Phase 1 work that depends on nothing still open in Phase 0 (first: the rough cut and the shot plan, which need only the proven map and the approved pictures). Why: the opener says multi-agent and no stopping, and `kit/08-BUILD-ORDER.md` says the film is built beside the app from the first day. The phases are still marked in order: Phase 1 reads `pending` until the Phase 0 gate is green.
+- D8, Dec 4, 2026, 11:48 PM MT. The root `.gitignore` rule for the sound folder lost its trailing slash (`audio/private`), because in an agent's worktree that path is a link and a rule ending in a slash names a folder only (found by `music_mapper`).
 
 ## Notes from Brandon
 
@@ -197,7 +201,7 @@ none
   - MEASURED by the agent: 4 CPUs (Xeon 2.9 GHz, KVM), 7.8 GiB RAM, no swap, 17 GB free of 25 GB, Ubuntu 26.04.1, node v20.20.2, npm 10.8.2, Python 3.14.8, ffmpeg 8.0.1, git 2.53.0. Chrome for Testing 159.0.8154.6 under `~/.cache/ms-playwright/chromium-1255` (ships `libvk_swiftshader.so`); the headless shell there is a link to the same binary; `/opt/pplx-chromium/chrome` is Chromium 156.0.8078.48. cgroup limits UNKNOWN.
   - MEASURED*: a sandbox agent clones this repo, commits with the right identity and the one trailer, and pushes its own branch (`agent/sandbox-test` at `45e42ab`, fetched and read by the lead). It also reads the private sound repo. No bundle is needed.
   - MEASURED*: a sandbox agent returns a video by message: `sandbox-test-960x540.mp4`, 951,339 bytes, h264, 960x540, 30 fps, 150 frames; the sha256 the lead computed on arrival equals the agent's (`5421ec35...c15e`).
-  - MEASURED*: an agent's message carries a 10 MB file whole (`size-10mb.bin`, 10,485,760 bytes, sha256 equal). 60 MB and 250 MB: not yet arrived.
+  - MEASURED*: an agent's message carries a file up to 50 MiB and no more. 10,485,760 bytes arrived whole and so did 51,380,224 bytes (49 MiB), each with its sha256 equal on arrival. 60 MB and 250 MB were refused at the sender with "Attachment is larger than 50 MiB" (STATED by the agent; neither reached the lead). So `work.maxFileMB` 50 fits the agents' hand-off as it is.
   - Still to come from it: WebGL2 with no window (which flags, which limits), the software frame time, the largest image a reviewer reads unscaled, detached jobs.
 
 ## Declined issues
@@ -230,7 +234,7 @@ All on Claude Fable 5.2, the lead's own model, so none is weaker than the lead. 
 | `sandbox_prober` | its own sandbox | `agent/sandbox-test` | Phase 0 step 7: clone, push, return a video, WebGL2 with no window, largest image a reviewer sees unscaled, detached jobs | Dec 4, 11:32 PM | 11:57 PM | running |
 | `scaffold_builder` | its own sandbox | `agent/scaffold` | Phase 0 steps 8 and 19: Vite, React, TypeScript, three.js; config loader; seeded random; `window.drawn`; `capture`; `still`, `determinism`, `caps`, `budget`, `test`, `gate` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
 | `glass_prober` | its own sandbox | `agent/glass` | Phase 0 steps 17 and 18: the heavy test scene and the glass route, under `src/world/test/` and `lab/glass/` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
-| `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14: `npm run audiomap`, `npm run cut`, the cut list tests | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14: `npm run audiomap`, `npm run cut`, the cut list tests | Dec 4, 11:32 PM | Dec 5, 12:17 AM | reported 11:45 PM; checked and merged at `e9571dd`; now on the rough cut (Preview 01) and `cut/SHOTS.md`, limit 12:35 AM |
 | `data_keeper` | the lead's machine, worktree `/home/user/workspace/wt/data` | `agent/data` | Phase 0 steps 15 and 16: the public repo `Weather-App-Data` with the scheduled job and its limits; the sources called from a browser; the first recorded day | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
 
 ## Rounds
@@ -258,6 +262,8 @@ none
 - Dec 4, 2026, 11:22 PM MT: `bdcc7a5` to `main`, first push, succeeded (MEASURED).
 - Dec 4, 2026, 11:27 PM MT: `47f06be` to `main` (clock, look).
 - Dec 4, 2026, 11:30 PM MT: `26ee5bd` to `main` (agent rules).
+- Dec 4, 2026, 11:34 PM MT: `909a9db`; 11:35 PM MT: `23e658b` (first status).
+- Dec 4, 2026, 11:48 PM MT: `e9571dd`, the merge of `agent/audio` (music map proven, cue sheet compiled), and this record.
 
 ## Session log
 
