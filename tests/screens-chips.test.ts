@@ -7,7 +7,7 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
 import { chipRoom } from '../src/ui/screens/group3/chipRoom';
 import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
@@ -350,5 +350,55 @@ describe('moving the map (section 4): the chips are worked out again when the vi
     expect(markup('chip:atlanta-ga')).not.toContain('opacity');
     // With no fade the parts are the chips alone.
     expect(chipParts(quarter.chips, 'desktop', 1, true, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
+  });
+});
+
+describe('the dots\' swell (MOTION 11, City chips)', () => {
+  const motion = (bars: number, reduced = false) => ({ bars, reduced, seed: 20260618 });
+
+  it('the chosen chip\'s dot swells on beat 1 of each bar and is at rest for the other three beats', () => {
+    expect(chipSwell('denver-co', true, motion(7))).toBe(0);
+    expect(chipSwell('denver-co', true, motion(7 + CHIP_SWELL.beats / 8))).toBeCloseTo(1, 6);
+    expect(chipSwell('denver-co', true, motion(7 + CHIP_SWELL.beats / 16))).toBeCloseTo(0.5, 6);
+    for (const beat of [1, 1.5, 2, 3, 3.99]) expect(chipSwell('denver-co', true, motion(7 + beat / 4)), `beat ${beat}`).toBe(0);
+  });
+
+  it('every other chip\'s dot swells once a bar from its own seeded start, the same one bar later', () => {
+    const starts = new Set<number>();
+    for (const id of ['atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa']) {
+      const swollen: number[] = [];
+      for (let step = 0; step < 64; step += 1) swollen.push(chipSwell(id, false, motion(3 + step / 64)));
+      // One swell a bar: one run of frames above rest, a quarter of the bar long.
+      const runs = swollen.filter((now, at) => now > 0 && !(swollen[(at + 63) % 64]! > 0)).length;
+      expect(runs, id).toBe(1);
+      expect(swollen.filter((now) => now > 0).length, id).toBeGreaterThanOrEqual(15);
+      expect(swollen.filter((now) => now > 0).length, id).toBeLessThanOrEqual(16);
+      starts.add(swollen.findIndex((now, at) => now > 0 && !(swollen[(at + 63) % 64]! > 0)));
+      for (let step = 0; step < 64; step += 7) expect(chipSwell(id, false, motion(4 + step / 64))).toBeCloseTo(swollen[step]!, 9);
+      // Not the chosen chip's start, and never moved by being chosen or not elsewhere.
+      expect(chipSwell(id, false, motion(3))).toBe(chipSwell(id, false, motion(11)));
+    }
+    expect(starts.size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('with reduced motion the dots swell once a loop', () => {
+    const loop = 2;
+    const swollen: number[] = [];
+    for (let step = 0; step < 128; step += 1) swollen.push(chipSwell('denver-co', true, motion(6 + (step * loop) / 128, true)));
+    expect(swollen.filter((now, at) => now > 0 && !(swollen[(at + 127) % 128]! > 0)).length).toBe(1);
+    expect(chipSwell('denver-co', true, motion(6 + 1, true))).toBe(0);
+    expect(chipSwell('denver-co', true, motion(6 + CHIP_SWELL.beats / 8, true))).toBeCloseTo(1, 6);
+  });
+
+  it('is drawn on the dot alone: the dot grows about its middle, the label and the part\'s place stay', () => {
+    const chips = place('desktop', 'rain', DESKTOP_09);
+    const still = chipParts(chips, 'desktop', 1, true, () => undefined, undefined, motion(7));
+    const swollen = chipParts(chips, 'desktop', 1, true, () => undefined, undefined, motion(7 + CHIP_SWELL.beats / 8));
+    const markup = (parts: typeof still): string => renderToStaticMarkup(createElement(Fragment, null, parts[0]!.content));
+    expect(markup(still)).not.toContain('scale(');
+    expect(markup(swollen)).toContain(`transform:scale(${1 + CHIP_SWELL.by})`);
+    expect(markup(swollen)).toContain('data-chip-swell="1"');
+    expect(markup(swollen).replace(/;transform:scale\([0-9.]+\)/, '').replace(' data-chip-swell="1"', '')).toBe(markup(still));
+    expect(swollen.map((part) => part.at)).toEqual(still.map((part) => part.at));
   });
 });

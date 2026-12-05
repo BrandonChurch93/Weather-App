@@ -173,6 +173,7 @@ const map: ScreenDefinition = {
             else nav.set({ place: chip.id });
           },
           now.fade,
+          { bars: time.motionBars, reduced: props.reducedMotion, seed: loadConfig().seed },
         ),
       );
     } else {

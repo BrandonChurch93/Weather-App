@@ -5,12 +5,14 @@
 // the same chips are placed in a test as in the page.
 
 import { useState, type ReactNode } from 'react';
+import { hashSeed } from '../../../core/random';
+import { loopBars, loopPhase } from '../../../motion/clock';
 import { copy } from '../../copy';
 import { TYPE_ROLES, typeClass, whiteAt } from '../../type';
 import { typeWidth } from '../../type/width';
 import type { ScreenPart, Value, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
-import type { Layer } from './mapPlaces';
+import { BEATS_PER_BAR, type Layer } from './mapPlaces';
 import type { Group3Layout } from './places';
 
 // ------------------------------------------------------------------- the look
@@ -329,7 +331,7 @@ export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): Placed
 // --------------------------------------------------------------- the drawing
 
 /** The dot, the leader and the label of one chip. On Desktop a chip that carries no note shows its note under the pointer. */
-function ChipFace({ chip, layout, scale, hover, strength = 1 }: { chip: PlacedChip; layout: Group3Layout; scale: number; hover: boolean; strength?: number }): ReactNode {
+function ChipFace({ chip, layout, scale, hover, strength = 1, swell = 0 }: { chip: PlacedChip; layout: Group3Layout; scale: number; hover: boolean; strength?: number; swell?: number }): ReactNode {
   const [over, setOver] = useState(false);
   const look = CHIP_LABEL[layout];
   const k = scale;
@@ -352,7 +354,12 @@ function ChipFace({ chip, layout, scale, hover, strength = 1 }: { chip: PlacedCh
       data-chip-kind={kind}
       data-chip-side={chip.side}
     >
-      <span className={styles.chipDot} style={{ width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow }} data-chip-dot="" />
+      <span
+        className={styles.chipDot}
+        style={{ width: chip.dot.size, height: chip.dot.size, background: storm ? STORM_DOT : '#fff', boxShadow: dotShadow, transform: swell > 0 ? `scale(${1 + CHIP_SWELL.by * swell})` : undefined }}
+        data-chip-dot=""
+        data-chip-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined}
+      />
       <span style={{ flex: 'none', width: CHIP_FROM_DOT[kind] * k - chip.dot.size / 2, height: storm ? Math.max(1, k) : 0, background: storm ? LEADER : undefined }} data-chip-leader={storm ? '' : undefined} />
       <span
         className={`${styles.chipLabel} ${typeClass('secondLine')}`}
@@ -366,6 +373,30 @@ function ChipFace({ chip, layout, scale, hover, strength = 1 }: { chip: PlacedCh
       </span>
     </span>
   );
+}
+
+/**
+ * The dots' swell (MOTION 11, City chips): the chosen chip's dot swells on beat 1 of each bar, every other
+ * chip's once a bar from its own seeded start; with reduced motion, once a loop. START: no page gives the
+ * swell's size or length; the dot grows by this share of its width and comes back, in this many beats.
+ */
+export const CHIP_SWELL = { by: 0.3, beats: 1 } as const;
+
+/** What the swell reads: the motion time in bars, reduced motion, and the app's seed. */
+export interface ChipMotion {
+  bars: number;
+  reduced: boolean;
+  seed: number;
+}
+
+/** How far a chip's dot is swollen at a motion time, 0 to 1. One bar later, or one loop later with reduced motion, it is the same. */
+export function chipSwell(id: string, selected: boolean, motion: ChipMotion): number {
+  const period = motion.reduced ? loopBars() : 1;
+  const start = selected ? 0 : (hashSeed(motion.seed, `chip:${id}`) / 4294967296) * period;
+  const beats = loopPhase(motion.bars - start, period) * period * BEATS_PER_BAR;
+  if (beats >= CHIP_SWELL.beats) return 0;
+  const bump = Math.sin((Math.PI * beats) / CHIP_SWELL.beats);
+  return bump * bump;
 }
 
 /** A change of the chips by a fade: how far it has come, 0 to 1, the chips that come with it and the chips that leave by it. */
@@ -384,15 +415,16 @@ const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
  * The chips as parts of the Map: one `chip:<id>` a city, in the group `chips`. The part hangs on its dot, so
  * the dot stands on the stage's point whatever the label's width comes to in the page. In a fade the chips
  * that come stand at its share and the forms that leave stand under them at the rest of it, as
- * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud.
+ * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud. With a motion time the dots swell.
  */
-export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, hover: boolean, press: (chip: PlacedChip) => void, fade?: ChipFade): ScreenPart[] {
+export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, hover: boolean, press: (chip: PlacedChip) => void, fade?: ChipFade, motion?: ChipMotion): ScreenPart[] {
+  const swell = (chip: PlacedChip): number => (motion ? chipSwell(chip.id, chip.kind === 'selected', motion) : 0);
   const fading = fade !== undefined && fade.share < 1;
   const leaving: ScreenPart[] = fading
     ? fade.leaving.map((chip) => ({
         name: `own:chip-leaving:${chip.id}` as const,
         at: chipAt(chip),
-        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} hover={false} strength={1 - fade.share} /></span>,
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} hover={false} strength={1 - fade.share} swell={swell(chip)} /></span>,
       }))
     : [];
   return [
@@ -403,7 +435,7 @@ export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, sc
       at: chipAt(chip),
       press: () => press(chip),
       spoken: chip.words.spoken,
-      content: <ChipFace chip={chip} layout={layout} scale={scale} hover={hover} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} />,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} hover={hover} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} swell={swell(chip)} />,
     })),
   ];
 }
