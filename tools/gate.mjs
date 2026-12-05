@@ -1,4 +1,4 @@
-// npm run gate -- --phase 0
+// npm run gate -- --phase 0   (or --phase 1)
 // One pass or fail line for each line of a phase's gate (kit/08-BUILD-ORDER.md)
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
@@ -18,9 +18,14 @@ const run = (command, args) => spawnSync(command, args, { cwd: ROOT, encoding: '
 const node = (...args) => run(process.execPath, args);
 const progress = existsSync(join(ROOT, 'kit', 'PROGRESS.md')) ? readFileSync(join(ROOT, 'kit', 'PROGRESS.md'), 'utf8') : '';
 
-if (phase !== 0) {
-  console.error(`Only the Phase 0 gate is written so far. Asked for: ${phase}`);
+if (phase !== 0 && phase !== 1) {
+  console.error(`Only the gates of Phase 0 and Phase 1 are written so far. Asked for: ${phase}`);
   process.exit(2);
+}
+if (phase === 1) {
+  await phaseOne();
+  finish();
+  process.exit(lines.some((line) => line.state === 'FAIL') ? 1 : 0);
 }
 const config = readJson('config/showcase.json');
 
@@ -111,12 +116,102 @@ for (const name of [
   'the glass route chosen and logged',
 ]) say('BY HAND', name, 'read kit/PROGRESS.md');
 
-// The count of stand-ins, one number (kit/05-ARCHITECTURE.md, Placeholders).
-const parts = existsSync(join(ROOT, 'parts', 'PARTS.json')) ? readJson('parts/PARTS.json').parts : [];
-const standIns = parts.filter((part) => part.state === 'stand-in');
-console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}`);
+finish();
 
-const failed = lines.filter((line) => line.state === 'FAIL').length;
-const byHand = lines.filter((line) => line.state === 'BY HAND').length;
-console.log(`Phase ${phase} gate: ${lines.length - failed - byHand} pass, ${failed} fail, ${byHand} by hand`);
+// The count of stand-ins, one number (kit/05-ARCHITECTURE.md, Placeholders), and the gate's one summary line.
+function finish() {
+  const parts = existsSync(join(ROOT, 'parts', 'PARTS.json')) ? readJson('parts/PARTS.json').parts : [];
+  const standIns = parts.filter((part) => part.state === 'stand-in');
+  console.log(`stand-ins: ${standIns.length}${standIns.length ? ` (${standIns.map((part) => part.name).join(', ')})` : ''}`);
+  const failed = lines.filter((line) => line.state === 'FAIL').length;
+  const byHand = lines.filter((line) => line.state === 'BY HAND').length;
+  console.log(`Phase ${phase} gate: ${lines.length - failed - byHand} pass, ${failed} fail, ${byHand} by hand`);
+}
+
+// Phase 1, The rough cut (kit/08-BUILD-ORDER.md): the seven parts of its gate line, in its order.
+async function phaseOne() {
+  const config = readJson('config/showcase.json');
+  const clean = (text) => (text || '').replace(/\x1b\[[0-9;]*m/g, '');
+
+  // 1 to 3. The cue sheet, linted afresh (nothing is written), and the cut list on disk counted by this script too.
+  const cut = node('tools/cut.mjs', '--check');
+  const lint = new Map();
+  for (const row of clean(cut.stdout).split('\n')) {
+    const m = /^(PASS|FAIL) ([a-z-]+): (.*)$/.exec(row);
+    if (m) lint.set(m[2], { pass: m[1] === 'PASS', line: m[3] });
+  }
+  const listFile = join(ROOT, 'cut', 'CUTLIST.json');
+  if (!existsSync(listFile)) say('FAIL', 'the cut list has no gap and no overlap', 'cut/CUTLIST.json is missing; run npm run cut');
+  else {
+    const list = readJson('cut/CUTLIST.json');
+    const ofSheet = list.sources.cues_sha256 === sha256(readFileSync(join(ROOT, 'cut', 'cues.json')))
+      && list.sources.map_sha256 === sha256(readFileSync(join(ROOT, 'cut', 'MAP.json')));
+    const holes = [];
+    let at = 0;
+    for (const shot of list.shots) {
+      if (shot.from_frame !== at) holes.push(`shot ${shot.shot} starts on frame ${shot.from_frame}, the one before ends on ${at - 1}`);
+      at = shot.to_frame;
+    }
+    if (at !== list.frames) holes.push(`the shots end on frame ${at - 1}, the film on ${list.frames - 1}`);
+    const tool = lint.get('no-gap-no-overlap');
+    const pass = ofSheet && holes.length === 0 && tool && tool.pass;
+    say(pass ? 'PASS' : 'FAIL', 'the cut list has no gap and no overlap',
+      !ofSheet ? 'cut/CUTLIST.json is not of cut/cues.json and cut/MAP.json as they stand; run npm run cut'
+        : holes.length ? holes.slice(0, 3).join('; ') : `${list.shots.length} shots cover frames 0 to ${list.frames - 1} once each, by this script's count and by the tool's`);
+  }
+  const failedLint = [...lint].filter(([, v]) => !v.pass).map(([k]) => k);
+  say(cut.status === 0 && lint.size > 0 && failedLint.length === 0 ? 'PASS' : 'FAIL', '`npm run cut` stops on no cue',
+    cut.status === 0 ? `${lint.size} lint lines pass` : `exit ${cut.status}${failedLint.length ? `: ${failedLint.join(', ')}` : ''}`);
+  {
+    const names = lint.get('fixed-cues');
+    const hits = lint.get('fixed-on-hit');
+    say(names && names.pass && hits && hits.pass ? 'PASS' : 'FAIL', 'every cue marked `fixed` lands on the frame of its hit or the frame before',
+      hits ? hits.line : 'the lint line fixed-on-hit was not printed');
+  }
+
+  // 4. Preview 01: frames = length times rate. The file is never committed, so it is read where the build keeps it.
+  {
+    const dir = join(ROOT, 'out', 'work', 'in', 'preview01');
+    const file = existsSync(dir) ? readdirSync(dir).find((name) => /^Weather App - Preview 01 - .*\.mp4$/.test(name)) : null;
+    if (!file) say('BY HAND', 'the frame count of Preview 01 equals its length times its rate', 'the file is not on this machine (out/work/in/preview01/); read the count in kit/PROGRESS.md');
+    else {
+      const probe = run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-count_frames', '-show_entries', 'stream=nb_read_frames,r_frame_rate', '-of', 'default=nw=1', join(dir, file)]);
+      const frames = Number((/nb_read_frames=(\d+)/.exec(probe.stdout) || [])[1]);
+      const rate = /r_frame_rate=(\d+)\/(\d+)/.exec(probe.stdout);
+      const fps = rate ? Number(rate[1]) / Number(rate[2]) : NaN;
+      const want = config.film.seconds !== undefined ? config.film.seconds * fps : NaN;
+      const list = existsSync(listFile) ? readJson('cut/CUTLIST.json') : null;
+      const seconds = list ? list.seconds : NaN;
+      const expect = Number.isFinite(want) ? want : seconds * fps;
+      say(frames === expect ? 'PASS' : 'FAIL', 'the frame count of Preview 01 equals its length times its rate', `${frames} frames; ${Number.isFinite(want) ? config.film.seconds : seconds} s at ${fps} frames a second is ${expect}`);
+    }
+  }
+
+  // 5. Every address opens on the three reference frames (the built app, in a browser).
+  {
+    const build = node('tools/build.mjs');
+    if (build.status !== 0) say('FAIL', 'every address opens on the three reference frames', 'npm run build failed');
+    else {
+      const walk = node('tests/every-address.mjs');
+      const tail = clean(walk.stdout).trim().split('\n').slice(-1)[0] || '';
+      say(walk.status === 0 ? 'PASS' : 'FAIL', 'every address opens on the three reference frames (node tests/every-address.mjs)', tail.slice(0, 200));
+    }
+  }
+
+  // 6. SCREENS section 7, Numbers that must agree. The script runs the test files that hold its lines; which of the
+  // forty lines has a test on which day is a table only the log can settle, so the line is never a pass by this script.
+  {
+    const base = join(ROOT, 'data', 'recorded');
+    const days = existsSync(base) ? readdirSync(base).filter((id) => existsSync(join(base, id, 'manifest.json'))) : [];
+    const tests = node('tools/test.mjs', 'values', 'screens-now', 'screens-reading', 'recorded-days', 'showcase');
+    const count = /Tests\s+.*?(\d+) passed/.exec(clean(tests.stdout));
+    say(tests.status === 0 ? 'BY HAND' : 'FAIL', 'the tests of SCREENS 7, Numbers that must agree, green on the showcase day and on each recorded day that exists',
+      tests.status === 0 ? `the files that hold them pass (${count ? count[1] : 'all'} tests; recorded days here: ${days.join(', ') || 'none'}); the table of the forty lines against their tests is read in kit/PROGRESS.md` : 'npm run test -- values screens-now screens-reading recorded-days showcase failed');
+  }
+
+  // 7. The lines only the log can settle.
+  for (const name of ['the rough cut is on the review page', 'a status was delivered with Preview 01',
+    'the street\'s proof shot made, or the fallback of kit/spec/FILM.md named', 'the unit sheets of `rainbow`, `interface` and `stage` written',
+    'a recorded day still owed is logged under "Running jobs" with the day it is due']) say('BY HAND', name, 'read kit/PROGRESS.md');
+}
 process.exit(failed > 0 ? 1 : 0);

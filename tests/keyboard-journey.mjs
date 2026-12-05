@@ -173,13 +173,15 @@ await withApp(async ({ browser, origin }) => {
   // stop of the screen; at each the focus is on a control of the interface, the ring (the control's box and 4 px
   // round it) is inside the frame, nothing lies over the control's centre, and the ring is white in the picture
   // on its four sides. From Now, Enter at each stop: the screens a keyboard alone reaches.
-  const REAL = ['', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon'];
-  const NOT_WALKED = ['map', 'storm', 'warning', 'search', 'places', 'sources'];
+  const REAL = ['', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources'];
+  const NOT_WALKED = [];
   const OWN = (name) => name === 'back' || name === 'search-input' || name === 'search-button' || name.startsWith('tab:') || name.startsWith('page:');
   record.walk = {};
+  record.arrows = {};
   record.findings = [];
   record.reached = {};
   let stopsSeen = 0;
+  let arrowGroups = 0;
   for (const size of ['desktop', 'ipad', 'iphone']) {
     const preset = config.sizes[size];
     const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
@@ -218,6 +220,8 @@ await withApp(async ({ browser, origin }) => {
         await page.keyboard.press('Tab');
         const at = await stop();
         if (at === null) break;
+        // This browser sometimes wraps from the last stop to the first instead of leaving the page: one round is the walk.
+        if (stops.length > 0 && at.name === stops[0].name) break;
         const seen = at.inside ? await sides(at.box, null, page) : null;
         const drawn = seen !== null && Object.values(seen).every((value) => value >= WHITE);
         stops.push({ name: at.name, inside: at.inside, clear: at.clear, ring: drawn });
@@ -231,7 +235,72 @@ await withApp(async ({ browser, origin }) => {
         if (at.route !== (route === '' ? 'now' : route)) check(false, `${size} /${route}: Tab alone changed the screen to ${at.route} at stop ${stops.length} (${at.name})`);
       }
       record.walk[`${size} /${route}`] = stops;
-      check(stops.length >= 2, `${size} /${route}: ${stops.length} stops by Tab: ${stops.map((one) => one.name).join(', ')}`);
+      // The Warning sheet is a dialog that holds the focus: its close button may be the one stop.
+      check(stops.length >= (route === 'warning' ? 1 : 2), `${size} /${route}: ${stops.length} stops by Tab: ${stops.map((one) => one.name).join(', ')}`);
+      // The arrow keys inside a group (SCREENS 9, Keyboard): in each group of the screen's parts that holds two
+      // buttons or more, and in the tab pill and the bottom row, the arrow that goes on moves the focus from the
+      // first button to the second, the arrow that goes back returns it, and the screen stays.
+      const markGroups = () => page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const shown = (el) => {
+          const box = el.getBoundingClientRect();
+          return box.width > 0 && box.height > 0 && !el.disabled && getComputedStyle(el).visibility !== 'hidden';
+        };
+        const found = [];
+        const takes = (el) => {
+          el.focus();
+          return document.activeElement === el;
+        };
+        // The pair tried: in a group of parts the first two buttons; in the frame's rows, which keep one stop on the
+        // lit word, the lit word and the word after it (the word before it when the lit word is the last).
+        const mark = (buttons, name, kind) => {
+          const all = buttons.filter(shown).filter(takes);
+          if (all.length < 2) return;
+          const lit = kind === 'frame' ? Math.max(0, all.findIndex((el) => el.tabIndex === 0)) : 0;
+          const forward = lit < all.length - 1;
+          const two = [all[lit], all[forward ? lit + 1 : lit - 1]];
+          two.forEach((el, i) => el.setAttribute('data-arrow-test', `${found.length}-${i}`));
+          found.push({ name, kind, forward });
+        };
+        const byGroup = new Map();
+        for (const part of face.querySelectorAll('[data-group]')) {
+          const list = byGroup.get(part.dataset.group) ?? [];
+          list.push(...part.querySelectorAll('button'));
+          byGroup.set(part.dataset.group, list);
+        }
+        for (const [name, buttons] of byGroup) mark(buttons, `group ${name}`, 'parts');
+        document.activeElement?.blur?.();
+        for (const prefix of ['tab:', 'page:']) mark(Array.from(face.querySelectorAll(`[data-control^="${prefix}"]`)), prefix === 'tab:' ? 'the tab pill' : 'the bottom row', 'frame');
+        return found;
+      });
+      const groups = await markGroups();
+      const arrows = [];
+      for (let g = 0; g < groups.length; g += 1) {
+        const tried = [];
+        for (const [on, back] of groups[g].kind === 'parts' ? [['ArrowRight', 'ArrowLeft'], ['ArrowDown', 'ArrowUp']] : groups[g].forward ? [['ArrowRight', 'ArrowLeft']] : [['ArrowLeft', 'ArrowRight']]) {
+          const at = async () => page.evaluate(() => ({ mark: document.activeElement?.getAttribute('data-arrow-test') ?? null, route: document.querySelector('[data-interface]').dataset.route }));
+          await page.evaluate((mark) => document.querySelector(`[data-arrow-test="${mark}"]`).focus(), `${g}-0`);
+          await page.keyboard.press(on);
+          const there = await at();
+          await page.keyboard.press(back);
+          const home = await at();
+          const good = there.mark === `${g}-1` && home.mark === `${g}-0`;
+          tried.push({ on, back, good, stayed: home.route === (route === '' ? 'now' : route) });
+          // The frame's own rows select as the focus moves (the bottom row turns the page), so the screen may change there.
+          if (!good) {
+            const text = `${size} /${route}, ${groups[g].name}: ${on} then ${back} went ${there.mark}, ${home.mark} (wanted ${g}-1, ${g}-0)`;
+            if (groups[g].kind === 'frame') check(false, text);
+            else record.findings.push(text);
+          }
+          if (groups[g].kind === 'frame') {
+            await load(route);
+            await markGroups();
+          }
+        }
+        arrows.push({ ...groups[g], tried });
+        arrowGroups += 1;
+      }
+      record.arrows[`${size} /${route}`] = arrows;
     }
     // From Now, Enter at each stop: where a keyboard alone gets to.
     await load('');
@@ -251,7 +320,8 @@ await withApp(async ({ browser, origin }) => {
   record.notWalked = NOT_WALKED;
   console.log(`walk: ${stopsSeen} stops on ${REAL.length} screens and 3 layouts; ${record.findings.length} findings on controls that are a screen's own (told, not failed here)`);
   for (const finding of record.findings.slice(0, 12)) console.log(`  told: ${finding}`);
-  console.log(`not walked (stand-ins on this tree): ${NOT_WALKED.join(', ')}`);
+  console.log(`arrows: ${arrowGroups} groups tried on ${REAL.length} screens and 3 layouts`);
+  if (NOT_WALKED.length > 0) console.log(`not walked (stand-ins on this tree): ${NOT_WALKED.join(', ')}`);
 });
 
 record.failures = failures;

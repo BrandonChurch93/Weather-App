@@ -8,7 +8,9 @@
 .rule { display: block; flex: none; height: 1.5px; background: rgb(255 255 255 / 0.85); }
 
 .sheet { position: relative; box-sizing: border-box; width: 100%; height: 100%; overflow: hidden; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-.scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
+.scroll { position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; border-radius: inherit; outline: none; }
+/* The sheet's own stop (its words scroll by the keys): the white ring of SCREENS 9, drawn inside the sheet's edge so that it is inside the frame on every layout. */
+.scroll:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 .top { position: relative; }
 .at { position: absolute; }
 .grab { position: absolute; left: 50%; transform: translateX(-50%); border-radius: 999px; background: rgb(255 255 255 / 0.45); }

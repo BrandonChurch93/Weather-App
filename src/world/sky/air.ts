@@ -78,6 +78,50 @@ export function sunAfterAir(sunAltitudeDeg: number, heightM: number, visibilityK
   return [0, 1, 2].map((i) => AIR.sunAboveAir * Math.exp(-(d.rayleigh[i] + d.haze[i] + d.ozone[i]) * m) * up) as Rgb;
 }
 
+/** How much of the fitted low sun reddening works at this sun height: all of it under AIR.lowSunDeg[0], none over AIR.lowSunDeg[1]. */
+export function lowSun(sunAltitudeDeg: number): number {
+  const lo = Math.sin(AIR.lowSunDeg[0] * RAD), hi = Math.sin(AIR.lowSunDeg[1] * RAD);
+  const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - lo) / (hi - lo)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** What the fitted extra low air of AIR.lowSunAir leaves of the sun's light, by colour (1, 1, 1 over AIR.lowSunDeg[1]). */
+export function lowSunFactor(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const extra = AIR.lowSunAir * lowSun(sunAltitudeDeg);
+  const d = depths(heightM, visibilityKm, aboveKm), m = airMass(Math.sin(sunAltitudeDeg * RAD));
+  return [0, 1, 2].map((i) => Math.exp(-(d.rayleigh[i]! + d.haze[i]!) * m * extra)) as Rgb;
+}
+
+/**
+ * The sun's direct light as light() hands it on: what the air leaves of it, and under a low sun the fitted
+ * reddening of AIR.lowSunAir (the picture wins over the physics there, D90). The fill lights stand on sunAfterAir.
+ */
+export function sunDirect(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const after = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm, aboveKm);
+  const left = lowSunFactor(sunAltitudeDeg, heightM, visibilityKm, aboveKm);
+  return [0, 1, 2].map((i) => after[i]! * left[i]!) as Rgb;
+}
+
+/** The low air and haze under AIR.lowSunTopKm, per km of the way (the haze thins with height: its mean share under that height). */
+export function lowSunExt(heightM: number, visibilityKm: number = AIR.visibilityKm): Rgb {
+  const d = depths(heightM, visibilityKm);
+  const hazeShare = (1 - Math.exp(-AIR.lowSunTopKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / AIR.lowSunTopKm);
+  return [0, 1, 2].map((i) => d.rayleigh[i]! / (AIR.scaleHeightM / 1000) + (d.haze[i]! / AIR.hazeLayerKm) * hazeShare) as Rgb;
+}
+
+/**
+ * Of the air's light on a line of sight that climbs at `y` (the unit ray's height), the share scattered under
+ * AIR.lowSunTopKm, by colour: only that share crossed the fitted extra low air (D99). `curve` keeps the way finite.
+ */
+export function lowSunSeen(y: number, heightM: number, visibilityKm: number = AIR.visibilityKm, curve: number = 0): Rgb {
+  const d = depths(heightM, visibilityKm), ext = lowSunExt(heightM, visibilityKm), mv = airMass(y);
+  const way = AIR.lowSunTopKm / (Math.max(y, 0) + curve);
+  return [0, 1, 2].map((i) => {
+    const whole = 1 - Math.exp(-(d.rayleigh[i]! + d.haze[i]!) * mv);
+    return Math.min(1, Math.max(0, (1 - Math.exp(-ext[i]! * way)) / Math.max(whole, 1e-4)));
+  }) as Rgb;
+}
+
 /** The clear sky's colour in the unit direction `dir` with the sun at the unit direction `sun` (+y up). */
 export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1, visibilityKm: number = AIR.visibilityKm): Rgb {
   const d = depths(heightM, visibilityKm);

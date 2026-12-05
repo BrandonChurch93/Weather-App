@@ -6,11 +6,12 @@
 // config figures (`camera.ring`).
 
 import type { AppConfig } from '../core/config';
-import type { WorldFormat } from '../core/frame';
+import type { Vec3, WorldFormat, WorldFrame } from '../core/frame';
 import type { WorldInstantMs } from '../core/time';
 import { MINUTES_PER_DAY } from '../core/settings';
 import { minutesOfLocalDay } from '../core/time';
 import { cameraConfig, frameScale } from './camera';
+import { RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TICKS, RING_TUBE_SHARE } from './now/settings';
 
 const RAD = Math.PI / 180;
 const WHOLE_TURN_DEG = 360;
@@ -82,4 +83,46 @@ export function ringHourAt(worldMs: WorldInstantMs, utcOffsetMinutes: number, cl
   }
   // Twelve whole hours in a row read twelve different positions, so one of them is met above; this line is never reached.
   return { hoursAhead: RING_FACE_HOURS, k: running + RING_FACE_HOURS - nearest + 1 };
+}
+
+/** The part the ring's objects are staged under. */
+export const RING_PART = 'hour-ring';
+
+/** The ring as it is staged in a frame, for the builder of its glass: stage space, metres. */
+export interface RingStaged {
+  /** The middle of the circle; the ring stands upright, facing the rest camera (its plane is z = `centre[2]`). */
+  centre: Vec3;
+  /** The radius of the band's centre line. */
+  radiusM: number;
+  /** The band: a round tube this thick. */
+  tubeM: number;
+  /** The ticks on the band's inner side: how many to the turn (evenly, the first at twelve o'clock) and how long. */
+  ticks: number;
+  tickM: number;
+  /** The twelve hours in clock order from twelve o'clock: the ids of the objects whose boxes hold the small sculptures. */
+  hourIds: readonly string[];
+  /** The id of the mark, the ring's hand; null when the frame has none. */
+  markId: string | null;
+}
+
+/**
+ * The ring of a staged frame; null where the frame has none (Desktop, every screen but Now). Pure: it reads the frame's own objects
+ * (the hour at twelve and the hour at six stand at the ends of a diameter) and changes nothing.
+ */
+export function ringStaged(frame: WorldFrame): RingStaged | null {
+  const hours = frame.objects.filter((object) => object.part === RING_PART && typeof object.values.hour === 'number');
+  if (hours.length !== RING_HOURS) return null;
+  const byHour = [...hours].sort((a, b) => (a.values.hour as number) - (b.values.hour as number));
+  const top = byHour[0].at.position;
+  const foot = byHour[RING_HOURS / 2].at.position;
+  const radiusM = Math.hypot(top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]) / 2;
+  return {
+    centre: [(top[0] + foot[0]) / 2, (top[1] + foot[1]) / 2, (top[2] + foot[2]) / 2],
+    radiusM,
+    tubeM: radiusM * RING_TUBE_SHARE,
+    ticks: RING_TICKS,
+    tickM: radiusM * RING_TICK_SHARE,
+    hourIds: byHour.map((object) => object.id),
+    markId: frame.objects.some((object) => object.id === RING_MARK_ID) ? RING_MARK_ID : null,
+  };
 }
