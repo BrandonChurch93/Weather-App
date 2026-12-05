@@ -18,11 +18,11 @@ uniform sampler3D uNoise;
 vec3 skyColor(vec3 d){
   float y = max(d.y, 0.0);
   float side = 0.5 + 0.5 * dot(safeNormalize2(d.xz), safeNormalize2(uSunDir.xz));
-  float s3 = side * side * side;
+  float s3 = side * side * side; s3 = s3 * s3 * side; // sun side, narrow
   vec3 hor = mix(uHorizonFar, uHorizonSun, s3);
   vec3 c = mix(uZenith, uMidSky, exp(-y * 2.6));
   c = mix(c, hor, exp(-y * 13.0) * 0.92);
-  c += hor * 0.12 * exp(-y * 3.5);
+  c += hor * 0.05 * exp(-y * 3.5);
   float mu = max(dot(d, uSunDir), 0.0);
   float mu2 = mu * mu; float mu8 = mu2 * mu2 * mu2 * mu2;
   c += uSunCol * (0.05 * mu8 + 0.5 * safePow(mu, 300.0));
@@ -80,7 +80,7 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
       float tau = 0.0; float sl = 0.006;
       for(int j = 0; j < 6; j++){ tau += vapourDensity(p + uSunDir * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
       float Tl = exp(-tau * uVSigma);
-      vec3 L = uSunCol * Tl * (0.3 * phase + 0.16) + (uZenithLight * 0.9 + uHorizonLight * 0.3 + uSeaUp) * mix(0.55, 1.0, Tl);
+      vec3 L = uSunCol * Tl * (0.42 * phase + 0.24) + (uZenithLight * 1.5 + uHorizonLight * 0.5 + uSeaUp) * mix(0.6, 1.0, Tl);
       float a = 1.0 - exp(-dn * uVSigma * ds);
       col += T * a * L; T *= 1.0 - a;
     }
@@ -158,7 +158,9 @@ export function glassFrag(route, split) { return /* glsl */ `
 ${GUARD}${ENV}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
-uniform float uWall, uIor, uReach, uSplit, uVSteps; uniform vec3 uAbsorb;
+uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight; uniform vec3 uAbsorb;
+// The low sun as a light with a shape: a wide warm glow round its place, seen only in the glass.
+vec3 sunGlow(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * uGlint * safePow(mu, uGlintTight); }
 vec2 proj(vec3 p){ vec4 c = uViewProj * vec4(p, 1.0); return c.xy / max(c.w, 1e-5) * 0.5 + 0.5; }
 bool inFrame(vec2 u){ return u.x > 0.0 && u.x < 1.0 && u.y > 0.0 && u.y < 1.0; }
 void main(){
@@ -166,7 +168,8 @@ void main(){
   vec3 N = safeNormalize(vN);
   float ci = max(dot(-V, N), 0.0);
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
-  vec3 refl = env(reflect(V, N));
+  vec3 rd = reflect(V, N);
+  vec3 refl = env(rd) + sunGlow(rd);
   float R = max(vR, 0.02); float w = uWall * R; float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -177,7 +180,8 @@ void main(){
   float path = t1; vec3 trans;
   if(dot(dc, dc) < 0.5){
     // The ray stays in the wall and comes out further round: the rim's second line.
-    trans = env(reflect(V, N2));
+    vec3 r2 = reflect(V, N2);
+    trans = env(r2) + sunGlow(r2) + sunGlow(dg);
     path += t1 + 6.0 * w;
   } else {
 #if ROUTE == 1
@@ -274,9 +278,9 @@ void main(){
   float nx = p.x * 2.0; float ny = clamp(ry * 2.0, 0.0, 1.0) * sign(p.y);
   // A ball of water shows the sky and sea upside down: bright at the bottom.
   vec3 dir = safeNormalize(vec3(-nx * 0.9, mix(0.25, 0.9, vUv.y) * (ny + 0.35 * (vUv.y * 2.0 - 1.0)) + 0.12, -0.55));
-  vec3 col = env(dir) * 1.3;
+  vec3 col = env(dir) * 2.4;
   float sunSide = nx * (uSunDir.x < 0.0 ? -1.0 : 1.0);
-  col += uSunCol * 0.55 * smoothstep(0.15, 0.95, sunSide);
+  col += uSunCol * 1.1 * smoothstep(0.15, 0.95, sunSide);
   float tail = mix(0.2, 1.0, smoothstep(0.0, 1.0, vUv.y));
   float a = mask * mix(1.0, tail, step(1.6, asp)) * (0.35 + 0.65 * vInfo.y) * (0.6 + 0.4 * vInfo.z);
   gl_FragColor = vec4(col * a, a);
@@ -381,7 +385,7 @@ void main(){
   float u = (ang - uBowArc.x) / (uBowArc.y - uBowArc.x);
   float band = step(0.0, s) * step(s, 1.0) * safePow(sin(3.14159265 * clamp(s, 0.0, 1.0)), 0.6);
   float lit = uBowState.x;
-  float body = step(0.03, ang) * step(ang, uBowArc.y) * (u < 0.0 ? step(0.001, lit) : step(u, lit));
+  float body = smoothstep(0.03, 0.3, ang) * step(ang, uBowArc.y) * (u < 0.0 ? step(0.001, lit) : step(u, lit));
   float endFade = 1.0 - uBowArc.w * smoothstep(0.8, 1.0, u);
   float head = uBowState.z * exp(-80.0 * (u - lit) * (u - lit)) * step(ang, uBowArc.y);
   float open = lit < 1.0 ? smoothstep(0.0, 0.25, lit - u) : 1.0;

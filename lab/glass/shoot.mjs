@@ -17,7 +17,7 @@ export function findChromium() {
   throw new Error('no Chromium on this machine');
 }
 export async function open() {
-  const server = await createServer({ root: process.cwd(), logLevel: 'error', server: { port: 5199, strictPort: false } });
+  const server = await createServer({ root: process.cwd(), logLevel: 'error', server: { port: 5199, strictPort: false, hmr: false, watch: null } });
   await server.listen();
   const port = server.httpServer.address().port;
   const browser = await chromium.launch({ executablePath: findChromium(), headless: true, args: FLAGS });

@@ -10,6 +10,7 @@ export const GLASS = {
   absorbPerM: [9.0, 4.5, 3.0], // starting number: deeper tint on a longer path in glass
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
   singleReachM: 0.6, // starting number, single-surface route
+  sunGlint: 0.9, sunGlintTight: 10, // starting numbers: the sun's glow as seen in the glass (a shaped light, METHOD, measured before, Glass)
   smoothK: 0.028, // starting number: how round a seam between lobes is
   meshDetail: 44, // starting number
   routes: ['full', 'single', 'light', 'three-transmission'],
@@ -87,11 +88,11 @@ export const BOW = {
 // Until it exists the sun stands where kit/spec/DATA.md section 5 puts it at the moment.
 export const SKY_STANDIN = {
   sunAzDeg: 294, sunAltDeg: 7.5, altDegPerMinute: -0.186,
-  sunCol: [3.4, 1.55, 0.62], zenith: [0.004, 0.008, 0.035], mid: [0.016, 0.024, 0.085],
-  horizonSun: [0.95, 0.34, 0.22], horizonFar: [0.075, 0.04, 0.12],
-  cloudSun: [0.55, 0.2, 0.26], cloudFar: [0.035, 0.025, 0.07],
-  zenithLight: [0.035, 0.05, 0.15], horizonLight: [0.16, 0.09, 0.14], seaUp: [0.012, 0.016, 0.04],
-  exposure: 0.9,
+  sunCol: [3.4, 1.55, 0.62], zenith: [0.004, 0.009, 0.05], mid: [0.01, 0.026, 0.13],
+  horizonSun: [1.0, 0.33, 0.2], horizonFar: [0.035, 0.045, 0.15],
+  cloudSun: [0.55, 0.17, 0.22], cloudFar: [0.02, 0.022, 0.07],
+  zenithLight: [0.04, 0.06, 0.17], horizonLight: [0.14, 0.09, 0.15], seaUp: [0.012, 0.016, 0.04],
+  exposure: 0.8,
 };
 
 export const GRADE = { contrast: 1.06, saturation: 1.08 }; // starting numbers, until the look lock
