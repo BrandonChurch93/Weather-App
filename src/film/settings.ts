@@ -131,6 +131,15 @@ export type CutName = (typeof CUTS)[number];
 export const ADDRESS_NAMES_IN_THE_APP = false;
 
 /**
+ * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so
+ * the film asks for a move with one call. False: the film first gives the app the address of the instant, then
+ * asks for the move (three draws in a size move, two in a kind move). It is true on `agent/frame` from
+ * `51d2d2a` (measured Dec 5, 2026: the same pictures either way); flip it with ADDRESS_NAMES_IN_THE_APP when
+ * that branch is in main.
+ */
+export const SET_MOVE_CARRIES_THE_FRAME = false;
+
+/**
  * The film's own camera at rest and on its moves: the starting numbers of kit/spec/FILM.md, The film's own camera
  * (kit/spec/MOTION.md, 12.14). A push is a share of the frame's size a bar.
  */

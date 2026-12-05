@@ -10,7 +10,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, REAL_DATA_SCREEN } from './settings';
 import { withCaptureNames } from './names';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
@@ -152,6 +152,10 @@ async function start(): Promise<void> {
       // stays a function of its number, the film first gives the app the address of this instant (in a size move,
       // at the size the move itself gives), then asks for the move. The first calls go when the app's `setMove`
       // carries its frame and interface with it.
+      if (SET_MOVE_CARRIES_THE_FRAME) {
+        await setMove({ ...asked, from: named(asked.from), to: named(asked.to) }, null, bars);
+        return;
+      }
       let given = address;
       if (sizeMove) {
         await setMove(asked, null, bars);
