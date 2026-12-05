@@ -10,30 +10,30 @@ export const RINGS = {
 
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
-  // The crown's radius at its foot and its height, in metres, low and tall. The low crown is at the approved
-  // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
-  // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
-  // MOTION 2.2's numbers.
-  lowR: [0.008, 0.012], lowH: [0.02, 0.03], tallR: [0.011, 0.015], tallH: [0.03, 0.04],
-  // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
-  // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
-  // `sunAll`: the share of that sun a bead on the far side still shows (a bead of spray is a ball of water: it
-  // throws a glint of the sun from wherever it stands). The lead's ruling D96: bright bursts, about 60 px wide at
-  // 2816 (40 mm at the lip), seen at the app's size; so the low crown is wider and taller than MOTION 2.1's.
-  sun: 9.0, sunAll: 0.6, sky: 8.0,
-  // How much of what is behind it the sheet covers where it is seen square on.
-  sheet: 0.0,
-  // The spray (the lead's ruling, Dec 5): the beads of a crown stand in this many cells around it and this many up
-  // it, each of this radius in cells, and a cell holds a bead when its seeded number is over the last number.
-  beads: [16, 8, 0.16, 0.35],
-  // How far the lip is thrown out past the foot, as a share of the radius, at the crown's end.
-  flare: 0.6,
-  // The spray's height over the crown's life, as the half-turns of a throw: it starts at the first share of a
-  // half-turn and goes on by the second, so it stands up from the first frame and is still in the air as it fades.
-  rise: [0.15, 0.6],
-  // The smallest drop that raises a crown, in mm. Desktop 01 holds about 11 crowns at once; at 2,450 drops born a
-  // shown second and a crown's 0.22 shown seconds, that is one drop in fifty: 1.8 mm and over.
-  fromMm: 1.8,
+  // The crown is a burst of beads from a dense white core (the lead's ruling D107), about 60 px across at 2816 wide,
+  // which is 40 mm (D96). `lowR`, `tallR`: the core's radius in metres, for a low and a tall crown. `lowH`, `tallH`:
+  // the height in metres the highest beads rise to (MOTION 2.2's numbers for the tall crown).
+  lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
+  // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
+  // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
+  // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
+  sun: 2.2, sunAll: 0.5, sky: 2.6,
+  // The burst. `beads`: how many beads a crown throws. Each bead's own numbers come from the drop's seed:
+  // `outMS`: its speed away from the hit, m/s, least and most (the mean, 0.29 m/s, for half the
+  // crown's life is 16 mm: the burst is about 32 mm across at its middle age);;
+  // `upShare`: its speed up, as a share of the speed that reaches the crown's height, least and most (such a bead
+  // falls back into the sea inside the crown's life and is gone); `highShare`: the share of beads thrown high;
+  // `highUp`: a high bead's least share of that speed (the most is all of it); `highOut`: a high bead's speed away,
+  // as a share of the others' (it goes up more than out); `sizeM`: a bead's radius in metres, least and most;
+  // `tilt`: how far a bead thrown toward or away from the eye stands up or down the picture, as a share of its way
+  // (the eye looks a little down on the sea); `core`: the core's cover at the hit, its height as a share of its
+  // width, and the share of its cover it has lost at the crown's end; `dim`: the cover of the faintest bead (the
+  // picture's spray is many faint dots about a few bright ones).
+  burst: { beads: 24, outMS: [0.08, 0.5], upShare: [0.4, 0.9], highShare: 0.2, highUp: 0.75, highOut: 0.5, sizeM: [0.0004, 0.0013], tilt: 0.5, core: [0.6, 1.4, 0.8], dim: 0.4 },
+  // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
+  // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
+  // 1.6 mm and over.
+  fromMm: 1.6,
 };
 
 export const WATER = {
