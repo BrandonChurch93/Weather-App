@@ -23,7 +23,8 @@ export function Reading({ text, hang = 0 }: { text: string; hang?: number }): Re
 }
 
 /** The small words a fact sets after a number, as the approved pictures set them. */
-const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min', 'ft'];
+const FACT_UNITS: readonly string[] = [copy.unit.speed, copy.unit.miles, copy.unit.inches, copy.unit.am, copy.unit.pm, copy.unit.hours, copy.unit.min, copy.unit.feet];
+const PERCENT: string = copy.unit.percent;
 const endsInFigure = (word: string): boolean => /[0-9]$/.test(word);
 
 /**
@@ -37,10 +38,10 @@ export function factPieces(text: string): { text: string; unit: boolean }[] {
   for (const word of text.split(' ')) {
     const last = pieces[pieces.length - 1];
     if (FACT_UNITS.includes(word) && endsInFigure(before)) pieces.push({ text: word, unit: true });
-    else if (word.length > 1 && word.endsWith('%') && endsInFigure(word.slice(0, -1))) {
+    else if (word.length > 1 && word.endsWith(PERCENT) && endsInFigure(word.slice(0, -1))) {
       if (last !== undefined && !last.unit) last.text += ` ${word.slice(0, -1)}`;
       else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word.slice(0, -1)}`, unit: false });
-      pieces.push({ text: '%', unit: true });
+      pieces.push({ text: PERCENT, unit: true });
     } else if (last !== undefined && !last.unit) last.text += ` ${word}`;
     else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word}`, unit: false });
     before = word;
@@ -54,7 +55,7 @@ export function FactValue({ texts, gap }: { texts: readonly string[]; gap: numbe
     <div className={`${styles.factValue} ${typeClass('value')}`} style={{ marginTop: gap }}>
       {factPieces(texts.join(' ')).map((piece, i) =>
         piece.unit ? (
-          <span key={i} className={unitClass({ percent: piece.text === '%' })}>{piece.text}</span>
+          <span key={i} className={unitClass({ percent: piece.text === PERCENT })}>{piece.text}</span>
         ) : (
           <span key={i}>{piece.text}</span>
         ),

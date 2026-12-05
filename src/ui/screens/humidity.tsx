@@ -15,9 +15,9 @@ const GLYPH_TRIM = 5;
  * written label (`hour[1]` is that hour), so no clock is asked.
  */
 function lowestLabel(values: Values): string {
-  const written = /^(\d{1,2}) (AM|PM)$/.exec(values.get('hour[1].label')?.text ?? '');
+  const written = new RegExp(`^(\\d{1,2}) (${copy.unit.am}|${copy.unit.pm})$`).exec(values.get('hour[1].label')?.text ?? '');
   if (written === null) return copy.factLabel.lowestTonight;
-  const hour = (Number(written[1]) % 12) + (written[2] === 'PM' ? 12 : 0);
+  const hour = (Number(written[1]) % 12) + (written[2] === copy.unit.pm ? 12 : 0);
   return hour >= 16 || hour <= 3 ? copy.factLabel.lowestTonight : copy.factLabel.lowestToday;
 }
 
