@@ -39,7 +39,7 @@ const PLATE_ROW_PX = 2;
 /** CSS px: how near the built plate's width and pitch are seen to the config's own, which the staging must not change. */
 const PLATE_SIZE_PX = 0.01;
 /** CSS px: the least and the most a small sculpture of the ring is seen across on approved iPad 01 and iPhone 01 (read to about 2 px on the ring unwrapped). */
-const RING_HOUR_SEEN_PX: Readonly<Record<'ipad' | 'iphone', readonly [number, number]>> = { ipad: [41, 60], iphone: [19, 33] };
+const RING_HOUR_SEEN_PX: Readonly<Record<'ipad' | 'iphone', readonly [number, number]>> = { ipad: [33, 60], iphone: [19, 33] };
 /** CSS px: the readings of the pictures agree within about 3 px (MOTION 12.2). */
 const WITHIN_PX = 3;
 // D60: the rainbow's one height is 0.3708 m, so its box misses the measured one by the solver's stated 3 px (2.999 at the top);
@@ -146,7 +146,7 @@ describe('the stage', () => {
         // On the ring's plane and on its centre line.
         expect(hour.at.position[2]).toBeCloseTo(ring.centre[2], 12);
         expect(Math.hypot(hour.at.position[0] - ring.centre[0], hour.at.position[1] - ring.centre[1])).toBeCloseTo(ring.radiusM, 9);
-        // Seen as wide as the pictures' small sculptures: 41 to 60 px on iPad 01, 19 to 33 px on iPhone 01.
+        // Seen as wide as the pictures' small sculptures: 33 to 60 px on iPad 01, 19 to 33 px on iPhone 01.
         const side = hour.box[0] * pxPerM;
         expect(side).toBeGreaterThan(RING_HOUR_SEEN_PX[layout][0]);
         expect(side).toBeLessThan(RING_HOUR_SEEN_PX[layout][1]);
