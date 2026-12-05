@@ -14,6 +14,7 @@ import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
+import { registerPanelParts } from './panels';
 import { createFramePipeline, registerWorldParts } from './pipeline';
 import { registerSmallParts } from './small';
 
@@ -129,7 +130,8 @@ export function createWorld(options: WorldOptions): World {
   // The stand-in drawer alone makes no pipeline: none of its programs or targets is built.
   const pipeline = drawnBy === 'pipeline' ? createFramePipeline(context) : null;
   const built = new Map<string, PartDrawer>();
-  let last: { unit: string; stagedBy: string; objects: number; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
+  // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
+  let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
   const drawerOf = (part: string): PartDrawer | null => {
     const factory = registry.get(part);
@@ -164,6 +166,7 @@ export function createWorld(options: WorldOptions): World {
           unit: frame.unit,
           stagedBy: frame.stagedBy,
           objects: frame.objects.length,
+          reducedMotion: frame.reducedMotion,
           builtParts: [],
           standInParts: [...new Set(frame.objects.map((object) => object.part))].sort(),
           calls: renderer.info.render.calls,
@@ -182,6 +185,7 @@ export function createWorld(options: WorldOptions): World {
         unit: frame.unit,
         stagedBy: frame.stagedBy,
         objects: frame.objects.length,
+        reducedMotion: frame.reducedMotion,
         builtParts: [...byPart.keys()].sort(),
         standInParts: [...new Set(unbuilt.map((object) => object.part))].sort(),
         calls: renderer.info.render.calls,
@@ -200,5 +204,6 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
 // The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
 registerSmallParts(registerPart);

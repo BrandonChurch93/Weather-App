@@ -9,11 +9,17 @@ import { typeClass } from '../type';
 import { FLAT } from './standIn';
 import styles from './controls.module.css';
 
+/**
+ * The page's own fill under a control: the frame sets the three (`--page-glass`, `--page-glass-lit`, `--page-edge`)
+ * to nothing where the canvas draws the glass (src/world/panels/); with none set it is the flat fill.
+ */
+const PAGE = { glass: `var(--page-glass, ${FLAT.glass})`, glassLit: `var(--page-glass-lit, ${FLAT.glassLit})`, edge: `var(--page-edge, ${FLAT.edge})` } as const;
+
 const glass = (s: number, height: number): CSSProperties => ({
   height,
   borderRadius: height / 2,
-  background: FLAT.glass,
-  boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${FLAT.edge}`,
+  background: PAGE.glass,
+  boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${PAGE.edge}`,
   fontFamily: FLAT.type,
   color: '#fff',
 });
@@ -51,7 +57,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
               key={`fill:${i}`}
               data-lit-pill=""
               aria-hidden="true"
-              style={{ position: 'absolute', left: fill.x, top: (pill - inner) / 2, width: fill.width, height: inner, borderRadius: inner / 2, background: FLAT.glassLit, opacity: fill.shown < 1 ? fill.shown : undefined, pointerEvents: 'none' }}
+              style={{ position: 'absolute', left: fill.x, top: (pill - inner) / 2, width: fill.width, height: inner, borderRadius: inner / 2, background: PAGE.glassLit, opacity: fill.shown < 1 ? fill.shown : undefined, pointerEvents: 'none' }}
             />
           ))
         : null}
@@ -67,7 +73,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
-            background: tab.id === litWord && !fills ? FLAT.glassLit : 'none',
+            background: tab.id === litWord && !fills ? PAGE.glassLit : 'none',
           }}
         >
           <span className={typeClass('rowWord', { lit: tab.id === litWord })}>{tab.word}</span>
