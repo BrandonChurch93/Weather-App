@@ -55,6 +55,13 @@ export interface SceneInput {
   icons?: readonly WorldIcon[];
 }
 
+/**
+ * `born` (D48; kit/spec/MOTION.md 9.3): every falling part of the world (`world.rain`, `world.snow`, `world.sleet`) carries `values.born`,
+ * a number 0 to 1, the share of its own full birth rate; the stager always writes 1, the part multiplies its rate by it and lets what is
+ * already in the air land. Only the mover (`stageMove` in `src/motion/stageMove.ts`) writes another number: in a kind change between two
+ * different sculptures it holds the old kind's values with `born` 0 until the beat the new weather starts, then gives the new kind's values
+ * with `born` 1, and the part never gets an `arrival`; with one sculpture at both ends the values ease across the whole move and `born` stays 1.
+ */
 /** What a scene gives back. */
 export interface Staged {
   camera: WorldCamera;
