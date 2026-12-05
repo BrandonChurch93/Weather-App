@@ -1,0 +1,60 @@
+{
+  "file": "public/fonts/InterVariable.woff2",
+  "what": "Inter, the variable font (upright; axes wght 100 to 900 and opsz 14 to 32), cut down to the characters the interface draws",
+  "family": "Inter",
+  "version": "Version 4.001;git-9221beed3",
+  "copyright": "Copyright 2016 The Inter Project Authors",
+  "licence": "SIL Open Font License, Version 1.1",
+  "licenceText": "public/fonts/LICENSE.txt",
+  "licenceTextSha256": "262481e844521b326f5ecd053e59b98c8b2da78c8ee1bdbb6e8174305e54935a",
+  "licenceAddress": "https://openfontlicense.org",
+  "credit": "Inter, by The Inter Project Authors",
+  "sourceAddress": "https://github.com/rsms/inter",
+  "source": "references/drafts/layouts/fonts/InterVariable.ttf",
+  "sourceSha256": "4989b125924991b90d05b2d16e0e388c48f7d5bb8b30539bbf9c755278d0ccaf",
+  "sourceBytes": 879708,
+  "sha256": "80ccb00e1d949bbf4fc38e4fc231f7c44f9719a92b60777191adadb01b76c082",
+  "bytes": 62548,
+  "date": "2026-12-05",
+  "changed": "Cut down and repacked as WOFF2. No outline, metric or name was edited. Glyphs kept: 473 of 2937. The licence names no Reserved Font Name, so the cut-down file keeps the name Inter.",
+  "madeWith": {
+    "tool": "pyftsubset (fontTools 4.69.1), brotli 1.2.1, Python 3",
+    "command": "pyftsubset references/drafts/layouts/fonts/InterVariable.ttf --unicodes=\"U+0020-007E,U+00A0-00FF,U+0100-017F,U+2010-2013,U+2018-201D,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2212\" --layout-features=\"kern,mark,mkmk,ccmp,locl,calt,tnum,case\" --flavor=woff2 --output-file=public/fonts/InterVariable.woff2",
+    "repeatable": "MEASURED Dec 5, 2026: two runs gave the same sha256"
+  },
+  "unicodes": [
+    "U+0020-007E",
+    "U+00A0-00FF",
+    "U+0100-017F",
+    "U+2010-2013",
+    "U+2018-201D",
+    "U+2022",
+    "U+2026",
+    "U+2032-2033",
+    "U+2039-203A",
+    "U+2212"
+  ],
+  "layoutFeatures": [
+    "kern",
+    "mark",
+    "mkmk",
+    "ccmp",
+    "locl",
+    "calt",
+    "tnum",
+    "case"
+  ],
+  "axes": [
+    {
+      "tag": "opsz",
+      "min": 14.0,
+      "max": 32.0
+    },
+    {
+      "tag": "wght",
+      "min": 100.0,
+      "max": 900.0
+    }
+  ],
+  "leftOut": "The em dash (U+2014), italics (the source file is upright only), and every script but Latin."
+}
