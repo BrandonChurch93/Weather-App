@@ -276,7 +276,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     g.instanceCount = slotCount; return g;
   };
   const rainGeo = inst(unit);
-  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, uShutter: { value: MOTION.shutterS }, uMinPx: { value: config.camera.minDrawPx }, uEdge: { value: RAIN.edgeShare }, uThread: { value: new THREE.Vector2(...RAIN.thread) }, uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uFocal: { value: focal / kFrame } } });
+  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, uShutter: { value: MOTION.shutterS }, uMinPx: { value: config.camera.minDrawPx }, uEdge: { value: RAIN.edgeShare }, uThread: { value: new THREE.Vector2(...RAIN.thread) }, uHead: { value: new THREE.Vector2(...RAIN.head) }, uDash: { value: new THREE.Vector4(...RAIN.dash) }, uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uFocal: { value: focal / kFrame } } });
   const sRain = single(new THREE.Mesh(rainGeo, rainMat));
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { ...slotU, uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: v3(RINGS.heightM) }, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM } } });
