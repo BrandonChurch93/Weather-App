@@ -93,6 +93,43 @@ describe('film-events', () => {
     expect(started).toEqual([['mercury.set', 36], ['funnel.touch', 40]]);
   });
 
+  it('a cue a hold ends in carries the bar it is held from; a cue no hold ends in carries none', async () => {
+    const motion = await import('../src/motion/events');
+    const forTheApp = events.cuesForTheApp();
+    const cues = events.filmEventCues();
+    const bars = (id: string) => moves.motionBars(timeline.cueFrame(id));
+    const of = (id: string) => forTheApp[cues.findIndex((cue) => cue.cue === id)];
+    // The bow: held from `opens:arrive` until `opens:bow`, not held before `hand:bow`, held from `closeups:back` until `closeups:bow`.
+    expect(of('opens:bow').heldFromBars).toBe(bars('opens:arrive'));
+    expect(of('hand:bow').heldFromBars).toBeUndefined();
+    expect(of('closeups:bow').heldFromBars).toBe(bars('closeups:back'));
+    // Several holds that end in one cue: the first of them.
+    expect(of('desk:strike').heldFromBars).toBe(bars('tour:map'));
+    expect(of('desk:glow').heldFromBars).toBe(bars('tour:week'));
+    // Every hold of the cue sheet that ends in a cue is handed, and nothing else is.
+    const holds = events.filmHolds();
+    const held = forTheApp.filter((cue) => cue.heldFromBars !== undefined);
+    expect(held.map((cue) => `${cue.name} at ${cue.atBars}`).sort()).toEqual([...new Set(holds.filter((hold) => hold.untilBars !== null).map((hold) => `${hold.name} at ${hold.untilBars}`))].sort());
+    expect(held).toHaveLength(4);
+    for (const cue of held) {
+      expect(cue.heldFromBars!).toBeLessThanOrEqual(cue.atBars);
+      expect(holds.some((hold) => hold.name === cue.name && hold.untilBars === cue.atBars && hold.fromBars === cue.heldFromBars)).toBe(true);
+      expect(motion.cueFault(cue)).toBeNull();
+    }
+    // What the runtime makes of it: between the two bows of the close-ups' end the bow stands until the hold starts,
+    // and from there it waits until its cue launches it.
+    const bowsAt = (motionBars: number) => motion.eventsOfFrame({ seed: 1, kind: 'rainbow', motionBars, moves: [], cues: forTheApp, reducedMotion: false }).filter((one) => one.name === 'bow.shoot');
+    const back = bars('closeups:back');
+    const launch = bars('closeups:bow');
+    expect(back).toBeLessThan(launch);
+    expect(bowsAt(back - 0.5).some((one) => one.waiting)).toBe(false);
+    expect(bowsAt((back + launch) / 2)).toMatchObject([{ waiting: true, by: 'cue', startBars: launch }]);
+    expect(bowsAt(launch).some((one) => one.waiting)).toBe(false);
+    expect(bowsAt(launch)).toMatchObject([{ by: 'cue', share: 0 }]);
+    // Before the first bow of the film it waits from the start of motion time, hold or no hold.
+    expect(bowsAt(0)).toMatchObject([{ waiting: true }]);
+  });
+
   it('the cues and the hand are handed to the app at ready, and a frame of the film stops on an event the schedule fired', () => {
     const settings = readFileSync('src/film/settings.ts', 'utf8');
     expect(settings).toContain('export const EVENT_CUES_IN_THE_APP = true;');
@@ -103,5 +140,8 @@ describe('film-events', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).toContain('function cueCheck(');
     expect(tool).toContain("by === 'schedule'");
+    // A waiting bow is not counted as running: the record carries the two counts apart.
+    expect(tool).toContain('framesRunning: eventFrames, framesWaiting: eventWaits');
+    expect(tool).toContain('one.waiting ? eventWaits : eventFrames');
   });
 });

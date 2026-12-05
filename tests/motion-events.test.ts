@@ -369,10 +369,13 @@ describe("the film's cues: the written length, the instant on the beat, what it 
       expect(bowsAt(cues, span.startBars)).toMatchObject([{ share: 0, startBars: span.startBars, by: 'cue' }]);
       expect(bowsAt(cues, span.startBars)[0]!.waiting).toBeUndefined();
     }
-    // Landed, and nothing handed until the next launch: the bow stands (10.75 to 12.49, 13 to 42.24).
+    // Landed, and nothing handed until the next launch or the next hold: the bow stands (10.75 to 12.49, 13 to 42).
     expect(launches[0]!.endBars).toBeLessThanOrEqual(10.75);
     expect(launches[1]!.endBars).toBeLessThanOrEqual(13);
-    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 41.99]) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    // The film fills the cue sheet's hold (`closeups:back`, bar 42, holds `bow.shoot` until the launch on 42.248): from 42 it waits.
+    expect(cues.find((cue) => cue.name === 'bow.shoot' && cue.atBars === launches[2]!.atBars)!.heldFromBars).toBe(42);
+    for (const b of [42, 42.1, 42.24]) expect(bowsAt(cues, b), `bar ${b}`).toMatchObject([{ waiting: true, share: 0, startBars: launches[2]!.startBars }]);
     for (let b = 0; b < 44; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
   });
   it("the world's bow on the film's own list: dark before the first launch, whole wherever a bow has landed", () => {
@@ -381,13 +384,14 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     for (const b of [0, 5, 9.99]) expect(lit(b), `bar ${b}`).toBe(0);
     expect(lit(10)).toBe(0);
     expect(lit(10.1)).toBeGreaterThan(0);
-    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(lit(b), `bar ${b}`).toBe(1);
-    // A hold the film fills (the cue sheet's `closeups:back` holds `bow.shoot` until the launch on 42.248): dark from the hold.
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 41.99]) expect(lit(b), `bar ${b}`).toBe(1);
+    // The hold the film fills (the cue sheet's `closeups:back` holds `bow.shoot` until the launch on 42.248): dark from the hold.
+    for (const b of [42, 42.1, 42.24]) expect(lit(b), `bar ${b}`).toBe(0);
+    // The same list with the hold taken off: the bow stands until the launch.
     const last = Math.max(...cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => cue.atBars));
-    const held = cues.map((cue) => (cue.name === 'bow.shoot' && cue.atBars === last ? { ...cue, heldFromBars: 42 } : cue));
-    const litHeld = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues: held }), false).lit;
-    expect(litHeld(41.99)).toBe(1);
-    for (const b of [42, 42.1, 42.24]) expect(litHeld(b), `bar ${b}`).toBe(0);
+    const notHeld = cues.map((cue) => { if (cue.name !== 'bow.shoot' || cue.atBars !== last) return cue; const { heldFromBars: _, ...rest } = cue; return rest; });
+    const litNotHeld = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues: notHeld }), false).lit;
+    for (const b of [41.99, 42, 42.1, 42.24]) expect(litNotHeld(b), `bar ${b}`).toBe(1);
   });
 });
 
