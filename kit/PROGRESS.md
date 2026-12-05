@@ -193,7 +193,12 @@ none
 
 ## Probe results
 
-none
+- P1, Dec 4, 2026, 11:35 PM MT, a sandbox agent's machine (`sandbox_prober`, first report; the lead checked the starred lines itself).
+  - MEASURED by the agent: 4 CPUs (Xeon 2.9 GHz, KVM), 7.8 GiB RAM, no swap, 17 GB free of 25 GB, Ubuntu 26.04.1, node v20.20.2, npm 10.8.2, Python 3.14.8, ffmpeg 8.0.1, git 2.53.0. Chrome for Testing 159.0.8154.6 under `~/.cache/ms-playwright/chromium-1255` (ships `libvk_swiftshader.so`); the headless shell there is a link to the same binary; `/opt/pplx-chromium/chrome` is Chromium 156.0.8078.48. cgroup limits UNKNOWN.
+  - MEASURED*: a sandbox agent clones this repo, commits with the right identity and the one trailer, and pushes its own branch (`agent/sandbox-test` at `45e42ab`, fetched and read by the lead). It also reads the private sound repo. No bundle is needed.
+  - MEASURED*: a sandbox agent returns a video by message: `sandbox-test-960x540.mp4`, 951,339 bytes, h264, 960x540, 30 fps, 150 frames; the sha256 the lead computed on arrival equals the agent's (`5421ec35...c15e`).
+  - MEASURED*: an agent's message carries a 10 MB file whole (`size-10mb.bin`, 10,485,760 bytes, sha256 equal). 60 MB and 250 MB: not yet arrived.
+  - Still to come from it: WebGL2 with no window (which flags, which limits), the software frame time, the largest image a reviewer reads unscaled, detached jobs.
 
 ## Declined issues
 
