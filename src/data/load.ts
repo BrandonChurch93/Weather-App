@@ -1,0 +1,297 @@
+// The three ways in (kit/spec/DATA.md 1.2 to 1.4, 10.1, 10.12). Showcase, a
+// recorded day and Live all make the same thing first, a set: the raw replies
+// by their path in a set's folder. From there one path runs for all three:
+// parse, then the value map. Nothing here reads a clock; the instant is the
+// set's own or, in Live mode, the one passed in.
+import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
+import type { SkyPort } from './skyPort';
+import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+
+export type Way = 'showcase' | 'recorded' | 'live';
+/** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
+export interface RawSet {
+  manifest: unknown;
+  files: Record<string, unknown>;
+}
+export interface SetPlace {
+  id: string;
+  name: string | null;
+  state: string | null;
+  latitude: number;
+  longitude: number;
+}
+export interface Manifest {
+  instantMs: number | null;
+  places: SetPlace[];
+  currentPlace: string | null;
+  authored: boolean;
+  recorded: boolean;
+}
+
+export const NWS = 'https://api.weather.gov';
+export const ALERTS_ADDRESS = `${NWS}/alerts/active?event=Severe%20Thunderstorm%20Warning,Tornado%20Warning`;
+export const OBSLIST_LIMIT = 12;
+/** POINT is asked with at most 4 decimals (2.2). */
+export const POINT_DECIMALS = 4;
+/** A failed call is tried again after these waits, in order (2.4). */
+export const RETRY_WAITS_MS: readonly number[] = [5000, 30000];
+/** The hosts the data module may call, by way in (1.4): none in Showcase mode and on a recorded day. */
+export const ALLOWED_HOSTS: Record<Way, readonly string[]> = { showcase: [], recorded: [], live: ['api.weather.gov'] };
+
+export const path = {
+  manifest: 'manifest.json',
+  point: (place: string) => `points/${place}.json`,
+  stations: (place: string) => `stations/${place}.json`,
+  obs: (station: string) => `obs/${station}.json`,
+  obsList: (station: string) => `obslist/${station}.json`,
+  hourly: (place: string) => `hourly/${place}.json`,
+  forecast: (place: string) => `forecast/${place}.json`,
+  grid: (place: string) => `grid/${place}.json`,
+  alerts: 'alerts.json',
+};
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const textOf = (x: unknown): string | null => (typeof x === 'string' && x !== '' ? x : null);
+const numberOf = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+
+/** Reads a set's list file. Places may be given whole or by id alone; an id alone takes its position from its POINT file. */
+export function parseManifest(raw: unknown, files: Record<string, unknown> = {}): Manifest {
+  if (!isObject(raw)) throw new ShapeError('manifest', 'not an object');
+  const instant = textOf(raw.instant);
+  const instantMs = instant === null ? null : Date.parse(instant);
+  const listed = Array.isArray(raw.places) ? raw.places : Array.isArray(raw.savedPlaces) ? raw.savedPlaces : [];
+  const places: SetPlace[] = [];
+  for (const entry of listed) {
+    const id = isObject(entry) ? textOf(entry.id) : textOf(entry);
+    if (id === null) continue;
+    let latitude = isObject(entry) ? numberOf(entry.latitude) : null;
+    let longitude = isObject(entry) ? numberOf(entry.longitude) : null;
+    let point = null;
+    try {
+      point = files[path.point(id)] == null ? null : parsePoint(files[path.point(id)]);
+    } catch {
+      point = null;
+    }
+    latitude ??= point?.latitude ?? null;
+    longitude ??= point?.longitude ?? null;
+    if (latitude === null || longitude === null) continue;
+    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude });
+  }
+  const current = raw.currentPlace;
+  return {
+    instantMs: instantMs === null || Number.isNaN(instantMs) ? null : instantMs,
+    places,
+    currentPlace: textOf(current) ?? (isObject(current) ? textOf(current.id) : null),
+    authored: raw.authored === true,
+    recorded: raw.recorded === true,
+  };
+}
+
+export interface SetOptions {
+  /** World time in Live mode. In Showcase mode and on a recorded day the set's own instant is the time and this is not read. */
+  instantMs?: number;
+  sky?: SkyPort | null;
+  deviceZone?: string | null;
+  /** Live mode: the id of the place that came from the device's own position, if any. */
+  currentPlace?: string | null;
+}
+export interface SetValues {
+  way: Way;
+  instantMs: number;
+  /** The places in the set's order. */
+  places: PlaceValues[];
+  currentPlace: string | null;
+  alerts: Alerts | null;
+}
+
+/** A reply of the wrong shape counts as a reply that did not come (12.2). */
+function read<T>(files: Record<string, unknown>, file: string, parser: (reply: unknown) => T): T | null {
+  const raw = files[file];
+  if (raw === undefined || raw === null) return null;
+  try {
+    return parser(raw);
+  } catch (error) {
+    if (error instanceof ShapeError) return null;
+    throw error;
+  }
+}
+
+/** The replies of one place, parsed. The one parser path of all three ways in. */
+export function repliesOf(files: Record<string, unknown>, place: string): PlaceReplies {
+  const stations = read(files, path.stations(place), parseStations);
+  const obs: Record<string, Observation | null> = {};
+  const obsList: Record<string, Observation[] | null> = {};
+  for (const station of (stations ?? []).slice(0, LADDER_STATIONS)) {
+    obs[station.id] = read(files, path.obs(station.id), parseObs);
+    obsList[station.id] = read(files, path.obsList(station.id), parseObsList);
+  }
+  return {
+    point: read(files, path.point(place), parsePoint),
+    stations,
+    obs,
+    obsList,
+    hourly: read(files, path.hourly(place), parseHourly),
+    forecast: read(files, path.forecast(place), parseForecast),
+    grid: read(files, path.grid(place), parseGrid),
+  };
+}
+
+/** An authored file is refused in Live mode and on a recorded day (10.1). */
+export function refuseAuthored(set: RawSet): void {
+  if (isAuthored(set.manifest)) throw new AuthoredError(path.manifest);
+  for (const [file, reply] of Object.entries(set.files)) if (isAuthored(reply)) throw new AuthoredError(file);
+}
+
+/** The values of every place of a set. Pure: the same set and options give the same values. */
+export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetValues {
+  if (way !== 'showcase') refuseAuthored(set);
+  const manifest = parseManifest(set.manifest, set.files);
+  const instantMs = way === 'live' ? options.instantMs ?? null : manifest.instantMs;
+  if (instantMs === null) throw new ShapeError('manifest', 'no instant');
+  const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
+  const alerts = read(set.files, path.alerts, parseAlerts);
+  const places = manifest.places.map((place) => {
+    const meta: PlaceMeta = { ...place, isCurrent: place.id === currentPlace };
+    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky ?? null, deviceZone: options.deviceZone ?? null });
+  });
+  return { way, instantMs, places, currentPlace, alerts };
+}
+
+// ---- Reading a set from a folder (Showcase and a recorded day) ----
+
+/** Gives the JSON at an address, or null when it did not come. */
+export type ReadJson = (address: string) => Promise<unknown | null>;
+
+/** Reads the files of a set's folder: the list file, then what it names. No outside call: `readJson` reads the app's own origin. */
+export async function readSet(folder: string, readJson: ReadJson): Promise<RawSet> {
+  const at = (file: string) => `${folder.replace(/\/$/, '')}/${file}`;
+  const manifest = await readJson(at(path.manifest));
+  const files: Record<string, unknown> = {};
+  const take = async (file: string) => {
+    if (!(file in files)) files[file] = await readJson(at(file));
+    return files[file];
+  };
+  const listed = isObject(manifest) && Array.isArray(manifest.places) ? manifest.places : isObject(manifest) && Array.isArray(manifest.savedPlaces) ? manifest.savedPlaces : [];
+  for (const entry of listed) {
+    const id = isObject(entry) ? textOf(entry.id) : textOf(entry);
+    if (id === null) continue;
+    for (const file of [path.point(id), path.stations(id), path.hourly(id), path.forecast(id), path.grid(id)]) await take(file);
+    const stations = read(files, path.stations(id), parseStations) ?? [];
+    for (const station of stations.slice(0, LADDER_STATIONS)) {
+      await take(path.obs(station.id));
+      await take(path.obsList(station.id));
+    }
+  }
+  await take(path.alerts);
+  return { manifest, files };
+}
+
+/** The folder of a recorded day, by the id of `?recorded=<id>` (10.12). An id is a folder name and nothing else. */
+export function recordedFolder(root: string, id: string): string {
+  if (!/^[A-Za-z0-9_-]+$/.test(id)) throw new ShapeError('recorded', 'not a folder name');
+  return `${root.replace(/\/$/, '')}/${id}`;
+}
+
+// ---- Live (section 2) ----
+
+export interface LivePlace extends SetPlace {
+  isCurrent?: boolean;
+}
+/** Waits the given milliseconds. Injected, so this module holds no timer. */
+export type Wait = (ms: number) => Promise<void>;
+
+/** One request at a time per address, and the two retries of 2.4. No header is added to a call. */
+export function courteous(readJson: ReadJson, wait: Wait): ReadJson {
+  const running = new Map<string, Promise<unknown | null>>();
+  const once = async (address: string): Promise<unknown | null> => {
+    if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
+    let reply = await readJson(address).catch(() => null);
+    for (const ms of RETRY_WAITS_MS) {
+      if (reply !== null) break;
+      await wait(ms);
+      reply = await readJson(address).catch(() => null);
+    }
+    return reply;
+  };
+  return (address) => {
+    const held = running.get(address);
+    if (held) return held;
+    const call = once(address).finally(() => running.delete(address));
+    running.set(address, call);
+    return call;
+  };
+}
+
+/** At most 4 decimals and no trailing zero: the form the source answers without sending the call elsewhere first. */
+const coordinate = (degrees: number): string => String(Number(degrees.toFixed(POINT_DECIMALS)));
+export const pointAddress = (latitude: number, longitude: number): string => `${NWS}/points/${coordinate(latitude)},${coordinate(longitude)}`;
+export const obsAddress = (station: string): string => `${NWS}/stations/${station}/observations/latest`;
+export const obsListAddress = (station: string): string => `${NWS}/stations/${station}/observations?limit=${OBSLIST_LIMIT}`;
+
+/** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
+export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait): Promise<RawSet> {
+  const ask = courteous(readJson, wait);
+  const files: Record<string, unknown> = {};
+  await Promise.all(
+    places.map(async (place) => {
+      files[path.point(place.id)] = await ask(pointAddress(place.latitude, place.longitude));
+      const point = read(files, path.point(place.id), parsePoint);
+      if (point === null) return;
+      const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
+      const [stations, hourly, forecast, raw] = await Promise.all([ask(point.stationsUrl ?? `${grid}/stations`), ask(point.hourlyUrl ?? `${grid}/forecast/hourly`), ask(point.forecastUrl ?? `${grid}/forecast`), ask(point.gridUrl ?? grid)]);
+      files[path.stations(place.id)] = stations;
+      files[path.hourly(place.id)] = hourly;
+      files[path.forecast(place.id)] = forecast;
+      files[path.grid(place.id)] = raw;
+      const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+      await Promise.all(
+        ladder.map(async (station) => {
+          files[path.obs(station.id)] = await ask(obsAddress(station.id));
+          files[path.obsList(station.id)] = await ask(obsListAddress(station.id));
+        }),
+      );
+    }),
+  );
+  files[path.alerts] = await ask(ALERTS_ADDRESS);
+  return { manifest: { places: places.map(({ id, name, state, latitude, longitude }) => ({ id, name, state, latitude, longitude })) }, files };
+}
+
+// ---- The slot the screens read through ----
+
+export interface ScreenValues {
+  get(name: string): { text: string; spoken: string; raw: unknown } | undefined;
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
+  ids(of: 'city' | 'place' | 'storm'): string[];
+  /** A recorded day plays in Showcase mode (1.2, D51). */
+  mode: 'live' | 'showcase';
+  state: string | null;
+}
+const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
+const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', sky: 'now.condition', condition: 'now.condition' };
+
+/** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
+export function screenValues(set: SetValues, placeId: string): ScreenValues {
+  const place = set.places.find((p) => p.id === placeId) ?? null;
+  const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
+  return {
+    get(name) {
+      const city = CITY_NAME.exec(name);
+      if (city) {
+        const from = CITY_FROM[city[2]!];
+        return from ? pick(set.places.find((p) => p.id === city[1])?.values[from]) : undefined;
+      }
+      return pick(place?.values[name]);
+    },
+    count(of) {
+      if (of === 'hour') return place?.hourCount ?? 0;
+      if (of === 'day') return place?.dayCount ?? 0;
+      if (of === 'storm') return place?.warnings.length ?? 0;
+      return set.places.length;
+    },
+    ids(of) {
+      return of === 'storm' ? place?.warnings ?? [] : set.places.map((p) => p.id);
+    },
+    mode: set.way === 'live' ? 'live' : 'showcase',
+    state: place?.state ?? null,
+  };
+}

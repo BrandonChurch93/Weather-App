@@ -1,0 +1,310 @@
+// The value map on the recorded day, the three ways in, and the numbers that
+// must agree (kit/spec/DATA.md 1.4, 3, 10.1, 10.12; kit/spec/SCREENS.md 7).
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
+import { AuthoredError } from '../src/data/parse';
+import * as u from '../src/data/units';
+import type { PlaceValues } from '../src/data/values';
+import { RECORDED, SHOWCASE, diskSet } from './dataSet';
+
+const INSTANT = Date.parse('2026-12-05T06:39:00Z');
+let raw: RawSet;
+let day: SetValues;
+const place = (id: string): PlaceValues => day.places.find((p) => p.id === id)!;
+const text = (p: PlaceValues, name: string): string | undefined => p.values[name]?.text;
+const num = (p: PlaceValues, name: string): number => Number((p.values[name]?.text ?? '').replace(/[^0-9.+-]/g, ''));
+
+beforeAll(async () => {
+  raw = await diskSet(RECORDED);
+  day = setValues(raw, 'recorded');
+});
+
+describe('the recorded day 20261205T0639Z', () => {
+  it('plays at the instant of its list file, for its five places in order', () => {
+    expect(day.instantMs).toBe(INSTANT);
+    expect(day.places.map((p) => p.id)).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    expect(day.currentPlace).toBe('denver-co');
+  });
+  it('Denver: the place, the date and the time in the place zone', () => {
+    const d = place('denver-co');
+    expect(text(d, 'place.name')).toBe('Denver');
+    expect(text(d, 'place.state')).toBe('Colorado');
+    expect(text(d, 'place.date')).toBe('Friday, December 4');
+    expect(text(d, 'place.time')).toBe('11:39 PM');
+    expect(d.values['place.is_current']?.raw).toBe(true);
+    expect(place('nampa-id').values['place.is_current']?.raw).toBe(false);
+  });
+  it('Denver: now, from the first station that has each value (3.2)', () => {
+    const d = place('denver-co');
+    expect(text(d, 'now.temp')).toBe('36°');
+    expect(d.values['now.temp']?.station).toBe('KBJC');
+    expect(d.values['now.temp']?.raw).toBeCloseTo(35.6, 6);
+    // KBJC sends no icon at this instant: the words step down the ladder.
+    expect(text(d, 'now.condition')).toBe('Clear');
+    expect(d.values['now.condition']?.station).toBe('KAPA');
+    expect(text(d, 'now.feels')).toBe('32°');
+    expect(d.kind).toBe('clear_night');
+  });
+  it('Denver: the five readings', () => {
+    const d = place('denver-co');
+    expect(text(d, 'wind.speed')).toBe('5 mph');
+    expect(text(d, 'wind.dir')).toBe('W');
+    expect(text(d, 'wind.deg')).toBe('270°');
+    expect(text(d, 'wind.scale')).toBe('Light breeze');
+    expect(d.values['wind.gust']).toBeUndefined();
+    expect(text(d, 'hum.value')).toBe('87%');
+    expect(text(d, 'hum.dew')).toBe('32°');
+    expect(text(d, 'hum.comfort')).toBe('Comfortable');
+    expect(text(d, 'pres.value')).toBe('29.93 in');
+    expect(text(d, 'pres.past3')).toBe('0.00 in');
+    expect(text(d, 'pres.trend')).toBe('Steady');
+  });
+  it('the other four places read their own stations and zones', () => {
+    expect(text(place('nampa-id'), 'now.temp')).toBe('37°');
+    expect(text(place('nampa-id'), 'wind.gust')).toBe('25 mph');
+    expect(text(place('seattle-wa'), 'now.condition')).toBe('Cloudy');
+    expect(text(place('atlanta-ga'), 'now.condition')).toBe('Fog');
+    expect(text(place('new-york-ny'), 'now.condition')).toBe('Light rain');
+    expect(place('new-york-ny').kind).toBe('rain');
+    expect(text(place('atlanta-ga'), 'place.date')).toBe('Saturday, December 5');
+  });
+  it('holds 25 hours and 7 days for every place, each written by the units module', () => {
+    for (const p of day.places) {
+      expect(p.hourCount).toBe(25);
+      expect(p.dayCount).toBe(7);
+      for (let k = 0; k < p.hourCount; k++) {
+        expect(text(p, `hour[${k}].label`), `${p.id} hour ${k}`).toMatch(/^(1[0-2]|[1-9]) (AM|PM)$/);
+        expect(text(p, `hour[${k}].temp`)).toMatch(/^-?\d+°$/);
+        expect(text(p, `hour[${k}].icon`)).toMatch(/^I\d\d$/);
+      }
+      expect(text(p, 'day[0].name')).toBe('TODAY');
+      for (let d = 1; d < p.dayCount; d++) {
+        expect(text(p, `day[${d}].name`)).toMatch(/^(SUN|MON|TUE|WED|THU|FRI|SAT)$/);
+        expect(text(p, `day[${d}].high`)).toMatch(/^-?\d+°$/);
+        // The list ends on a day period: the last day has no night yet.
+        if (d < p.dayCount - 1) expect(text(p, `day[${d}].low`)).toMatch(/^-?\d+°$/);
+      }
+    }
+  });
+  it('writes the sentences of 3.11 only when their facts hold', () => {
+    expect(text(place('nampa-id'), 'tonight.summary')).toBe('Clear overnight. A sunny morning.');
+    expect(text(place('atlanta-ga'), 'tonight.summary')).toBe('Rain ends by 7 AM.');
+    expect(text(place('new-york-ny'), 'tonight.summary')).toBe('Rain ends by 4 AM.');
+    expect(text(place('denver-co'), 'tonight.summary')).toBeUndefined();
+    expect(text(place('denver-co'), 'wind.outlook')).toBe('Easing to 1 mph overnight.');
+    for (const p of day.places) for (const w of Object.values(p.values)) expect(w.text).not.toMatch(/[!\u2014]|undefined|NaN|null/);
+  });
+  it('no state is raised: every source answered and every reading is fresh', () => {
+    for (const p of day.places) {
+      expect(p.state).toBeNull();
+      expect(p.down).toEqual([]);
+      expect(p.warnings).toEqual([]);
+    }
+  });
+});
+
+describe('determinism', () => {
+  it('the same set gives the same values, and no clock is read', () => {
+    const now = vi.spyOn(Date, 'now');
+    const again = setValues(raw, 'recorded');
+    expect(now).not.toHaveBeenCalled();
+    now.mockRestore();
+    expect(JSON.stringify(again)).toBe(JSON.stringify(day));
+  });
+});
+
+describe('the three ways in, one parser path (1.4)', () => {
+  const addresses = (): Map<string, string> => {
+    const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[] };
+    return new Map(manifest.files.map((f) => [f.address, f.path]));
+  };
+  it('Showcase and a recorded day give the same values from the same files', () => {
+    const asShowcase = setValues(raw, 'showcase');
+    expect(JSON.stringify(asShowcase.places)).toBe(JSON.stringify(day.places));
+  });
+  it('Live, answered with the recorded replies at their own addresses, gives the same values', async () => {
+    const byAddress = addresses();
+    const called: string[] = [];
+    const answer = async (address: string): Promise<unknown | null> => {
+      called.push(address);
+      const file = byAddress.get(address);
+      return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
+    };
+    const waits: number[] = [];
+    const manifest = raw.manifest as { places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
+    const live = await liveSet(manifest.places, answer, async (ms) => void waits.push(ms));
+    const values = setValues(live, 'live', { instantMs: INSTANT, currentPlace: 'denver-co' });
+    for (const [i, p] of values.places.entries()) expect(p, p.id).toEqual(day.places[i]);
+    expect(called).toContain(pointAddress(39.7392, -104.9903));
+    expect(called).toContain(ALERTS_ADDRESS);
+    expect(called.every((a) => new URL(a).host === 'api.weather.gov')).toBe(true);
+    expect(new Set(called).size).toBe(called.length);
+  });
+  it('Live asks POINT with at most four decimals, as the recorded calls were made', () => {
+    expect(pointAddress(39.73921234, -104.99)).toBe('https://api.weather.gov/points/39.7392,-104.99');
+    for (const [address, file] of addresses()) if (file.startsWith('points/')) expect(address).toMatch(/points\/-?\d+(\.\d{1,4})?,-?\d+(\.\d{1,4})?$/);
+  });
+  it('a failed call is tried again after 5 s and after 30 s, then given up', async () => {
+    const waits: number[] = [];
+    let calls = 0;
+    const ask = courteous(async () => {
+      calls++;
+      return null;
+    }, async (ms) => void waits.push(ms));
+    expect(await ask('https://api.weather.gov/alerts/active')).toBeNull();
+    expect(calls).toBe(3);
+    expect(waits).toEqual([5000, 30000]);
+    expect(RETRY_WAITS_MS).toEqual([5000, 30000]);
+  });
+  it('one request at a time per address, and no host off the list', async () => {
+    let calls = 0;
+    const ask = courteous(async () => {
+      calls++;
+      return { ok: true };
+    }, async () => undefined);
+    const [a, b] = await Promise.all([ask('https://api.weather.gov/points/1,2'), ask('https://api.weather.gov/points/1,2')]);
+    expect(a).toBe(b);
+    expect(calls).toBe(1);
+    expect(await ask('https://example.com/points/1,2')).toBeNull();
+    expect(calls).toBe(1);
+    expect(ALLOWED_HOSTS.showcase).toEqual([]);
+    expect(ALLOWED_HOSTS.recorded).toEqual([]);
+  });
+  it('an authored file is refused in Live mode and on a recorded day (10.1)', () => {
+    const marked: RawSet = { manifest: { ...(raw.manifest as object), authored: true }, files: raw.files };
+    expect(() => setValues(marked, 'recorded')).toThrow(AuthoredError);
+    expect(() => setValues(marked, 'live', { instantMs: INSTANT })).toThrow(AuthoredError);
+    expect(() => setValues(marked, 'showcase')).not.toThrow();
+    const oneFile: RawSet = { manifest: raw.manifest, files: { ...raw.files, 'alerts.json': { ...(raw.files['alerts.json'] as object), authored: true } } };
+    expect(() => setValues(oneFile, 'recorded')).toThrow(AuthoredError);
+    expect(() => setValues(oneFile, 'live', { instantMs: INSTANT })).toThrow(AuthoredError);
+  });
+  it('a recorded day is named by a folder name and nothing else', () => {
+    expect(recordedFolder('data/recorded/', '20261205T0639Z')).toBe('data/recorded/20261205T0639Z');
+    expect(() => recordedFolder('data/recorded', '../showcase/day')).toThrow();
+  });
+});
+
+describe('missing replies (section 12)', () => {
+  const without = (...files: string[]): PlaceValues => {
+    const kept = { ...raw.files };
+    for (const file of files) kept[file] = null;
+    return setValues({ manifest: raw.manifest, files: kept }, 'recorded').places[0]!;
+  };
+  it('a station that did not answer is stepped over', () => {
+    const d = without('obs/KBJC.json', 'obslist/KBJC.json');
+    expect(['KBKF', 'KAPA', 'KEIK']).toContain(d.values['now.temp']?.station);
+    expect(d.values['now.temp']?.text).toMatch(/^-?\d+°$/);
+  });
+  it('with no station at all the readings are absent, never 0', () => {
+    const d = without('stations/denver-co.json');
+    expect(d.values['wind.speed']).toBeUndefined();
+    expect(d.values['hum.value']).toBeUndefined();
+    expect(d.values['pres.value']).toBeUndefined();
+  });
+  it('with no forecast the hours and days are absent and the state is source-down', () => {
+    const d = without('hourly/denver-co.json', 'forecast/denver-co.json', 'grid/denver-co.json');
+    expect(d.hourCount).toBe(0);
+    expect(d.dayCount).toBe(0);
+    expect(d.state).toBe('source-down');
+    expect(d.down).toContain('forecast');
+  });
+  it('with no warnings reply the state names the warnings', () => {
+    const d = without('alerts.json');
+    expect(d.state).toBe('source-down');
+    expect(d.down).toContain('warnings');
+  });
+});
+
+describe('numbers that must agree, at the level of values (SCREENS 7), on the recorded day', () => {
+  it('1, 25, 27: the slot the screens read gives the same characters as the map, and a city reads its own place', () => {
+    const slot = screenValues(day, 'denver-co');
+    expect(slot.get('now.temp')?.text).toBe('36°');
+    expect(slot.get('city[denver-co].temp')?.text).toBe(slot.get('now.temp')?.text);
+    expect(slot.get('city[seattle-wa].temp')?.text).toBe(text(place('seattle-wa'), 'now.temp'));
+    expect(slot.get('place.time')?.text).toBe('11:39 PM');
+    expect(slot.get('place.date')?.text).toBe('Friday, December 4');
+    expect(slot.count('hour')).toBe(25);
+    expect(slot.count('day')).toBe(7);
+    expect(slot.ids('place')).toHaveLength(5);
+    expect(slot.mode).toBe('showcase');
+    expect(slot.get('no.such.value')).toBeUndefined();
+  });
+  it('4, 5, 8: every low is at or under its high, and tonight is not colder than the low', () => {
+    for (const p of day.places) {
+      for (let d = 1; d < p.dayCount - 1; d++) expect(num(p, `day[${d}].low`), `${p.id} day ${d}`).toBeLessThanOrEqual(num(p, `day[${d}].high`));
+      if (p.values['day[0].high']) expect(num(p, 'day[0].high')).toBeGreaterThanOrEqual(num(p, 'now.temp'));
+    }
+  });
+  it('9, 14, 18: column 1 of each hour chart is the reading itself', () => {
+    for (const p of day.places) {
+      expect(`${text(p, 'hour[0].wind')} mph`.replace('Calm mph', 'Calm')).toBe(text(p, 'wind.speed'));
+      expect(`${text(p, 'hour[0].hum')}%`).toBe(text(p, 'hum.value'));
+      expect(`${text(p, 'hour[0].pres')} in`).toBe(text(p, 'pres.value'));
+    }
+  });
+  it('10: a gust shown is not below the speed', () => {
+    for (const p of day.places) if (p.values['wind.gust']) expect(num(p, 'wind.gust')).toBeGreaterThanOrEqual(num(p, 'wind.speed'));
+  });
+  it('11: letters, words and degrees name the same one of eight points', () => {
+    for (const p of day.places) {
+      const deg = p.values['wind.deg'];
+      if (!deg) continue;
+      const point = u.pointOf(deg.raw as number);
+      expect(text(p, 'wind.dir')).toBe(point);
+      expect(text(p, 'wind.dir_words')).toBe(u.writeFromDirection(deg.raw as number));
+    }
+  });
+  it('12, 17, 20: the scale, the comfort word and the trend are the words of their numbers', () => {
+    for (const p of day.places) {
+      expect(text(p, 'wind.scale')).toBe(u.windScale(p.values['wind.speed']!.raw as number));
+      expect(text(p, 'hum.comfort')).toBe(u.comfortWord(p.values['hum.dew']!.raw as number));
+      if (p.values['pres.past3']) expect(text(p, 'pres.trend')).toBe(u.trendWord(p.values['pres.past3']!.raw as number));
+    }
+  });
+  it('13: "Easing to" names the lowest value in the Wind hour chart', () => {
+    const d = place('denver-co');
+    const lowest = Math.min(...Array.from({ length: 8 }, (_, k) => num(d, `hour[${k}].wind`)));
+    expect(text(d, 'wind.outlook')).toBe(`Easing to ${lowest} mph overnight.`);
+  });
+  it('15: the dew point is not above the temperature', () => {
+    for (const p of day.places) expect(num(p, 'hum.dew')).toBeLessThanOrEqual(num(p, 'now.temp'));
+  });
+  it('26: each place shows the instant shifted by its own zone', () => {
+    expect(day.places.map((p) => text(p, 'place.time'))).toEqual(['11:39 PM', '11:39 PM', '10:39 PM', '1:39 AM', '1:39 AM']);
+  });
+  it('28: NOW stands in for the whole hour nearest the instant; the list on Now starts at the first whole hour after it', () => {
+    const d = place('denver-co');
+    expect(text(d, 'hour[0].label')).toBe('12 AM');
+    expect(text(d, `hour[${d.listFrom}].label`)).toBe('12 AM');
+  });
+  it('39: a place rain-free by an hour has no rain icon at that hour', () => {
+    for (const p of day.places) {
+      const ends = p.values['tonight.rain_ends'];
+      if (!ends) continue;
+      const k = Array.from({ length: p.hourCount }, (_, i) => i).find((i) => text(p, `hour[${i}].label`) === ends.text)!;
+      expect(['I11', 'I12', 'I13', 'I14', 'I15', 'I17']).not.toContain(text(p, `hour[${k}].icon`));
+      expect(text(p, 'tonight.summary')).toContain(`Rain ends by ${ends.text}.`);
+    }
+  });
+  it.todo('19: pres.next6 against column 7 of the Pressure chart (needs the FIELDS layer pres, not in a recorded day made before the job)');
+  it.todo('21 to 24: sunrise, sunset, daylight, until and last light (src/data/astro/ behind the sky port)');
+  it.todo('38: moon.phase for moon.lit and its direction (src/data/astro/ behind the sky port)');
+  it.todo('16: hum.low_tonight against the Humidity chart (needs the next sunrise from the sky port)');
+  it.todo('29 to 37: city, storm and warning values (FIELDS, STORMS and the showcase warning)');
+});
+
+describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day', () => {
+  it('reads by the same path and is refused as a recorded day', async () => {
+    const set = await diskSet(SHOWCASE);
+    expect(() => setValues(set, 'recorded')).toThrow(AuthoredError);
+    const shown = setValues(set, 'showcase');
+    expect(shown.instantMs).toBe(Date.parse('2026-06-19T01:42:00Z'));
+    const d = shown.places[0]!;
+    expect(d.values['now.temp']?.text).toBe('64°');
+    expect(d.values['place.time']?.text).toBe('7:42 PM');
+    expect(d.values['place.date']?.text).toBe('Thursday, June 18');
+  });
+});
