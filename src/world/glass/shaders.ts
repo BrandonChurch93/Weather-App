@@ -86,7 +86,7 @@ const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : S
 //   by a named share so the rim stays clear glass; the length of the eye's own ray inside each ball (the straight ray,
 //   as through a thin wall, so the rim keeps its true width) is a formula, summed, and
 //   shaped by one noise read; its light is the large vapour's own terms (its phase rule, its deep light, its fill
-//   from light()), with the way toward the sun summed through the same balls. One pass, no steps.
+//   from light()), with the way toward the sun read through the same balls. One pass, no steps.
 const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
   {
     float thick = 0.0; float midT = 0.0; vec3 mc[${lobes}];
@@ -98,12 +98,13 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
     if(thick > 0.0){
       float sigma = uMilk.x;
       // The place its light is reckoned at: the middle of what the ray crosses, each ball by its length (so it moves
-      // smoothly from ball to ball), brought toward the eye by one mean free path where the body is deeper than that.
-      vec3 Pm = vWp + V * max(midT / thick - max(0.5 * thick - 1.0 / max(sigma, 1e-3), 0.0), 0.0);
+      // smoothly from ball to ball); the way from there toward the sun is the longest through any one ball (balls
+      // that overlap are one body, not two).
+      vec3 Pm = vWp + V * (midT / thick);
       float toSun = 0.0;
       for(int i = 0; i < ${lobes}; i++){
         vec3 oc = Pm - mc[i]; float bq = dot(oc, L.sunDir); float hq = bq * bq - dot(oc, oc) + uMilkLobe[i].w * uMilkLobe[i].w;
-        if(hq > 0.0){ float sq = sqrt(hq); toSun += max(-bq + sq, 0.0) - max(-bq - sq, 0.0); }
+        if(hq > 0.0){ float sq = sqrt(hq); toSun = max(toSun, max(-bq + sq, 0.0) - max(-bq - sq, 0.0)); }
       }
       thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
       float tauS = sigma * toSun;
