@@ -45,4 +45,21 @@ describe('address', () => {
     expect(parseAddress('/?diag=standins', config).diag).toBe(null);
     expect(parseAddress('/?diag=standins&mode=capture', config).diag).toBe('standins');
   });
+  it('the film\'s four names are read in capture only and round-trip', () => {
+    const film = parseAddress('/?mode=capture&opening=4.25&ui=0&ahead=1.5&touch=ring,drag', config);
+    expect(film.opening).toBe(4.25);
+    expect(film.ui).toBe(false);
+    expect(film.hoursAhead).toBe(1.5);
+    expect(film.touch).toEqual({ control: 'ring', state: 'drag' });
+    expect(parseAddress(formatAddress(film), config)).toEqual(film);
+    const live = parseAddress('/?opening=4.25&ui=0&ahead=1.5&touch=ring,drag', config);
+    expect([live.opening, live.ui, live.hoursAhead, live.touch]).toEqual([null, true, 0, null]);
+    expect(formatAddress(live)).toBe('/');
+  });
+  it('the film\'s four names take their absent value when they are not well formed', () => {
+    const bad = parseAddress('/?mode=capture&opening=soon&ui=no&ahead=24&touch=sky,down', config);
+    expect([bad.opening, bad.ui, bad.hoursAhead, bad.touch]).toEqual([null, true, 0, null]);
+    expect(parseAddress('/?mode=capture&touch=now,up', config).touch).toEqual({ control: 'now', state: 'up' });
+    expect(parseAddress('/?mode=capture&touch=now', config).touch).toBeNull();
+  });
 });

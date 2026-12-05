@@ -96,3 +96,26 @@ export const MINUTES_PER_HOUR = 60;
 
 /** The portfolio loop: each kind holds for 1 bar before it changes to the next (kit/01-BRIEF.md, The card, How it is drawn). */
 export const LOOP_HOLD_BARS = 1;
+
+// ------------------------------------------------------------ events in the runtime
+/** `gust` on the rainbow: 1 beat up, 2 held, 3 back. kit/spec/MOTION.md, 3.6 Rainbow, Events. */
+export const GUST_BEATS = 6;
+/** `sunbreak`: 2 beats up, 2 held, 4 back. kit/spec/MOTION.md, 2.3 Light, Event `sunbreak`. */
+export const SUNBREAK_BEATS = 8;
+/** `drip`: the bead swells over 1 beat (kit/spec/MOTION.md, 2.4), then falls; the fall's beat is the runtime's number, the kit gives none. */
+export const DRIP_BEATS = 2;
+/** The rainbow's natural rates per schedule. kit/spec/MOTION.md, 3.6 Rainbow, Events. */
+export const RAINBOW_GUSTS = 2;
+export const RAINBOW_DRIPS = 6;
+export const RAINBOW_SUNBREAKS = 1;
+/** Reduced motion: `sunbreak` stays at half strength, and a count that is halved. kit/spec/MOTION.md, 2.3 and 3.6, Reduced motion. */
+export const REDUCED_STRENGTH = 0.5;
+export const REDUCED_COUNT_SHARE = 0.5;
+/** Reduced motion: the bow fades up over 2 beats where it stands. kit/spec/MOTION.md, 3.6 Rainbow, Reduced motion. */
+export const BOW_FADE_BEATS = 2;
+/** Moves whose span is kept for the events after they end, in bars: one schedule. kit/spec/MOTION.md, 9.2 (events start again on the first beat after a move). */
+export const MOVE_MEMORY_BARS = 8;
+/** The short form of a kind change under the finger: 2 beats, cloud over and move, then clear. kit/spec/MOTION.md, 9.5 Dragging the hours. */
+export const KIND_SHORT_BEATS = 2;
+/** Millimetres in a metre, for the camera's drift (`camera.breathe` is in mm, the camera in m). */
+export const MM_PER_M = 1000;
