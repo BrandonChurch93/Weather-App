@@ -13,6 +13,9 @@ const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
 const hazeMean = (1 - Math.exp(-DECK.baseKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / DECK.baseKm);
 const frontTurn = (DECK.frontFromSunDeg * Math.PI) / 180;
+// The cover from the data, parted into masses and the thin bands in the gaps between them.
+const massCover = DECK.cover * DECK.massShare;
+const bandCover = (DECK.cover - massCover) / (1 - massCover);
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
 export const SKY_DECLARE = /* glsl */ `
@@ -44,9 +47,9 @@ vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() 
 float skyThrough(){
   // The bands are thin and scatter mostly forward, so on the sun's slant way they pass most of the light on rather than
   // stop it: the two-stream share of a layer that takes nothing up, 2 / (2 + (1 - g) x depth), with the layer's
-  // mean depth (cover x coverBands x bandDensity x depth) taken along the slant.
+  // mean depth (the masses at six tenths of their thickness on the mean, and the bands in the gaps) taken along the slant.
   float sy = max(uSunDir.y, 0.01);
-  return 2.0 / (2.0 + ${f((1 - DECK.dropAsymmetry) * DECK.cover * DECK.coverBands * DECK.bandDensity * DECK.depth)} / sy);
+  return 2.0 / (2.0 + ${f((1 - DECK.dropAsymmetry) * (massCover * DECK.massDepthPerKm * (DECK.topKm - DECK.baseKm) * DECK.massThick * 0.6 + (DECK.cover - massCover) * DECK.bandDensity * DECK.depth))} / sy);
 }
 // The share that comes straight through, never thrown: a slant ray is clear of the bands if it meets a gap at each
 // band it crosses, the bare share to the power of the bands crossed (one, and as many more as the layer's thickness
@@ -93,47 +96,91 @@ vec3 skyAirLit(vec3 d, vec3 lit, vec3 even){
   return skyOzone(mv, ms) * (once + skyMany(mv, ms));
 }
 vec3 skyAir(vec3 d){ return skyAirLit(d, vec3(1.0), vec3(0.0)); }
-// The sky's own cloud, met where the ray crosses its base. Returns its colour and how much of the sky it hides.
-// soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
-vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
-  float y = max(d.y, 0.0);
-  vec2 p = d.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm)}; // km from overhead, Earth's curve keeps it finite
-  float dist = length(p);
+// The layer's cloud at a place p (km from overhead) and a height share t (0 at the base, 1 at the top). x: the masses'
+// stuff, y: the thin bands' stuff, both 0 to 1. fineOn 0 leaves the moving fine noise out (the probes toward the sun).
+// thick: 1 in the shower's own cloud, 0 past its front.
+vec2 skyStuff(vec2 p, float t, float soft, float fineOn, out float thick){
   vec2 s = safeNormalize2(uSunDir.xz);
   vec2 along = vec2(s.x * ${f(Math.cos(band))} - s.y * ${f(Math.sin(band))}, s.x * ${f(Math.sin(band))} + s.y * ${f(Math.cos(band))});
   vec2 q = vec2(dot(p, vec2(-along.y, along.x)), dot(p, along));
-  float n = texture(uNoise, vec3(q.x / ${f(DECK.tileAcrossKm)}, q.y / ${f(DECK.tileAlongKm)}, 0.31)).r;
-  float fine = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, uLoop)).g;
-  float still = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
-  fine = mix(still, fine, ${f(DECK.billowShare)});
-  float field = mix(n, n * ${f(1 - DECK.fineShare)} + fine * ${f(DECK.fineShare)}, 1.0 - soft);
+  float dist = length(p);
+  float fine = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
+  if (fineOn > 0.5) fine = mix(fine, texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, uLoop)).g, ${f(DECK.billowShare)});
   // The shower's cloud ends nearest on the sun's side: its rim is measured part round, part as a front toward the sun's bearing.
   vec2 front = vec2(s.x * ${f(Math.cos(frontTurn))} - s.y * ${f(Math.sin(frontTurn))}, s.x * ${f(Math.sin(frontTurn))} + s.y * ${f(Math.cos(frontTurn))});
   float toward = mix(dist, max(dot(p, front), 0.0), ${f(DECK.frontShare)});
-  float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, toward); // 1 in the shower's own cloud, 0 past its front
-  float cover = mix(${f(DECK.cover * DECK.coverBands)}, ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick);
-  float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
-  float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick);
-  // The break: the cloud is open there, and the way toward the sun under it is lit.
+  thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, toward);
+  float inField = 1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist);
+  float inLayer = step(0.0, t) * step(t, 1.0);
+  // The masses: bodies that fill the layer from its base and narrow upward, their edges torn by the fine noise.
+  float m = texture(uNoise, vec3(q.x / ${f(DECK.massAcrossKm)}, q.y / ${f(DECK.massAlongKm)}, 0.53)).r;
+  // Each body lies at its own height in the layer and is thickest at its middle, so far bodies stack as level bars.
+  float mid = clamp(0.5 + (texture(uNoise, vec3(q.x / ${f(DECK.massAcrossKm * DECK.massHeightTiles)} + 0.37, q.y / ${f(DECK.massAlongKm * DECK.massHeightTiles)}, 0.19)).r - 0.5) * ${f(DECK.massHeightSpread)}, ${f(DECK.massThick * 0.5)}, ${f(1 - DECK.massThick * 0.5)});
+  float off = abs(t - mid) / ${f(DECK.massThick * 0.5)};
+  float mf = mix(m, m * ${f(1 - DECK.massRagged)} + fine * ${f(DECK.massRagged)}, 1.0 - soft) - ${f(DECK.massTaper)} * off * off;
+  float me = ${f(0.5 - (massCover - 0.5) * DECK.fieldSpread)};
+  float mass = smoothstep(me - ${f(DECK.massEdgeSoft)}, me + ${f(DECK.massEdgeSoft)}, mf) * (1.0 - smoothstep(0.8, 1.0, off)) * inField * inLayer;
+  // The thin bands in the gaps between the masses.
+  float n = texture(uNoise, vec3(q.x / ${f(DECK.tileAcrossKm)}, q.y / ${f(DECK.tileAlongKm)}, 0.31)).r;
+  float bf = mix(n, n * ${f(1 - DECK.fineShare)} + fine * ${f(DECK.fineShare)}, 1.0 - soft);
+  float be = ${f(0.5 - (bandCover - 0.5) * DECK.fieldSpread)};
+  float bands = smoothstep(be - ${f(DECK.edgeSoft)}, be + ${f(DECK.edgeSoft)}, bf) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inField * inLayer;
+  return vec2(mass, bands);
+}
+// The sky's own cloud: a layer between its base and its top, crossed in steps along the ray from the base upward.
+// At each step the stuff met is lit by the one sun, less what the cloud toward the sun takes (two probes on the sun's
+// slant way), and by the sky; the nearer steps hide the farther. Returns its colour and how much of the sky it hides.
+// soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
+vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
+  float y = max(d.y, 0.0);
+  vec2 perKm = d.xz / (y + ${f(DECK.curve)}); // km over the ground per km of height, Earth's curve keeps it finite
+  vec2 p = perKm * ${f(DECK.baseKm)};
+  float dist = length(p);
+  vec2 s = safeNormalize2(uSunDir.xz);
+  vec2 front = vec2(s.x * ${f(Math.cos(frontTurn))} - s.y * ${f(Math.sin(frontTurn))}, s.x * ${f(Math.sin(frontTurn))} + s.y * ${f(Math.cos(frontTurn))});
+  // The height share the sun's ray gains for each km toward the sun.
+  float rise = uSunDir.y / max(length(uSunDir.xz), 0.05) / ${f(DECK.topKm - DECK.baseKm)};
   float open = skyBreak(d);
-  dens *= (1.0 - open) * (1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist));
-  thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
-  float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
   float mu = dot(d, uSunDir);
   float g = ${f(DECK.sunForward)};
   float fwd = (1.0 - g * g) / safePow(1.0 + g * g - 2.0 * g * mu, 1.5);
-  float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
-  under = skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
-  // The sun enters the field from its open edge: a band at the edge stands in the sun, one overhead only in what the
-  // bands between let through.
+  vec3 zen = skyAir(vec3(0.0, 1.0, 0.0));
+  under = skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  // The sun enters the field from its open edge: cloud at the edge stands in the sun, cloud overhead only in what
+  // the layer between lets through.
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
   float sunIn = safePow(skyThrough(), inField), sunBare = safePow(skyBare(), inField);
-  // What comes straight from the sun is thrown on toward the eye that faces it; what the bands between have already
-  // thrown about lights the band evenly.
-  vec3 col = uSunBand * lit * (${f(DECK.sunEven)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.bandSkyShare)} * (1.0 - thick);
+  float clear = 1.0, thick = 0.0;
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < ${DECK.steps}; i++) {
+    float t = (float(i) + 0.5) / ${f(DECK.steps)};
+    vec2 at = perKm * mix(${f(DECK.baseKm)}, ${f(DECK.topKm)}, t);
+    float th;
+    vec2 stuff = skyStuff(at, t, soft, 1.0, th) * (1.0 - open);
+    th *= 1.0 - open;
+    if (i == 0) thick = th;
+    float inBand = i == ${DECK.bandStep} ? 1.0 : 0.0;
+    float depth = (stuff.x * ${f(DECK.massDepthPerKm * (DECK.topKm - DECK.baseKm) / DECK.steps)} + stuff.y * inBand * ${f(DECK.depth)}) * slant;
+    if (depth > 0.001) {
+      float tp;
+      float a = skyStuff(at + s * ${f(DECK.probeKm[0])}, t + rise * ${f(DECK.probeKm[0])}, 1.0, 0.0, tp).x;
+      float b = skyStuff(at + s * ${f(DECK.probeKm[1])}, t + rise * ${f(DECK.probeKm[1])}, 1.0, 0.0, tp).x;
+      float toSun = ${f(DECK.massDepthPerKm)} * (stuff.x * ${f(DECK.probeKm[0] * 0.5)} + a * ${f(DECK.probeKm[1] * 0.5)} + b * ${f(DECK.probeKm[1])});
+      float lit = exp(-${f(DECK.massShut)} * toSun - stuff.y * inBand * mix(${f(DECK.bandShut)}, 1.0, th) * ${f(DECK.shutOut)}) * (1.0 - th * ${f(DECK.thickShut)});
+      // What comes straight from the sun is thrown on toward the eye that faces it; what the layer has already
+      // thrown about lights the cloud evenly, a mass more than a thin band.
+      float body = stuff.x / max(stuff.x + stuff.y * inBand, 1e-4);
+      vec3 c = uSunBand * lit * (mix(${f(DECK.sunEven)}, ${f(DECK.massLit)}, body) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(1.0, ${f(DECK.massUnder)}, body) + zen * ${f(DECK.bandSkyShare)} * (1.0 - th) * mix(1.0, ${f(DECK.massSky)}, body);
+      float hid = 1.0 - exp(-depth);
+      sum += clear * hid * c;
+      clear *= 1.0 - hid;
+    }
+  }
+  float hide = (1.0 - clear) * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
+  vec3 col = sum / max(1.0 - clear, 1e-4);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
   // rain, as far as the front on this bearing. That part gives the

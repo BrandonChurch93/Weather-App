@@ -29,10 +29,10 @@ describe('sky-sun-cover', () => {
     expect((u.uSunCol.value as number[]).every((v) => v > 0)).toBe(true);
   });
 
-  it('the rainbow kind has a break at the sun, so the share at the Showcase moment is high', () => {
+  it('the rainbow kind has a break at the sun, so the share of the sun on the sculpture at the Showcase moment stays over 0.9', () => {
     expect(BREAK.rainbow).toBeDefined();
     const share = sunShare(SUN, DECK.cover, 'rainbow');
-    expect(share).toBeGreaterThan(0.8);
+    expect(share).toBeGreaterThan(0.9);
     expect(share).toBeLessThanOrEqual(1);
     const u = skyUniforms();
     setSky(u, { sunDirection: SUN, sunAltitudeDeg: 7.54, loop01: 0 });
