@@ -18,12 +18,14 @@ import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { SearchDim } from './dim';
-import { OVER_ROUTES, controlShares, screenPropsOf, underPropsOf } from './face';
+import { OVER_ROUTES, controlShares, litMove, screenPropsOf, underPropsOf } from './face';
+import { litFills, tabPillBoxes } from './panels';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
 import { routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, PRESSED_WHITE } from './settings';
+import { fontWordWidth } from './wordWidth';
 import styles from './Frame.module.css';
 
 export interface FrameProps {
@@ -287,6 +289,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     const shownShare = controlsArrived * share;
     return shownShare < 1 ? { ...style, opacity: shownShare } : style;
   };
+  // The tab pill's lit inner pill in a move between two tabs (D197): it travels from the old word to the new, or
+  // under reduced motion goes and comes with the fade, on the boxes the canvas's face is formed from (panels.ts).
+  // At rest the fill is the lit word's own box and nothing is measured.
+  const lit = searching ? null : litMove(moving);
+  const litWords = lit && places.tabPill ? fontWordWidth(frame.layout) : null;
+  const litBoxes = litWords && places.tabPill ? tabPillBoxes(places.tabPill, frame.s, tab, litWords) : null;
+  const tabFills = lit && litBoxes ? litFills(litBoxes, tab, lit).map((fill) => ({ x: fill.rect.x - litBoxes.pill.x, width: fill.rect.width, shown: fill.shown })) : null;
   // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
   // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
   const hand = route === 'now' && hours ? hours.read() : null;
@@ -340,7 +349,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       ) : null}
       {places.tabPill ? (
         <div key="tab-pill" className={styles.part} style={arriving(boxStyle(places.tabPill))} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={tab} dimmed={searching} onTab={store.openTab} />
+          <TabPill s={frame.s} tabs={TABS} lit={tab} dimmed={searching} onTab={store.openTab} fills={tabFills} />
         </div>
       ) : null}
       {places.searchField ? (
