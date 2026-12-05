@@ -130,9 +130,9 @@ export function crescentMiddle(shape: MoonShape = MOON): Point[] {
   return out;
 }
 /** How a crescent leans (its horns' line against upright, degrees) and its half thickness at the middle (share of the span). */
-export interface MoonShape { readonly tiltDeg: number; readonly thick: number }
+export interface MoonShape { readonly tiltDeg: number; readonly thick: number; /** Over 1: thickest below the middle, the upper horn longer and thinner. */ readonly skew?: number }
 /** The crescent's half thickness at a share of its way from horn to horn, share of the span. */
-export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * u), MOON.sharp));
+export const crescentHalf = (u: number, shape: MoonShape = MOON): number => Math.max(MOON.hornShare, shape.thick * Math.pow(Math.sin(Math.PI * Math.pow(u, shape.skew ?? 1)), MOON.sharp));
 /** The crescent: a round body swept along its middle line, thickest at its middle and drawn to a point at each horn, so the glass has a curved face to bend and light by. */
 export const crescentMesh = (spanM: number, shape: MoonShape = MOON): FamilyMesh => taperTube(scaled(crescentMiddle(shape), spanM), (u) => spanM * crescentHalf(u, shape), MOON.sides, MOON.flat);
 
