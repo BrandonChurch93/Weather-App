@@ -8,10 +8,11 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
+import { loopBars } from '../src/motion/clock';
 import { mapCityPoints } from '../src/scenes/map/chips';
 import { CHIP_DOT } from '../src/ui/screens/group3/chips';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -342,3 +343,33 @@ describe('The Map\'s chips (section 4, Chips, R24)', () => {
   });
 });
 
+describe('the knob\'s light at rest (MOTION 11, Time bar)', () => {
+  it('swells on beat 1 of each bar and is at rest for the bar\'s other beats', () => {
+    expect(knobSwell(0, false)).toBe(0);
+    expect(knobSwell(0.125, false)).toBeCloseTo(1, 9);
+    expect(knobSwell(0.0625, false)).toBeCloseTo(0.5, 9);
+    for (const bars of [0.25, 0.5, 0.75, 0.99]) expect(knobSwell(bars, false)).toBe(0);
+    for (const bars of [0.03, 0.125, 0.2]) expect(knobSwell(bars + 1, false)).toBeCloseTo(knobSwell(bars, false), 9);
+  });
+
+  it('with reduced motion swells once a loop', () => {
+    const loop = loopBars();
+    expect(knobSwell(0.125, true)).toBeCloseTo(1, 9);
+    for (let bar = 1; bar < loop; bar += 1) expect(knobSwell(bar + 0.125, true)).toBe(0);
+    expect(knobSwell(loop + 0.125, true)).toBeCloseTo(1, 9);
+  });
+
+  it('widens the ring of light round the knob and says so, and the knob itself keeps its size', () => {
+    const at = MAP_PLACES.desktop.bar;
+    const ring = (at.halo - at.knob) / 2;
+    const barAt = (motionBars: number): string => html(named(map.parts({ ...props(FRAMES.desktop, day), time: { motionBars, worldMinutes: 0 } } as ScreenProps), 'time-bar'));
+    const rest = barAt(0.5);
+    expect(rest).toContain(`box-shadow:0 0 0 ${ring}px`);
+    expect(rest).not.toContain('data-knob-swell');
+    const full = barAt(0.125);
+    expect(full).toContain(`box-shadow:0 0 0 ${ring * (1 + KNOB_SWELL.by)}px`);
+    expect(full).toContain('data-knob-swell="1"');
+    const knob = (bar: string): string => /<span[^>]*data-knob=""[^>]*>/.exec(bar)![0].replace(/box-shadow:[^;"]*/, '').replace(/ data-knob-swell="[^"]*"/, '');
+    expect(knob(full)).toBe(knob(rest));
+  });
+});

@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
 import { boxGap, CHIP_SWELL, chipSwell, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
-import { chipRoom } from '../src/ui/screens/group3/chipRoom';
+import { chipRoom, linesIn, MAP_LINE_PITCH, mapBlockPlaces } from '../src/ui/screens/group3/chipRoom';
 import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
 import { typeWidth } from '../src/ui/type/width';
@@ -419,5 +419,44 @@ describe('the dots\' swell (MOTION 11, City chips)', () => {
     expect(markup(swollen)).toContain('data-chip-swell="1"');
     expect(markup(swollen).replace(/;transform:scale\([0-9.]+\)/, '').replace(' data-chip-swell="1"', '')).toBe(markup(still));
     expect(swollen.map((part) => part.at)).toEqual(still.map((part) => part.at));
+  });
+});
+
+describe('the legend under the line on a phone (iPhone 09 to 12; DATA 3.11 lines of other days)', () => {
+  const phone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
+  const ONE_LINE = ['Moving east at 18 mph. Rain ends in Denver by 10 PM.', 'Strongest east of Denver. 12 mph in Albuquerque.', '96° in El Paso. Cooler behind the rain in Denver.', 'Overcast north of Boise. Clear south of Albuquerque.'];
+  const TWO_LINES = 'South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.';
+
+  it('the pictures\' own lines take one line of the 353 px and the legend stands at the pictures\' 232', () => {
+    for (const line of ONE_LINE) {
+      expect(linesIn(line, 13, 500, 353), line).toBe(1);
+      expect(mapBlockPlaces(phone, { line }).legend.y).toBe(232);
+    }
+    expect(mapBlockPlaces(phone).legend.y).toBe(232);
+  });
+
+  it('a line of two lines moves the legend, and the box the chips keep clear of, down by one line of it', () => {
+    expect(linesIn(TWO_LINES, 13, 500, 353)).toBe(2);
+    const drop = 13 * MAP_LINE_PITCH;
+    expect(mapBlockPlaces(phone, { line: TWO_LINES }).legend.y).toBeCloseTo(232 + drop, 6);
+    const legendOf = (line: string) => chipRoom(phone, { title: 'Mountain West', headline: 'Wind across the Plains.', line }).keepOut[2]!;
+    expect(legendOf(TWO_LINES).y - legendOf(ONE_LINE[1]!).y).toBeCloseTo(drop, 6);
+    // The line's own foot stays above the legend: the line starts 77.4 under the block's top at 124.
+    expect(124 + 77.4 + 2 * drop).toBeLessThan(232 + drop);
+  });
+
+  it('a narrower phone wraps sooner, and Desktop, iPad and Short never move their legend', () => {
+    const narrow = frameLayout(320, 640, { top: 20, right: 0, bottom: 0, left: 0 });
+    expect(mapBlockPlaces(narrow, { line: ONE_LINE[0] }).legend.y).toBeGreaterThan(232);
+    for (const [W, H] of [[1408, 792], [1194, 834], [667, 375]] as const) {
+      const frame = frameLayout(W, H);
+      expect(mapBlockPlaces(frame, { line: TWO_LINES }).legend.y).toBe(mapBlockPlaces(frame).legend.y);
+    }
+  });
+
+  it('counts by whole words and never less than one line', () => {
+    expect(linesIn('', 13, 500, 353)).toBe(1);
+    expect(linesIn('Overcast', 13, 500, 10)).toBe(1);
+    expect(linesIn('one two three', 13, 500, 30)).toBe(3);
   });
 });
