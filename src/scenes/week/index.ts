@@ -3,7 +3,7 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PITCH_M } from './settings';
 
 const UNIT = 'week';
@@ -17,7 +17,7 @@ export default defineScene({
     const rest = screenRest(config, UNIT, layout);
     const count = HEIGHT_SHARES.length;
     const side = pillars.widthM * ICON_SIDE_SHARE;
-    const objects: WorldObject[] = skyAndWater(UNIT);
+    const objects: WorldObject[] = worldOf(address, config);
     HEIGHT_SHARES.forEach((share, day) => {
       const x = (day - (count - 1) / 2) * PITCH_M[layout];
       const height = pillars.tallestM * share;

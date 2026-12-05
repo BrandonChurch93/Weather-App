@@ -5,7 +5,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'humidity';
 
@@ -16,7 +16,7 @@ export default defineScene({
     const layout = format.layout;
     const drop = cameraConfig(config).heroes.drop;
     const place = instrumentPlace(config, layout, UNIT);
-    const objects = skyAndWater(UNIT);
+    const objects = worldOf(address, config);
     objects.push(box(UNIT, 'humidity.drop', 'drop', at(place, drop.hoverM[layout] + drop.heightM / 2), [drop.widthM, drop.heightM, drop.widthM], { phase: 0 }));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },

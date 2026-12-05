@@ -4,7 +4,7 @@
 import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { ObjectValue, Vec3, WorldAir, WorldObject } from '../core/frame';
-import { SHOWCASE_KIND } from './settings';
+import { SHOWCASE_KIND, WORLD_SKY_ID, WORLD_WATER_ID } from './settings';
 
 const NO_TURN: Vec3 = [0, 0, 0];
 const TRUE_SIZE: Vec3 = [1, 1, 1];
@@ -37,7 +37,13 @@ export function box(unit: string, id: string, part: string, centre: Vec3, size: 
   return { id, part, unit, at: { position: centre, rotation, scale: TRUE_SIZE }, box: size, values };
 }
 
-/** The sky and the water of a screen. */
-export function skyAndWater(unit: string): WorldObject[] {
-  return [box(unit, `${unit}.sky`, 'sky', [0, 0, 0], [0, 0, 0]), box(unit, `${unit}.water`, 'water', [0, 0, 0], [0, 0, 0])];
+/**
+ * The world's own objects, the same on every screen of one kind (D47): the
+ * sky and the water. They belong to the kind in view, not to the screen, and
+ * carry nothing of the screen's name. The kind's weather joins them here,
+ * read from the one list of src/scenes/now/, once that list is given.
+ */
+export function worldOf(address: Address, config: AppConfig): WorldObject[] {
+  const unit = kindOf(address, config).name;
+  return [box(unit, WORLD_SKY_ID, 'sky', [0, 0, 0], [0, 0, 0]), box(unit, WORLD_WATER_ID, 'water', [0, 0, 0], [0, 0, 0])];
 }

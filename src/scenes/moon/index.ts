@@ -5,7 +5,7 @@
 import { defineScene } from '../contract';
 import { cameraConfig } from '../camera';
 import { at, instrumentCamera, instrumentPlace } from '../instruments';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 
 const UNIT = 'moon';
 
@@ -15,7 +15,7 @@ export default defineScene({
   stage({ address, format, config }) {
     const ball = cameraConfig(config).heroes.ball;
     const place = instrumentPlace(config, format.layout, UNIT);
-    const objects = skyAndWater(UNIT);
+    const objects = worldOf(address, config);
     objects.push(box(UNIT, 'moon.ball', 'moon-ball', at(place, ball.hoverM + ball.widthM / 2), [ball.widthM, ball.widthM, ball.widthM], { phase: 0 }));
     return { camera: instrumentCamera(config, format, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
   },

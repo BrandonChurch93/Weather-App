@@ -5,7 +5,7 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, metresPerPx, restCamera, screenRest } from '../camera';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 import { HOURS, LOWEST_X, OVERRUN_SHARE, SEGMENTS } from './settings';
 
 const UNIT = 'tonight';
@@ -28,7 +28,7 @@ export default defineScene({
     const rise = Math.max(0, (rest.box.y1 - rest.box.y0) * mPerPx - tube - hour);
     const foot = (x: number) => hover + rise * ((x - lowestX) / reach) ** 2;
 
-    const objects: WorldObject[] = skyAndWater(UNIT);
+    const objects: WorldObject[] = worldOf(address, config);
     const length = (frameWidthM * OVERRUN_SHARE) / SEGMENTS;
     for (let index = 0; index < SEGMENTS; index += 1) {
       const x = (index + 0.5 - SEGMENTS / 2) * length;

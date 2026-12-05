@@ -248,6 +248,35 @@ describe('the offsets', () => {
   });
 });
 
+describe('the world is one world on every screen (D47)', () => {
+  const ROUTES = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources'];
+  const worldOfRoute = (route: string, layout: Layout) =>
+    frameAt(route, layout)
+      .objects.filter((object) => object.id.startsWith('world.'))
+      .map((object) => ({ id: object.id, part: object.part, unit: object.unit, at: object.at, box: object.box, values: object.values }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  // Now and Search are staged by the kinds' folders, not by these scenes: they join the pairs once they name the world's objects `world.`.
+  const named = (route: string) => worldOfRoute(route, 'desktop').length > 0;
+
+  it('every screen of these scenes gives the sky and the water under the world\'s ids, and no object of the world under a screen\'s name', () => {
+    for (const route of ROUTES.filter((name) => name !== 'now' && name !== 'search')) {
+      for (const layout of LAYOUTS) {
+        const frame = frameAt(route, layout);
+        expect(worldOfRoute(route, layout).map((object) => `${object.id}:${object.part}`), route).toEqual(['world.sky:sky', 'world.water:water']);
+        for (const object of frame.objects.filter((o) => o.part === 'sky' || o.part === 'water' || o.part === 'light')) expect(object.id.startsWith('world.'), `${route} ${object.id}`).toBe(true);
+      }
+    }
+  });
+
+  it('for every pair of the routes at one kind the world\'s objects are equal: ids, parts, staging and values', () => {
+    const routes = ROUTES.filter(named);
+    expect(routes.length).toBeGreaterThanOrEqual(12);
+    for (const layout of LAYOUTS) {
+      for (const from of routes) for (const to of routes) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
+    }
+  });
+});
+
 describe('Sources', () => {
   it('shows the sky and the water of Places with no domes', () => {
     const frame = frameAt('sources', 'desktop');
