@@ -13,7 +13,7 @@
  * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
  * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
  * draws: I03 (sun and cloud), I09 (moon and cloud), I12 (cloud and drops), I17 (cloud and bolt), I27 (cloud and bars),
- * `gauge` (dial and needle), `sunset` (frame with arrow, and dome). Their pieces are two bodies of different glass (two
+ * `gauge` (dial and needle), `sunset` and `sunrise` (frame with arrow, and dome). Their pieces are two bodies of different glass (two
  * milk bodies, or a fire); one draw needs one shared body look, a fit against the pictures (Phase 4, unit `icons`).
  */
 export const STAND_IN_ICON_BOX_DRAWS = true;
@@ -58,7 +58,7 @@ export const LAB_BOXES: readonly { id: string; code: string; x: number; y: numbe
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'sunrise', 'clear-night'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -75,6 +75,13 @@ export const THIN_EDGE_PX = 1;
 /** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube takes the zenith's blue with a little of the horizon; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
 export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [60, 3, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
+/**
+ * How an arriving or leaving small thing is drawn (MOTION 9.1 `form`, `unform`; 9.2 the fade): the grades the frame hands
+ * (glass, vapour, opacity) in `levels` steps, since a dress takes its look when it is made. `clouded`: the body of vapour
+ * that stands through a thing whose glass is all clouded over (the pale frost's look, a mass `massTimes` the thing's
+ * width). `thinSpans`: how far in from its outline, in widths of the thing, a body half here is mixed into what is behind it.
+ */
+export const ARRIVAL = { levels: 8, clouded: { massTimes: 3, depthAcross: 1.2, bright: 0.68, cover: 0.9, sun: 3, fill: SILVER.thin }, thinSpans: 0.5 } as const;
 export const TITLE_GLYPH = { share: 0.9, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
