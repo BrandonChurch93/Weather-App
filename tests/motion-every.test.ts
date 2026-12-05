@@ -45,39 +45,83 @@ const real = (state: motion.Shown, motionBars: number): Staged => {
 const cameraNumbers = (camera: WorldCamera): number[] => [...camera.position, camera.yawDeg, camera.pitchDeg, camera.headingDeg, camera.focalPx, camera.axisX, camera.near, camera.far, camera.farSoftPx];
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
 
-/** One move at 60 frames a second. Returns what went wrong, frame by frame; nothing when the weather never stopped. */
-function walk(from: motion.Shown, to: motion.Shown): string[] {
-  const label = `${from.address.route}${from.address.kind ? `?kind=${from.address.kind}` : ''} to ${to.address.route}${to.address.kind ? `?kind=${to.address.kind}` : ''} (${from.layout})`;
+/** The place's world and weather: ids that begin `world.` and carry nothing of a screen's name (the lead's ruling D47). */
+const isWorld = (id: string) => id.startsWith('world.');
+const ALWAYS = ['world.sky', 'world.water'];
+const kindOf = (state: motion.Shown) => state.address.kind ?? frameOf(state, 0).air.kind;
+const said = (state: motion.Shown) => `/${state.address.route}${state.address.kind ? `?kind=${state.address.kind}` : ''}`;
+
+/**
+ * One move at 60 frames a second, through the real `stageFrame`. Returns what
+ * went wrong, frame by frame; nothing when the weather never stopped:
+ * - `world.sky` and `world.water` are there exactly once in every frame, with no `arrival`;
+ * - the phase of anything `world.*` that loops is the motion time's (the one its own staging gives at that motion time);
+ * - between two screens of one kind both give the same `world.*` objects, and each holds the same way;
+ * - between two kinds a `world.*` thing both hold never gets an `arrival`, and one that a single end holds leaves by `unform` or arrives by `form`;
+ * - no id twice; nothing appears or vanishes whole in one frame; the loop phase and S never jump; the camera never steps (M11);
+ * - the move ends on the arrived screen's own staging, object for object.
+ */
+function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
+  const label = `${said(from)} to ${said(to)} (${from.layout}${to.layout === from.layout ? '' : ` to ${to.layout}`}${note})`;
   let mover = motion.moverFollow(motion.moverAt(from), to, START_BARS);
   if (mover.legs.length !== 1) return [`${label}: no move`];
   const leg = mover.legs[0];
-  const frames = Math.round(leg.move.lengthBeats / 4 * FRAMES_PER_BAR) + Math.ceil(FRAMES_PER_BAR / 4);
+  const lengthFrames = (leg.move.lengthBeats / 4) * FRAMES_PER_BAR;
+  const frames = Math.round(lengthFrames) + Math.ceil(FRAMES_PER_BAR / 4);
   const a = real(from, START_BARS);
   const b = real(to, START_BARS);
-  // The things both screens hold under one id, the same part: the sky, the water, the weather's box. They are one thing through the move.
-  const held = a.objects.filter((one) => b.objects.some((other) => other.id === one.id && other.part === one.part)).map((one) => one.id);
+  const inA = new Set(a.objects.map((one) => one.id).filter(isWorld));
+  const inB = new Set(b.objects.map((one) => one.id).filter(isWorld));
   const wrong: string[] = [];
-  if (held.length === 0) wrong.push(`${label}: the two screens hold nothing in common`);
-  const most = cameraNumbers(a.camera).map((value, i) => (Math.abs(cameraNumbers(b.camera)[i] - value) * FASTEST) / (leg.move.lengthBeats / 4 * FRAMES_PER_BAR) + 1e-9);
-  const scaleMost = (Math.abs(motion.timeScale(to.address.kind ?? 'rainbow') - motion.timeScale(from.address.kind ?? 'rainbow')) * FASTEST) / FRAMES_PER_BAR + 1e-9;
+  if (kindOf(from) === kindOf(to)) {
+    const onlyA = [...inA].filter((id) => !inB.has(id));
+    const onlyB = [...inB].filter((id) => !inA.has(id));
+    if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
+  }
+  const most = cameraNumbers(a.camera).map((value, i) => (Math.abs(cameraNumbers(b.camera)[i] - value) * FASTEST) / lengthFrames + 1e-9);
+  const scaleMost = (Math.abs(motion.timeScale(kindOf(to)) - motion.timeScale(kindOf(from))) * FASTEST) / FRAMES_PER_BAR + 1e-9;
   let before: motion.StagedMove = a;
   let phase = motion.loopPhase(START_BARS);
   let last: motion.StagedMove = a;
   for (let f = 0; f <= frames; f += 1) {
     const bars = START_BARS + f * FRAME_BARS;
     mover = motion.moverSettle(mover, bars);
-    const staged = motion.moverStaged(mover, bars, (state) => real(state, bars));
+    const fromNow = real(from, bars);
+    const toNow = real(to, bars);
+    const staged = motion.moverStaged(mover, bars, (state) => (state === to ? toNow : state === from ? fromNow : real(state, bars)));
+    const moving = motion.moveNow(mover, bars);
+    const under = moving !== null && moving.state.share > 0;
     const ids = staged.objects.map((one) => one.id);
     if (new Set(ids).size !== ids.length) wrong.push(`${label}, frame ${f}: an id twice`);
-    // Never unformed, never missing: what both screens hold.
-    for (const id of held) {
+    // The sky and the water: once, whole, in every frame.
+    for (const id of ALWAYS) {
       const found = staged.objects.filter((one) => one.id === id);
       if (found.length !== 1) wrong.push(`${label}, frame ${f}: ${id} is there ${found.length} times`);
-      else if (arrivalOf(found[0])?.way === 'unform' || arrivalOf(found[0])?.way === 'form') wrong.push(`${label}, frame ${f}: ${id} is unformed or formed`);
     }
+    for (const one of staged.objects) {
+      if (!isWorld(one.id)) continue;
+      const arrival = arrivalOf(one);
+      if (inA.has(one.id) && inB.has(one.id)) {
+        // Both ends hold it: it is one thing through the move and never arrives or leaves.
+        if (arrival) wrong.push(`${label}, frame ${f}: ${one.id}, which both ends hold, has an arrival (${arrival.way})`);
+      } else if (inA.has(one.id)) {
+        if (under && arrival?.way !== 'unform') wrong.push(`${label}, frame ${f}: ${one.id}, which only the first end holds, does not leave by unform (${arrival?.way ?? 'no arrival'})`);
+        if (!moving && f > 0) wrong.push(`${label}, frame ${f}: ${one.id} is still there after the move`);
+      } else if (inB.has(one.id)) {
+        if (under && arrival?.way !== 'form') wrong.push(`${label}, frame ${f}: ${one.id}, which only the second end holds, does not arrive by form (${arrival?.way ?? 'no arrival'})`);
+        if (f === 0) wrong.push(`${label}, frame 0: ${one.id} is there before the move`);
+      }
+      // What loops runs on the motion time: its phase is the one its own staging gives at this motion time.
+      if (typeof one.values.phase === 'number') {
+        const own = [toNow, fromNow].map((staging) => staging.objects.find((other) => other.id === one.id)?.values.phase).filter((value) => typeof value === 'number');
+        if (!own.some((value) => Math.abs((value as number) - (one.values.phase as number)) < 1e-12)) wrong.push(`${label}, frame ${f}: the phase of ${one.id} is not the motion time's`);
+      }
+    }
+    // A world thing both ends hold is in every frame.
+    for (const id of inA) if (inB.has(id) && !ids.includes(id)) wrong.push(`${label}, frame ${f}: ${id}, which both ends hold, is missing`);
     // Nothing appears or vanishes whole in one frame: what is new this frame, or was there and is gone, is arriving or leaving.
     if (f > 0) {
-      const was = new Map(before.objects.map((one) => [one.id, one]));
+      const was = new Set(before.objects.map((one) => one.id));
       const now = new Set(ids);
       for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
       for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
@@ -107,6 +151,8 @@ function walk(from: motion.Shown, to: motion.Shown): string[] {
   }
   return wrong;
 }
+/** The first faults of a walk, and how many more of the same move there were: enough to name the fault, short enough to read. */
+const first = (wrong: string[]) => (wrong.length > 2 ? [...wrong.slice(0, 2), `... and ${wrong.length - 2} more of that move`] : wrong);
 
 /** What `stageFrame` has of its own in this branch. */
 const nowObjects = (layout: Layout) => frameOf(shown('/now', layout), 0).objects.map((one) => one.id).join(' ');
@@ -118,7 +164,7 @@ const write = () => {
   writeFileSync(join(ROOT, 'out', 'work', 'motion', 'every.json'), JSON.stringify(record, null, 2));
 };
 
-describe('every kind and every route, every move without a stop in the weather (through stageFrame)', () => {
+describe('every kind and every route through stageFrame: every move without a stop in the weather', () => {
   it('every kind is reached by ?kind= and stages a frame that names it', () => {
     expect(KINDS.length).toBe(25);
     for (const kind of KINDS) {
@@ -137,7 +183,7 @@ describe('every kind and every route, every move without a stop in the weather (
     let pairs = 0;
     for (const from of KINDS) for (const to of KINDS) {
       if (from === to) continue;
-      wrong.push(...walk(shown(`/now?kind=${from}`, 'desktop'), shown(`/now?kind=${to}`, 'desktop')).slice(0, 3));
+      wrong.push(...first(walk(shown(`/now?kind=${from}`, 'desktop'), shown(`/now?kind=${to}`, 'desktop'))));
       pairs += 1;
     }
     expect(pairs).toBe(600);
@@ -154,7 +200,7 @@ describe('every kind and every route, every move without a stop in the weather (
     let pairs = 0;
     for (const layout of ['desktop', 'iphone'] as const) for (const from of ROUTES) for (const to of ROUTES) {
       if (from === to) continue;
-      wrong.push(...walk(shown(`/${from}`, layout), shown(`/${to}`, layout)).slice(0, 3));
+      wrong.push(...first(walk(shown(`/${from}`, layout), shown(`/${to}`, layout))));
       pairs += 1;
     }
     expect(ROUTES.length).toBe(14);
@@ -169,10 +215,22 @@ describe('every kind and every route, every move without a stop in the weather (
     write();
     console.info(`routes with a staging of their own: ${own.join(', ')}; staged as Now is: ${notCovered.join(', ') || 'none'}`);
   });
-  it('a kind change on every route that is not Now, and a route change that changes the kind as well', () => {
+  it('a kind change on every route, and a route change that changes the kind as well', () => {
     const wrong: string[] = [];
-    for (const route of ROUTES) wrong.push(...walk(shown(`/${route}?kind=rain`, 'desktop'), shown(`/${route}?kind=snow`, 'desktop')).slice(0, 3));
-    wrong.push(...walk(shown('/now?kind=thunderstorm', 'ipad'), shown('/tonight?kind=clear_night', 'ipad')).slice(0, 3));
+    for (const route of ROUTES) wrong.push(...first(walk(shown(`/${route}?kind=rain`, 'desktop'), shown(`/${route}?kind=snow`, 'desktop'))));
+    wrong.push(...first(walk(shown('/now?kind=thunderstorm', 'ipad'), shown('/tonight?kind=clear_night', 'ipad'))));
+    expect(wrong).toEqual([]);
+  });
+  it('a place change, an hour move and the layout changes', () => {
+    const wrong: string[] = [];
+    wrong.push(...first(walk(shown('/now', 'desktop'), shown('/now?place=seattle-wa', 'desktop'), ', a place change')));
+    wrong.push(...first(walk(shown('/places', 'iphone'), shown('/places?place=seattle-wa', 'iphone'), ', a place change')));
+    wrong.push(...first(walk(shown('/now?time=09:00', 'desktop'), shown('/now?time=21:00', 'desktop'), ', an hour move')));
+    wrong.push(...first(walk(shown('/tonight?time=09:00', 'iphone'), shown('/tonight?time=15:00', 'iphone'), ', an hour move')));
+    for (const [from, to] of [['desktop', 'ipad'], ['ipad', 'iphone'], ['iphone', 'desktop']] as const) {
+      wrong.push(...first(walk(shown('/now', from), shown('/now', to))));
+      wrong.push(...first(walk(shown('/week?kind=snow', from), shown('/week?kind=snow', to))));
+    }
     expect(wrong).toEqual([]);
   });
 });
