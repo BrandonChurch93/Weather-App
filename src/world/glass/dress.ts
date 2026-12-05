@@ -8,6 +8,7 @@
 // floor bends by its true radius, only where the dress names `slabM` or `floorM` (the small bodies' glass, D80).
 import * as THREE from 'three';
 import { GLASS } from './settings';
+import { VAPOUR } from '../vapour/settings';
 import { BACK_FRAG, GLASS_VERT, glassFrag, type GlassOwn } from './shaders';
 
 export type GlassBody = 'solid' | 'shell';
@@ -60,7 +61,7 @@ export interface GlassDressOptions {
   /** A solid with a body only: the power that thins its bright lines toward the outline (1: as the glass has them). */
   rimThin?: number;
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
-  tube?: { inShare: number; amount: number; wideShare: number };
+  tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number };
   /**
    * A solid only: a fire. The mesh's own origin is the middle of a clear ball of `radiusM`; inside it a coloured body
    * (`bodyShare` of the radius; the glass's own colour is reckoned along the way through it alone) with a skin
@@ -72,14 +73,14 @@ export interface GlassDressOptions {
    * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; coreReach?: number; coreLeast?: number };
   /**
    * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
    * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
    * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
    * light() on the side that looks to it (`sun`).
    */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number };
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the vapour's own shares times its sky gain, as before. */ fill?: readonly [number, number, number] };
 }
 
 export interface GlassDress {
@@ -132,18 +133,20 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   if (bodied) {
     own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
     own.uBodyThin = { value: opts.rimThin ?? 1 };
-    own.uBodyTube = { value: new THREE.Vector3(opts.tube?.inShare ?? 0, opts.tube?.amount ?? 0, opts.tube?.wideShare ?? 1) };
+    own.uBodyTube = { value: new THREE.Vector4(opts.tube?.inShare ?? 0, opts.tube?.amount ?? 0, opts.tube?.wideShare ?? 1, opts.tube?.bandShare ?? 0) };
     if (opts.fire) {
       const f = opts.fire;
       own.uFire = { value: new THREE.Vector4(...f.rgb, f.radiusM) };
       own.uFireBody = { value: new THREE.Vector4(f.bodyShare, f.skinShare, f.skinTimes, f.low) };
       own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
       own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
+      own.uFireCore = { value: new THREE.Vector2(f.coreReach ?? 0, f.coreLeast ?? 1) };
     }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };
       own.uMilk = { value: new THREE.Vector4(opts.milk.sigmaPerM, opts.milk.tileM, opts.milk.noise, opts.milk.bright) };
       own.uMilkLook = { value: new THREE.Vector2(opts.milk.cover, opts.milk.sun) };
+      own.uMilkFill = { value: new THREE.Vector3(...(opts.milk.fill ?? [VAPOUR.zenithShare * VAPOUR.skyGain, VAPOUR.horizonShare * VAPOUR.skyGain, VAPOUR.seaShare * VAPOUR.skyGain])) };
       own.uInvModelOwn = { value: inverse };
     }
   }
