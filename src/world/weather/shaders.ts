@@ -3,43 +3,64 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { RAIN } from './settings';
 
+const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
 // Slots: one buffer, every drop a formula of its age (METHOD part 5).
+// The lean (MOTION 2.3): uLeanK is [the across-screen share of the wind, the wind at the sculpture in m/s], written
+// each frame from the frame's air (./setup.ts, ./lean.ts). slotLean() is the same lines as leanTan() in ./lean.ts.
 export const SLOT = /* glsl */ `
 attribute vec4 aSlot; attribute vec4 aSlot2;
-uniform float uLoopSec, uS, uHang, uG, uLeanK, uCount;
-const float LEAN_MOST = ${RAIN.leanMostDeg.toFixed(1)};
+uniform float uLoopSec, uS, uHang, uG, uCount;
+uniform vec2 uLeanK;
+const float LEAN_MOST = ${f(Math.tan((RAIN.leanMostDeg * Math.PI) / 180))};
+const vec3 TERMINAL = vec3(${RAIN.terminal.map(f).join(', ')});
 uniform float uLoop;
 uniform vec3 uHover; // amplitude m, phase, 0
 float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }
-float slotLean(){ return tan(radians(clamp(uLeanK / aSlot.w, -LEAN_MOST, LEAN_MOST))); }
+float slotLean(){
+  float vt = TERMINAL.x - TERMINAL.y * exp(-TERMINAL.z * aSlot.w); float q = vt * vt / uG;
+  float fall = max(aSlot2.x, 1e-4); float T = sqrt(2.0 * fall / uG); float w = uLeanK.y;
+  float way = w * T - q * log(1.0 + w * T / q);
+  return clamp(uLeanK.x * way / fall, -LEAN_MOST, LEAN_MOST);
+}
 float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x + uHover.x * sin(6.2831853 * (rel + uHover.y)); }
 float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.5); }
 `;
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uThread, uHead; uniform vec3 uThreadShare; uniform vec4 uDash, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll; uniform vec2 uHead; uniform vec4 uHair, uHairLen, uBead, uShade; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec2 vKind;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
   float y0 = slotY0(); float lean = slotLean();
   float hang = 1.0 - step(0.0, fallAge);
-  float D = aSlot.w * 0.001 * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
-  vec3 c = vec3(aSlot.y + lean * drop, y0 - drop, aSlot.z);
-  // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
-  float shut = uG * tr * uS * uShutter;
-  // The thread: a drop that has just let go draws a hair of water out behind it, back toward its bead; the thread
-  // thins away over the first part of the fall (MOTION 3.6, teardrops and threads; the length is a starting number).
-  float own = mix(uThreadShare.x, uThreadShare.y, safePow(aSlot2.y, uThreadShare.z));
-  float thr = drop * length(vec2(lean, 1.0)) * uThread.x * own * (1.0 - smoothstep(0.0, uThread.y, fallAge)) * (1.0 - hang);
-  float streak = shut + thr;
+  // Two kinds of mark: a drop big enough to raise a crown is a bead, a fat teardrop; the rest are specks at the floor.
+  float bead = step(uBead.x, aSlot.w);
+  float D = aSlot.w * 0.001 * mix(1.0, uBead.y, bead) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
+  float pathK = length(vec2(lean, 1.0));
   vec2 axis = safeNormalize2(vec2(lean, -1.0)); vec2 side = vec2(-axis.y, axis.x);
+  // The bead hangs under the belly (MOTION 2.4: the rain is born there), its top at the glass, and falls from there.
+  vec3 c = vec3(aSlot.y + lean * drop, y0 - drop, aSlot.z);
   float minW = uMinPx * length(c - cameraPosition) / uFocal;
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
-  float seen = max(D, minW); float wdt = seen / uEdge; float len = max(D * (1.0 + 0.5 * hang) + streak, wdt);
-  vec2 off = side * (position.x * wdt) + axis * (position.y * len - 0.5 * streak);
+  float seen = max(D, minW); float wdt = seen / uEdge;
+  // The head: the drop, drawn out along its path by the way it goes while the shutter is open (METHOD part 5).
+  float shut = uG * tr * uS * uShutter;
+  float taper = max(shut * mix(1.0, uHead.y, bead), uHead.x * seen) * (1.0 - hang);
+  float headLen = seen * (1.0 + 0.5 * hang) + taper;
+  // The hair: the thread of water the drop draws out of its place on the belly. It hangs from the belly to the drop
+  // until the drop has fallen the hair's own length; then it lets go of the belly and falls behind the drop, thinning
+  // away from its upper end.
+  float own = y0 * mix(uHairLen.x, uHairLen.y, smoothstep(0.5, uHairLen.z, aSlot.w)) * mix(uHairLen.w, 1.0, aSlot2.y);
+  float tLet = sqrt(2.0 * own / uG) / uS; // the shown seconds from let-go to the hair's break
+  float back = smoothstep(0.0, uHair.y, fallAge - tLet);
+  float hairLen = min(drop, own * (1.0 - back)) * pathK * (1.0 - hang);
+  float hairOn = step(1e-5, hairLen);
+  float len = max(max(headLen, wdt), 0.5 * seen + hairLen);
+  vec2 off = side * (position.x * wdt) + axis * ((position.y - 0.5) * len + 0.5 * seen);
   // The cloud's shadow on the drop, from the one sun: the sun's ray to the drop passes under the cloud's edge only
   // once the drop has fallen far enough. t is the way, level, from the drop to the footprint's edge on the sun's side.
   vec2 sd = safeNormalize2(uSunDir.xz); vec2 q = (c.xz - uAreaMid) / uShade.xy; vec2 e = sd / uShade.xy;
@@ -48,9 +69,10 @@ void main(){
   float shadeDeep = max(t, 0.0) * max(uSunDir.y, 0.0) / max(length(uSunDir.xz), 1e-3);
   float lit = smoothstep(shadeDeep - uShade.z, shadeDeep + uShade.z, drop) * step(0.0, uSunDir.y);
   vUv = position.xy + 0.5; vInfo = vec4(len / wdt, D / seen, aSlot2.z, lit);
-  // In widths of the card: how long the head tapers, the thread's half width (the floor), how much the thread is
-  // dimmed (a hair drawn at the floor keeps its light), and the period of its dashes.
-  vHead = vec4(max(shut, uHead.x * D) / wdt, 0.5 * uEdge * minW / seen, min(uHead.y * 0.001 / minW, 1.0), uDash.x / wdt);
+  // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
+  // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
+  vHead = vec4(taper / wdt, 0.5 * uHair.x * minW / wdt, hairOn * (1.0 - back), back);
+  vKind = vec2(bead, hang);
   float live = slotLive() * step(drop, y0);
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0), 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
@@ -61,39 +83,40 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec3 uRim; uniform float uEdge; uniform vec4 uDash, uShade; uniform vec2 uGain, uBreakFrom;
-varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead;
+uniform vec2 uRim; uniform vec3 uGain; uniform float uEdge; uniform vec4 uHair, uBead, uShade;
+varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec2 vKind;
 void main(){
-  float asp = vInfo.x;
-  vec2 p = (vUv - 0.5) * vec2(1.0, asp);
-  // A teardrop: a round head at the low end, tapering upward into the thread. h is the way up from the low end.
-  float h = asp * 0.5 - p.y;
+  float asp = vInfo.x; float px = vUv.x - 0.5;
+  // A teardrop: a round head at the low end, tapering upward to a point. h is the way up from the low end, in widths.
+  float h = asp * (1.0 - vUv.y);
   float rs = 0.5 * uEdge; float sb = 0.5 - rs;
   float up = max(h - 0.5, 0.0);
   float k0 = 1.0 - clamp(up / max(vHead.x, 1e-3), 0.0, 1.0);
-  float k = 1.0 - k0 * k0 * k0; // the head narrows fast near its round end and slowly after: a bead with a tail
-  float r = mix(rs, vHead.y, k);
-  float body = smoothstep(r + sb, r - sb, length(vec2(p.x, max(0.5 - h, 0.0))));
-  // The thread above the head: broken into short dashes, fading upward to nothing at the bead's place.
-  float hT = up - vHead.x;
-  float f = fract(hT / max(vHead.w, 1e-3) + vInfo.z);
-  float dash = smoothstep(0.0, 0.1, f) * (1.0 - smoothstep(uDash.y - 0.1, uDash.y, f));
-  // Uneven, as water breaks: a second, longer beat drops some of the dashes out.
-  dash *= step(fract(hT / max(vHead.w * uDash.z, 1e-3) + vInfo.z * 7.0), uDash.w);
-  float way = clamp(hT / max(asp - 0.5 - vHead.x, 1e-3), 0.0, 1.0);
-  float fadeUp = safePow(1.0 - way, uBreakFrom.y);
-  float thread = hT > 0.0 ? fadeUp * mix(1.0, dash, smoothstep(uBreakFrom.x, min(uBreakFrom.x + 0.3, 1.0), way)) : 1.0;
-  float nx = p.x / max(r, 1e-3) * rs * 2.0; float ny = clamp((0.5 - h) * 2.0, -1.0, 1.0);
-  // A ball of water shows the sky and sea upside down: bright at the bottom.
-  vec3 dir = safeNormalize(vec3(-nx * 0.9, mix(0.25, 0.9, vUv.y) * (ny + 0.35 * (vUv.y * 2.0 - 1.0)) + 0.12, -0.55));
-  vec3 col = env(dir) * 2.4 * uGain.y;
-  Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun, through light()
-  float sunSide = clamp(nx, -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
-  // Every drop is rim-lit warm from the sun's side (MOTION 3.6): the one sun's light on a drop. A drop drawn at the
-  // floor, and the thread, are narrower than a pixel: the pixel then holds the whole of it, so it shows the mean of
-  // the rim across the drop, not one side of it.
-  col += sunLight.sun * uRim.x * mix(uShade.w, 1.0, vInfo.w) * mix(uRim.y, smoothstep(0.15, 0.95, sunSide), smoothstep(uRim.z, 1.0, vInfo.y) * (1.0 - k));
-  // Dimmed by the same ratio the floor widened it: its light is unchanged.
-  float a = body * mix(vInfo.y, vHead.z, k) * thread * (0.6 + 0.4 * vInfo.z) * uGain.x;
+  float r = rs * k0 * k0; // the head narrows fast above its round end: a bead with a short tail
+  float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * k0 * step(up, vHead.x);
+  // The hair: a thread narrower than a pixel from the drop up to the card's top. While it hangs from the belly it
+  // is brightest at the belly and fades downward; once it has let go it is brightest at the drop and its tail fades.
+  float hb = 0.5 * uEdge;
+  float down = clamp((asp - h) / max(asp - hb, 1e-3), 0.0, 1.0);
+  float fromBright = mix(down, 1.0 - down, smoothstep(0.0, 0.35, vHead.w));
+  float across = px / max(vHead.y, 1e-3);
+  float hair = exp(-across * across) * step(hb, h) * vHead.z * mix(1.0, uHair.z, safePow(fromBright, uHair.w));
+  Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
+  float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
+  float lit = mix(uShade.w, 1.0, vInfo.w);
+  // A bead is a ball of water: it shows the sky and the sea upside down, bright on the sun's side, dark on the other.
+  float ny = clamp((0.5 - h) * 2.0, -1.0, 1.0);
+  vec3 dir = safeNormalize(vec3(-px * 1.8, 0.6 * ny + 0.12, -0.55));
+  float sunEdge = smoothstep(0.1, 0.9, sunSide);
+  vec3 beadCol = (1.5 * env(dir) + 0.25 * (sunLight.zenith + sunLight.horizon)) * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide));
+  // A hair or a speck is narrower than a pixel: it shows the mean of the sky's fill around it, pale and cool.
+  vec3 fineCol = 0.5 * (sunLight.zenith + sunLight.horizon) * uGain.y;
+  vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
+  // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
+  col += sunLight.sun * lit * mix(uRim.y, uRim.x * sunEdge, vKind.x * step(hair, body));
+  // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
+  float aHead = body * mix(vInfo.y, uBead.w, vKind.x);
+  float aHair = hair * uGain.z;
+  float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x;
   gl_FragColor = vec4(col * a, a);
 }`;

@@ -11,40 +11,48 @@ const GAIN_OVER_TABLE = 10;
 export const RAIN = {
   bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE, crownShare: 0.12, tallShare: 0.008,
   areaM: [0.42, 0.2], // the oval under the cloud; same
-  // Where the oval's middle stands against the sculpture's middle, in metres. Desktop 01's rain runs from x 1092 to
-  // 1742 of 2816 under a cloud whose middle is at 1337: the oval's own width, standing 0.06 m to the right.
-  areaMidM: [0.012, 0],
+  // Where the oval's middle stands against the sculpture's middle, in metres. The wind carries the fall to screen
+  // right (MOTION 2.3), so the oval stands a little upwind for the fall to stand under the cloud. Fitted with
+  // tests/rain-measure.mjs to Desktop 01's count in the left and the right window.
+  areaMidM: [-0.04, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
-  // The lean seen, in degrees times the drop's mm, and the most a drop may lean. MOTION 3.6 gives 15 deg at 1.2 mm
-  // to screen right (18 here). The approved pictures lean the other way and less: Desktop 01 reads a median of
-  // -8 deg (tests/rain-measure.mjs, all three windows), and the picture is the look. The median drop is 0.73 mm.
-  leanDegTimesMm: -6.6, leanMostDeg: 30,
+  // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
+  // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
+  // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
+  // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
+  windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
   iphoneCount: 0.5, // MOTION 2.1, iPhone
   edgeShare: 0.8, // the seen width as a share of the drawn card (its soft edge is half gone there)
-  // The sun's rim on a drop, MOTION 3.6 (every drop rim-lit warm from the sun's side): gain, the mean of the rim
-  // across a drop narrower than a pixel, and the share of a pixel under which the mean is used. Starting numbers.
-  sunRim: [4.0, 0.4, 0.6],
+  // The sun's light on a mark, MOTION 3.6 (every drop rim-lit from the sun's side): the share of light().sun a
+  // bead's sun side takes, and the share a hair or a speck takes (narrower than a pixel, it shows the mean of its rim).
+  sunRim: [4.0, 0.1],
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
-  // at the median), and the share of the sky's light a drop keeps of what it mirrors. Tuned by the measure.
-  gain: 0.45, skyShare: 1.0,
+  // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
+  // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
+  gain: 1.0, skyShare: 4.0,
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.0, 0.012, 0.5],
   // Rain is drawn only where nothing nearer than this share of the far plane stands: never over the front of glass.
   behindAll: 1e-5,
-  thread: [1.0, 0.7],
-  // No two threads alike: a thread's length is the way fallen times a share between these two, by the slot's own
-  // seeded number raised to this power (most threads short, a few long). Starting numbers.
-  threadShare: [0.15, 1.0, 1.2], // the thread's share of the way fallen, and the shown seconds over which it thins away. Starting numbers.
-  // The teardrop (the lead's ruling D57): the head tapers upward over at least this many of its widths; the thread
-  // above it is a hair this many mm wide. Starting numbers.
-  head: [1.5, 0.22],
-  // The thread's dashes: their period in metres, the share of it that is drawn, and a second longer beat (in periods)
-  // with the share of it that keeps its dashes, so the breaks are uneven. Starting numbers.
-  dash: [0.008, 0.45, 3.3, 0.65],
-  // A thread is whole behind its head and breaks into dashes only from this share of its length on, toward its old end.
-  breakFrom: 0.0,
-  // How fast a thread's light falls away from its head toward its old end: the power of the share left.
-  threadFade: 1.0,
+  // Two kinds of mark, as the approved pictures have them (the lead's ruling, Dec 5).
+  // The hair: the thread of water a drop draws out of its bead on the belly. It hangs from the belly down to the drop
+  // until the drop has fallen the hair's own length, then lets go of the belly and falls behind the drop, thinning away.
+  // Its width as a share of the 1 CSS px floor (the picture's hairs are about 1 px of 2816, half a CSS px). Its
+  // length as a share of the fall goes by the drop's size, from the first number at 0.5 mm to the second at
+  // `lenFullMm` and over (a heavier drop draws a longer thread, and by MOTION 2.3 it leans less, so the long hairs
+  // hang nearly straight and end in beads, as the picture's do), times a seeded share between `lenVary` and 1.
+  // Then the shown seconds it takes to thin away once it has let go; the share of its light left at its lower end and the power of the
+  // fade downward; its light against a bead's.
+  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 0.5 },
+  // The bead: a drop of this many mm and over (the drops that raise a crown, MOTION 2.2) is drawn as a fat teardrop,
+  // round end down, this many times its own width (the picture's beads are 3 to 7 mm, MOTION 2.1). Its dark side
+  // keeps this share of its light, and it covers this share of what is behind it.
+  // The shutter draws a bead out by this share of the way it goes (a fat drop holds its shape; a full share reads
+  // as a cone, not a teardrop).
+  bead: { fromMm: 1.2, draw: 3.4, dark: 0.3, cover: 0.6, shutterShare: 0.3 },
+  // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
+  // way it goes while the shutter is open.
+  head: 1.4,
   levelCount: { high: 1, medium: 1, low: 0.75 }, // starting numbers
 };
