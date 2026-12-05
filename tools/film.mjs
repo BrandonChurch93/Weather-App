@@ -326,9 +326,38 @@ function promptBySkill() {
 }
 
 /** The film frames a shot gives the preview: every `every`th frame of the body that lies in the shot. */
+/**
+ * The cue sheet's events reach the app's frame (the runtime's `setCues`, handed once at ready): each cue's own frame
+ * is drawn and `info().events` must hold the cue's event, fired by the cue, on what the cue names, begun by that
+ * bar. The natural schedule is held off, so no event there is the schedule's. Nothing is recorded here.
+ */
+async function cueCheck(page, film) {
+  if (!film.events.handedToTheApp.cues) return { handedToTheApp: false, cues: [] };
+  const checked = [];
+  for (const cue of film.events.cues) {
+    const at = await page.evaluate(async (n) => {
+      await window.drawn.frame(n);
+      const state = window.drawn.filmState(n);
+      return { address: state.address, events: window.drawn.info().events ?? null };
+    }, cue.frame);
+    const where = `The cue ${cue.cue} (frame ${cue.frame}, bar ${cue.atBars})`;
+    if (at.address === null) throw new Error(`${where} fires ${cue.name}, and the film shows no app on that frame.`);
+    if (!Array.isArray(at.events)) throw new Error(`${where}: the app's info() carries no events.`);
+    const held = at.events.map((one) => `${one.name} by ${one.by}`).join(', ') || 'nothing';
+    const fired = at.events
+      .filter((one) => one.name === cue.name && one.by === 'cue' && (one.on ?? null) === (cue.on ?? null) && one.startBars <= cue.atBars + 1e-9)
+      .sort((a, b) => b.startBars - a.startBars)[0];
+    if (!fired) throw new Error(`${where} did not fire ${cue.name} in the app: info().events holds ${held}.`);
+    if (at.events.some((one) => one.by === 'schedule')) throw new Error(`${where}: the natural schedule fired in the film (info().events holds ${held}); with cues set only the cues fire (kit/spec/MOTION.md M6).`);
+    if (cue.startsAtBars !== null && Math.abs(fired.startBars - cue.startsAtBars) > 1e-9) throw new Error(`${where}: ${cue.name} starts on bar ${fired.startBars} in the app; the cue sheet says ${cue.startsAtBars}.`);
+    checked.push({ cue: cue.cue, frame: cue.frame, fires: cue.name, on: cue.on, instant: cue.instant, share: fired.share, startBars: fired.startBars, running: at.events.map((one) => ({ name: one.name, by: one.by })) });
+  }
+  return { handedToTheApp: true, readFrom: 'info().events on each cue\'s own frame, before the recording', cues: checked };
+}
 /** The address's own instant: world time as the app shows it, less the hours its hand has turned the sky on (whole milliseconds). */
 function instantUnderTheHand(shown, hoursTurned) {
-  return new Date(Date.parse(shown) - Math.round(hoursTurned * 3600000)).toISOString();
+  // The app shows whole milliseconds (the instant cut off below the point), so the whole milliseconds of the hours come off.
+  return new Date(Date.parse(shown) - Math.floor(hoursTurned * 3600000)).toISOString();
 }
 function framesOfShot(shot) {
   const frames = [];
@@ -401,6 +430,8 @@ async function record() {
   const { browser, executablePath, version } = await launch();
   let info = null;
   let film = null;
+  let eventCues = { handedToTheApp: false, cues: [] };
+  const eventFrames = {};
   const outside = [];
   const errors = [];
   const timings = [];
@@ -429,6 +460,10 @@ async function record() {
     if (!same) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
     say(`the app inside the film is drawn by: ${APP_DRAWN_BY}`);
     say(`page ready: ${film.frames} frames, ${film.shots.length} shots, real-data day ${film.realData.day ?? 'none'} on the ${film.realData.screen} screen${film.realData.lineShown ? '' : ' (no recorded day: the real-data line is left out)'}`);
+
+    eventCues = await cueCheck(page, film);
+    if (eventCues.handedToTheApp) say(`cues: ${eventCues.cues.length} of ${film.events.cues.length} events fired in the app on their own frames, each by its cue (info().events)`);
+    else say('cues: the cue sheet\'s events are not handed to the app (EVENT_CUES_IN_THE_APP is false)');
 
     if (withPrompt) {
       // Part 0, With Prompt cut only, silent. By the skill; by the film page's own plain dark page if the skill cannot be used.
@@ -557,14 +592,20 @@ async function record() {
           const info = window.drawn.info();
           const state = window.drawn.filmState(n);
           const turned = window.drawn.hours.read();
-          return { address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, shown: info.worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0, minutes: info.worldTimeMinutes };
+          return { events: info.events ?? [], address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, shown: info.worldTime, hoursTurned: turned ? turned.skyHoursFromNow : 0, minutes: info.worldTimeMinutes };
         }, f);
         at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);
+        // With the cues handed over, the natural schedule is held off through the whole film (kit/spec/MOTION.md M6).
+        const bySchedule = eventCues.handedToTheApp && at.address !== 'null' ? at.events.filter((one) => one.by === 'schedule') : [];
+        if (bySchedule.length > 0) throw new Error(`The natural schedule fired in the film on frame ${f}: ${bySchedule.map((one) => one.name).join(', ')}. With cues set only the cues fire.`);
+        for (const one of at.events) if (at.address !== 'null') eventFrames[`${one.name} by ${one.by}`] = (eventFrames[`${one.name} by ${one.by}`] ?? 0) + 1;
         if (at.hoursTurned !== 0) turnedByTheHand += 1;
         const first = at.inMove ? at : instants.get(at.address);
         if (at.inMove) movedByCue += 1;
         else if (!first) instants.set(at.address, { frame: f, ...at });
-        else if (first.worldTime !== at.worldTime) throw new Error(`World time moved with the frame number in shot ${shot.shot}: ${at.address} is ${first.worldTime} on frame ${first.frame} and ${at.worldTime} on frame ${f}.`);
+        // One millisecond is let by: the sum of an instant and a fraction of an hour is cut to whole milliseconds. Time
+        // moving with the frame number moves 16 ms and more a frame.
+        else if (Math.abs(Date.parse(first.worldTime) - Date.parse(at.worldTime)) > 1) throw new Error(`World time moved with the frame number in shot ${shot.shot}: ${at.address} is ${first.worldTime} on frame ${first.frame} and ${at.worldTime} on frame ${f}.`);
         // Written under another name first, so a frame cut off in the writing is never taken for a recorded frame.
         const part = `${frameFile(shot, f)}.part.jpg`;
         await page.screenshot({ path: part, type: 'jpeg', quality: 92 });
@@ -700,6 +741,7 @@ async function record() {
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     appDrawnBy: APP_DRAWN_BY,
+    events: { ...eventCues, framesRunning: eventFrames },
     realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it. The hours the app\'s hand turns the sky on (shot 3) are taken off first: what is held is the address\'s own instant', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,

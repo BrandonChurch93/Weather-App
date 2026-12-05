@@ -69,4 +69,39 @@ describe('film-events', () => {
     expect(hand.fromBars).toBeLessThan(hand.landBars);
     expect(hand.landBars).toBeLessThan(hand.backBars);
   });
+
+  it('the 29 cues as the app takes them: each can be placed, and on its own bar the runtime fires it, by the cue', async () => {
+    const motion = await import('../src/motion/events');
+    const forTheApp = events.cuesForTheApp();
+    const cues = events.filmEventCues();
+    expect(forTheApp).toHaveLength(29);
+    forTheApp.forEach((cue, index) => {
+      expect(cue.lengthBeats).toBeNull();
+      expect(motion.cueFault(cue)).toBeNull();
+      // The runtime's own pure function, with the whole list held: on the cue's bar the event runs, fired by the cue.
+      const running = motion.eventsOfFrame({ seed: 1, kind: null, motionBars: cue.atBars, moves: [], cues: forTheApp, reducedMotion: false });
+      const fired = running.filter((one) => one.name === cue.name && one.by === 'cue' && one.on === (cues[index].on ?? null) && one.startBars <= cue.atBars);
+      expect(fired.length, cues[index].cue).toBeGreaterThanOrEqual(1);
+      // A cue on the start stands at share 0; a cue on a later instant stands inside the event.
+      const share = Math.max(...fired.map((one) => one.share));
+      if (cue.instant === 'start' || cue.instant === 'launch') expect(share, cues[index].cue).toBe(0);
+      else expect(share, cues[index].cue).toBeGreaterThan(0);
+      expect(running.every((one) => one.by === 'cue')).toBe(true);
+    });
+    // Where the cue sheet names the start, it is handed: the mercury from 37.1, the funnel from 41.1.
+    const started = forTheApp.filter((cue) => cue.startBars !== undefined).map((cue) => [cue.name, cue.startBars]);
+    expect(started).toEqual([['mercury.set', 36], ['funnel.touch', 40]]);
+  });
+
+  it('the cues and the hand are handed to the app at ready, and a frame of the film stops on an event the schedule fired', () => {
+    const settings = readFileSync('src/film/settings.ts', 'utf8');
+    expect(settings).toContain('export const EVENT_CUES_IN_THE_APP = true;');
+    expect(settings).toContain('export const HAND_SCRIPT_IN_THE_APP = true;');
+    const main = readFileSync('src/film/main.ts', 'utf8');
+    expect(main).toContain('setCues(cuesForTheApp());');
+    expect(main).toContain('setHand(filmHand());');
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toContain('function cueCheck(');
+    expect(tool).toContain("by === 'schedule'");
+  });
 });
