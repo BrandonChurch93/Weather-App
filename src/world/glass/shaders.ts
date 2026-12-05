@@ -171,7 +171,7 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       // A body that stands before a sun of its own takes the sun by a named share evenly (uMilkEven; 0: none, as before), not by the side light()'s sun stands on: so it does not swing with its place in the frame.
       vec3 Lm = fill + L.sun * (uMilkLook.y * mix(ownShade * sunFace, 1.0, uMilkEven));
       // The scene's small lights of light() (its nearby: a sun's ball that stands by the body) by a named share (uMilkNear; 0: none, as before). Vapour is no face: it takes the light on whichever side of the billow it comes in, so it is asked for both.
-      if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby) * uMilkNear;
+      if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby) * uMilkNear;
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
@@ -203,6 +203,8 @@ const fireLight = /* glsl */ `
     float fup = clamp(fPm.y - (fCb.y - fRa), 0.0, 2.0 * fRa);
     float fg = max(fPm.y - (fCb.y - uFireBody.w * fRb), 0.0) / max(uFireLook.x * fRb, 1e-6);
     vec3 fire = uFire.rgb * exp(-fg * fg) * exp(-uAbsorb * (uFireMore.x * fup));
+    // The light may fall under its own level too, as a bell a named share of the radius wide (uFireEdge.w; 0: full under it, as before): a band across the body, a deeper colour below.
+    if(uFireEdge.w > 0.0){ float fgu = max((fCb.y - uFireBody.w * fRb) - fPm.y, 0.0) / (uFireEdge.w * fRb); fire *= exp(-fgu * fgu); }
     // A core: the light is brightest where the sight passes nearest its own place and falls round it as a bell
     // (uFireCore.x of the ball's radius wide; 0: none, even across the body) to a named share (.y) at the body's edge.
     if(uFireCore.x > 0.0){ vec3 fcd = fPm - (fCb - vec3(0.0, uFireBody.w * fRb, 0.0)); fire *= mix(uFireCore.y, 1.0, exp(-dot(fcd, fcd) / (uFireCore.x * uFireCore.x * fRb * fRb))); }
