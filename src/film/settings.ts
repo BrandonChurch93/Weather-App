@@ -128,7 +128,7 @@ export type CutName = (typeof CUTS)[number];
  * (src/film/names.ts). False until src/app/address.ts carries them: an address name the app does not know is the
  * app's to refuse, and the film is not to find that out on a whole run.
  */
-export const ADDRESS_NAMES_IN_THE_APP = false;
+export const ADDRESS_NAMES_IN_THE_APP = true;
 
 /**
  * True when the app's own `setMove` (src/app/main.tsx) carries its frame and its interface through a move, so

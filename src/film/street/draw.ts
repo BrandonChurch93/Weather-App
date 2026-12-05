@@ -36,15 +36,25 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
   canvas.width = FILM_PAGE.width;
   canvas.height = FILM_PAGE.height;
   canvas.style.cssText = 'position:absolute;left:0;top:0;';
-  const ctx = canvas.getContext('2d')!;
+  let ctx = canvas.getContext('2d')!;
   // A soft plate is drawn a little over the frame so the blur never shows the frame's edge.
   const over = street.plate.soft ? 1 + (4 * STREET.softBlurPx) / FILM_PAGE.height : 1;
   const k = Math.max(FILM_PAGE.width / plate.naturalWidth, FILM_PAGE.height / plate.naturalHeight) * street.plate.scale * over;
   const width = plate.naturalWidth * k;
   const height = plate.naturalHeight * k;
-  ctx.filter = street.plate.soft ? `blur(${STREET.softBlurPx}px) brightness(${STREET.softBrightness})` : 'none';
-  const left = (FILM_PAGE.width - width) / 2;
-  const top = (FILM_PAGE.height - height) / 2;
+  // A soft plate and its rings are drawn sharp on a canvas of their own, a margin wider than the frame, and laid
+  // on the frame through the blur once. (A filter on the frame's own context blurs every ring's stroke as a
+  // whole-frame picture of its own: measured Dec 5, 2026, about 5 s a frame in software drawing.)
+  const margin = street.plate.soft ? Math.ceil(2 * STREET.softBlurPx) : 0;
+  const sharp = street.plate.soft ? document.createElement('canvas') : null;
+  if (sharp) {
+    sharp.width = FILM_PAGE.width + 2 * margin;
+    sharp.height = FILM_PAGE.height + 2 * margin;
+  }
+  const frameCtx = ctx;
+  ctx = sharp ? sharp.getContext('2d')! : frameCtx;
+  const left = (FILM_PAGE.width - width) / 2 + margin;
+  const top = (FILM_PAGE.height - height) / 2 + margin;
   ctx.drawImage(plate, left, top, width, height);
   // The rings on the wet ground lie in the plate's own space, so they ride its push and take its softness.
   for (const ring of street.rings) {
@@ -65,7 +75,12 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
       ctx.fill();
     }
   }
-  ctx.filter = 'none';
+  if (sharp) {
+    frameCtx.filter = `blur(${STREET.softBlurPx}px) brightness(${STREET.softBrightness})`;
+    frameCtx.drawImage(sharp, -margin, -margin);
+    frameCtx.filter = 'none';
+  }
+  ctx = frameCtx;
   if (street.bow && street.bow.drawn > 0) {
     const cx = BOW.centre.x * FILM_PAGE.width;
     const cy = BOW.centre.y * FILM_PAGE.height;

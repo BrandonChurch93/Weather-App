@@ -93,7 +93,7 @@ const withSize = (address: string, width: number, height: number): string =>
 type AppDrawn = typeof window.drawn & {
   setMove?: (move: { from: string; to: string; startedAtBars: number; lengthBeats: number | null }, worldTime: string | null, motionTime: number) => Promise<void>;
   /** The runtime's way in for the film's events and hours (src/capture/drawn.ts on `agent/motion`). */
-  setCues?: (cues: readonly { name: string; atBars: number; lengthBeats: number | null; instant?: string; on?: string | null }[] | null) => void;
+  setCues?: (cues: readonly { name: string; atBars: number; lengthBeats: number | null; instant?: string; startBars?: number; on?: string | null }[] | null) => void;
   setHand?: (script: { fromBars: number; landBars: number; hours: number; backBars: number | null } | null) => void;
 };
 
@@ -145,7 +145,9 @@ async function start(): Promise<void> {
     if (EVENT_CUES_IN_THE_APP) {
       const setCues = (app as AppDrawn).setCues;
       if (typeof setCues !== 'function') throw new Error('EVENT_CUES_IN_THE_APP is true and the app\'s `drawn` carries no `setCues`.');
-      setCues(filmEventCues().map((cue) => ({ name: cue.name, atBars: cue.atBars, lengthBeats: null, instant: cue.instant, on: cue.on })));
+      // A cue's length is the event's own written one (null). Where the cue sheet names the event's start (the
+      // mercury on 37.1, the funnel on 41.1) the start is handed too, and the runtime fits the event to both.
+      setCues(filmEventCues().map((cue) => ({ name: cue.name, atBars: cue.atBars, lengthBeats: null, instant: cue.instant, on: cue.on, ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }) })));
     }
     if (HAND_SCRIPT_IN_THE_APP) {
       const setHand = (app as AppDrawn).setHand;
@@ -265,6 +267,18 @@ async function start(): Promise<void> {
           pictures[device.name] = picture;
         }
         layer.draw(state, pictures);
+        // The ripple of a touch goes where the app says the touched control is (`info().touch`, the centre of the
+        // part the screen marks); while the app marks none it stays where the film put it.
+        const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null
+          ? ((app.info() as { touch?: { x: number | null; y: number | null } | null }).touch ?? null) : null;
+        const ripple = over.querySelector<HTMLElement>('[data-film="touch"]');
+        if (touched && touched.x !== null && touched.y !== null && ripple && state.camera.pane && state.appFrame) {
+          // The app measures on the page (src/app/main.tsx, bounding boxes), so its answer is already in film px
+          // from the corner of its own frame, whatever the film's scale of the pane.
+          ripple.style.left = `${state.camera.pane.x + touched.x - ripple.offsetWidth / 2}px`;
+          ripple.style.top = `${state.camera.pane.y + touched.y - ripple.offsetHeight / 2}px`;
+          ripple.dataset.at = 'the app';
+        }
         filmFrame = n;
         promptFrameNow = null;
         await shown();

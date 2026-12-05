@@ -15,8 +15,12 @@
 //   --standins         a preview's choice, never the final's: the app inside the film is drawn by the world's stand-in
 //                      drawer alone, not through the world's pipeline of passes (about ten times faster in software
 //                      drawing). The record says which. The build differs, so frames of the other kind are refused
+//   --stills-real      beside the preview, one still of each shot recorded through the world's pipeline as it is on this
+//                      tree (the shot's middle frame, or the middle one of its frames that show the app, 960x540), under
+//                      out/work/previews/<the preview's name> - real stills/, with one sheet of them all. For previews
+//                      recorded with --standins, so the look is still judged; the desk's two small panes are boxes in it
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
-//   --stop             end the detached recordings of this tool (by their pid files); the frames recorded stay
+//   --stop             end every recording of this tool, detached or not (by their pid files); the frames recorded stay
 //   --help             print these lines and do nothing else
 //
 //   A flag the tool does not know stops it with one line. Frames on disk carry the commit and the build of the film
@@ -36,7 +40,7 @@ import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
+const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'stills-real', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
 const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
 
 /**
@@ -75,6 +79,8 @@ const cut = readJson('cut/CUTLIST.json');
 if (cut.schema !== 'weather-app/cutlist 1') throw new Error(`cut/CUTLIST.json has the schema ${cut.schema}; this tool reads weather-app/cutlist 1. Run \`npm run cut\`.`);
 
 const FILM_BUILD = join(WORK, 'film-build');
+/** The same page built through the world's pipeline, for `--stills-real` beside a `--standins` preview. Never dist/. */
+const FILM_BUILD_REAL = join(WORK, 'film-build-real');
 const PREVIEWS = join(WORK, 'previews');
 const number = String(arg('preview', '2')).padStart(2, '0');
 const what = arg('what', 'Blockout');
@@ -89,6 +95,7 @@ const FRAMES = join(WORK, 'film-frames', `preview-${number}${every !== cut.previ
 const LOG = join(PREVIEWS, `${NAME}.log`);
 const OUT = join(PREVIEWS, `${NAME}.mp4`);
 const RECORD = join(PREVIEWS, `${NAME}.json`);
+const REAL_STILLS = join(PREVIEWS, `${NAME} - real stills`);
 const OUT_WITH_PROMPT = join(PREVIEWS, `${config.name} - Preview ${number} - ${what} With Prompt - ${SIZE.width}x${SIZE.height}${label}.mp4`);
 const PROGRESS = join(FRAMES, 'progress.json');
 const PANES = join(FRAMES, 'panes');
@@ -142,7 +149,7 @@ function recordingOf(file) {
     return null;
   }
 }
-/** Ends every detached recording of this tool, by its pid file. The frames recorded stay. */
+/** Ends every recording of this tool, detached or not, by its pid file. The frames recorded stay. */
 function stop() {
   const files = existsSync(PREVIEWS) ? readdirSync(PREVIEWS).filter((name) => name.endsWith('.pid')) : [];
   let stopped = 0;
@@ -157,7 +164,7 @@ function stop() {
     }
     rmSync(file, { force: true });
   }
-  if (stopped === 0) console.log('no detached recording of the film is running');
+  if (stopped === 0) console.log('no recording of the film is running');
 }
 
 const sha256 = (data) => createHash('sha256').update(data).digest('hex');
@@ -192,13 +199,13 @@ const STAND_INS_ONLY = {
 const APP_DRAWN_BY = flag('standins') ? 'the world\'s stand-in drawer alone (--standins): a preview\'s choice, never the final\'s' : 'the app as it is on this tree';
 
 /** The repo's own vite config with the film's values handed in, and without the plugin that keeps src/film/ out of dist/. */
-async function filmViteConfig(command) {
+async function filmViteConfig(command, standIns = flag('standins')) {
   const { loadConfigFromFile } = await import('vite');
   const loaded = await loadConfigFromFile({ command, mode: command === 'build' ? 'production' : 'development' }, join(ROOT, 'vite.config.ts'), ROOT);
   if (!loaded) throw new Error('vite.config.ts could not be read.');
   const base = loaded.config;
   const plugins = (base.plugins ?? []).flat(Infinity).filter((plugin) => plugin && plugin.name !== 'never-in-dist');
-  if (flag('standins')) plugins.unshift(STAND_INS_ONLY);
+  if (standIns) plugins.unshift(STAND_INS_ONLY);
   return {
     ...base,
     configFile: false,
@@ -212,15 +219,16 @@ async function filmViteConfig(command) {
   };
 }
 
-async function buildFilm() {
+async function buildFilm(into = FILM_BUILD, standIns = flag('standins')) {
+  const FILM_BUILD = into;
   const { build } = await import('vite');
-  const base = await filmViteConfig('build');
+  const base = await filmViteConfig('build', standIns);
   await build({
     ...base,
     logLevel: 'warn',
     build: { ...(base.build ?? {}), outDir: FILM_BUILD, emptyOutDir: true, rollupOptions: { ...(base.build?.rollupOptions ?? {}), input: join(ROOT, 'film.html') } },
   });
-  if (!existsSync(join(FILM_BUILD, 'film.html'))) throw new Error('The film build left no film.html in out/work/film-build/.');
+  if (!existsSync(join(FILM_BUILD, 'film.html'))) throw new Error(`The film build left no film.html in ${relative(ROOT, FILM_BUILD)}/.`);
   const dist = join(ROOT, 'dist');
   if (FILM_BUILD.startsWith(dist)) throw new Error('The film must never be built into dist/.');
 }
@@ -230,7 +238,8 @@ const TYPES = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
 };
 
-function serveFilm() {
+function serveFilm(from = FILM_BUILD) {
+  const FILM_BUILD = from;
   const server = createHttpServer((request, response) => {
     const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
     let file = join(FILM_BUILD, path);
@@ -656,6 +665,8 @@ async function record() {
     say(`made: ${relative(ROOT, OUT_WITH_PROMPT)} (${promptFrames} frames of Part 0, then ${total} of the body${music ? `; the music starts at ${promptSeconds.toFixed(3)} s` : '; silent'})`);
   }
 
+  const realStillsRecord = flag('stills-real') ? await realStills(shots) : null;
+
   writeJson(RECORD, recordOf(info, {
     file: relative(ROOT, OUT),
     preview: Number(number),
@@ -678,6 +689,7 @@ async function record() {
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
     appDrawnBy: APP_DRAWN_BY,
+    realStills: realStillsRecord ?? 'not made in this run (add --stills-real)',
     worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },
@@ -688,6 +700,67 @@ async function record() {
   if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
   say(`made: ${relative(ROOT, OUT)} (${total} frames, ${seconds.toFixed(3)} s, ${video.width}x${video.height}${music ? ', with the music' : ', silent'})`);
   say(`record: ${relative(ROOT, RECORD)}`);
+}
+
+/**
+ * `--stills-real` (D67): one still of each shot through the world's pipeline as it is on this tree, beside a preview
+ * whose app is drawn by the stand-in drawer. The frame is the shot's middle one, or where that shows no app the middle
+ * one of the shot's frames that do, at the preview's size. The page is built again without the stand-in swap
+ * into out/work/film-build-real/; the preview's own build and frames are not touched.
+ */
+async function realStills(shots) {
+  const started = Date.now();
+  const folder = flag('standins') ? FILM_BUILD_REAL : FILM_BUILD;
+  if (flag('standins')) {
+    say('real stills: building the film page through the world\'s pipeline into out/work/film-build-real/ ...');
+    await buildFilm(FILM_BUILD_REAL, false);
+  }
+  rmSync(REAL_STILLS, { recursive: true, force: true });
+  mkdirSync(REAL_STILLS, { recursive: true });
+  const server = await serveFilm(folder);
+  const { browser } = await launch();
+  const made = [];
+  const errors = [];
+  try {
+    const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: SIZE.scale });
+    const page = await context.newPage();
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
+    await page.evaluate(() => window.drawn.ready);
+    for (const shot of shots) {
+      const middle = Math.floor((shot.from_frame + shot.to_frame - 1) / 2);
+      // The middle frame where it shows the app; else the middle one of the shot's frames that do; else the middle.
+      const frame = await page.evaluate(({ from, to, middle }) => {
+        if (window.drawn.filmState(middle).address !== null) return middle;
+        const shown = [];
+        for (let n = from; n < to; n += 1) if (window.drawn.filmState(n).address !== null) shown.push(n);
+        return shown.length > 0 ? shown[Math.floor(shown.length / 2)] : middle;
+      }, { from: shot.from_frame, to: shot.to_frame, middle });
+      const began = Date.now();
+      await page.evaluate((n) => window.drawn.frame(n), frame);
+      const file = join(REAL_STILLS, `shot-${String(shot.shot).padStart(2, '0')} - frame ${String(frame).padStart(4, '0')} - ${SIZE.width}x${SIZE.height}.jpg`);
+      await page.screenshot({ path: file, type: 'jpeg', quality: 92 });
+      const state = await page.evaluate((n) => { const s = window.drawn.filmState(n); return { part: s.part, address: s.address }; }, frame);
+      made.push({ shot: shot.shot, startsOn: shot.starts_on, frame, middle, showsTheApp: state.address !== null, part: state.part, address: state.address, file: relative(ROOT, file), seconds: (Date.now() - began) / 1000 });
+      say(`real still: shot ${shot.shot}, frame ${frame}${frame === middle ? '' : ` (the middle, ${middle}, shows no app)`}${state.address === null ? ' (no app in this shot)' : ''}: ${(Date.now() - began) / 1000} s`);
+    }
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  if (errors.length > 0) throw new Error(`The page threw while the real stills were made: ${errors.join('; ')}`);
+  // One sheet of them all, five across, 1200 px wide.
+  const across = 5;
+  const sheet = join(REAL_STILLS, 'sheet.jpg');
+  const row = join(REAL_STILLS, '.row');
+  mkdirSync(row, { recursive: true });
+  made.forEach((one, i) => symlinkSync(join(ROOT, one.file), join(row, `${String(i).padStart(3, '0')}.jpg`)));
+  run('ffmpeg', ['-v', 'error', '-y', '-framerate', '1', '-i', join(row, '%03d.jpg'), '-vf', `scale=240:135:flags=lanczos,tile=${across}x${Math.ceil(made.length / across)}`, '-frames:v', '1', '-q:v', '3', sheet], { cwd: ROOT });
+  rmSync(row, { recursive: true, force: true });
+  say(`real stills: ${made.length} under ${relative(ROOT, REAL_STILLS)}/ with sheet.jpg, in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  return { how: 'the film page built without the stand-in swap, one frame a shot: the shot\'s middle frame, or where that shows no app the middle one of its frames that do', drawnBy: 'the app as it is on this tree (the world\'s pipeline)', folder: relative(ROOT, REAL_STILLS), sheet: relative(ROOT, sheet), stills: made, secondsToMake: (Date.now() - started) / 1000 };
 }
 
 if (flag('stop')) {
@@ -704,6 +777,14 @@ if (flag('stop')) {
   const local = server.resolvedUrls?.local[0] ?? 'http://localhost:5173/';
   console.log(`the film page: ${local}film.html?mode=capture&size=desktop`);
 } else if (flag('foreground')) {
+  // A recording in this process leaves its pid too, so `--stop` ends every recording of the tool.
+  const mine = !process.env.FILM_DETACHED && !stillsWanted;
+  if (mine) {
+    mkdirSync(PREVIEWS, { recursive: true });
+    const running = recordingOf(pidFile());
+    if (running !== null) refuse(`This recording is already running (process ${running}); \`npm run film -- --stop\` ends it.`);
+    writeFileSync(pidFile(), `${process.pid}\n`);
+  }
   try {
     await record();
   } catch (error) {
@@ -712,7 +793,7 @@ if (flag('stop')) {
     process.exitCode = 1;
   }
   // A detached recording takes its pid file with it when it ends.
-  if (process.env.FILM_DETACHED && existsSync(pidFile()) && readFileSync(pidFile(), 'utf8').trim() === String(process.pid)) rmSync(pidFile(), { force: true });
+  if ((process.env.FILM_DETACHED || mine) && existsSync(pidFile()) && readFileSync(pidFile(), 'utf8').trim() === String(process.pid)) rmSync(pidFile(), { force: true });
 } else {
   // Detached, with a log: the recording can outrun one step.
   mkdirSync(PREVIEWS, { recursive: true });

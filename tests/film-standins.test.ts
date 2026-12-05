@@ -36,7 +36,11 @@ describe('film-standins', () => {
 
   it('the swap is made only by the tool, only with --standins, and only where the world\'s entry asks for its pipeline', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
-    expect(tool).toContain("if (flag('standins')) plugins.unshift(STAND_INS_ONLY);");
+    expect(tool).toContain("async function filmViteConfig(command, standIns = flag('standins'))");
+    expect(tool).toContain('if (standIns) plugins.unshift(STAND_INS_ONLY);');
+    // The real stills beside a stand-in preview are built without the swap, into a folder of their own, never dist/.
+    expect(tool).toContain('await buildFilm(FILM_BUILD_REAL, false);');
+    expect(tool).toContain("const FILM_BUILD_REAL = join(WORK, 'film-build-real');");
     expect(tool).toContain("join(ROOT, 'src', 'world', 'index.ts')");
     expect(tool).toMatch(/--standins\s+a preview's choice, never the final's/);
     const config = readFileSync('vite.config.ts', 'utf8');
