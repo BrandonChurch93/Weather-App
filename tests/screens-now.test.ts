@@ -11,7 +11,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
 import { hourAtDown, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
-import tonight, { travelAt, TRAVEL } from '../src/ui/screens/tonight';
+import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
 import { diskSet, SHOWCASE } from './dataSet';
 
@@ -422,5 +422,25 @@ describe('the travelling label of Tonight (SCREENS.md 4, R16)', () => {
       expect(parts.filter((part) => part.name.startsWith('hour:')).length).toBeGreaterThanOrEqual(5);
     }
     expect(TRAVEL.stayBars).toBe(0.5);
+  });
+  it('a labelled point gives way only to a travelling label that would cross its type, never to its own hour', () => {
+    const point = { k: 5, x: 128, y: 404 };
+    expect(crossed(null, point, 1)).toBe(false);
+    expect(crossed({ k: 5, x: 128, y: 404 }, point, 1)).toBe(false);
+    expect(crossed({ k: 4, x: 113, y: 398 }, point, 1)).toBe(true);
+    expect(crossed({ k: 2, x: 128 - TRAVEL.apart, y: 404 }, point, 1)).toBe(false);
+    expect(crossed({ k: 2, x: 128 - TRAVEL.apart + 1, y: 404 }, point, 1)).toBe(true);
+    expect(crossed({ k: 4, x: 113, y: 404 - TRAVEL.tall }, point, 1)).toBe(false);
+    expect(crossed({ k: 3, x: 128 - 85, y: 404 }, point, 2)).toBe(true);
+    // Desktop and iPad: neighbouring hours stand 58 px or more apart, so no labelled point ever gives way there.
+    for (const size of ['desktop', 'ipad'] as const) {
+      const hours = tonight.parts(props(FRAMES[size], day)).filter((part) => part.name.startsWith('hour:'));
+      for (let i = 1; i < hours.length; i += 1) {
+        const a = hours[i - 1]!.at as { x: number };
+        const b = hours[i]!.at as { x: number };
+        const step = Number(hours[i]!.name.slice(5)) - Number(hours[i - 1]!.name.slice(5));
+        expect((b.x - a.x) / step).toBeGreaterThanOrEqual(TRAVEL.apart);
+      }
+    }
   });
 });
