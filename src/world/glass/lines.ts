@@ -32,10 +32,20 @@ export function wallPlace(ci: number, R: number, w: number): number {
   return (R - R * Math.sqrt(Math.max(1 - ci * ci, 0))) / Math.max(w, 1e-6);
 }
 
-/** The three soft shapes on the wall's place: the first line at the outline, the wall's own band, the second line where the hollow begins. */
+/** The first line's crisp part: full to its named place, gone a named step further in. */
+export function firstCrisp(place: number): number {
+  const f = GLASS.lineFirst;
+  return 1 - smooth(f.from, f.from + f.soft, place);
+}
+
+/** The three shapes on the wall's place: the first line at the outline with its shoulder, the wall's own band (a bright leading part, then its plateau), the second line where the hollow begins. */
 export function wallShapes(place: number): { first: number; wall: number; second: number } {
-  const f = GLASS.lineFirst, b = GLASS.lineWall, so = (place - GLASS.lineSecond.at) / Math.max(GLASS.lineSecond.width, 1e-6);
-  return { first: f.floor + (1 - f.floor) * (1 - smooth(f.from, f.to, place)), wall: smooth(b[0], b[1], place) * (1 - smooth(b[2], b[3], place)), second: Math.exp(-so * so) };
+  const f = GLASS.lineFirst, b = GLASS.lineWall, k = GLASS.linePeak, so = (place - GLASS.lineSecond.at) / Math.max(GLASS.lineSecond.width, 1e-6);
+  return {
+    first: f.shoulder * (1 - smooth(f.to - f.toSoft, f.to, place)) + (1 - f.shoulder) * firstCrisp(place),
+    wall: smooth(b[0], b[1], place) * (1 - smooth(b[2], b[3], place)) * (k.plateau + (1 - k.plateau) * (1 - smooth(k.to, k.to + k.soft, place))),
+    second: Math.exp(-so * so),
+  };
 }
 
 /** sunLine's share at a place on the wall. */
@@ -45,16 +55,35 @@ export function lineShare(place: number): number {
   return s.first * k.first * (place <= 1 ? 1 : 0) + s.wall * k.wall + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
 }
 
-/** skyLine's share at a place on the wall: the same shapes with the sky's shares, and its small share over the hollow. */
-export function skyShare(place: number): number {
-  const k = wallShapes(place), at = GLASS.lineSecond.at;
-  return k.first * (place <= 1 ? 1 : 0) + GLASS.skyLine.wall * k.wall + GLASS.skyLine.second * k.second + GLASS.skyLine.inside * smooth(at, at + GLASS.lineSecond.width, place);
+/** How much of the sky's line a face carries, by its direction across the view ray (up is 1): all where it looks up, its named shares at the sides and under the body. */
+export function skyFace(up: number): number {
+  const s = GLASS.skyLine;
+  return up > 0 ? s.side + (1 - s.side) * up : s.side + (s.under - s.side) * -up;
 }
 
-/** skyLine: the sky's dome as the panorama's soft copy gives it (dome), let out by the wall at this place. Black sky, no line. */
-export function skyLine(dome: V3, place: number): V3 {
-  const k = GLASS.skyLine.gain * skyShare(place);
+/** skyLine's share at a place on the wall: the same shapes with the sky's shares, on a face that carries `face` of it, and its small share over the hollow. */
+export function skyShare(place: number, face = 1): number {
+  const k = wallShapes(place), at = GLASS.lineSecond.at;
+  return ((k.first + GLASS.lineFirst.floor) * (place <= 1 ? 1 : 0) + GLASS.skyLine.wall * k.wall + GLASS.skyLine.second * k.second) * face + GLASS.skyLine.inside * smooth(at, at + GLASS.lineSecond.width, place);
+}
+
+const LUMA: V3 = [0.2126, 0.7152, 0.0722]; // Rec. 709's weights of a colour's brightness
+
+/**
+ * skyLine: the dome's colour as the panorama's soft copy gives it (dome), at the brightness of the sky that stands
+ * behind the place (there), let out by the wall at this place: the gain is a share of the sky's own value there.
+ * Black sky, no line.
+ */
+export function skyLine(dome: V3, place: number, there: V3 = dome, face = 1): V3 {
+  const k = GLASS.skyLine.gain * skyShare(place, face) * (dot(there, LUMA) / Math.max(dot(dome, LUMA), 1e-6));
   return [dome[0] * k, dome[1] * k, dome[2] * k];
+}
+
+/** sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline (Ns, the face's direction across the view ray) that faces away from it. */
+export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
+  const t = dot(S, V), across = norm([S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t]);
+  const k = GLASS.sunLine.gain * GLASS.sunLine.far * Math.pow(Math.max(-dot(Ns, across), 0), GLASS.sunLine.farTight) * wallShapes(place).first * (place <= 1 ? 1 : 0);
+  return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
 /** sunLine's forward lobe about the sun's direction: view ray V, the face's direction N, the way to the sun S (unit). */
