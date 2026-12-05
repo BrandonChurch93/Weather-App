@@ -49,7 +49,7 @@ describe('the bank to the horizon and the low sun under the edge of the layer', 
     const under = DECK.baseKm / Math.tan(7.54 * deg);
     expect(under).toBeGreaterThan(10);
     expect(under).toBeLessThan(DECK.fieldEdgeKm);
-    expect(SKY).toContain('float litFrom = reach / max(gainOn, reach / ');
+    expect(SKY).toContain('? reach / gainOn : ');
   });
 
   it.todo('browser: the low left strip of Desktop 01 holds a spread within a half of the picture');

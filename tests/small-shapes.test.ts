@@ -3,8 +3,9 @@
 import { describe, expect, it } from 'vitest';
 import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
-import { piecesOf } from '../src/world/small';
-import { DRAWN_CODES, LAB_BOXES, LIST_CLOUD, MOON_SHAPES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
+import { clearDress, piecesOf } from '../src/world/small';
+import { SMALL_GLASS } from '../src/world/family/settings';
+import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, LIST_CLOUD, MOON_SHAPES, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -84,10 +85,17 @@ describe('the small things: shapes', () => {
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
-    expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual(['moon1']);
+    expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual([`moon${MOON_SHAPES.ringMedium.size}`]);
     expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1', 'beadmoon']);
     // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
+  });
+  it('fades its own bodies over more pixels than the family does, and its thin bodies over fewer (D174 item 2)', () => {
+    expect(EDGE_PX).toBeGreaterThan(SMALL_GLASS.edgeCoverPx);
+    expect(THIN_EDGE_PX).toBeLessThan(EDGE_PX);
+    expect(clearDress('small', SPAN).edgeCoverPx).toBe(EDGE_PX);
+    expect(MOON_SHAPES.ringMedium.skew).toBeGreaterThan(1);
+    expect(MOON_SHAPES.ringMedium.size).toBeLessThan(1);
   });
 });
