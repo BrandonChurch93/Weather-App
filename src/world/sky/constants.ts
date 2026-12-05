@@ -146,6 +146,9 @@ export const DECK = {
   // the three rose points at the left of Desktop 01 with the far left column's luma, the top of the frame and the
   // right columns held within 3 display values.
   throwForward: 0.5, throwGain: 0.8,
+  // The run of a sight line through the bank's layer over which its gaps close to the bank's mean. FITTED to the far
+  // left rose point of Desktop 01 (the gap there was too open, D108) with the left edges' spread.
+  runCloseKm: 30,
   sunForward: 0.62, sunEven: 0.08, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
