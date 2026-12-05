@@ -11,6 +11,7 @@
 //   - Addresses: the frame's time is what the interface reads in capture.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { withApp } from '../tools/lib/browser.mjs';
@@ -902,6 +903,37 @@ await withApp(async ({ browser, origin }) => {
       if (!/^#\/storm/.test(after.hash) || after.sheet) failures.push(`iPhone Warning: a tap on the Back pill leaves ${JSON.stringify(after)}`);
     }
     await context.close();
+  }
+
+  // O14: a still is a function of its address and frame alone. The same frame in fresh pages whose clocks stand ten
+  // minutes and half a year apart, the last with the font's answer held back (a load order): the screenshot is the
+  // same bytes each time. The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the
+  // whole picture the same way, by hand.
+  {
+    const shots = [];
+    for (const [clock, slowFont] of [['2026-12-05T14:00:00Z', false], ['2026-12-05T14:10:00Z', false], ['2027-06-21T03:00:00Z', true]]) {
+      const preset = config.sizes.desktop;
+      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      await page.clock.install({ time: new Date(clock) });
+      if (slowFont) {
+        await page.route(/\.(woff2?|ttf|otf)(\?|$)/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.continue();
+        });
+      }
+      await page.goto(`${origin}/index.html?mode=capture&size=desktop&drawer=standins#/`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+      await page.evaluate(() => window.drawn.ready);
+      await page.evaluate(() => window.drawn.frame(600));
+      const world = await page.evaluate(() => window.drawn.pixelHash());
+      const png = await page.screenshot({ type: 'png', timeout: 120000 });
+      shots.push({ clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) });
+      await context.close();
+    }
+    record.stillClock = shots;
+    if (shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world)) failures.push(`a still follows the machine's clock or a load order: ${JSON.stringify(shots)}`);
+    else console.log(`still: frame 600 on Desktop is the same bytes with the page's clock at ${shots.map((shot) => shot.clock).join(', ')} and the font held back 1.5 s (${shots[0].bytes})`);
   }
 });
 

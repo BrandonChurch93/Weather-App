@@ -1,0 +1,58 @@
+// O14: a still is a function of its address and frame alone. One frame of the built app in capture, the whole
+// picture, drawn in fresh pages: two on the machine's own clock, then with the page's clock at instants ten minutes,
+// a day's end and half a year apart, the last with the font's answer held back 1.5 s (a load order). Every
+// screenshot must be the same bytes, the world's hash and the interface's boxes and words the same.
+// By hand (about half a minute a page with no graphics card; tests/frame-checks.mjs runs the quick form):
+//   node tests/still-clock.mjs [--size desktop] [--frame 600] [--route wind]
+import { createHash } from 'node:crypto';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { formatFor, withApp } from '../tools/lib/browser.mjs';
+import { readJson } from '../tools/lib/facts.mjs';
+
+const args = process.argv.slice(2);
+const arg = (name, otherwise) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : otherwise);
+const config = readJson('config/showcase.json');
+const size = arg('size', 'desktop');
+const frame = Number(arg('frame', '600'));
+const route = arg('route', '');
+const format = formatFor(config, size);
+const OUT = join(process.cwd(), 'out', 'work', 'still-clock');
+mkdirSync(OUT, { recursive: true });
+const CLOCKS = [null, null, '2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z', '2026-12-05T23:59:58Z', '2027-06-21T03:00:00Z'];
+const SLOW_FONT_MS = 1500;
+
+await withApp(async ({ browser, origin }) => {
+  const rows = [];
+  for (const [i, clock] of CLOCKS.entries()) {
+    const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    if (clock !== null) await page.clock.install({ time: new Date(clock) });
+    const slowFont = i === CLOCKS.length - 1;
+    if (slowFont) {
+      await page.route(/\.(woff2?|ttf|otf)(\?|$)/, async (route) => {
+        await new Promise((done) => setTimeout(done, SLOW_FONT_MS));
+        await route.continue();
+      });
+    }
+    await page.goto(`${origin}/?mode=capture&${format.query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    await page.evaluate((n) => window.drawn.frame(n), frame);
+    const pixels = await page.evaluate(() => window.drawn.pixelHash());
+    const png = await page.screenshot({ type: 'png' });
+    const file = join(OUT, `${size}-f${frame}-${i}.png`);
+    writeFileSync(file, png);
+    // The interface alone, as text: every part's box and what it says.
+    const dom = await page.evaluate(() => Array.from(document.querySelectorAll('[data-interface] *')).map((one) => { const box = one.getBoundingClientRect(); const style = getComputedStyle(one); return `${one.tagName} ${one.getAttribute('data-part') ?? ''} ${box.x},${box.y},${box.width},${box.height} o${style.opacity} ${style.fontFamily.slice(0, 30)} ${style.fontSize} ${one.childElementCount === 0 ? one.textContent : ''}`; }).join('\n'));
+    writeFileSync(join(OUT, `${size}-f${frame}-${i}.dom.txt`), dom);
+    rows.push({ i, clock, slowFont, world: pixels.slice(0, 16), png: createHash('sha256').update(png).digest('hex').slice(0, 16), dom: createHash('sha256').update(dom).digest('hex').slice(0, 16), errors: errors.length });
+    console.log(JSON.stringify(rows[rows.length - 1]));
+    await context.close();
+  }
+  const same = rows.every((row) => row.png === rows[0].png && row.world === rows[0].world && row.dom === rows[0].dom);
+  console.log(same ? 'every screenshot is the same bytes' : 'the screenshots differ');
+  process.exitCode = same ? 0 : 1;
+});

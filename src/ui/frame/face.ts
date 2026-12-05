@@ -5,10 +5,13 @@
 // build the screen's props through the one function here, so the two cannot differ.
 
 import type { Address } from '../../app/address';
+import { BACK_TREE } from '../../app/store';
 import type { WorldIcon } from '../../core/frame';
 import type { MoveNow } from '../../motion';
+import { controlPlaces } from '../controls/places';
 import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
+import { partShown } from '../screens/shared/move';
 import { interfacePanels, type InterfacePanels, type WordWidth } from './panels';
 import { stateView } from './states';
 
@@ -56,6 +59,30 @@ export function underPropsOf(props: ScreenProps, under: Readonly<Address>): Scre
   return { ...props, address: under, state: stateView(under, props.values), scroll: null };
 }
 
+/** How much of the two controls that belong to a screen is shown, 0 to 1. */
+export interface ControlShares {
+  backPill: number;
+  bottomRow: number;
+}
+
+/**
+ * The Back pill and the bottom row through a move between two screens (SCREENS R05: a part with no place on the
+ * other side goes in the first half and a new one comes in the second). A control both sides have, the Back pill
+ * with the same word, stays whole; one that only the side drawn has goes and comes as that screen's own parts do
+ * (`partShown`), so it is never there at once. `drawn` is the address the frame draws. No move: both whole.
+ */
+export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route' | 'place'>, frame: FrameLayout): ControlShares {
+  if (!move || move.state.done || !move.state.running || move.from.route === move.to.route) return { backPill: 1, bottomRow: 1 };
+  const other = drawn.route === move.from.route ? move.to.route : move.from.route;
+  const otherBack = BACK_TREE[other] ?? null;
+  const there = controlPlaces(frame, other, otherBack !== null);
+  const shown = partShown(move, drawn);
+  return {
+    backPill: there.backPill && otherBack === (BACK_TREE[drawn.route] ?? null) ? 1 : shown,
+    bottomRow: there.bottomRow ? 1 : shown,
+  };
+}
+
 /** What every id of the screen under Search starts with, as the shared controls' do (`interfacePanels`). */
 export const UNDER_ID = 'under:';
 
@@ -70,6 +97,9 @@ export type IconsOf = (props: ScreenProps) => readonly WorldIcon[];
 export function faceOf(props: ScreenProps, under: Readonly<Address> | null, wordWidth: WordWidth | null, iconsOf: IconsOf | null): InterfacePanels {
   const { frame, address } = props;
   const out = interfacePanels(address, frame, under ? under.route : null, wordWidth);
+  // The Back pill's panel arrives and leaves with the pill on the page.
+  const back = controlShares(props.move ?? null, address, frame).backPill;
+  if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).map((icon) => ({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];

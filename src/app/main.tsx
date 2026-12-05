@@ -142,7 +142,8 @@ function start(): void {
     const now = store.address();
     if (now.time !== null) return now.time;
     const instant = now.data === 'showcase' ? parseInstant(config.showcase.moment) : startedMs;
-    return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
+    // The place's own clock from the values (D102); a place the list cannot place keeps the first place's.
+    return minutesOfLocalDay(instant, source.utcOffsetMinutes(now.place, instant) ?? PLACE_UTC_OFFSET_MINUTES);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
   // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
@@ -202,8 +203,8 @@ function start(): void {
     position: liveClock ? devicePosition : undefined,
     // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
     opened: liveClock ? () => store.opened() : undefined,
-    // Live asks for the first place until PLACES and the saved places exist.
-    livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
+    // The place a first open shows, known without the place list; it is not a saved place (the saved ones are the device's).
+    firstPlace: { id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg },
   });
   const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
 
@@ -326,6 +327,8 @@ function start(): void {
           opening: capture ? null : opening,
           under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
         } as object),
+        // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
+        utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
         recordedInstant: (id) => source.recordedInstant(id),
         // `drawer=standins` in a capture address: the stand-in drawer. No other page can ask for it.
