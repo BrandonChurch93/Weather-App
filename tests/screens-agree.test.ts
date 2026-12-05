@@ -212,7 +212,40 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
     expect(of(draw('#/places'), `cell:${PLACE}`)[0]).toBe(time);
     if (showcase) expect([time, date]).toEqual(['7:42 PM', 'Thursday, June 18']);
   });
-  it.todo('26: each cell\'s local time on Places (the value source gives the screens no values of another place yet: `values.of`)');
+  it('26: each cell\'s local time on Places is the time now shifted by that place\'s zone', () => {
+    // One instant, written in each place's own zone: Mountain for Denver and Nampa, Pacific an hour behind, Eastern two ahead.
+    const SHIFT: Record<string, number> = { 'denver-co': 0, 'nampa-id': 0, 'seattle-wa': -60, 'atlanta-ga': 120, 'new-york-ny': 120 };
+    const minutes = (text: string): number => {
+      const [, hour, minute, half] = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(text)!;
+      return (Number(hour) % 12) * 60 + Number(minute) + (half === 'PM' ? 720 : 0);
+    };
+    const places = draw('#/places');
+    const here = minutes(get('place.time')!);
+    const ids = values.ids('place').filter((id) => id !== 'here');
+    expect(ids).toEqual(Object.keys(SHIFT));
+    for (const id of ids) {
+      const own = values.of!(id)!;
+      const time = own.get('place.time')!;
+      expect(time.raw, id).toBe(values.get('place.time')!.raw);
+      expect(of(places, `cell:${id}`)[0], id).toBe(time.text);
+      expect((minutes(time.text) - here + 1440) % 1440, id).toBe((SHIFT[id]! + 1440) % 1440);
+    }
+    if (showcase) expect(ids.map((id) => of(places, `cell:${id}`)[0])).toEqual(['7:42 PM', '7:42 PM', '6:42 PM', '9:42 PM', '9:42 PM']);
+  });
+
+  it('1, 2, 29: a saved city\'s temperature and condition in its cell on Places are the characters the map reads for that city', () => {
+    const places = draw('#/places');
+    for (const id of values.ids('place').filter((one) => one !== 'here')) {
+      const cell = of(places, `cell:${id}`);
+      const temp = get(`city[${id}].temp`)!;
+      expect(temp, id).toMatch(/^-?\d+°$/);
+      expect(cell, id).toContain(temp);
+      expect(values.of!(id)!.get('now.temp')!.text, id).toBe(temp);
+      const own = values.of!(id)!;
+      expect([own.get('now.condition')?.text, own.get('now.condition_short')?.text], id).toContain(cell[3]);
+    }
+    if (showcase) expect(['seattle-wa', 'atlanta-ga', 'new-york-ny'].map((id) => of(places, `cell:${id}`)[2])).toEqual(['63°', '79°', '75°']);
+  });
 
   it.runIf(showcase)('28: the first hour on Now and the hour NOW stands in for on Tonight are both 8 PM at 7:42 PM', () => {
     expect(of(draw('#/'), 'hour:1')[0]).toBe('8 PM');

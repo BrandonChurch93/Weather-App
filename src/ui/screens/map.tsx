@@ -7,7 +7,7 @@ import { copy } from '../copy';
 import { LAYOUT_RULES } from '../layout/layout';
 import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
-import type { ScreenDefinition, ScreenPart, Value } from './contract';
+import type { ScreenDefinition, ScreenPart } from './contract';
 import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, MAP_SHORT, STEPS, type Layer } from './group3/mapPlaces';
@@ -39,9 +39,8 @@ const map: ScreenDefinition = {
     const step = state.bare ? 0 : Math.max(0, Math.min(STEPS, address.step));
 
     // The headline block: the stamp, then the headline and the line, which speak of now and are hidden away from step 0.
-    // The rain file at NOW (R49, ruling D123): the value source names its form, the screen reads no clock. The
-    // contract's `updated` does not name the rain file yet, so it is asked through a cast.
-    const file = layer === 'rain' ? rainFile((values.updated as ((of: string) => Value | undefined) | undefined)?.('rain')) : undefined;
+    // The rain file at NOW (R49, ruling D123): the value source names its form, the screen reads no clock.
+    const file = layer === 'rain' ? rainFile(values.updated?.('rain')) : undefined;
     const stamp = state.bare ? undefined : stampWords(step, clock, date, file);
     const said = state.slot === 'headline' && state.words.length > 0;
     const headline = said ? state.words[0] : step === 0 && !state.bare ? values.get('map.headline')?.text : undefined;
