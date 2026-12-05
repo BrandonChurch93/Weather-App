@@ -79,9 +79,10 @@ export const CROWN = {
     fine: { cellMS: 0.07, share: 0.35, outMS: 0.25, sizeM: [0.0006, 0.0011], cover: [0.01, 0.04], stray: 0.5 },
     blobWide: [0.55, 1.0], blobTall: [1.5, 2.6], blobOutMS: 0.12, blobUp: [0.15, 0.45], blobApart: 1.8, uneven: 0.35, blobFade: 0.5,
   },
-  // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
-  // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
-  // 1.6 mm and over.
+  // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
+  // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
+  // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
+  // drop in fifteen) four.
   fromMm: 1.4,
 };
 
