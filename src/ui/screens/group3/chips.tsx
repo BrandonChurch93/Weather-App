@@ -56,19 +56,19 @@ export const CHIP_CLEAR_BARE = 0;
 /** The most chips a layout shows (kit/spec/DATA.md 7.6). */
 export const CHIP_CAP: Record<Group3Layout, number> = { desktop: 12, ipad: 11, iphone: 5 };
 
-const NAME_WHITE = 0.88;
+export const NAME_WHITE = 0.88;
 const NOTE_WHITE = 0.76;
 const VALUE_WEIGHT = 600;
-const LABEL_GLASS = 'rgb(7 10 30 / 0.7)';
-const LABEL_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
+export const LABEL_GLASS = 'rgb(7 10 30 / 0.7)';
+export const LABEL_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.14), inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
 const SELECTED_GLASS = 'rgb(7 10 30 / 0.78)';
 const SELECTED_EDGE = 'inset 0 0 0 1px rgb(255 255 255 / 0.46), 0 6px 14px -6px rgb(1 4 20 / 0.75)';
-const DOT_RING = 'rgb(8 12 34 / 0.55)';
+export const DOT_RING = 'rgb(8 12 34 / 0.55)';
 const DOT_GLOW = '0 0 8px rgb(255 255 255 / 0.9)';
 const SELECTED_HALO = 'rgb(255 255 255 / 0.25)';
 const SELECTED_GLOW = '0 0 14px rgb(255 220 170 / 0.95)';
-const STORM_DOT = '#e3d9ff';
-const STORM_GLOW = '0 0 10px #b79cff';
+export const STORM_DOT = '#e3d9ff';
+export const STORM_GLOW = '0 0 10px #b79cff';
 const LEADER = 'rgb(255 255 255 / 0.72)';
 
 // ------------------------------------------------------------------ the words
@@ -102,7 +102,7 @@ const ZONE_WORD: Record<string, string> = {
 const unique = (words: readonly (string | undefined)[]): string[] => words.filter((word, at): word is string => word !== undefined && word !== '' && words.indexOf(word) === at);
 
 /** A tornado warning, by the event as the service names it. */
-const isTornado = (event: Value | undefined): boolean => typeof event?.raw === 'string' && /tornado/i.test(event.raw);
+export const isTornado = (event: Value | undefined): boolean => typeof event?.raw === 'string' && /tornado/i.test(event.raw);
 
 /**
  * The storm chip's notes on Rain (section 4): "Thunderstorms until 11 PM EDT", then "Thunderstorms", then
