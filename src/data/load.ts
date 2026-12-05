@@ -10,7 +10,7 @@ import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { ANCHOR_CITIES, COOLER_BY_F, mapFieldNamed, mapFieldWords, type MapContext, type MapRead } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, boxOf, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
@@ -154,6 +154,10 @@ export interface SetValues {
    * of 8.2, and the cities each layer's headline or line names, by layer.
    */
   cityOrder: { underWarning: string[]; named: Record<string, string[]> };
+  /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
+  mapParts?: { read: MapRead; context: MapContext };
+  /** Where each city of `cities` stands and how many people it holds (7.6), for the cities a view holds. */
+  cityPoints?: Record<string, { latitude: number; longitude: number; population: number }>;
 }
 
 /** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
@@ -290,22 +294,26 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (rain !== null) mapWords.rain = rain;
   const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
   const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
+  let mapParts: SetValues['mapParts'];
   if (options.mapRead) {
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     const temp = here?.values['now.temp']?.raw;
     const high = here?.values['day[0].high']?.raw;
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
+    const hereAt = manifest.places.find((p) => p.id === currentPlace) ?? null;
+    const stormAt = stormCityId === null ? null : (options.mapRead.cities.find((city) => city.id === stormCityId) ?? null);
     const context: MapContext = {
-      current: here !== null && hereName !== null ? { name: hereName, id: here.id, coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
+      current: here !== null && hereName !== null ? { name: hereName, id: here.id, ...(hereAt ? { latitude: hereAt.latitude, longitude: hereAt.longitude } : {}), coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
       storm:
         first === null
           ? null
-          : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+          : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
       underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
     };
     Object.assign(mapWords, mapFieldWords(options.mapRead, context));
     Object.assign(named, mapFieldNamed(options.mapRead, context));
+    mapParts = { read: options.mapRead, context };
   }
   // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
   const cities: SetValues['cities'] = {};
@@ -371,7 +379,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const held = known.filter((city) => cities[city.id] !== undefined && holdsPlace(w, city)).sort((a, b) => b.population - a.population)[0];
     if (held && !underWarning.includes(held.id)) underWarning.push(held.id);
   }
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named } };
+  const cityPoints: NonNullable<SetValues['cityPoints']> = {};
+  for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named }, ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -725,19 +735,62 @@ const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
-export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string): ScreenValues {
+/** The words and the named cities of a set under a view, kept by the set and the view's text: a view is asked for with every frame. */
+const VIEW_WORDS = new WeakMap<SetValues, Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>>();
+/** How many views' words a set keeps at once. */
+const VIEWS_KEPT = 8;
+function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Record<string, Written>>; named: Record<string, string[]> } {
+  const kept = VIEW_WORDS.get(set) ?? new Map<string, { words: Record<string, Record<string, Written>>; named: Record<string, string[]> }>();
+  VIEW_WORDS.set(set, kept);
+  const key = viewKey(view);
+  const found = kept.get(key);
+  if (found) return found;
+  const box = boxOf(view);
+  const words: Record<string, Record<string, Written>> = {};
+  const named: Record<string, string[]> = {};
+  // The rain layer's words are the first storm's (3.11): they hold while its city is in view.
+  const stormCity = set.cityOrder.named.rain?.[0];
+  const stormAt = stormCity === undefined ? undefined : set.cityPoints?.[stormCity];
+  if (set.mapWords.rain && (box === null || !stormAt || inBox(box, stormAt.latitude, stormAt.longitude))) {
+    words.rain = set.mapWords.rain;
+    if (set.cityOrder.named.rain) named.rain = set.cityOrder.named.rain;
+  }
+  if (set.mapParts) {
+    const under = mapFieldUnder(set.mapParts.read, set.mapParts.context, view);
+    Object.assign(words, under.words);
+    Object.assign(named, under.named);
+  }
+  if (kept.size >= VIEWS_KEPT) kept.delete(kept.keys().next().value as string);
+  const made = { words, named };
+  kept.set(key, made);
+  return made;
+}
+
+export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string, view: MapSeen | null = null): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
   const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
   /**
    * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
-   * cities the layer's headline or line names; the eleven anchors. The view is not known here: it is taken as the
-   * whole country, where no other city is a candidate. Only a city the set knows is listed.
+   * cities the layer's headline or line names; the eleven anchors; then the other cities by population, as wide as
+   * the view is (7.6). With no view, or a view with no box, the view is the whole country, where no other city is a
+   * candidate. With a box, a city other than the place in view is listed only when the box holds it. Only a city the
+   * set knows is listed: the headline cities, so under 15 degrees of width the smaller cities of 7.6 are not there.
    */
+  const box = boxOf(view);
+  const under = view === null ? null : wordsUnder(set, view);
+  const wordsOf = under === null ? set.mapWords : under.words;
+  const namedOf = under === null ? set.cityOrder.named : under.named;
   const chipCities = (): string[] => {
     const out: string[] = [];
-    for (const id of [placeId, ...set.cityOrder.underWarning, ...(set.cityOrder.named[layer ?? ''] ?? []), ...ANCHOR_CITIES]) if (set.cities[id] !== undefined && !out.includes(id)) out.push(id);
+    const held = (id: string): boolean => {
+      const at = set.cityPoints?.[id];
+      return box === null || id === placeId || (at !== undefined && inBox(box, at.latitude, at.longitude));
+    };
+    const least = leastPopulationIn(box);
+    const others = least === null ? [] : Object.entries(set.cityPoints ?? {}).filter(([, at]) => at.population >= least).sort((a, b) => b[1].population - a[1].population || a[0].localeCompare(b[0])).map(([id]) => id);
+    for (const id of [placeId, ...set.cityOrder.underWarning, ...(namedOf[layer ?? ''] ?? []), ...ANCHOR_CITIES, ...others]) if (set.cities[id] !== undefined && held(id) && !out.includes(id)) out.push(id);
     return out;
   };
   return {
@@ -746,7 +799,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
-      if (name.startsWith('map.')) return pick(set.mapWords[layer ?? '']?.[name]);
+      if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);
       const own = place?.values[name];
       if (own) return pick(own);
       // `now.condition_short` ("Storms"): the short form of a value that has one, under the name with `_short`.

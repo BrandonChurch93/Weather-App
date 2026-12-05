@@ -857,7 +857,29 @@ describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own 
     expect(shown.places[0]!.kind).toBe(key);
     expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
+
+  // Fault 28 (`kit/FAULTS.md`): a kind's set is to be a base week with the kind laid over the hours round its
+  // instant, as `rainbow` is (DATA 10.10: a summer base and a winter base; the lead's ruling of Dec 5, 2026,
+  // 4:36 PM MT). Today 24 of the 25 sets repeat one day seven times: their files are the pipeline's, and the
+  // values read them as they are. These run with `it.fails` and turn red the day the sets are mended.
+  const FLAT = keys.filter((key) => key !== 'rainbow' && key !== 'none');
+  /** A week reads as a week from this many different days of its seven on. */
+  const DAYS_APART = 4;
+  it.each(keys.filter((key) => !FLAT.includes(key)))('%s: its week is not one day seven times', async (key) => {
+    if (key === 'none') return;
+    expect(weekOf(setValues(await diskSet(join(KINDS, key)), 'showcase')).size).toBeGreaterThanOrEqual(DAYS_APART);
+  });
+  it.fails.each(FLAT)('%s: its week is not one day seven times (waits on the sets, fault 28)', async (key) => {
+    expect(weekOf(setValues(await diskSet(join(KINDS, key)), 'showcase')).size).toBeGreaterThanOrEqual(DAYS_APART);
+  });
 });
+/** The different days of a set's week after today: each day's high, low, icon and chance of rain as one text. */
+function weekOf(shown: ReturnType<typeof setValues>): Set<string> {
+  const place = shown.places[0]!;
+  const days = new Set<string>();
+  for (let d = 1; d < place.dayCount; d += 1) days.add(['high', 'low', 'icon', 'pop'].map((part) => String(place.values[`day[${d}].${part}`]?.raw)).join(' '));
+  return days;
+}
 
 describe('40 (SCREENS 7): no string of the copy file is typed a second time in src/data', () => {
   // The values module writes with the copy file's own strings. A quoted string in src/data that is, letter for

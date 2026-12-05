@@ -27,7 +27,7 @@ import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, search
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
-import { headlineCities, mapReadOf } from './mapWords';
+import { headlineCities, mapReadOf, viewKey, type MapSeen } from './mapWords';
 import { parseStateLines, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
@@ -105,11 +105,19 @@ export interface SourceOptions {
   opened?: () => readonly string[];
 }
 
+/** The Map's view, as the frame hands it: `MapView` of `src/app/mapView.ts`, whose box may be left out. */
+export type MapView = MapSeen;
+
 export interface Source {
   /** Resolves when the values of this address have arrived (or cannot). Never rejects. In Live it needs the instant, and resolves after the round of calls it starts or finds running. */
   load(address: Readonly<Address>, worldMs?: number): Promise<void>;
-  /** The values of the address at the instant, at once: empty and `loading` until they arrive. */
-  values(address: Readonly<Address>, worldMs: number): SourceValues;
+  /**
+   * The values of the address at the instant, at once: empty and `loading` until they arrive. `view` is the Map's
+   * view (D71): the layout's name and the box the frame sees in degrees, by which the `map.*` words and the cities
+   * of `ids('city')` are those of the map the visitor sees. A view with a layout and no box is the whole country
+   * with that layout's forms; left out or null, the whole country with the desktop's.
+   */
+  values(address: Readonly<Address>, worldMs: number, view?: MapView | null): SourceValues;
   /** The same values for a scene, or null until they have arrived: a scene then stages from the config's own figures. */
   scene(address: Readonly<Address>, worldMs: number): SceneValues | null;
   /** Calls back each time values arrive or change. Gives the call that ends it. */
@@ -666,7 +674,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return true;
   }
 
-  function values(address: Readonly<Address>, worldMs: number): SourceValues {
+  function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
+    const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
     const live = key === 'live';
     inView = key;
@@ -688,10 +697,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
       if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}`;
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     if (cache !== null && cache.key === cacheKey) return cache.values;
-    const made = withRows(address, key, live, make(address, key, live));
+    const made = withRows(address, key, live, make(address, key, live, seen), seen);
     cache = { key: cacheKey, values: made };
     return made;
   }
@@ -720,7 +729,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -732,7 +741,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!others.has(id)) {
         const holds = setNow()?.places.some((p) => p.id === id) === true;
         const there = { ...address, place: id };
-        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live)) : undefined);
+        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen), seen) : undefined);
       }
       return others.get(id);
     };
@@ -808,7 +817,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean): Omit<SourceValues, 'recent' | 'of'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null): Omit<SourceValues, 'recent' | 'of'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));
@@ -828,7 +837,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const set = found.values;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
     const quiet = live && guard.stopped(NWS_HOST);
