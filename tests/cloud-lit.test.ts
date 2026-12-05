@@ -2,6 +2,7 @@
 // away from it at the look sample's moment. Asked of the model in plain numbers: rays from the eye of the look sample's
 // desktop frame to the plane of the cloud's front, marched from there (the glass's own bending of the ray is not in the model).
 import { describe, expect, it } from 'vitest';
+import { VAPOUR as GLSL } from '../src/world/glass/vapour';
 import { box, eye, lightOfTheMoment, model } from './cloud-shared';
 
 const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -27,6 +28,23 @@ describe('cloud-lit', () => {
     expect(near).toBeGreaterThan(1.25 * far);
     expect(sum.far[2] / sum.far[0]).toBeGreaterThan(sum.near[2] / sum.near[0]); // never one grey: warm toward the sun, bluer away
     console.log(`cloud-lit, the model: toward the sun ${(near / far).toFixed(2)} times the half away; cover ${cover.toFixed(2)}; blue over red ${(sum.near[2] / sum.near[0]).toFixed(2)} toward, ${(sum.far[2] / sum.far[0]).toFixed(2)} away`);
+  });
+  it(`the sun is read only through light(): where light().sun is 0 the vapour's sun term is exactly 0 and the sky's fill stays`, () => {
+    expect(GLSL).not.toMatch(/uSunCol|uSunDir|uZenithLight|uHorizonLight|uSeaUp/);
+    expect(GLSL).toMatch(/Light Lt = light\(/);
+    const m = model(), L = lightOfTheMoment();
+    const ro: [number, number, number] = [m.middle[0], m.middle[1], box.z1], rd: [number, number, number] = [0, 0, -1];
+    const lit = m.march(ro, rd, 24, 0.5, 0, L);
+    const covered = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [0, 0, 0] });
+    const dark = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [0, 0, 0], zenith: [0, 0, 0], horizon: [0, 0, 0], seaUp: [0, 0, 0] });
+    expect(lit[3]).toBeGreaterThan(0.05); // the ray meets vapour
+    expect(dark.slice(0, 3)).toEqual([0, 0, 0]); // no light of the vapour's own: with no sun and no sky it is black
+    expect(covered[2]).toBeGreaterThan(0); // the fill stays
+    expect(covered[0]).toBeLessThan(lit[0]);
+    expect(covered[3]).toBe(lit[3]); // the cover does not change with the light
+    // The sun's term alone is the difference, and it scales with light().sun exactly: half the sun, half the term.
+    const half = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [L.sun[0] / 2, L.sun[1] / 2, L.sun[2] / 2] });
+    expect(half[0] - covered[0]).toBeCloseTo((lit[0] - covered[0]) / 2, 9);
   });
   it.todo('drawn: the same count on the app\'s still, the cloud\'s box split at the mass\'s middle (waits for a test that draws on a graphics card)');
   it.todo('cloud-inside-light: at a lightning event the mean brightness inside the shell rises by at least 50% (waits for the lightning sources of light(), METHOD part 6: light() carries none yet)');
