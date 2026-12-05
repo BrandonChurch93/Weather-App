@@ -4,7 +4,7 @@
 // The slab, the weather on it and the storm cells are the world's.
 
 import { copy } from '../copy';
-import { TYPE_ROLES } from '../type';
+import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import styles from './group3/group3.module.css';
@@ -45,18 +45,18 @@ const map: ScreenDefinition = {
     const label = TYPE_ROLES.label.size[layout];
     // The line under the headline measures as the `line` role on the pictures (15, 15 and 13 px, weight 500), in the body's share of white.
     const body = TYPE_ROLES.line.size[layout];
-    const lineColour = `rgb(255 255 255 / ${TYPE_ROLES.body.white})`;
+    const lineWhite = { [TYPE_WHITE_VARIABLE]: TYPE_ROLES.body.white };
     const words = phone ? (
       <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }} data-map-headline="">
         <span className={typeClass('label', { lit: true })} style={{ marginTop: px(at.headline.stamp), minHeight: px(label), ...ONE }} data-map-stamp="">{stamp}</span>
         {headline !== undefined ? <p className={`${styles.headline} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline - at.headline.stamp - label), maxWidth: px(at.headline.measure ?? 0), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em` }} data-map-words="" {...marked}>{headline}</p> : null}
-        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, color: lineColour }} data-map-line="" {...marked}>{line}</p> : null}
+        {line !== undefined ? <p className={`${styles.words} ${typeClass('line')}`} style={{ marginTop: px((at.headline.afterHeadline ?? 0) - (body * (LINE_PITCH - 1)) / 2), lineHeight: LINE_PITCH, ...lineWhite }} data-map-line="" {...marked}>{line}</p> : null}
       </span>
     ) : (
       <span className={styles.block} data-map-headline="">
         {stamp !== undefined ? <span className={`${styles.row} ${typeClass('label', { lit: true })}`} style={{ marginTop: px(at.headline.stamp), ...ONE }} data-map-stamp="">{stamp}</span> : null}
         {headline !== undefined ? <span className={`${styles.row} ${typeClass('headline')}`} style={{ marginTop: px(at.headline.headline), letterSpacing: `${MAP_HEADLINE_TRACKING_EM}em`, ...ONE }} data-map-words="" {...marked}>{headline}</span> : null}
-        {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), color: lineColour, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
+        {line !== undefined ? <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.headline.line), ...lineWhite, ...ONE }} data-map-line="" {...marked}>{line}</span> : null}
       </span>
     );
     const room = frame.area.width / frame.s;
