@@ -8,8 +8,6 @@ export const STAND_IN_REDUCED_MOTION = false;
 /** STAND-IN, flagged: the glass dress takes no moving positions, so each drop of a rain icon is one draw (over the table's 2 draws an object). */
 export const STAND_IN_DROP_DRAWS = true;
 
-/** STAND-IN, flagged: the sun's amber ball and its clear rays are two dresses (one takes amber, one is clear), so the sun behind a cloud (I03) makes three draws at medium size (over the table's 2). */
-export const STAND_IN_SUN_DRAWS = true;
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
 export const GRADE = { medium: 'full', small: 'light' } as const;
@@ -116,35 +114,42 @@ export const SUN = {
    * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
    * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
    */
-  ballShare: 0.27, ringAtShare: 0.282, ringTubeShare: 0.012, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
+  ballShare: 0.27, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
-  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.74, 0.11, 0.007). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
-  amberAcross: [0.3, 2.2, 5.0],
+  /**
+   * The amber of the sun's body: what the glass takes of red, green and blue across the body's own middle (the way
+   * through the body alone is reckoned, its denser skin counted `skinTimes`). Starting numbers, fitted by eye and by
+   * the thirds of icons/platform I01.
+   */
+  amberAcross: [0.1, 0.95, 4.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
-  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
-  /** The ball is a solid of its true radius (the small bodies' glass, D80): amber by what the glass takes along the chord, the sky and the sea turned over in it. */
-  ballBody: 'solid',
-  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; four times the ball's amber, so the ring reads red-brown). */
-  ringPathShare: 4,
+  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 },
   /**
-   * The ball's inside is amber glass with a body: no image survives in it (`blur` 1), and it glows, more at its foot than at its top (`glowLow`: icons/platform I01 runs from deep orange-red at the top to yellow-gold at the foot). `glow` is the
-   * sun's own light inside the ball, white, at full strength across the ball's middle; the amber filters it. It is the
-   * one inner light of the family (METHOD line 73: the sun sculpture's glow) and is a stand-in while it is not entered
-   * in light(): see STAND_IN_SUN_GLOW.
+   * The sun is one body of glass, one mesh, one draw (the lead's piece 5): a clear ball with clear rays, and inside
+   * the ball an amber body with the one inner light of the family low in it (METHOD line 73: the sun sculpture's
+   * glow). Shares of the ball's radius unless said.
+   * - `bodyShare`: the amber body's radius; the rest is clear glass round it. The ball magnifies what is in it by
+   *   the glass's bend (1.5 about), so a body of 0.6 is seen 0.9 of the ball wide, inside a thin clear shell.
+   * - `skinShare`, `skinTimes`: the body's skin, as a share of the body's radius and how many times as dense: the
+   *   darker red-brown ring at the body's outline.
+   * - `glow`: the inner light, white, linear; `glowLow`: how far under the middle it sits; it is full at that level
+   *   and under it and falls above it as a bell `glowReach` wide; `climb`: the amber colours it by this many times
+   *   the way it climbs from the body's foot. So the body runs from dark red-brown at its top through orange to
+   *   yellow at its foot. FITTED to icons/platform I01 down the ball's middle (red falls from its most, a tenth under
+   *   the middle, to a thirtieth at seven tenths above; green against red rises twentyfold from top to foot). A
+   *   stand-in while it is not entered in light(): see STAND_IN_SUN_GLOW.
+   * - `root`, `rootReach`: the share of that light the clear glass outside the body shows, and the way out from the
+   *   ball it falls by e over (the rays' warm roots; ruling D91: one inner light, not a second lamp).
+   * - `blur`: the body keeps no image of what is behind it.
+   * - `glint`, `glintPower`: the sun of light() seen through the ball, one small hard point (it stands low and to the
+   *   side away from the sun, as a ball turns its picture over).
+   * - `dome`: the least share of the sky's mirror on the ball's upper half (the picture's purple top).
+   * - `rim`: the bright lines' amount on the rays, times the glass's own; `ballRim`, `ballRimThin`: the ball's own
+   *   line, its amount and the power that thins it to the shell's width.
    */
-  blur: 1, glow: 0.8, glowLow: 0.95,
-  /** The rays: clear thick glass that takes the sky's colours and keeps no picture of the sea's lines (`rayBlur`), with brighter edges (`rayRim`, times the glass's own lines). */
-  rayBlur: 0.5, rayRim: 6,
-  /**
-   * The same one light is led into the rays, which are of one glass with the ball: `rayGlow` times the ball's glow,
-   * coloured by the amber it crossed on the way (`rayGlowPath` of the ball's middle). A reading of the ruling (one
-   * inner light for the sun, none for anything else); it stands under STAND_IN_SUN_GLOW with the ball's.
-   */
-  rayGlow: 0.6, rayGlowPath: 0.25,
-  /** The one-draw sun of the small size: the path its rays' glass is reckoned across, as a share of the ball's radius (see sunMesh). */
-  smallRayPathShare: 0.5,
+  bodyShare: 0.6, skinShare: 0.08, skinTimes: 5, glow: 1.4, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 1, rootReach: 0.6, blur: 1, glint: 12, glintPower: 1200, dome: 0.25, rim: 3, ballRim: 2, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;

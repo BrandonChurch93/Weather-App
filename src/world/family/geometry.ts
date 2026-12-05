@@ -99,17 +99,12 @@ export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: n
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) };
 }
 
-/** The sun's ball, with the thin ring round it at medium size. `widthM` is the whole sun, ray tip to ray tip. */
+/** The sun's ball: the clear glass ball the amber body stands in. `widthM` is the whole sun, ray tip to ray tip. */
 export function sunBallMesh(widthM: number, scale: Scale): FamilyMesh {
   const ball = widthM * SUN.ballShare, rings = SUN.rings[scale];
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
-  const body = lathe(half, SUN.steps[scale]);
-  if (scale === 'small') return body;
-  // The ring's glass is reckoned across a longer path than its own thin tube, so it reads as the darker ring of the picture.
-  const ring = ringMesh(widthM * SUN.ringAtShare, widthM * SUN.ringTubeShare, SUN.steps[scale] * 2, SUN.tubeSteps);
-  ring.radius.fill(ball * SUN.ringPathShare);
-  return merge([body, ring]);
+  return lathe(half, SUN.steps[scale]);
 }
 
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
@@ -138,16 +133,8 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
   return merge(parts);
 }
 
-/**
- * The whole sun as one mesh (one draw): the small size's sun. Its rays are of the ball's own amber there, and the
- * ball's light is led into them: their glass is reckoned across `SUN.smallRayPathShare` of the ball's radius, not
- * their own thin one, so they carry the glow and do not read as dark bars on the sea.
- */
-export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => {
-  const rays = sunRaysMesh(widthM, scale);
-  rays.radius.fill(widthM * SUN.ballShare * SUN.smallRayPathShare);
-  return merge([sunBallMesh(widthM, scale), rays]);
-};
+/** The whole sun as one mesh, one draw, at every size: the ball and its rays, one body of glass about the origin. */
+export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
 
 /** A hanging drop: a round head under a thin neck. Its middle is the origin; `heightM` from the head's foot to the neck's top. */
 export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
