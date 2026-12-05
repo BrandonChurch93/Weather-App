@@ -60,9 +60,9 @@ export const PLATE = {
    * than its sea (approved Desktop 01: top (81, 96, 123), sea beside it (17, 28, 48)). A starting number set against
    * that picture's top, to be set again when the sky's band and the plate's beads are in.
    */
-  topMirror: 0.5,
+  topMirror: 0.8,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
-  topDew: 0.13,
+  topDew: 1.9,
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -76,7 +76,14 @@ export const PLATE = {
    * - `ripple`: a soft ring of ripples in the top's mirror about the middle: the most slope, the wavelength and the
    *   reach as shares of the plate's width. Starting numbers, by eye against the same two pictures.
    */
-  edgeLight: 0.6, edgeFootShare: 0.3, rim: 8, rimThin: 3,
+  edgeLight: 0.8, edgeFootShare: 0.5, edgeTimes: 2.3, rim: 8, rimThin: 3,
+  /**
+   * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
+   * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
+   * (MEASURED, lead's piece 6: I01 top (71, 86, 125), wall (38, 75, 116); I12 top (85, 106, 139), wall (44, 68, 82);
+   * approved Desktop 01, mean of the seven: top 2.75, wall 1.37, rim line 3.46 times the sea beside). A starting number.
+   */
+  tintAcross: [0.35, 0.1, 0.0],
   ripple: { slope: 0.08, waveShare: 0.09, reachShare: 0.22 },
   /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
   roundReachM: 0.06,
@@ -165,7 +172,7 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.6, skinShare: 0.08, skinTimes: 5, glow: 1.4, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 0.6, rootReach: 0.2, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 8, rayRimThin: 5, ballRim: 2, ballRimThin: 8,
+  bodyShare: 0.6, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 3.4, root: 0.6, rootReach: 0.2, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 12, rayRimThin: 3.5, ballRim: 0.8, ballRimThin: 8,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;
