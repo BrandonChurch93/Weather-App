@@ -14,17 +14,23 @@ export const CROWN = {
   // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
   // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
   // MOTION 2.2's numbers.
-  lowR: [0.007, 0.0115], lowH: [0.012, 0.02], tallR: [0.01, 0.0175], tallH: [0.008, 0.015],
+  lowR: [0.008, 0.012], lowH: [0.02, 0.03], tallR: [0.011, 0.015], tallH: [0.03, 0.04],
   // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
   // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
-  sun: 2.0, sky: 1.0,
+  // `sunAll`: the share of that sun a bead on the far side still shows (a bead of spray is a ball of water: it
+  // throws a glint of the sun from wherever it stands). The lead's ruling D96: bright bursts, about 60 px wide at
+  // 2816 (40 mm at the lip), seen at the app's size; so the low crown is wider and taller than MOTION 2.1's.
+  sun: 9.0, sunAll: 0.6, sky: 8.0,
   // How much of what is behind it the sheet covers where it is seen square on.
-  sheet: 0.08,
+  sheet: 0.0,
   // The spray (the lead's ruling, Dec 5): the beads of a crown stand in this many cells around it and this many up
   // it, each of this radius in cells, and a cell holds a bead when its seeded number is over the last number.
-  beads: [26, 4, 0.3, 0.45],
+  beads: [16, 8, 0.16, 0.35],
   // How far the lip is thrown out past the foot, as a share of the radius, at the crown's end.
-  flare: 0.9,
+  flare: 0.6,
+  // The spray's height over the crown's life, as the half-turns of a throw: it starts at the first share of a
+  // half-turn and goes on by the second, so it stands up from the first frame and is still in the air as it fades.
+  rise: [0.15, 0.6],
   // The smallest drop that raises a crown, in mm. Desktop 01 holds about 11 crowns at once; at 2,450 drops born a
   // shown second and a crown's 0.22 shown seconds, that is one drop in fifty: 1.8 mm and over.
   fromMm: 1.8,

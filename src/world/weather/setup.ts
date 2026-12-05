@@ -6,14 +6,15 @@ import { RAIN } from './settings';
 
 /**
  * What the pipeline hands the rain: the shutter in shown seconds, the floor in CSS px, the lens in px, and the
- * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`).
+ * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`). `pixelRatio` is the
+ * device px in one CSS px of the drawing: the floor is never more than `RAIN.floorDevicePx` device px of the layout (D96).
  */
-export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; lean?: { value: THREE.Vector2 } }
+export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; pixelRatio?: number; layout?: keyof typeof RAIN.floorDevicePx; lean?: { value: THREE.Vector2 } }
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   return {
-    uShutter: { value: o.shutterS }, uMinPx: { value: o.minDrawPx }, uFocal: { value: o.focalPx },
+    uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
     uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
