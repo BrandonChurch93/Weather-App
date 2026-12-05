@@ -163,8 +163,27 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // The cloud.
   const seen = camCfg.box;
   const heightM = opts.heightM ?? ((seen.y1 - seen.y0) / (seen.x1 - seen.x0)) * W; // MOTION 12.2: the box the sculpture is seen in
-  const lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
-  const cloud = buildCloudGeometry(lobes, GLASS.smoothK, level === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail);
+  const detail = level === 'low' ? Math.round(GLASS.meshDetail * 0.7) : GLASS.meshDetail;
+  let lobes = stretchLobes(fitLobes(CLOUD_LOBES as Lobe[], GLASS.smoothK, W, LOW), heightM);
+  let cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
+  // The box is a seen box (MOTION 12.2): the mesh is measured as the rest camera sees it, and the lobes are set again
+  // until its top and its low point stand on the box's rows. Depth matters: a lobe behind the axis is seen lower.
+  const refFocal = config.camera.focalPx[layout], mPerPx = camCfg.distanceM / refFocal;
+  const seenRows = (g: THREE.BufferGeometry) => {
+    const at = g.getAttribute('position'); let top = 1e9, low = -1e9;
+    for (let n = 0; n < at.count; n++) { const row = camCfg.horizonY - (refFocal * (at.getY(n) - camCfg.heightM)) / (camCfg.distanceM - at.getZ(n)); top = Math.min(top, row); low = Math.max(low, row); }
+    return [top, low];
+  };
+  let tall = heightM;
+  for (let pass = 0; pass < GLASS.fitPasses; pass++) {
+    const [top, low] = seenRows(cloud.geometry);
+    const lowOff = (low - seen.y1) * mPerPx, topOff = (top - seen.y0) * mPerPx;
+    if (Math.abs(lowOff) < GLASS.fitToleranceM && Math.abs(topOff) < GLASS.fitToleranceM) break;
+    cloud.geometry.dispose();
+    tall += topOff - lowOff;
+    lobes = stretchLobes(lobes.map((L) => [L[0], L[1] + lowOff, L[2], L[3]] as Lobe), tall);
+    cloud = buildCloudGeometry(lobes, GLASS.smoothK, detail);
+  }
   const cloudH = cloud.yMax - cloud.yMin, cloudCy = (cloud.yMax + cloud.yMin) / 2;
   const noise = buildNoise(seed);
 
@@ -425,6 +444,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
       layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
+      cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
     };
   }

@@ -14,6 +14,7 @@ export const GLASS = {
   // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   sunGlint: 1.9, sunGlintTight: 5, // starting numbers: the sun's glow as seen in the glass (a shaped light, METHOD, measured before, Glass)
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
+  fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
   meshDetail: 44, // starting number
   routes: ['full', 'single', 'light', 'three-transmission'],
