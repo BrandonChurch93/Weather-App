@@ -63,6 +63,8 @@ function valuesFor(place: string, source: Source): Values {
 }
 
 const went: unknown[][] = [];
+/** Places' edit state as the frame keeps it in the address (D86): `nav.setEditing` writes it, `address.editing` reads it. */
+let editingNow = false;
 function propsFor(route: string, place: string, source: Source, bars = 0): ScreenProps {
   const act = (given: SavedPlacesAct): void => void source.savedPlaces(given);
   const nav = {
@@ -76,10 +78,11 @@ function propsFor(route: string, place: string, source: Source, bars = 0): Scree
     savePlace: (id: string) => act({ act: 'save', place: id }),
     removePlace: (id: string) => act({ act: 'remove', place: id }),
     movePlace: (id: string, index: number) => act({ act: 'move', place: id, index }),
+    setEditing: (to: boolean) => { if (route === 'places') editingNow = to; },
   };
   return {
     frame: frameLayout(1408, 792),
-    address: { route, mode: 'live', data: 'showcase', state: null, place, q: '', page: 1 },
+    address: { route, mode: 'live', data: 'showcase', state: null, place, q: '', page: 1, editing: route === 'places' && editingNow },
     nav,
     values: valuesFor(place, source),
     state: { name: null, words: [], slot: null, note: null, bare: false },

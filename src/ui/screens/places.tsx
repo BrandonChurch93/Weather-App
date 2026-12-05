@@ -7,7 +7,6 @@ import { Press } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
-import { setEditing, useEditing } from './shared/editing';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 import { moved } from './shared/move';
@@ -75,7 +74,7 @@ interface Turn {
  */
 function Swipe({ turn, props }: { turn: Turn; props: ScreenProps }) {
   // In edit state a finger on a cell drags the cell, so the page does not turn under it.
-  const fixed = useEditing(props);
+  const fixed = props.address.editing;
   const swipe = usePageSwipe(turn.s, turn.page, fixed ? 1 : turn.pages, turn.onPage);
   const band = useRef<HTMLSpanElement | null>(null);
   const latest = useRef(swipe);
@@ -162,11 +161,9 @@ export function editKey(key: string, alt: boolean, id: string, ids: readonly str
  * let go, and a tap on a cell opens nothing.
  */
 function EditWord({ view }: { view: EditView }) {
-  const on = useEditing(view.props);
+  const on = view.props.address.editing;
   const latest = useRef(view);
   latest.current = view;
-  // STAND-IN (D86): the stand-in store outlives the screen, so leaving Places ends the edit here. With the state in the address this goes.
-  useEffect(() => () => setEditing(latest.current.props, false), []);
   useEffect(() => {
     if (!on) return undefined;
     const page = document;
@@ -237,7 +234,7 @@ function EditWord({ view }: { view: EditView }) {
   return (
     <>
       {on ? <style>{'[data-part^="cell:"] { touch-action: none; } [data-part^="cell:"] button { cursor: grab; }'}</style> : null}
-      <Press part="edit" onPress={() => setEditing(view.props, !on)} style={{ display: 'block' }}>
+      <Press part="edit" onPress={() => view.props.nav.setEditing(!on)} style={{ display: 'block' }}>
         <span data-edit={on ? 'on' : 'off'}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></span>
       </Press>
     </>
@@ -246,8 +243,7 @@ function EditWord({ view }: { view: EditView }) {
 
 /** The round remove button of a cell, drawn only in edit state (R35). */
 function Remove({ props, id, name, size }: { props: ScreenProps; id: string; name: string; size: number }) {
-  const on = useEditing(props);
-  if (!on) return null;
+  if (!props.address.editing) return null;
   const stroke = size / 22;
   return (
     <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>

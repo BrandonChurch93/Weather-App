@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECK } from '../src/world/sky/constants';
+import { DECK, FAR_AIR } from '../src/world/sky/constants';
 import { SKY } from '../src/world/sky/shaders';
 
 const deg = Math.PI / 180;
@@ -53,4 +53,28 @@ describe('the bank to the horizon and the low sun under the edge of the layer', 
   });
 
   it.todo('browser: the low left strip of Desktop 01 holds a spread within a half of the picture');
+});
+
+describe('the sky behind shown through the thin cloud of the bank (D119)', () => {
+  // What the sky behind loses on the way through: the depth along the sight line less the share the drops throw forward.
+  const seen = (cloud: number, slant: number): number => 1 - Math.exp(-cloud * slant * (1 - DECK.dropAsymmetry));
+
+  it('lets most of the sky through a thin band overhead and little through a body on a low sight line', () => {
+    expect(seen(DECK.bandDensity * DECK.depth, 1)).toBeLessThan(0.3);
+    expect(seen(DECK.massDepth, DECK.slantCap)).toBeGreaterThan(0.9);
+  });
+
+  it('is one term of the shader, held to the bank and shut in the thick cloud of the shower', () => {
+    expect(SKY).toContain('float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));');
+    expect(SKY).toContain('/ max(seen, 1e-4)');
+    expect(SKY).toContain('float hide = seen * smoothstep(');
+  });
+
+  it('stands on the base of METHOD part 4 and the visibility of the kind, neither moved by a trial of piece 9', () => {
+    expect(DECK.baseKm).toBe(1.5);
+    expect(DECK.topKm).toBe(4);
+    expect(FAR_AIR.clearKm.rainbow).toBe(70);
+  });
+
+  it.todo('browser: the lit body low at the left of iPad 01 (x 0.20) stands within 15 of the picture');
 });

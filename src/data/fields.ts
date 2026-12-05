@@ -86,6 +86,22 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
 /** `rain` older than this is not drawn: the NOW step falls to the `forecast` rain for the hour (6.5). */
 export const RAIN_OLD_MS = 60 * 60 * 1000;
 
+/** A `rain` file older than this is old data: the Map says when it is from (SCREENS 5, `stale`). */
+export const RAIN_STALE_MS = 20 * 60 * 1000;
+/** The instant of the newest `rain` file the list of fields names, not after the instant by more than an hour; null with none. */
+export function newestRainMs(raw: unknown | null, instantMs: number): number | null {
+  const families = isObject(raw) && isObject(raw.families) ? raw.families : null;
+  const family = families === null ? null : families.rain;
+  const files = isObject(family) && Array.isArray(family.files) ? family.files.filter(isObject) : [];
+  let newest: number | null = null;
+  for (const entry of files) {
+    const validMs = timeOf(entry.valid);
+    if (typeof entry.path !== 'string' || validMs === null || validMs > instantMs + HOUR_MS) continue;
+    if (newest === null || validMs > newest) newest = validMs;
+  }
+  return newest;
+}
+
 /**
  * Which note the Map owes (12.1, D49), read off the list of the data repo: `radar` when the list did not come or
  * fails its shape, so no layer has a file; `rain-map` when the rain layer alone has nothing to draw (`rain` over
