@@ -39,6 +39,12 @@ export const SETTLE_WAY_AT_HALF = 0.75;
 export const SPRING_PAST = 0.05;
 /** `form` and `unform`: 2 beats, one for the vapour and one for the glass. kit/spec/MOTION.md, 9.1. */
 export const FORM_BEATS = 2;
+/**
+ * Values that land late on a live page (kit/PROGRESS.md, O20; ruling D222: "the numbers cross over in 1 beat, objects by `form`"):
+ * the numbers' beat, and the beats the objects take, which are `form`'s own.
+ */
+export const LATE_NUMBERS_BEATS = 1;
+export const LATE_OBJECTS_BEATS = FORM_BEATS;
 
 /** Lengths of the moves, in beats. kit/spec/MOTION.md, 9.3 The moves. */
 export const OPENING_FIRST_BEATS = 8;
