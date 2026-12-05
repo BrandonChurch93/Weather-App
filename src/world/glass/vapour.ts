@@ -7,6 +7,7 @@ import { VAPOUR as V } from '../vapour/settings';
 
 const f = (n: number): string => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 const K = V.kinds[V.defaultKind];
+const ROLLS = V.rolls.map(([cx, cy, r, mps]) => `  m = vTurn(m, vec2(${f(cx)}, ${f(cy)}) * uVMassR.xy, ${f(r)} * uVMassR.x, ${f(mps)}, T);`).join('\n');
 
 export const VAPOUR = /* glsl */ `
 #ifndef NL
@@ -24,20 +25,19 @@ vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
 float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK); } return d; }
-// The flow, metres a second in the plane that faces the eye, at a place of the sculpture's own box (-1 to 1). It
-// comes from two stream functions, so it has no divergence: two large rolls, up the middle and down the walls, and
-// a lattice of lobe-sized eddies.
-vec2 vVel(vec3 u){
-  float px = 3.14159265 * u.x, py = 1.57079633 * u.y, k = uVMassR.x / uVMassR.y;
-  vec2 v = ${f(V.rollMps)} * vec2(0.5 * k * sin(px) * sin(py), cos(px) * cos(py));
-  float a = ${f(V.eddyWaves[0])} * 3.14159265 * u.x + 0.9 + ${f(V.eddyDepth)} * u.z, b = ${f(V.eddyWaves[1])} * 3.14159265 * u.y + 0.4;
-  return v + ${f(V.eddyMps)} * vec2(k * ${f(V.eddyWaves[1] / V.eddyWaves[0])} * sin(a) * cos(b), -cos(a) * sin(b));
+// One roll: where it brought this place (metres from the box's middle) from, T seconds ago. It turns about its own
+// middle c, at v metres a second at its radius rc and dying outside it: a flow with no divergence.
+vec2 vTurn(vec2 m, vec2 c, float rc, float v, float T){
+  vec2 d = m - c; float th = -(v / rc) * exp(0.5 - dot(d, d) / (2.0 * rc * rc)) * T;
+  float sn = sin(th), cs = cos(th);
+  return c + vec2(cs * d.x - sn * d.y, sn * d.x + cs * d.y);
 }
-// Where the flow brought this place from, tau seconds ago (tau may be negative: where it will take it).
-vec3 vBack(vec3 pl, float tau){
-  float h = tau / ${f(V.backSteps)};
-  for(int s = 0; s < ${V.backSteps}; s++){ pl.xy -= vVel((pl - uVMassC) / uVMassR) * h; }
-  return pl;
+// Where the flow brought this place from, T seconds ago: back through each roll in turn (two large rolls, up the
+// middle and down the walls, and the lobes' own eddies).
+vec3 vBack(vec3 pl, float T){
+  vec2 m = pl.xy - uVMassC.xy;
+${ROLLS}
+  return vec3(m + uVMassC.xy, pl.z);
 }
 float vLoopSec(){ return uVOwn > 0.5 ? uVLoopSec : ${f(V.loopSeconds)}; }
 // From the edge inward the density rises as the square: thin veils at the edge, dense cores.
@@ -48,29 +48,31 @@ float vBody(vec3 u, float n0, float fill){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y));
-  return clamp(max(b * ${f(V.bodyMax)}, veil) * fill, 0.0, 1.0);
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
-// The whole density at a place in the world: the still body, eaten at its edge by puffs, veils and fine grain that
-// the flow carries. Two phases of the carrying, half a loop apart, are blended, each weightless where it starts again.
+// The whole density at a place in the world. The body and the read that eats it are both taken where the flow
+// brought them from, so the mass's edge rolls and the read is wound into curls. Two phases of the carrying, half a
+// loop apart, of the one pattern, are blended, each weightless where it starts again.
+float vFold = 0.0; // the eaten share at the last place read: the fold between the filaments there
 float vapourDensity(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz;
   float d = vHollow(pl);
+  vFold = 0.0;
   if(d > 0.0) return 0.0;
-  float n0 = vStill(pl);
-  float body = vBody((pl - uVMassC) / uVMassR, n0, vKind().z);
-  if(body <= 0.0) return 0.0;
-  // The still rolls, and the carried curls: two phases of the carrying, half a loop apart, of the one pattern (so with no flow nothing changes; the inside's turn returns each half loop).
-  vec4 st = vNoise(pl / uVTile * ${f(V.rollScale)} + vec3(0.61, 0.27, 0.05));
-  float eat = ${f(V.stillShare)} * (${f(V.erodeWisp)} * st.g + ${f(V.erodeThread)} * (1.0 - abs(2.0 * st.r - 1.0)));
+  float n0 = vStill(pl); float fill = vKind().z;
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
+  float dn = 0.0;
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
-    vec4 mid = vNoise(vBack(pl, (fk - 0.5) * vLoopSec()) / uVTile * ${f(V.carryScale)});
-    eat += ${f(1 - V.stillShare)} * (1.0 - abs(2.0 * fk - 1.0)) * (${f(V.erodeWisp)} * mid.g + ${f(V.erodeThread)} * (1.0 - abs(2.0 * mid.r - 1.0)));
+    vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec());
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, n0, fill);
+    vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
+    float eat = smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
+    vFold += (1.0 - abs(2.0 * fk - 1.0)) * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
+    dn += (1.0 - abs(2.0 * fk - 1.0)) * (body - ${f(V.erode)} * eat * (1.0 - ${f(V.coreKeep)} * body));
   }
-  float dn = body - ${f(V.erode)} * smoothstep(${f(V.eatLow)}, ${f(V.eatHigh)}, eat) * (1.0 - body);
   return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(dn);
 }
 // The same body without its carried reads, for the six steps toward the light.
@@ -104,11 +106,11 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   for(int i = 0; i < 128; i++){
     if(float(i) >= steps || T < 0.02) break;
     vec3 p = ro + rd * ds * (float(i) + jitter);
-    float dn = vapourDensity(p);
+    float dn = vapourDensity(p); float fold = vFold;
     if(dn > 0.002){
       float tau = 0.0; float sl = uVSunStep;
       for(int j = 0; j < ${V.lightSteps}; j++){ tau += vapourCoarse(p + ld * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
-      tau *= sigma;
+      tau = tau * sigma * ${f(V.shadeDepth)} + ${f(V.foldShade)} * fold;
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
       float Tl = exp(-tau) + uVDeep.x * exp(-tau * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tau * uVDeep.y * uVDeep.y);
       // The fill: the zenith from above, the sea's light from below, the horizon all round; less of it in the shade
