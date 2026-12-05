@@ -11,7 +11,7 @@ import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
-import { VAPOUR } from './vapour/settings';
+import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
@@ -212,10 +212,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
+  // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
+  // numbers. The shape's (the lobes, the model, the union's roundness) stay here.
+  const vapOwn = vapourUniforms({ seed, widthM: W, lowM: cloud.yMin, heightM: cloudH, kind: 'rainbow' });
   const vapU = {
-    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel },
-    uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM },
-    uVShrink: { value: VAPOUR.shrink }, uVSunStep: { value: VAPOUR.sunStepM }, uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, cloud.yMin + VAPOUR.massMid[1] * cloudH, VAPOUR.massMid[2] * W) }, uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * cloudH, VAPOUR.massHalf[2] * W) }, uVMass: { value: new THREE.Vector3(VAPOUR.massCut, VAPOUR.swirlTurn, VAPOUR.swirlTight) }, uVMassEdge: { value: new THREE.Vector2(VAPOUR.massEdge[0], VAPOUR.massEdge[1]) }, uVShade: { value: VAPOUR.skyShade }, uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) }, uVWisp: { value: new THREE.Vector2(VAPOUR.wispLow, VAPOUR.wispHigh) }, uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) }, uLobeK: { value: GLASS.smoothK },
+    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK },
+    ...vapOwn,
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
@@ -422,6 +424,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The rain, its rings and crowns and the bow are the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky
     // draws no bow): a frame with no sculpture in it draws none of them.
     sculptureHere = glass !== undefined;
+    updateVapourUniforms(vapOwn, { kind: frame.air.kind ?? undefined });
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
     pano.draw(renderer, envU);
@@ -473,6 +476,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     if (physMat) physMat.dispose();
     [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
+    (vapOwn.uVapourNoise.value as THREE.Texture).dispose();
     pano.dispose();
     publishGlass(renderer, null);
   }
