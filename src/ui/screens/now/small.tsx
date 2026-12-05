@@ -20,7 +20,7 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
   readings(props).forEach((r, i) => {
     out.push({
       name: `reading:${r.name}` as const,
-      at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 46 * s, width: 140 * s, height: 44 * s, space: 'frame' },
+      at: { x: left + (i % 2) * 150 * s, y: top + 190 * s + Math.floor(i / 2) * 52 * s, width: 140 * s, height: 44 * s, space: 'frame' },
       press: () => nav.go(r.name),
       spoken: r.spoken,
       content: (

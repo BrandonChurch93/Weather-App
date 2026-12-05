@@ -77,7 +77,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       title: true,
       content: (
         <Box>
-          <Put frame={frame} y={0}><T role="title">{place}</T></Put>
+          <Put frame={frame} y={0}><T role="title" heading>{place}</T></Put>
           {line !== '' ? <Put frame={frame} y={lineY}><T role="body">{line}</T></Put> : null}
         </Box>
       ),
@@ -117,7 +117,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
       spoken: condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
       content: (
         <Box>
-          <Put frame={frame} x={-(rows.inset ?? 0)} y={rows.numeral}><T role="heroNumeral" style={rows.fit ? ({ '--hero-fit': rows.fit } as CSSProperties) : undefined}>{temp.text}</T></Put>
+          <Put frame={frame} x={-(rows.inset ?? 0)} y={rows.numeral}><T role="heroNumeral" heading={title} style={rows.fit ? ({ '--hero-fit': rows.fit } as CSSProperties) : undefined}>{temp.text}</T></Put>
           {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
           {feelsLine !== '' && rows.feels !== undefined ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
           {lines.length > 0 && rows.note !== undefined ? (

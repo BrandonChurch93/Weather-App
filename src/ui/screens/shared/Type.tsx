@@ -8,13 +8,16 @@ import { splitUnit } from './words';
 export interface TypeProps {
   role: TypeRoleName;
   lit?: boolean;
+  /** True for the words that name the screen: they are set as its heading. */
+  heading?: boolean;
   style?: CSSProperties;
   children?: ReactNode;
 }
 
 /** One line of type in a role. */
-export function T({ role, lit, style, children }: TypeProps) {
-  return <span className={typeClass(role, { lit })} style={{ display: 'block', lineHeight: 1, whiteSpace: 'nowrap', ...style }}>{children}</span>;
+export function T({ role, lit, heading, style, children }: TypeProps) {
+  const Tag = heading ? 'h1' : 'span';
+  return <Tag className={typeClass(role, { lit })} style={{ display: 'block', margin: 0, lineHeight: 1, whiteSpace: 'nowrap', ...style }}>{children}</Tag>;
 }
 
 /** A written value with its unit set small after it: "9" then "mph". `before` is a word set before the number ("W"). */

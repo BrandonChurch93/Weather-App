@@ -33,7 +33,7 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
       title: true,
       content: (
         <Box>
-          <Put frame={frame} y={rows.title}><T role="headline">{title}</T></Put>
+          <Put frame={frame} y={rows.title}><T role="headline" heading>{title}</T></Put>
           {place !== '' ? <Put frame={frame} y={rows.place}><T role="body">{place}</T></Put> : null}
         </Box>
       ),
