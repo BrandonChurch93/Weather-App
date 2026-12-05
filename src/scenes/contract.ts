@@ -14,6 +14,7 @@ import type { Address } from '../app/address';
 import type { AppConfig, Layout } from '../core/config';
 import type { WorldAir, WorldCamera, WorldFormat, WorldIcon, WorldObject, WorldPanel, WorldPlace } from '../core/frame';
 import type { MotionBars, WorldInstantMs } from '../core/time';
+import { WORLD_ID_PREFIX } from './settings';
 
 export type { Address } from '../app/address';
 export type { AppConfig, Layout } from '../core/config';
@@ -75,7 +76,8 @@ export type SceneLayout = Layout;
 /**
  * Declares a scene. It checks what can be checked without the world: the
  * unit has a name, the parts are named once each, and every object staged
- * names one of them and has an id of its own.
+ * names one of them (but the world's own, which every screen carries) and
+ * has an id of its own.
  */
 export function defineScene(definition: SceneDefinition): SceneDefinition {
   if (!definition.unit) throw new Error('A scene names its unit.');
@@ -88,7 +90,8 @@ export function defineScene(definition: SceneDefinition): SceneDefinition {
       const staged = definition.stage(input);
       const ids = new Set<string>();
       for (const object of staged.objects) {
-        if (!parts.has(object.part)) throw new Error(`The scene ${definition.unit} stages ${object.id} as the part ${object.part}, which it does not list.`);
+        // The world's own objects (D47) are the kind's in view, the same on every screen: the kind's scene lists their parts, not the screen's.
+        if (!object.id.startsWith(WORLD_ID_PREFIX) && !parts.has(object.part)) throw new Error(`The scene ${definition.unit} stages ${object.id} as the part ${object.part}, which it does not list.`);
         if (ids.has(object.id)) throw new Error(`The scene ${definition.unit} stages two objects named ${object.id}.`);
         ids.add(object.id);
       }
