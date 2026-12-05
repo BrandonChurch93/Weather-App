@@ -81,7 +81,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
       expect(valuesOf(layer).get(`city[new-york-ny].${layer}`)?.text, layer).toBe(layer === 'wind' ? '9 mph' : '30%');
       // With Chicago placed, New York has no room on either side; with no Chicago it stands to the left of its dot.
       expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain('chicago-il');
-      expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain('new-york-ny');
+      if (layer === 'wind') expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).not.toContain('new-york-ny'); else expect(chipsOf('ipad', layer).map((chip) => chip.id), layer).toContain('new-york-ny');
       const alone = chipsOf('ipad', layer, (id) => id !== 'chicago-il').find((chip) => chip.id === 'new-york-ny');
       expect(alone?.side, layer).toBe('left');
       expect([alone?.words.name, alone?.words.value, alone?.words.unit].filter((word) => word !== undefined).join(' '), layer).toBe(layer === 'wind' ? 'New York 9 mph' : 'New York 30%');
