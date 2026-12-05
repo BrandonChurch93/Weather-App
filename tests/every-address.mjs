@@ -86,6 +86,8 @@ const failures = [];
 // a part that is not a control (a row of a list, a line under a reading) is told in `screenFindings`, not failed
 // here: the fit and spacing of a screen's own blocks are its owner's to test.
 const screenFindings = [];
+// What the rule before Dec 5, 2026 told (any part that is no control less than 8 px from another part): kept as a count, so the two can be read side by side.
+let toldByTheOldRule = 0;
 const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
@@ -312,7 +314,9 @@ await withApp(async ({ browser, origin }) => {
         const controls = seen.drawn.filter((part) => part.of !== 'title');
         if (controls.filter((part) => part.pressed).length < (route === 'wind' ? 4 : 2)) failures.push(`${label}: only ${controls.filter((part) => part.pressed).length} parts hold a control`);
         for (const part of controls) {
-          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) (ofScreen(part) ? screenFindings : failures).push(`${label}: ${part.of} is cut by the frame`);
+          const cut = part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5;
+          if (cut) (ofScreen(part) ? screenFindings : failures).push(`${label}: ${part.of} is cut by the frame`);
+          if (cut && ofScreen(part)) toldByTheOldRule += 1;
         }
         for (let i = 0; i < controls.length; i += 1) {
           for (let j = i + 1; j < controls.length; j += 1) {
@@ -326,6 +330,7 @@ await withApp(async ({ browser, origin }) => {
             // it the 8 px rule is told.
             const holds = (outer, inner) => inner.x >= outer.x - 1 && inner.y >= outer.y - 1 && inner.x + inner.width <= outer.x + outer.width + 1 && inner.y + inner.height <= outer.y + outer.height + 1;
             const crossed = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 1;
+            if (!apart && (ofScreen(a) || ofScreen(b))) toldByTheOldRule += 1;
             if (!ofScreen(a) && !ofScreen(b)) {
               if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
             } else if (ofScreen(a) && ofScreen(b)) {
@@ -440,6 +445,8 @@ await withApp(async ({ browser, origin }) => {
 
 record.failures = failures;
 record.screenFindings = screenFindings;
+record.toldByTheOldRule = toldByTheOldRule;
+console.log(`every-address: parts that are not controls: ${screenFindings.length} findings (the 8 px rule on every pair told ${toldByTheOldRule})`);
 if (screenFindings.length > 0) console.log(`every-address: ${screenFindings.length} findings on parts that are not controls (not failed here), in every-address.json under screenFindings`);
 writeFileSync(join(OUT, 'every-address.json'), `${JSON.stringify(record, null, 2)}\n`);
 if (failures.length > 0) {
