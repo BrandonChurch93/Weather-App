@@ -30,7 +30,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_SLAB } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -449,9 +449,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const target = moverTarget(mover);
     if (target.address.route !== 'map') return null;
     const slab = stageShown(target).objects.find((one) => one.id === MAP_SLAB);
-    const box = (slab?.values as Record<string, unknown> | undefined)?.box as Partial<Record<'west' | 'south' | 'east' | 'north', unknown>> | undefined;
-    if (!box || typeof box.west !== 'number' || typeof box.south !== 'number' || typeof box.east !== 'number' || typeof box.north !== 'number') return null;
-    return { layout: target.layout, west: box.west, south: box.south, east: box.east, north: box.north };
+    const box = (slab?.values as Record<string, unknown> | undefined)?.box;
+    if (!Array.isArray(box) || box.length !== MAP_BOX_ORDER.length || !box.every((one) => typeof one === 'number')) return null;
+    const degrees = Object.fromEntries(MAP_BOX_ORDER.map((name, at) => [name, box[at] as number])) as Record<(typeof MAP_BOX_ORDER)[number], number>;
+    return { layout: target.layout, ...degrees };
   };
   const stageShown = (shown: Shown): WorldFrame =>
     stageFrame({
