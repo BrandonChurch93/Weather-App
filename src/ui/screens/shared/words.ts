@@ -48,3 +48,8 @@ export function hourOfDay(text: string): number | null {
 
 /** Joins the written pieces that are there with the separator: a piece with no value takes its separator with it. */
 export const present = (...pieces: readonly (string | undefined | null)[]): string => joined(...pieces.filter((piece): piece is string => typeof piece === 'string' && piece !== ''));
+
+/** A whole hour as a clock time: "11 PM" gives "11:00 PM". A time that already carries minutes stays as it is. */
+export function onTheHour(hour: string): string {
+  return hour.replace(/^(\d{1,2})(\s)/, '$1:00$2');
+}

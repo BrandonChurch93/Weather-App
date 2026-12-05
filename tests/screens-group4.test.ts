@@ -8,6 +8,7 @@ import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, StateView, Value, Values } from '../src/ui/screens/contract';
 import places from '../src/ui/screens/places';
 import search from '../src/ui/screens/search';
+import { editing, setEditing } from '../src/ui/screens/shared/editing';
 import sources, { creditLines, NASA_MOON_IN_USE } from '../src/ui/screens/sources';
 
 const SIZES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], short: [667, 375], glance: [320, 240] } as const;
@@ -211,6 +212,54 @@ describe('Places', () => {
     const c = places.parts(props('desktop', 'places', saved(), line));
     expect((html(c).match(/data-state-words="line"/g) ?? []).length).toBe(2);
     expect(text(c)).toContain('Storms over Atlanta.');
+  });
+});
+
+describe('Places, the edit state (SCREENS.md 4, R35; ruling D86)', () => {
+  it('the word Edit stands at the right end of the headline\'s first line on every layout that has cells, clear of the headline\'s own control', () => {
+    for (const size of ['desktop', 'ipad', 'iphone', 'short'] as const) {
+      const p = props(size, 'places', saved({ storms: ['s1'] }));
+      const parts = places.parts(p);
+      const edit = parts.find((part) => part.name === 'own:edit')!;
+      const storm = parts.find((part) => part.name === 'own:storm')!;
+      expect(text([edit]), size).toBe('|Edit|');
+      expect(html([edit]), size).toContain('data-control="edit"');
+      const k = edit.at.space === 'frame' ? 1 : p.frame.s;
+      const sk = storm.at.space === 'frame' ? 1 : p.frame.s;
+      // The word is 44 px wide at most as a target; its right edge keeps 8 px from the headline's control.
+      expect(edit.at.x * k - 44 - (storm.at.x + storm.at.width!) * sk, size).toBeGreaterThanOrEqual(8 * p.frame.s - 0.01);
+      expect(edit.at.hang, size).toEqual(['right', 'middle']);
+    }
+    expect(places.parts(props('glance', 'places', saved())).some((part) => part.name === 'own:edit')).toBe(false);
+    expect(places.parts(props('desktop', 'places', values({}))).some((part) => part.name === 'own:edit')).toBe(false);
+  });
+  it('in edit state the word reads Done and every cell but the current place has a round remove button 44 px wide at its top right, named aloud; out of it none is drawn', () => {
+    const p = props('desktop', 'places', saved());
+    const removed: string[] = [];
+    (p.nav as unknown as { removePlace: (id: string) => void }).removePlace = (id) => void removed.push(id);
+    const parts = places.parts(p);
+    const buttons = parts.filter((part) => part.name.startsWith('own:remove:'));
+    expect(buttons.map((part) => part.name)).toEqual(['own:remove:nampa-id', 'own:remove:seattle-wa', 'own:remove:atlanta-ga', 'own:remove:new-york-ny']);
+    expect(editing(p)).toBe(false);
+    expect(html(buttons)).not.toContain('<button');
+    setEditing(p, true);
+    try {
+      expect(editing(p)).toBe(true);
+      expect(text([parts.find((part) => part.name === 'own:edit')!]).endsWith('|Done|')).toBe(true);
+      const drawn = html(buttons);
+      expect(drawn.match(/<button/g)?.length).toBe(4);
+      expect(drawn).toContain('aria-label="Remove Nampa"');
+      expect(drawn).toContain('width:44px;height:44px;border-radius:22px');
+      // Top right: the button's middle is 22 px inside the cell's right edge, over the cell's top.
+      const cell = parts.find((part) => part.name === 'cell:nampa-id')!;
+      const button = buttons[0]!;
+      expect(button.at.x).toBe(cell.at.x + cell.at.width! - 22);
+      expect(button.at.y).toBeLessThan(cell.at.y);
+      expect(button.at.hang).toEqual(['centre', 'middle']);
+    } finally {
+      setEditing(p, false);
+    }
+    expect(editing(p)).toBe(false);
   });
 });
 

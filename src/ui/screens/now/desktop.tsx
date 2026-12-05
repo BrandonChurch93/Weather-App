@@ -1,8 +1,11 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { Press } from '../../controls/Press';
+import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
+import { hourShown, type HourShown } from './ring';
 import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 
@@ -65,6 +68,41 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
  * word, read aloud and not drawn (SCREENS.md 5 shows no words there). The
  * data note of R49 ends the date line.
  */
+/**
+ * R13 and R34: the glass pill "Add" after the place name, 28 px tall with a 44 px touch height; it reads "Added"
+ * for 2 beats after a tap and leaves. With twelve places saved the tap is refused and the line of R34 stands
+ * where "Added" would. `most` is DATA.md's limit of saved places.
+ */
+const ADD = { gap: 12, height: 28, pad: 12, holdBeats: 2, beatsPerBar: 4, most: 12 };
+
+function AddPill({ s, place, offer, full, bars, save }: { s: number; place: string; offer: boolean; full: boolean; bars: number; save: (place: string) => void }) {
+  const [tapped, setTapped] = useState<{ place: string; bars: number; refused: boolean } | null>(null);
+  const held = tapped !== null && tapped.place === place && (bars - tapped.bars) * ADD.beatsPerBar < ADD.holdBeats ? tapped : null;
+  if (held?.refused) return <span role="status" data-add="refused"><T role="body">{copy.placesLimit}</T></span>;
+  if (!held && !offer) return null;
+  const height = ADD.height * s;
+  const look: CSSProperties = { display: 'flex', alignItems: 'center', height, padding: `0 ${ADD.pad * s}px`, borderRadius: height / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, s)}px ${FLAT.edge}` };
+  if (held) return <span role="status" data-add="added" style={look}><T role="rowWord" lit>{copy.action.added}</T></span>;
+  return (
+    <Press
+      glass
+      part="add"
+      onPress={() => {
+        setTapped({ place, bars, refused: full });
+        if (!full) save(place);
+      }}
+      style={look}
+    >
+      <T role="rowWord" lit>{copy.action.add}</T>
+    </Press>
+  );
+}
+
+/** The hour shown while the hours are turned, on the two layouts that have the ring; null everywhere else and at rest. */
+function turnedHour(props: ScreenProps): HourShown | null {
+  return !props.state.bare && (props.frame.layout === 'ipad' || props.frame.layout === 'iphone') ? hourShown(props) : null;
+}
+
 export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
   const { frame, values, address, state } = props;
   const name = values.get('place.name');
@@ -72,7 +110,12 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
   const date = state.bare ? undefined : values.get('place.date');
   const time = state.bare ? undefined : values.get('place.time');
   const place = name ? (form === 'canonical' && region ? copy.place.canonical(name.text, region.text) : copy.place.short(name.text)) : null;
-  let line = date ? (form === 'canonical' && time ? copy.dateLine.canonical(date.text, time.text) : copy.dateLine.short(date.text)) : '';
+  // While the hours are turned the line gives the hour shown wherever it gives a time (R50). Past midnight it names
+  // the next day by its weekday: no value carries that day's date written out.
+  const shown = turnedHour(props);
+  const day = shown?.nextDay ? values.get('day[1].name')?.spoken : date?.text;
+  const clock = shown ? shown.clock : time?.text;
+  let line = date ? (form === 'canonical' && clock ? (day ? copy.dateLine.canonical(day, clock) : clock) : copy.dateLine.short(day ?? date.text)) : '';
   if (line !== '' && values.mode === 'showcase' && address.mode !== 'capture') line += copy.dayModeSuffix(values.recorded ? copy.dayMode.recorded : copy.dayMode.showcase);
   return [
     {
@@ -81,7 +124,18 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
       title: true,
       content: (
         <Box>
-          {place !== null ? <Put frame={frame} y={0}><T role="title" heading>{place}</T></Put> : <Unseen>{copy.tab.now}</Unseen>}
+          {place !== null ? (
+            <Put frame={frame} y={0}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
+                <T role="title" heading>{place}</T>
+                {address.place && !state.bare ? (
+                  <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={values.count('place') >= ADD.most} bars={props.time.motionBars} save={props.nav.savePlace} />
+                ) : null}
+              </span>
+            </Put>
+          ) : (
+            <Unseen>{copy.tab.now}</Unseen>
+          )}
           {line !== '' || state.note !== null ? <Put frame={frame} y={lineY}><T role="body"><Noted line={line} note={state.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
       ),
@@ -111,10 +165,13 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const { frame, values, state } = props;
   const get = (name: ValueName) => (state.bare ? undefined : values.get(name));
   const said = state.slot === 'condition' || state.slot === 'hero' ? state.words : [];
-  const temp = get('now.temp');
+  // While the hours are turned (R50) the numeral and the condition are the hour's; the feels line and the note are
+  // not shown and their room stays empty.
+  const shown = turnedHour(props);
+  const temp = shown ? shown.temp : get('now.temp');
   if (!temp && said.length === 0 && !title) return [];
-  const condition = said.length > 0 ? undefined : get('now.condition');
-  const whole = state.slot === 'hero' && said.length > 0;
+  const condition = said.length > 0 ? undefined : shown ? (shown.words !== undefined ? { text: shown.words } : undefined) : get('now.condition');
+  const whole = shown !== null || (state.slot === 'hero' && said.length > 0);
   const feels = whole ? undefined : get('now.feels');
   const high = whole ? undefined : get('day[0].high');
   const low = whole ? undefined : get('day[0].low');

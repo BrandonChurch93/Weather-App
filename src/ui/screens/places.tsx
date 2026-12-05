@@ -3,8 +3,11 @@
 // line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
 import { useEffect, useRef } from 'react';
 import { PageDots, usePageSwipe } from '../controls/PageDots';
+import { Press } from '../controls/Press';
+import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
+import { setEditing, useEditing } from './shared/editing';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 
@@ -43,6 +46,18 @@ const SWIPE_OVER: Record<Size, number> = { desktop: 190, ipad: 190, iphone: 269 
 /** The same on the Short layout, px of the frame over the cells' tops. START. */
 const SWIPE_OVER_SHORT = 80;
 
+/**
+ * R35, the word "Edit": its right edge from the headline block's left edge and its middle under the block's top,
+ * reference px. START: SCREENS gives "the right end of the headline block's first line" and no width for the block.
+ */
+const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
+/** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
+const EDIT_ROOM = 52;
+/** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
+const REMOVE = { size: 44, in: 22, over: 8 };
+/** How far a pointer may travel on a cell and still not drag it, px. START. */
+const DRAG_SLOP = 8;
+
 /** The pages of Places: the page shown, counted from 0, how many there are, and the call that shows another. */
 interface Turn {
   s: number;
@@ -56,8 +71,10 @@ interface Turn {
  * lies under the cells, and a cell is a control whose own target takes the finger first, so the band listens on
  * the page and takes every touch that starts inside its box, on a cell or between them.
  */
-function Swipe({ turn }: { turn: Turn }) {
-  const swipe = usePageSwipe(turn.s, turn.page, turn.pages, turn.onPage);
+function Swipe({ turn, props }: { turn: Turn; props: ScreenProps }) {
+  // In edit state a finger on a cell drags the cell, so the page does not turn under it.
+  const fixed = useEditing(props);
+  const swipe = usePageSwipe(turn.s, turn.page, fixed ? 1 : turn.pages, turn.onPage);
   const band = useRef<HTMLSpanElement | null>(null);
   const latest = useRef(swipe);
   latest.current = swipe;
@@ -104,6 +121,126 @@ function Swipe({ turn }: { turn: Turn }) {
     };
   }, []);
   return <span ref={band} data-swipe="" style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }} />;
+}
+
+/** What the edit state needs of the screen, read fresh at each key and each drag. */
+interface EditView {
+  props: ScreenProps;
+  /** The saved places in saved order, and how many at the front cannot be moved or removed (the current place, R33). */
+  ids: readonly string[];
+  held: number;
+  /** The index of the first cell shown. */
+  first: number;
+}
+
+const cellOf = (element: Element | null): { id: string; part: HTMLElement } | null => {
+  const part = element?.closest<HTMLElement>('[data-part^="cell:"]') ?? null;
+  return part ? { id: part.dataset.part!.slice('cell:'.length), part } : null;
+};
+
+/**
+ * The word "Edit", "Done" in edit state (R35). In edit state it also reads the keys and the drags of the cells:
+ * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
+ * let go, and a tap on a cell opens nothing.
+ */
+function EditWord({ view }: { view: EditView }) {
+  const on = useEditing(view.props);
+  const latest = useRef(view);
+  latest.current = view;
+  // STAND-IN (D86): the stand-in store outlives the screen, so leaving Places ends the edit here. With the state in the address this goes.
+  useEffect(() => () => setEditing(latest.current.props, false), []);
+  useEffect(() => {
+    if (!on) return undefined;
+    const page = document;
+    const movable = (id: string): boolean => latest.current.ids.indexOf(id) >= latest.current.held;
+    const key = (event: KeyboardEvent) => {
+      const cell = cellOf(page.activeElement);
+      if (!cell || !movable(cell.id)) return;
+      const { props, ids } = latest.current;
+      if (event.key === 'Delete') {
+        props.nav.removePlace(cell.id);
+        event.preventDefault();
+      } else if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+        const to = ids.indexOf(cell.id) + (event.key === 'ArrowRight' ? 1 : -1);
+        if (to >= latest.current.held && to < ids.length) props.nav.movePlace(cell.id, to);
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    let drag: { id: string; part: HTMLElement; pointer: number; x: number; moved: boolean } | null = null;
+    const down = (event: PointerEvent) => {
+      const cell = event.target instanceof Element ? cellOf(event.target) : null;
+      drag = cell && movable(cell.id) ? { ...cell, pointer: event.pointerId, x: event.clientX, moved: false } : null;
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      const by = event.clientX - drag.x;
+      if (!drag.moved && Math.abs(by) < DRAG_SLOP) return;
+      drag.moved = true;
+      drag.part.style.translate = `${by}px 0`;
+      drag.part.style.zIndex = '1';
+    };
+    const drop = (event: PointerEvent, lifted: boolean) => {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      const { id, part, moved } = drag;
+      drag = null;
+      if (!moved) return;
+      const middle = (box: DOMRect): number => box.left + box.width / 2;
+      const mine = middle(part.getBoundingClientRect());
+      part.style.translate = '';
+      part.style.zIndex = '';
+      if (!lifted) return;
+      // Where it is let go: after every other cell of the page whose middle lies to its left.
+      const others = Array.from(page.querySelectorAll<HTMLElement>('[data-part^="cell:"]')).filter((other) => other !== part);
+      const to = Math.max(latest.current.held, latest.current.first + others.filter((other) => middle(other.getBoundingClientRect()) < mine).length);
+      if (to !== latest.current.ids.indexOf(id)) latest.current.props.nav.movePlace(id, to);
+    };
+    const up = (event: PointerEvent) => drop(event, true);
+    const cancel = (event: PointerEvent) => drop(event, false);
+    // A cell opens nothing while Places is edited: its click ends here, before the control hears it.
+    const click = (event: MouseEvent) => {
+      if (event.target instanceof Element && cellOf(event.target)) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    };
+    page.addEventListener('keydown', key, true);
+    page.addEventListener('pointerdown', down, true);
+    page.addEventListener('pointermove', move, true);
+    page.addEventListener('pointerup', up, true);
+    page.addEventListener('pointercancel', cancel, true);
+    page.addEventListener('click', click, true);
+    return () => {
+      page.removeEventListener('keydown', key, true);
+      page.removeEventListener('pointerdown', down, true);
+      page.removeEventListener('pointermove', move, true);
+      page.removeEventListener('pointerup', up, true);
+      page.removeEventListener('pointercancel', cancel, true);
+      page.removeEventListener('click', click, true);
+    };
+  }, [on]);
+  return (
+    <>
+      {on ? <style>{'[data-part^="cell:"] { touch-action: none; } [data-part^="cell:"] button { cursor: grab; }'}</style> : null}
+      <Press part="edit" onPress={() => setEditing(view.props, !on)} style={{ display: 'block' }}>
+        <span data-edit={on ? 'on' : 'off'}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></span>
+      </Press>
+    </>
+  );
+}
+
+/** The round remove button of a cell, drawn only in edit state (R35). */
+function Remove({ props, id, name, size }: { props: ScreenProps; id: string; name: string; size: number }) {
+  const on = useEditing(props);
+  if (!on) return null;
+  const stroke = size / 22;
+  return (
+    <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>
+      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" style={{ display: 'block' }}>
+        <path d="M15 22 H29" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </Press>
+  );
 }
 
 /** The small arrow that marks the current place. */
@@ -208,7 +345,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (headline && storms.length > 0) {
     out.push({
       name: 'own:storm',
-      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: 280 * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: 320, height: 44 },
+      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: (EDIT.iphone.x - EDIT_ROOM) * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: EDIT[size].x - EDIT_ROOM, height: 44 },
       press: () => nav.go('storm', { storm: storms[0] }),
       spoken: `${headline.spoken} ${copy.readAloud.opens(copy.screen.storm)}`,
       content: <Box fill />,
@@ -232,11 +369,22 @@ function parts(props: ScreenProps): ScreenPart[] {
       at: inFrame
         ? { x: frame.area.x, y: frame.H - 100 - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
         : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
-      content: <Swipe turn={turn} />,
+      content: <Swipe turn={turn} props={props} />,
+    });
+  }
+  const valuesOf = (id: string): Values | undefined => values.of?.(id) ?? (id === address.place || ids.length === 1 ? values : undefined);
+  // The current place is always the first cell and cannot be removed (R33): it is not moved either, and nothing goes before it.
+  const held = ids.length > 0 && valuesOf(ids[0]!)?.get('place.is_current')?.raw === true && state.name !== 'location-off' && state.name !== 'outside-us' ? 1 : 0;
+  if (ids.length > 0) {
+    // R35: the word "Edit" at the right end of the headline block's first line.
+    out.push({
+      name: 'own:edit',
+      at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + EDIT[size].x, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
+      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
     });
   }
   shown.forEach((id, i) => {
-    const own = values.of?.(id) ?? (id === address.place || ids.length === 1 ? values : undefined);
+    const own = valuesOf(id);
     if (!own) return;
     const edge = grid.edges[i % grid.edges.length]!;
     const at =
@@ -244,7 +392,16 @@ function parts(props: ScreenProps): ScreenPart[] {
         ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
         : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
     const made = cell(props, id, own, at, size);
-    if (made) out.push(made);
+    if (!made) return;
+    out.push(made);
+    if (ids.indexOf(id) < held) return;
+    // The remove button at the cell's top right, drawn in edit state only (R35).
+    const k = at.space === 'frame' ? s : 1;
+    out.push({
+      name: `own:remove:${id}`,
+      at: { x: at.x + (at.width - REMOVE.in) * k, y: at.y - REMOVE.over * k, space: at.space, hang: ['centre', 'middle'] },
+      content: <Remove props={props} id={id} name={own.get('place.name')?.spoken ?? id} size={REMOVE.size * s} />,
+    });
   });
 
   const footY = layout === 'short' ? frame.H - 20 : frame.y(FOOT[size], 'bottom');
