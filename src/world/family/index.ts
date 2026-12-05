@@ -28,7 +28,7 @@ export interface IconPiece {
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number] };
+  blur?: number; rim?: number; rimThin?: number; tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number }; fire?: boolean; milk?: { masses: readonly (readonly [number, number, number, number])[]; depthAcross: number; tileM: number; noise: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number]; thinBright?: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
@@ -43,7 +43,7 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
     const soft = (lobe: readonly [number, number, number, number]) => (smoke ? M.smokeSoftShare : M.softShare) * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: CLOUD.tube, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: beside ? M.sunBeside : M.sun, fill: beside ? M.fillBeside : M.fill } });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, tube: CLOUD.tube, milk: { masses: mesh.lobes.map((lobe) => [lobe[0] * drawIn, lobe[1] * drawIn, lobe[2] * drawIn, soft(lobe)] as const), depthAcross: smoke ? M.smokeDepthAcross : M.depthAcross, tileM: W * M.tileShare, noise: M.noise, bright: smoke ? M.smokeBright : M.bright, cover: smoke ? M.smokeCover : M.cover, sun: smoke ? M.smokeSun : beside ? M.sunBeside : M.sun, fill: smoke ? M.smokeFill : beside ? M.fillBeside : M.fill, thinBright: smoke ? M.smokeThinBright : M.thinBright } });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare, false, true)];
@@ -52,7 +52,7 @@ export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPi
     : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
   // The bolt: a thick solid with bright edges and a pale body of its own, even through its whole depth (one soft mass far wider than the bolt), lit by light() as the cloud's vapour is.
   const boltM = spanM * BOLT.heightShare;
-  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: { masses: [[0, 0, 0, boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun } })];
+  return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(boltM), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim, milk: { masses: [[0, 0, 0, boltM * BOLT.body.massShare]], depthAcross: BOLT.body.depthAcross, tileM: boltM, noise: 0, bright: BOLT.body.bright, cover: BOLT.body.cover, sun: BOLT.body.sun, fill: BOLT.body.fill } })];
 }
 
 /** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and for a solid the small bodies' glass (D80): its true radius, its reach, its slab and its tint along the chord. */
@@ -75,7 +75,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
   if (piece.tube !== undefined) solid.tube = piece.tube;
   if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast };
-  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}) };
+  if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}) };
   return solid;
 }
 
