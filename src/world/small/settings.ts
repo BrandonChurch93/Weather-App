@@ -17,6 +17,8 @@
 export const STAND_IN_ICON_BOX_DRAWS = true;
 /** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the full motion is drawn and the once-a-loop forms of MOTION 7.1 and 2.1 are not made (the lead's ruling of Dec 5, 2026, 1:19 PM MT: a seam not made). */
 export const STAND_IN_REDUCED_MOTION = true;
+/** The reduced forms of MOTION 4.4, 4.5 and 7.1 (M10), where the tables give a number: the bars slide half the distance, the moon's gleam is half as bright, the ribbons' light makes 1 pass a loop, and the still needle's tip and the still half sun show a light once per loop. */
+export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: { amount: 0.8, radius: 0.03 }, dome: { amount: 0.5, radius: 0.12 } } as const;
 
 /** The part names this folder registers. `icon-boxes` has no staged object: it draws `WorldFrame.icons`. */
 export const ICON_BOX_PART = 'icon-boxes';
@@ -79,8 +81,6 @@ export const RIM_LIGHT = {
   moon: { inset: 0.72, mass: 0.2, outer: 72, inner: 54, depthAcross: 1, bright: 0.3, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   title: { inset: 0.6, mass: 0.34, outer: 48, inner: 36, depthAcross: 1.1, bright: 0.17, cover: 0.9, sun: 1.5, fill: [6, 17, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   pearl: { inset: 0.7, mass: 0.3, outer: 44, inner: 32, depthAcross: 1.1, bright: 0.27, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
-  cloud: { bins: 30, inset: 0.05, mass: 0.06, body: { step: 0.08, thinBright: 40, sunEven: 0.4, lean: [-0.35, 0.94, 0.32] }, depthAcross: 1.8, bright: 0.056, cover: 0.9, sun: 1.0, fill: [2, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
-  drop: { bins: 14, inset: 0.12, mass: 0.16, depthAcross: 1.5, bright: 0.6, cover: 0.9, sun: 0.5, fill: [20, 17, 0], blur: 0.2, rim: 0.3, rimThin: 1 },
 } as const;
 export const CLEAR = { blur: 0.3, rim: 8, rimThin: 1.2 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
@@ -115,7 +115,7 @@ export const LIST_CLOUD = { at: [[-0.24, 0.0], [0.03, 0.17], [0.27, 0.0]] as con
 export const MOON = { outer: 0.43, inner: 0.37, offset: 0.2, tiltDeg: 38, depthShare: 0.2, bevel: 1.2, arcSteps: 20,
   /** The swept body (piece 2): its middle line's radius and half its sweep, its half thickness at the middle, the power that draws it to the horns, a horn's least half thickness, how flat its section is, and its steps. */
   arc: 0.42, halfDeg: 112, thick: 0.17, sharp: 0.7, hornShare: 0.012, flat: 0.6, sides: 16, sweepSteps: 16,
-  behindShare: 0.72, at: [0.02, 0, 0] as const, gleamShare: 0.027, passes: 1 } as const;
+  behindShare: 0.72, at: [0.02, 0, 0] as const, passes: 1 } as const;
 /** The stars (I07). MEASURED by eye on Free stars: five stars of eight points, four long and four short. */
 export const STARS = {
   at: [[-0.23, 0.28], [0.27, 0.27], [0.02, 0.0], [-0.28, -0.23], [0.34, -0.22]] as const,
@@ -128,18 +128,18 @@ export const STARS = {
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
   /** Over how many pixels a star's outline fades into what is behind it (the round star, D206 item 1: the picture's ring star goes from 10% to 90% in 1.5 px). */
   edgePx: 1.5,
-  swell: 0.15, apart: 1 / 5, coreShare: 0.035, coreOut: 1.2,
+  swell: 0.15, apart: 1 / 5,
   /** The bead at a star's heart (the picture's: a bright white point, no sun's cream): its own light, none of the sun's. */
   core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
-export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1, gleamShare: 0.08 } as const;
+export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1 } as const;
 
 /** Fog (I27). MEASURED by eye on Free fog (512 px): the cloud above (0.82 of the square wide, its middle 0.16 over the square's), three round-ended bars under it: where each one's middle stands, half its length, and a bar's radius, shares of the span; `slide`: how far a bar slides each way (MOTION 4.4 `bars`: 0.03 m of the metre-wide showcase), each opposite to its neighbour. */
 export const FOG = { cloudSpan: 0.95, cloudAt: [0, 0.17, 0.08] as const, bars: [{ x: -0.057, y: -0.164, half: 0.268 }, { x: -0.025, y: -0.27, half: 0.378 }, { x: -0.062, y: -0.354, half: 0.135 }] as const, tube: 0.037, sides: 6, slide: 0.03 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
-export const BOLT_GLOW = { share: 0.07, rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
+export const BOLT_GLOW = { rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;
 
 /** The wind ribbons (`wind`, I25). MEASURED by eye on Free wind: three ribbons, the upper two curl up, the lowest curls down. Each: its tail, where its straight ends, the curl's middle and radii, and the way it turns. */
 export const WIND = {
@@ -152,10 +152,10 @@ export const WIND = {
   /** MOTION 4.4 `ribbons`: passes a loop by the wind: 2 up to 7 mph, 4 from 8 to 18, 8 from 19. */
   passes: [{ upToMph: 7, passes: 2 }, { upToMph: 18, passes: 4 }, { upToMph: Infinity, passes: 8 }] as const,
   /** With no wind given: the showcase moment's 9 mph. */
-  noWindPasses: 4, beadShare: 0.065, lag: 0.17,
+  noWindPasses: 4, lag: 0.17,
 } as const;
 /** The drop (`drop`). Desktop 01's drop is the one thing that reaches past its box: its ink is 25.5 by 35 px on a 30 px box (MEASURED by the screens' builder, Dec 5, 2026, 7:39 AM MT), so it stands 1.17 of the square high. The gleam slides down its right flank from shoulder to tip (the picture's highlight is low right). */
-export const DROP = { height: 1.17, widest: 0.4, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 1, rings: 10, steps: 12, gleamShare: 0.07, from: [0.14, 0.16] as const, to: [0.2, -0.34] as const, passes: 1 } as const;
+export const DROP = { height: 1.17, widest: 0.4, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 1, rings: 10, steps: 12, from: [0.14, 0.16] as const, to: [0.2, -0.34] as const, passes: 1 } as const;
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
   ring: 0.36, tube: 0.06, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.02] as const,

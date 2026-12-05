@@ -14,8 +14,8 @@ import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
-import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, loopOf, markSwell, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
+import { BOX_DISTANCE_M, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, GLEAM, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -23,7 +23,8 @@ const KEPT_DRESSES = 96;
 /** Where a piece stands in its icon: shares of the span from the icon's middle, a turn about the line of sight (radians) and its size against rest. */
 export interface Pose { x: number; y: number; z: number; turn: number; size: number }
 /** What a piece's place is a formula of. */
-export interface Moment { loop: number; px: number; windMph: number | null }
+/** `reduced`: the frame's reduced-motion word (M10); absent is false. */
+export interface Moment { loop: number; px: number; windMph: number | null; reduced?: boolean }
 /**
  * One draw of an icon. `lights`: the lights the body holds for this instant (the glass's `inner` lights), in the body's
  * own space, metres. `lanes`: for a mesh that names pieces (drops, bars): where each piece stands, by its number, in the
@@ -44,51 +45,6 @@ type RimLook = { inset: number; mass: number; depthAcross: number; bright: numbe
 /** A body lit by a row of small masses (the lit rim all round, `RIM_LIGHT`): `at` their middles, `massM` their soft radius. */
 export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
-}
-/** The row for a body read from its mesh: round its middle, in `bins` turns, the farthest of its points, drawn in by `inset` of its width. */
-export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number; body?: { step: number; thinBright: number; sunEven: number; lean: readonly [number, number, number]; band?: { at: readonly (readonly [number, number])[]; radius: number } } }): GlassDressOptions {
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
-  const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, far = new Float64Array(look.bins);
-  for (let i = 0; i < mesh.positions.length; i += 3) {
-    const dx = mesh.positions[i] - cx, dy = mesh.positions[i + 1] - cy, bin = Math.floor(((Math.atan2(dy, dx) / (2 * Math.PI) + 1) % 1) * look.bins) % look.bins;
-    far[bin] = Math.max(far[bin], Math.hypot(dx, dy));
-  }
-  // A turn that holds none of the outline's own points (only ones on the body's face) takes its neighbours' reach.
-  const at: Point[] = [];
-  for (let k = 0; k < look.bins; k++) {
-    const reach = Math.max(far[(k + look.bins - 1) % look.bins], far[k], far[(k + 1) % look.bins]);
-    if (reach <= 0) continue;
-    const t = ((k + 0.5) / look.bins) * 2 * Math.PI, r = Math.max(0, reach - look.inset * wide);
-    at.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]);
-  }
-  const body = look.body;
-  if (!body) return rimDress(scale, look.mass * wide, look, at);
-  // A filled body (the list's cloud, D232): no row; the masses stand in an even field inside the body's own outline, close enough to be one body, each at least `inset` of the width from the outline
-  // (read off the mesh's own triangles as the eye sees them, so the rim is as thin all round); lit evenly, and the brighter where it is thin (the glass's own `thinBright`), so the middle is pale and the rim brighter.
-  // The masses are a little smaller toward `lean` (a direction, and how much across the body's width), so the body is thinner and paler there and thicker, a soft darker band, on the far side.
-  const P = mesh.positions, I = mesh.indices;
-  const within = (x: number, y: number): boolean => {
-    for (let t = 0; t < I.length; t += 3) {
-      const ax = P[I[t] * 3], ay = P[I[t] * 3 + 1], bx = P[I[t + 1] * 3], by = P[I[t + 1] * 3 + 1], qx = P[I[t + 2] * 3], qy = P[I[t + 2] * 3 + 1];
-      const d1 = (x - bx) * (ay - by) - (ax - bx) * (y - by), d2 = (x - qx) * (by - qy) - (bx - qx) * (y - qy), d3 = (x - ax) * (qy - ay) - (qx - ax) * (y - ay);
-      if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
-    }
-    return false;
-  };
-  const step = body.step * wide, clear = look.inset * wide, inner: Point[] = [], radii: number[] = [];
-  for (let row = Math.ceil((y0 - cy) / (step * 0.866)); row * step * 0.866 <= y1 - cy; row++) {
-    for (let col = Math.ceil((x0 - cx) / step) - 1; col * step <= x1 - cx; col++) {
-      const dx = (col + (row & 1 ? 0.5 : 0)) * step, dy = row * step * 0.866;
-      let deep = within(cx + dx, cy + dy);
-      for (let k = 0; deep && k < 8; k++) deep = within(cx + dx + clear * Math.cos((k * Math.PI) / 4), cy + dy + clear * Math.sin((k * Math.PI) / 4));
-      if (deep) { inner.push([cx + dx, cy + dy]); radii.push(look.mass * wide * (1 - body.lean[2] * (dx * body.lean[0] + dy * body.lean[1]) / wide)); }
-    }
-  }
-  // The soft darker band low in the body (the picture's): a few wide masses there make the body thick, and a thick body shows none of `thinBright`.
-  for (const p of body.band?.at ?? []) { inner.push([cx + p[0] * wide, cy + p[1] * wide]); radii.push(body.band!.radius * wide); }
-  const dress = rimDress(scale, look.mass * wide, look, inner);
-  return { ...dress, milk: { ...dress.milk!, thinBright: body.thinBright, sunEven: body.sunEven, lobes: inner.map((p, k) => [p[0], p[1], 0, radii[k]] as const) } };
 }
 export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };
@@ -138,7 +94,7 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
       key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map(() => dropMesh(spanM * TEAR.height, 'small'))) : piece.mesh), dress: tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2) : dressOf(piece, scale), pose: still(),
       // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2). At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
       lanes: (moment) => DROPS.lanes.map((lane, n) => {
-        const state = tear ? tearAt(n, moment.loop) : dropAt(n, moment.loop), size = state.size * fadeAtFoot(state.fall);
+        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] - cloud.heightM / spanM / 2;
         const h = tear ? TEAR.height : DROPS.heightShare * lane.reach, foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
@@ -146,10 +102,10 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
       }),
     };
     const p = places[piece.place];
-    const one: Piece = { key: piece.name, mesh: () => piece.mesh, dress: pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' ? raysTurn(moment.loop) : 0, size: 1 }) };
+    const one: Piece = { key: piece.name, mesh: () => piece.mesh, dress: pale && piece.name === 'cloud' ? listCloudDress(piece.mesh, scale) : dressOf(piece, scale), pose: (moment) => ({ x: p[0], y: p[1], z: p[2], turn: piece.place === 'sun' && !moment.reduced ? raysTurn(moment.loop) : 0, size: 1 }) };
     // The cloud's sliding light (I03) and the bolt's swelling glow (I17; the kit says the bolt glows, so the light is its own colour): lights inside the bodies.
     if (code === 'I03' && piece.name === 'cloud') return lit(one, cloudLight(spanM, px));
-    if (code === 'I17' && piece.name === 'bolt') return lit(one, (moment) => [glint(spanM, px, GLEAM.bolt, 0, 0, boltGlow(moment.loop))], GLEAM.bolt.own);
+    if (code === 'I17' && piece.name === 'bolt') return lit(one, (moment) => [glint(spanM, px, GLEAM.bolt, 0, 0, boltGlow(moment.loop, moment.reduced))], GLEAM.bolt.own);
     return one;
   });
 }
@@ -179,7 +135,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const middle = crescentMiddle(shape);
     return [lit(moon(shape.size, ...MOON.at), (moment) => {
       const c = crossingOn(middle, moment.loop, MOON.passes), far = (MOON.arc + GLEAM.moon.rim * crescentHalf(crossing(moment.loop, MOON.passes).along, shape)) / MOON.arc;
-      return c.size > 0 ? [glint(spanM * shape.size, px, GLEAM.moon, c.at[0] * far, c.at[1] * far, c.size, c.way)] : [];
+      return c.size > 0 ? [glint(spanM * shape.size, px, GLEAM.moon, c.at[0] * far, c.at[1] * far, c.size * (moment.reduced ? REDUCED.gleamShare : 1), c.way)] : [];
     })];
   }
   if (code === 'I07') {
@@ -202,14 +158,14 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     return [
       { key: 'cloud', mesh: () => cloudPiece.mesh, dress: scale === 'small' && where === 'box' ? listCloudDress(cloudPiece.mesh, scale) : dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
       // The three bars are one mesh and one draw: a piece a bar, each at its own place.
-      { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half))), dress: frostWide(scale, spanM, spanM * FOG.tube * 2), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop), y: bar.y, z: 0, turn: 0, size: 1 })) },
+      { key: 'bars', mesh: () => pieced(FOG.bars.map((bar) => fogBarMesh(spanM, bar.half))), dress: frostWide(scale, spanM, spanM * FOG.tube * 2), pose: still(), lanes: (moment) => FOG.bars.map((bar, index) => ({ x: bar.x + barSlide(index, moment.loop, moment.reduced), y: bar.y, z: 0, turn: 0, size: 1 })) },
     ];
   }
   if (code === 'wind' || code === 'I25') {
     // The light that runs along each ribbon (MOTION 4.4 `ribbons`): a short band inside the glass, a ribbon a light.
     const paths = WIND.ribbons.map((_, index) => ribbonPath(index));
     return [lit({ key: 'ribbons', mesh: () => windMesh(spanM), dress: pale, pose: still() }, (moment) => paths.map((path, index) => {
-      const c = crossingOn(path, moment.loop, ribbonPasses(moment.windMph), index * WIND.lag);
+      const c = crossingOn(path, moment.loop, moment.reduced ? REDUCED.ribbonPasses : ribbonPasses(moment.windMph), index * WIND.lag);
       return glint(spanM, px, GLEAM.wind, c.at[0], c.at[1], c.size, c.way);
     }))];
   }
@@ -222,7 +178,9 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   if (code === 'gauge') {
     return [
       { key: 'gauge', mesh: () => gaugeMesh(spanM), dress: pale, pose: still() },
-      { key: 'needle', mesh: () => needleMesh(spanM), dress: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross), pose: (moment) => ({ x: GAUGE.hub[0], y: GAUGE.hub[1], z: GAUGE.hubR, turn: (GAUGE.restDeg + needleDeg(moment.loop, moment.px)) * RAD, size: 1 }) },
+      lit({ key: 'needle', mesh: () => needleMesh(spanM), dress: amberDress(scale, 2 * spanM * GAUGE.needleFoot, GAUGE.amberAcross), pose: (moment) => ({ x: GAUGE.hub[0], y: GAUGE.hub[1], z: GAUGE.hubR, turn: (GAUGE.restDeg + needleDeg(moment.loop, moment.px, moment.reduced)) * RAD, size: 1 }) },
+        // With the reduced-motion word the needle is steady and its tip glows once per loop (MOTION 4.5).
+        (moment) => (moment.reduced ? [glint(spanM, px, REDUCED.tip, 0, GAUGE.needle, onceALoop(moment.loop))] : [])),
     ];
   }
   if (code === 'sunset') {
@@ -232,8 +190,9 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     const glow: GlassDressOptions = worn.fire ? { ...worn, ...amber, fire: { ...worn.fire, low: SUNSET.lightLow, rgb: [worn.fire.rgb[0] * SUNSET.lightTimes[0], worn.fire.rgb[1] * SUNSET.lightTimes[1], worn.fire.rgb[2] * SUNSET.lightTimes[2]] } } : worn;
     return [
       // The frame and the arrow are one mesh and one draw (the same pale glass): the frame still, the arrow sinking.
-      { key: 'frame', mesh: () => pieced([sunsetFrameMesh(spanM), arrowMesh(spanM)]), dress: pale, pose: still(), lanes: (moment) => [{ x: 0, y: 0, z: 0, turn: 0, size: 1 }, { x: SUNSET.arrowAt[0], y: SUNSET.arrowAt[1] + arrowSink(moment.loop, moment.px), z: 0, turn: 0, size: 1 }] },
-      { key: 'dome', mesh: () => domeMesh(domeM), dress: glow, pose: still(0, SUNSET.baseY, 0) },
+      { key: 'frame', mesh: () => pieced([sunsetFrameMesh(spanM), arrowMesh(spanM)]), dress: pale, pose: still(), lanes: (moment) => [{ x: 0, y: 0, z: 0, turn: 0, size: 1 }, { x: SUNSET.arrowAt[0], y: SUNSET.arrowAt[1] + arrowSink(moment.loop, moment.px, moment.reduced), z: 0, turn: 0, size: 1 }] },
+      // With the reduced-motion word the arrow is still and the half sun glows once per loop (MOTION 4.5, as `sunrise`).
+      lit({ key: 'dome', mesh: () => domeMesh(domeM), dress: glow, pose: still(0, SUNSET.baseY, 0) }, (moment) => (moment.reduced ? [glint(spanM, px, REDUCED.dome, 0, SUNSET.dome / 2, onceALoop(moment.loop))] : [])),
     ];
   }
   return null;
