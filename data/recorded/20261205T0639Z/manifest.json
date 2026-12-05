@@ -1,0 +1,515 @@
+{
+  "recorded": true,
+  "id": "20261205T0639Z",
+  "instant": "2026-12-05T06:39:00Z",
+  "places": [
+    {
+      "id": "denver-co",
+      "name": "Denver",
+      "state": "CO",
+      "latitude": 39.7392,
+      "longitude": -104.9903,
+      "order": 0
+    },
+    {
+      "id": "nampa-id",
+      "name": "Nampa",
+      "state": "ID",
+      "latitude": 43.5407,
+      "longitude": -116.5635,
+      "order": 1
+    },
+    {
+      "id": "seattle-wa",
+      "name": "Seattle",
+      "state": "WA",
+      "latitude": 47.6062,
+      "longitude": -122.3321,
+      "order": 2
+    },
+    {
+      "id": "atlanta-ga",
+      "name": "Atlanta",
+      "state": "GA",
+      "latitude": 33.749,
+      "longitude": -84.388,
+      "order": 3
+    },
+    {
+      "id": "new-york-ny",
+      "name": "New York",
+      "state": "NY",
+      "latitude": 40.7128,
+      "longitude": -74.006,
+      "order": 4
+    }
+  ],
+  "currentPlace": "denver-co",
+  "holds": "The NWS API replies only. Made before the scheduled job published, so it cannot play the Map (DATA.md 10.12).",
+  "recordedBy": "Chromium 159.0.8154.6, from a local static server",
+  "notAnswered": [],
+  "files": [
+    {
+      "path": "points/denver-co.json",
+      "address": "https://api.weather.gov/points/39.7392,-104.9903",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 3918,
+      "sha256": "cc551c1ab1be86216613085f22d300d593bf71132d825bcea060cce39d94308e"
+    },
+    {
+      "path": "points/nampa-id.json",
+      "address": "https://api.weather.gov/points/43.5407,-116.5635",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 3921,
+      "sha256": "377610777d1e8f85c05b0d519340ffbf25ec8b4d8aa185174e5592a1797b0505"
+    },
+    {
+      "path": "points/seattle-wa.json",
+      "address": "https://api.weather.gov/points/47.6062,-122.3321",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 3929,
+      "sha256": "be37b584bf77b8d5725d9afc26abd30fe143114dab97d50a07eff426c5c25f59"
+    },
+    {
+      "path": "points/atlanta-ga.json",
+      "address": "https://api.weather.gov/points/33.749,-84.388",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 3908,
+      "sha256": "872f968aa4787bcee227958fa4dd013c55004457f7171c8bbc6bcb2b5b6f41f3"
+    },
+    {
+      "path": "points/new-york-ny.json",
+      "address": "https://api.weather.gov/points/40.7128,-74.006",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 3913,
+      "sha256": "74daa33f6f9b0cf1766a49b9a4a064537c786005f80bff06134b64845294416a"
+    },
+    {
+      "path": "stations/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 63849,
+      "sha256": "b9063ebec30cf8d17005cb12b938d750f8067a44b90cfe943101dda2972dea6a"
+    },
+    {
+      "path": "stations/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/stations",
+      "date": "Sat, 05 Dec 2026 06:38:12 GMT",
+      "bytes": 56878,
+      "sha256": "1826d98988be81174d8282e6d56eaf9df2da08868fe320b89262dee4fd996024"
+    },
+    {
+      "path": "stations/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/stations",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 102407,
+      "sha256": "049829f99561c28c3e5f32b9434b3f26650bbcd4eb3cbcdc2c3787f15ea02803"
+    },
+    {
+      "path": "stations/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/stations",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 26376,
+      "sha256": "0b1c755b90d7571a5e75fe2492e4db9f84867950af4383c7dd0a24d986f6e594"
+    },
+    {
+      "path": "stations/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/stations",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 84787,
+      "sha256": "bf43bc78dc04aec6ecc15f5c6820fca67655763db882343b8c140d8e6066a57c"
+    },
+    {
+      "path": "hourly/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/forecast/hourly",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 163052,
+      "sha256": "069fc998f39d01673de02430b718d03f410b329116968e9536eda43df8dcbd0b"
+    },
+    {
+      "path": "forecast/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/forecast",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 13739,
+      "sha256": "99367ae3157acab0e90ee6614ae009f608ebe98b9df87b660e805a6e0d160c13"
+    },
+    {
+      "path": "grid/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 197496,
+      "sha256": "e38c8ecc0a964b2423d60e9ef41764654fe3485e4c79b2e3bf38d111d3079cf3"
+    },
+    {
+      "path": "obs/KNYC.json",
+      "address": "https://api.weather.gov/stations/KNYC/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 5227,
+      "sha256": "16a202e1552a247b8a36cae0598a8e4d63bf728b62c14c3a2c670044fc09045e"
+    },
+    {
+      "path": "hourly/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/forecast/hourly",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 162678,
+      "sha256": "b31063faf6803b14b11901f85cc0880963bc1443369bb053908df7435fe65aee"
+    },
+    {
+      "path": "forecast/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/forecast",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 13706,
+      "sha256": "d83459c2619393737b62aa97b2571f0b2082ae27ea1a9872600e3560baa93bd8"
+    },
+    {
+      "path": "grid/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 227777,
+      "sha256": "b45d9ff71fe5ec1e7e126bb4860aec340f6af8e6a1d77315c61ef24636cb540f"
+    },
+    {
+      "path": "obs/KBJC.json",
+      "address": "https://api.weather.gov/stations/KBJC/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4405,
+      "sha256": "30153f13412e40f73ef6ec56eded0bd53e501068b34f27932fe592b05cd26235"
+    },
+    {
+      "path": "hourly/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/forecast/hourly",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 164070,
+      "sha256": "fbe6f6ac65322537255d887b34b1566f792094c3c7e99e7056f703d0ae4c36d8"
+    },
+    {
+      "path": "forecast/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/forecast",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 13731,
+      "sha256": "3ef51030bb47c3f055b570b7ba103d1c5497584d01716ed3303d0cb65226e787"
+    },
+    {
+      "path": "grid/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 273500,
+      "sha256": "976a12303b5493d756e4b4cda0b17e54eaeaa137670c48e1f888eb36d9d93488"
+    },
+    {
+      "path": "obs/KATL.json",
+      "address": "https://api.weather.gov/stations/KATL/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4511,
+      "sha256": "894da6994924a3ef938e6886c4612c840ea240f3b0d84677d84af52221e448ee"
+    },
+    {
+      "path": "obslist/KNYC.json",
+      "address": "https://api.weather.gov/stations/KNYC/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 53447,
+      "sha256": "07b34f0aa0846e351b750eeb8aee2f0a01a3a8697a245ab513b67075a1f4c950"
+    },
+    {
+      "path": "obslist/KBJC.json",
+      "address": "https://api.weather.gov/stations/KBJC/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51113,
+      "sha256": "cc5bab82277e20d7e1d4200b20c436a9e0b9d115c66e180decd2bf5518d57797"
+    },
+    {
+      "path": "obs/KLGA.json",
+      "address": "https://api.weather.gov/stations/KLGA/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 5050,
+      "sha256": "453822c599a1e70e23f26f5db4a1cd8d04f710ec8c5409ab49b695e09c832a09"
+    },
+    {
+      "path": "hourly/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/forecast/hourly",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 163142,
+      "sha256": "98aeb56e71e173196b1a8ce50b4c5f52258276696765e7ac6477aa05f7215ef3"
+    },
+    {
+      "path": "forecast/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/forecast",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 13397,
+      "sha256": "d17b46d2037be09be627fee55e0ec7c7c78d4eb952f97cbf53a00f57833845b3"
+    },
+    {
+      "path": "grid/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 165052,
+      "sha256": "a2613ca742d8830f9c7ae8a63f3dc7b43599e99f052281cf929ba66c6ef910ab"
+    },
+    {
+      "path": "obs/KBFI.json",
+      "address": "https://api.weather.gov/stations/KBFI/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4885,
+      "sha256": "2b0543a9f96a84beabb26a8020a1f20b8458d1e30c95b6af14d63f109b7d184a"
+    },
+    {
+      "path": "hourly/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/forecast/hourly",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 162943,
+      "sha256": "d980b92a6381f6054eb0ccd36d73dfe9df4722213717ba95097ba2085a3e74c3"
+    },
+    {
+      "path": "forecast/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/forecast",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 13167,
+      "sha256": "aad641d5f977b8b217248cf0ad3e7cdcfabd372c201a59aa45f3fedba8077e08"
+    },
+    {
+      "path": "grid/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84",
+      "date": "Sat, 05 Dec 2026 06:38:14 GMT",
+      "bytes": 180109,
+      "sha256": "c775fa7eca08ce41776bb1a4f7f8a1c2bfb241dadf426db8d31bb84c127a1582"
+    },
+    {
+      "path": "obs/KMAN.json",
+      "address": "https://api.weather.gov/stations/KMAN/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4664,
+      "sha256": "f0c0c6f37f9eeaf3f8c4ed602faea96c3cd353fc9d3a6640a97b1ccce30e41c0"
+    },
+    {
+      "path": "obslist/KATL.json",
+      "address": "https://api.weather.gov/stations/KATL/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51300,
+      "sha256": "dae738a9a807b1bdcc102178db6445a5a7797d4c6d150956745b065295bcdeac"
+    },
+    {
+      "path": "obslist/KLGA.json",
+      "address": "https://api.weather.gov/stations/KLGA/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 55418,
+      "sha256": "9a4d6eb25a4e7f65987bd31ee376450a1bfd05fc19b10f73d8df02928352fb3a"
+    },
+    {
+      "path": "obs/KFTY.json",
+      "address": "https://api.weather.gov/stations/KFTY/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4678,
+      "sha256": "1ea9c8c802190bd4d2159a83638a20ec18b4932fba8fa174b7af893d4eb78310"
+    },
+    {
+      "path": "obslist/KBFI.json",
+      "address": "https://api.weather.gov/stations/KBFI/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51141,
+      "sha256": "6c563f32df1e7b3d8893ca7e6ee37d29319dc938f5b24a44999b2bae65875071"
+    },
+    {
+      "path": "obs/KEWR.json",
+      "address": "https://api.weather.gov/stations/KEWR/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4431,
+      "sha256": "9a9d6767103bc26e4d8338c104aada1bd572bb764b9705bf96e8ed8cf25b2ab1"
+    },
+    {
+      "path": "obs/KBKF.json",
+      "address": "https://api.weather.gov/stations/KBKF/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4425,
+      "sha256": "2720c9370f8d67078c4d86eb59a469ba9121dcbd86cec37c07b17958a57aaebb"
+    },
+    {
+      "path": "obslist/KFTY.json",
+      "address": "https://api.weather.gov/stations/KFTY/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 52153,
+      "sha256": "38d1e516200aebe31687df1554a49a077369867393d7b9f23b88ea34069c81cd"
+    },
+    {
+      "path": "obslist/KEWR.json",
+      "address": "https://api.weather.gov/stations/KEWR/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 56657,
+      "sha256": "1e55ae9443b6114e946a89c8a813f0c6efcd629ff99fc220f5eb23036b7d0a16"
+    },
+    {
+      "path": "obslist/KBKF.json",
+      "address": "https://api.weather.gov/stations/KBKF/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51480,
+      "sha256": "05e224ad14ea692b739ee39add0157035af4ef983c74ea0b73f2223b063cd737"
+    },
+    {
+      "path": "obs/KAPA.json",
+      "address": "https://api.weather.gov/stations/KAPA/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4312,
+      "sha256": "f5527c768bd4a3878b3831f995018326da653eec75118ccce4992ae8199708a0"
+    },
+    {
+      "path": "obs/SEAW1.json",
+      "address": "https://api.weather.gov/stations/SEAW1/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4076,
+      "sha256": "73bd5f8cb580a7fa403d062a4aa441acae5bb10610a61b0eded46d36cdef9b3c"
+    },
+    {
+      "path": "obslist/KMAN.json",
+      "address": "https://api.weather.gov/stations/KMAN/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 50261,
+      "sha256": "16e22f7d9eed9b0fce25d9fdd927ce402095e6d22e07adae04d81bca1066ae59"
+    },
+    {
+      "path": "obs/KTEB.json",
+      "address": "https://api.weather.gov/stations/KTEB/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4665,
+      "sha256": "3e6a7b102603ae473226678df820ce01595a8ac83ca92b42390ef47634f21a43"
+    },
+    {
+      "path": "obs/KPDK.json",
+      "address": "https://api.weather.gov/stations/KPDK/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4478,
+      "sha256": "e55aaf18689c09cf0174dc7c566b94ffbdb67e2bc21125131ca6f11cd70fa9e1"
+    },
+    {
+      "path": "obslist/KPDK.json",
+      "address": "https://api.weather.gov/stations/KPDK/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51783,
+      "sha256": "83ae31c03d9fe826175c1168e91b321fe4b23ae6f5a52f7f3ae1fa57f1f862bf"
+    },
+    {
+      "path": "obslist/KAPA.json",
+      "address": "https://api.weather.gov/stations/KAPA/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 48160,
+      "sha256": "c7d525eaf189a9e2b96813d90f7bb39441d360ca24193ef7f15abc7f36e97fdf"
+    },
+    {
+      "path": "obslist/KTEB.json",
+      "address": "https://api.weather.gov/stations/KTEB/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 56929,
+      "sha256": "6d7f5299a099cb493728d49407dea262f4052aaaf1c7c969d72842b57f48012f"
+    },
+    {
+      "path": "obslist/SEAW1.json",
+      "address": "https://api.weather.gov/stations/SEAW1/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 43777,
+      "sha256": "4e0a98e1283d64f764080c4cd8f6695b39bf657b809dfb152ce35bcbfe17c5f0"
+    },
+    {
+      "path": "obs/KRNT.json",
+      "address": "https://api.weather.gov/stations/KRNT/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4854,
+      "sha256": "5e8e4c5b27a01dbb500210ede17299712a9c98df478f0c149c96df19dd2fefc8"
+    },
+    {
+      "path": "obs/KMGE.json",
+      "address": "https://api.weather.gov/stations/KMGE/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4866,
+      "sha256": "0fa74a364bf9c281524be6b7b224c1ce7147e84b23ed2435192901cb692b3174"
+    },
+    {
+      "path": "obs/KEUL.json",
+      "address": "https://api.weather.gov/stations/KEUL/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4335,
+      "sha256": "6eb6eb611984a19605124e3a98a060d7795f571a993e0dbd3f712a7ae7777b8f"
+    },
+    {
+      "path": "obslist/KMGE.json",
+      "address": "https://api.weather.gov/stations/KMGE/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 51565,
+      "sha256": "4790daac3bc7d92458fce42df12604fc1c6a50b76f6a51f07606d3a0e7c5c0a0"
+    },
+    {
+      "path": "obslist/KRNT.json",
+      "address": "https://api.weather.gov/stations/KRNT/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 50119,
+      "sha256": "4c8154100664caf315cd4f2334ad3aee7d61918980d8bdeb8b0c6f65192cf33c"
+    },
+    {
+      "path": "obs/KEIK.json",
+      "address": "https://api.weather.gov/stations/KEIK/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4660,
+      "sha256": "c100ef5daf9ded5619796131382112c7ebda328551ef5e4d4d2a5c0280660bea"
+    },
+    {
+      "path": "obslist/KEIK.json",
+      "address": "https://api.weather.gov/stations/KEIK/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 50870,
+      "sha256": "274234245d836f6002f08b128363fe0362cd4b768455ab430b0ac22fa3c7d0ce"
+    },
+    {
+      "path": "obs/T144T.json",
+      "address": "https://api.weather.gov/stations/T144T/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4034,
+      "sha256": "bf18ce08acea7c363b442bb821e8fe36ceebd86a7f6166485de1595d8bfec3da"
+    },
+    {
+      "path": "obslist/KEUL.json",
+      "address": "https://api.weather.gov/stations/KEUL/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 48408,
+      "sha256": "97618fe2336523a608f36386b986f5e6909cfa8f447bdb2355fc98a64e59de76"
+    },
+    {
+      "path": "obs/KBOI.json",
+      "address": "https://api.weather.gov/stations/KBOI/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4299,
+      "sha256": "41efaa7c007c551377339b438d4d589a3b4b5901a14b9758a19a2d20fa65a87b"
+    },
+    {
+      "path": "obslist/T144T.json",
+      "address": "https://api.weather.gov/stations/T144T/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 43448,
+      "sha256": "3100d3a8fca9b39d71d5eadf3f0ce541770136de8653346a21893238040475a5"
+    },
+    {
+      "path": "obslist/KBOI.json",
+      "address": "https://api.weather.gov/stations/KBOI/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 48033,
+      "sha256": "9e2687e76966a3101a8c6ee602344e413fa3a1f1f8ae48f6fd852242b8df6613"
+    },
+    {
+      "path": "obs/BOGI1.json",
+      "address": "https://api.weather.gov/stations/BOGI1/observations/latest",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 4032,
+      "sha256": "a9deee2dae14cdfbee525d2a9c0ccabc1b4aa9fced8ab38d2abcc67d151cf21c"
+    },
+    {
+      "path": "obslist/BOGI1.json",
+      "address": "https://api.weather.gov/stations/BOGI1/observations?limit=12",
+      "date": "Sat, 05 Dec 2026 06:38:13 GMT",
+      "bytes": 43396,
+      "sha256": "9ce631967a2cf24427b6c4a7523c6cd39c725c470997b53c36421f042c92d64a"
+    },
+    {
+      "path": "alerts.json",
+      "address": "https://api.weather.gov/alerts/active?event=Severe%20Thunderstorm%20Warning,Tornado%20Warning",
+      "date": "Sat, 05 Dec 2026 06:38:14 GMT",
+      "bytes": 208,
+      "sha256": "bf808628860ce4cb4a5df06dfedf8392d6a13f6a53e45d9a1eda7587be427197"
+    }
+  ]
+}
