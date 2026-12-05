@@ -308,7 +308,8 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(run(cue, 5, 'rainbow')).toMatchObject({ share: 0, startBars: 5 });
     expect(run(cue, 5 + beat, 'rainbow')!.share).toBeCloseTo(0.5, 12);
     expect(run(cue, 5 + 2 * beat, 'rainbow')).toBeNull();
-    expect(run(cue, 5 - FRAME, 'rainbow')).toBeNull();
+    // Before its launch a cued bow is handed as waiting (not running), so the world can hold the bow dark; nothing else waits.
+    expect(run(cue, 5 - FRAME, 'rainbow')).toMatchObject({ share: 0, waiting: true });
   });
 });
 
