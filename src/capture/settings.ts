@@ -35,3 +35,10 @@ export const FACE_TURNS_AT_SHARE = 0.5;
  * read, see `PROOF_PIXEL`), and the blue of beat 1 stands on both.
  */
 export const OPENING_COUNTS_AFTER_FRAMES = 1;
+
+/**
+ * The Map's hand asks the stage's projection with its view as text, as an address names one (`lat,lon,span`, src/scenes/map/chips.ts):
+ * this many decimals there, so the slopes the hand takes are of the view and not of its rounding (the address itself carries
+ * `MAP_VIEW_DECIMALS` of src/motion/settings.ts).
+ */
+export const MAP_LENS_DECIMALS = 10;

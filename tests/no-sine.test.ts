@@ -10,6 +10,23 @@ const LOOP_S = MOTION.loopBars * MOTION.beatsPerBar * config.motion.liveBeatSeco
 const WIND_TO = [0, 118, 200, 305]; // degrees from the view's axis: the showcase's own (118) and three more
 
 describe('no-sine', () => {
+  it('each layout\'s own list (its fall and its longest wave, WATER.swellM) keeps the law', () => {
+    const gcd = (x: number, y: number): number => (y === 0 ? x : gcd(y, x % y));
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) for (const deg of WIND_TO) {
+      const trains = waveTrains((deg * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
+      expect(Math.max(...slopeShares(trains))).toBeLessThanOrEqual(WATER.mostShare);
+      const off = trains.map((t) => { const b = (Math.atan2(t.kx, -t.kz) * 180) / Math.PI - deg; return ((b + 540) % 360) - 180; });
+      const inBand = off.filter((b) => Math.abs(b) >= WATER.spreadDeg[0] - 1e-6 && Math.abs(b) <= WATER.spreadDeg[1] + 1e-6);
+      expect(inBand.filter((b) => b > 0).length).toBeGreaterThanOrEqual(5);
+      expect(inBand.filter((b) => b < 0).length).toBeGreaterThanOrEqual(5);
+      expect(off.every((b) => Math.abs(b) <= WATER.spreadDeg[1] + 1e-6)).toBe(true);
+      expect(trains.map((t) => t.turns).reduce(gcd)).toBe(1);
+      expect(trains.every((t) => Number.isInteger(t.turns) && t.turns >= 1)).toBe(true);
+      expect(new Set(trains.map((t) => t.lengthM.toFixed(6))).size).toBe(trains.length);
+      expect(Math.max(...trains.map((t) => t.lengthM))).toBeLessThanOrEqual(WATER.swellM[layout] + 1e-9);
+    }
+  });
+
   it('no train carries more than the allowed share of the slope\'s energy', () => {
     // Each layout's own fall of slope with length (WATER.slopeFall, D187).
     for (const fall of Object.values(WATER.slopeFall)) for (const deg of WIND_TO) {

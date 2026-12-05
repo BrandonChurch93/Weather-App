@@ -76,7 +76,7 @@ export const bandOutside = (() => {
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
 export const SKY_DECLARE = /* glsl */ `
-uniform vec3 uSunDir, uSunCol, uDeep;
+uniform vec3 uSunDir, uSunCol, uSunSeen, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
 uniform vec3 uSunBand, uHaze;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
@@ -237,7 +237,13 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float open = skyBreak(d);
   // The shower's field ends at fieldEdgeKm; the bank is the sky's own cloud and runs on to the horizon.
-  float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist), 1.0, w);
+  // The field's edge is no circle round the eye (D205: a circle draws a level line across the sky): how far out it
+  // lies changes with the bearing, by a slow steady field read round the compass.
+  // It lies at fieldEdgeKm toward the sun, where the field is open (the west at the hour), and fieldEdgeAwayTimes as
+  // far round the compass away from the sun, where the cloud runs on down to the horizon.
+  float toSunCos = dot(safeNormalize2(p), s);
+  float rim = dist * (1.0 + ${f(2 * DECK.fieldEdgeRag)} * (texture(uNoise, vec3(safeNormalize2(p) * ${f(DECK.fieldEdgeRagTurns)}, 0.53)).r - 0.5)) / mix(${f(DECK.fieldEdgeAwayTimes)}, 1.0, smoothstep(${f(DECK.fieldEdgeSunCos[0])}, ${f(DECK.fieldEdgeSunCos[1])}, toSunCos));
+  float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, rim), 1.0, w);
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
   // The bank thins toward its edge: a body there is shallow, so it stands pale and lets the sky through.
   float mass = skyMass(q, w, fine) * inside * w;
@@ -263,7 +269,14 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec3 sunOn = skyBandSun();
   // What comes straight from the sun is thrown on toward the eye that faces it; what the layer has already thrown
   // about lights the cloud evenly.
-  vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
+  // A far band is seen edge on, through the bands before it: of the even light its lit face sends, the eye gets the
+  // less the longer the sight line runs through the layer (farRun, D205).
+  // The shower's sheet toward its rim stands in the light of the open horizon under the field's edge and of the open
+  // sky past it (D205): none of it overhead, the whole share from underEdgeKm[1] out. The bands past the rim have the
+  // open sky's light already; the rain's own light below keeps the plain underside. The field is open on the sun's
+  // side (the west at the hour), so the share falls away round the compass from the sun's bearing (underEdgeSunCos).
+  vec3 underEdge = (uHorizonLight * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
+  vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
   // A mass is lit where little cloud stands between it and the sun: its own depth and two reads toward the sun.
   float a = skyMass(q + qs * ${f(DECK.probeKm[0])}, skyBank(p + s * ${f(DECK.probeKm[0])}), 0.5);
   float b = skyMass(q + qs * ${f(DECK.probeKm[1])}, skyBank(p + s * ${f(DECK.probeKm[1])}), 0.5);
@@ -386,7 +399,7 @@ vec3 skyBlend(vec3 d, float soft){
   vec3 pass;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, uSunDir), 0.0);
-  vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
   return body.rgb + disc * pass;
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
