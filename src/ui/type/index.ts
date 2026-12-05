@@ -45,3 +45,14 @@ export function unitClass(options: { reading?: boolean; percent?: boolean } = {}
 export function whiteAt(share: number): { className: string; style: Record<string, number> } {
   return { className: styles.white!, style: { '--type-white': share } };
 }
+
+/**
+ * The style of a piece whose ink the approved pictures set apart from its role's (settings.ts, ruling D213): its
+ * weight and its share of white, the share written as the property the role's colour reads, so a look still eases it.
+ */
+export function inkStyle(ink: { weight?: number; white?: number }): Record<string, number> {
+  const style: Record<string, number> = {};
+  if (ink.weight !== undefined) style.fontWeight = ink.weight;
+  if (ink.white !== undefined) style['--type-white'] = ink.white;
+  return style;
+}

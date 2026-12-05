@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "da27c20d054e3d2eaeae60e362ea5a3519e70d3bc1c62e296dddcb0b35fda8fd",
+      "sha256": "1d57d89129fce9a5fd9ba8986e21ece03e11339f175ee9a18c3fc7251c2420f5",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -110,7 +110,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "c56004bc2c630da30120b9e551b0c5ee41612e223e113b273e9fde30432252ca",
+      "sha256": "4a2b96e63d297177dd716a6db3a55e8f6c45a2a831a8b89fde4ae52cdba3098d",
       "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list; with an empty field and location off the first row is Use my location, which asks the device. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
@@ -164,58 +164,58 @@
     {
       "name": "sky",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The sky and `light()` (method part 4). Stand-in: one flat colour that follows the hour of the place."
+      "state": "built",
+      "file": "src/world/sky/index.ts",
+      "sha256": "e9c828e489eddfd15e0501b7951018723fbfb7f74c935ca3edc3aa0bd18c251f",
+      "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "light",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The one light function every part reads (method part 4). Stand-in: no light at all; every stand-in is unlit."
+      "state": "built",
+      "file": "src/world/light/env.ts",
+      "sha256": "eac00a2a86f7bc0b12761dc8f7fdb81d7ae58088c911d41cf8e1dbd24910a7af",
+      "says": "The one light function every part reads (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). `env(direction)`, `envRough` and `light(p, n)` of this file are the one sky, sun and sea that the glass, the water, the rain, the family and the small icons read (STATED by each part's code; the lead has not run a magenta test of its own). Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "water",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The water (method part 3). Stand-in: one flat plane at the resting level, the sky's colour darkened."
+      "state": "built",
+      "file": "src/world/water/shaders.ts",
+      "sha256": "1f6a06ea583740749a2a8a0775a1fc2df530f5a3ebe4773324b3e8a52ae138cf",
+      "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "glass",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The glass of the sculpture (method part 1). Stand-in: the sculpture's box, bobbing on motion time."
+      "state": "built",
+      "file": "src/world/glass/shaders.ts",
+      "sha256": "c37a8634430c60c5c97d23e09a461e930c3592b60fa7f444bab062dd783206d2",
+      "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "glass-cloud",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The cloud inside the glass (method part 2). Stand-in: not staged apart from the sculpture's box."
+      "state": "built",
+      "file": "src/world/glass/vapour.ts",
+      "sha256": "d231ab9ff7df6a01ed01018fe15a8bddfd210e4533f57d9667b8c21fbd46dc96",
+      "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "rain",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The rain model (method part 5). Stand-in: one still box from the sculpture's lowest point to the water."
+      "state": "built",
+      "file": "src/world/weather/shaders.ts",
+      "sha256": "53a1abc0ce7b393d6d8f9ea9055fa8cfc8100ab5752b8e8168611ffbbab698c8",
+      "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "rainbow",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The rainbow (method part 8). Stand-in: not staged yet; the bow has no box in the stand-in stage."
+      "state": "built",
+      "file": "src/world/light/bow.ts",
+      "sha256": "395e34545990880c7c1fd9d420616c2dc59faa047db9481c85a1d5b5d4112524",
+      "says": "The rainbow (method part 8). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The bow stands on its upright plane behind the glass (this file) and is drawn by the pipeline's `rainbow` drawer in the mirror and behind passes when the frame's air is `rainbow`. At the plain level, by the world's own list (STATED): six blended colours, which is the section's named fallback taken at first making without three failed tries of the baked strip, so the row is `built` with the strip owed and not `fallback`; its strength is constant with a shimmer, not rain met along the ray times sunlight. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
       "name": "hour-ring",
@@ -252,10 +252,10 @@
     {
       "name": "place-at",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/scenes/settings.ts",
-      "sha256": "003cc452e4a3bf7f9fe7606b0098603690692a87083992e237b3357625afdb5f",
-      "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
+      "state": "built",
+      "file": "src/scenes/place.ts",
+      "sha256": "e1e769d430c3350ed40030fb9abd19fbb6053109e7357adad66abf23f5a88195",
+      "says": "Where a place is on the earth. Built Dec 5, 2026: stageFrame (src/scenes/index.ts) stands the place of every frame where the values of the place in view say it is, read in src/scenes/place.ts from place.lat, place.lon and place.elevation_m, the very numbers the value map's own sun and moon are computed from (src/data/values.ts, the sky place), so the world's sun and the screens' words agree; a place whose values hold no height stands at 0 m (DATA 5.2, D16). While no values of the place in view have come, the place the runtime hands stands: the first place, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m), a named fallback (FIRST_PLACE_AT in src/scenes/settings.ts). Before that it was a stand-in: every place stood where Denver does. Tests: tests/place-at.test.ts."
     },
     {
       "name": "map-points",

@@ -249,7 +249,6 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
   const { frame, values } = props;
   const out: ScreenPart[] = [];
   const [shiftX, shiftY] = ring.shift ?? [0, 0];
-  let first = true;
   for (const k of ring.hours) {
     if (k >= values.count('hour')) continue;
     const label = values.get(`hour[${k}].label`);
@@ -257,8 +256,6 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const face = label ? onFace(label.text) : null;
     if (!label || !temp || face === null) continue;
     const pop = values.get(`hour[${k}].pop`);
-    const lit = first;
-    first = false;
     const [nudgeX, nudgeY] = ring.nudge?.[face] ?? [0, 0];
     out.push({
       name: `hour:${k}`,
@@ -271,8 +268,8 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
       },
       content: (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
-          <T role="label" lit={lit}>{label.text}</T>
-          <T role="value" style={lit ? undefined : { opacity: 0.85 }}>{temp.text}</T>
+          <T role="label">{label.text}</T>
+          <T role="value">{temp.text}</T>
           {pop ? <T role="chanceOfRain">{pop.text}</T> : null}
         </span>
       ),
