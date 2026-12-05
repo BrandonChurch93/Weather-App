@@ -1,9 +1,10 @@
 // npm run budget [-- --sizes desktop,ipad,iphone,3840x2160 --runs 5]
 // Seconds per frame of the built app in capture, at each size and at
 // 3840x2160: the median of 5 frames after one warm-up frame, each size on a
-// fresh page. Two numbers each: the frame alone (window.drawn.frame(n), which
-// resolves when the frame is drawn and shown), and the frame with its PNG, as
-// a recorder pays for it. Written to out/work/budget.json.
+// fresh page. Two numbers each: the frame alone (window.drawn.frame(n) and
+// one pixel read back, so the drawing itself is waited for; before Dec 5, 2026
+// this number did not wait and read about 0.05 s), and the frame with its
+// PNG, as a recorder pays for it. Written to out/work/budget.json.
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp, LAUNCH_FLAGS } from './lib/browser.mjs';
 import { machine, readJson } from './lib/facts.mjs';
@@ -27,6 +28,10 @@ const result = await withApp(async ({ browser, origin, executablePath, version }
       frameSeconds.push(await app.page.evaluate(async (frame) => {
         const start = performance.now();
         await window.drawn.frame(frame);
+        // The promise ends when the frame's commands are sent, not when they are drawn. One pixel read
+        // back makes the page wait for the drawing itself, so this is a frame's true cost.
+        const gl = document.querySelector('canvas')?.getContext('webgl2');
+        if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
         return (performance.now() - start) / 1000;
       }, n));
       const start = process.hrtime.bigint();

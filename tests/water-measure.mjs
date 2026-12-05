@@ -112,6 +112,47 @@ export function mirror(img, plate) {
   return { tall: tall / plate.w, wide: wide / plate.w, widestSeen: 2 * MIRROR.reach };
 }
 
+// D132, the busy near water: the bright streaks of a window, counted at the picture's own pixels (a still of the
+// same size), because a streak two pixels long is lost once the frame is scaled to CSS px. A pixel is bright where
+// its light is over STREAK.over times the mean of the box round it; pixels that touch by a side are one streak.
+// `per1000`: streaks in 1,000 CSS px squared of the window; `longPx` and `tallPx`: the median streak, in CSS px;
+// `share`: the share of the window that is bright.
+const PIXELS = PHONE && !PAD ? 3 : 2; // the frame's pixels to one CSS px (the approved pictures' sizes)
+const STREAK = { over: 1.5, boxCssPx: [24, 8] };
+export function loadFull(file) {
+  const w = W * PIXELS, h = H * PIXELS;
+  const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: w * h * 3 + 1024 });
+  const lum = new Float64Array(w * h);
+  for (let i = 0; i < w * h; i++) lum[i] = (0.2126 * raw[3 * i] + 0.7152 * raw[3 * i + 1] + 0.0722 * raw[3 * i + 2]) / 255;
+  return { lum, w, h };
+}
+export function streaks(full, win) {
+  const k = PIXELS, x0 = win.x0 * k, y0 = win.y0 * k, w = (win.x1 - win.x0) * k, h = (win.y1 - win.y0) * k;
+  const at = (x, y) => full.lum[(y0 + Math.min(Math.max(y, 0), h - 1)) * full.w + x0 + Math.min(Math.max(x, 0), w - 1)];
+  // The sums from the window's corner, so the mean of any box is four reads (the window's edge is held past it).
+  const hx = Math.floor((STREAK.boxCssPx[0] * k) / 2), hy = Math.floor((STREAK.boxCssPx[1] * k) / 2);
+  const sw = w + 2 * hx + 1, sums = new Float64Array(sw * (h + 2 * hy + 1));
+  for (let y = 0; y < h + 2 * hy; y++) { let row = 0; for (let x = 0; x < w + 2 * hx; x++) { row += at(x - hx, y - hy); sums[(y + 1) * sw + x + 1] = sums[y * sw + x + 1] + row; } }
+  const box = (x, y) => (sums[(y + 2 * hy + 1) * sw + x + 2 * hx + 1] - sums[y * sw + x + 2 * hx + 1] - sums[(y + 2 * hy + 1) * sw + x] + sums[y * sw + x]) / ((2 * hx + 1) * (2 * hy + 1));
+  const bright = new Uint8Array(w * h);
+  let lit = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) > STREAK.over * box(x, y)) { bright[y * w + x] = 1; lit++; }
+  const longs = [], talls = [], stack = [];
+  for (let i = 0; i < w * h; i++) {
+    if (bright[i] !== 1) continue;
+    let xa = w, xb = 0, ya = h, yb = 0;
+    stack.push(i); bright[i] = 2;
+    while (stack.length > 0) {
+      const j = stack.pop(), x = j % w, y = (j - x) / w;
+      xa = Math.min(xa, x); xb = Math.max(xb, x); ya = Math.min(ya, y); yb = Math.max(yb, y);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && bright[yy * w + xx] === 1) { bright[yy * w + xx] = 2; stack.push(yy * w + xx); } }
+    }
+    longs.push((xb - xa + 1) / k); talls.push((yb - ya + 1) / k);
+  }
+  const median = (list) => { if (list.length === 0) return 0; const s = [...list].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  return { per1000: (longs.length / ((win.x1 - win.x0) * (win.y1 - win.y0))) * 1000, longPx: median(longs), tallPx: median(talls), share: lit / (w * h) };
+}
+
 export function measure(file, plates) {
   const img = load(file);
   const rows = {};
@@ -179,6 +220,14 @@ if (isMain) {
     line(`${name} band height px`, p.band[name].tallPx, o.band[name].tallPx, 0);
     line(`${name} band length px`, p.band[name].longPx, o.band[name].longPx, 0);
     line(`${name} edge (95th row step)`, p.band[name].edge, o.band[name].edge);
+  }
+  const pf = loadFull(pictureFile), of = loadFull(oursFile);
+  for (const [name, win] of Object.entries(WINDOWS)) {
+    const a = streaks(pf, win), b = streaks(of, win);
+    line(`${name} bright streaks per 1000 px2`, a.per1000, b.per1000, 2);
+    line(`${name} streak length px (median)`, a.longPx, b.longPx, 2);
+    line(`${name} streak height px (median)`, a.tallPx, b.tallPx, 2);
+    line(`${name} bright share of window`, a.share, b.share, 4);
   }
   for (let i = 0; i < p.mirror.length; i++) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);

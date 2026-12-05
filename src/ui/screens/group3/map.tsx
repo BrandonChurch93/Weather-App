@@ -104,7 +104,8 @@ export function LayerRow({ lit, onLayer, at, size, px }: { lit: Layer; onLayer: 
           part={`layer:${layer}`}
           role="tab"
           onPress={() => onLayer(layer)}
-          spoken={layer === lit ? copy.readAloud.selected(copy.layer[layer]) : copy.layer[layer]}
+          selected={layer === lit}
+          spoken={copy.layer[layer]}
           stop={layer === lit}
           style={{ display: 'block', paddingBottom: px(at.rule - size), boxShadow: layer === lit ? `0 ${px(2)}px 0 0 #fff` : 'none' }}
         >
