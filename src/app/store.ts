@@ -1,0 +1,202 @@
+// The store (kit/05-ARCHITECTURE.md, The state; kit/spec/SCREENS.md R06 to
+// R08). The address is the only holder of the state it names: every
+// navigation call writes a new address and the screen is drawn again from it.
+// What the app remembers beside it lasts only while the app is open and is
+// never needed to draw an address: where the Map was left, and the screen
+// under Search.
+
+import type { AppConfig } from '../core/config';
+import { parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
+
+export type Tab = 'now' | 'map' | 'places';
+export type AddressChange = Partial<Pick<Address, 'place' | 'layer' | 'view' | 'step' | 'storm' | 'q' | 'page'>>;
+
+/** R08: Back goes up a fixed tree. A route with no entry has no Back pill. */
+export const BACK_TREE: Partial<Record<Route, Route>> = {
+  tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
+  storm: 'map', warning: 'map', sources: 'places',
+};
+
+/** The tab lit on each route (SCREENS.md 3, the journey). Search takes the tab of the screen underneath. */
+const TAB_OF: Record<Exclude<Route, 'search'>, Tab> = {
+  now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
+  map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
+};
+
+export const READING_PAGES = ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const;
+
+/** The window's part in the store, so the store can be tested without one. */
+export interface StoreHost {
+  href(): string;
+  push(url: string): void;
+  replace(url: string): void;
+  /** Calls back when the browser's own Back or Forward moved. Returns the way to stop. */
+  listen(moved: () => void): () => void;
+}
+
+export interface Navigation {
+  go(route: Route, change?: AddressChange): void;
+  set(change: AddressChange, how?: 'push' | 'replace'): void;
+  back(): void;
+  openSearch(): void;
+  closeSearch(): void;
+  href(route: Route, change?: AddressChange): string;
+}
+
+export interface Store {
+  address(): Address;
+  subscribe(changed: () => void): () => void;
+  nav: Navigation;
+  /** The tab lit. */
+  tab(): Tab;
+  /** Where the Back pill goes, or null when the screen has none. */
+  backTo(): Route | null;
+  /** The tab pill: another tab opens its root; the lit tab on a sub-screen returns to the root; on the root it does nothing. */
+  openTab(tab: Tab): void;
+  /** The Escape key: close the Warning sheet, leave Search, or press the Back pill. */
+  escape(): void;
+  /** The route under Search. */
+  under(): Route;
+  /** Reads an address given from outside (`window.drawn.setAddress`). The mode stays the page's. */
+  load(address: string): void;
+  form(): WriteForm;
+  setForm(form: WriteForm): void;
+}
+
+/** The queries a route reads (the Addresses table). `place` and the queries of the whole app stay on every route. */
+function onlyItsOwn(address: Address): Address {
+  const next = { ...address };
+  if (next.route !== 'map') Object.assign(next, { layer: 'rain', view: null, step: 0 });
+  if (next.route !== 'storm' && next.route !== 'warning') next.storm = null;
+  if (next.route !== 'search') next.q = '';
+  if (next.route !== 'places') next.page = 1;
+  return next;
+}
+
+export function createStore(config: AppConfig, host: StoreHost, form: WriteForm, basePath: string): Store {
+  let address = parseAddress(host.href(), config);
+  let writeForm = form;
+  // Remembered while the app is open, and no longer.
+  let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
+  let underSearch: Address | null = null;
+  const listeners = new Set<() => void>();
+  let stopListening: (() => void) | null = null;
+
+  const remember = () => {
+    if (address.route === 'map') mapLeft = { layer: address.layer, view: address.view, step: address.step };
+  };
+  remember();
+
+  const tell = () => listeners.forEach((changed) => changed());
+  const write = (next: Address) => writeAddress(next, writeForm, basePath);
+  const same = (a: Address, b: Address) => write(a) === write(b);
+
+  const commit = (next: Address, how: 'push' | 'replace') => {
+    if (same(next, address)) return;
+    address = next;
+    remember();
+    if (how === 'push') host.push(write(next));
+    else host.replace(write(next));
+    tell();
+  };
+
+  const target = (route: Route, change: AddressChange = {}): Address => {
+    let base: Address = { ...address, route };
+    // The Map reopens where it was left, unless the call says otherwise.
+    if (route === 'map' && address.route !== 'map' && mapLeft) base = { ...base, ...mapLeft };
+    return onlyItsOwn({ ...base, ...change });
+  };
+
+  const nav: Navigation = {
+    go(route, change) {
+      commit(target(route, change), 'push');
+    },
+    set(change, how = 'push') {
+      commit(onlyItsOwn({ ...address, ...change }), how);
+    },
+    back() {
+      const up = BACK_TREE[address.route];
+      if (up) nav.go(up);
+    },
+    openSearch() {
+      if (address.route === 'search') return;
+      underSearch = address;
+      nav.go('search');
+    },
+    closeSearch() {
+      if (address.route !== 'search') return;
+      const under = underSearch;
+      underSearch = null;
+      if (under) commit({ ...under, place: address.place }, 'push');
+      else nav.go('now');
+    },
+    href(route, change) {
+      return write(target(route, change));
+    },
+  };
+
+  const under = (): Route => (underSearch ? underSearch.route : 'now');
+  const tab = (): Tab => TAB_OF[address.route === 'search' ? (under() as Exclude<Route, 'search'>) : address.route];
+
+  return {
+    address: () => address,
+    subscribe(changed) {
+      listeners.add(changed);
+      const stop = listeners.size === 1 ? host.listen(() => {
+        address = { ...parseAddress(host.href(), config), mode: address.mode };
+        if (address.route !== 'search') underSearch = null;
+        remember();
+        tell();
+      }) : null;
+      if (stop) stopListening = stop;
+      return () => {
+        listeners.delete(changed);
+        if (listeners.size === 0 && stopListening) {
+          stopListening();
+          stopListening = null;
+        }
+      };
+    },
+    nav,
+    tab,
+    backTo: () => BACK_TREE[address.route] ?? null,
+    openTab(wanted) {
+      const root: Route = wanted;
+      if (address.route === root) return;
+      nav.go(root);
+    },
+    escape() {
+      if (address.route === 'warning') nav.go('storm', { storm: address.storm });
+      else if (address.route === 'search') nav.closeSearch();
+      else nav.back();
+    },
+    under,
+    load(next) {
+      const parsed = parseAddress(next, config);
+      address = { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data };
+      if (address.route !== 'search') underSearch = null;
+      remember();
+      tell();
+    },
+    form: () => writeForm,
+    setForm(next) {
+      writeForm = next;
+    },
+  };
+}
+/** The store's host in a browser window. */
+export function windowHost(): StoreHost {
+  return {
+    href: () => window.location.href,
+    push: (url) => window.history.pushState(null, '', url),
+    replace: (url) => window.history.replaceState(null, '', url),
+    listen(moved) {
+      window.addEventListener('popstate', moved);
+      window.addEventListener('hashchange', moved);
+      return () => {
+        window.removeEventListener('popstate', moved);
+        window.removeEventListener('hashchange', moved);
+      };
+    },
+  };
+}
