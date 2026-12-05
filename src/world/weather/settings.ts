@@ -32,7 +32,7 @@ export const RAIN = {
   // The iPad's picture holds more marks to the square pixel than Desktop's (MEASURED with tests/rain-measure.mjs:
   // 77 / 79 / 49 in windows of 120 by 130 px against Desktop's 122 / 122 / 45 in 200 by 180), so its count is over
   // Desktop's by this share (the lead's order, piece 7, item 5).
-  layoutCount: { desktop: 1.0, ipad: 1.8, iphone: 1.3 },
+  layoutCount: { desktop: 1.0, ipad: 1.8, iphone: 1.0 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -56,7 +56,7 @@ export const RAIN = {
   // ground behind the long streaks: 0.28 against 0.40 on iPad, 0.14 against 0.25 on iPhone, 0.32 against 0.44 on
   // Desktop), and a mark adds its light: the same light lifts a dark ground further on the screen, and its red
   // further than its blue on a dark blue ground. With the grounds at the pictures' these go back to 1 and to 0.
-  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.35 }, layoutZenith: { desktop: 0.0, ipad: 0.6, iphone: 4.5 },
+  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.45 }, layoutZenith: { desktop: 0.0, ipad: 0.4, iphone: 1.5 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.3, 0.012, 0.75],
@@ -100,7 +100,7 @@ export const RAIN = {
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 1.0, iphone: 1.6 } },
+    layoutSpeck: { desktop: 1.0, ipad: 1.5, iphone: 2.3 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
