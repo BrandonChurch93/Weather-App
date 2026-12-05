@@ -155,11 +155,17 @@ export const DECK = {
   // the three rose points at the left of Desktop 01 with the far left column's luma, the top of the frame and the
   // right columns held within 3 display values. D169: throwGain was 0.8; FITTED down to 0.2 on the shallow air, where
   // the throw stood as pale tan streaks 6 to 10 degrees up at the left of iPad 01 and Desktop 01 (the pictures are
-  // dark there and lit only low); the low light it gave is now the authored glow's.
-  throwForward: 0.5, throwGain: 0.2,
+  // dark there and lit only low); the low light it gave is now the authored glow's. D190: 0.1, FITTED with the far bands (at 0.2 the far bands' broader
+  // lit streaks stood 24 red over the picture two thirds down the left edge of iPad 01).
+  throwForward: 0.5, throwGain: 0.1,
   // The run of a sight line through the bank's layer over which its gaps close to the bank's mean. FITTED to the far
   // left rose point of Desktop 01 (the gap there was too open, D108) with the left edges' spread.
   runCloseKm: 30,
+  // D190, the far bands. A sight line at slope y runs (topKm - baseKm) / y through the layer; where that run is long
+  // against farBandRunKm the bands' field is read farBandTimes as large across the bands and farBandLongTimes along
+  // them. Starting numbers: farBandRunKm is runCloseKm's; farBandTimes sets a far streak about a degree apart at 3 to
+  // 5 degrees up, where the approved pictures show 5 to 6 streaks across the lowest third of the sky.
+  farBandRunKm: 30, farBandTimes: 6, farBandLongTimes: 2,
   sunForward: 0.62, sunEven: 0.08, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
@@ -195,6 +201,9 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // given the glow is off.
 export const LOW_GLOW = {
   farKm: 30, fall: 3,
+  // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
+  // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
+  endFrom: [0.5, 1.5] as readonly [number, number],
   // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
   // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
   // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
@@ -203,9 +212,15 @@ export const LOW_GLOW = {
   // takes. leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to
   // the left edge and ends short on the right).
   streakAtDeg: 2.04, streakEveryDeg: 1.6, streakLongDeg: 30, streakTallDeg: 12, streakBend: 1, streakEdge: [0.2, 0.8] as readonly [number, number],
+  // D190: the bars are broken into short streaks by a steady field of tile streakBreakDeg along the horizon; a bar
+  // stands where that field is over streakBreak[1] and is open under streakBreak[0].
+  streakBreakDeg: 4, streakBreak: [0.35, 0.6] as readonly [number, number],
+  // The wisps: a steady field of tile wispLongDeg along the horizon and wispTallDeg up; a wisp stands where it is over
+  // wisp[1] and takes wispShare of what a bar takes.
+  wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 3.0, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -14, reachDeg: 2.6, heightDeg: 2.2, gain: 1.1, tint: [1, 0.7, 2.6], behindCloud: 0.4, streaks: 0.6, leftReach: 2.4 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.95, tint: [1, 0.7, 2.6], behindCloud: 0.4, streaks: 0.6, leftReach: 3.0 },
     iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.23, tint: [1, 0.15, 2.5], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
