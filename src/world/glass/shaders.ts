@@ -125,8 +125,12 @@ void main(){
     // not at grazing: the mirror strength is read by the angle the ray would leave at, in the hollow.
     float ct2 = sqrt(max(1.0 - uIor * uIor * (1.0 - ci2 * ci2), 0.0));
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
-    vec3 ri = reflect(V, N2);
-    refl2 = env(ri) * uMirror + sunGlow(ri);
+    // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
+    vec3 ri = reflect(dg, N2);
+    vec3 Nri = safeNormalize(P2 + ri * t1 - C);
+    vec3 ro = refract(ri, -Nri, uIor);
+    if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
+    refl2 = env(ro) * uMirror + sunGlow(ro);
   }
   vec3 col = mix(mix(trans, refl2, min(F2, 1.0)) * exp(-uAbsorb * path), refl, F);
   gl_FragColor = vec4(col, 1.0);
