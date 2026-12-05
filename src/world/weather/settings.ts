@@ -56,7 +56,7 @@ export const RAIN = {
   // ground behind the long streaks: 0.28 against 0.40 on iPad, 0.14 against 0.25 on iPhone, 0.32 against 0.44 on
   // Desktop), and a mark adds its light: the same light lifts a dark ground further on the screen, and its red
   // further than its blue on a dark blue ground. With the grounds at the pictures' these go back to 1 and to 0.
-  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.45 }, layoutZenith: { desktop: 0.0, ipad: 0.4, iphone: 1.5 },
+  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.8 }, layoutZenith: { desktop: 0.0, ipad: -0.6, iphone: -0.8 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.3, 0.012, 0.75],
@@ -91,16 +91,16 @@ export const RAIN = {
   // the `grow` for each mm over that, to at most `most` times, and it is never shorter than the open shutter draws
   // it. A speck has only what the shutter draws: a dot. Then the share of its light a speck keeps beside the long
   // streaks (D96: the specks are the quieter second voice).
-  streak: { speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 1.0, light: 1.6, zenith: 2.0, horizon: 1.35, wide: 1.2,
+  streak: { speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 3.0, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.5, iphone: 2.2 },
+    layoutLen: { desktop: 1.0, ipad: 1.5, iphone: 2.4 },
     // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
     // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
     // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
     // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
-    layoutSpeck: { desktop: 1.0, ipad: 1.5, iphone: 2.3 } },
+    layoutSpeck: { desktop: 1.0, ipad: 0.4, iphone: 0.4 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -116,7 +116,7 @@ export const RAIN = {
   // `foot`: the share of the long streaks that end in a round bead of the streak's own light, and the bead's half
   // width as a multiple of the line's, least and most by the streak's seed (the lead's order, piece 8: the foot a
   // bead for a share of them, uneven, never a ball on every one).
-  lead: { fromMm: 0.45, fullMm: 1.05, wide: 1.05, sun: 0.2, sky: 2.2, cover: 2.0, top: [0.6, 0.45], foot: { share: 0.4, wide: [1.3, 2.0] },
+  lead: { fromMm: 0.6, fullMm: 1.05, wide: 0.95, sun: 0.2, sky: 2.2, cover: 2.0, top: [0.6, 0.45], foot: { share: 0.4, wide: [1.3, 2.0] },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.3,
@@ -125,7 +125,7 @@ export const RAIN = {
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
     // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 1.1, iphone: 1.7 }, card: 3.0,
+    layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 3.0,
     parts: { cellFloors: 5.0, most: 4, share: [0.55, 0.92], wide: [0.45, 1.35], gapLight: 0.14, softFloors: 0.8,
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).

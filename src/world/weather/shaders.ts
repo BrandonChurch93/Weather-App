@@ -129,7 +129,7 @@ void main(){
   float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * mix(k0, 1.0, ball) * step(up, tap);
   // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
   // the card's width read as a bead on every one. The streak ends as a line does.
-  body *= 1.0 - vLead.x * (1.0 - vKind.x);
+  body *= 1.0 - leadL * (1.0 - vKind.x);
   // The hair: a thread narrower than a pixel from the drop up to the card's top. While it hangs from the belly it
   // is brightest at the belly and fades downward; once it has let go it is brightest at the drop and its tail fades.
   float hb = 0.5 * uEdge;
