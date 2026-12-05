@@ -14,6 +14,9 @@
 // Desktop and iPad Search with a list:
 //   - the screen underneath is cut away under the list's glass (the picture inside the list is the same with that
 //     screen hidden), the tab pill's glass is handed once, under the dim, and the field alone stands over the dim.
+// The film's size step, iPhone to iPad:
+//   - on the move's first frame the search button's glass is handed where the left address alone has it, on the
+//     page's own control (the face takes the insets of the address asked, not the store's).
 // The record goes to out/work/panel-checks/panel-checks.json with the two stills.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -251,6 +254,30 @@ await withApp(async ({ browser, origin }) => {
       if (differ.outside === 0) failures.push(`${size} Search: hiding the screen underneath changes nothing outside the list: the check read no screen`);
     }
     for (const problem of app.errors) failures.push(`${size} Search: the page said ${problem}`);
+    await app.close();
+  }
+
+  // The film's size step, iPhone to iPad: on the move's first frame the page draws the left address with its own
+  // size's insets, and the face handed to the canvas for that frame is the same: the search button's glass stands
+  // where the left address alone has it and on the page's own control.
+  {
+    const step = { from: '/now?size=iphone', to: '/now?size=ipad', startedAtBars: 15, lengthBeats: 2 };
+    const app = await openCapture(browser, origin, formatFor(config, 'iphone'), 'data=showcase', '');
+    const read = () => {
+      const handed = (window.drawn.readout('face')?.panels ?? []).find((panel) => panel.id === 'search-button') ?? null;
+      const control = document.querySelector('[data-control="search-button"]')?.getBoundingClientRect() ?? null;
+      return { handed: handed ? [handed.rect.x, handed.rect.y, handed.rect.width, handed.rect.height] : null, control: control ? [control.left, control.top, control.width, control.height] : null };
+    };
+    await app.page.evaluate((from) => window.drawn.setAddress(from, null, 15), step.from);
+    const alone = await app.page.evaluate(read);
+    await app.page.evaluate((move) => window.drawn.setMove(move, null, move.startedAtBars), step);
+    const first = await app.page.evaluate(read);
+    record.sizeStep = { alone, first };
+    const far = (a, b) => (a && b ? Math.max(...a.map((value, i) => Math.abs(value - b[i]))) : Infinity);
+    if (far(alone.handed, alone.control) > 0.5) failures.push(`size step: alone, the search button's glass (${alone.handed}) is not on its control (${alone.control})`);
+    if (far(first.handed, alone.handed) > 0.5) failures.push(`size step: on the move's first frame the search button's glass is handed at ${first.handed}, the left address alone has it at ${alone.handed}`);
+    if (far(first.handed, first.control) > 0.5) failures.push(`size step: on the move's first frame the search button's glass (${first.handed}) is not on its control (${first.control})`);
+    for (const problem of app.errors) failures.push(`size step: the page said ${problem}`);
     await app.close();
   }
 });

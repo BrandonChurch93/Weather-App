@@ -160,6 +160,16 @@ function start(): void {
     return device;
   };
   let device: Insets | null = null;
+  /**
+   * The insets of an address asked: its own size preset's, else the store's. A frame the runtime stages is asked
+   * with the staged state's address while the store may stand on another (in a move between two sizes `setMove`
+   * holds the store on the arriving one while the picture is drawn), and the page then draws the leaving address
+   * with the leaving size's insets: the face handed to the canvas takes the same.
+   */
+  const insetsOf = (at: Readonly<Address>): Insets => {
+    const name = at.size.name;
+    return name !== null && name in config.sizes ? config.sizes[name as keyof typeof config.sizes].insets : insets();
+  };
   const worldMinutes = (): number => {
     const now = store.address();
     if (now.time !== null) return now.time;
@@ -334,7 +344,7 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insets(), size.layout);
+    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
     return { panels: panelsForCanvas(panels), icons };
