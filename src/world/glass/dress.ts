@@ -44,6 +44,10 @@ export interface GlassDressOptions {
   slabMirror?: number;
   /** A solid only: the share of the sky's dome a slab's flat face scatters to the eye (its beads and film); GLASS.slabDew where none is given. */
   slabDew?: number;
+  /** A solid slab only: the light the slab leads out by its edge: the share of the sky's dome a face that looks sideways shows, and the share of that at the slab's foot. None where not given. */
+  slabEdge?: { share: number; footShare: number };
+  /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
+  slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
   reachM?: number;
   // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
@@ -51,10 +55,27 @@ export interface GlassDressOptions {
   blur?: number;
   /** A solid only: the bright lines' amount on this body (the lit rim); 1 where none is given. */
   rim?: number;
-  /** A solid only: an inner light, added along the path through the body and filtered by the glass's own colour: its colour at full strength and the path, metres, it reaches that strength across. `low`: how much lower than the body's middle the light sits, as a share (0 even, 1 none at the very top). Only what the kit says glows may name one (METHOD line 73). */
-  glow?: { rgb: readonly [number, number, number]; acrossM: number; low?: number };
-  /** A solid only: a white body by formula (METHOD part 2, no march): balls in the mesh's own space (x, y, z, radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0 none, 1 all), and its brightness. */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number };
+  /** A solid with a body only: the power that thins its bright lines toward the outline (1: as the glass has them). */
+  rimThin?: number;
+  /**
+   * A solid only: a fire. The mesh's own origin is the middle of a clear ball of `radiusM`; inside it a coloured body
+   * (`bodyShare` of the radius; the glass's own colour is reckoned along the way through it alone) with a skin
+   * (`skinShare` of the body thick, `skinTimes` as dense: the darker ring at its outline), and low in it (`low` of the
+   * radius under the middle) one inner light `rgb`: full at its level and under it, falling above it as a bell
+   * `reach` of the radius wide, coloured by the glass along `climb` times the way up from the body's foot. Clear glass
+   * outside the body shows `root` of the light led into it, falling by e over `rootReach` of the radius out from the
+   * ball. `glint` and `glintPower`: the sun of light() seen through the ball as one hard glint. `dome`: the least
+   * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
+   * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
+   */
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number };
+  /**
+   * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
+   * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
+   * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
+   * light() on the side that looks to it (`sun`).
+   */
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number };
 }
 
 export interface GlassDress {
@@ -90,23 +111,33 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
-  const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.glow !== undefined || opts.milk !== undefined);
+  const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
-  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}) };
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}), ...(bodied ? { body: opts.milk?.lobes.length ?? 0 } : {}), ...(bodied && opts.fire ? { fire: true } : {}) };
   if (small) {
     own.uSlabM = { value: opts.slabM ?? 0 };
     own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
     own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
     own.uSlabMirror = { value: opts.slabMirror ?? GLASS.slabMirror };
     own.uSlabDew = { value: opts.slabDew ?? GLASS.slabDew };
+    own.uSlabEdge = { value: new THREE.Vector2(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1) };
+    own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
   }
   const inverse = new THREE.Matrix4();
   if (bodied) {
-    own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.glow?.low ?? 0) };
-    own.uBodyGlow = { value: new THREE.Vector4(...(opts.glow?.rgb ?? [0, 0, 0]), opts.glow?.acrossM ?? 1) };
+    own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
+    own.uBodyThin = { value: opts.rimThin ?? 1 };
+    if (opts.fire) {
+      const f = opts.fire;
+      own.uFire = { value: new THREE.Vector4(...f.rgb, f.radiusM) };
+      own.uFireBody = { value: new THREE.Vector4(f.bodyShare, f.skinShare, f.skinTimes, f.low) };
+      own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
+      own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
+    }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };
       own.uMilk = { value: new THREE.Vector4(opts.milk.sigmaPerM, opts.milk.tileM, opts.milk.noise, opts.milk.bright) };
+      own.uMilkLook = { value: new THREE.Vector2(opts.milk.cover, opts.milk.sun) };
       own.uInvModelOwn = { value: inverse };
     }
   }

@@ -1,15 +1,26 @@
 // One control: a real button with a touch target of at least 44 x 44 px
 // centred on what is drawn (SCREENS.md 9), the focus ring, Enter and Space.
 
-import { useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
+import { LOOK_AT_REST, lookAt, lookTo, type LookMove, type PressState } from './look';
+
+export type { PressState } from './look';
+
+/**
+ * Motion time, in bars, of the frame the interface is drawn for. The frame hands it down so a control's look is
+ * read from motion time each frame (D74), never from a clock or a CSS transition.
+ */
+export const LookTime = createContext<number>(0);
 
 /**
  * The look of a control under the pointer and while pressed (D24; kit/spec/MOTION.md 9.6). It is a state
  * the app sets from the pointer and the keys, never the browser's own hover, so a recorded frame shows
- * exactly what the state says.
+ * exactly what the state says. The look itself eases by motion time (look.ts): hover in half a beat, pressed
+ * within one frame, the release in 1 beat. The control writes `--look-white` and `--look` on itself; the type
+ * inside reads them (src/ui/type/css.ts), and a glass control's own brightening reads `--look`.
  */
-export type PressState = 'rest' | 'hover' | 'pressed';
 
 export interface PressProps {
   onPress: () => void;
@@ -17,6 +28,8 @@ export interface PressProps {
   spoken?: string;
   /** True for the lit word of a row: read as the current one. */
   current?: boolean;
+  /** Given, the control is one of a set where one is chosen (a tab of a `tablist`): written as `aria-selected`, true or false. */
+  selected?: boolean;
   /** False takes the control out of the Tab order; its group moves to it with the arrow keys. */
   stop?: boolean;
   role?: string;
@@ -28,17 +41,31 @@ export interface PressProps {
   children?: ReactNode;
 }
 
-export function Press({ onPress, spoken, current, stop = true, role, style, className, part, glass = false, children }: PressProps) {
-  const [state, setState] = useState<PressState>('rest');
+export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
+  const [state, setPressState] = useState<PressState>('rest');
+  const bars = useContext(LookTime);
+  const move = useRef<LookMove>(LOOK_AT_REST);
+  const at = useRef({ state, bars });
+  at.current = { state, bars };
+  const setState = (next: PressState | ((now: PressState) => PressState)): void => {
+    const to = typeof next === 'function' ? next(at.current.state) : next;
+    if (to === at.current.state) return;
+    move.current = lookTo(move.current, at.current.bars, to);
+    at.current = { state: to, bars: at.current.bars };
+    setPressState(to);
+  };
+  const look = lookAt(move.current, bars);
+  const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share };
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
     <button
       type="button"
       role={role}
       className={`${styles.press}${className ? ` ${className}` : ''}`}
-      style={style}
+      style={looked}
       aria-label={spoken}
       aria-current={current ? 'page' : undefined}
+      aria-selected={selected}
       tabIndex={stop ? 0 : -1}
       data-control={part ?? ''}
       data-state={state}
