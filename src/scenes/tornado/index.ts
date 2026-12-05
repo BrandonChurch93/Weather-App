@@ -1,0 +1,32 @@
+// The `tornado` unit's staging: Now in that weather (kit/spec/MOTION.md 3.19, picture Tornado).
+// The shared Now staging (src/scenes/now/stage.ts) sets the camera, reads the
+// air from `config.kinds` and places the sky, the water, the hour ring and the
+// row of platforms; this folder says what stands on the axis and in the sky.
+// Every part is a stand-in until its look sample builds it.
+
+import { defineScene } from '../contract';
+import { inAir, inSculpture, underSculpture } from '../now/boxes';
+import { SHARED_PARTS, stageNow } from '../now/stage';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, SPIRAL, FUNNEL, SPRAY, RAIN } from './settings';
+
+const UNIT = 'tornado';
+
+export default defineScene({
+  unit: UNIT,
+  parts: [...SHARED_PARTS, 'tornado-cloud', 'tornado-spiral', 'tornado-funnel', 'tornado-spray', 'tornado-rain'],
+  stage(input) {
+    return stageNow(input, {
+      unit: UNIT,
+      sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      own(ctx) {
+        return [
+          inSculpture(ctx, 'now.sculpture', 'tornado-cloud', SCULPTURE, { phase: 0 }),
+          inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
+          underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
+          inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),
+          underSculpture(ctx, 'world.rain', 'tornado-rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+        ];
+      },
+    });
+  },
+});
