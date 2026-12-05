@@ -26,7 +26,7 @@ export function glassFrag(route: number, split: boolean): string { return /* gls
 ${GUARD}${ENV}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
-uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
 // The low sun as a light with a shape: a wide warm glow round its place, seen only in the glass.
 // The glow is wide; the core is the sun's own small bright image, the highlight of cast glass.
 vec3 sunGlow(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * (uGlint * safePow(mu, uGlintTight) + uCore * safePow(mu, uCoreTight)); }
@@ -55,10 +55,15 @@ void main(){
   vec3 dc = refract(dg, N2, uIor);
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   if(dot(dc, dc) < 0.5){
-    // The ray stays in the wall and comes out further round: the rim's second line.
-    vec3 r2 = reflect(V, N2);
-    trans = env(r2) + sunGlow(r2) + sunGlow(dg);
-    path += t1 + 6.0 * w;
+    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
+    // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.
+    vec3 dr = reflect(dg, N2);
+    vec3 P3r = P2 + dr * t1; vec3 N3r = safeNormalize(P3r - C);
+    vec3 dor = refract(dr, -N3r, uIor);
+    if(dot(dor, dor) < 0.5) dor = reflect(dr, -N3r);
+    // STAND-IN for the light carried round inside the wall and let out at the rim (edge-lit glass): a share of the sun's glow, not a traced path.
+    trans = env(dor) * uMirror + sunGlow(dor) + sunGlow(dg) * uRimGuide;
+    path += t1;
   } else {
 #if ROUTE == 1
     trans = env(dc);

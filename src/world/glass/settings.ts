@@ -9,6 +9,7 @@ export const GLASS = {
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
   singleReachM: 0.6, // starting number, single-surface route
   sunCore: 9.0, sunCoreTight: 120, // starting numbers: the sun's own small bright image in the glass, the cast highlight
+  rimGuide: 0.8, // starting number, a stand-in: the share of the sun's glow let out at the rim by the wall
   innerMirror: 1.0, mirrorGain: 1.7, // mirrorGain, starting number: the sky is brighter in the glass's mirror than the stand-in sky is drawn
   // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   sunGlint: 1.9, sunGlintTight: 5, // starting numbers: the sun's glow as seen in the glass (a shaped light, METHOD, measured before, Glass)
@@ -38,8 +39,8 @@ export const VAPOUR = {
   steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // same
   lightSteps: 6, // same
   wispLow: 0.42, wispHigh: 0.68, // starting numbers: where the noise turns from clear air to vapour
-  deepLight: 0.16, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
-  sunGain: 0.62, sunFloor: 0.3, skyGain: 0.8, // starting numbers: the sun's and the sky's share in the vapour's light
+  deepLight: 0.1, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
+  sunGain: 0.62, sunFloor: 0.3, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
   hgForward: 0.8, hgBack: -0.3, // same
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
   marchLenM: 0.34, sigmaPerM: 80, tileM: 0.12, // starting numbers; one tile a loop is 15 mm/s (MOTION 2.4: 10 to 20)
