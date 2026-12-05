@@ -40,6 +40,28 @@ const bankMean = (() => {
 })();
 const massPeak = massCover / Math.max(bankMean, 0.05);
 const bandCover = (DECK.cover - massCover) / (1 - massCover);
+// The masses' cover is capped (massCoverCap), so gathered into the bank they hold less of the sky than their share
+// of the data's cover. The bands outside the bank make it up: their cover there is the one that brings the mean over
+// the whole field back to the data's cover (the bands inside the bank keep bandCover, so the bank keeps its form).
+/** The sky's mean cloud over the whole field with the cap binding, for a cover of the bands outside the bank. */
+export function coverMean(outside: number): { masses: number; bands: number; all: number } {
+  let masses = 0;
+  let bands = 0;
+  let count = 0;
+  for (let v = -DECK.fieldEdgeKm; v <= DECK.fieldEdgeKm; v += 1) for (let u = -DECK.fieldEdgeKm; u <= DECK.fieldEdgeKm; u += 1) {
+    if (v * v + u * u > DECK.fieldEdgeKm * DECK.fieldEdgeKm) continue;
+    const w = bankAt(v, u), mass = Math.min(massPeak * w, DECK.massCoverCap);
+    masses += mass;
+    bands += (1 - mass) * (outside + (bandCover - outside) * w);
+    count += 1;
+  }
+  return { masses: masses / count, bands: bands / count, all: (masses + bands) / count };
+}
+/** The cover of the bands outside the bank: the mean is linear in it, so two readings give the one that meets the data's cover. */
+export const bandOutside = (() => {
+  const at0 = coverMean(0).all, at1 = coverMean(1).all;
+  return Math.min(1, Math.max(0, (DECK.cover - at0) / (at1 - at0)));
+})();
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
 export const SKY_DECLARE = /* glsl */ `
@@ -177,12 +199,13 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, toward); // 1 in the shower's own cloud, 0 past its front
   // In the bank the bands keep their gaps; out of it the shower's cloud closes them into one even sheet.
   float w = skyBank(p);
-  float cover = mix(${f(bandCover)}, ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick * (1.0 - w));
+  float cover = mix(mix(${f(bandOutside)}, ${f(bandCover)}, w), ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick * (1.0 - w));
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float open = skyBreak(d);
   float inside = (1.0 - open) * (1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist));
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
-  float mass = skyMass(q, w, fine) * inside;
+  // The bank thins toward its edge: a body there is shallow, so it stands pale and lets the sky through.
+  float mass = skyMass(q, w, fine) * inside * w;
   thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.

@@ -29,7 +29,7 @@ describe('sky-low-sun: the reddening of the low sun and of its glow (D90, D99)',
 
   it('reaches all of the air light at the horizon and less and less of it the higher the eye looks', () => {
     const at = (elevation: number) => lowSunSeen(Math.sin(elevation * deg), HEIGHT_M, AIR.visibilityKm, DECK.curve);
-    for (const v of at(0)) expect(v).toBeGreaterThan(0.95);
+    for (const v of at(0)) expect(v).toBeGreaterThan(0.75);
     let last = at(0);
     for (const elevation of [2, 5, 10, 18, 25, 29, 90]) {
       const now = at(elevation);

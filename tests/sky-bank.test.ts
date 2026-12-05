@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BANK, DECK } from '../src/world/sky/constants';
-import { bankAt } from '../src/world/sky/shaders';
+import { bandOutside, bankAt, coverMean } from '../src/world/sky/shaders';
 
 const deg = Math.PI / 180;
 /** A place r km out, beta degrees to the right of the sun's bearing: [across, toward the sun]. */
@@ -24,5 +24,16 @@ describe('the bank: where the cover from the data is gathered (D90)', () => {
     expect(DECK.massShare).toBeGreaterThan(0);
     expect(DECK.massShare).toBeLessThan(1);
     expect(DECK.massCoverCap).toBeLessThanOrEqual(1);
+  });
+
+  it('with the masses capped, the bands outside the bank bring the mean cover back to the data (D99)', () => {
+    const mean = coverMean(bandOutside);
+    expect(mean.all).toBeCloseTo(DECK.cover, 3);
+    expect(Math.abs(mean.all - 0.72)).toBeLessThan(0.05);
+    // The cap binds: the masses hold less of the sky than their share of the data's cover.
+    expect(mean.masses).toBeLessThan(DECK.cover * DECK.massShare);
+    expect(mean.masses + mean.bands).toBeCloseTo(mean.all, 9);
+    expect(bandOutside).toBeGreaterThan(0);
+    expect(bandOutside).toBeLessThanOrEqual(1);
   });
 });

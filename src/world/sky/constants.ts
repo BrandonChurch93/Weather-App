@@ -53,7 +53,7 @@ export const AIR = {
   // in the veil under the shower's cloud, none above this height, because the extra air lies low and light
   // scattered high up never crossed it. FITTED to the three rose points at the left of Desktop 01 with the top of
   // the frame held still.
-  lowSunTopKm: 1.0,
+  lowSunTopKm: 0.5,
   // The sun's half width, 0.2666 degrees, as cosines of the disc's edge and of its soft rim. STATED: MOTION 2.3 (0.5 degrees wide).
   discCos: [0.999985, 0.99999],
   // The disc's brightness over the direct light: kept from the stand-in the glass's glints were tuned against.
@@ -140,7 +140,8 @@ export const DECK = {
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
   // sunPeak, the strength of the forward share, was 0.8; at 0.35 (FITTED to the three pictures) the cloud nearest the
   // sun's bearing no longer stands pale against the sky.
-  sunForward: 0.62, sunEven: 0.08, sunPeak: 0.35, shutOut: 2.5, thickShut: 0.94,
+  // D99: 0.18 (FITTED: iPhone's left edge and low left and iPad's right calmer, the left of Desktop's glass unmoved).
+  sunForward: 0.62, sunEven: 0.08, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
   curve: 0.0109,
@@ -172,7 +173,7 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 export const BANK = {
   seed: { rainbow: 21940 },
   seedSteps: [0.6180339887, 0.7548776662, 0.569840291],
-  waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.117, 0.131],
+  waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.105, 0.143],
 } as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
