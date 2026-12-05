@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { landings } from '../src/world/weather/hits';
 import type { Slot } from '../src/world/weather/slots';
-import { ringClass, ringCopies, ringSpentS, ringStamps, ringStampShape, ringStampsMost, RING_STRIDE } from '../src/world/water/rings';
+import { ringClass, ringCopies, ringSizePx, ringSpentS, ringStamps, ringStampShape, ringStampsMost, RING_STRIDE } from '../src/world/water/rings';
 import { RINGS } from '../src/world/water/settings';
 
 const slots: Slot[] = [
@@ -78,6 +78,19 @@ describe('the ring trains of the water', () => {
     // The middle of an outer side stands on the unit circle, not inside it.
     const mx = (position[3] + position[9]) / 2 * out, my = (position[4] + position[10]) / 2 * out;
     expect(Math.hypot(mx, my)).toBeGreaterThanOrEqual(1 - 1e-6);
+  });
+
+  it('sizes the stamp by the drawn width: the layout\'s side at its picture\'s width, less below, floored (D183)', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const full = RINGS.sizePx[layout], at = RINGS.sizeAtWidthPx[layout];
+      expect(ringSizePx(layout, 'high', at)).toBe(full);
+      expect(ringSizePx(layout, 'high', at * 2)).toBe(full);
+      expect(ringSizePx(layout, 'high', at / 2)).toBe(full / 2);
+      expect(ringSizePx(layout, 'high', 1)).toBe(Math.min(RINGS.sizeFloorPx, full));
+      expect(ringSizePx(layout, 'low', at)).toBe(full * RINGS.lowSize);
+      let last = 0;
+      for (let w = 0; w <= at * 1.5; w += 97) { const n = ringSizePx(layout, 'high', w); expect(n).toBeGreaterThanOrEqual(last); expect(Number.isInteger(n)).toBe(true); last = n; }
+    }
   });
 
   it('never writes more stamps than the list can hold', () => {
