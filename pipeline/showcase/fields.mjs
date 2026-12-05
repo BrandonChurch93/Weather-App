@@ -37,6 +37,13 @@ export function halfCell(lat, lon, layer = RAIN_META.layers.rain) {
   const r = Math.floor((m.y / G.cellMetres + 0.5) / layer.stride);
   return { c, r, row: layer.rows - 1 - r };
 }
+/** The latitude and longitude of a point given in grid metres from the first point. */
+export function latLonOf(x, y) {
+  const dx = x + FIRST.x;
+  const dy = RHO0 - (y + FIRST.y);
+  const scale = (G.earthRadiusMetres * Math.cos(G.standardParallel * RAD) * Math.tan(Math.PI / 4 + (G.standardParallel * RAD) / 2) ** N) / N;
+  return { latitude: (2 * Math.atan((scale / Math.hypot(dx, dy)) ** (1 / N)) - Math.PI / 2) / RAD, longitude: G.centralLongitude + Math.atan2(dx, dy) / N / RAD };
+}
 /** The centre of a half-size cell, in grid metres. */
 export const cellCentre = (c, r, layer = RAIN_META.layers.rain) => ({ x: (layer.centreOfFirstCell + layer.stride * c) * G.cellMetres, y: (layer.centreOfFirstCell + layer.stride * r) * G.cellMetres });
 
@@ -153,18 +160,31 @@ const PLAINS = [
   { name: 'western Kansas', at: [38.5, -100.6], temp: 88, east: 0, north: 22, gust: 31, cloud: 15, hPa: 1008.5 },
   { name: 'western Nebraska', at: [41.4, -101.2], temp: 84, east: 0, north: 22, gust: 31, cloud: 20, hPa: 1008.8 },
 ];
+// 10.8, the cloud lines: places that hold cloud alone, authored so the regions of 7.5 come out as the headlines need.
+// Overcast over the Great Lakes and the inland Northwest; broken cloud over Montana and Wyoming; clear south of Albuquerque.
+export const CLOUD_ONLY = [
+  { name: 'Milwaukee', at: [43.04, -87.91], cloud: 100 }, { name: 'Green Bay', at: [44.51, -88.01], cloud: 100 }, { name: 'Marquette', at: [46.54, -87.4], cloud: 100 },
+  { name: 'Detroit', at: [42.33, -83.05], cloud: 100 }, { name: 'Traverse City', at: [44.76, -85.62], cloud: 100 }, { name: 'Indianapolis', at: [39.77, -86.16], cloud: 96 },
+  { name: 'Columbus', at: [39.96, -83.0], cloud: 94 }, { name: 'Springfield', at: [39.8, -89.65], cloud: 94 },
+  { name: 'Spokane', at: [47.66, -117.43], cloud: 92 }, { name: 'Portland', at: [45.52, -122.68], cloud: 96 },
+  { name: 'Kalispell', at: [48.2, -114.31], cloud: 45 }, { name: 'Missoula', at: [46.87, -113.99], cloud: 45 }, { name: 'Billings', at: [45.78, -108.5], cloud: 35 }, { name: 'Casper', at: [42.85, -106.31], cloud: 30 },
+  { name: 'Tucson', at: [32.22, -110.97], cloud: 0 }, { name: 'Roswell', at: [33.39, -104.52], cloud: 5 }, { name: 'Lubbock', at: [33.58, -101.85], cloud: 5 },
+  { name: 'Lake Havasu City', at: [34.48, -114.32], cloud: 0 }, { name: 'Needles', at: [34.85, -114.61], cloud: 0 }, { name: 'Holbrook', at: [34.9, -110.16], cloud: 3 }, { name: 'Show Low', at: [34.25, -110.03], cloud: 0 }, { name: 'Zuni', at: [35.07, -108.85], cloud: 3 },
+  { name: 'Socorro', at: [34.06, -106.89], cloud: 3 }, { name: 'Santa Rosa', at: [34.94, -104.68], cloud: 3 }, { name: 'Clovis', at: [34.4, -103.21], cloud: 3 }, { name: 'Pecos', at: [31.42, -103.49], cloud: 3 }, { name: 'Yuma', at: [32.69, -114.63], cloud: 0 },
+];
 const FLAT_KM = 60; // about each city the field holds the city's own value this far out
 const NOW_RUN_HOURS_BEFORE = 1; // the hourly run whose hour 01 is the step-0 field
 const STORM_CENTRE = { east: 16, north: 9, gust: 70 }; // 10.7, the wind inside the warning's polygon
 
 function nowLayers(set) {
-  const anchors = [...CITIES, ...PLAINS].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
+  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
   const warning = readJson(join(set, 'alerts.json')).features[0];
   const ring = warning ? warning.geometry.coordinates[0].map(([lon, lat]) => gridMetres(lat, lon)) : null;
   const blend = (p, key) => {
     let sum = 0;
     let weight = 0;
     for (const a of anchors) {
+      if (a[key] === undefined) continue;
       const d = Math.max(0, Math.hypot(p.x - a.m.x, p.y - a.m.y) / KM - FLAT_KM);
       if (d === 0) return a[key];
       sum += a[key] / (d * d);
@@ -277,6 +297,9 @@ function forecastFamily(set, instant, generated) {
   const anchors = [...CITIES, ...PLAINS].map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }));
   const A = anchors.length;
   const wide = shares(L.temp, anchors);
+  const cloudAnchors = [...anchors, ...CLOUD_ONLY.map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }))];
+  const C = cloudAnchors.length;
+  const cloudy = shares(L.cloud, cloudAnchors);
   const coarse = shares(L.pres, anchors);
   const byteOf = (channel, value) => Math.max(0, Math.min(channel.highest, Math.round((value - channel.offset) / channel.step)));
   const stepZero = nowLayers(set); // step 0 holds the same fields as the `now` family, which is valid at the same hour
@@ -293,7 +316,8 @@ function forecastFamily(set, instant, generated) {
       out = { temp: new Uint8Array(cells), cloud: new Uint8Array(cells), wind: new Uint8Array(cells * 3), pres: new Uint8Array(L.pres.columns * L.pres.rows * 3) };
       for (let i = 0; i < cells; i += 1) {
         let temp = 0; let cloud = 0; let east = 0; let north = 0; let gust = 0;
-        for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; temp += w * v[a].temp; cloud += w * v[a].cloud; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
+        for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; temp += w * v[a].temp; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
+        for (let a = 0; a < C; a += 1) { const w = cloudy[i * C + a]; if (w !== 0) cloud += w * (a < A ? v[a].cloud : CLOUD_ONLY[a - A].cloud); }
         out.temp[i] = byteOf(L.temp.channels[0], temp);
         out.cloud[i] = byteOf(L.cloud.channels[0], cloud);
         out.wind[i * 3] = byteOf(L.wind.channels[0], east);
@@ -384,7 +408,7 @@ function main() {
   for (const [key, kind] of Object.entries(config.kinds)) {
     const set = join(SHOWCASE, 'kinds', key);
     const place = places.find((p) => p.id === readJson(join(set, 'manifest.json')).currentPlace);
-    if (key === 'rainbow') writeFields(set, (minutesBefore) => dayRain(day, minutesBefore), RAIN_FILES);
+    if (key === 'rainbow') writeFields(set, (minutesBefore) => dayRain(day, minutesBefore), RAIN_FILES, true); // the showcase day itself (10.10): every family the day has
     else writeFields(set, () => kindRain(place, kind.rateMmH), 1);
   }
   console.log('showcase rain fields written');

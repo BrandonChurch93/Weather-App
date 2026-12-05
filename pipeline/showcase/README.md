@@ -15,4 +15,6 @@ The storm block (10.7) is written by `storms.mjs`, called from `fields.mjs`: for
 
 The `forecast` family of the day is written by `fields.mjs` too: run `2026061818`, hours 08 to 32, five layers an hour (125 PNGs and one `meta.json` under `fields/forecast/2026061818/`). Step 0 holds the same fields as `now`. At later steps Denver's temperature, wind, gust and cloud are read from Denver's own HOURLY and GRID, its pressure follows 10.5, and the other places follow an authored daily curve. This is the fallback of 10.8 (smooth fields from the table), not the archived run.
 
-Not written yet: the region lines of 10.8 that the headlines need.
+The region lines of 10.8 are held by places that carry cloud alone (`CLOUD_ONLY` in `fields.mjs`): overcast over the Great Lakes and the inland Northwest, broken cloud over Montana and Wyoming, clear south of Albuquerque. `regions.mjs` gives the region of DATA 7.5 for a point, from `states.json`, the Census Bureau's state lines at 1 : 20,000,000 (credit: U.S. Census Bureau).
+
+The `rainbow` kind is the showcase day itself and carries every family the day has. The other 24 kinds carry the rain family, the storm list and the aurora file, and no temp, wind, cloud or pres field: DATA gives a kind no values away from its own place.

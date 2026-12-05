@@ -9,7 +9,8 @@ import {
   humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
   KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
-import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META, FORECAST, FORECAST_META, DENVER_HPA_CHANGE } from '../pipeline/showcase/fields.mjs';
+import { gridMetres, halfCell, cellCentre, latLonOf, RAIN_META, NOW_META, FORECAST, FORECAST_META, DENVER_HPA_CHANGE } from '../pipeline/showcase/fields.mjs';
+import { REGIONS, stateAt, regionAt } from '../pipeline/showcase/regions.mjs';
 import { AUTHORED as STORM_AUTHORED, HEIGHTS, KINDS as STORM_KINDS, SCALE as STORM_SCALE, TOP_DBZ, boxFor, profileOf, insidePolygon, cellLon, cellLat } from '../pipeline/showcase/storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
@@ -197,7 +198,8 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
-  else if (set === 'day') note(set, 'of the map fields the region lines of 10.8 (cloud by region, the iPhone opening view) are not checked yet');
+  else if (set === 'day') note(set, 'the lines of 10.8 that name the iPhone opening view are judged on the western regions and on the chip cities of the Mountain West view, not on the view itself, which SCREENS.md fixes in the app');
+  else if (!set.endsWith('rainbow')) note(set, 'this kind carries the rain family, the storm list and the aurora file; it has no temp, wind, cloud or pres field, as DATA gives the kinds no values away from their own place');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -340,6 +342,66 @@ function nowFields(set, dir, read, family) {
   check(set, '10.8: wind of 20 mph or more at a point of western Kansas and a point of western Nebraska', plains.every(([, mph]) => mph >= PLAINS_WIND.mph), plains.map(([n, v]) => `${n} ${v}`).join(', '));
   const obsPa = read(`obs/${read('stations/denver-co.json').features[0].properties.stationIdentifier}.json`).properties.seaLevelPressure.value;
   check(set, 'agree: the pres field at Denver is the sea level pressure of Denver\'s OBS, and blue is 0', near(got.Denver.hPa, obsPa / 100) && got.Denver.blue === 0, `${got.Denver.hPa} hPa against ${obsPa} Pa`);
+}
+
+// The region lines of 10.8, judged on the regions of 7.5 (lists of states) with the Census Bureau's state lines.
+const OVERCAST = 88; // 3.11: cells at 88 percent or more
+const WINDY = 20; // 3.11: cells at 20 mph or more
+const CLEAR = 10; // 10.8: cover is 10 percent or less south of Albuquerque
+const REGION_TEST = [['Phoenix', 'Southwest'], ['El Paso', 'Southwest'], ['Omaha', 'Plains'], ['Chicago', 'Great Lakes'], ['Seattle', 'Northwest'], ['Boise', 'Northwest']]; // 7.5, the test
+const FRONT_RANGE = { south: 38.5, north: 41.0, west: -105.6, east: -104.4 }; // 7.5
+const MOUNTAIN_WEST_CHIPS = ['Denver', 'Albuquerque', 'El Paso', 'Boise']; // SCREENS.md, screen 9: the chips of the Mountain West view
+const CALM_CITY = 12; // 10.8: no headline city in that view is above 12 mph
+const WEST = ['Northwest', 'California', 'Southwest', 'Rockies', 'Plains']; // the regions the Mountain West view can hold
+function regionLines(set, dir, index) {
+  const L = NOW_META.layers;
+  const city = Object.fromEntries(FIELD_CITIES.map(([name, lat, lon]) => [name, { lat, lon }]));
+  const wrong = REGION_TEST.filter(([name, region]) => regionAt(city[name].lon, city[name].lat) !== region);
+  const d = city.Denver;
+  check(set, '7.5: Phoenix and El Paso fall in Southwest, Omaha in Plains, Chicago in Great Lakes, Seattle and Boise in Northwest, Denver in Front Range inside Rockies', wrong.length === 0 && regionAt(d.lon, d.lat) === 'Rockies' && d.lat > FRONT_RANGE.south && d.lat < FRONT_RANGE.north && d.lon > FRONT_RANGE.west && d.lon < FRONT_RANGE.east, wrong.map(([name]) => name).join(', '));
+  const P = Object.fromEntries(['temp', 'wind', 'cloud'].map((n) => [n, readPng(join(dir, 'fields', index.families.now.files.find((f) => f.path.endsWith(`${n}.png`)).path))]));
+  const cells = [];
+  const none = [];
+  for (let r = 0; r < L.cloud.rows; r += 1) {
+    for (let c = 0; c < L.cloud.columns; c += 1) {
+      const m = cellCentre(c, r, L.cloud);
+      const at = latLonOf(m.x, m.y);
+      const state = stateAt(at.longitude, at.latitude);
+      if (!state) continue;
+      const region = state === 'TX' ? regionAt(at.longitude, at.latitude) : Object.keys(REGIONS).find((name) => REGIONS[name].includes(state));
+      if (!region) { none.push(state); continue; }
+      const row = L.cloud.rows - 1 - r;
+      cells.push({ state, region, lat: at.latitude, lon: at.longitude, cloud: P.cloud.at(c, row), mph: Math.hypot(P.wind.at(c, row, 0) + L.wind.channels[0].offset, P.wind.at(c, row, 1) + L.wind.channels[1].offset) });
+    }
+  }
+  check(set, `7.5: every cell over the 48 states and the District falls in exactly one region (${cells.length} cells)`, none.length === 0 && cells.length > 200000, [...new Set(none)].join(', '));
+  const count = (list) => { const n = {}; for (const cell of list) n[cell.region] = (n[cell.region] ?? 0) + 1; return n; };
+  const over = count(cells.filter((cell) => cell.cloud >= OVERCAST));
+  const order = Object.entries(over).sort((a, b) => b[1] - a[1]);
+  const said = order.map(([name, n]) => `${name} ${n}`).join(', ');
+  check(set, `10.8: cloud, the Great Lakes region holds more cells at ${OVERCAST} percent or more than any other region (${said})`, order[0][0] === 'Great Lakes' && order[0][1] > (order[1]?.[1] ?? 0), said);
+  const west = order.filter(([name]) => WEST.includes(name));
+  const northwest = cells.filter((cell) => cell.region === 'Northwest' && cell.cloud >= OVERCAST);
+  check(set, `10.8: cloud, of the western regions the Northwest holds the most such cells (${northwest.length}), all north of Boise`, west.length > 0 && west[0][0] === 'Northwest' && northwest.length >= 200 && northwest.every((cell) => cell.lat > city.Boise.lat), `${west.map(([name, n]) => `${name} ${n}`).join(', ')}; southmost ${Math.min(...northwest.map((cell) => cell.lat)).toFixed(2)}`);
+  const high = cells.filter((cell) => (cell.state === 'MT' || cell.state === 'WY') && cell.cloud >= OVERCAST);
+  const highest = Math.max(...cells.filter((cell) => cell.state === 'MT' || cell.state === 'WY').map((cell) => cell.cloud));
+  check(set, `10.8: cloud, Montana and Wyoming stay under ${OVERCAST} percent (highest ${highest})`, high.length === 0, `${high.length} cells`);
+  const south = cells.filter((cell) => cell.region === 'Southwest' && cell.lat < city.Albuquerque.lat);
+  const most = Math.max(...south.map((cell) => cell.cloud));
+  check(set, `10.8: cloud, cover is ${CLEAR} percent or less in the Southwest south of Albuquerque (${south.length} cells, the highest ${most})`, most <= CLEAR, `${south.filter((cell) => cell.cloud > CLEAR).length} cells above`);
+  const value = (layer, ch, byte) => L[layer].channels[ch].offset + L[layer].channels[ch].step * byte;
+  const got = Object.fromEntries(FIELD_CITIES.map(([name, lat, lon]) => { const q = halfCell(lat, lon, L.temp); return [name, { temp: value('temp', 0, P.temp.at(q.c, q.row)), cloud: P.cloud.at(q.c, q.row), mph: roundHalfUp(Math.hypot(value('wind', 0, P.wind.at(q.c, q.row, 0)), value('wind', 1, P.wind.at(q.c, q.row, 1)))) }]; }));
+  const covered = Object.entries(got).filter(([name]) => name !== 'Atlanta').sort((a, b) => b[1].cloud - a[1].cloud);
+  check(set, '10.8: cloud, Chicago and Seattle are the two most covered listed cities outside the warning, both at 88 percent or more, and no third city is', ['Chicago', 'Seattle'].every((name) => covered.slice(0, 2).some(([n]) => n === name)) && covered[1][1].cloud >= OVERCAST && covered[2][1].cloud < OVERCAST, covered.slice(0, 3).map(([n, v]) => `${n} ${v.cloud}`).join(', '));
+  const chips = MOUNTAIN_WEST_CHIPS.map((name) => [name, got[name]]);
+  const warmest = [...chips].sort((a, b) => b[1].temp - a[1].temp)[0][0];
+  check(set, `10.8: of the Mountain West view's chip cities (${MOUNTAIN_WEST_CHIPS.join(', ')}) El Paso is the warmest and none is above ${CALM_CITY} mph`, warmest === 'El Paso' && chips.every(([, v]) => v.mph <= CALM_CITY), chips.map(([n, v]) => `${n} ${v.temp}° ${v.mph} mph`).join(', '));
+  const windy = count(cells.filter((cell) => cell.mph >= WINDY && !(cell.state === 'GA')));
+  const windOrder = Object.entries(windy).sort((a, b) => b[1] - a[1]);
+  const strongest = cells.filter((cell) => WEST.includes(cell.region)).sort((a, b) => b.mph - a.mph)[0];
+  const ks = cells.filter((cell) => cell.mph >= WINDY && cell.state === 'KS' && cell.lon < -99).length;
+  const ne = cells.filter((cell) => cell.mph >= WINDY && cell.state === 'NE' && cell.lon < -99).length;
+  check(set, `10.8: wind of ${WINDY} mph or more lies over western Kansas (${ks} cells west of 99 west) and western Nebraska (${ne}); outside the warning the Plains holds the most such cells, and the strongest wind of the western regions lies east of Denver`, ks >= 200 && ne >= 200 && windOrder[0][0] === 'Plains' && strongest.lon > city.Denver.lon, `${windOrder.map(([name, n]) => `${name} ${n}`).join(', ')}; strongest at ${strongest.lon.toFixed(1)}`);
 }
 
 // The forecast steps of the day (10.8): 25 hours of five layers, in the form the scheduled job publishes.
@@ -506,6 +568,7 @@ function rainFields(set, dir, read, instant, expect, alerts) {
   if (index.families.now) nowFields(set, dir, read, index.families.now);
   stormFields(set, dir, read, index, instant, set === 'day' || set.endsWith('rainbow'));
   if (index.families.forecast) forecastFields(set, dir, read, index);
+  if (set === 'day') regionLines(set, dir, index);
   else if (set === 'day') check(set, 'fields: forecast, the family is listed in index.json', false);
   const newest = pngs[pngs.length - 1];
   const place = PLACE_OF[expect.saved[0]];
