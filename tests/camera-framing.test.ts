@@ -56,8 +56,8 @@ describe('framing', () => {
         continue;
       }
       if (screen.key === 'places' && layout === 'iphone') {
-        // SP32 and the lead's ruling D56: on iPhone the near row alone is held, its plates on the picture's
-        // columns and on the water at the picture's row; the kit gives no row for the near domes' top.
+        // SP32 and the lead's rulings D56 and D79: iPhone stages one row of two, the near row, and no far row; its plates are held on
+        // the picture's columns and on the water at the picture's row; the kit gives no row for the near domes' top.
         it(`${name}: the near row's plates stand on the picture's columns and meet the water at the picture's row`, () => {
           const frame = staged(screen.route, layout);
           const near: Screen = { ...screen, hero: /^places\.plate\./ };
@@ -66,7 +66,6 @@ describe('framing', () => {
           const box = heroBox(nearRow, near, layout)!;
           for (const side of ['x0', 'x1', 'y1'] as const) expect(Math.abs(box[side] - want[side]), `${side}: ${box[side]} against ${want[side]}`).toBeLessThanOrEqual(framing.boxPx);
         });
-        it.todo(`${name}: the far row (SP32: "The far row's box is UNKNOWN until it is measured on the blockout"; fallback: one row of two cells at the near row's size, paged sideways, if the far cells do not read). Waits on the drawn still with its type, to be judged`);
         continue;
       }
       run(title, () => {

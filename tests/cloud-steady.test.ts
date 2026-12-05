@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
 import { buildVapourNoiseData } from '../src/world/vapour/noise';
+import { MOTION } from '../src/world/shared/motion';
 import { box, lightOfTheMoment, model, SEED, SOURCES } from './cloud-shared';
 
 describe('cloud-steady', () => {
@@ -51,6 +52,31 @@ describe('cloud-steady', () => {
       const ro: [number, number, number] = [box.x0 + ((i + 0.5) / 12) * (box.x1 - box.x0), m.middle[1], box.z1];
       expect(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L)).toEqual(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L));
     }
+  });
+  it('the model: the mass holds its place through the loop (MOTION 2.4): at two instants 0.67 bars apart the cover differs by more than 0.1 on at most 15% of the box', () => {
+    // The cover is the vapour alone in the sculpture's own frame: the density summed along the eye's way through the box. No rain, bow or glass.
+    const m = model(); const nx = 45, ny = 27, steps = 24;
+    const sigma = VAPOUR.sigmaPerM * VAPOUR.kinds.rainbow.dense, ds = VAPOUR.marchLenM / steps;
+    const cover = (loop: number): number[] => {
+      const out: number[] = [];
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const x = box.x0 + ((i + 0.5) / nx) * (box.x1 - box.x0), y = box.y0 + ((j + 0.5) / ny) * (box.y1 - box.y0);
+        let tau = 0;
+        for (let k = 0; k < steps; k++) tau += m.density([x, y, box.z1 - ds * (k + 0.5)], loop) * sigma * ds;
+        out.push(1 - Math.exp(-tau));
+      }
+      return out;
+    };
+    const shares: string[] = [];
+    for (const first of [0.05, 0.37, 0.7]) { // three pairs round the loop, each must pass
+      const a = cover(first), b = cover(first + 0.67 / MOTION.loopBars);
+      let differ = 0, sum = 0;
+      for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 0.1) differ++; sum += a[i]; }
+      shares.push(`${(100 * differ / a.length).toFixed(1)}%`);
+      expect(sum / a.length).toBeGreaterThan(0.1); // there is vapour to hold
+      expect(differ / a.length).toBeLessThanOrEqual(0.15);
+    }
+    console.log(`cloud-steady, the model: two instants 0.67 bars apart, the cover differs by more than 0.1 on ${shares.join(', ')} of the box (three pairs)`);
   });
   it('by kind: thunderstorm is three times as dense as the look sample\'s kind and has the darker base; fair weather is thinner and brighter', () => {
     const k = VAPOUR.kinds;

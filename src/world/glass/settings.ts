@@ -29,6 +29,12 @@ export const GLASS = {
   // ray, a drop or a small ball bends by its true radius); slabReachM, how far behind a slab's far face the picture is
   // read (what lies right under a plate is seen, shifted a little); smallReachM, the same for a small solid's ball.
   floorM: 0.02, slabReachM: 0.0, smallReachM: 2.5,
+  // bodyLod: the level of the sky's soft copy a small solid with a body reads where its read is blurred (dress: blur).
+  bodyLod: 6.0,
+  // slabMirror: the least share of the sky's mirror on a slab's flat face; 0 leaves Fresnel's own.
+  slabMirror: 0.0,
+  // slabDew: the share of the sky's dome a slab's flat face scatters to the eye; 0 leaves it bare glass.
+  slabDew: 0.0,
   singleReachM: 0.6, // starting number, single-surface route
   // The glass's bright lines (lead's ruling D63). Every one is the ONE body of light() (the sun, or the moon): its
   // direction, its colour and its strength of the instant, dimmed by the sky's cover over it; each is exactly zero when

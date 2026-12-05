@@ -21,7 +21,7 @@ describe('cloud-lit', () => {
       for (let k = 0; k < 4; k++) side[k] += c[k];
     }
     const cover = (sum.near[3] + sum.far[3]) / (nx * ny);
-    expect(cover).toBeGreaterThan(0.05); // there is vapour (the mean cover of the whole box, clear corners and all)
+    expect(cover).toBeGreaterThan(0.1); // there is vapour
     expect(cover).toBeLessThan(0.8); // and clear glass round it
     // The vapour's own brightness on each half: its light over its cover, so a fuller half is not a brighter one.
     const near = luma(sum.near) / sum.near[3], far = luma(sum.far) / sum.far[3];
@@ -33,7 +33,8 @@ describe('cloud-lit', () => {
     expect(GLSL).not.toMatch(/uSunCol|uSunDir|uZenithLight|uHorizonLight|uSeaUp/);
     expect(GLSL).toMatch(/Light Lt = light\(/);
     const m = model(), L = lightOfTheMoment();
-    const ro: [number, number, number] = [m.middle[0], m.middle[1], box.z1], rd: [number, number, number] = [0, 0, -1];
+    // A ray through the mass where it lies: low and left of the box's middle.
+    const ro: [number, number, number] = [m.middle[0] - 0.4 * m.half[0], m.middle[1] - 0.5 * m.half[1], box.z1], rd: [number, number, number] = [0, 0, -1];
     const lit = m.march(ro, rd, 24, 0.5, 0, L);
     const covered = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [0, 0, 0] });
     const dark = m.march(ro, rd, 24, 0.5, 0, { ...L, sun: [0, 0, 0], zenith: [0, 0, 0], horizon: [0, 0, 0], seaUp: [0, 0, 0] });
