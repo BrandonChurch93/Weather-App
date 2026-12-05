@@ -3,6 +3,7 @@
 // the rows are the world's. Desktop and iPad set the rows in a glass panel
 // under the field; iPhone sets them down the screen with a hairline between.
 import { controlPlaces } from '../controls/places';
+import { STAND_IN_CONTROLS } from '../controls/standIn';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
@@ -103,6 +104,45 @@ export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address'
   return { wide, location: ask ? { x: left, y: top, width, height: PHONE.height * s } : null, rows };
 }
 
+/**
+ * The list's glass on Desktop and iPad (kit/03-METHOD.md, 15: the panel's glass is the canvas's). Its corner and the lit
+ * row's, reference px, read from approved Desktop 15; `fill` and `edge` are what the page draws itself while
+ * `STAND_IN_CONTROLS` holds: the named fallback until the canvas draws panels. With the switch off the page draws
+ * type, hairlines and touch areas only.
+ */
+export const LIST_GLASS = { radius: 22, litRadius: 14, fill: 'rgb(12 16 40 / 0.62)', edge: 'rgb(255 255 255 / 0.2)', litFill: 'rgb(255 255 255 / 0.1)', litEdge: 'rgb(255 255 255 / 0.12)', blur: 18 };
+/** True while the page draws the list's glass itself. */
+export const PAGE_DRAWS_GLASS: boolean = STAND_IN_CONTROLS;
+
+/**
+ * The list's panel under the field and the lit row's plate, px of the frame: null on iPhone, Short and Glance (the rows
+ * stand down the screen with hairlines) and when nothing stands in the list. The first row is the lit one, by the
+ * values alone (the row Return opens), so the plate follows from the props. `parts` and `screenPanels` both read it.
+ */
+export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { list: RowBox; lit: RowBox | null } | null {
+  const { frame, values, address, state } = props;
+  if (frame.layout !== 'desktop' && frame.layout !== 'ipad') return null;
+  const field = controlPlaces(frame, 'search', false).searchField;
+  if (!field || field.width === null) return null;
+  const s = frame.s;
+  const boxes = rowBoxes(props);
+  const said = state.slot === 'list' ? state.words : [];
+  const typed = address.q ?? '';
+  const count = boxes.rows.length;
+  const recent = typed === '' && count > 0 && values.recent === true;
+  const asks = boxes.location ? 1 : 0;
+  const lead = said.length * 22 + (recent ? 22 : 0);
+  const inside = lead + (count + asks) * WIDE.step;
+  if (inside === 0) return null;
+  // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
+  const height = (inside + WIDE.pad + WIDE.foot - (count + asks > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+  const first = boxes.rows[0];
+  return {
+    list: { x: field.x, y: field.y + field.height + 8 * s, width: field.width, height },
+    lit: first ? { x: first.x, y: first.y - WIDE.plate * s, width: first.width, height: first.height + 2 * WIDE.plate * s } : null,
+  };
+}
+
 const spokenRow = (row: ResultRow): string => `${[row.name.spoken, row.state?.spoken, row.temp?.spoken].filter(Boolean).join(', ')}. ${copy.readAloud.opens(copy.screen.now)}`;
 
 function parts(props: ScreenProps): ScreenPart[] {
@@ -131,8 +171,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     const y = field.y + field.height + 8 * s;
     const lead = said.length * 22 + (recent ? 22 : 0);
     const inside = lead + (rows.length + asks) * WIDE.step;
-    // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
-    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length + asks > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+    const height = listBoxes(props)?.list.height ?? 0;
     out.push({
       name: 'title',
       at: { x, y, width: fieldWidth, height, space: 'frame' },
@@ -141,8 +180,8 @@ function parts(props: ScreenProps): ScreenPart[] {
       content: (
         <Box fill>
           <Unseen>{copy.screen.search}</Unseen>
-          {inside > 0 ? (
-            <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: 22 * s, background: 'rgb(12 16 40 / 0.62)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.2)`, backdropFilter: `blur(${18 * s}px)` }} />
+          {inside > 0 && PAGE_DRAWS_GLASS ? (
+            <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: LIST_GLASS.radius * s, background: LIST_GLASS.fill, border: `${Math.max(1, s)}px solid ${LIST_GLASS.edge}`, backdropFilter: `blur(${LIST_GLASS.blur * s}px)` }} />
           ) : null}
           {said.map((line, i) => (
             <Put key={line} frame={frame} x={18} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
@@ -175,7 +214,7 @@ function parts(props: ScreenProps): ScreenPart[] {
         spoken: spokenRow(row),
         content: (
           <Box fill>
-            {lit ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: 14 * s, background: 'rgb(255 255 255 / 0.1)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.12)` }} /> : null}
+            {lit && PAGE_DRAWS_GLASS ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: LIST_GLASS.litRadius * s, background: LIST_GLASS.litFill, border: `${Math.max(1, s)}px solid ${LIST_GLASS.litEdge}` }} /> : null}
             <Put frame={frame} x={WIDE.left} y={WIDE.name}><Name name={row.name.text} typed={typed} /></Put>
             {row.state ? <Put frame={frame} x={WIDE.left} y={WIDE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
             {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value">{row.temp.text}</T></Put> : null}
