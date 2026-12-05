@@ -180,7 +180,7 @@ All rows: `kit/spec/SCREENS.md`, 8, Type.
 - The hero numeral shrinks to fit when the value has three characters before the degree sign ("103°", "-12°"). On iPhone it does not go under 88 px.
 - Every piece of type carries one soft shadow: 1 px down, 14 px of blur, colour rgb(4, 6, 22) at 60%. It has no visible edge.
 - R44: with the device's text size raised, every role except the hero numeral and the reading is multiplied by f = the device's base text size divided by 16 px, held between 1.0 and 1.3.
-- The font is Inter, under the SIL Open Font License 1.1. A copy and its licence text are in `references/drafts/layouts/fonts/` (`InterVariable.ttf`, `LICENSE.txt`). The licence text ships beside the font in `public/fonts/` (`kit/06-ASSETS.md`, FONTHEADING).
+- The font is Inter, under the SIL Open Font License 1.1. A copy and its licence text are in `references/drafts/layouts/fonts/` (`InterVariable.ttf`, `LICENSE.txt`). The licence text ships beside the font in `public/fonts/` (`kit/06-ASSETS.md`, Third-party files, Where to look).
 - The type role of the Back pill's word, of the search field's words and of the time bar's labels is not named. See section 11, O7.
 
 ### 4.3 Spacing
@@ -345,7 +345,7 @@ All rows: `kit/spec/SCREENS.md`, 10. The review menu, unless a row names another
 | place | the saved places, the eleven anchor cities, or a search | `place` |
 | screen | the 16 screens and the Sources page | the route, with `layer` |
 | map layer | Rain, Temperature, Wind, Cloud | `layer` |
-| data | Showcase, Live, or one of the recorded days on hand | `data`, `recorded` |
+| data | Showcase, Live, or one of the recorded days on hand (`kit/spec/DATA.md` 10.12) | `data`, `recorded` |
 | device bars | drawn or not | `chrome` |
 | state | the true state, or one of the eleven of section 5 | `state` |
 
@@ -513,13 +513,13 @@ All rows: `kit/spec/MOTION.md`, 9.3 The moves.
 
 | Move | Length | Ease |
 |---|---|---|
-| Opening, first launch | 2 bars | `swell` for the sky and the light; `form` as defined |
+| Opening, first launch | 2 bars | `swell` for the sky and the light; `bow.shoot` as 3.6 gives it; `form` as defined |
 | Opening, later launches | 2 beats; none when the app is come back to within 30 minutes | `swell` |
 | Opening, film | 2 beats, then 2 bars | `swell` |
 | Kind to kind | 1 bar, from a bar line in the film | `swell` |
 | Place to place | 1 bar | `settle` for the slide, `swell` for the sky |
 | Screen to screen | 1 bar between screens; 2 beats for tabs, sheets and lists | `swell` for what travels and for the camera |
-| Size to size | Live: follows the window's edge every frame, with a 2-beat re-flow when a size boundary is crossed. Film: each step ends on its cue (`sizes:phone`, `sizes:ipad`, `sizes:desktop`) and takes the time between the cues in `cut/cues.json`, never less than 2 beats | `swell` |
+| Size to size | Live: follows the window's edge every frame, with a 2-beat re-flow when a size boundary of `kit/spec/SCREENS.md` is crossed. Film: the change has no length of its own. The phone's pane is the whole frame on `sizes:phone`, it reaches iPad size on `sizes:ipad` and desktop size on `sizes:desktop`. Each step ends on its cue and takes the time between the cues in `cut/cues.json`, never less than 2 beats | `swell` |
 | Hour to hour | 1 bar, or the hours moved ÷ 4 in beats where that is more | `swell` |
 | Dragging the hours | As long as the finger is down; lands on a beat | `steady` under the finger, `spring` on letting go |
 | Hover and pressed | Hover half a beat; pressed within one frame; release 1 beat | `settle` in, `spring` out |
@@ -684,21 +684,21 @@ Settled points. Row n of `kit/spec/SCREENS.md`, 12. What the pictures get wrong 
 | R8, whose fault | Build work outside the quality clock, except where the cause is the scene behind the type (then the quality team owns the fix) | same |
 | R8, use without help | A fresh critic that can drive a browser is handed the working address and nothing else; if none can be had, a recording, made in `capture`, of a scripted walk from Now to every screen and back on each layout | same |
 | Added fault kind | "Type that cannot be read over the weather" | `kit/07-QUALITY-BAR.md`, What to do with a critic's issues |
-| P1 | Cold open on the three reference frames and at 1920 by 1080 px; the opening is as R47; no frame is blank and none holds a spinner | `kit/09-QA-GAUNTLET.md`, line P1 |
-| P3 | Every address opened directly and then reloaded; 14 routes | `kit/09-QA-GAUNTLET.md`, line P3 |
-| P4 | The 16 screens on the three layouts: every word and number; nothing but scene crosses a margin except the foot line of Places (R51); 48 captures | `kit/09-QA-GAUNTLET.md`, line P4 |
-| P7 | Search to a new place: typing, the list, the keys and the clear button | `kit/09-QA-GAUNTLET.md`, line P7 |
-| P9 | The Map: four layers, pan, zoom, the time bar; play runs as R27 | `kit/09-QA-GAUNTLET.md`, line P9 |
-| P10 | Storm, and the Warning sheet scrolled to its end | `kit/09-QA-GAUNTLET.md`, line P10 |
-| P11 | The eleven states forced by `state=` at the three sizes; 33 captures | `kit/09-QA-GAUNTLET.md`, line P11 |
-| P13 | Keyboard alone: every screen and the Sources page is reached and left; the focus ring is in the frame and unobscured at every stop | `kit/09-QA-GAUNTLET.md`, line P13 |
-| P14 | Names read aloud: a check of the tree, not of a screen reader's voice | `kit/09-QA-GAUNTLET.md`, line P14 |
-| P15 | Reduced motion: the `comfort` test is green; every move is a 1-beat fade; the Map does not play by itself | `kit/09-QA-GAUNTLET.md`, line P15 |
-| P16 | Pointer against finger | `kit/09-QA-GAUNTLET.md`, line P16 |
-| P17 | The installed app and its opening: the manifest gives the icon in its four sizes and the name `app.shortName`; the first launch, a later launch and a return within 30 minutes | `kit/09-QA-GAUNTLET.md`, line P17 |
-| P20 | The review menu: opens only with `review=1`, sets its nine things, and is in no capture frame | `kit/09-QA-GAUNTLET.md`, line P20 |
-| P22 | No maker's name | `kit/09-QA-GAUNTLET.md`, line P22 |
-| V6 | Legibility over the weather: the contrast test is green for the 25 kinds on the three layouts, with the interface on | `kit/09-QA-GAUNTLET.md`, line V6 |
+| P1 | Cold open on the three reference frames and at 1920 by 1080 px; the opening is as R47; no frame is blank and none holds a spinner | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P1 |
+| P3 | Every address opened directly and then reloaded; 14 routes | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P3 |
+| P4 | The 16 screens on the three layouts: every word and number; nothing but scene crosses a margin except the foot line of Places (R51); 48 captures | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P4 |
+| P7 | Search to a new place: typing, the list, the keys and the clear button | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P7 |
+| P9 | The Map: four layers, pan, zoom, the time bar; play runs as R27 | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P9 |
+| P10 | Storm, and the Warning sheet scrolled to its end | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P10 |
+| P11 | The eleven states forced by `state=` at the three sizes; 33 captures | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P11 |
+| P13 | Keyboard alone: every screen and the Sources page is reached and left; the focus ring is in the frame and unobscured at every stop | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P13 |
+| P14 | Names read aloud: a check of the tree, not of a screen reader's voice | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P14 |
+| P15 | Reduced motion: the `comfort` test is green; every move is a 1-beat fade; the Map does not play by itself | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P15 |
+| P16 | Pointer against finger | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P16 |
+| P17 | The installed app and its opening: the manifest gives the icon in its four sizes and the name `app.shortName`; the first launch, a later launch and a return within 30 minutes | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P17 |
+| P20 | The review menu: opens only with `review=1`, sets its nine things, and is in no capture frame | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P20 |
+| P22 | No maker's name | `kit/09-QA-GAUNTLET.md`, The product (games, interactive 3D, apps and sites), P22 |
+| V6 | Legibility over the weather: the contrast test is green for the 25 kinds on the three layouts, with the interface on | `kit/09-QA-GAUNTLET.md`, The picture, V6 |
 
 ## 11. Open or in conflict
 
@@ -713,15 +713,15 @@ Each point names both places and is not settled here. Which file wins where two 
 | O5 | Glass of a panel: no tint, blur width, rim width, shadow or corner radius is given as a figure to build to. The kit gives only MEASURED fills on `desktop-01` ("about") and says the interface hands the canvas each panel's "corner radius" | `kit/04-LOOK.md`, 5. Exposure, tone and colour; `kit/03-METHOD.md`, 15. The interface over the picture |
 | O6 | Sizes the kit does not give: the tab pill's width on any layout and the gap between its inner pills (one MEASURED span on iPhone 16, x 81 to 312); the Back pill's width and padding; the size of the play button, the ticks and the knob of the time bar; the size of the Warning sheet's close button; the height of the review menu | `kit/spec/SCREENS.md`, 3, The tab pill and Back; The Map (screens 9 to 12), The time bar; Screen 14. Warning; 10. The review menu |
 | O7 | Type roles not named: the Back pill's word, "Search a city" and the typed text, "Cancel", the time bar's labels, the Search rows, the review menu. The role table names "row word" for the tab pill, bottom row and layer row only | `kit/spec/SCREENS.md`, 8, Type; 3, Back and The search field |
-| O8 | Which unit owns three panels. The register lists "the chips, the time bar" under `map`, "the warning sheet over it" under `storm`, and "Glass panels, type, the tab pill, the time bar, the review menu" under `interface`; the unit's row covers "Glass panels ... the time bar". The register's `interface` row does not name the Back pill, the search field, hover, pressed and focus, or the installed app | `kit/03-METHOD.md`, The parts register and fallback chain; `kit/02-SUBJECT.md`, The units |
+| O8 | Which unit owns three panels. The register lists "the chips, the time bar" under `map`, "the warning sheet over it" under `storm`, and "Glass panels, type, the tab pill, the time bar, the review menu" under `interface`; the unit's row covers glass panels and the time bar. The register's `interface` row does not name the Back pill, the search field, hover, pressed and focus, or the installed app | `kit/03-METHOD.md`, The parts register and fallback chain; `kit/02-SUBJECT.md`, The units |
 | O9 | The time bar's zone: "in the time zone of the place in view" (R26) against "in the zone of the current place". The two terms are used apart in the Addresses table (`place`: "the place in view"; absent: "the current place") | `kit/spec/SCREENS.md`, The Map (screens 9 to 12), The time bar; `kit/spec/DATA.md`, 7.3 The time bar |
 | O10 | The iPhone Warning sheet's drag to close: "dragging it down past top 500 closes it" (it rests at top 371) against "let go past 30% of its height it leaves" | `kit/spec/SCREENS.md`, Screen 14. Warning (R30); `kit/spec/MOTION.md`, 8.4 The Storm page: the warning sheet |
-| O11 | Hover and pressed are given twice in different terms: type "brightens ... to full white" and "dims to 80%" for a control; a medium object "rises 3%", its "rim brightens 15% (start)", "sinks 2%" with a ring of light. What a glass panel (the tab pill, a chip label, the time bar's knob) does is said by neither; "Small things brighten only" | `kit/spec/SCREENS.md`, 4. Every screen; `kit/spec/MOTION.md`, 9.6 Hover and pressed |
+| O11 | Hover and pressed are given twice in different terms: a control "brightens its type to full white" and "dims to 80%"; a medium object "rises 3%", its "rim brightens 15% (start)", "sinks 2%" with a ring of light. What a glass panel (the tab pill, a chip label, the time bar's knob) does is said by neither; "Small things brighten only" | `kit/spec/SCREENS.md`, 4. Every screen; `kit/spec/MOTION.md`, 9.6 Hover and pressed |
 | O12 | Names read aloud: the table has no row for the tab pill, the Back pill, "Cancel", the clear button, "Add", "Edit" or the close button of the Warning sheet, while its test asks for "no control without a name" | `kit/spec/SCREENS.md`, 9, Names read aloud |
 | O13 | The unit's folder. The config gives `src/scenes/interface/`; the folder list gives `src/ui/` and `src/app/` for "interface, state, routes, copy" and `src/scenes/<unit>/` for "staging, cameras, timing". Which of this unit's named settings live in which is not said | `config/showcase.json`, units (id `interface`); `kit/05-ARCHITECTURE.md`, Folders |
 | O14 | The copy module's name: `src/ui/copy` against `src/ui/copy.ts` | `AGENTS.md`, Conventions; `kit/02-SUBJECT.md`, Layout and controls |
 | O15 | Still 2 shows "keyboard focus on the ring", and the ring is a part of `rainbow` and not of `interface` | `config/showcase.json`, units (id `interface`); `kit/03-METHOD.md`, The parts register and fallback chain |
 | O16 | UNKNOWN: whether real paths or `#/` stand (R07; Phase 0) | `kit/spec/SCREENS.md`, 3, Addresses |
 | O17 | UNKNOWN: whether composition and the soft shade are enough in `blizzard`, `fog` and `snow` at noon on iPhone (Phase 3) | `kit/spec/SCREENS.md`, 8, Legibility over any sky |
-| O18 | The deep blue of the icon's ground: "working ground colour #0b1f4a until `kit/04-LOOK.md` names the deep blue of the sky; that file wins". Whether `kit/04-LOOK.md` names it is not confirmed on this sheet | `kit/spec/SCREENS.md`, 11. The installed app (R46); `kit/04-LOOK.md` |
+| O18 | The deep blue of the icon's ground: "working ground colour #0b1f4a until `kit/04-LOOK.md` names the deep blue of the sky; that file wins". A search of `kit/04-LOOK.md` for "deep blue" and for "0b1f4a" finds no line that gives the colour as a value | `kit/spec/SCREENS.md`, 11. The installed app (R46); `kit/04-LOOK.md` |
 | O19 | Every number marked "starting number" or "(start)" on this sheet is open until tuned: the 0.72 dim, the 15% rim, the 30% scroll, 4 hours per beat | `kit/spec/MOTION.md`, 11.3 What is still unknown |
