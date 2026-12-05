@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 describe('the rain is drawn while the frame holds a rain object', () => {
   const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
   const lines = pipeline.split('\n').map((line) => line.trim());
+  const crownVert = readFileSync('src/world/water/shaders.ts', 'utf8');
 
   it('the rain and the water draw by the frame\'s rain object', () => {
     expect(lines).toContain("rainHere = frame.objects.some((object) => object.part === 'rain');");
@@ -34,6 +35,9 @@ describe('the rain is drawn while the frame holds a rain object', () => {
     expect(lines).toContain('rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);');
     expect(lines).toContain('ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;');
     expect(pipeline).toContain('uniforms: { uRingRect: { value: ringStampRect }, uReach:');
+    // The crowns rise where their drops land: the water's text reads the same holder (by the lead's leave).
+    expect(crownVert).toContain('uniform vec2 uPlace;');
+    expect(crownVert).toContain('vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);');
   });
 
   it('only the bow still waits on the sculpture', () => {
