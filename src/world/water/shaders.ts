@@ -36,6 +36,7 @@ uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
+uniform float uNearGive;    // the share of a nearby light on the surface that the water gives back (see settings, nearGive)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
@@ -180,7 +181,11 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // sky's light dimmed and the mirror's share kept, the dark side of the sea stood darker than the frame's foot).
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
-    col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
+    // D235: the scene's small lights (light()'s nearby: a sun's ball over its plate) fall on the surface at p, on the
+    // wave's own face n, and the water gives back the share uNearGive of them as its own colour does: by the part of
+    // the light that is not mirrored. Cosine fall, no shadow (light()'s own); the ball's mirror image stays the ray's.
+    vec3 nearLit = light(p, n).nearby * uNearGive;
+    col = (uDeep + nearLit) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow

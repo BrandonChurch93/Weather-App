@@ -210,6 +210,13 @@ export const WATER = {
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
   crestAcross: { desktop: 0, ipad: 0, iphone: 1.0 },
+  // D235: the share of light()'s nearby lights (the suns' balls, written by the family with `setNear`) falling on
+  // the water's surface that the water gives back toward the eye, as the colour of its own body: a soft warm light
+  // on the sea under and beside a sun's plate. The ball's sharp image is the mirror's, not this. 0 is none.
+  // FITTED to approved Desktop 01 Now, the red over the blue of the sea beside and under FRI's plate (linear means
+  // in three windows, my measure): the picture 0.43, 0.83, 0.71; without the light 0.36, 0.76, 0.47; at 0.1 ours
+  // stood 0.99, 0.94, 0.91, an orange haze the picture does not have. The three windows ask for 0.01, 0.04 and 0.06.
+  nearGive: 0.03,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
