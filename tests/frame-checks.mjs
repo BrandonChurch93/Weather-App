@@ -744,32 +744,64 @@ await withApp(async ({ browser, origin }) => {
     console.log(`opening: at beat 5.25 the parts stand at the runtime's shares on 3 layouts (Desktop: ${JSON.stringify(record.opening.desktop.read)}); on beat 1 only what stands; none without it`);
   }
 
-  // The runtime's calls the frame wires, on a live page (the interface view, so a frame is quick): which launch
-  // the opening is (`createRuntime({ opening })`), its end on the first key (`endOpening`), the pointer's place
-  // (`view.point`) and its leaving (`view.pointAway`). A first launch lasts 2 bars and a later one 2 beats, so
-  // the page itself writes down what `info().opening` reads every 10 ms and when a key went down.
+  // The runtime's calls the frame wires, on a live page: which launch the opening is (`createRuntime({ opening })`),
+  // its end on the first key (`endOpening`), the pointer's place (`view.point`) and its leaving (`view.pointAway`).
+  // A first launch lasts 2 bars and a later one 2 beats, so the page itself writes down what `info().opening` reads
+  // every 10 ms and when a key went down.
+  //
+  // A live page draws the whole world whatever `diag` says (`diag` is read in capture only), and with no graphics
+  // card one frame of it at Desktop takes about as long as the opening lasts and can hold the page's own thread
+  // for that long: a key sent from outside then lands before or after the opening's own end by chance. So:
+  //   1. the key is made inside the page (a `keydown` on the element in focus, as the `pointerleave` below is
+  //      made), in the same task that first reads the opening running on a drawn frame. Nothing can come between
+  //      the read and the key. What the line proves is the frame's wiring of a key to `endOpening`; that a key of
+  //      the device reaches the page's listeners is tests/keyboard-journey.mjs's;
+  //   2. the pages are Desktop's window at a quarter of the device's pixels (1408 x 792 CSS px, a drawing of
+  //      352 x 198): the layout, the frame's rectangle and every CSS px the lines read are Desktop's own. The lines
+  //      read calls and never a pixel. A frame is cheaper so, though not by the sixteenth the pixels are;
+  //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
+  //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
+  //      measured, or when a key that did go down in the opening did not end it.
   {
+    const CALLS_SCALE = 0.25;
+    const CALLS_TRIES = 3;
     const WATCH = () => {
       window.__forms = [];
       window.__events = [];
+      window.__key = null;
+      const formNow = () => {
+        const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
+        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null } : null;
+      };
       setInterval(() => {
         try {
-          const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
-          if (info && info.framesDrawn > 0) window.__forms.push([performance.now(), info.opening ? info.opening.form : null]);
+          const read = formNow();
+          if (!read) return;
+          const now = performance.now();
+          window.__forms.push([now, read.form]);
+          // The key of a first launch: once, on the first read of a drawn frame, and only while the opening runs.
+          if (window.__pressKey && window.__key === null) {
+            window.__key = { at: now, before: read.form, atOnce: undefined };
+            if (read.form !== null) {
+              const target = document.activeElement ?? document.body;
+              for (const type of ['keydown', 'keyup']) target.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }));
+              window.__key.atOnce = formNow().form;
+            }
+          }
         } catch { /* not yet */ }
       }, 10);
       window.addEventListener('keydown', () => window.__events.push(performance.now()), true);
     };
     const live = async (before) => {
       const preset = config.sizes.desktop;
-      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: CALLS_SCALE });
       if (before) await context.addInitScript(before);
       await context.addInitScript(WATCH);
       const page = await context.newPage();
       const problems = [];
       page.on('pageerror', (error) => problems.push(`page: ${error}`));
       const load = async () => {
-        await page.goto(`${origin}/index.html?diag=interface#/`, { waitUntil: 'load' });
+        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
       };
       await load();
@@ -777,20 +809,37 @@ await withApp(async ({ browser, origin }) => {
     };
     const forms = (page) => page.evaluate(() => window.__forms.map((one) => one[1]));
     record.calls = {};
-    // A device that keeps nothing: a first launch; any key ends it at once.
-    const fresh = await live(null);
-    await fresh.page.keyboard.press('Shift');
-    await fresh.page.waitForFunction(() => window.__events.length > 0 && window.__forms[window.__forms.length - 1][0] > window.__events[0] + 50);
-    const key = await fresh.page.evaluate(() => {
-      const at = window.__events[0];
-      const before = window.__forms.filter((one) => one[0] < at);
-      const after = window.__forms.filter((one) => one[0] > at);
-      return { first: window.__forms[0][1], before: before.length ? before[before.length - 1][1] : undefined, after: after.length ? after[0][1] : undefined, msIn: at - window.__forms[0][0], told: null };
-    });
+    // A device that keeps nothing: a first launch; any key ends it at once. `sessionStorage` marks the first load
+    // of the page, so the reload further down presses nothing.
+    const PRESS = () => {
+      window.__pressKey = window.sessionStorage.getItem('calls-key') === null;
+      window.sessionStorage.setItem('calls-key', '1');
+    };
+    let fresh = null;
+    let key = null;
+    const tries = [];
+    for (let attempt = 1; attempt <= CALLS_TRIES; attempt += 1) {
+      fresh = await live(PRESS);
+      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50);
+      key = await fresh.page.evaluate(() => {
+        const { at, before, atOnce } = window.__key;
+        const after = window.__forms.filter((one) => one[0] > at);
+        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null };
+      });
+      tries.push({ before: key.before, atOnce: key.atOnce ?? null, after: key.after ?? null });
+      // Measured (the key went down in the opening), or the last page: no other page is taken.
+      if (key.before === 'first' || attempt === CALLS_TRIES) break;
+      for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+      await fresh.context.close();
+    }
+    key.tries = tries;
     record.calls.first = key;
-    if (key.first !== 'first') failures.push(`calls: a first visit opens as ${key.first}, wanted first`);
-    if (key.before !== 'first') failures.push(`calls: the opening had ended ${Math.round(key.msIn)} ms in, before the key went down (${key.before}); its end by a key is not measured`);
-    else if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
+    else {
+      if (key.keysHeard < 1) failures.push('calls: the key made in the page was not heard by the page');
+      if (key.atOnce !== null) failures.push(`calls: in the task of the key the opening still runs (${key.atOnce})`);
+      if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    }
     // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
     await fresh.page.evaluate(() => {
       window.__calls = [];
@@ -824,7 +873,7 @@ await withApp(async ({ browser, origin }) => {
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
     for (const problem of later.problems) failures.push(`calls: ${problem}`);
     await later.context.close();
-    console.log(`calls: a first visit opens as ${key.first}; a key ${Math.round(key.msIn)} ms in ends it (${key.before} before, ${key.after} after); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+    console.log(`calls: a first visit opens as ${key.before}; a key in the task that read it ends it (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
 
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
