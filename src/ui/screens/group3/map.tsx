@@ -75,14 +75,25 @@ export function mapTitle(view: string | null, phone: boolean, state: Value | und
   return region === undefined ? copy.mapTitle.wide : copy.mapTitle.region[region];
 }
 
-/** The title block: the view's name, then the date. */
-export function TitleBlock({ title, date, at, px }: { title: string; date: string | undefined; at: MapPlaces['title']; px: (n: number) => number }): ReactNode {
+/**
+ * The title block: the view's name, then the date. With `map` it is also the map's own stop: the keyboard reaches the map
+ * here (kit/spec/SCREENS.md, section 4: "arrow keys pan when the map has focus"), under the picture's name of section 9
+ * ("Map of the United States, rain"). The stop lies over the words of the title and over nothing of the scene, so a
+ * finger on the slab is always the map's. The frame reads the mark `data-map-focus`.
+ */
+export function TitleBlock({ title, date, at, px, map }: { title: string; date: string | undefined; at: MapPlaces['title']; px: (n: number) => number; map?: string }): ReactNode {
   return (
     <span className={styles.block} data-map-title="">
       <span className={`${styles.row} ${typeClass('title')}`} style={{ marginTop: px(at.name), letterSpacing: `${MAP_TITLE_TRACKING_EM}em`, ...ONE }} data-map-name="">{title}</span>
       {date !== undefined ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(at.date), ...ONE }} data-map-date="">{date}</span> : null}
+      {map !== undefined ? <span className={styles.mapFocus} style={{ marginTop: px(at.name) }} role="img" aria-label={map} tabIndex={0} data-map-focus="" /> : null}
     </span>
   );
+}
+
+/** The picture's name of the map: the title takes "the" but for California (and, when the world hands them, one state's name). */
+export function mapSpoken(title: string, layer: Layer): string {
+  return copy.readAloud.map(title, copy.layer[layer], title !== copy.mapTitle.region.california);
 }
 
 // -------------------------------------------------------------- the layer row

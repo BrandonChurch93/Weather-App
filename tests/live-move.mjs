@@ -25,6 +25,9 @@ const OUT = join(ROOT, 'out', 'work', 'live-move');
 mkdirSync(OUT, { recursive: true });
 const W = 1408;
 const H = 792;
+/** The first frames of a hand-stepped live page (see openLive): how many, and one frame of a browser in ms. */
+const FIRST_FRAMES = 2;
+const FIRST_FRAME_MS = 20;
 const failures = [];
 const record = { moves: [] };
 const check = (ok, text) => {
@@ -63,6 +66,15 @@ await withApp(async ({ browser, origin }) => {
         return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
       });
     };
+    // The live opening counts from the second frame a live page draws (src/capture/settings.ts,
+    // OPENING_COUNTS_AFTER_FRAMES = 1, D197), so that what the page costs before its first picture is no beat of
+    // the opening. A browser draws those two frames 16 ms apart. A page whose time is stepped by hand draws one
+    // frame a step (`fastForward` fires a due timer once), so its first two frames are drawn here, one short step
+    // each, on the live page and on its twin alike; the long steps after them are counted by the opening as they
+    // are in a browser. MEASURED on the eighteenth join's tree, Dec 5, 2026: with no short step, and with one, the
+    // second frame was the long step's, the opening counted from it, and a twin drew the opening's first picture
+    // (the same hash at /map and at /tonight).
+    for (let i = 0; i < FIRST_FRAMES; i += 1) await step(FIRST_FRAME_MS);
     return { page, context, problems, step, passed: () => passed };
   };
 
@@ -103,7 +115,7 @@ await withApp(async ({ browser, origin }) => {
     await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
     // The same address alone: a live page opened at it, stepped to the same instant.
     const twin = await openLive(arrived.address);
-    const alone = await twin.step(live.passed());
+    const alone = await twin.step(live.passed() - twin.passed());
     await twin.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
     check(alone.bars === arrived.bars && alone.world === arrived.world && alone.tier === arrived.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${arrived.bars}, ${alone.world} and ${arrived.world}, ${alone.tier})`);
     check(alone.hash === arrived.hash, `${name}: after the move the pixels are the address alone (${arrived.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);

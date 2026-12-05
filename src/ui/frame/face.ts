@@ -6,10 +6,10 @@
 
 import type { Address } from '../../app/address';
 import { BACK_TREE } from '../../app/store';
-import type { WorldIcon, WorldPanel } from '../../core/frame';
+import type { WorldIcon } from '../../core/frame';
 import type { MoveNow } from '../../motion';
 import { controlPlaces } from '../controls/places';
-import type { FrameLayout, LayoutName } from '../layout/layout';
+import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
 import { interfacePanels, type InterfacePanels, type WordWidth } from './panels';
@@ -81,36 +81,6 @@ export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route'
     backPill: there.backPill && otherBack === (BACK_TREE[drawn.route] ?? null) ? 1 : shown,
     bottomRow: there.bottomRow ? 1 : shown,
   };
-}
-
-/**
- * What the runtime asks the interface with for a frame it stages (`RuntimeOptions.face(address, size, at)`, D126,
- * D135, D153; the shape agreed with the runtime's keeper, Dec 5, 2026, 8:21 AM MT, whose `src/capture/drawn.ts`
- * holds the types). `address` is the one the interface stands on in that frame (D120: through a move's first half
- * the one it leaves, from the half on the one it arrives at). These are the same shapes with the three fields the
- * frame asked for left optional, so the page stands before and after the runtime gives them.
- */
-export interface FaceSize {
-  /** CSS px of the frame staged. */
-  width: number;
-  height: number;
-  /** The layout the frame is drawn in: held through the give of a move between two sizes (R04). */
-  layout?: LayoutName;
-}
-export interface FaceInstant {
-  motionBars: number;
-  worldMs: number;
-  move: MoveNow | null;
-  /** What `info().opening` answers for the frame; null where there is no opening. */
-  opening?: unknown;
-  /** The minutes of the place's local day the frame shows (`info().worldTimeMinutes`). */
-  worldMinutes?: number;
-}
-
-/** What the interface answers: `WorldFrame.panels` and `WorldFrame.icons`, in CSS px of the frame. */
-export interface Face {
-  panels: readonly WorldPanel[];
-  icons: readonly WorldIcon[];
 }
 
 /** What every id of the screen under Search starts with, as the shared controls' do (`interfacePanels`). */

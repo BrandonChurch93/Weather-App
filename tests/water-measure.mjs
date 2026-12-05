@@ -26,9 +26,16 @@ const OURS = PAD ? 'out/work/stills/still-ipad-f00600.png' : PHONE ? 'out/work/s
 export const WINDOWS = PAD ? {
   nearLeft: { x0: 12, x1: 130, y0: 560, y1: 650 },
   nearRight: { x0: 1064, x1: 1182, y0: 560, y1: 650 },
+  // D187, the far half: the upper third of the water, from 10 px under the horizon, left and right of the hours.
+  farLeft: { x0: 12, x1: 340, y0: 481, y1: 590 },
+  farRight: { x0: 860, x1: 1182, y0: 481, y1: 590 },
 } : PHONE ? {
   nearLeft: { x0: 8, x1: 110, y0: 580, y1: 652 },
   nearRight: { x0: 285, x1: 385, y0: 580, y1: 652 },
+  // D187, the far half: the upper third of the water. The left one begins under the 8 PM label, which stands on
+  // the water from the horizon down to 548; the right one from 8 px under the horizon, right of the 4 AM label.
+  farLeft: { x0: 6, x1: 58, y0: 552, y1: 616 },
+  farRight: { x0: 296, x1: 388, y0: 506, y1: 616 },
 } : {
   left: { x0: 12, x1: 92, y0: 500, y1: 780 },
   right: { x0: 1290, x1: 1396, y0: 530, y1: 780 },
@@ -54,6 +61,13 @@ export function load(file) {
   const lum = new Float64Array(W * H);
   for (let i = 0; i < W * H; i++) lum[i] = (0.2126 * raw[3 * i] + 0.7152 * raw[3 * i + 1] + 0.0722 * raw[3 * i + 2]) / 255;
   return { raw, lum };
+}
+
+// The mean of each channel over a window, 0 to 1.
+export function meanColour(img, win) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let y = win.y0; y < win.y1; y++) for (let x = win.x0; x < win.x1; x++) { const i = 3 * (y * W + x); r += img.raw[i]; g += img.raw[i + 1]; b += img.raw[i + 2]; n++; }
+  return { r: r / (n * 255), g: g / (n * 255), b: b / (n * 255) };
 }
 
 function rowColour(img, win, y) {
@@ -118,7 +132,12 @@ export function mirror(img, plate) {
 // `per1000`: streaks in 1,000 CSS px squared of the window; `longPx` and `tallPx`: the median streak, in CSS px;
 // `share`: the share of the window that is bright.
 const PIXELS = PHONE && !PAD ? 3 : 2; // the frame's pixels to one CSS px (the approved pictures' sizes)
-const STREAK = { over: 1.5, boxCssPx: [24, 8] };
+const STREAK = { over: 1.5, boxCssPx: [24, 8], long: 0.9, longOverPx: 100 };
+// D187, the long end, which the median hides behind many flecks: `long90Px` is the 90th percentile streak length
+// in CSS px, `longShare` the share of all streak pixels that lie in streaks longer than STREAK.longOverPx of the
+// picture's own pixels. Read in LONG_WINDOWS: the window a layout's median bars are read in, but Desktop's left
+// widened to the first plate's edge (130 CSS px, 260 of the picture's), so a streak of 100 px fits well inside.
+export const LONG_WINDOWS = PAD ? { nearLeft: WINDOWS.nearLeft } : PHONE ? { nearRight: WINDOWS.nearRight } : { leftWide: { x0: 6, x1: 136, y0: 500, y1: 780 } };
 export function loadFull(file) {
   const w = W * PIXELS, h = H * PIXELS;
   const raw = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-vf', `scale=${w}:${h}:flags=area`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], { maxBuffer: w * h * 3 + 1024 });
@@ -137,28 +156,33 @@ export function streaks(full, win) {
   const bright = new Uint8Array(w * h);
   let lit = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) > STREAK.over * box(x, y)) { bright[y * w + x] = 1; lit++; }
-  const longs = [], talls = [], stack = [];
+  const longs = [], talls = [], sizes = [], stack = [];
   for (let i = 0; i < w * h; i++) {
     if (bright[i] !== 1) continue;
-    let xa = w, xb = 0, ya = h, yb = 0;
+    let xa = w, xb = 0, ya = h, yb = 0, size = 0;
     stack.push(i); bright[i] = 2;
     while (stack.length > 0) {
-      const j = stack.pop(), x = j % w, y = (j - x) / w;
+      const j = stack.pop(), x = j % w, y = (j - x) / w; size++;
       xa = Math.min(xa, x); xb = Math.max(xb, x); ya = Math.min(ya, y); yb = Math.max(yb, y);
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && xx < w && yy >= 0 && yy < h && bright[yy * w + xx] === 1) { bright[yy * w + xx] = 2; stack.push(yy * w + xx); } }
     }
-    longs.push((xb - xa + 1) / k); talls.push((yb - ya + 1) / k);
+    longs.push((xb - xa + 1) / k); talls.push((yb - ya + 1) / k); sizes.push(size);
   }
   const median = (list) => { if (list.length === 0) return 0; const s = [...list].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
-  return { per1000: (longs.length / ((win.x1 - win.x0) * (win.y1 - win.y0))) * 1000, longPx: median(longs), tallPx: median(talls), share: lit / (w * h) };
+  const sorted = [...longs].sort((a, b) => a - b), long90Px = sorted.length === 0 ? 0 : sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * STREAK.long))];
+  let inLong = 0; for (let i = 0; i < longs.length; i++) if (longs[i] * k > STREAK.longOverPx) inLong += sizes[i];
+  return { per1000: (longs.length / ((win.x1 - win.x0) * (win.y1 - win.y0))) * 1000, longPx: median(longs), tallPx: median(talls), share: lit / (w * h), long90Px, longShare: inLong / Math.max(lit, 1), longest: sorted.length === 0 ? 0 : sorted[sorted.length - 1] };
 }
 
+const SKY_ABOVE = [14, 4]; // rows above the horizon between which the sky's colour is read
 export function measure(file, plates) {
   const img = load(file);
   const rows = {};
   for (const side of PHONE ? [] : ['left', 'right']) rows[side] = ROWS_BELOW.map((d) => ({ below: d, ...(rowColour(img, WINDOWS[side], HORIZON_Y + d) ?? {}) }));
   const band = Object.fromEntries(Object.entries(WINDOWS).map(([name, win]) => [name, bands(img, win)]));
-  return { rows, band, mirror: (PHONE ? [] : plates).map((p) => ({ name: p.name, ...mirror(img, p) })) };
+  // D187: each window's colour, and the colour of the sky over the same columns just above the horizon (SKY_ABOVE).
+  const colour = Object.fromEntries(Object.entries(WINDOWS).map(([name, win]) => [name, { water: meanColour(img, win), sky: meanColour(img, { x0: win.x0, x1: win.x1, y0: HORIZON_Y - SKY_ABOVE[0], y1: HORIZON_Y - SKY_ABOVE[1] }) }]));
+  return { rows, band, colour, mirror: (PHONE ? [] : plates).map((p) => ({ name: p.name, ...mirror(img, p) })) };
 }
 
 // D106: the lower third. Mean light and blue over red in windows of open water, the picture's against ours:
@@ -221,6 +245,11 @@ if (isMain) {
     line(`${name} band length px`, p.band[name].longPx, o.band[name].longPx, 0);
     line(`${name} edge (95th row step)`, p.band[name].edge, o.band[name].edge);
   }
+  for (const name of Object.keys(WINDOWS).filter((n) => n.startsWith('far'))) for (const ch of ['r', 'g', 'b']) {
+    line(`${name} mean ${ch}`, p.colour[name].water[ch], o.colour[name].water[ch]);
+    line(`${name} sky above, mean ${ch}`, p.colour[name].sky[ch], o.colour[name].sky[ch]);
+    line(`${name} water / sky above, ${ch}`, p.colour[name].water[ch] / Math.max(p.colour[name].sky[ch], 1e-6), o.colour[name].water[ch] / Math.max(o.colour[name].sky[ch], 1e-6));
+  }
   const pf = loadFull(pictureFile), of = loadFull(oursFile);
   for (const [name, win] of Object.entries(WINDOWS)) {
     const a = streaks(pf, win), b = streaks(of, win);
@@ -228,6 +257,12 @@ if (isMain) {
     line(`${name} streak length px (median)`, a.longPx, b.longPx, 2);
     line(`${name} streak height px (median)`, a.tallPx, b.tallPx, 2);
     line(`${name} bright share of window`, a.share, b.share, 4);
+  }
+  for (const [name, win] of Object.entries(LONG_WINDOWS)) {
+    const a = streaks(pf, win), b = streaks(of, win);
+    line(`${name} streak length px (90th percentile)`, a.long90Px, b.long90Px, 2);
+    line(`${name} share of streak pixels in streaks over ${STREAK.longOverPx} px`, a.longShare, b.longShare, 3);
+    line(`${name} longest streak px`, a.longest, b.longest, 1);
   }
   for (let i = 0; i < p.mirror.length; i++) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);

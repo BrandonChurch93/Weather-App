@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, type Drawn, type DrawnInfo, type Runtime } from '../capture/drawn';
+import { createRuntime, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
@@ -14,7 +14,7 @@ import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
-import { faceOf, screenPropsOf, type Face, type FaceInstant, type FaceSize, type IconsOf } from '../ui/frame/face';
+import { faceOf, screenPropsOf, type IconsOf } from '../ui/frame/face';
 import type { InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
@@ -320,10 +320,9 @@ function start(): void {
    * frame cannot wait on itself.
    */
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
-    const frame = frameLayout(size.width, size.height, insets(), size.layout ?? null);
-    const minutes = instant.worldMinutes ?? at.time ?? minutesOfLocalDay(instant.worldMs, source.utcOffsetMinutes(at.place, instant.worldMs) ?? PLACE_UTC_OFFSET_MINUTES);
+    const frame = frameLayout(size.width, size.height, insets(), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
-    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, minutes, instant.move, instant.opening ?? null);
+    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
     return { panels, icons };
   };
 
@@ -392,15 +391,11 @@ function start(): void {
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
-        // The shapes agreed with the runtime's keeper and the values' owner (Dec 5, 2026, 3:03 AM MT), spread in
-        // so they stand before and after the runtime's type holds them: which launch this is (never in capture,
-        // where the address holds the opening's beat); the screen under Search.
-        ...({
-          opening: capture ? null : opening,
-          under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
-        } as object),
-        // The interface's panels and icons for a frame staged (D153), spread in until the runtime's type holds the name.
-        ...({ face: (at: Address, size: FaceSize, instant: FaceInstant): Face => faceFor(at, size, instant) } as object),
+        // Which launch this is (never in capture, where the address holds the opening's beat); the screen under Search.
+        opening: capture ? null : opening,
+        under: (at) => (at.route === 'search' ? store.underAddress() : null),
+        // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
+        face: (at, size, instant) => faceFor(at, size, instant),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -528,14 +523,24 @@ function start(): void {
       const touch: TouchCalls = live.drawn.touch;
       const frameElement = canvas.parentElement ?? canvas;
       // The Map's view (O16): the fingers are the frame's, the hand and its motion the runtime's (`Runtime.map`,
-      // also `window.drawn.map`; read at each call, so nothing happens until the runtime has it).
-      const mapHand = (): MapHand | null => (live as { map?: MapHand }).map ?? (live.drawn as { map?: MapHand }).map ?? null;
+      // also `window.drawn.map`; read at each call, so nothing happens until the runtime has it). The page's
+      // `window.drawn` is asked first: it holds the runtime's own `drawn.map` once that exists, and a check in a
+      // page can stand its own hand there to read what the fingers tell.
+      const mapHand = (): MapHand | null => (window.drawn as { map?: MapHand }).map ?? (live as { map?: MapHand }).map ?? null;
       const mapFingers = createMapFingers(mapHand);
       const onScene = (target: unknown): boolean => target instanceof Element && target.closest(SCENE_NOT) === null;
       // The Map is the screen shown, no move runs and the runtime has the hand.
       const mapOn = (): boolean => shownAddress().route === 'map' && live.moveNow() === null && mapHand() !== null;
       store.onMapView(() => mapFingers.unwritten());
+      let mapTouch = false;
       mapRested = () => {
+        // While the map takes the fingers the browser takes none of them for its own scroll or zoom on the frame:
+        // set before a touch begins, since a touch reads it where it lands.
+        const takes = shownAddress().route === 'map' && mapHand() !== null;
+        if (takes !== mapTouch) {
+          mapTouch = takes;
+          frameElement.style.touchAction = takes ? 'none' : '';
+        }
         const view = mapFingers.rested();
         if (view !== null && store.address().route === 'map' && view !== store.address().view) store.nav.set({ view }, 'replace');
       };

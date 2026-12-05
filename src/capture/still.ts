@@ -7,13 +7,19 @@
  * Both pictures are the canvas's own bytes; the frame of the fade is their
  * mix at the fade's share, written with no blending. Nothing here reads the time.
  */
-import { DataTexture, GLSL3, Mesh, NearestFilter, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, type WebGLRenderer } from 'three';
+import { DataTexture, GLSL3, Mesh, NearestFilter, NormalBlending, OrthographicCamera, PlaneGeometry, RawShaderMaterial, RGBAFormat, Scene, UnsignedByteType, Vector3, type WebGLRenderer } from 'three';
 
 export interface Still {
   /** Holds a picture: RGBA bytes, bottom row first, as `readPixels` gives them. */
   hold(pixels: Uint8Array, width: number, height: number): void;
   /** Draws the mix of the held picture and `live` (the same form, the same size) at `share` 0 to 1 of the way to `live`. */
   fade(live: Uint8Array, share: number): void;
+  /**
+   * Lays one colour over the picture already on the canvas, at `share` 0 to 1 of the way to the colour, by the card's own
+   * blending: no picture is read back (O17: a whole-frame read back on every live frame of the opening holds the page).
+   * The colour is in bytes, as `OPENING_BLUE` is written.
+   */
+  tint(colour: readonly [number, number, number], share: number): void;
   dispose(): void;
 }
 
@@ -35,6 +41,17 @@ out vec4 colour;
 void main() {
   colour = vec4(mix(texture(held, at).rgb, texture(live, at).rgb, share), 1.0);
 }`;
+// One colour, its strength in alpha: the card mixes it with what is on the canvas.
+const TINT = `
+precision highp float;
+uniform vec3 tint;
+uniform float share;
+out vec4 colour;
+void main() {
+  colour = vec4(tint, share);
+}`;
+/** The most a byte holds: a colour in bytes over this is the colour in the shader's 0 to 1. */
+const BYTE_MOST = 255;
 
 export function createStill(three: WebGLRenderer): Still {
   const scene = new Scene();
@@ -47,6 +64,15 @@ export function createStill(three: WebGLRenderer): Still {
   const mesh = new Mesh(geometry, material);
   mesh.frustumCulled = false;
   scene.add(mesh);
+  // The tint's own quad: blended as source alpha over the canvas (the canvas holds no alpha of its own).
+  const tintMaterial = new RawShaderMaterial({
+    glslVersion: GLSL3, vertexShader: VERTEX, fragmentShader: TINT, depthTest: false, depthWrite: false, transparent: true, blending: NormalBlending,
+    uniforms: { tint: { value: new Vector3() }, share: { value: 0 } },
+  });
+  const tintScene = new Scene();
+  const tintMesh = new Mesh(geometry, tintMaterial);
+  tintMesh.frustumCulled = false;
+  tintScene.add(tintMesh);
   let size = { width: 0, height: 0 };
   const picture = (pixels: Uint8Array, width: number, height: number): DataTexture => {
     const texture = new DataTexture(pixels, width, height, RGBAFormat, UnsignedByteType);
@@ -73,7 +99,17 @@ export function createStill(three: WebGLRenderer): Still {
       three.render(scene, camera);
       three.autoClear = cleared;
     },
+    tint(colour, share) {
+      const cleared = three.autoClear;
+      three.autoClear = false;
+      three.setRenderTarget(null);
+      tintMaterial.uniforms.tint.value.set(colour[0] / BYTE_MOST, colour[1] / BYTE_MOST, colour[2] / BYTE_MOST);
+      tintMaterial.uniforms.share.value = Math.min(1, Math.max(0, share));
+      three.render(tintScene, camera);
+      three.autoClear = cleared;
+    },
     dispose() {
+      tintMaterial.dispose();
       material.uniforms.held.value?.dispose();
       material.uniforms.live.value?.dispose();
       geometry.dispose();
