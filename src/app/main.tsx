@@ -14,7 +14,7 @@ import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, type Address } from './address';
+import { chooseWriteForm, formatAddress, type Address } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createStore, windowHost } from './store';
 
@@ -79,6 +79,15 @@ function start(): void {
   window.drawn = { ready } as unknown as Drawn;
 
   let runtime: Runtime | null = null;
+  /** The times of the frame last drawn: what a screen reads as `props.time`. Null until the picture has drawn one. */
+  let frameTime: { motionBars: number; worldMinutes: number } | null = null;
+  const takeTime = (live: Runtime): boolean => {
+    const info = live.drawn.info();
+    const next = { motionBars: info.motionTime, worldMinutes: info.worldTimeMinutes };
+    const moved = frameTime === null || frameTime.motionBars !== next.motionBars || frameTime.worldMinutes !== next.worldMinutes;
+    frameTime = next;
+    return moved;
+  };
   let note: string | null = null;
 
   const render = () => {
@@ -91,9 +100,11 @@ function start(): void {
             insets={insets()}
             store={store}
             values={emptyValues(store.address())}
-            worldMinutes={worldMinutes()}
-            motionBars={0}
+            worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
+            motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            kinds={Object.keys(config.kinds)}
+            recordedDays={[]}
           />
         )}
       </Shell>,
@@ -134,10 +145,31 @@ function start(): void {
       // The interface follows the address the film sets, then the picture is drawn.
       async setAddress(next, worldTime, motionTime) {
         store.load(next);
-        flushSync(render);
+        worldKey = worldKeyOf(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
+        takeTime(live);
+        flushSync(render);
+      },
+      // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
+      async frame(n) {
+        await live.drawn.frame(n);
+        takeTime(live);
+        flushSync(render);
       },
     };
+
+    // The address is the one holder of state: when the review menu or a link changes what the
+    // picture is made from (place, kind, time, size, data), the picture is told; the frame is drawn again.
+    let worldKey = worldKeyOf(store.address());
+    store.subscribe(() => {
+      const now = store.address();
+      const key = worldKeyOf(now);
+      if (key !== worldKey && address.mode !== 'capture') {
+        worldKey = key;
+        void live.drawn.setAddress(formatAddress(now), null, frameTime?.motionBars ?? 0);
+      }
+      render();
+    });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
     typeFontReady().then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
@@ -167,6 +199,8 @@ function start(): void {
     const tick = () => {
       if (address.mode === 'autopilot') live.drawAutopilot();
       else live.drawLive();
+      // The store's time follows the injected clock: the interface is drawn again when the frame's times moved.
+      if (takeTime(live)) render();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -176,6 +210,11 @@ function start(): void {
 }
 
 /** The parts the device covers, read from the safe area the browser reports. */
+/** The parts of the address the picture is made from. */
+function worldKeyOf(address: Address): string {
+  return [address.place, address.kind, address.time, address.size.name, address.data, address.recorded, address.diag].join('|');
+}
+
 function deviceInsets(): Insets {
   const probe = document.createElement('div');
   probe.style.cssText =

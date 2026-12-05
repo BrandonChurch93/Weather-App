@@ -31,7 +31,7 @@ const SCREENS = [
   ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
   { name: '13-storm', route: 'storm', tab: 'Map', back: '‹ Map' },
   { name: '14-warning', route: 'warning', tab: 'Map', back: '‹ Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
-  { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill', 'search-field'] },
+  { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill'] },
   { name: '16-places', route: 'places', tab: 'Places', back: null },
   { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
 ];
@@ -145,10 +145,11 @@ await withApp(async ({ browser, origin }) => {
       } else if (!seen.search) fail('no search field');
       else {
         const open = screen.route === '' || screen.route === 'search';
-        const width = size === 'iphone' ? 44 : open ? 300 : 236;
+        const phoneSearch = size === 'iphone' && screen.route === 'search';
+        const width = phoneSearch ? 289 : size === 'iphone' ? 44 : open ? 300 : 236;
         if (seen.searchWords !== 'Search a city') fail(`search words: ${seen.searchWords}`);
         if (!near(seen.search.width, width) || !near(seen.search.height, 44)) fail(`search ${seen.search.width} x ${seen.search.height}`);
-        if (!near(seen.search.x + seen.search.width, preset.width - preset.marginPx) || !near(seen.search.y, top)) fail(`search at ${seen.search.x}, ${seen.search.y}`);
+        if (!near(phoneSearch ? seen.search.x : seen.search.x + seen.search.width, phoneSearch ? preset.marginPx : preset.width - preset.marginPx) || !near(seen.search.y, top)) fail(`search at ${seen.search.x}, ${seen.search.y}`);
       }
       // The bottom row of the reading pages.
       if (screen.row) {

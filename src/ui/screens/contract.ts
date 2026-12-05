@@ -96,6 +96,10 @@ export interface Values {
   down?: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null;
   /** True while location is granted, for `no-places`. Absent or false: location is off (R37). */
   locationOn?: boolean;
+  /** The id of the recorded day in play (`20261205T0639Z`), or null. A recorded day is Showcase mode (kit/spec/DATA.md 1.3) that says so in its own words (SCREENS.md 6, rows 9 and 36). */
+  recorded?: string | null;
+  /** The world instant the values are for, ms since the Unix epoch: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
+  instantMs?: number | null;
 }
 
 // ----------------------------------------------------------------- the states
