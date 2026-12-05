@@ -157,7 +157,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       m = {
         'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide }),
         glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms }),
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, uniforms }),
+        // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
+        // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
+        // twice-same caught it). So the mirror's small body takes no cover; every other body's uniforms are the same object as before.
+        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: 0 } } : uniforms }),
       };
       made.set(u, m);
     }
