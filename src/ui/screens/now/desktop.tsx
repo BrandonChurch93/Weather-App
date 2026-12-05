@@ -158,6 +158,42 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
 
 const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 160, dotWarm: 231 };
 
+/**
+ * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
+ * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
+ * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1219) to
+ * rgb(244 199 141) at the warmest (x 1290), the same down a stretch where two hours are as warm (y 284 to 302).
+ */
+const TRACE = {
+  width: 1.5,
+  past: 15,
+  colours: ['rgb(164 199 229)', 'rgb(188 206 217)', 'rgb(226 214 197)', 'rgb(236 207 168)', 'rgb(244 199 141)'],
+} as const;
+
+/**
+ * The line as one path, reference px inside the list: a smooth curve through the points (each bend takes its slope
+ * from its two neighbours), carried past both ends along the end's own slope.
+ */
+export function tracePath(points: readonly (readonly [number, number])[], past: number): string {
+  if (points.length < 2) return '';
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const out = (from: readonly [number, number], to: readonly [number, number]): [number, number] => {
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    return [to[0] + ((to[0] - from[0]) / length) * past, to[1] + ((to[1] - from[1]) / length) * past];
+  };
+  const all = [out(points[1]!, first), ...points, out(points[points.length - 2]!, last)];
+  let path = `M${all[0]![0]} ${all[0]![1]}`;
+  for (let i = 0; i < all.length - 1; i += 1) {
+    const p0 = all[Math.max(0, i - 1)]!;
+    const p1 = all[i]!;
+    const p2 = all[i + 1]!;
+    const p3 = all[Math.min(all.length - 1, i + 2)]!;
+    path += ` C${p1[0] + (p2[0] - p0[0]) / 6} ${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6} ${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]} ${p2[1]}`;
+  }
+  return path;
+}
+
 /** The six hours of the list: each row a part, and one control over the whole list that opens Tonight. */
 export function hoursList(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
@@ -172,9 +208,41 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   const known = raws.filter((n): n is number => n !== null);
   const cool = Math.min(...known);
   const warm = Math.max(...known);
+  const dotAt = (raw: number | null): number | null => (raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool));
+  const points = raws.flatMap((raw, i): [number, number][] => (raw === null ? [] : [[dotAt(raw)!, i * HOURS.step + 18]]));
+  const height = rows.length * HOURS.step;
+  // The line lies under the rows, so every dot stands on it.
+  const trace: ScreenPart[] =
+    points.length < 2
+      ? []
+      : [
+          {
+            name: 'own:trace',
+            at: { x: HOURS.x, y: HOURS.y, width: HOURS.width, height },
+            content: (
+              <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
+                <defs>
+                  <linearGradient id="hours-trace-colour" gradientUnits="userSpaceOnUse" x1={HOURS.dotCool} y1={0} x2={HOURS.dotWarm} y2={0}>
+                    {TRACE.colours.map((colour, i) => <stop key={colour} offset={i / (TRACE.colours.length - 1)} stopColor={colour} />)}
+                  </linearGradient>
+                  <linearGradient id="hours-trace-ends" gradientUnits="userSpaceOnUse" x1={0} y1={points[0]![1] - TRACE.past} x2={0} y2={points[points.length - 1]![1] + TRACE.past}>
+                    <stop offset={0} stopColor="#000" />
+                    <stop offset={TRACE.past / (points[points.length - 1]![1] - points[0]![1] + 2 * TRACE.past)} stopColor="#fff" />
+                    <stop offset={1 - TRACE.past / (points[points.length - 1]![1] - points[0]![1] + 2 * TRACE.past)} stopColor="#fff" />
+                    <stop offset={1} stopColor="#000" />
+                  </linearGradient>
+                  <mask id="hours-trace-mask" maskUnits="userSpaceOnUse" x={0} y={-TRACE.past} width={HOURS.width} height={height + 2 * TRACE.past}>
+                    <rect x={0} y={-TRACE.past} width={HOURS.width} height={height + 2 * TRACE.past} fill="url(#hours-trace-ends)" />
+                  </mask>
+                </defs>
+                <path d={tracePath(points, TRACE.past)} fill="none" stroke="url(#hours-trace-colour)" strokeWidth={TRACE.width} strokeLinecap="round" mask="url(#hours-trace-mask)" />
+              </svg>
+            ),
+          },
+        ];
   const out: ScreenPart[] = rows.map((row, i) => {
     const raw = raws[i];
-    const dot = raw === null ? null : HOURS.dotCool + (warm === cool ? 0.5 : (raw - cool) / (warm - cool)) * (HOURS.dotWarm - HOURS.dotCool);
+    const dot = dotAt(raw ?? null);
     return {
       name: `hour:${row.k}` as const,
       group: 'hours' as const,
@@ -201,7 +269,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
     spoken: `${copy.readAloud.hours}. ${copy.readAloud.opens(copy.screen.tonight)}`,
     content: <Box fill />,
   });
-  return out;
+  return [...trace, ...out];
 }
 
 const READING_AT: Record<ReadingName, [number, number]> = { wind: [1058, 394], humidity: [1208, 394], pressure: [1058, 460], sun: [1208, 460] };
