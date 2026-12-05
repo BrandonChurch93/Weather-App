@@ -30,6 +30,9 @@ function checkDraw(row, where, config) {
 
 const whole = (n) => Number.isInteger(n) && n >= 0;
 
+/** True when the config's own rows of a unit have frames: every still there has a whole frame number. */
+export const configHasRows = (row) => Array.isArray(row?.stills) && row.stills.length > 0 && row.stills.every((still) => whole(still.frame));
+
 /**
  * Reads and checks a unit's judged rows (the shape is written in tools/judged/README.md).
  * Returns the rows with every absent field filled, and the hash of the file as read.
@@ -37,11 +40,24 @@ const whole = (n) => Number.isInteger(n) && n >= 0;
 export function readRows(unit, path = null, config = readJson('config/showcase.json')) {
   const row = config.units.find((entry) => entry.id === unit);
   if (!row) fail(`No unit named ${unit} in config/showcase.json, units.`);
-  const file = path ?? rowsPathOf(unit);
-  const full = resolve(ROOT, file);
-  if (!existsSync(full)) fail(`The judged rows of ${unit} are not at ${file}. Give them with --rows <path>.`);
-  const text = readFileSync(full, 'utf8');
-  const rows = JSON.parse(text);
+  // Where the rows are read from (the lead's ruling, Dec 5, 2026): the file given by --rows; else the config's own
+  // rows of the unit, `units[<unit>]`, once they have frames (every still of the unit there has a whole frame number);
+  // else tools/judged/<unit>.json. The tools print which was read.
+  const inConfig = path === null && configHasRows(row);
+  let file;
+  let text;
+  let rows;
+  if (inConfig) {
+    file = `config/showcase.json, units[${unit}]`;
+    rows = { unit, fps: config.film.fps, provisional: false, says: null, stills: row.stills, clip: whole(row.clip?.frames) ? row.clip : null };
+    text = JSON.stringify(rows);
+  } else {
+    file = path ?? rowsPathOf(unit);
+    const full = resolve(ROOT, file);
+    if (!existsSync(full)) fail(`The judged rows of ${unit} are not in config/showcase.json (its stills have no frames yet) and not at ${file}. Give them with --rows <path>.`);
+    text = readFileSync(full, 'utf8');
+    rows = JSON.parse(text);
+  }
   if (rows.unit !== unit) fail(`${file}: unit is ${JSON.stringify(rows.unit)}, not ${unit}.`);
   if (rows.fps !== config.film.fps) fail(`${file}: fps is ${rows.fps}; frames count at film.fps, ${config.film.fps}.`);
   if (!Array.isArray(rows.stills) || rows.stills.length !== row.stills.length) fail(`${file}: ${row.stills.length} stills are owed (config, units), ${rows.stills?.length ?? 0} are given.`);
@@ -87,7 +103,7 @@ export function readRows(unit, path = null, config = readJson('config/showcase.j
       parts, sheetFrames: rows.clip.sheetFrames ?? 16,
     };
   }
-  return { unit, fps: rows.fps, provisional: rows.provisional === true, says: rows.says ?? null, stills, clip, file, sha256: sha256(text) };
+  return { unit, fps: rows.fps, provisional: rows.provisional === true, says: rows.says ?? null, stills, clip, file, from: inConfig ? 'config' : path ? 'the file given by --rows' : 'tools/judged', sha256: sha256(text) };
 }
 
 /** The clip's frames a motion sheet is made of: `count` frames evenly spaced over each part, first and last of the part among them. */

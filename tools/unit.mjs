@@ -60,7 +60,7 @@ if (rows.clip && only !== 'stills') {
     jobs.push({ what: `clip ${frameName(frame)}`, draw: rows.clip, frame, png: join(folder, 'clip', `${frameName(frame)}.png`), record: join(folder, 'clip', `${frameName(frame)}.json`), ownPage: false, extra: { unit, shows: rows.clip.shows, key: null, compare: null, rows: rowsRecord } });
   }
 }
-say(`unit ${unit}: rows ${rows.file} (${rows.sha256.slice(0, 12)}${rows.provisional ? ', PROVISIONAL' : ''})`);
+say(`unit ${unit}: rows read from ${rows.file} (${rows.from}; ${rows.sha256.slice(0, 12)}${rows.provisional ? ', PROVISIONAL' : ''})`);
 const { drawn, owed: left, stopped, seconds } = await drawFrames(config, jobs, { minutes, fresh, say });
 
 writeJson(join(folder, 'unit.json'), {

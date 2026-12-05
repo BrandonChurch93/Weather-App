@@ -136,3 +136,21 @@ test('judged rows: a "before" step may set a cue, and a call the page does not h
     all.clip.before = [{ call: 'evaluate', args: [] }];
   }), config), /before/);
 });
+
+test('judged rows: read from the config once the unit\'s stills there have frames, else from tools/judged', () => {
+  const before = readRows('rainbow', null, config);
+  assert.equal(before.from, 'tools/judged');
+  assert.equal(before.file, 'tools/judged/rainbow.json');
+  const written = structuredClone(config);
+  const unit = written.units.find((entry) => entry.id === 'rainbow');
+  unit.stills = unit.stills.map((still, at) => ({ ...still, id: ['desktop', 'ipad', 'iphone', 'closeup'][at], size: ['desktop', 'ipad', 'iphone', 'desktop'][at], frame: 240 }));
+  unit.clip = { ...unit.clip, size: 'desktop', frames: 600 };
+  const rows = readRows('rainbow', null, written);
+  assert.equal(rows.from, 'config');
+  assert.equal(rows.file, 'config/showcase.json, units[rainbow]');
+  assert.equal(rows.provisional, false);
+  assert.equal(rows.clip.frames, 600);
+  assert.equal(rows.stills[0].shows, unit.stills[0].shows);
+  // A file given by --rows is read whatever the config holds.
+  assert.equal(readRows('rainbow', 'tools/judged/rainbow.json', written).from, 'the file given by --rows');
+});

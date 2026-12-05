@@ -24,18 +24,38 @@ import { join } from 'node:path';
 import { ROOT, machine, readJson, sha256 } from './lib/facts.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
 
-/** The test names a unit's sheet gives, in the order of the sheet, each once. */
-export function namesOnSheet(text) {
+/**
+ * The tests a unit's sheet gives on its "Test" and "Tests" rows, in the order of the sheet.
+ * A row is a list of names when it starts with one in backticks: each item of the list (cut at commas and
+ * semicolons, brackets left out) that starts with a name gives that name. A word in backticks later in an item
+ * (`capture`, `turn`) is a word of the app, not a test. A row that starts with plain words is a test written in
+ * words: it has no name to find a test by, and is returned apart.
+ * Each carries the heading it stands under (the part that owns it) and the row's source cell.
+ */
+export function testsOnSheet(text) {
   const names = [];
+  const inWords = [];
+  let under = '';
   for (const line of text.split('\n')) {
+    const heading = /^#{2,4}\s+(.*)$/.exec(line);
+    if (heading) under = heading[1].trim();
     const cells = line.split('|').map((cell) => cell.trim());
     if (cells.length < 4 || !/^Tests?$/.test(cells[1])) continue;
-    for (const found of cells[2].matchAll(/`([a-z][a-z0-9]*(?:-[a-z0-9]+)*)`/g)) {
-      if (!names.includes(found[1])) names.push(found[1]);
+    const source = cells.slice(3, -1).join(' | ').replace(/`/g, '');
+    let cell = cells[2];
+    for (let before = ''; before !== cell;) {
+      before = cell;
+      cell = cell.replace(/\([^()]*\)/g, '');
     }
+    const found = cell.split(/[,;]/).map((item) => /^\s*`([a-z][a-z0-9]*(?:-[a-z0-9]+)*)`/.exec(item)).filter(Boolean).map((m) => m[1]);
+    if (found.length === 0) inWords.push({ under, source, says: cells[2] });
+    for (const name of found) if (!names.some((one) => one.name === name)) names.push({ name, under, source });
   }
-  return names;
+  return { names, inWords };
 }
+
+/** The names alone. */
+export const namesOnSheet = (text) => testsOnSheet(text).names.map((one) => one.name);
 
 /** Where a name's test is: { file, how } or null. `files` maps a test file's name to its text. */
 export function fileOf(name, files) {
@@ -66,11 +86,23 @@ if (here) {
   }
   const sheet = readFileSync(join(ROOT, sheetPath), 'utf8');
   const files = new Map(readdirSync(join(ROOT, 'tests')).filter((file) => /\.test\.(ts|mjs)$/.test(file) && !file.startsWith('tools-')).map((file) => [file, readFileSync(join(ROOT, 'tests', file), 'utf8')]));
-  const names = namesOnSheet(sheet).map((name) => ({ name, ...(fileOf(name, files) ?? { file: null, how: 'no test found' }) }));
+  const read = testsOnSheet(sheet);
+  const names = read.names.map((one) => ({ ...one, ...(fileOf(one.name, files) ?? { file: null, how: 'no test found' }) }));
   const toRun = [...new Set(names.filter((one) => one.file).map((one) => one.file))].sort();
-  console.log(`measure ${unit}: ${names.length} names on ${sheetPath}, ${names.filter((one) => one.file).length} with a test in ${toRun.length} files, ${names.filter((one) => !one.file).length} with no test found`);
+  console.log(`measure ${unit}: ${names.length} names on ${sheetPath}, ${names.filter((one) => one.file).length} with a test in ${toRun.length} files, ${names.filter((one) => !one.file).length} with no test found; ${read.inWords.length} tests written in words, with no name`);
+  // The names with no test, by the part of the sheet that owns each: a list to paste into orders.
+  const owedList = () => {
+    const groups = new Map();
+    for (const one of names.filter((each) => !each.file)) {
+      const key = `${one.under} (${one.source})`;
+      groups.set(key, [...(groups.get(key) ?? []), one.name]);
+    }
+    return [...groups].map(([key, list]) => `- ${key}: ${list.map((name) => `\`${name}\``).join(', ')}`);
+  };
   if (flag('list')) {
     for (const one of names) console.log(`  ${one.name}: ${one.file ? `tests/${one.file} (${one.how})` : 'no test found'}`);
+    console.log(`no test found, by the part that owns each (${names.filter((one) => !one.file).length}):`);
+    for (const line of owedList()) console.log(line);
     process.exit(0);
   }
   mkdirSync(join(WORK, 'measure'), { recursive: true });
@@ -92,10 +124,14 @@ if (here) {
   writeJson(join(WORK, 'measure', `${unit}.json`), {
     what: `measures of ${unit}`, unit, commit: git('rev-parse', 'HEAD'), treeClean: git('status', '--porcelain') === '', sheet: sheetPath, sheetSha256: sha256(sheet),
     configSha256: sha256(readFileSync(join(ROOT, 'config', 'showcase.json'))), toolSha256: sha256(readFileSync(new URL(import.meta.url))),
-    names: names.map((one) => ({ name: one.name, file: one.file ? `tests/${one.file}` : null, how: one.how, result: one.file ? results[one.file] : 'no test found' })),
+    inWords: read.inWords,
+    names: names.map((one) => ({ name: one.name, under: one.under, source: one.source, file: one.file ? `tests/${one.file}` : null, how: one.how, result: one.file ? results[one.file] : 'no test found' })),
     files: results, failed, noTestFound: none, machine: machine(), fps: readJson('config/showcase.json').film.fps,
   });
-  if (none.length > 0) console.log(`  no test found for: ${none.join(', ')}`);
+  if (none.length > 0) {
+    console.log(`no test found, by the part that owns each (${none.length}):`);
+    for (const line of owedList()) console.log(line);
+  }
   console.log(`measure ${unit}: ${toRun.length - failed.length} of ${toRun.length} files pass${failed.length > 0 ? `; FAIL ${failed.join(', ')}` : ''}; ${none.length} names with no test found`);
   process.exit(failed.length > 0 ? 1 : 0);
 }
