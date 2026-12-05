@@ -238,6 +238,10 @@
   text-transform: uppercase;
 }
 
+.iphone .label {
+  letter-spacing: 0.05em;
+}
+
 .label.lit {
   --type-white: 1;
 }

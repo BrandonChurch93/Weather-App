@@ -15,7 +15,7 @@ import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
 import { faceOf, screenPropsOf, type IconsOf } from '../ui/frame/face';
-import type { InterfacePanels } from '../ui/frame/panels';
+import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
@@ -26,7 +26,7 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
-import { ringSeenIn, screenIcons } from '../ui/screens/icons';
+import { ringSeen, screenIcons } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -285,6 +285,10 @@ function start(): void {
    */
   let panelScroll: PanelScroll | null = null;
 
+  // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
+  // stand-in drawer draws the picture, where no picture can be drawn at all, and while the controls are a stand-in.
+  let canvasGlass = canvasDrawsGlass(address.diag, drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
   const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
     faceOf(
@@ -326,7 +330,7 @@ function start(): void {
     const frame = frameLayout(size.width, size.height, insets(), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
-    return { panels, icons };
+    return { panels: panelsForCanvas(panels), icons };
   };
 
   const render = () => {
@@ -342,6 +346,7 @@ function start(): void {
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            canvasGlass={canvasGlass}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
             shown={shown}
@@ -400,7 +405,7 @@ function start(): void {
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
-        ring: (size) => ringSeenIn(size.width, size.height, insets()),
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -410,6 +415,7 @@ function start(): void {
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
+      canvasGlass = false;
       rejectReady(error);
       render();
       return;
