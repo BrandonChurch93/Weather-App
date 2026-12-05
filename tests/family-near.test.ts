@@ -29,7 +29,8 @@ describe('the family: the suns as the small lights of light()', () => {
   });
   it('the colour is the inner light through the amber, no number of its own; red most, blue least', () => {
     const [light] = sunLights(frame(['I01']));
-    expect(light.colour).toEqual(SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)));
+    // D233 item 4: out of the ball through its denser skin too, so the light is the ball's seen colour (redder), still no number of its own.
+    expect(light.colour).toEqual(SUN.amberAcross.map((across) => SUN.glow * Math.exp(((-across * SUN.climb) / 2) * (1 + SUN.skinShare * (SUN.skinTimes - 1)))));
     expect(light.colour[0]).toBeGreaterThan(light.colour[1]); expect(light.colour[1]).toBeGreaterThan(light.colour[2]);
     expect(Math.max(...light.colour)).toBeLessThanOrEqual(SUN.glow);
   });
@@ -49,6 +50,7 @@ describe('the family: the suns as the small lights of light()', () => {
     expect(STAND_IN_CLOUD_BESIDE_SUN).toBe(false);
     expect(cloud('I03').milk!.sun).toBe(CLOUD.milk.sun); expect(cloud('I03').milk!.sunEven).toBeUndefined();
     const small = glassFrag(0, false, 'solid', false, { small: true, body: 3 });
-    expect(small).toContain('if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby) * uMilkNear;');
+    // D233 item 4 (no bands): from four sides, so no lobe has a lit and an unlit half.
+    expect(small).toContain('if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby) * uMilkNear;');
   });
 });

@@ -77,7 +77,7 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (piece.rim !== undefined) solid.rim = piece.rim;
   if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
   if (piece.tube !== undefined) solid.tube = piece.tube;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast };
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, raySide: SUN.raySide, rayDark: SUN.rayDark, mirror: SUN.ballMirror, under: SUN.glowUnder, coreReach: SUN.coreReach, coreLeast: SUN.coreLeast };
   if (piece.milk) solid.milk = { lobes: piece.milk.masses, sigmaPerM: piece.milk.depthAcross / (Math.sqrt(Math.PI) * Math.max(...piece.milk.masses.map((mass) => mass[3]))), tileM: piece.milk.tileM, noise: piece.milk.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: piece.milk.sun, ...(piece.milk.fill ? { fill: piece.milk.fill } : {}), ...(piece.milk.thinBright ? { thinBright: piece.milk.thinBright } : {}), ...(piece.milk.rimSoft ? { rimSoft: piece.milk.rimSoft } : {}), ...(piece.milk.facet ? { facet: piece.milk.facet } : {}), ...(piece.milk.sunEven ? { sunEven: piece.milk.sunEven } : {}), ...(piece.milk.near ? { near: piece.milk.near } : {}), ...(piece.milk.billow ? { billow: piece.milk.billow } : {}), ...(piece.milk.shade ? { shade: piece.milk.shade } : {}) };
   return solid;
 }
@@ -150,12 +150,13 @@ const leanAcross = (object: WorldObject, depthM: number): number => -shearAmount
  * The suns of the frame as the scene's small lights (the lead's D127 item 6, D165 item 4, D199 item 5: the bodies take the
  * world's `near`, now in light()): each sun's ball where the icons' drawer stands it, its radius, and its colour at its own
  * surface, which is no number of its own: the inner light (`SUN.glow`) through the amber as the glass leads it out of the
- * ball's middle (`SUN.amberAcross` over `SUN.climb` half way). A formula of the frame alone, so it is the same in every pass.
+ * ball's middle (`SUN.amberAcross` over `SUN.climb` half way) and through its denser skin (`SUN.skinShare` of the way, `SUN.skinTimes`
+ * as dense: the lead's D233 item 4, the light that leaves the ball is the ball's seen colour). A formula of the frame alone, so it is the same in every pass.
  */
 export function sunLights(frame: WorldFrame): NearLight[] {
   const loop = loopAt(frame.motionBars), lights: NearLight[] = [];
   const plates = frame.objects.filter((object) => object.part === 'platforms');
-  const colour = SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)) as [number, number, number];
+  const colour = SUN.amberAcross.map((across) => SUN.glow * Math.exp(((-across * SUN.climb) / 2) * (1 + SUN.skinShare * (SUN.skinTimes - 1)))) as [number, number, number];
   for (const icon of frame.objects) {
     if (icon.part !== 'small-icons' || !here(icon)) continue;
     const code = codeOf(icon);

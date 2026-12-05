@@ -97,7 +97,7 @@ export interface GlassDressOptions {
    * share of the sky's mirror on the body's upper half. `ballRim`, `ballRimThin`: the ball's own bright line, its
    * amount and the power that thins it. Only what the kit says glows may name one (METHOD line 73).
    */
-  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; coreReach?: number; coreLeast?: number; /** The clear glass outside the ball (the rays): the share by which its bright lines fall on the edge away from the sun of light(), across the sight (0 or none: both edges alike). */ raySide?: number; /** And the share by which what is seen through that far edge is darkened to a thin dark line (0 or none). */ rayDark?: number; /** The sky's mirror on the body's face, times this (1 or none: the glass's own). */ mirror?: number };
+  fire?: { rgb: readonly [number, number, number]; radiusM: number; bodyShare: number; skinShare: number; skinTimes: number; low: number; reach: number; root: number; rootReach: number; climb: number; glint: number; glintPower: number; dome: number; ballRim: number; ballRimThin: number; coreReach?: number; coreLeast?: number; /** The clear glass outside the ball (the rays): the share by which its bright lines fall on the edge away from the sun of light(), across the sight (0 or none: both edges alike). */ raySide?: number; /** And the share by which what is seen through that far edge is darkened to a thin dark line (0 or none). */ rayDark?: number; /** The sky's mirror on the body's face, times this (1 or none: the glass's own). */ /** The inner light falls under its own level too, as a bell this share of the radius wide (0 or none: full under it). */ under?: number; mirror?: number };
   /**
    * A solid only: a body of vapour by formula (METHOD part 2, no march): soft masses in the mesh's own space (x, y, z,
    * soft radius, metres), what a metre of it takes of the light, the noise's tile in metres and how deep it eats (0
@@ -180,7 +180,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uFireLook = { value: new THREE.Vector4(f.reach, f.root, f.glint, f.glintPower) };
       own.uFireMore = { value: new THREE.Vector4(f.climb, f.ballRim, f.ballRimThin, f.rootReach) };
       own.uFireCore = { value: new THREE.Vector2(f.coreReach ?? 0, f.coreLeast ?? 1) };
-      own.uFireEdge = { value: new THREE.Vector4(f.raySide ?? 0, f.rayDark ?? 0, f.mirror ?? 1, 0) };
+      own.uFireEdge = { value: new THREE.Vector4(f.raySide ?? 0, f.rayDark ?? 0, f.mirror ?? 1, f.under ?? 0) };
     }
     if (opts.milk) {
       own.uMilkLobe = { value: opts.milk.lobes.map((lobe) => new THREE.Vector4(...lobe)) };
