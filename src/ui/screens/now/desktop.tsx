@@ -1,10 +1,10 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
 import type { CSSProperties } from 'react';
-import { copy, joined } from '../../copy';
+import { copy } from '../../copy';
 import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
 import { Box, Put, T, WithUnit } from '../shared/Type';
-import { bare, numberOf, sentences, shortMinutes } from '../shared/words';
+import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -107,7 +107,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   const high = values.get('day[0].high');
   const low = values.get('day[0].low');
   const note = rows.note === undefined ? undefined : values.get('now.note');
-  const feelsLine = joined(feels ? copy.feelsLike(feels.text) : '', high && low ? copy.highLow[feelsForm](high.text, low.text) : '');
+  const feelsLine = present(feels ? copy.feelsLike(feels.text) : null, high && low ? copy.highLow[feelsForm](high.text, low.text) : null);
   const lines = note ? sentences(note.text).slice(0, 2) : [];
   return [
     {

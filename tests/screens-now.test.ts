@@ -137,6 +137,22 @@ describe('Now', () => {
     expect([one.at.width, one.at.height]).toEqual([140, 94]);
     expect(text(parts, 'day:4')).toEqual(['MON', '85°', '59°']);
   });
+  it('a value that is absent takes its separator with it: no feels line ends in a hanging dot', () => {
+    const without = (...gone: string[]): Values => ({ ...day, get: (name: string) => (gone.includes(name) ? undefined : day.get(name as never)), count: day.count } as unknown as Values);
+    for (const layout of THREE) {
+      expect(text(give(now, layout, without('day[0].high')), 'hero')[2], layout).toBe('Feels like 62°');
+      expect(text(give(now, layout, without('day[0].low')), 'hero')[2], layout).toBe('Feels like 62°');
+      expect(text(give(now, layout, without('now.feels')), 'hero')[2], layout).toBe('High 84° · Low 57°');
+      expect(text(give(now, layout, without('now.feels', 'day[0].high')), 'hero').slice(0, 2), layout).toEqual(['64°', 'Light rain']);
+      for (const screen of [now, tonight, week]) {
+        for (const gone of ['place.state', 'place.time', 'place.date', 'wind.dir', 'wind.gust', 'hum.dew', 'sun.until', 'day[0].high', 'day[2].low', 'day[3].pop', 'hour[1].pop', 'now.feels']) {
+          for (const part of give(screen, layout, without(gone))) {
+            for (const piece of pieces(part)) expect(piece, `${screen.route} ${layout} ${part.name} without ${gone}`).not.toMatch(/^[·,]|[·,]$|·\s*·|undefined|null/);
+          }
+        }
+      }
+    }
+  });
   it('the date line carries the word Showcase outside capture, and not in capture', () => {
     expect(text(give(now, 'desktop', day, 'live'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM · Showcase');
     expect(text(give(now, 'desktop', day, 'capture'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM');

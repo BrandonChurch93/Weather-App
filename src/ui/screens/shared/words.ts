@@ -1,6 +1,6 @@
 // Words of a value that is already written. Nothing here formats a number:
 // each function only cuts or swaps the unit words of `src/ui/copy.ts`.
-import { copy } from '../../copy';
+import { copy, joined } from '../../copy';
 
 const UNITS: readonly string[] = [copy.unit.speed, copy.unit.inches, copy.unit.miles, copy.unit.feet, copy.unit.am, copy.unit.pm];
 
@@ -39,3 +39,6 @@ export function hourOfDay(text: string): number | null {
   if (!late && !text.endsWith(copy.unit.am)) return null;
   return (Number(found[1]) % 12) + (late ? 12 : 0);
 }
+
+/** Joins the written pieces that are there with the separator: a piece with no value takes its separator with it. */
+export const present = (...pieces: readonly (string | undefined | null)[]): string => joined(...pieces.filter((piece): piece is string => typeof piece === 'string' && piece !== ''));

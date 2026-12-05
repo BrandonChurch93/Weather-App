@@ -8,11 +8,11 @@ import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
-/** The columns of type, reference px: first centre, step, top of the rows, width, and the tops of the four rows inside. */
+/** The columns of type, reference px: first centre, step, top of the rows, width, and the tops of the four rows inside. Each day's type is centred on its own plate as the approved pictures draw it. */
 const COLUMNS: Record<Size, { first: number; step: number; y: number; width: number; rows: readonly [number, number, number, number] }> = {
   desktop: { first: 236, step: 156.4, y: 668, width: 110, rows: [2, 17.5, 39.5, 58.5] },
   ipad: { first: 180, step: 138.7, y: 716, width: 100, rows: [2, 19.5, 39.5, 57.5] },
-  iphone: { first: 46, step: 50.2, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
+  iphone: { first: 42, step: 51.3, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
 };
 const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
 

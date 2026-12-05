@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "8ad545f684d8debe441b77bc3113d95057348d183673a0e1234f9ae710019234",
+      "sha256": "e08ebca1aa591b62f554d82217f573ebd52de20f9275c4c69c88b797d7801012",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
