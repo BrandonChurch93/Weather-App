@@ -131,6 +131,10 @@ export const GLASS = {
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
+  // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
+  // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
+  // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
+  lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape

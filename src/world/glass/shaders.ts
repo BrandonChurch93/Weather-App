@@ -344,6 +344,33 @@ vec3 lobeNormal(vec3 p){
 }
 // The face's radius of bend toward the eye: how far one must go along the face for its direction to turn by one
 // radian, read over a named step. Held between named shares of the lobe's own radius.
+// The whole body as one lens. Each lobe bends the world behind it by its own round face, so a line far behind (the
+// bow) would jump where two lobes meet. For the world far behind, past the wall's own lines, the body is read as one
+// smooth shape instead: the lobes joined over a named wide roundness (uLens.x), its face at the point in front and
+// at the point behind, and a wall of the named share of the radius on both. uLens: the roundness in metres, the
+// share of this reading, and the wall's places from and to which it comes in.
+uniform vec4 uLens;
+vec3 lensNormal(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec2 e = vec2(uNormalStep, -uNormalStep); vec4 f = vec4(1e3);
+  for(int i = 0; i < NL; i++){
+    vec3 c = uLobe[i].xyz; float r = uLobe[i].w;
+    f = vec4(sminf(f.x, length(pl + e.xyy - c) - r, uLens.x), sminf(f.y, length(pl + e.yyx - c) - r, uLens.x), sminf(f.z, length(pl + e.yxy - c) - r, uLens.x), sminf(f.w, length(pl + e.xxx - c) - r, uLens.x));
+  }
+  return safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
+}
+// A ray's way through one wall of a round shell whose wall is the share ws of its radius: in by the outer face
+// (n the face toward the ray) and out by the inner one, or out from the hollow by the inner face (n the face ahead)
+// and the outer one. A ray the wall cannot pass keeps its way.
+vec3 intoWall(vec3 d, vec3 n, float ws){
+  vec3 dg = refract(d, n, 1.0 / uIor); float b = dot(n, dg); float ri = 1.0 - ws;
+  float t = -b - sqrt(max(b * b - (1.0 - ri * ri), 0.0));
+  vec3 o = refract(dg, (n + dg * t) / ri, uIor); return dot(o, o) < 0.5 ? d : o;
+}
+vec3 outOfWall(vec3 d, vec3 n, float ws){
+  vec3 dg = refract(d, -n, 1.0 / uIor); float ri = 1.0 - ws; float b = ri * dot(n, dg);
+  float t = -b + sqrt(max(b * b + (1.0 - ri * ri), 0.0));
+  vec3 o = refract(dg, -safeNormalize(n * ri + dg * t), uIor); return dot(o, o) < 0.5 ? d : o;
+}
 float faceRadius(vec3 p, vec3 V, vec3 N, float R){
   vec3 u = N * dot(V, N) - V; float ul = length(u); if(ul < 1e-4) return R;
   vec3 N2 = lobeNormal(p + u / ul * uCurve.x);
@@ -516,7 +543,14 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
     vec3 dout = refract(dg2, -N4, uIor);
     if(dot(dout, dout) < 0.5) dout = reflect(dg2, -N4);
     path += t2;
+#if OWN_SHAPE == 1
+    // The world far behind the large cloud, past its wall's lines, is bent by the whole body as one lens (see
+    // lensNormal), so the bow crosses a seam between two lobes in one piece.
+    vec3 dcw = intoWall(V, lensNormal(Wp), uWall); vec3 Nbw = lensNormal(P3); if(dot(Nbw, dcw) < 0.0) Nbw = -Nbw;
+    vec2 uv = proj(P4 + safeNormalize(mix(dout, outOfWall(dcw, Nbw, uWall), uLens.y * smoothstep(uLens.z, uLens.w, place))) * uReach);
+#else
     vec2 uv = proj(P4 + dout * uReach);
+#endif
     if(inFrame(uv)){
 #if SPLIT == 1
       vec2 dv = (uv - suv) * uSplit;
