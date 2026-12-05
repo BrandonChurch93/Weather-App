@@ -5,12 +5,15 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { ALERTS_ADDRESS, ALLOWED_HOSTS, RETRY_WAITS_MS, courteous, liveSet, pointAddress, recordedFolder, screenValues, setValues, type RawSet, type SetValues } from '../src/data/load';
 import { AuthoredError } from '../src/data/parse';
+import type { Values } from '../src/ui/screens/contract';
 import { sky } from '../src/data/sky';
 import * as u from '../src/data/units';
 import type { PlaceValues } from '../src/data/values';
 import { RECORDED, SHOWCASE, diskSet } from './dataSet';
 
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
+/** The eight columns of an hour chart: NOW, then the seven hours after the hour NOW stands in for. */
+const CHART = [0, 2, 3, 4, 5, 6, 7, 8];
 let raw: RawSet;
 let day: SetValues;
 const spot = (id: string): { latitude: number; longitude: number } => (raw.manifest as { places: { id: string; latitude: number; longitude: number }[] }).places.find((p) => p.id === id)!;
@@ -75,11 +78,13 @@ describe('the recorded day 20261205T0639Z', () => {
     expect(place('new-york-ny').kind).toBe('rain');
     expect(text(place('atlanta-ga'), 'place.date')).toBe('Saturday, December 5');
   });
-  it('holds 25 hours and 7 days for every place, each written by the units module', () => {
+  it('holds NOW, 25 hours and 7 days for every place, each written by the units module', () => {
     for (const p of day.places) {
-      expect(p.hourCount).toBe(25);
+      expect(p.hourCount).toBe(26);
       expect(p.dayCount).toBe(7);
-      for (let k = 0; k < p.hourCount; k++) {
+      expect(text(p, 'hour[0].label')).toBe('NOW');
+      expect(text(p, 'hour[0].temp')).toBe(text(p, 'now.temp'));
+      for (let k = 1; k < p.hourCount; k++) {
         expect(text(p, `hour[${k}].label`), `${p.id} hour ${k}`).toMatch(/^(1[0-2]|[1-9]) (AM|PM)$/);
         expect(text(p, `hour[${k}].temp`)).toMatch(/^-?\d+°$/);
         expect(text(p, `hour[${k}].icon`)).toMatch(/^I\d\d$/);
@@ -225,17 +230,18 @@ describe('missing replies (section 12)', () => {
 
 describe('numbers that must agree, at the level of values (SCREENS 7), on the recorded day', () => {
   it('1, 25, 27: the slot the screens read gives the same characters as the map, and a city reads its own place', () => {
-    const slot = screenValues(day, 'denver-co');
+    // The slot is the screens' own `Values`: this line is the proof, at compile time.
+    const slot: Values = screenValues(day, 'denver-co');
     expect(slot.get('now.temp')?.text).toBe('36°');
     expect(slot.get('city[denver-co].temp')?.text).toBe(slot.get('now.temp')?.text);
     expect(slot.get('city[seattle-wa].temp')?.text).toBe(text(place('seattle-wa'), 'now.temp'));
     expect(slot.get('place.time')?.text).toBe('11:39 PM');
     expect(slot.get('place.date')?.text).toBe('Friday, December 4');
-    expect(slot.count('hour')).toBe(25);
+    expect(slot.count('hour')).toBe(26);
     expect(slot.count('day')).toBe(7);
     expect(slot.ids('place')).toHaveLength(5);
     expect(slot.mode).toBe('showcase');
-    expect(slot.get('no.such.value')).toBeUndefined();
+    expect(screenValues(day, 'denver-co').get('no.such.value')).toBeUndefined();
   });
   it('4, 5, 8: every low is at or under its high, and tonight is not colder than the low', () => {
     for (const p of day.places) {
@@ -271,7 +277,7 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   });
   it('13: "Easing to" names the lowest value in the Wind hour chart', () => {
     const d = place('denver-co');
-    const lowest = Math.min(...Array.from({ length: 8 }, (_, k) => num(d, `hour[${k}].wind`)));
+    const lowest = Math.min(...CHART.map((k) => num(d, `hour[${k}].wind`)));
     expect(text(d, 'wind.outlook')).toBe(`Easing to ${lowest} mph overnight.`);
   });
   it('15: the dew point is not above the temperature', () => {
@@ -282,8 +288,14 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   });
   it('28: NOW stands in for the whole hour nearest the instant; the list on Now starts at the first whole hour after it', () => {
     const d = place('denver-co');
-    expect(text(d, 'hour[0].label')).toBe('12 AM');
-    expect(text(d, `hour[${d.listFrom}].label`)).toBe('12 AM');
+    expect(text(d, 'hour[0].label')).toBe('NOW');
+    expect(text(d, 'hour[1].label')).toBe('12 AM');
+    expect(d.listFrom).toBe(1);
+    // NOW stands in for that hour on the charts: it has no column of its own.
+    expect(d.values['hour[1].wind']).toBeUndefined();
+    expect(text(d, 'hour[2].label')).toBe('1 AM');
+    expect(d.values['hour[8].wind']).toBeDefined();
+    expect(d.values['hour[9].wind']).toBeUndefined();
   });
   it('39: a place rain-free by an hour has no rain icon at that hour', () => {
     for (const p of day.places) {
@@ -296,7 +308,7 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   });
   it('16: hum.low_tonight is not above any value of the Humidity hour chart', () => {
     for (const p of day.places) {
-      const chart = Array.from({ length: 8 }, (_, k) => num(p, `hour[${k}].hum`));
+      const chart = CHART.map((k) => num(p, `hour[${k}].hum`));
       expect(num(p, 'hum.low_tonight'), p.id).toBeLessThanOrEqual(Math.min(...chart));
     }
   });
@@ -342,15 +354,106 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
   it.todo('29 to 37: city, storm and warning values (FIELDS, STORMS and the showcase warning)');
 });
 
-describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day', () => {
-  it('reads by the same path and is refused as a recorded day', async () => {
+describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day: numbers that must agree (SCREENS 7)', () => {
+  let shown: SetValues;
+  let d: PlaceValues;
+  const at = (id: string): PlaceValues => shown.places.find((p) => p.id === id)!;
+  const hourAt = (label: string): number => Array.from({ length: d.hourCount }, (_, k) => k).find((k) => text(d, `hour[${k}].label`) === label)!;
+  beforeAll(async () => {
+    const set = await diskSet(SHOWCASE);
+    shown = setValues(set, 'showcase');
+    d = at('denver-co');
+  });
+  it('is authored: read in Showcase mode, refused as a recorded day and in Live mode', async () => {
     const set = await diskSet(SHOWCASE);
     expect(() => setValues(set, 'recorded')).toThrow(AuthoredError);
-    const shown = setValues(set, 'showcase');
+    expect(() => setValues(set, 'live', { instantMs: shown.instantMs })).toThrow(AuthoredError);
     expect(shown.instantMs).toBe(Date.parse('2026-06-19T01:42:00Z'));
-    const d = shown.places[0]!;
-    expect(d.values['now.temp']?.text).toBe('64°');
-    expect(d.values['place.time']?.text).toBe('7:42 PM');
-    expect(d.values['place.date']?.text).toBe('Thursday, June 18');
+    expect(shown.places.slice(0, 5).map((p) => p.id)).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+  });
+  it('1, 3, 4: now, feels, high and low', () => {
+    expect(text(d, 'now.temp')).toBe('64°');
+    expect(text(d, 'now.feels')).toBe('62°');
+    expect(text(d, 'day[0].high')).toBe('84°');
+    expect(text(d, 'day[0].low')).toBe('57°');
+  });
+  it('6: the hour temperatures', () => {
+    const want: [string, string][] = [['9 PM', '61°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°'], ['3 AM', '57°'], ['5 AM', '57°'], ['6 AM', '58°'], ['7 AM', '61°']];
+    for (const [label, temp] of want) expect(text(d, `hour[${hourAt(label)}].temp`), label).toBe(temp);
+  });
+  it('7, 28: hour[1] is 8 PM, the first of the list on Now, and its chance is the day chance', () => {
+    expect(text(d, 'hour[1].label')).toBe('8 PM');
+    expect(d.listFrom).toBe(1);
+    expect(text(d, 'hour[1].pop')).toBe('40%');
+    expect(text(d, 'day[0].pop')).toBe('40%');
+  });
+  it('8: the low is not above any hour of tonight, the high not below now', () => {
+    for (let k = 1; k <= hourAt('5 AM'); k++) expect(num(d, `hour[${k}].temp`)).toBeGreaterThanOrEqual(num(d, 'day[0].low'));
+    expect(num(d, 'day[0].high')).toBeGreaterThanOrEqual(num(d, 'now.temp'));
+  });
+  it('9 to 13: wind', () => {
+    expect(text(d, 'wind.speed')).toBe('9 mph');
+    expect(text(d, 'wind.gust')).toBe('17 mph');
+    expect(text(d, 'wind.dir')).toBe('W');
+    expect(text(d, 'wind.dir_words')).toBe('From the west');
+    expect(text(d, 'wind.deg')).toBe('270°');
+    expect(text(d, 'wind.scale')).toBe('Gentle breeze');
+    expect(CHART.map((k) => text(d, `hour[${k}].wind`))).toEqual(['9', '8', '7', '6', '5', '5', '4', '4']);
+    expect(text(d, 'wind.outlook')).toBe('Easing to 4 mph overnight.');
+  });
+  it('14 to 17: humidity', () => {
+    expect(text(d, 'hum.value')).toBe('71%');
+    expect(text(d, 'hum.dew')).toBe('54°');
+    expect(text(d, 'hum.low_tonight')).toBe('64%');
+    expect(text(d, 'hum.comfort')).toBe('Comfortable');
+    expect(CHART.map((k) => text(d, `hour[${k}].hum`))).toEqual(['71', '70', '66', '64', '65', '67', '69', '71']);
+  });
+  it('18, 20: pressure', () => {
+    expect(text(d, 'pres.value')).toBe('29.92 in');
+    expect(text(d, 'hour[0].pres')).toBe('29.92');
+    expect(text(d, 'pres.past3')).toBe('+0.01 in');
+    expect(text(d, 'pres.trend')).toBe('Steady');
+  });
+  it('21 to 24: the sun', () => {
+    expect(text(d, 'sun.set')).toBe('8:30 PM');
+    expect(text(d, 'sun.rise')).toBe('5:32 AM');
+    expect(text(d, 'sun.daylight')).toBe('14 h 58 min');
+    expect(text(d, 'sun.until')).toBe('In 48 minutes');
+    expect(text(d, 'sun.last_light')).toBe('9:03 PM');
+  });
+  it('25 to 27: the time, the date and each place in its own zone', () => {
+    expect(text(d, 'place.time')).toBe('7:42 PM');
+    expect(text(d, 'place.date')).toBe('Thursday, June 18');
+    expect(shown.places.slice(0, 5).map((p) => text(p, 'place.time'))).toEqual(['7:42 PM', '7:42 PM', '6:42 PM', '9:42 PM', '9:42 PM']);
+  });
+  it('29: the saved cities', () => {
+    expect(text(at('seattle-wa'), 'now.temp')).toBe('63°');
+    expect(text(at('atlanta-ga'), 'now.temp')).toBe('79°');
+    expect(text(at('new-york-ny'), 'now.temp')).toBe('75°');
+  });
+  it('31 to 36: the storm over Atlanta', () => {
+    const slot = screenValues(shown, 'atlanta-ga');
+    expect(at('atlanta-ga').kind).toBe('thunderstorm');
+    expect(slot.get('storm.event')?.text).toBe('SEVERE THUNDERSTORM WARNING');
+    expect(slot.get('storm.until')?.text).toBe('Until 11:00 PM EDT');
+    expect(slot.get('storm.dir')?.text).toBe('NE');
+    expect(slot.get('storm.speed')?.text).toBe('25 mph');
+    expect(slot.get('storm.gust')?.text).toBe('70 mph');
+    expect(slot.get('storm.hail')?.text).toBe('1.00 in');
+    expect(slot.get('storm.hail_name')?.text).toBe('Quarter size');
+    expect(slot.get('warning.issued')?.text).toBe('9:38 PM EDT');
+    expect(slot.get('warning.office')?.text).toBe('National Weather Service Peachtree City GA');
+    expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
+    expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
+  });
+  it('38: the moon', () => {
+    expect(text(d, 'moon.lit')).toBe('21%');
+    expect(text(d, 'moon.phase')).toBe('Waxing crescent');
+  });
+  it('39: rain-free by 10 PM in every sentence and in the hour icons', () => {
+    expect(text(d, 'tonight.summary')).toContain('Rain ends by 10 PM.');
+    expect(screenValues(shown, 'denver-co').get('places.line')?.text).toBe('Rain ends in Denver by 10 PM. Quiet elsewhere.');
+    expect(screenValues(shown, 'denver-co').get('places.headline')?.text).toBe('Storms over Atlanta.');
+    expect(['I11', 'I12', 'I13', 'I14', 'I15', 'I17']).not.toContain(text(d, `hour[${hourAt('10 PM')}].icon`));
   });
 });

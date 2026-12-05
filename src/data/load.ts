@@ -267,7 +267,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
 // ---- The slot the screens read through ----
 
 export interface ScreenValues {
-  get(name: string): { text: string; spoken: string; raw: unknown } | undefined;
+  get(name: string): { text: string; spoken: string; raw: string | number | boolean | null } | undefined;
   count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
   ids(of: 'city' | 'place' | 'storm'): string[];
   /** A recorded day plays in Showcase mode (1.2, D51). */

@@ -100,9 +100,10 @@ export interface PlaceValues {
   zone: string;
   /** By the names of 3.12: `now.temp`, `hour[3].temp`, `day[0].high`. An absent value has no entry. */
   values: Record<string, Written>;
+  /** How many `hour[k]` there are: hour[0], which is NOW, then hour[1], which is h0, and the whole hours after it. */
   hourCount: number;
   dayCount: number;
-  /** The index of the first hour of the hours list on Now: the first whole hour after the instant. */
+  /** The k of the first hour of the hours list on Now: the first whole hour after the instant. */
   listFrom: number;
   /** The weather kind now (4.5), which picks the sculpture. */
   kind: Kind | null;
@@ -281,7 +282,8 @@ export function placeValues(input: ValueInputs): PlaceValues {
       humidity: k === 0 ? (humidity?.value ?? null) : (percent(period.relativeHumidity) ?? percent(layerAt(grid, 'relativeHumidity', start))),
     });
   }
-  const listFrom = h0 > instantMs ? 0 : 1;
+  // In `hours`, the first hour of the list on Now: the first whole hour after the instant.
+  const firstListed = h0 > instantMs ? 0 : 1;
   const popShown = (pop: number | null, icon: string | null | undefined): number | null => {
     const whole = pop === null ? null : u.roundPercent(pop);
     return whole !== null && whole >= POP_SHOWN_FROM && isWetIcon(icon) ? whole : null;
@@ -360,25 +362,36 @@ export function placeValues(input: ValueInputs): PlaceValues {
     const sk = pressureSteps?.[k] ?? null;
     return s0 === null || sk === null ? null : within(pressure.value + u.hpaToInHg(sk - s0), BOUNDS.inHg);
   };
-  hours.forEach((h, k) => {
+  // The names (SCREENS.md, Now and the hour charts): hour[0] is NOW itself, the
+  // readings; hour[1] is h0 and hour[k] the whole hour k - 1 after it. NOW stands
+  // in for h0 on the charts, so hour[1] has no chart value of its own: the eight
+  // columns are hour[0], then hour[2] to hour[8].
+  if (hours.length > 0) {
+    put('hour[0].label', copy.nowLabel, instantMs);
+    if (nowLook) put('hour[0].icon', nowLook.icon, nowLook.icon, lower(nowLook.words), { short: nowLook.short });
+    if (temp) put('hour[0].temp', u.writeTemp(temp.value), temp.value, u.speakTemp(temp.value));
+  }
+  hours.forEach((h, index) => {
+    const k = index + 1;
     put(`hour[${k}].label`, u.writeHour(h.start, zone), h.start);
     if (h.look) put(`hour[${k}].icon`, h.look.icon, h.look.icon, lower(h.look.words), { short: h.look.words });
     if (h.tempF !== null) put(`hour[${k}].temp`, u.writeTemp(h.tempF), h.tempF, u.speakTemp(h.tempF));
     const pop = popShown(h.pop, h.look?.icon);
     if (pop !== null) put(`hour[${k}].pop`, u.writePercent(pop), pop, u.speakPercent(pop));
-    if (k < CHART_COLUMNS) {
-      if (h.windMph !== null) put(`hour[${k}].wind`, u.writeSpeedNumber(h.windMph), h.windMph, u.speakSpeed(h.windMph));
-      if (h.humidity !== null) put(`hour[${k}].hum`, `${u.roundPercent(h.humidity)}`, h.humidity, u.speakPercent(h.humidity));
-      const p = hourPressure(k);
-      if (p !== null) put(`hour[${k}].pres`, u.writePressureNumber(p), p, u.speakPressure(p));
+    if (index < CHART_COLUMNS) {
+      const chart = index === 0 ? 0 : k;
+      if (h.windMph !== null) put(`hour[${chart}].wind`, u.writeSpeedNumber(h.windMph), h.windMph, u.speakSpeed(h.windMph));
+      if (h.humidity !== null) put(`hour[${chart}].hum`, `${u.roundPercent(h.humidity)}`, h.humidity, u.speakPercent(h.humidity));
+      const p = hourPressure(index);
+      if (p !== null) put(`hour[${chart}].pres`, u.writePressureNumber(p), p, u.speakPressure(p));
     }
   });
 
   // -- tonight.summary (3.11) --
   const rainEnds = (() => {
-    const first = hours[listFrom];
+    const first = hours[firstListed];
     if (!first || !(isRainIcon(nowLook?.icon) || isRainIcon(first.look?.icon))) return null;
-    return hours.find((h, k) => k > listFrom && h.start - instantMs <= RAIN_ENDS_WITHIN_HOURS * HOUR_MS && h.look !== null && !isRainIcon(h.look.icon) && h.pop !== null && u.roundPercent(h.pop) !== null && (u.roundPercent(h.pop) as number) < RAIN_ENDS_POP_UNDER) ?? null;
+    return hours.find((h, k) => k > firstListed && h.start - instantMs <= RAIN_ENDS_WITHIN_HOURS * HOUR_MS && h.look !== null && !isRainIcon(h.look.icon) && h.pop !== null && u.roundPercent(h.pop) !== null && (u.roundPercent(h.pop) as number) < RAIN_ENDS_POP_UNDER) ?? null;
   })();
   const fourAm = today.hour < 4 ? localInstant(0, 4) : localInstant(1, 4);
   const elevenPm = fourAm - 5 * HOUR_MS;
@@ -388,9 +401,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
     return span.length > 0 && !!last && last.start >= toMs && span.every((h) => h.look !== null && icons.includes(h.look.icon));
   };
   const CLEAR_NIGHT_ICONS = ['I06', 'I07', 'I08', 'I37', 'I38', 'I39'];
-  const clearOvernight = everyHour(Math.max(rainEnds?.start ?? 0, elevenPm, hours[listFrom]?.start ?? 0), fourAm, CLEAR_NIGHT_ICONS);
+  const clearOvernight = everyHour(Math.max(rainEnds?.start ?? 0, elevenPm, hours[firstListed]?.start ?? 0), fourAm, CLEAR_NIGHT_ICONS);
   const elevenAm = today.hour < 11 ? localInstant(0, 11) : localInstant(1, 11);
-  const sunnyMorning = everyHour(Math.max(elevenAm - 4 * HOUR_MS, hours[listFrom]?.start ?? 0), elevenAm, ['I01', 'I02']);
+  const sunnyMorning = everyHour(Math.max(elevenAm - 4 * HOUR_MS, hours[firstListed]?.start ?? 0), elevenAm, ['I01', 'I02']);
   const rainEndsHour = rainEnds ? u.writeHour(rainEnds.start, zone) : null;
   put('tonight.summary', sentence([rainEndsHour ? `Rain ends by ${rainEndsHour}.` : null, clearOvernight ? 'Clear overnight.' : null, sunnyMorning ? 'A sunny morning.' : null]), rainEnds?.start ?? null);
   if (rainEnds && rainEndsHour) put('tonight.rain_ends', rainEndsHour, rainEnds.start);
@@ -569,9 +582,9 @@ export function placeValues(input: ValueInputs): PlaceValues {
     instantMs,
     zone,
     values,
-    hourCount: hours.length,
+    hourCount: hours.length === 0 ? 0 : hours.length + 1,
     dayCount: days.length,
-    listFrom,
+    listFrom: firstListed + 1,
     kind,
     state: down.length > 0 ? 'source-down' : staleness.any ? 'stale' : null,
     down,

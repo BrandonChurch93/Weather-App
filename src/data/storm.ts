@@ -109,7 +109,8 @@ export function stormValues(w: Warning, names: readonly string[] = []): Record<s
   }
   const keep = [...countiesOf(w.areaDesc), ...names];
   if (w.description !== null) {
-    const paragraphs = w.description.split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p !== '');
+    // A paragraph may open with the bullet mark the source sets before it.
+    const paragraphs = w.description.split(/\n\s*\n/).map((p) => p.trim().replace(/^\*\s+/, '')).filter((p) => p !== '');
     const opening = paragraphs.find((p) => /^at /i.test(p)) ?? null;
     // No such paragraph: the whole description is shown as sent.
     put('warning.text', opening ? sentenceCase(opening.split(/\n(?=HAZARD)/)[0]!, keep) : w.description, w.description);
