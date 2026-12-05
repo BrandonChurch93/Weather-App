@@ -10,6 +10,9 @@ export const VAPOUR = {
   // of 0.2 of the radius; the glass's wall is 0.010 m, a tenth of a lobe, so at 0.76 each ball's vapour stood alone in
   // its lobe with a gap at every wall (MEASURED: the vapour alone, no glass, was separate round clumps). At 0.9 the
   // balls are the hollow's own and their union is one body through the lobes.
+  // ITS PRICE (MEASURED in piece 14 on main `acc4b73`, lab/glass/pass-times.mjs 1408x768, the big cloud's row, the
+  // capture path): 1,816 and 1,837 ms at 0.9 against 1,394 ms with this number alone back at 0.76: every ray's stretch
+  // inside the larger balls is longer. What the eye has for it: one body, no gap at a wall.
   shrink: 0.9,
   steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // METHOD part 2
   lightSteps: 6, // same
