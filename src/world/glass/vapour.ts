@@ -45,11 +45,12 @@ float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * 
 // The still mass: it rests on the body's floor up to a billowed level, higher on the left and thinner on the right,
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
 float vBody(vec3 u, float n0, float fill){
-  float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
+  float md = (u.x - ${f(V.moundX)}) / ${f(V.moundWide)};
+  float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5) + ${f(V.moundHigh)} * exp(-md * md);
   float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
   float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), ${f(V.veilTop)}, u.y)) * mix(1.0, rs, ${f(V.veilRight)});
-  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(max(level, ${f(V.veilFoot)}), max(level, ${f(V.veilFoot)}) + max(${f(V.veilTop)} + ${f(V.veilLean)} * u.x - max(level, ${f(V.veilFoot)}), 0.05), u.y)) * mix(1.0, rs, ${f(V.veilRight)});
+  return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill * mix(${f(V.leftShare)}, 1.0, smoothstep(${f(V.leftTo)}, ${f(V.leftFrom)}, u.x)), 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
 // The whole density at a place in the world. The body and the read that eats it are both taken where the flow
@@ -89,7 +90,9 @@ float vapourDensityL(vec3 pl){
     float rz = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 flatWay = vRay * ((uVMassC.z - pl.z) / rz);
     vec4 c = vNoise((q + ${f(V.carryFlat)} * flatWay) * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
-    float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill);
+    // The mass's top holds its place (topHold): above it the body's edge is not carried, so the top stands through the loop.
+    float hold = 1.0 - smoothstep(${f(V.topHold[0])}, ${f(V.topHold[1])}, (pl.y - uVMassC.y) / uVMassR.y);
+    float body = vBody((mix(pl, q, ${f(V.bodyCarry)} * hold) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)} * hold), fill);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
     // target defines VAPOUR_HALF, and the long step is then kept for the empty stretches alone.
     #ifdef VAPOUR_HALF

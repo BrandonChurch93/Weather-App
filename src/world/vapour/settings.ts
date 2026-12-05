@@ -5,7 +5,7 @@
 
 export type VapourKind = { dense: number; darkBase: number; fill: number; bright: number };
 
-const FLOW_LOBES: number[][] = [[-0.03, -0.3, 0.3, 0.26, 0.018], [-0.15, 0.3, 0.2, 0.17, 0.013]];
+const FLOW_LOBES: number[][] = [[-0.03, -0.3, 0.3, 0.26, 0.0167], [-0.15, 0.3, 0.2, 0.17, 0.0121]];
 const FLOW_WALLS: number[][] = [];
 
 export const VAPOUR = {
@@ -53,9 +53,23 @@ export const VAPOUR = {
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: 0.15, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
   rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
+  // leftShare (piece 15): the mass and its veil thin to this share from leftFrom out to leftTo: the picture's end lobe
+  // on the left is clear glass with wisps (its lower left quarter is vapour on about three quarters; ours stood at 90%).
+  leftShare: 0.2, leftFrom: -0.5, leftTo: -0.9,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.285, veilTop: 0.95,
+  veil: 0.285, veilTop: 0.75,
+  // veilLean (piece 15, ruling D207 iii): the veil's top stands this much higher a unit of x, so it ends lower on the
+  // left: the picture's upper left lobe is clear glass above its puff, and its upper right holds thin smoke.
+  veilLean: 0.35,
+  // THE MOUND (piece 15, the same ruling): the level stands moundHigh higher at moundX, falling off as a bell
+  // moundWide wide: the picture's body rises as one tall puff into the upper lobe (it reaches the box's top fifth at
+  // x -0.38 to 0.11, MEASURED on the picture), where a level billowed alone left only veil.
+  moundX: -0.1, moundWide: 0.16, moundHigh: 0.285,
+  // topHold (piece 15, item 4): the body's edge is carried in full below the first height and not at all above the
+  // second (the box's unit, 0 its middle, 1 its top): the mass's top holds its place through the loop (MOTION 2.4:
+  // the mass holds its place and only its inside turns), so the top fifth's cover does not come and go.
+  topHold: [0.3, 0.55],
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
@@ -63,7 +77,7 @@ export const VAPOUR = {
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
   depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
-  coreKeep: 0.5, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
+  coreKeep: 0.35, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
@@ -110,16 +124,18 @@ export const VAPOUR = {
   // rounds a loop; phaseSpread shifts the phase by the still low read, so the whole mass never breathes at once.
   // Both phases read the ONE pattern, so with no flow nothing changes at all; the inside's turn returns each half
   // loop. loopSeconds is the live loop (2 bars of 4 s); the drawer may give its own.
-  // PIECE 15 (ruling D207 a): the flow is MOTION 2.4's in each large lobe the mass stands in. flowLobes: each is [the
-  // lobe's middle line x, the pair's height y (the sculpture's own box, -1 to 1), the pair's half gap, each roll's
-  // radius (both in half widths), the speed at that radius (m/s)]. Each lobe has its own pair: the roll left of its
-  // middle line turns against the clock, the one right of it with the clock, so the flow RISES on the lobe's middle
-  // line and SINKS where two lobes meet. They are the front row's three large lobes (centre, left, right). flowWalls:
-  // one roll in each outer small lobe, [x, y, radius, speed], turning so its outer side SINKS along the outer wall.
-  // The upper lobes hold clear glass and thin veil: no roll. rolls is made from these and nothing else.
+  // PIECE 15 (ruling D207 a): the flow is MOTION 2.4's in the large lobes. flowLobes: each is [the pair's middle
+  // line x, the pair's height y (the sculpture's own box, -1 to 1), the pair's half gap, each roll's radius (both in
+  // half widths), the speed at that radius (m/s)]. In each pair the roll left of the middle line turns against the
+  // clock and the one right of it with the clock, so the flow RISES on the middle line and SINKS outside the pair,
+  // toward the walls. The three largest lobes (front centre, the one behind it, the upper one) stand nearly on one
+  // middle line, so they share two pairs, one above the other: a lower one across the front row, a smaller one in the
+  // upper lobe. TRIED AND LEFT (MEASURED, piece 15): a pair to each front lobe small enough for the lobes' spacing
+  // (radius 0.1 and under) met the same bar but turned its patches in place: the drawn travel fell to 2.2 mm/s.
+  // flowWalls: further single rolls, [x, y, radius, speed]; none stands. rolls is made from these and nothing else.
   flowLobes: FLOW_LOBES,
   // flowHeights: the test's five heights on a middle line are this far apart (the box's half heights; 0.15 is 41 px
-  // on the Desktop picture). flowWallX: where the test reads the outer walls (the hollow's own wall stands near 0.95; the wall rolls' outer side).
+  // on the Desktop picture). flowWallX: where the test reads the outer walls (the hollow's own wall stands near 0.95).
   // flowLines: the middle lines the test reads, [x, y] of the three largest lobes' middles (the fit's lobes of
   // radius 0.18 of the box's width and over: the front centre, the one behind it, the upper one).
   flowLines: [[0.0, -0.31], [-0.1, -0.09], [-0.17, 0.3]],
