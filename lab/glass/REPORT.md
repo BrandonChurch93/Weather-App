@@ -11,6 +11,7 @@ Phase 0, steps 17 and 18 of `kit/08-BUILD-ORDER.md`. Written Dec 5, 2026, Mounta
 - Float targets found on this machine: EXT_color_buffer_float, EXT_color_buffer_half_float, EXT_float_blend, OES_texture_float_linear. MEASURED.
 - A time is the wall time of one `render()` call ended by a one-pixel read-back, which forces the frame to finish. Each run draws three frames (two at 3840x2160); the first is given apart because it holds the shader build, the number in the tables is the median of the rest. The clock is in the harness page, never in the world.
 - Run to run the same setting moves: at 2816x1584 the no-glass frame took 4.39 s in one round and 4.93 s in the next (the second while another command ran on the machine). MEASURED. A difference of a few percent between two routes is not a finding.
+- Other agents work on this machine at the same time. Desktop at level low took 0.98 s in the tier run and 1.03 s, 1.41 s and 2.13 s in three later repeats while other work ran. MEASURED. The tables are the runs as they came; none was picked.
 - Run again with `npm run glass:measure` (all), or `npm run glass:measure -- only=routes`, `only=frames`, `only=tiers`. One still: `npm run glass:shoot -- name=x size=desktop level=high route=full`. Raw numbers: `lab/glass/measurements.json`.
 
 ## The scene
