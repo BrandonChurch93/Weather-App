@@ -6,7 +6,7 @@ const BORN_AT_GAIN_3 = 98;
 // The density gain, tuned (MOTION 2.2, Count: "a density gain of 3, a starting number"). It is held here as the gain
 // over the table's 3. Tuned against approved Desktop 01 with tests/rain-measure.mjs: at 1 the still held 64 marks in
 // the three windows where the picture holds 289.
-const GAIN_OVER_TABLE = 25;
+const GAIN_OVER_TABLE = 27;
 
 export const RAIN = {
   bornPerShownSecond: BORN_AT_GAIN_3 * GAIN_OVER_TABLE, crownShare: 0.12, tallShare: 0.008,
@@ -14,7 +14,7 @@ export const RAIN = {
   // Where the oval's middle stands against the sculpture's middle, in metres. The wind carries the fall to screen
   // right (MOTION 2.3), so the oval stands a little upwind for the fall to stand under the cloud. Fitted with
   // tests/rain-measure.mjs to Desktop 01's count in the left and the right window.
-  areaMidM: [-0.06, 0],
+  areaMidM: [-0.05, 0],
   hangShownS: 0.6, // starting number: a bead swells before it lets go
   // The lean (kit/spec/MOTION.md 2.3, Lean of rain; 3.6; 3.0): it comes from the frame's wind and the camera's
   // heading by the law in ./lean.ts, never fitted to a picture. The wind at the sculpture as a share of the reading's
@@ -30,7 +30,7 @@ export const RAIN = {
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
-  gain: 0.6, skyShare: 1.1,
+  gain: 0.52, skyShare: 1.1,
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.0, 0.012, 0.5],
@@ -58,7 +58,7 @@ export const RAIN = {
   // The streak's length goes by the drop's size: `shutterShare` is the share at the median drop of `atMm`, it grows
   // by e to the `grow` for each mm over that, to at most `most` times the share. MEASURED on Desktop 01 with
   // tests/rain-measure.mjs: the marks' median length is 7 px, a quarter are over 12 px and a sixth over 20 px.
-  streak: { shutterShare: 0.24, atMm: 0.73, grow: 3.0, most: 10, light: 2.0, zenith: 8.0, wide: 1.35 },
+  streak: { shutterShare: 0.21, atMm: 0.73, grow: 3.0, most: 10, light: 2.0, zenith: 11.0, wide: 1.2 },
   // Under the belly the cloud hides the sky from a drop: the share of the sky's fill a drop has as it lets go, and
   // the metres of fall over which the whole sky opens to it. So the fall does not crowd under the belly: the
   // picture holds as many marks in the lower half of each window as in the upper.
