@@ -150,6 +150,8 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
       // A body that stands before a sun of its own takes the sun by a named share evenly (uMilkEven; 0: none, as before), not by the side light()'s sun stands on: so it does not swing with its place in the frame.
       vec3 Lm = fill + L.sun * (uMilkLook.y * mix(ownShade * sunFace, 1.0, uMilkEven));
+      // The scene's small lights of light() (its nearby: a sun's ball that stands by the body) by a named share (uMilkNear; 0: none, as before). Vapour is no face: it takes the light on whichever side of the billow it comes in, so it is asked for both.
+      if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby) * uMilkNear;
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
@@ -275,7 +277,7 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
