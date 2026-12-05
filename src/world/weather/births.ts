@@ -12,12 +12,15 @@ import type { Slot } from './slots';
  * The births on one frame, in the loop's shown seconds. `stoppedS`: how long ago the births stopped (0 while they go
  * on). `startedS`: how long ago they began (Infinity: long ago). `countK`: the share of the layout's slots this
  * frame's rate keeps, 0 to 1. `rateK`: the frame's rate as a multiple of the table's row the slots were counted for
- * (over 1: the frame asks for more drops than the list holds).
+ * (over 1: the frame asks for more drops than the list holds). `reduced`: the device asks for reduced motion (law
+ * M10): the count is already halved in `countK`; whoever draws the crowns reads this to lower them to dimples.
  */
-export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number }
+export interface RainBirths { stoppedS: number; startedS: number; countK: number; rateK: number; reduced: boolean }
 
 /** The rain as it is with nobody saying otherwise: born all along, at the rate the slots were counted for. */
-export const BIRTHS_WHOLE: RainBirths = { stoppedS: 0, startedS: Infinity, countK: 1, rateK: 1 };
+export const BIRTHS_WHOLE: RainBirths = { stoppedS: 0, startedS: Infinity, countK: 1, rateK: 1, reduced: false };
+/** The same rain under reduced motion (MOTION 2, Reduced motion; law M10): "the leading weather keeps falling at half its count". */
+export const BIRTHS_REDUCED: RainBirths = { ...BIRTHS_WHOLE, countK: RAIN.reduced.countK, reduced: true };
 
 /** Born per second at a rate, by MOTION 2.2's table, straight lines between its rows and held flat past its ends. */
 export function bornAtRate(rateMmH: number): number {
@@ -44,10 +47,12 @@ const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFi
  * 3. A `born` of 0 with nothing said about when (the mover's hand between two kinds that both rain) cannot be
  *    drawn as a stop: the one frame does not say how long ago, and a guess would take drops out of the air, which
  *    the law forbids. The rain stays whole until the stage writes the beats.
- * `values.born` between 0 and 1 and `values.rateMmH` set how many of the slots fall.
+ * `values.born` between 0 and 1 and `values.rateMmH` set how many of the slots fall; `at.reducedMotion` (the
+ * frame's `reducedMotion`, law M10) halves that count, and with it the rings and dimples of the drops left out.
  */
-export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: number }): RainBirths {
-  if (!rain) return BIRTHS_WHOLE;
+export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: number; reducedMotion?: boolean }): RainBirths {
+  const reduced = at.reducedMotion === true;
+  if (!rain) return reduced ? BIRTHS_REDUCED : BIRTHS_WHOLE;
   const beatS = at.loopSeconds / (MOTION.loopBars * MOTION.beatsPerBar);
   const born = Math.min(Math.max(num(rain.values.born) ?? 1, 0), 1), a = rain.arrival;
   const stopSaid = num(rain.values.bornStoppedBeats), startSaid = num(rain.values.bornStartedBeats);
@@ -59,7 +64,7 @@ export function rainBirths(rain: WorldObject | undefined, at: { loopSeconds: num
   const k = rateK(num(rain.values.rateMmH));
   // A `born` of 0 is a stop, drawn by the time above and never by the count: the drops in the air keep theirs.
   const share = born > 0 ? born : 1;
-  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, 1), rateK: k };
+  return { stoppedS: stoppedBeats * beatS, startedS: startedBeats * beatS, countK: Math.min(k * share, 1) * (reduced ? RAIN.reduced.countK : 1), rateK: k, reduced };
 }
 
 /** A slot's place in the order the rate thins by, 0 to 1: the same line as the shaders' `slotRank()`. */

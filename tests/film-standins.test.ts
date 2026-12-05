@@ -5,24 +5,27 @@ import { describe, expect, it, vi } from 'vitest';
 import { createFramePipeline, registerWorldParts } from '../src/film/standin-world';
 
 describe('film-standins', () => {
-  it('a frame is one clear and the stand-in drawer\'s one pass, with every object of the frame', () => {
+  it('a frame is one clear and the stand-in drawer alone in two steps, the sky and the sea and then the rest over a cleared depth, with every object of the frame', () => {
     const calls: string[] = [];
     const renderer = { autoClear: true, setClearColor: () => calls.push('colour'), clear: () => calls.push('clear') };
     const pipeline = createFramePipeline({ renderer, config: {}, seed: 1 } as never);
     const standIn = { draw: vi.fn(() => calls.push('stand-in')), dispose: () => {} };
     const built = { draw: vi.fn(), dispose: () => {} };
-    const objects = [{ id: 'a', part: 'glass' }, { id: 'b', part: 'sea' }];
+    const objects = [{ id: 'a', part: 'glass' }, { id: 'b', part: 'water' }, { id: 'c', part: 'sky' }, { id: 'd', part: 'rain' }];
     const frame = { objects };
     pipeline.run(frame as never, {} as never, [
       { standIn: true, part: null, drawer: standIn, objects: [] },
       { standIn: false, part: 'glass', drawer: built, objects: [objects[0]] as never },
     ]);
-    expect(calls).toEqual(['colour', 'clear', 'stand-in']);
+    expect(calls).toEqual(['colour', 'clear', 'stand-in', 'clear', 'stand-in']);
     expect(built.draw).not.toHaveBeenCalled();
     const pass = (standIn.draw.mock.calls[0] as unknown[])[0] as { name: string; mirrored: boolean; objects: unknown[]; shared: object };
     expect(pass.name).toBe('behind');
     expect(pass.mirrored).toBe(false);
-    expect(pass.objects).toBe(objects);
+    expect(pass.objects).toEqual([objects[1], objects[2]]);
+    const second = (standIn.draw.mock.calls[1] as unknown[])[0] as { name: string; objects: unknown[] };
+    expect(second.name).toBe('behind');
+    expect(second.objects).toEqual([objects[0], objects[3]]);
     expect(pass.shared).toEqual({ behind: null, mirror: null, light: null });
     expect(renderer.autoClear).toBe(true);
     expect(pipeline.info()).toMatchObject({ standInsOnly: true });

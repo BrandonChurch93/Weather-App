@@ -106,6 +106,18 @@ def unit_record(unit):
         return json.load(f)
 
 
+def drawable(rows, say=True):
+    """The rows the page can draw. A row marked not drawable (tools/judged/README.md) is left out and said."""
+    kept = []
+    for row in rows:
+        if row.get('notDrawable'):
+            if say:
+                print(f'  {row.get("id") or row.get("name")}: NOT DRAWABLE, left out: {row["notDrawable"]}')
+        else:
+            kept.append(row)
+    return kept
+
+
 def approved_of(key):
     """The file of an approved key (config, keys)."""
     for entry in config()['keys']:
@@ -120,6 +132,8 @@ def unit_pair(unit, still_id):
     for row in held['stills']:
         if row['id'] == still_id:
             path = os.path.join(ROOT, row['file'])
+            if row.get('notDrawable'):
+                raise SystemExit(f'The still {still_id} of {unit} is NOT DRAWABLE: {row["notDrawable"]}')
             if not os.path.exists(path):
                 raise SystemExit(f'{row["file"]} is not drawn. Run `npm run unit -- {unit}` first.')
             return path, (approved_of(row['key']) if row.get('key') else None), row

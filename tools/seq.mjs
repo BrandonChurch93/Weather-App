@@ -17,7 +17,7 @@ import { join, relative } from 'node:path';
 import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, writeJson } from './lib/record.mjs';
 import { MORE_TO_DO, drawFrames } from './lib/draw.mjs';
-import { SIZES, distHash, frameName, readRows, unitFolder } from './lib/judged.mjs';
+import { SIZES, builtHashOf, drawOfFrame, frameName, readRows, unitFolder } from './lib/judged.mjs';
 
 const config = readJson('config/showcase.json');
 const unit = arg('unit');
@@ -28,6 +28,7 @@ let to;
 let folder;
 let name;
 let extra = {};
+let clip = null;
 if (unit) {
   const rows = readRows(unit, arg('rows'), config);
   console.log(`seq ${unit}: rows read from ${rows.file} (${rows.from}; ${rows.sha256.slice(0, 12)}${rows.provisional ? ', PROVISIONAL' : ''})`);
@@ -35,6 +36,7 @@ if (unit) {
   const part = arg('part') ? rows.clip.parts.find((one) => one.name === arg('part')) : { firstFrame: rows.clip.firstFrame, frames: rows.clip.frames };
   if (!part) throw new Error(`The clip of ${unit} has no part named ${arg('part')}: ${rows.clip.parts.map((one) => one.name).join(', ')}.`);
   draw = rows.clip;
+  clip = rows.clip;
   from = part.firstFrame;
   to = part.firstFrame + part.frames - 1;
   folder = join(unitFolder(unit), 'clip');
@@ -64,13 +66,14 @@ const say = (line) => {
 };
 const jobs = [];
 for (let frame = from; frame <= to; frame += step) {
-  jobs.push({ what: `${unit ? 'clip' : name} ${frameName(frame)}`, draw, frame, png: join(folder, `${frameName(frame)}.png`), record: join(folder, `${frameName(frame)}.json`), ownPage: false, extra });
+  jobs.push({ what: `${unit ? 'clip' : name} ${frameName(frame)}`, draw: clip ? drawOfFrame(clip, frame) : draw, clip, frame, png: join(folder, `${frameName(frame)}.png`), record: join(folder, `${frameName(frame)}.json`), ownPage: false, extra });
 }
 say(`seq ${name}: frames ${from} to ${to}, every ${step}, ${draw.size} at scale ${draw.scale}${draw.route ? `, route ${draw.route}` : ''}${draw.query ? `, query ${draw.query}` : ''}`);
-const { drawn, owed, stopped, seconds } = await drawFrames(config, jobs, { minutes, fresh: flag('fresh'), say });
+const { drawn, owed, notDrawable, stopped, seconds } = await drawFrames(config, jobs, { minutes, fresh: flag('fresh'), say });
 writeJson(join(folder, 'seq.json'), {
-  name, folder: relative(ROOT, folder), distHash: distHash(), fps: config.film.fps, from, to, step, asked: jobs.length,
+  name, folder: relative(ROOT, folder), distHash: builtHashOf(draw), fps: config.film.fps, from, to, step, asked: jobs.length, notDrawable,
   draw: { size: draw.size, scale: draw.scale, route: draw.route, query: draw.query, before: draw.before ?? [] }, owed: owed.map((job) => job.frame),
 });
-say(`seq ${name}: ${drawn} drawn in ${seconds.toFixed(0)} s, ${owed.length} owed${stopped ? ' (stopped at the limit; run again to carry on)' : ''}; ended ${owed.length === 0 ? 0 : MORE_TO_DO}`);
-process.exit(owed.length === 0 ? 0 : MORE_TO_DO);
+const code = owed.length > 0 ? MORE_TO_DO : notDrawable.length > 0 ? 1 : 0;
+say(`seq ${name}: ${drawn} drawn in ${seconds.toFixed(0)} s, ${owed.length} owed${notDrawable.length ? `, ${notDrawable.length} NOT DRAWABLE` : ''}${stopped ? ' (stopped at the limit; run again to carry on)' : ''}; ended ${code}`);
+process.exit(code);
