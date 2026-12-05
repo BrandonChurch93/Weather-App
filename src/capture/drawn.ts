@@ -678,7 +678,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
     objectsDrawn = frame.objects;
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
-    return { ...frame, camera, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
+    // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
+    return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
   };
   /**
    * Whether the world laid the icon's blue itself on the frame it drew last, behind the glass, so that the opening's
@@ -710,7 +711,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const frame = withFace(stageShown(mover.shown), mover.shown.address);
     motionBars = bars;
     worldMs = world;
-    return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()) };
+    return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()), reducedMotion: mover.reducedMotion };
   };
   /**
    * Live, the picture a fade holds: the canvas as it stood on the bar the fade

@@ -70,18 +70,57 @@ export function frameScale(config: AppConfig, format: WorldFormat): number {
   return format.width / config.sizes[format.layout].width;
 }
 
-/** The level camera at a rest value, standing on +z and looking along -z. */
-export function restCamera(config: AppConfig, format: WorldFormat, rest: RestValue, headingDeg: number): WorldCamera {
-  const camera = cameraConfig(config);
+/**
+ * How the reference frame's px lie on this frame: a px of the frame is a px of the reference frame times `scale`, plus
+ * the shift. With no word of a ring it is the frame's width over the reference frame's and no shift.
+ */
+export interface Framing {
+  scale: number;
+  shiftX: number;
+  shiftY: number;
+}
+
+/** The ring's circle on this frame, CSS px of the frame, and whether the frame said it itself. Null on a layout with no ring. */
+export function ringOnFrame(config: AppConfig, format: WorldFormat): { x: number; y: number; radiusPx: number; given: boolean } | null {
+  const seen = cameraConfig(config).ring[format.layout].seen;
+  if (!seen) return null;
   const k = frameScale(config, format);
+  const own = { x: seen.x * k, y: seen.y * k, radiusPx: seen.radiusPx * k, given: false };
+  const ring = format.ring ?? null;
+  if (ring === null || !(Number.isFinite(ring.x) && Number.isFinite(ring.y) && Number.isFinite(ring.radiusPx) && ring.radiusPx > 0)) return own;
+  // The same circle as the config's own: nothing to move, and not one bit of the frame changes.
+  if (ring.x === own.x && ring.y === own.y && ring.radiusPx === own.radiusPx) return own;
+  return { x: ring.x, y: ring.y, radiusPx: ring.radiusPx, given: true };
+}
+
+/**
+ * The framing of a screen that holds the hour ring (O13, D153): where the frame says the interface's ring stands
+ * (`format.ring`), the reference picture is laid on the frame so the world's ring is that circle, its middle on the
+ * ring's middle and its radius the ring's. Nothing staged moves: the ring, the sculpture and the plates keep their
+ * metres, and the camera's lens and axis take the framing. Without that word, or on a layout with no ring, the
+ * frame's width decides, as on the three reference frames.
+ */
+export function ringFraming(config: AppConfig, format: WorldFormat): Framing {
+  const k = frameScale(config, format);
+  const on = ringOnFrame(config, format);
+  const seen = cameraConfig(config).ring[format.layout].seen;
+  if (!on || !on.given || !seen) return { scale: k, shiftX: 0, shiftY: 0 };
+  const scale = on.radiusPx / seen.radiusPx;
+  return { scale, shiftX: on.x - seen.x * scale, shiftY: on.y - seen.y * scale };
+}
+
+/** The level camera at a rest value, standing on +z and looking along -z. A screen with the hour ring hands its `ringFraming`. */
+export function restCamera(config: AppConfig, format: WorldFormat, rest: RestValue, headingDeg: number, framing: Framing | null = null): WorldCamera {
+  const camera = cameraConfig(config);
+  const k = framing ? framing.scale : frameScale(config, format);
   return {
     position: [0, rest.heightM, rest.distanceM],
     yawDeg: 0,
     pitchDeg: 0,
     headingDeg,
     focalPx: camera.focalPx[format.layout] * k,
-    axisX: rest.axisX * k,
-    horizonY: rest.horizonY * k,
+    axisX: framing && framing.shiftX !== 0 ? rest.axisX * k + framing.shiftX : rest.axisX * k,
+    horizonY: framing && framing.shiftY !== 0 ? rest.horizonY * k + framing.shiftY : rest.horizonY * k,
     near: CAMERA_NEAR_M,
     far: CAMERA_FAR_M,
     farSoftPx: camera.farSoftPx[format.layout] * k,
