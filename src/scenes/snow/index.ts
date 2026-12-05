@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, CAP, SNOW } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'snow';
 
@@ -22,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'snow-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.cap', 'snow-cap', CAP, { phase: 0 }),
-          underSculpture(ctx, 'world.snow', 'snow', SNOW, { snowWord: ctx.air.snowWord }),
+          underSculpture(ctx, 'world.snow', 'snow', SNOW, { snowWord: ctx.air.snowWord, [BORN]: BORN_FULL }),
         ];
       },
     });
