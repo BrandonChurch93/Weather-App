@@ -381,6 +381,32 @@ describe('what the frame reads of the mover', () => {
       last = now;
     }
   });
+  it("the place of the frame glides with the sky: the left place's own on the first frame, the arrived one's at the end, its name changing hands once", () => {
+    const mover = motion.moverOfMove(shown('/now?place=denver-co'), shown('/now?place=nampa-id'), 2);
+    const denver = { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 };
+    const nampa = { id: 'nampa-id', latDeg: 43.5407, lonDeg: -116.5635, heightM: 767, utcOffsetMinutes: -360 };
+    const of = (state: motion.Shown) => (state.address.place === 'nampa-id' ? nampa : denver);
+    expect(motion.moveNow(mover, 2)?.move.name).toBe('place-to-place');
+    expect(motion.moverPlace(mover, 1.5, of)).toEqual(denver);
+    expect(motion.moverPlace(mover, 2, of)).toEqual(denver);
+    expect(motion.moverPlace(mover, 3, of)).toEqual(nampa);
+    expect(motion.moverPlace(mover, 4, of)).toEqual(nampa);
+    let last = denver.latDeg;
+    const names: string[] = [];
+    for (let f = 0; f <= 240; f += 1) {
+      const now = motion.moverPlace(mover, 2 + f / 240, of);
+      expect(now.latDeg).toBeGreaterThanOrEqual(last);
+      expect(now.latDeg - last).toBeLessThan(((nampa.latDeg - denver.latDeg) * FASTEST) / 240);
+      expect(now.utcOffsetMinutes).toBe(-360);
+      last = now.latDeg;
+      if (names[names.length - 1] !== now.id) names.push(now.id);
+    }
+    expect(names).toEqual(['denver-co', 'nampa-id']);
+    // Reduced motion: no glide; the place is the arrived one's as soon as the fade has begun, as the frame is.
+    const reduced = motion.moverOfMove(shown('/now?place=denver-co'), shown('/now?place=nampa-id'), 2, { reducedMotion: true });
+    expect(motion.moverPlace(reduced, 2, of)).toEqual(denver);
+    expect(motion.moverPlace(reduced, 2.01, of)).toEqual(nampa);
+  });
   it('moveNow gives the interface the move of the frame, and events are held off while it runs', () => {
     const mover = motion.moverOfMove(shown('/now'), shown('/tonight'), 2);
     expect(motion.moveNow(mover, 1.9)).toBeNull();
