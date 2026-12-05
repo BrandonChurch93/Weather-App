@@ -4,7 +4,7 @@
 import { SKY, SKY_DECLARE } from '../sky/shaders';
 import { AIR, PANORAMA } from '../sky/constants';
 import { SEA_SHORT } from '../water/seaShort';
-import { NEAR, ROUGH } from './settings';
+import { NEAR, ROUGH, SPAN } from './settings';
 
 // The small lights that stand in the scene itself (the week's sun bodies): each a ball that glows, given by its centre
 // and radius in world metres and its linear colour at its own surface. What falls on a face at p turned to n is the
@@ -25,7 +25,23 @@ vec3 lightNear(vec3 p, vec3 n){
 `;
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}
+uniform sampler2D uPanoSoft;
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
+// The sky as rough far water returns it (the sea's far read). Faces of many tilts turn the mirrored ray to many
+// heights, so what comes back is the mean of the sky over a span of height about the mean ray, not one row of it.
+// d: the mean ray, a unit vector. span: half the span, in the sine of the height. Read from the panorama's blurred
+// copy (../sky/panorama.ts), SPAN.taps reads up and down under a bell; the bearing keeps the copy's own softness.
+vec3 skySpan(vec3 d, float span){
+  float across = safeAtan(d.x, d.z) * 0.15915494309 + 0.5;
+  vec3 sum = vec3(0.0); float all = 0.0;
+  for(int i = 0; i < ${SPAN.taps}; i++){
+    float o = (float(i) + 0.5) / float(${SPAN.taps}) * 2.0 - 1.0;
+    float w = 1.0 - o * o;
+    sum += w * textureLod(uPanoSoft, vec2(across, max(d.y + o * span, 0.0)), 0.0).rgb;
+    all += w;
+  }
+  return sum / max(all, 1e-4);
+}
 vec3 envSoft(vec3 d){ return d.y >= 0.0 ? skyBlend(d, 1.0) : seaShort(d); }
 // The panorama blurred by roughness: the centre and four fixed taps on a cone that opens with roughness.
 vec3 envRough(vec3 d, float rough){

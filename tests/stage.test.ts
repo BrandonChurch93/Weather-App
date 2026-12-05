@@ -542,9 +542,9 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111: 0.68; iPad\'s MEASURED 0.64 is held until the move between layouts is ruled) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
-    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.68, iphone: 0.68 });
+    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
     expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
     expect(ICON_GAP_SHARE).toBe(0.02);
     expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.14, 9);

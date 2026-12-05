@@ -19,6 +19,8 @@ export interface Ring {
   radius: number;
   /** The ring's own centre as the world draws it, px of the frame: the band of R50 is measured from its centre line. */
   centre: readonly [number, number];
+  /** How thick the world draws the ring's tube, px of the frame (SCREENS screen 1: about 12 px on iPad, 10 px on iPhone). */
+  tube: number;
   /** How far the hours' type stands from where the reach puts it, px of the frame: read off the picture. */
   shift?: readonly [number, number];
   /** How much lower the hours' type stands at the sides than at the top and the foot, px of the frame: read off the picture. */
@@ -141,6 +143,9 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
   const held = useRef<{ id: number; x: number; y: number; hour: number; turning: boolean } | null>(null);
   const [turning, setTurning] = useState(false);
   const reach = ring.radius + BAND_HALF;
+  // What is drawn is the tube, so the control's own box, and with it the focus ring, ends at the tube's outer
+  // edge: the band of R50 is only where a finger may land, and its outer edge would lie across the hours' type.
+  const edge = ring.radius + ring.tube / 2;
   const read = hours?.read() ?? null;
   const shown = hourShown(props);
   const time = values.get('place.time');
@@ -207,7 +212,7 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
           onPress={() => nav.go('tonight')}
           spoken={`${copy.readAloud.hours}. ${value !== '' ? `${value}. ` : ''}${copy.readAloud.opens(copy.screen.tonight)} ${copy.readAloud.ringKeys}.`}
           part="own:ring"
-          style={{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach, borderRadius: '50%', pointerEvents: 'none' }}
+          style={{ position: 'absolute', left: -edge, top: -edge, width: 2 * edge, height: 2 * edge, borderRadius: '50%', pointerEvents: 'none' }}
         />
       </span>
       <svg width={2 * reach} height={2 * reach} style={{ position: 'absolute', left: -reach, top: -reach, pointerEvents: 'none', overflow: 'visible', touchAction: 'none' }} aria-hidden="true">

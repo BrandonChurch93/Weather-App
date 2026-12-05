@@ -106,9 +106,10 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
-    // The sky the water gives back is the mean over the heights its small faces send the ray to (see settings, skySpan).
+    // The sky the water gives back is the mean over the heights its small faces send the ray to: one read over the
+    // ray and one under it (see settings, skySpan).
     vec3 rUp = safeNormalize(vec3(r.x, r.y + ${WATER.skySpan.toFixed(4)}, r.z)), rDown = safeNormalize(vec3(r.x, max(r.y - ${WATER.skySpan.toFixed(4)}, 1e-3), r.z));
-    vec3 sky = (skyColor(r) + skyColor(rUp) + skyColor(rDown)) * (1.0 / 3.0) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    vec3 sky = (skyColor(rUp) + skyColor(rDown)) * 0.5 * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);

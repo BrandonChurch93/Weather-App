@@ -180,3 +180,97 @@ describe('the stand-in drawer by address', () => {
     expect(drawerOf('/')).toBeNull();
   });
 });
+
+describe('hover and pressed (MOTION 9.6), as the runtime\'s touch hand takes them', () => {
+  const PANEL = { part: 'own:hours' };
+  const MENU = { menu: true };
+  const touchSetUp = (under: string | null = 'sculpture') => {
+    const calls: string[] = [];
+    const touch = {
+      under: (x: number, y: number) => {
+        calls.push(`under ${x} ${y}`);
+        return under;
+      },
+      hover: (id: string | null) => void calls.push(`hover ${id}`),
+      press: (id: string, x: number, y: number) => void calls.push(`press ${id} ${x} ${y}`),
+      release: () => void calls.push('release'),
+    };
+    const hand = createPointerHand({
+      view: () => null,
+      onScene: (target) => target === SCENE,
+      frame: () => ({ left: 100, top: 40 }),
+      opening: () => false,
+      endOpening: () => undefined,
+      touch: () => touch,
+      partOf: (target) => (target === PANEL ? PANEL.part : null),
+    });
+    return { hand, calls };
+  };
+
+  it('a mouse over the scene hovers the object in front, asked once a frame and only when it moved', () => {
+    const { hand, calls } = touchSetUp();
+    hand.move(at(300, 240));
+    hand.move(at(310, 250));
+    expect(calls).toEqual([]);
+    hand.frame();
+    expect(calls).toEqual(['under 210 210', 'hover sculpture']);
+    hand.frame();
+    expect(calls).toHaveLength(2);
+    hand.move(at(312, 250));
+    hand.frame();
+    // The same thing: it is not hovered a second time.
+    expect(calls).toEqual(['under 210 210', 'hover sculpture', 'under 212 210']);
+  });
+  it('over a panel the panel is hovered by its name, and the scene is not asked', () => {
+    const { hand, calls } = touchSetUp();
+    hand.move(at(300, 240, { target: PANEL }));
+    hand.frame();
+    expect(calls).toEqual(['hover own:hours']);
+  });
+  it('over the review menu, and off the frame, nothing is hovered', () => {
+    const { hand, calls } = touchSetUp();
+    hand.move(at(300, 240));
+    hand.frame();
+    hand.move(at(300, 240, { target: MENU }));
+    hand.frame();
+    expect(calls.slice(-1)).toEqual(['hover null']);
+    hand.move(at(300, 240));
+    hand.frame();
+    hand.leave({ pointerType: 'mouse' });
+    hand.frame();
+    expect(calls.slice(-1)).toEqual(['hover null']);
+  });
+  it('a finger has no hover', () => {
+    const { hand, calls } = touchSetUp();
+    hand.move(at(300, 240, { pointerType: 'touch' }));
+    hand.frame();
+    expect(calls).toEqual([]);
+  });
+  it('a press is told with its point in the frame, on a panel or on an object, and its lift releases', () => {
+    const { hand, calls } = touchSetUp();
+    hand.down(at(300, 240, { pointerType: 'touch', target: PANEL }));
+    expect(calls).toEqual(['press own:hours 200 200']);
+    // A second finger changes nothing, and its lift does not release.
+    hand.down(at(400, 240, { pointerType: 'touch', pointerId: 2 }));
+    hand.up({ pointerId: 2 });
+    expect(calls).toHaveLength(1);
+    hand.up({ pointerId: 1 });
+    expect(calls).toEqual(['press own:hours 200 200', 'release']);
+    hand.down(at(300, 240));
+    expect(calls.slice(-2)).toEqual(['under 200 200', 'press sculpture 200 200']);
+  });
+  it('a press on nothing, or with another button, is not told', () => {
+    const none = touchSetUp(null);
+    none.hand.down(at(300, 240));
+    none.hand.up({ pointerId: 1 });
+    expect(none.calls).toEqual(['under 200 200']);
+    const other = touchSetUp();
+    other.hand.down(at(300, 240, { button: 2 }));
+    expect(other.calls).toEqual([]);
+  });
+  it('a finger\'s speed in px a second is px a beat by the bar: a quarter of a bar\'s seconds', async () => {
+    const { pxPerBeat } = await import('../src/app/pointer');
+    expect(pxPerBeat(800, 4)).toBe(800);
+    expect(pxPerBeat(800, 2)).toBe(400);
+  });
+});

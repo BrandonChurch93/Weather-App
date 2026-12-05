@@ -140,6 +140,9 @@ export const WATER = {
   // three are averaged. FITTED to approved Desktop 01 Now (window left, the ruler's bright streaks: the picture has
   // 1.6 in 1,000 px squared; ours had 11.4 at one height, 4.9 with a span of 0.03 and the old chop).
   // The sky's builder has a truer mean on the way (`skySpan` in the light's ENV); when it is on main this gives way.
+  // D138, the cost: two reads, the one over and the one under, and none at the ray itself. A read of the sky is the
+  // dear part of the sea's pixel (MEASURED on iPhone 1179x2556, one build each: 5.96 s a frame with three reads,
+  // 5.79 s with two). Desktop's window left stands at 5.6 streaks with two reads against 6.7 with three.
   skySpan: 0.06,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
