@@ -1,5 +1,5 @@
 // water-loop (kit/03-METHOD.md part 3; kit/spec/MOTION.md 2.2): the open sea repeats exactly after 2 bars and not
-// sooner. Each train and each group takes a whole number of turns in the loop; the trains' numbers share no factor;
+// sooner. Each train takes a whole number of turns in the loop; the trains' numbers share no factor;
 // each train runs at the physical speed times S, to the nearest whole turn.
 // The default case is the sum the shader draws, worked in numbers. The drawn case (two frames a loop apart, the
 // sea's pixels alone) is not written yet: the frame's grain and the rain change between those frames.
@@ -15,8 +15,8 @@ const PLACES: Array<[number, number]> = [[0, 0], [0.13, -0.41], [-0.7, -1.3], [2
 describe('water-loop', () => {
   const trains = waveTrains((118 * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S);
 
-  it('every train and every group takes a whole number of turns, and the trains\' numbers share no factor', () => {
-    for (const t of trains) { expect(Number.isInteger(t.turns)).toBe(true); expect(t.turns).toBeGreaterThanOrEqual(1); expect(Number.isInteger(t.groupTurns)).toBe(true); }
+  it('every train takes a whole number of turns, and the trains\' numbers share no factor', () => {
+    for (const t of trains) { expect(Number.isInteger(t.turns)).toBe(true); expect(t.turns).toBeGreaterThanOrEqual(1); }
     expect(trains.map((t) => t.turns).reduce(gcd)).toBe(1);
   });
 

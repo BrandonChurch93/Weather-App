@@ -1,9 +1,9 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunAfterAir, sunShare } from './air';
+import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, sunDirect, sunShare } from './air';
 import { DECK } from './constants';
 
-export { exposureOf, fills, sunAfterAir, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
+export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
 export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
 export type { SkyPanorama } from './panorama';
@@ -47,9 +47,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   const heightM = state.heightM ?? SHOWCASE_PLACE.heightM;
   const visibilityKm = farVisibilityKm(state.kind, state.visibilityMiles);
   const fill = fills(state.sunAltitudeDeg, heightM, DECK.cover, visibilityKm);
-  put(u.uSunCol, sunAfterAir(state.sunAltitudeDeg, heightM, visibilityKm));
+  put(u.uSunCol, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm));
   // The same sun where it meets the sky's cloud: less air and less haze lie above the cloud's base than above the eye.
-  put(u.uSunBand, sunAfterAir(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
+  put(u.uSunBand, sunDirect(state.sunAltitudeDeg, heightM, visibilityKm, DECK.baseKm));
   put(u.uHaze, hazeDepth(visibilityKm));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
   const brk = breakOf(state.kind, state.sunDirection);

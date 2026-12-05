@@ -5,6 +5,10 @@ export const RINGS = {
   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
   crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2], heightM: [0.00012, 0.0003, 0.0008],
   crestGapM: 0.017, squareM: 2.0, // METHOD 3: the 2 m square
+  // The front's radius as the drop lands, m (the size of the hit), and the pad round a ring's stamp, m: one texel
+  // of the smallest slope texture. A ring is stamped only as far as its front has run and only inside the frame
+  // (D95: the stamp was MEASURED by the world's builder at 15% of a frame).
+  frontStartM: 0.004, padM: 0.004,
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
 };
 
@@ -14,45 +18,99 @@ export const CROWN = {
   // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
   // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
   // MOTION 2.2's numbers.
-  lowR: [0.007, 0.0115], lowH: [0.009, 0.014], tallR: [0.01, 0.0175], tallH: [0.008, 0.015],
+  lowR: [0.008, 0.012], lowH: [0.02, 0.03], tallR: [0.011, 0.015], tallH: [0.03, 0.04],
   // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
   // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
-  sun: 0.15, sky: 0.3,
+  // `sunAll`: the share of that sun a bead on the far side still shows (a bead of spray is a ball of water: it
+  // throws a glint of the sun from wherever it stands). The lead's ruling D96: bright bursts, about 60 px wide at
+  // 2816 (40 mm at the lip), seen at the app's size; so the low crown is wider and taller than MOTION 2.1's.
+  sun: 9.0, sunAll: 0.6, sky: 8.0,
   // How much of what is behind it the sheet covers where it is seen square on.
-  sheet: 0.12,
+  sheet: 0.0,
+  // The spray (the lead's ruling, Dec 5): the beads of a crown stand in this many cells around it and this many up
+  // it, each of this radius in cells, and a cell holds a bead when its seeded number is over the last number.
+  beads: [16, 8, 0.16, 0.35],
+  // How far the lip is thrown out past the foot, as a share of the radius, at the crown's end.
+  flare: 0.6,
+  // The spray's height over the crown's life, as the half-turns of a throw: it starts at the first share of a
+  // half-turn and goes on by the second, so it stands up from the first frame and is still in the air as it fades.
+  rise: [0.15, 0.6],
+  // The smallest drop that raises a crown, in mm. Desktop 01 holds about 11 crowns at once; at 2,450 drops born a
+  // shown second and a crown's 0.22 shown seconds, that is one drop in fifty: 1.8 mm and over.
+  fromMm: 1.8,
 };
 
 export const WATER = {
-  // MOTION 2.2, row 4 to 12 mph: longest wave 0.40 m. At least five trains, 20 to 35 degrees either side of the wind.
-  trains: 12, longestM: 0.4, spreadDeg: [20, 35],
-  firstSpread: 0.3, // the longest train keeps nearest the wind: this share of its drawn spread
+  // METHOD 3: 64 waves from a wind-sea spectrum, summed each frame into one tiling slope texture and laid on the sea
+  // at two scales. Two sets of 32 share the texture (red and green hold the first set's slope, blue and alpha the
+  // second's), so every wave keeps its own physical speed at its own scale.
+  trains: 64, tilePx: 256,
+  // The side of each set's tile, m, and the lengths its waves run between. MOTION 2.2, row 4 to 12 mph: longest wave
+  // 0.40 m. The second set is the fine wind ripple, down to the capillary waves (METHOD 3: 1.7 cm and under).
+  tileM: [3.2, 0.6], longestM: [0.4, 0.075], shortestM: [0.06, 0.011],
+  spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   mostShare: 0.2, // no train carries more of the slope's energy than this (MOTION 2.2, METHOD 3: no-sine)
-  // Each train is this share of the one before in length.
-  lengthStep: 0.72,
-  // The slope of the longest train. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast of the
-  // bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting numbers. Was 0.022.
-  slopeAmp: 0.006,
-  // How the slope changes from one train to the next shorter one (as length to this power): below zero the short
-  // ripples are the steeper, as on real water, where the short waves carry the slope. FITTED with slopeAmp. At 0.25
-  // the longest train held 25% of the slope's energy, over the 20% the named fault "sine-wave ripples" allows; at
-  // -0.12 the shortest holds 19% (test no-sine).
-  slopeFall: -0.3,
-  // Groups: each train's slope swells and fades along its own crest line and its own run, by a slower wave of this
-  // many of its lengths, to this depth (MOTION 2.2: "Heights swell and fade in groups").
-  groupLengths: 3.5, groupDepth: 0.7,
-  // A train fades from the drawn slope as a pixel's footprint on the water nears its length: its weight is
-  // exp(-footFade * (k * footprint)^2), and what fades goes to the far read's mean tilt. FITTED to approved Desktop 01
-  // Now (tests/water-measure.mjs, window far: the picture's bands are 6 px tall with soft edges; at 0.08 a train two
-  // to four px long was still drawn, as hard lines 2 px tall). At 4 a train under about fourteen px is gone.
-  footFade: 4,
+  // The root mean square slope of each set. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast
+  // and the length of the bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting
+  // numbers; METHOD 3 gives about 0.02 near calm.
+  slopeRms: [0.024, 0.012],
+  // The slope of every wave times this, by layout. FITTED to approved iPhone 01 Now, whose near water is choppy where
+  // Desktop 01 is a calm sheet (tests/water-measure.mjs --layout iphone, the windows nearLeft and nearRight: the
+  // picture's band contrast 0.39 and 0.33; at 1 ours stood at 0.23 and 0.13). iPad 01 is not yet measured: 1.
+  chop: { desktop: 1, ipad: 1, iphone: 2.2 },
+  // How a wave's slope goes with its length inside a set (as length to this power). FITTED with slopeRms: at
+  // 0.35 the bands in the windows left and right stood 10 px tall and 80 long against the picture's 4 and 28.
+  slopeFall: [-0.3, 0.0],
+  // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
+  tileGain: 4,
+  // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
+  // level whose texel is the footprint times this, and what is lost goes to the far read's mean tilt. FITTED to
+  // approved Desktop 01 Now (window far: the picture's bands are 6 px tall with soft edges; a wave two to four px
+  // long was drawn as hard lines 2 px tall).
+  footSoft: 6,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
-  // row and the sculpture (values handed in by the pipeline from config/showcase.json, the camera); past the
-  // sculpture only far things are mirrored. `standBlend` is the share of the plates' depth over which the first case passes to
-  // the second, before the plates and behind them: slow behind, or the water behind a plate reads the plate's image. Without this a plate's image, which lies millimetres from its plate, was thrown as far as the sky's.
-  standBlend: [0.04, 0.6],
+  // row and the sculpture (values handed in by the pipeline); past the sculpture only far things are mirrored.
+  // `standBlend` is the share of the plates' depth over which the first case passes to the second, before the plates
+  // and behind them. Behind it was 0.6 (slow, or the water behind a plate read the plate's image); the column read
+  // now leaves out the rows of the plates' own images for water behind them (`columnBehind`), so it is short, and
+  // the sculpture's image is no longer read tight just behind the plates' row.
+  standBlend: [0.04, 0.12],
+  // The column (METHOD 3, the test `column`; lead's ruling of Dec 5, 2026, 4:18 AM MT: no body but a plate has a
+  // copy in the water). The same share says how high over the water the mirrored thing stands: a plate's rim lies
+  // at the water and keeps its tight image; a thing that stands over the water is read `columnTaps` times along the
+  // up-and-down line with fixed offsets, spread over the share times `columnTallRad`, and across by `columnWide` of
+  // that, each read from a blurred level of the mirror (`columnSoft`), and dimmed to `columnDim`. `columnFromM` is
+  // the height over the water, m, up to which a thing keeps its tight image and from which its column is whole. A
+  // plate's top lies about 8 mm over the water (its thickness less its draught), so the plate keeps its image and
+  // what stands on it does not; to be read from the stage's `plateDepths(frame).plates[].topM` once that is on
+  // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
+  // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
+  // ripple does not comb it row by row.
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.7, columnFromM: [0.008, 0.014], columnLevel: 3,
+  // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
+  // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
+  // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so
+  // one number serves the sculpture and the small bodies. FITTED by eye to approved Desktop 01 Now.
+  // Water behind a thing cannot mirror it. A thing at the plates' row has its image in the rows below the row where
+  // the plates meet the water, so water behind the plates does not read those rows: the read fades out over
+  // `columnRowSoft` of the frame's height below that row, for water from the plates' depth to `columnBehind` of it
+  // farther. (Without it the suns on the plates stood as bright upright streaks behind the plates' row on iPhone.)
+  columnRowSoft: 0.01, columnBehind: 0.1,
+  // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
+  // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
+  // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
+  columnSoft: 1.5,
+  // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
+  // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
+  // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
+  mirrorPastM: [0.15, 0.5],
+  // METHOD 3: the sea is darker close under a platform, because the platform hides the sky from it. The sky's share
+  // of the mirror falls by `underDark` at a plate's rim and recovers over `underReachM` away from it. FITTED by eye
+  // to approved Desktop 01 Now (each plate meets the water in a dark line); not yet measured by the ruler.
+  underDark: 0.75, underReachM: 0.008, platesMost: 8,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   deep: [0.012, 0.017, 0.02],
