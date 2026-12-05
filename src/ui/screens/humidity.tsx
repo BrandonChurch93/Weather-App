@@ -4,6 +4,7 @@
 import { copy } from '../copy';
 import type { ScreenDefinition, Values } from './contract';
 import { readingParts } from './reading/parts';
+import { moved } from './shared/move';
 
 /** The drop is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
 const GLYPH_TRIM = 5;
@@ -44,4 +45,4 @@ const humidity: ScreenDefinition = {
   },
 };
 
-export default humidity;
+export default moved(humidity);

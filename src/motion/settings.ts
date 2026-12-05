@@ -104,6 +104,16 @@ export const GUST_BEATS = 6;
 export const SUNBREAK_BEATS = 8;
 /** `drip`: the bead swells over 1 beat (kit/spec/MOTION.md, 2.4), then falls; the fall's beat is the runtime's number, the kit gives none. */
 export const DRIP_BEATS = 2;
+/**
+ * The part of a `sunbreak` that stays out of a `burst` on `showers` (kit/spec/MOTION.md, 3.5: "never inside a `burst`"):
+ * its rise and its hold, 2 beats and 2 (2.3). Its easing back of 4 beats may run into a burst's start: two bursts of
+ * 10 beats and two sunbreaks of 8 are 36 beats, and the schedule has 32.
+ */
+export const SUNBREAK_UP_BEATS = 4;
+/** `flare` on `sunny` starts "on the first beat of every other bar" (kit/spec/MOTION.md, 3.1): one bar in this many. */
+export const OTHER_BAR_STEP = 2;
+/** `twinkle` on `clear_night`, "never two in one beat" (kit/spec/MOTION.md, 3.21): a twinkle is 1.5 beats, so two starts stand 2 beats apart or more. */
+export const TWINKLE_APART_BEATS = 2;
 /** The rainbow's natural rates per schedule. kit/spec/MOTION.md, 3.6 Rainbow, Events. */
 export const RAINBOW_GUSTS = 2;
 export const RAINBOW_DRIPS = 6;

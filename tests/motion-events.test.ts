@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
+import { hashSeed, hashToUnit } from '../src/core/random';
 import * as motion from '../src/motion';
 
 const config = loadConfig();
@@ -352,6 +353,147 @@ describe('the event lines of the 25 kinds (section 3, Events)', () => {
     expect(names('thunderstorm')).toEqual([]);
     expect(names('windy')).toEqual(['glint']);
     expect(motion.linesFor('ice', true).find((line) => line.name === 'drip')!.timesPerSchedule).toBe(4);
+  });
+});
+
+describe("the rules a kind's own line adds to the schedule (3.1, 3.5, 3.21, 3.22, 3.25)", () => {
+  const BEATS = SCHEDULE * 4;
+  const SEEDS = [SEED, ...Array.from({ length: 200 }, (_, n) => n * 7919 + 1)];
+  const schedule = (kind: string, seed: number, reduced = false) => motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, reduced));
+  const of = (list: motion.ScheduledEvent[], name: string) => list.filter((one) => one.name === name).map((one) => one.startBeat);
+  const on = (from: number, to: number) => (((to - from) % BEATS) + BEATS) % BEATS;
+  it('`flare` on `sunny`: 4 per schedule, on the first beat of every other bar; the even bars under one seed, the odd under another', () => {
+    const firsts = new Set<number>();
+    for (const seed of SEEDS) {
+      const flares = of(schedule('sunny', seed), 'flare');
+      expect(flares).toHaveLength(4);
+      for (const beat of flares) expect(beat % 4, `seed ${seed}`).toBe(0);
+      expect(flares.map((beat) => beat - flares[0]), `seed ${seed}`).toEqual([0, 8, 16, 24]);
+      firsts.add(flares[0]);
+      expect(of(schedule('sunny', seed), 'glint')).toHaveLength(8);
+    }
+    expect([...firsts].sort()).toEqual([0, 4]);
+    // Reduced motion halves the count: the two left still stand on the first beat of those bars.
+    for (const seed of SEEDS) {
+      const flares = of(schedule('sunny', seed, true), 'flare');
+      expect(flares).toHaveLength(2);
+      for (const beat of flares) expect(beat % 8).toBe(of(schedule('sunny', seed), 'flare')[0]);
+    }
+  });
+  it('`aurora.surge` on `northern_lights` and `pulse` on `stars` start on a bar line', () => {
+    for (const seed of SEEDS) {
+      const surges = of(schedule('northern_lights', seed), 'aurora.surge');
+      const pulses = of(schedule('stars', seed), 'pulse');
+      expect(surges).toHaveLength(2);
+      expect(pulses).toHaveLength(2);
+      for (const beat of [...surges, ...pulses]) expect(beat % 4, `seed ${seed}`).toBe(0);
+    }
+    // The other `pulse` lines carry no such rule: one of them starts off a bar line under some seed.
+    expect(SEEDS.some((seed) => of(schedule('cloudy', seed), 'pulse').some((beat) => beat % 4 !== 0))).toBe(true);
+  });
+  it("`sunbreak` on `showers` is never inside a `burst`: its rise and hold run while no burst does, under every seed, frame by frame under the build's", () => {
+    const up = 4;
+    for (const seed of SEEDS) {
+      const all = schedule('showers', seed);
+      expect(of(all, 'burst')).toHaveLength(2);
+      expect(of(all, 'sunbreak')).toHaveLength(2);
+      expect(of(all, 'drip')).toHaveLength(4);
+      for (const sun of of(all, 'sunbreak')) for (const burst of of(all, 'burst')) {
+        expect(on(burst, sun), `seed ${seed}: sunbreak ${sun} starts inside the burst of ${burst}`).toBeGreaterThanOrEqual(10);
+        expect(on(sun, burst), `seed ${seed}: the burst of ${burst} starts in the rise or hold of sunbreak ${sun}`).toBeGreaterThanOrEqual(up);
+      }
+    }
+    // The case exists: with the rule taken off, a sunbreak starts inside a burst under some seed.
+    const plain = motion.KIND_EVENT_LINES.showers.map(({ neverInside: _, ...line }) => line);
+    expect(SEEDS.some((seed) => {
+      const all = motion.eventSchedule(seed, 'showcase:showers', plain);
+      return of(all, 'sunbreak').some((sun) => of(all, 'burst').some((burst) => on(burst, sun) < 10));
+    })).toBe(true);
+    // As the runtime gives it: no frame of two schedules has a burst and a sunbreak in its rise or hold.
+    for (let b = 0; b < 2 * SCHEDULE; b += FRAME) {
+      const running = at(b, { kind: 'showers' });
+      const lit = running.some((one) => one.name === 'sunbreak' && one.share < up / 8);
+      if (lit) expect(running.some((one) => one.name === 'burst'), `bar ${b}`).toBe(false);
+    }
+  });
+  it('`twinkle` on `clear_night`: never two in one beat', () => {
+    for (const seed of SEEDS) {
+      const twinkles = of(schedule('clear_night', seed), 'twinkle');
+      expect(twinkles).toHaveLength(8);
+      twinkles.forEach((a, i) => twinkles.forEach((b, j) => { if (i !== j) expect(Math.min(on(a, b), on(b, a)), `seed ${seed}`).toBeGreaterThanOrEqual(2); }));
+    }
+    for (let b = 0; b < SCHEDULE; b += FRAME) {
+      const beat = Math.floor(motion.beatsOfBars(b));
+      const inBeat = new Set<number>();
+      for (let t = motion.barsOfBeats(beat); t < motion.barsOfBeats(beat + 1); t += FRAME) for (const one of at(t, { kind: 'clear_night' })) if (one.name === 'twinkle') inBeat.add(one.startBars);
+      // A twinkle of 1.5 beats begun in the beat before may still be fading: no more than that one and the beat's own.
+      expect(inBeat.size, `beat ${beat}`).toBeLessThanOrEqual(2);
+      b = motion.barsOfBeats(beat + 1) - FRAME;
+    }
+  });
+  it('under every seed no two events of a kind start on the same beat, each count is the written one, and a kind with no rule is scheduled as 2.1 alone says', () => {
+    // 2.1 alone, as the schedule was before the rules: the seeded beat, or the next one free.
+    const plain = (seed: number, objectName: string, lines: readonly motion.EventLine[]) => {
+      const objectSeed = hashSeed(seed, objectName);
+      const taken = new Set<number>();
+      const events: motion.ScheduledEvent[] = [];
+      lines.forEach((line, lineIndex) => {
+        for (let n = 0; n < line.timesPerSchedule; n += 1) {
+          let beat = Math.floor(hashToUnit(objectSeed, lineIndex, n) * BEATS);
+          while (taken.has(beat)) beat = (beat + 1) % BEATS;
+          taken.add(beat);
+          events.push({ name: line.name, startBeat: beat, lengthBeats: line.lengthBeats });
+        }
+      });
+      return events.sort((a, b) => a.startBeat - b.startBeat);
+    };
+    const ruled = Object.keys(motion.KIND_EVENT_LINES).filter((kind) => motion.KIND_EVENT_LINES[kind].some((line) => line.starts || line.neverInside || line.apartBeats));
+    expect(ruled.sort()).toEqual(['clear_night', 'northern_lights', 'showers', 'stars', 'sunny']);
+    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) for (const seed of SEEDS) for (const reduced of [false, true]) {
+      const lines = motion.linesFor(kind, reduced);
+      const all = schedule(kind, seed, reduced);
+      expect(new Set(all.map((one) => one.startBeat)).size, `${kind} seed ${seed}`).toBe(all.length);
+      for (const line of lines) expect(of(all, line.name), `${kind} ${line.name}`).toHaveLength(line.timesPerSchedule);
+      if (!ruled.includes(kind)) expect(all, `${kind} seed ${seed}`).toEqual(plain(seed, `showcase:${kind}`, lines));
+    }
+  });
+  it('a rule that cannot be kept is an error, never a silent drop', () => {
+    const burst = motion.EVENT_FORMS.burst;
+    const sunbreak = motion.EVENT_FORMS.sunbreak;
+    // Four bursts of 10 beats can cover the 32: no rise and hold of 4 beats is left clear under every seed.
+    const crowded = [{ ...burst, timesPerSchedule: 16 }, { ...sunbreak, timesPerSchedule: 2, neverInside: { name: 'burst' as const, clearBeats: 4 } }];
+    expect(() => motion.eventSchedule(SEED, 'crowded', crowded)).toThrow(/no place on the schedule is left for sunbreak/);
+    expect(() => motion.eventSchedule(SEED, 'five', [{ ...motion.EVENT_FORMS.flare, timesPerSchedule: 5, starts: 'other-bar' as const }])).toThrow(/no place on the schedule is left for flare 5 of 5/);
+  });
+});
+
+describe('an event on the first beat of a move (9.2)', () => {
+  const spec = motion.MOVES['kind-to-kind'];
+  const length = motion.barsOfBeats(spec.lengthBeats);
+  // A drip of the rainbow's schedule and the beat it starts on.
+  const drip = starts().find((one) => one.name === 'drip')!;
+  const names = (bars: number, moves: motion.EventMove[]) => at(bars, { moves }).filter((one) => one.by === 'schedule' && one.startBars === drip.startBars).map((one) => one.name);
+  it('the first beat of a move is inside the move: an event of the schedule that would start on it does not fire, on that frame or after', () => {
+    const move: motion.EventMove = { startBars: drip.startBars, endBars: drip.startBars + length, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    // The address alone, with no move, has the drip on its first frame.
+    expect(names(drip.startBars, [])).toEqual(['drip']);
+    expect(at(drip.startBars).find((one) => one.name === 'drip' && one.startBars === drip.startBars)!.share).toBe(0);
+    expect(names(drip.startBars, [move])).toEqual([]);
+    expect(names(drip.startBars + FRAME, [move])).toEqual([]);
+    // What the move's first frame holds off is exactly what starts on its first beat: everything begun before runs on.
+    const before = (moves: motion.EventMove[]) => at(drip.startBars, { moves }).filter((one) => one.startBars < drip.startBars);
+    expect(before([move])).toEqual(before([]));
+    expect(at(drip.startBars, { moves: [move] })).toEqual(at(drip.startBars).filter((one) => one.startBars !== drip.startBars));
+  });
+  it('the first beat after a move is outside it: an event that starts on the beat the move ends fires', () => {
+    const move: motion.EventMove = { startBars: drip.startBars - length, endBars: drip.startBars, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    expect(names(drip.startBars, [move])).toEqual(['drip']);
+    expect(names(drip.startBars - FRAME, [move])).toEqual([]);
+  });
+  it('with the schedule held off as the film holds it, the address alone and the first frame of the move carry the same events: none of the schedule', () => {
+    const move: motion.EventMove = { startBars: drip.startBars, endBars: drip.startBars + length, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    expect(at(drip.startBars, { cues: [] })).toEqual([]);
+    expect(at(drip.startBars, { cues: [], moves: [move] })).toEqual([]);
   });
 });
 
