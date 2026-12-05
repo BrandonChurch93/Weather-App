@@ -1,5 +1,5 @@
 // One seeded generator, a named stream per system (kit/05-ARCHITECTURE.md, Determinism).
-// Nothing here reads a clock or Math.random.
+// Nothing here reads a clock or the browser's own random numbers.
 export function hashName(seed, name) {
   let h = (seed >>> 0) ^ 0x9e3779b9;
   for (let i = 0; i < name.length; i++) {
