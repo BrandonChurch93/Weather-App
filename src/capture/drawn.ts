@@ -11,10 +11,11 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  breathing, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  FROM_BEFORE, READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
+  FROM_BEFORE, READOUT_NAMES, type ObjectTouch, type Scroll, type ScrollState, type Touched, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
@@ -105,6 +106,30 @@ export interface HoursHand { drag(fingerHour: number, lastHour: number): void; l
 /** The Map's time bar (MOTION 8.2), live: `play` starts one play on the next beat. */
 export interface TimeBar { play(): void; read(): TimeBarRead }
 /** Turning the view (MOTION 12.9): a drag in CSS px from where it began; on release the camera goes back to rest. A finger never turns it. */
+/**
+ * Hover and pressed (MOTION 9.6), from the app's own state, never the browser's hover. `id` is a staged object's id
+ * or a panel's name. A call takes the motion time of the frame last drawn; capture and the film name the bar themselves
+ * (`atBars`), so that a frame is a function of what it was told.
+ */
+export interface TouchHand {
+  /** The thing under the pointer, or null: none. What was hovered before goes back to rest in 1 beat. */
+  hover(id: string | null, atBars?: number): void;
+  /** Pressed at a point of the frame, CSS px: the thing sinks within one frame and a ring of light spreads from the point for 1 beat. */
+  press(id: string, xPx: number, yPx: number, atBars?: number): void;
+  /** The press is lifted. */
+  release(atBars?: number): void;
+  /** What the thing stands at this frame: null at rest. */
+  read(id: string): ObjectTouch | null;
+}
+/** Scroll (MOTION 9.7): the panels follow the finger, the frame behind them shifts by 30% of that. Px are CSS px of the frame. */
+export interface ScrollHand {
+  /** The panels' travel under the finger from rest, and the range they may travel. */
+  drag(px: number, minPx: number, maxPx: number): void;
+  /** Let go at the finger's speed, px per beat: the panels glide and stop in up to 2 beats, past an edge by 5% at most and back in 1 beat. */
+  letGo(pxPerBeat: number, atBars?: number): void;
+  /** Where the panels stand this frame (`panel`) and what the frame behind is shifted by (`scene`; 0 under reduced motion). */
+  read(): ScrollState;
+}
 export interface ViewHand {
   drag(acrossPx: number, downPx: number, pointer?: Pointer): void;
   release(): void;
@@ -151,6 +176,10 @@ export interface Drawn {
   timeBar: TimeBar;
   /** Turning the view. Held until released, in capture too: a capture run that drags must release or call `view.drag(0, 0)`. */
   view: ViewHand;
+  /** Hover and pressed on objects and panels (9.6). */
+  touch: TouchHand;
+  /** The panels' scroll and the frame behind them (9.7). */
+  scroll: ScrollHand;
   /** Any tap or key ends the opening at once (9.3). Nothing in capture: there the address holds the opening's beat. */
   endOpening(): void;
   /**
@@ -458,6 +487,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     eventMoves = movesRemembered(eventMoves, motionBars);
   };
+  /** Hover and pressed (9.6): the things touched, by id. */
+  const touched = new Map<string, Touched>();
+  const touchHand: TouchHand = {
+    hover(id, atBars = motionBars) {
+      for (const [other, one] of touched) if (other !== id && one.input.hoverSinceBars !== null) touched.set(other, touchLeave(one, atBars));
+      if (id !== null) touched.set(id, touchHover(touched.get(id) ?? null, id, atBars));
+    },
+    press(id, xPx, yPx, atBars = motionBars) {
+      touched.set(id, touchPress(touched.get(id) ?? null, id, [xPx, yPx], atBars));
+    },
+    release(atBars = motionBars) {
+      for (const [id, one] of touched) touched.set(id, touchRelease(one, atBars));
+    },
+    read(id) {
+      const one = touched.get(id);
+      return one ? touchedAt(one, motionBars) : null;
+    },
+  };
+  /** Scroll (9.7). */
+  let scroll: Scroll = null;
+  const scrollHand: ScrollHand = {
+    drag(px, minPx, maxPx) {
+      scroll = { under: px, minPx, maxPx };
+    },
+    letGo(pxPerBeat, atBars = motionBars) {
+      if (scroll !== null && 'under' in scroll) scroll = { stop: scrollStop(scroll.under, pxPerBeat, scroll.minPx, scroll.maxPx, atBars) };
+    },
+    read: () => scrollAt(scroll, motionBars, mover.reducedMotion),
+  };
   /**
    * The frame as drawn: the staged frame with the camera's own life on it
    * (breathing, 12.10, and a turned view, 12.9) and the events of the frame
@@ -466,7 +524,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[] } => {
     const staged = frameNow();
     const opening = openingRead();
-    const frame = opening ? { ...staged, objects: openingObjects(staged.objects, opening) } : staged;
+    const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening) } : staged;
+    // Hover and pressed (9.6): a touched object rises or sinks as a rigid whole and carries `touch` for its drawer.
+    const frame = touched.size === 0 ? opened : { ...opened, objects: opened.objects.map((object) => (touched.has(object.id) ? objectTouched(object, touchedAt(touched.get(object.id)!, motionBars)) : object)) };
     tellEventsOfMoves();
     // The opening is a move to the events: none of the schedule inside it, and what belongs to the kind's arrival on its beats (the bow, 3.6).
     // Live it is remembered after its end as any move is, so that nothing the schedule began before it comes up half run.
@@ -476,7 +536,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const openingMoves: EventMove[] = openingTold ? [openingTold] : [];
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
-    const camera = cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read());
+    // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
+    const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
     return { ...frame, camera, events };
   };
   /**
@@ -693,6 +754,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     hours,
     timeBar,
     view: viewHand,
+    touch: touchHand,
+    scroll: scrollHand,
     endOpening() {
       openingForm = null;
     },

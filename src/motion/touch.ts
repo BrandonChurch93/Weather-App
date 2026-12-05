@@ -7,7 +7,7 @@ import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clo
 import { settle, spring } from './ease';
 import {
   HOVER_BEATS, HOVER_RIM, HOVER_RISE, PRESSED_SINK, PRESS_RING_BEATS, RELEASE_BEATS, SCROLL_BACK_BEATS, SCROLL_PAST_EDGE,
-  SCROLL_SCENE_SHARE, SCROLL_STOP_BEATS, SKY_HOURS_PER_BEAT, VAPOUR_HOURS_PER_BEAT,
+  LARGE_ID_END, SCROLL_SCENE_SHARE, SCROLL_STOP_BEATS, SKY_HOURS_PER_BEAT, SMALL_ID_END, VAPOUR_HOURS_PER_BEAT,
 } from './settings';
 
 // ------------------------------------------------------------------ the hours
@@ -141,4 +141,73 @@ export function scrollAfterStop(stop: ScrollStop, nowBars: MotionBars, reducedMo
     panel = stop.fromPx + (stop.toPx - stop.fromPx) * settle(since / stop.lengthBeats);
   }
   return scrollUnderFinger(panel, reducedMotion);
+}
+
+// ------------------------------------------------- hover, pressed and scroll on a frame
+
+/**
+ * The scale of a staged object for 9.6, by its id, where the staging says nothing: a small icon over a plate
+ * brightens only (small); the screen's one large sculpture brightens only (it is dragged to turn the view, R10);
+ * everything else that is the screen's own (a plate, an hour sculpture, a pillar, a dome) is medium and rises.
+ */
+export function touchScaleOf(id: string): TouchScale {
+  if (id.endsWith(SMALL_ID_END)) return 'small';
+  if (id.endsWith(LARGE_ID_END)) return 'large';
+  return 'medium';
+}
+/** One thing touched, as the app's state holds it: the object's id or a panel's name, the times of 9.6 and the point pressed. */
+export interface Touched { id: string; input: TouchInput; atPx: readonly [number, number] | null }
+/** What a drawer reads on a touched object beside its pose: the rim's brightness, the ring of light and the point it spreads from (CSS px of the frame). */
+export interface ObjectTouch { rise: number; rimBrightness: number; ringOfLight: Share | null; atPx: readonly [number, number] | null }
+const atRest = (state: TouchState): boolean => state.rise === 0 && state.rimBrightness === 1 && state.ringOfLight === null;
+
+/** A thing's touch at `nowBars`; null at rest. A time not yet come counts as not set. */
+export function touchedAt(touched: Touched, nowBars: MotionBars): ObjectTouch | null {
+  const since = (bars: MotionBars | null): MotionBars | null => (bars !== null && bars <= nowBars ? bars : null);
+  const state = touchState({ ...touched.input, hoverSinceBars: since(touched.input.hoverSinceBars), pressedSinceBars: since(touched.input.pressedSinceBars), releasedAtBars: since(touched.input.releasedAtBars) }, nowBars);
+  return atRest(state) ? null : { ...state, atPx: touched.atPx };
+}
+/** The pointer comes over a thing: its hover begins, unless it is hovered already. */
+export function touchHover(touched: Touched | null, id: string, atBars: MotionBars): Touched {
+  if (touched && touched.id === id && touched.input.hoverSinceBars !== null) return touched;
+  return { id, atPx: touched?.id === id ? touched.atPx : null, input: { scale: touchScaleOf(id), hoverSinceBars: atBars, pressedSinceBars: touched?.id === id ? touched.input.pressedSinceBars : null, releasedAtBars: null } };
+}
+/** A press on a thing at a point of the frame. */
+export function touchPress(touched: Touched | null, id: string, atPx: readonly [number, number], atBars: MotionBars): Touched {
+  const hover = touched && touched.id === id ? touched.input.hoverSinceBars : null;
+  return { id, atPx, input: { scale: touchScaleOf(id), hoverSinceBars: hover, pressedSinceBars: atBars, releasedAtBars: null } };
+}
+/** The press is lifted: under a pointer still over it the thing goes back to its hover; else it goes to rest in 1 beat from where it stood. */
+export function touchRelease(touched: Touched, atBars: MotionBars): Touched {
+  if (touched.input.pressedSinceBars === null) return touched;
+  if (touched.input.hoverSinceBars !== null) return { ...touched, input: { ...touched.input, pressedSinceBars: null } };
+  return touchLeave(touched, atBars);
+}
+/** The pointer leaves, or the finger lifts: back to rest in 1 beat with `spring`, from where it stood. */
+export function touchLeave(touched: Touched, atBars: MotionBars): Touched {
+  const stood = touchedAt(touched, atBars);
+  return { ...touched, input: { scale: touched.input.scale, hoverSinceBars: null, pressedSinceBars: null, releasedAtBars: atBars, releasedFrom: { rise: stood?.rise ?? 0, rimBrightness: stood?.rimBrightness ?? 1 } } };
+}
+
+interface Posed { id: string; at: { position: readonly [number, number, number]; scale: readonly [number, number, number] }; box: readonly [number, number, number] }
+/**
+ * A staged object under a touch: it rises or sinks as a rigid whole by the share of its own height, and carries
+ * `touch` for its drawer (the rim, the ring of light). Its place in its loop is not touched.
+ */
+export function objectTouched<T extends Posed>(object: T, touch: ObjectTouch | null): T {
+  if (!touch) return object;
+  const [x, y, z] = object.at.position;
+  const height = object.box[1] * object.at.scale[1];
+  return { ...object, at: { ...object.at, position: [x, y + touch.rise * height, z] as const }, touch };
+}
+
+/** The scroll as the app's state holds it: under the finger, or let go and gliding to its stop. */
+export type Scroll = { under: number; minPx: number; maxPx: number } | { stop: ScrollStop } | null;
+export function scrollAt(scroll: Scroll, nowBars: MotionBars, reducedMotion = false): ScrollState {
+  if (scroll === null) return scrollUnderFinger(0, reducedMotion);
+  return 'stop' in scroll ? scrollAfterStop(scroll.stop, nowBars, reducedMotion) : scrollUnderFinger(scroll.under, reducedMotion);
+}
+/** The frame shifted behind the panels (9.7): the camera stays level and does not tilt, the horizon's row moves with the scene. A view with no horizon (the Map) is not shifted. */
+export function cameraScrolled<T extends { horizonY: number | null }>(camera: T, scenePx: number): T {
+  return scenePx === 0 || camera.horizonY === null ? camera : { ...camera, horizonY: camera.horizonY + scenePx };
 }
