@@ -5,7 +5,7 @@ import { openEdges, volume, type FamilyMesh, type Scale } from '../src/world/fam
 import { arrowMesh, ball, crescentMesh, crescentMiddle, crescentOutline, domeMesh, dropBodyMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, starMesh, sunsetFrameMesh, windMesh } from '../src/world/small/geometry';
 import { clearDress, piecesOf } from '../src/world/small';
 import { SMALL_GLASS } from '../src/world/family/settings';
-import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, RIM_LIGHT, SILVER, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY, STAND_IN_SMALL_SHAPES, WIND } from '../src/world/small/settings';
+import { DRAWN_CODES, EDGE_PX, THIN_EDGE_PX, LAB_BOXES, MOON_SHAPES, RIM_LIGHT, SILVER, SMALL_PX, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, WIND } from '../src/world/small/settings';
 
 const SPAN = 0.02;
 const finite = (mesh: FamilyMesh) => [...mesh.positions, ...mesh.normals, ...mesh.radius].every(Number.isFinite);
@@ -73,8 +73,8 @@ describe('the small things: shapes', () => {
     expect(volume(turned)).toBeGreaterThan(0);
     for (let v = 0; v < moon.positions.length; v += 3) { expect(turned.positions[v]).toBe(-moon.positions[v]); expect(turned.positions[v + 1]).toBe(moon.positions[v + 1]); }
   });
-  it('the stand-ins flag themselves', () => {
-    expect([STAND_IN_SMALL_SHAPES, STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS, STAND_IN_RING_BODY]).toEqual([true, true, true, true]);
+  it('the stand-ins flag themselves: the bead for a light inside a body, and a draw a piece (D235)', () => {
+    expect([STAND_IN_GLEAM_BEAD, STAND_IN_PIECE_DRAWS]).toEqual([true, true]);
   });
   it('fills the list-size cloud with an even field of masses, paler where it is thin, and leaves the ring\'s cloud to the family (D164, D232)', () => {
     for (const code of ['I12', 'I03', 'I09']) {
@@ -83,7 +83,7 @@ describe('the small things: shapes', () => {
       expect(list.dress.milk?.lobes.length, code).toBeGreaterThan(RIM_LIGHT.cloud.bins / 2);
       expect(ring.dress.milk?.lobes.length ?? 0, code).toBeLessThan(RIM_LIGHT.cloud.bins / 2);
       expect(list.dress.milk?.thinBright, code).toBe(RIM_LIGHT.cloud.body.thinBright);
-      expect(list.dress.milk?.sunEven, code).toBe(1);
+      expect(list.dress.milk?.sunEven, code).toBe(RIM_LIGHT.cloud.body.sunEven);
     }
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {

@@ -3,7 +3,7 @@
 import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { DROPS } from '../family/settings';
-import { BOLT_GLOW, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BOLT_GLOW, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, RING, STARS, SUNSET, TEAR, WIND } from './settings';
 
 const TURN = 2 * Math.PI;
 export const fract = (x: number): number => x - Math.floor(x);
@@ -61,3 +61,8 @@ export function tearAt(lane: number, loop: number): { fall: number; size: number
   const f = (u - TEAR.appear) / (1 - TEAR.appear);
   return { fall: f * f, size: 1 };
 }
+
+/** The NOW mark's light against its rest: fullest on beat 1 of every bar and back to rest by the bar's middle (MOTION 7.1: its light swells on beat 1 of every bar, by `RING.mark.swell`). */
+export const markSwell = (motionBars: number): number => 1 + RING.mark.swell * (0.5 + 0.5 * Math.cos(TURN * motionBars));
+/** Where the ring's running light stands, in turns clockwise from the top: once round the tick marks per loop (MOTION 7.1, Ambient). */
+export const runnerTurn = (motionBars: number): number => fract(motionBars / MOTION.loopBars);

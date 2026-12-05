@@ -6,9 +6,10 @@ import { Vector3 } from 'three';
 import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
-import { boxInView, boxesOf, piecesOf, type Moment } from '../src/world/small';
-import { arrowSink, barSlide, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { boxInView, boxesOf, enterNear, markDress, piecesOf, type Moment } from '../src/world/small';
+import { nearUniforms, setNear } from '../src/world/light/bodies';
+import { arrowSink, barSlide, crossing, fadeAtFoot, loopOf, markSwell, needleDeg, needleSwingDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from '../src/world/small/motion';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
@@ -57,6 +58,39 @@ describe('the small things: motion', () => {
         beads.forEach((bead, i) => expect(bead.pose({ loop, px: 30, windMph: 9 } as Moment)!.size).toBeCloseTo(starSwell(i, loop)));
       }
     }
+  });
+  it('the NOW mark is a light: the glass\'s own fire, fullest on beat 1 of every bar by 15%, at rest by the bar\'s middle (MOTION 7.1, LOOK line 41)', () => {
+    for (const bar of [0, 1, 7]) expect(markSwell(bar)).toBeCloseTo(1 + RING.mark.swell);
+    expect(RING.mark.swell).toBe(0.15);
+    expect(markSwell(0.5)).toBeCloseTo(1);
+    const dress = markDress(0.008, RING.mark.glow);
+    expect(dress.body).toBe('solid');
+    expect(dress.fire!.radiusM).toBe(0.008);
+    expect(dress.fire!.rgb).toEqual([RING.mark.glow, RING.mark.glow, RING.mark.glow]);
+    expect(dress.milk).toBeUndefined();
+  });
+  it('the light that runs round the ticks goes once round per loop (MOTION 7.1, Ambient)', () => {
+    expect(runnerTurn(0)).toBe(0);
+    expect(runnerTurn(MOTION.loopBars / 4)).toBeCloseTo(0.25);
+    expect(runnerTurn(MOTION.loopBars * 1.5)).toBeCloseTo(0.5);
+  });
+  it('the ring\'s lights enter light()\'s small lights beside another drawer\'s: a dark place only, its own cleared first, none left over', () => {
+    const u = nearUniforms(), held = new Map<number, string>();
+    const sun = { centreM: [1, 2, 3] as const, radiusM: 0.02, colour: [5, 3, 1] as const }, mark = { centreM: [0.1, 0.2, 0.3] as const, radiusM: 0.01, colour: [2, 2, 2] as const };
+    setNear(u, [sun]);
+    enterNear(u, [mark], held);
+    expect(u.uGlowAt.value.slice(0, 8)).toEqual([1, 2, 3, 0.02, 0.1, 0.2, 0.3, 0.01]);
+    expect(u.uGlowCol.value.slice(0, 6)).toEqual([5, 3, 1, 2, 2, 2]);
+    // Again with nobody else writing between: its own place is taken again, no second copy.
+    enterNear(u, [{ ...mark, colour: [3, 3, 3] }], held);
+    expect(u.uGlowCol.value.slice(3, 9)).toEqual([3, 3, 3, 0, 0, 0]);
+    // With no dark place left a light is left out and nothing lit is touched.
+    setNear(u, [sun, sun, sun, sun]);
+    const before = [...u.uGlowAt.value];
+    enterNear(u, [mark], held);
+    expect(u.uGlowAt.value).toEqual(before);
+    enterNear(u, [], held);
+    expect(u.uGlowAt.value).toEqual(before);
   });
   it('the fog\'s bars slide opposite to their neighbours, once a loop (MOTION 4.4 bars)', () => {
     expect(barSlide(0, 0.25)).toBeCloseTo(FOG.slide);

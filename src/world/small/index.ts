@@ -8,12 +8,13 @@ import { Matrix4, Vector3 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
+import type { NearLight, NearUniforms } from '../light/bodies';
 import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentHalf, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
-import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf, tearAt } from './motion';
+import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, loopOf, markSwell, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
 import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, FOG, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, DROP_LIGHT, EDGE_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, RIM_LIGHT, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
@@ -40,7 +41,7 @@ export function rimDress(scale: Scale, massM: number, look: RimLook, at: readonl
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(massM, look, at) };
 }
 /** The row for a body read from its mesh: round its middle, in `bins` turns, the farthest of its points, drawn in by `inset` of its width. */
-export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number; body?: { step: number; thinBright: number; sunEven: number; lean: readonly [number, number, number] } }): GlassDressOptions {
+export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins: number; body?: { step: number; thinBright: number; sunEven: number; lean: readonly [number, number, number]; band?: { at: readonly (readonly [number, number])[]; radius: number } } }): GlassDressOptions {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (let i = 0; i < mesh.positions.length; i += 3) { x0 = Math.min(x0, mesh.positions[i]); x1 = Math.max(x1, mesh.positions[i]); y0 = Math.min(y0, mesh.positions[i + 1]); y1 = Math.max(y1, mesh.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, far = new Float64Array(look.bins);
@@ -79,6 +80,8 @@ export function rimOfMesh(mesh: FamilyMesh, scale: Scale, look: RimLook & { bins
       if (deep) { inner.push([cx + dx, cy + dy]); radii.push(look.mass * wide * (1 - body.lean[2] * (dx * body.lean[0] + dy * body.lean[1]) / wide)); }
     }
   }
+  // The soft darker band low in the body (the picture's): a few wide masses there make the body thick, and a thick body shows none of `thinBright`.
+  for (const p of body.band?.at ?? []) { inner.push([cx + p[0] * wide, cy + p[1] * wide]); radii.push(body.band!.radius * wide); }
   const dress = rimDress(scale, look.mass * wide, look, inner);
   return { ...dress, milk: { ...dress.milk!, thinBright: body.thinBright, sunEven: body.sunEven, lobes: inner.map((p, k) => [p[0], p[1], 0, radii[k]] as const) } };
 }
@@ -304,27 +307,60 @@ export function createIconBoxDrawer(context: PartContext): PartDrawer {
   };
 }
 
+/** The NOW mark's dress: a clear ball that holds the glass's own inner light (`RING.mark`), `glow` its light at this instant. */
+export function markDress(radiusM: number, glow: number): GlassDressOptions {
+  const m = RING.mark;
+  return { ...clearDress('small'), blur: m.blur, rim: m.rim, rimThin: m.rimThin, fire: { rgb: [glow, glow, glow], radiusM, bodyShare: m.bodyShare, skinShare: m.skinShare, skinTimes: 1, low: 0, reach: m.reach, root: 0, rootReach: 1, climb: 0, glint: 0, glintPower: 1, dome: 0, ballRim: m.rim, ballRimThin: m.rimThin, coreReach: m.coreReach, coreLeast: m.coreLeast, mirror: m.mirror } };
+}
+
+/**
+ * Enters this drawer's lights where light() reads the scene's small lights (the pipeline's `near`), beside whatever
+ * another drawer wrote there. The places it wrote last are cleared while they still hold what it wrote; then each light
+ * takes the first dark place, and a light with no dark place left is left out. `held` is this drawer's own note of its
+ * places (place to what it wrote); nothing of it reaches a pixel but through the lights, which are formulas of the frame.
+ */
+export function enterNear(u: NearUniforms, lights: readonly NearLight[], held: Map<number, string>): void {
+  const at = u.uGlowAt.value, col = u.uGlowCol.value, places = Math.floor(at.length / 4);
+  const sign = (i: number) => [at[i * 4], at[i * 4 + 1], at[i * 4 + 2], at[i * 4 + 3], col[i * 3], col[i * 3 + 1], col[i * 3 + 2]].join(',');
+  for (const [i, wrote] of held) if (i < places && sign(i) === wrote) { for (let k = 0; k < 4; k++) at[i * 4 + k] = 0; for (let k = 0; k < 3; k++) col[i * 3 + k] = 0; }
+  held.clear();
+  for (const light of lights) {
+    let i = 0;
+    while (i < places && (at[i * 4 + 3] !== 0 || col[i * 3] !== 0 || col[i * 3 + 1] !== 0 || col[i * 3 + 2] !== 0)) i += 1;
+    if (i === places) return;
+    for (let k = 0; k < 3; k++) { at[i * 4 + k] = light.centreM[k]; col[i * 3 + k] = light.colour[k]; }
+    at[i * 4 + 3] = light.radiusM;
+    held.set(i, sign(i));
+  }
+}
+
 const here = (object: WorldObject): boolean => !object.arrival || object.arrival.opacity * object.arrival.glass > 0;
 
-/** The hour ring: its twelve hour sculptures by their codes, and (stand-ins) its own tube and its mark. */
+/** The hour ring: its twelve hour sculptures by their codes, its own tube with the ticks (solid glass in the one dress, `full` on iPad and `light` on iPhone, METHOD part 11) and its mark, the point of light labelled NOW (a light of the scene, `RING.mark`). */
 export function createHourRingDrawer(context: PartContext): PartDrawer {
-  const shop = workshop(context), base = new Matrix4();
+  const shop = workshop(context), base = new Matrix4(), held = new Map<number, string>();
   let last: Readout[] = [];
   return {
     passes: GLASS_PASSES,
     draw(pass: PartPass) {
       if (pass.name === GLASS_PASSES[0]) shop.next();
-      const frame = pass.frame, readout: Readout[] = [];
-      if (frame.format.diagnostic === OFF_VIEW) { last = []; return; }
+      const frame = pass.frame, readout: Readout[] = [], lights: NearLight[] = [];
+      if (frame.format.diagnostic === OFF_VIEW) { last = []; if (pass.shared.near) enterNear(pass.shared.near, [], held); return; }
       const hours = pass.objects.filter((object) => typeof object.values.hour === 'number' && here(object));
       let tubeM = 0;
       if (hours.length > 1) {
-        // The ring's own tube and ticks (a flagged stand-in): a clear ring through the hours' middles, drawn first so the sculptures stand on it.
+        // The ring's own tube and ticks: one rigid body of solid glass through the hours' middles, drawn first so the sculptures stand on it.
         const n = hours.length, cx = hours.reduce((s, o) => s + o.at.position[0], 0) / n, cy = hours.reduce((s, o) => s + o.at.position[1], 0) / n, cz = hours[0].at.position[2];
         const radius = Math.hypot(hours[0].at.position[0] - cx, hours[0].at.position[1] - cy);
         // METHOD part 11: `full glass` on iPad, `light glass` on iPhone; bent by the tube's own radius, under the glass's floor (the world's builder's word, Dec 5, 2026, 7:38 AM MT).
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
         tubeM = radius * RING.tubeShare;
+        // The ring's lights go into light() before anything of the ring is drawn, so its own tube receives them: the NOW mark and the light that runs round the ticks.
+        const swell = markSwell(frame.motionBars);
+        for (const mark of pass.objects.filter((object) => object.values.mark === true && here(object))) lights.push({ centreM: [mark.at.position[0], mark.at.position[1], mark.at.position[2]], radiusM: tubeM * RING.markTubes, colour: [RING.mark.near * swell, RING.mark.near * swell, RING.mark.near * swell] });
+        const turn = runnerTurn(frame.motionBars) * 2 * Math.PI;
+        lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
+        if (pass.shared.near) enterNear(pass.shared.near, lights, held);
         shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), { ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: milky(radius * RING.tubeBody.massTimes, RING.tubeBody) }, base.makeTranslation(cx, cy, cz));
       }
       for (const hour of hours) {
@@ -336,7 +372,9 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       for (const mark of pass.objects.filter((object) => object.values.mark === true && here(object))) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
         const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
-        shop.plain(pass, `mark|${Math.round(r * MICRO)}`, () => ball(r, 12, 6), beadDress('small', r, RING.markLook), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
+        // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.
+        const level = Math.round(((markSwell(frame.motionBars) - 1) / RING.mark.swell) * RING.mark.levels);
+        shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}`, () => ball(r, 16, 8), markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
       }
       if (pass.name === 'glass') last = readout;
     },
