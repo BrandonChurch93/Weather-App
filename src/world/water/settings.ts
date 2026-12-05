@@ -14,36 +14,48 @@ export const CROWN = {
 };
 
 export const WATER = {
-  // MOTION 2.2, row 4 to 12 mph: longest wave 0.40 m. At least five trains, 20 to 35 degrees either side of the wind.
-  trains: 12, longestM: 0.4, spreadDeg: [20, 35],
-  firstSpread: 0.3, // the longest train keeps nearest the wind: this share of its drawn spread
+  // METHOD 3: 64 waves from a wind-sea spectrum, summed each frame into one tiling slope texture and laid on the sea
+  // at two scales. Two sets of 32 share the texture (red and green hold the first set's slope, blue and alpha the
+  // second's), so every wave keeps its own physical speed at its own scale.
+  trains: 64, tilePx: 256,
+  // The side of each set's tile, m, and the lengths its waves run between. MOTION 2.2, row 4 to 12 mph: longest wave
+  // 0.40 m. The second set is the fine wind ripple, down to the capillary waves (METHOD 3: 1.7 cm and under).
+  tileM: [3.2, 0.6], longestM: [0.4, 0.075], shortestM: [0.06, 0.011],
+  spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   mostShare: 0.2, // no train carries more of the slope's energy than this (MOTION 2.2, METHOD 3: no-sine)
-  // Each train is this share of the one before in length.
-  lengthStep: 0.72,
-  // The slope of the longest train. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast of the
-  // bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting numbers. Was 0.022.
-  slopeAmp: 0.006,
-  // How the slope changes from one train to the next shorter one (as length to this power): below zero the short
-  // ripples are the steeper, as on real water, where the short waves carry the slope. FITTED with slopeAmp. At 0.25
-  // the longest train held 25% of the slope's energy, over the 20% the named fault "sine-wave ripples" allows; at
-  // -0.12 the shortest holds 19% (test no-sine).
-  slopeFall: -0.3,
-  // Groups: each train's slope swells and fades along its own crest line and its own run, by a slower wave of this
-  // many of its lengths, to this depth (MOTION 2.2: "Heights swell and fade in groups").
-  groupLengths: 3.5, groupDepth: 0.7,
-  // A train fades from the drawn slope as a pixel's footprint on the water nears its length: its weight is
-  // exp(-footFade * (k * footprint)^2), and what fades goes to the far read's mean tilt. FITTED to approved Desktop 01
-  // Now (tests/water-measure.mjs, window far: the picture's bands are 6 px tall with soft edges; at 0.08 a train two
-  // to four px long was still drawn, as hard lines 2 px tall). At 4 a train under about fourteen px is gone.
-  footFade: 4,
+  // The root mean square slope of each set. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast
+  // and the length of the bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting
+  // numbers; METHOD 3 gives about 0.02 near calm.
+  slopeRms: [0.024, 0.012],
+  // How a wave's slope goes with its length inside a set (as length to this power). FITTED with slopeRms: at
+  // 0.35 the bands in the windows left and right stood 10 px tall and 80 long against the picture's 4 and 28.
+  slopeFall: [-0.3, 0.0],
+  // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
+  tileGain: 4,
+  // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
+  // level whose texel is the footprint times this, and what is lost goes to the far read's mean tilt. FITTED to
+  // approved Desktop 01 Now (window far: the picture's bands are 6 px tall with soft edges; a wave two to four px
+  // long was drawn as hard lines 2 px tall).
+  footSoft: 6,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
-  // row and the sculpture (values handed in by the pipeline from config/showcase.json, the camera); past the
-  // sculpture only far things are mirrored. `standBlend` is the share of the plates' depth over which the first case passes to
-  // the second, before the plates and behind them: slow behind, or the water behind a plate reads the plate's image. Without this a plate's image, which lies millimetres from its plate, was thrown as far as the sky's.
+  // row and the sculpture (values handed in by the pipeline); past the sculpture only far things are mirrored.
+  // `standBlend` is the share of the plates' depth over which the first case passes to the second, before the plates
+  // and behind them: slow behind, or the water behind a plate reads the plate's image.
   standBlend: [0.04, 0.6],
+  // The column (METHOD 3, the test `column`; lead's ruling of Dec 5, 2026, 4:18 AM MT: no body but a plate has a
+  // copy in the water). The same share says how high over the water the mirrored thing stands: a plate's rim lies
+  // at the water and keeps its tight image; a thing that stands over the water is read `columnTaps` times along the
+  // up-and-down line with fixed offsets, spread over the share times `columnTallRad`, and across by `columnWide` of
+  // that (at an eighth, METHOD 3's arithmetic, each small glint on a plate's rim stood as a grid of dots; at 0.03
+  // the reads join into one soft streak), and dimmed to `columnDim`. `columnFrom` is the share
+  // where the tight image ends and where the column is whole. FITTED to approved Desktop 01 Now, iPad 01 and
+  // iPhone 01, which show no copy of any body.
+  // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
+  // ripple does not comb it row by row.
+  columnTaps: 24, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.25, columnFrom: [0.03, 0.12], columnLevel: 3,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
   deep: [0.012, 0.017, 0.02],

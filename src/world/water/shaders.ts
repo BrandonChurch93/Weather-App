@@ -5,22 +5,42 @@ import { FAR_WATER } from '../sky/constants';
 import { SLOT } from '../weather/shaders';
 import { WATER } from './settings';
 
-export function backgroundFrag(nw: number): string { return /* glsl */ `
-#define NW ${nw}
+/** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
+export function seaTileFrag(per: number): string { return /* glsl */ `
+#define NS ${per}
+${GUARD}
+varying vec2 vUv;
+uniform vec4 uSeaA[NS], uSeaB[NS]; // whole turns across the tile in x and z, the slope, whole turns in the loop
+uniform float uSeaPhA[NS], uSeaPhB[NS]; uniform float uSeaLoop;
+void main(){
+  vec2 a = vec2(0.0), b = vec2(0.0);
+  for(int i = 0; i < NS; i++){
+    a += safeNormalize2(uSeaA[i].xy) * uSeaA[i].z * sin(6.28318530718 * (dot(uSeaA[i].xy, vUv) - uSeaA[i].w * uSeaLoop) + uSeaPhA[i]);
+    b += safeNormalize2(uSeaB[i].xy) * uSeaB[i].z * sin(6.28318530718 * (dot(uSeaB[i].xy, vUv) - uSeaB[i].w * uSeaLoop) + uSeaPhB[i]);
+  }
+  gl_FragColor = vec4(a, b) * ${WATER.tileGain.toFixed(2)} + 0.5;
+}`; }
+
+export function backgroundFrag(levels: number): string { return /* glsl */ `
+#define NL ${levels}
+#define TAPS ${WATER.columnTaps}
 ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
-uniform sampler2D uRings, uMirror; uniform vec3 uRingRect;
-uniform vec4 uWave[NW]; uniform float uWavePh[NW];
-uniform vec4 uGroup[NW];   // xy: the group wave's vector, z: its turns in the loop, w: its phase
+uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
+uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
-uniform float uGroupDepth;
 // How far the mirrored picture moves for one turn of the mirrored ray, at the depth tz from the eye (see settings).
 float standShare(float tz){
   float near = clamp((uStand.x - tz) / max(uStand.x, 1e-4), 0.0, 1.0);
   float mid = clamp((uStand.y - tz) / max(uStand.y, 1e-4), 0.0, 1.0);
   float s = mix(near, mid, smoothstep(uStand.x * (1.0 - uStand.z), uStand.x * (1.0 + uStand.w), tz));
   return mix(s, 1.0, smoothstep(uStand.y * (1.0 - uStand.z), uStand.y * (1.0 + uStand.z), tz));
+}
+float lostAt(float lost[NL], float lod){
+  int i = int(floor(lod)); int j = i + 1 < NL ? i + 1 : NL - 1;
+  return mix(lost[i], lost[j], fract(lod));
 }
 void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
@@ -32,27 +52,20 @@ void main(){
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;
     float foot = t * uPix / max(-d.y, 1e-4);
-    vec2 sl = vec2(0.0);
-    float lost = 0.0; // the mean square slope of the waves too small to draw at this distance
-    for(int i = 0; i < NW; i++){
-      vec2 k = uWave[i].xy; float kk = length(k);
-      float ph = dot(k, p.xz) - 6.28318530718 * uWave[i].w * uLoop + uWavePh[i];
-      float w = exp(-${WATER.footFade.toFixed(4)} * kk * kk * foot * foot);
-      // The train's slope swells and fades in groups: a slower wave of its own, a whole number of turns in the loop.
-      // The groups fade with the pixel's footprint as the train does, so no group is drawn smaller than a pixel.
-      float gk = length(uGroup[i].xy);
-      float wg = exp(-${WATER.footFade.toFixed(4)} * gk * gk * foot * foot);
-      float grp = 1.0 + uGroupDepth * wg * sin(dot(uGroup[i].xy, p.xz) - 6.28318530718 * uGroup[i].z * uLoop + uGroup[i].w);
-      float a = uWave[i].z * grp;
-      // Crests sharper than troughs: the second harmonic in step with the first (a Stokes wave's slope).
-      sl += (k / kk) * a * (sin(ph) + a * sin(2.0 * ph)) * w;
-      // What is not drawn tilts the far water by its mean: the train's own slope, the groups averaged in.
-      lost += 0.5 * uWave[i].z * uWave[i].z * (1.0 + 0.5 * uGroupDepth * uGroupDepth) * (1.0 - w * w);
-    }
+    // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
+    // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
+    float top = float(NL - 1);
+    float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
+    float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
+    vec2 sl = ((textureLod(uSea, p.xz * uTile.x, lodA).rg - 0.5) + (textureLod(uSea, p.xz * uTile.y, lodB).ba - 0.5)) / ${WATER.tileGain.toFixed(2)};
+    float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB);
+    // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
+    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) / ${WATER.tileGain.toFixed(2)};
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
       vec2 e = smoothstep(vec2(0.0), vec2(0.06), ruv) * smoothstep(vec2(1.0), vec2(0.94), ruv);
-      sl += texture2D(uRings, ruv).xy * e.x * e.y;
+      vec2 ring = texture2D(uRings, ruv).xy * e.x * e.y;
+      sl += ring; slow += ring;
     }
     vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
@@ -72,6 +85,19 @@ void main(){
     float share = standShare(dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz)));
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
     vec4 m = texture2D(uMirror, muv);
+    // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
+    // fixed offsets, spread by how high it stands (the same share), and dimmed (see settings; METHOD 3).
+    float tall = share * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
+    vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
+    vec4 soft = vec4(0.0); float sum = 0.0;
+    for(int j = 0; j < TAPS; j++){
+      float o = (float(j) + 0.5) / float(TAPS) - 0.5;
+      float side = fract(float(j) * 0.61803399) - 0.5; // a fixed spread across, never a new random number
+      float wj = 1.0 - 4.0 * o * o;
+      soft += wj * texture2D(uMirror, cuv + vec2(side * tall * ${WATER.columnWide.toFixed(4)} * uRes.y / uRes.x, o * tall));
+      sum += wj;
+    }
+    m = mix(m, soft / max(sum, 1e-4) * ${WATER.columnDim.toFixed(4)}, smoothstep(${WATER.columnFrom[0].toFixed(4)}, ${WATER.columnFrom[1].toFixed(4)}, share));
     refl = refl * (1.0 - m.a) + m.rgb;
     col = uDeep * (1.0 - F) + refl * F;
     col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
