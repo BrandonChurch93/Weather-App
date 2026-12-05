@@ -182,7 +182,8 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // more low air than its true slant way under the layer, so it comes rose. Nothing above lowSunDeg, so day cloud
   // stays white. Only the sky's own cloud takes it; the one light of glass, rain and water is unchanged.
   float lowSun = 1.0 - smoothstep(${f(Math.sin((DECK.lowSunDeg[0] * Math.PI) / 180))}, ${f(Math.sin((DECK.lowSunDeg[1] * Math.PI) / 180))}, uSunDir.y);
-  vec3 sunOn = uSunBand * exp(-skyLowExt() * ${f(DECK.baseKm * DECK.cloudRedden)} / max(uSunDir.y, 0.05) * lowSun);
+  vec3 red = exp(-skyLowExt() * ${f(DECK.baseKm * DECK.cloudRedden)} / max(uSunDir.y, 0.05) * lowSun);
+  vec3 sunOn = uSunBand * red;
   // What comes straight from the sun is thrown on toward the eye that faces it; what the layer has already thrown
   // about lights the cloud evenly.
   vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
@@ -191,7 +192,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float b = skyMass(q + qs * ${f(DECK.probeKm[1])}, skyBank(p + s * ${f(DECK.probeKm[1])}), 0.5);
   float toSun = ${f(DECK.massDepthPerKm)} * (mass * ${f(DECK.probeKm[0] * 0.5)} + a * ${f(DECK.probeKm[1] * 0.5)} + b * ${f(DECK.probeKm[1] * 0.5)});
   float litMass = exp(-${f(DECK.massShut)} * toSun);
-  vec3 colMass = sunOn * litMass * (${f(DECK.massLit)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * ${f(DECK.massUnder)} + zen * ${f(DECK.bandSkyShare * DECK.massSky)};
+  vec3 colMass = sunOn * litMass * (${f(DECK.massLit)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * red * ${f(DECK.massUnder)} + zen * ${f(DECK.bandSkyShare * DECK.massSky)};
   // The masses hang under the bands and hide them.
   float hideMass = 1.0 - exp(-mass * ${f(DECK.massDepth)} * slant);
   float hideBand = 1.0 - exp(-dens * ${f(DECK.depth)} * slant);

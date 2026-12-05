@@ -111,12 +111,12 @@ export const DECK = {
   // lit face sends on (massLit); and, against a thin band, the share of the many times scattered light (massUnder)
   // and of the open sky's light (massSky) on a body's shaded side. The two reads toward the sun, km (probeKm).
   // All FITTED by eye and by the form and colour measures of out/looks/sky/rows.py against the three approved pictures.
-  massShare: 0.7, massCoverCap: 0.85, massAcrossKm: 24, massAlongKm: 36, massRagged: 0.45, massEdgeSoft: 0.1,
+  massShare: 0.7, massCoverCap: 0.5, massAcrossKm: 24, massAlongKm: 36, massRagged: 0.45, massEdgeSoft: 0.06,
   massDepth: 4, massDepthPerKm: 6, massShut: 0.5, massLit: 0.15, massUnder: 0.5, massSky: 0.5, probeKm: [1, 3.5],
   // FITTED and differing from the physics (D90, the picture wins): the extra low air the cloud's sunlit light is
   // taken to cross, as a multiple of its true slant way under the layer's base, while the sun stands under
   // lowSunDeg[0]; it falls to nothing by lowSunDeg[1]. Fitted to the lit undersides at the left of Desktop 01.
-  cloudRedden: 3, lowSunDeg: [9, 12],
+  cloudRedden: 5, lowSunDeg: [9, 12],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -154,14 +154,14 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
  * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of
  * three long waves (waveKm, a hundred km and over; turnDeg from the sun's bearing), steady in time, gathers the
  * masses where it stands over edge[1] and leaves the sky clear under edge[0]. Each wave's phase is the kind's seed
- * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 4614 lays the bank low toward the
+ * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 16963 lays the bank low toward the
  * sun's side and leaves the top and the side away from the sun clear, as the three approved pictures show.
  * Only `rainbow` has a deck yet; another kind wants its own seed and the seed handed to the shader.
  */
 export const BANK = {
-  seed: { rainbow: 4614 },
+  seed: { rainbow: 16963 },
   seedSteps: [0.6180339887, 0.7548776662, 0.569840291],
-  waveKm: [110, 140, 180], turnDeg: [0, 60, 120], edge: [0.15, 0.3],
+  waveKm: [110, 140, 180], turnDeg: [0, 60, 120], edge: [0.44, 0.54],
 } as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
