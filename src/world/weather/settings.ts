@@ -74,7 +74,7 @@ export const RAIN = {
   // fade downward; its light against a bead's; and the share of that light the tail keeps that the open shutter
   // draws behind a falling drop once its hair is gone, with the share of the shutter's way that tail is drawn over
   // (its far end is too faint to see; the picture's falling marks are 6 to 12 px long).
-  hair: { widthShare: 1.0, lenShare: [0.04, 0.5], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.45, share: 0.12 },
+  hair: { widthShare: 1.0, lenShare: [0.04, 0.42], lenFullMm: 1.6, lenVary: 0.45, backS: 0.2, low: 0.15, fade: 0.8, light: 1.0, tail: 0.9, hang: 0.45, share: 0.22 },
   // The streak: the picture's main mark is a short bright streak with a bead at its lower end, about 7 px long and
   // 2.2 px wide at 2816. Every drop is one: its round end down, drawn out upward by this share of the way it goes
   // while the shutter is open. Its light against the light the floor's law leaves it (a drop at the floor is a lens
@@ -166,7 +166,7 @@ export const RAIN = {
   // its widths (the picture's beads are round blobs; a longer taper reads as a cone, D117).
   // `apart`: the share of these drops that fall as beads (the lead's ruling D155: a bead is its own mark, fewer
   // than the streaks; no streak carries a ball at its foot). The rest draw the long streak.
-  bead: { fromMm: 1.0, draw: 2.0, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6, apart: 0.3 },
+  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6, apart: 0.3 },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
