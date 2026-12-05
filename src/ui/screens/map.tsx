@@ -11,7 +11,8 @@ import { TYPE_ROLES, TYPE_WHITE_VARIABLE } from '../type';
 import { typeClass } from '../type';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { chipRoom, group3Layout, mapBlockPlaces } from './group3/chipRoom';
-import { chipParts, chipWords, placeChips, stormCity, type ChipKind, type ChipWords } from './group3/chips';
+import { chipParts, chipWords, stormCity, type ChipKind, type ChipWords } from './group3/chips';
+import { chipsNow, type ChipsHeld } from './group3/chipRest';
 import styles from './group3/group3.module.css';
 import { barLabels, dayRuns, LAYER_ORDER, LayerRow, Legend, mapTitle, rainFile, stampWords, stepSpoken, TimeBar, TitleBlock, trackPaint } from './group3/map';
 import { MAP_HEADLINE_TRACKING_EM, MAP_PLACES, STEPS, type Layer } from './group3/mapPlaces';
@@ -23,6 +24,12 @@ const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', 
 const ONE = { lineHeight: 1 } as const;
 /** The pitch of the lines of a line that wraps under the headline (iPhone), as a share of its size. */
 const LINE_PITCH = 1.36;
+
+/**
+ * The chips' placing that stands, from one frame to the next (`group3/chipRest.ts`), kept by the app's own
+ * navigation: `parts` is called outside a component in a test, so it keeps no hook.
+ */
+const HELD = new WeakMap<object, ChipsHeld>();
 
 const map: ScreenDefinition = {
   route: 'map',
@@ -143,16 +150,33 @@ const map: ScreenDefinition = {
         return now === undefined || step === 0 ? now : { name: now.name, notes: [], spoken: now.name, opensStorm: false };
       };
       const scale = phone ? Math.max(1, frame.s) : frame.s;
-      const chips = placeChips({ layout, scale, points, words, kind, ...chipRoom(frame, { title, date, stamp, headline, line }) });
+      // Moving the map (section 4): the placing stands while the view moves and is worked out again when it has rested half a beat.
+      const now = chipsNow(
+        HELD.get(nav) ?? null,
+        { layout, scale, points, words, kind, ...chipRoom(frame, { title, date, stamp, headline, line }) },
+        [frame.layout, frame.W, frame.H, layer, step, address.place].join(' '),
+        address.view ?? '',
+        time.motionBars,
+      );
+      HELD.set(nav, now.held);
       const storms = values.ids('storm');
       parts.push(
-        ...chipParts(chips, layout, scale, frame.layout === 'desktop', (chip) => {
-          // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
-          if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);
-          else if (chip.kind === 'selected') nav.go('now');
-          else nav.set({ place: chip.id });
-        }),
+        ...chipParts(
+          now.chips,
+          layout,
+          scale,
+          frame.layout === 'desktop',
+          (chip) => {
+            // A storm chip opens Storm; the selected chip opens Now; any other makes its city the place in view, and the map stays open.
+            if (chip.words.opensStorm) nav.go('storm', storms.length > 0 ? { storm: storms[0] } : undefined);
+            else if (chip.kind === 'selected') nav.go('now');
+            else nav.set({ place: chip.id });
+          },
+          now.fade,
+        ),
       );
+    } else {
+      HELD.delete(nav);
     }
     return parts;
   },

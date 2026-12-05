@@ -7,8 +7,9 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { boxGap, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type ChipsInput, type PlacedChip } from '../src/ui/screens/group3/chips';
 import { chipRoom } from '../src/ui/screens/group3/chipRoom';
+import { CHIP_FADE_BEATS, CHIP_REST_BEATS, chipsNow } from '../src/ui/screens/group3/chipRest';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
 import { typeWidth } from '../src/ui/type/width';
 
@@ -95,7 +96,7 @@ const BLOCKS: Record<Layout, Record<'rain' | 'wind', { title: string; headline: 
   },
 };
 
-function place(layout: Layout, layer: 'rain' | 'wind', dots: Dots): PlacedChip[] {
+function inputOf(layout: Layout, layer: 'rain' | 'wind', dots: Dots): ChipsInput {
   const [W, H] = FRAMES[layout];
   const frame = frameLayout(W, H, layout === 'iphone' ? { top: 54, right: 0, bottom: 22, left: 0 } : undefined);
   const values = valuesOf(dots.map(([id]) => id));
@@ -103,8 +104,9 @@ function place(layout: Layout, layer: 'rain' | 'wind', dots: Dots): PlacedChip[]
   const kind = (id: string): ChipKind => (id === 'denver-co' ? 'selected' : id === warned && layer === 'rain' ? 'storm' : 'plain');
   const points: ChipPoint[] = dots.map(([id, x, y]) => ({ id, x, y, inFrame: true }));
   const room = chipRoom(frame, { ...BLOCKS[layout][layer], date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
-  return placeChips({ layout, scale: 1, points, words: (id) => chipWords(layer, id, values, kind(id), id === warned), kind, ...room });
+  return { layout, scale: 1, points, words: (id) => chipWords(layer, id, values, kind(id), id === warned), kind, ...room };
 }
+const place = (layout: Layout, layer: 'rain' | 'wind', dots: Dots): PlacedChip[] => placeChips(inputOf(layout, layer, dots));
 const shown = (chips: readonly PlacedChip[]): string[] => chips.map((chip) => [chip.words.name, chip.words.value, chip.words.unit, chip.note, chip.side === 'left' ? '(left)' : undefined].filter((word) => word !== undefined).join(' '));
 
 describe('the type\'s own widths', () => {
@@ -276,5 +278,77 @@ describe('the chips as parts', () => {
     // The storm chip's label stands at the end of its 28 px leader.
     const storm = chips.find((chip) => chip.kind === 'storm')!;
     expect(storm.label.x - storm.dot.x).toBeCloseTo(CHIP_FROM_DOT.storm, 6);
+  });
+});
+
+describe('moving the map (section 4): the chips are worked out again when the view has rested half a beat, and change by a fade', () => {
+  // Desktop 11's dots, and the same land moved 40 px left with Omaha come into the frame's room: Denver's note must give way to it.
+  const before: Dots = DESKTOP_11.filter(([id]) => id !== 'omaha-ne');
+  const moved = (by: number): Dots => DESKTOP_11.map(([id, x, y]) => [id, x - by, y] as const);
+  const BEAT = 1 / 4;
+  const forms = (chips: readonly PlacedChip[]): string[] => shown(chips);
+
+  it('keeps the placing while the view moves, each chip on its dot; places again half a beat after the last change', () => {
+    const first = chipsNow(null, inputOf('desktop', 'wind', before), 'k', '', 10);
+    expect(first.fade.share).toBe(1);
+    expect(forms(first.chips)[0]).toBe('Denver 9 mph Gusts 17');
+    // The view moves on two frames: no chip for Omaha yet, Denver keeps its note, every dot is on its point.
+    const one = chipsNow(first.held, inputOf('desktop', 'wind', moved(20)), 'k', 'a', 10.01);
+    const two = chipsNow(one.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02);
+    expect(forms(two.chips)).toEqual(forms(first.chips));
+    for (const chip of two.chips) expect(chip.dot.x).toBeCloseTo(moved(40).find(([id]) => id === chip.id)![1], 6);
+    expect(two.fade.share).toBe(1);
+    // It rests: a moment short of half a beat nothing changes; at half a beat the chips are placed again.
+    const short = chipsNow(two.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + (CHIP_REST_BEATS - 0.01) * BEAT);
+    expect(forms(short.chips)).toEqual(forms(first.chips));
+    const rested = chipsNow(short.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + CHIP_REST_BEATS * BEAT);
+    expect(forms(rested.chips)).toContain('Omaha 21 mph');
+    expect(forms(rested.chips)[0]).toBe('Denver 9 mph');
+    // What differs changes by a fade: Omaha and Denver's shorter label come; Denver's label with its note leaves,
+    // and so does Los Angeles, whose label to the left of its dot no longer keeps the margin.
+    expect(rested.fade.share).toBe(0);
+    expect([...rested.fade.fresh].sort()).toEqual(['denver-co', 'omaha-ne']);
+    expect(forms(rested.fade.leaving)).toEqual(['Denver 9 mph Gusts 17', 'Los Angeles 8 mph (left)']);
+    const half = chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + (CHIP_REST_BEATS + CHIP_FADE_BEATS / 2) * BEAT);
+    expect(half.fade.share).toBeCloseTo(0.5, 6);
+    const done = chipsNow(half.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + (CHIP_REST_BEATS + CHIP_FADE_BEATS) * BEAT);
+    expect(done.fade).toEqual({ share: 1, fresh: [], leaving: [] });
+    expect(forms(done.chips)).toEqual(forms(rested.chips));
+    // The same step taken twice gives the same state: a frame drawn again changes nothing.
+    expect(chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 10.02 + CHIP_REST_BEATS * BEAT).held).toEqual(rested.held);
+  });
+
+  it('a chip whose dot leaves the frame while the view moves is left out; another layer, step, place or frame places at once with no fade', () => {
+    const first = chipsNow(null, inputOf('desktop', 'wind', before), 'k', '', 3);
+    const gone = inputOf('desktop', 'wind', before);
+    const away: ChipsInput = { ...gone, points: gone.points.map((point) => (point.id === 'seattle-wa' ? { ...point, inFrame: false } : point)) };
+    const moving = chipsNow(first.held, away, 'k', 'a', 3.01);
+    expect(moving.chips.map((chip) => chip.id)).toEqual(first.chips.map((chip) => chip.id).filter((id) => id !== 'seattle-wa'));
+    const other = chipsNow(moving.held, inputOf('desktop', 'wind', moved(40)), 'another', 'a', 3.02);
+    expect(forms(other.chips)).toContain('Omaha 21 mph');
+    expect(other.fade.share).toBe(1);
+    expect(other.held.movedAt).toBeNull();
+  });
+
+  it('in a fade the chips that come stand at its share over the forms that leave, which are drawn and never pressed or read aloud', () => {
+    const first = chipsNow(null, inputOf('desktop', 'wind', before), 'k', '', 0);
+    const move = chipsNow(first.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01);
+    const rested = chipsNow(move.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + CHIP_REST_BEATS * BEAT);
+    const quarter = chipsNow(rested.held, inputOf('desktop', 'wind', moved(40)), 'k', 'b', 0.01 + (CHIP_REST_BEATS + CHIP_FADE_BEATS / 4) * BEAT);
+    const parts = chipParts(quarter.chips, 'desktop', 1, true, () => undefined, quarter.fade);
+    const markup = (name: string): string => renderToStaticMarkup(createElement(Fragment, null, parts.find((part) => part.name === name)!.content));
+    expect(parts[0]!.name).toBe('own:chip-leaving:denver-co');
+    expect(parts[0]!.press).toBeUndefined();
+    expect(parts[0]!.spoken).toBeUndefined();
+    expect(parts[0]!.group).toBeUndefined();
+    expect(markup('own:chip-leaving:denver-co')).toContain('aria-hidden="true"');
+    expect(markup('own:chip-leaving:denver-co')).toContain('opacity:0.75');
+    expect(markup('own:chip-leaving:denver-co')).toContain('Gusts 17');
+    expect(markup('chip:denver-co')).toContain('opacity:0.25');
+    expect(markup('chip:denver-co')).not.toContain('Gusts 17');
+    expect(markup('chip:omaha-ne')).toContain('data-chip-fade="0.25"');
+    expect(markup('chip:atlanta-ga')).not.toContain('opacity');
+    // With no fade the parts are the chips alone.
+    expect(chipParts(quarter.chips, 'desktop', 1, true, () => undefined).map((part) => part.name)).toEqual(quarter.chips.map((chip) => `chip:${chip.id}`));
   });
 });

@@ -300,10 +300,36 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
   return placed;
 }
 
+/** A chip's form: what a placing settles for a city besides where its dot stands. */
+export interface ChipForm {
+  id: string;
+  side: 'right' | 'left';
+  note: string | undefined;
+}
+
+export const formOf = (chip: PlacedChip): ChipForm => ({ id: chip.id, side: chip.side, note: chip.note });
+export const sameForm = (a: ChipForm, b: ChipForm): boolean => a.id === b.id && a.side === b.side && a.note === b.note;
+
+/**
+ * The chips of a placing that stands, drawn where the points are now: each keeps its side and its note and
+ * follows its dot, for a chip is fixed to its point on the slab. A city whose point has left the frame, or
+ * that has no words now, is left out; a note its words no longer carry is dropped.
+ */
+export function heldChips(input: ChipsInput, forms: readonly ChipForm[]): PlacedChip[] {
+  const out: PlacedChip[] = [];
+  for (const form of forms) {
+    const point = input.points.find((one) => one.id === form.id);
+    const words = point && point.inFrame ? input.words(form.id) : undefined;
+    if (!point || !words) continue;
+    out.push(shape(input, point, input.kind(form.id), form.side, words, form.note !== undefined && words.notes.includes(form.note) ? form.note : undefined));
+  }
+  return out;
+}
+
 // --------------------------------------------------------------- the drawing
 
 /** The dot, the leader and the label of one chip. On Desktop a chip that carries no note shows its note under the pointer. */
-function ChipFace({ chip, layout, scale, hover }: { chip: PlacedChip; layout: Group3Layout; scale: number; hover: boolean }): ReactNode {
+function ChipFace({ chip, layout, scale, hover, strength = 1 }: { chip: PlacedChip; layout: Group3Layout; scale: number; hover: boolean; strength?: number }): ReactNode {
   const [over, setOver] = useState(false);
   const look = CHIP_LABEL[layout];
   const k = scale;
@@ -318,7 +344,8 @@ function ChipFace({ chip, layout, scale, hover }: { chip: PlacedChip; layout: Gr
   return (
     <span
       className={styles.chip}
-      style={{ flexDirection: chip.side === 'right' ? 'row' : 'row-reverse', height }}
+      style={{ flexDirection: chip.side === 'right' ? 'row' : 'row-reverse', height, opacity: strength < 1 ? strength : undefined }}
+      data-chip-fade={strength < 1 ? Math.floor(strength * 1000 + 0.5) / 1000 : undefined}
       onPointerEnter={hover ? () => setOver(true) : undefined}
       onPointerLeave={hover ? () => setOver(false) : undefined}
       data-chip={chip.id}
@@ -341,19 +368,42 @@ function ChipFace({ chip, layout, scale, hover }: { chip: PlacedChip; layout: Gr
   );
 }
 
+/** A change of the chips by a fade: how far it has come, 0 to 1, the chips that come with it and the chips that leave by it. */
+export interface ChipFade {
+  share: number;
+  fresh: readonly string[];
+  leaving: readonly PlacedChip[];
+}
+
+const chipAt = (chip: PlacedChip): ScreenPart['at'] =>
+  chip.side === 'right'
+    ? { x: chip.dot.x - chip.dot.size / 2, y: chip.label.y, space: 'frame' }
+    : { x: chip.dot.x + chip.dot.size / 2, y: chip.label.y, space: 'frame', hang: ['right', 'top'] };
+
 /**
  * The chips as parts of the Map: one `chip:<id>` a city, in the group `chips`. The part hangs on its dot, so
- * the dot stands on the stage's point whatever the label's width comes to in the page.
+ * the dot stands on the stage's point whatever the label's width comes to in the page. In a fade the chips
+ * that come stand at its share and the forms that leave stand under them at the rest of it, as
+ * `own:chip-leaving:<id>`: drawn, never pressed, never read aloud.
  */
-export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, hover: boolean, press: (chip: PlacedChip) => void): ScreenPart[] {
-  return chips.map((chip) => ({
-    name: `chip:${chip.id}` as const,
-    group: 'chips' as const,
-    at: chip.side === 'right'
-      ? { x: chip.dot.x - chip.dot.size / 2, y: chip.label.y, space: 'frame' as const }
-      : { x: chip.dot.x + chip.dot.size / 2, y: chip.label.y, space: 'frame' as const, hang: ['right', 'top'] as ['right', 'top'] },
-    press: () => press(chip),
-    spoken: chip.words.spoken,
-    content: <ChipFace chip={chip} layout={layout} scale={scale} hover={hover} />,
-  }));
+export function chipParts(chips: readonly PlacedChip[], layout: Group3Layout, scale: number, hover: boolean, press: (chip: PlacedChip) => void, fade?: ChipFade): ScreenPart[] {
+  const fading = fade !== undefined && fade.share < 1;
+  const leaving: ScreenPart[] = fading
+    ? fade.leaving.map((chip) => ({
+        name: `own:chip-leaving:${chip.id}` as const,
+        at: chipAt(chip),
+        content: <span aria-hidden="true" style={{ display: 'block', pointerEvents: 'none' }}><ChipFace chip={chip} layout={layout} scale={scale} hover={false} strength={1 - fade.share} /></span>,
+      }))
+    : [];
+  return [
+    ...leaving,
+    ...chips.map((chip) => ({
+      name: `chip:${chip.id}` as const,
+      group: 'chips' as const,
+      at: chipAt(chip),
+      press: () => press(chip),
+      spoken: chip.words.spoken,
+      content: <ChipFace chip={chip} layout={layout} scale={scale} hover={hover} strength={fading && fade.fresh.includes(chip.id) ? fade.share : 1} />,
+    })),
+  ];
 }
