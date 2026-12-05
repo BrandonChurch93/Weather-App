@@ -35,6 +35,10 @@ export interface FilmDescription {
 
 export interface FilmDrawn extends Drawn {
   film(): FilmDescription;
+  /** Where the panes' own passes lie (a folder the page can fetch) and the film frames each pane has there. */
+  usePanes(base: string, frames: Record<string, number[]>): void;
+  /** Draws one pane of film frame `n` alone, at its own size, for its own pass. Null if the frame has no such pane. */
+  paneFrame(name: string, n: number): Promise<{ name: string; frame: number; address: string; width: number; height: number } | null>;
   filmState(frame: number): ShotState & { timeline: TimelineAt; move: FilmMove | null; motionBars: number };
   /** Draws frame n of Part 0, the prompt opening (With Prompt cut only). */
   promptFrame(n: number): Promise<void>;
@@ -104,6 +108,7 @@ async function start(): Promise<void> {
   let promptFrameNow: number | null = null;
   let addressNow: string | null = null;
   let ratioNow: number | null = null;
+  let panesFrom: { base: string; frames: Record<string, number[]> } | null = null;
 
   const ready = appReady.then(() => {
     const app = window.drawn;
@@ -142,10 +147,42 @@ async function start(): Promise<void> {
       promptState: (frame) => promptState(frame),
       filmTexts: () => layer.textsOnPage(),
       info: () => ({ ...app.info(), street, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
+      usePanes(base, frames) {
+        panesFrom = { base, frames };
+      },
+      async paneFrame(name, n) {
+        const pane = shotState(n).layer.devices.find((device) => device.name === name);
+        if (!pane) return null;
+        // The pane alone: the app's own frame at the pane's own size, one drawn pixel to a CSS px, nothing of the film over it.
+        under.replaceChildren();
+        over.replaceChildren();
+        await app.setFormat({ width: pane.size.width, height: pane.size.height, pixelRatio: 1 });
+        ratioNow = null;
+        await app.setAddress(pane.address, null, 0);
+        addressNow = null;
+        await app.frame(n);
+        appBox.style.width = `${pane.size.width}px`;
+        appBox.style.height = `${pane.size.height}px`;
+        appBox.style.transform = 'none';
+        appBox.dataset.interface = 'on';
+        appBox.style.visibility = 'visible';
+        filmFrame = n;
+        promptFrameNow = null;
+        await shown();
+        return { name, frame: n, address: pane.address, width: pane.size.width, height: pane.size.height };
+      },
       async frame(n) {
         const state = shotState(n);
         await showApp(state, n);
-        layer.draw(state);
+        const pictures: Record<string, HTMLImageElement> = {};
+        for (const device of state.layer.devices) {
+          if (!panesFrom || !panesFrom.frames[device.name]?.includes(n)) continue;
+          const picture = new Image();
+          picture.src = `${panesFrom.base}/${device.name}/f${String(n).padStart(6, '0')}.jpg`;
+          await picture.decode();
+          pictures[device.name] = picture;
+        }
+        layer.draw(state, pictures);
         filmFrame = n;
         promptFrameNow = null;
         await shown();

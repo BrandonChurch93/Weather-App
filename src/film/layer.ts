@@ -33,7 +33,8 @@ const WHOLE: Rect = { x: 0, y: 0, width: FILM_PAGE.width, height: FILM_PAGE.heig
 const LABEL = "font:500 22px/1.3 'Inter',system-ui,sans-serif;color:#aeb4bd;letter-spacing:0.02em;";
 
 export interface Layer {
-  draw(state: ShotState): void;
+  /** `panes`: the pictures of the panes' own passes for this frame, by pane name, already decoded. */
+  draw(state: ShotState, panes?: Readonly<Record<string, HTMLImageElement>>): void;
   drawPrompt(state: PromptState): void;
   /** The words the layer has on the page now, in the order drawn. */
   textsOnPage(): string[];
@@ -46,10 +47,10 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
   };
 
   return {
-    draw(state) {
+    draw(state, panes = {}) {
       clear();
       const { layer } = state;
-      const expected = layerTexts(state, names);
+      const expected = layerTexts(state, names, Object.keys(panes));
 
       if (layer.street) {
         // The plate (and the bow over it) under everything; the names of the stand-ins small on the frame, so none passes unnamed.
@@ -61,7 +62,15 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       if (layer.room) box(under, WHOLE, `background:${DESK.room};`, 'room');
       for (const device of layer.devices) {
         const element = box(under, device.rect, 'background:#12151b;border:2px solid #2b303a;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;', `device-${device.name}`);
-        words(element, DEVICE_LABELS[device.name], LABEL.replace('22px', `${Math.max(8, Math.min(22, device.rect.width / 14))}px`));
+        const picture = panes[device.name];
+        if (picture) {
+          // The pane's own pass, laid by frame number: the app's frame at the pane's size, fitted to the box.
+          picture.dataset.film = `pane-${device.name}`;
+          picture.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;';
+          element.appendChild(picture);
+        } else {
+          words(element, DEVICE_LABELS[device.name], LABEL.replace('22px', `${Math.max(8, Math.min(22, device.rect.width / 14))}px`));
+        }
       }
       if (layer.phone) {
         const radius = px(layer.phone.body.width * 0.12);

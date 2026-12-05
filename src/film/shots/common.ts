@@ -30,6 +30,19 @@ export interface FilmCamera {
 
 export type { StreetFrame } from '../street';
 
+/**
+ * A pane of the desk other than the monitor: the app's own frame at its own size for that film frame.
+ * It is recorded in its own pass and laid into `rect` by frame number (the lead's ruling 2, Dec 5, 2026);
+ * until its pass exists it is a labelled box.
+ */
+export interface FilmPane {
+  name: 'ipad' | 'iphone';
+  rect: Rect;
+  /** The address the app is drawn at in the pane's own pass: the monitor's, at the pane's own size. */
+  address: string;
+  size: { width: number; height: number };
+}
+
 export interface FilmLayer {
   street: StreetFrame | null;
   /** The dark room of the desk. */
@@ -39,7 +52,7 @@ export interface FilmLayer {
   /** The home screen's one icon in colour. Its label is `app.shortName`. */
   icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number } | null;
   /** Flat boxes for devices that carry no app yet. */
-  devices: { name: 'ipad' | 'iphone'; rect: Rect }[];
+  devices: FilmPane[];
   /** The thumb, as the cue sheet names its touches. */
   touch: { kind: string; share: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
