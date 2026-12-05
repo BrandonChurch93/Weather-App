@@ -59,7 +59,7 @@ export const VAPOUR = {
   // and about a fifth of the right lobes. massMid and massHalf are shares of the sculpture's width, height and width;
   // massCut is how far the noise is pushed down outside it, between massEdge (shares of the mass's own half size);
   // swirlTurn (radians at the middle) and swirlTight are starting numbers.
-  massMid: [-0.07, 0.37, 0.0], massHalf: [0.42, 0.4, 0.4], massCut: 0.6, massEdge: [0.8, 1.3], swirlTurn: 1.3, swirlTight: 1.2,
+  massMid: [-0.07, 0.37, 0.0], massHalf: [0.42, 0.4, 0.4], massCut: 0.6, massEdge: [0.8, 1.3], swirlTurn: 0.6, swirlTight: 1.2,
   deepLight: 0.06, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
   sunGain: 0.62, sunFloor: 0.3, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
   hgForward: 0.8, hgBack: -0.3, // same
