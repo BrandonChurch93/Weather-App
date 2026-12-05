@@ -26,6 +26,7 @@ import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
 import { HEAVY_VIEW, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR } from './settings';
+import { createStill } from './still';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -157,6 +158,8 @@ export interface RuntimeOptions {
   realStartMs: number | null;
   /** The values of the address in view for the scenes, from the value source of src/data/. Null or left out: a scene stages from the config's own figures. */
   values?: ((address: Address, worldMs: number) => SceneValues | null) | null;
+  /** The instant in a recorded day's manifest (ISO, UTC), by its id, when the value source holds it. Left out or null: the id's own instant. */
+  recordedInstant?: ((id: string) => string | null) | null;
   /** The film's bars, once the cue sheet exists. */
   bars: readonly FilmBar[] | null;
 }
@@ -221,7 +224,21 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   // World time at the start: the real instant in Live data, else the instant of the set in view.
   const setInstant = (of: Address) => parseInstant(of.kind ? config.kinds[of.kind].testTime : config.showcase.moment);
+  /**
+   * A recorded day (kit/spec/DATA.md 48): world time is the instant in its
+   * manifest and nothing else; `kind` and `time` do not move it. The value
+   * source hands the manifest's instant when it holds it; a recorded day's id
+   * is its instant written without separators, which is read until then.
+   */
+  const recordedInstant = (id: string): number | null => {
+    const held = options.recordedInstant ? options.recordedInstant(id) : null;
+    if (held) return parseInstant(held);
+    const parts = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})Z$/.exec(id);
+    return parts ? parseInstant(`${parts[1]}-${parts[2]}-${parts[3]}T${parts[4]}:${parts[5]}:00Z`) : null;
+  };
   const worldStartOf = (of: Address): number => {
+    const recorded = of.recorded !== null ? recordedInstant(of.recorded) : null;
+    if (recorded !== null) return recorded;
     let start = of.data === 'live' && options.realStartMs !== null ? options.realStartMs : setInstant(of);
     if (of.time !== null) {
       const local = minutesOfLocalDay(start, PLACE_UTC_OFFSET_MINUTES);
@@ -351,6 +368,32 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const camera = cameraTurned(cameraWithDrift(frame.camera, breathing(motionBars, mover.reducedMotion)), viewHand.read());
     return { ...frame, camera, events };
   };
+  /**
+   * Reduced motion (D53): the fade running, or null. The held picture is the
+   * state under the moves at rest, at the bar the fade began; the live one is
+   * the state arrived at, its camera at the new rest from the first frame.
+   */
+  const fadeNow = (): { share: number; heldFrame: () => WorldFrame } | null => {
+    const last = mover.legs[mover.legs.length - 1];
+    if (!last || last.move.name !== 'reduced-fade') return null;
+    const state = legState(last, motionBars);
+    if (state.done) return null;
+    return {
+      share: state.share,
+      heldFrame: () => {
+        // The held picture is the one last drawn: the old state at the bar the fade began, at its own world time.
+        const bars = motionBars;
+        const world = worldMs;
+        worldMs -= worldStartNow() - worldStartOf(mover.shown.address);
+        motionBars = mover.legs[0].startedAtBars;
+        const frame = stageShown(mover.shown);
+        motionBars = bars;
+        worldMs = world;
+        return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()) };
+      },
+    };
+  };
+  const still = createStill(renderer.three);
   const moveInfo = (): DrawnInfo['move'] => {
     const moving = moveNow(mover, motionBars);
     return moving ? { name: moving.move.name, from: formatAddress(moving.from), to: formatAddress(moving.to), share: moving.state.share } : null;
@@ -371,7 +414,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       heavy!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
-      world!.draw(drawnFrame());
+      const fade = fadeNow();
+      if (fade) {
+        // The held picture first, kept as bytes; then the live one; the frame is the mix of the two at the fade's share.
+        world!.draw(fade.heldFrame());
+        renderer.gl.finish();
+        still.hold(renderer.readPixels(), renderer.gl.drawingBufferWidth, renderer.gl.drawingBufferHeight);
+        world!.draw(drawnFrame());
+        renderer.gl.finish();
+        still.fade(renderer.readPixels(), fade.share);
+      } else world!.draw(drawnFrame());
     }
     renderer.gl.finish();
     framesDrawn += 1;
