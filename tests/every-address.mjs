@@ -165,9 +165,8 @@ await withApp(async ({ browser, origin }) => {
         if (seen.search) fail('the search button should be hidden');
       } else if (!seen.search) fail('no search field');
       else {
-        const open = screen.route === '' || screen.route === 'search';
         const phoneSearch = size === 'iphone' && screen.route === 'search';
-        const width = phoneSearch ? 289 : size === 'iphone' ? 44 : open && size === 'desktop' ? 300 : 236;
+        const width = phoneSearch ? 289 : size === 'iphone' ? 44 : size === 'desktop' ? 300 : 236;
         if (seen.searchWords !== 'Search a city') fail(`search words: ${seen.searchWords}`);
         if (!near(seen.search.width, width) || !near(seen.search.height, 44)) fail(`search ${seen.search.width} x ${seen.search.height}`);
         if (!near(phoneSearch ? seen.search.x : seen.search.x + seen.search.width, phoneSearch ? preset.marginPx : preset.width - preset.marginPx) || !near(seen.search.y, top)) fail(`search at ${seen.search.x}, ${seen.search.y}`);

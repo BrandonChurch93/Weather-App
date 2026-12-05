@@ -10,7 +10,7 @@ import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } f
 import { controlPlaces, type Box } from '../controls/places';
 import { nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
-import { copy } from '../copy';
+import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
 import type { HoursHand, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
@@ -333,6 +333,12 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
                 store.nav.openSearch();
               }
               store.nav.set({ q: text }, 'replace');
+            }}
+            clearWord={controlName('clear')}
+            onClear={() => {
+              // The field keeps the focus and Search stays open: the visitor goes on typing.
+              store.nav.set({ q: '' }, 'replace');
+              field.current?.focus();
             }}
             field={field}
           />

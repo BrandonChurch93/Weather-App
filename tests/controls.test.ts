@@ -1,5 +1,9 @@
 // The shared controls in their true places (kit/spec/SCREENS.md 3).
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
 import { nearestControl } from '../src/ui/controls/Press';
 import { statusClock } from '../src/ui/frame/Frame';
@@ -43,12 +47,11 @@ describe('the Back pill', () => {
 });
 
 describe('the search field', () => {
-  it('Desktop and iPad: top right, 236 x 44 px at rest; on Now and when in use 300 on Desktop, 236 on iPad (D64, the approved pictures)', () => {
-    expect(controlPlaces(desktop, 'map', false).searchField).toMatchObject({ x: 1408 - 50 - 236, y: 50, width: 236, height: 44 });
-    expect(controlPlaces(desktop, 'now', false).searchField).toMatchObject({ x: 1408 - 50 - 300, y: 50, width: 300, height: 44 });
-    expect(controlPlaces(desktop, 'search', false).searchField).toMatchObject({ x: 1058, y: 50, width: 300, height: 44 });
-    expect(controlPlaces(ipad, 'search', false).searchField).toMatchObject({ x: 914, y: 44, width: 236, height: 44 });
-    expect(controlPlaces(ipad, 'now', false).searchField).toMatchObject({ x: 914, y: 44, width: 236, height: 44 });
+  it('D73: 300 x 44 px on Desktop and 236 x 44 px on iPad, top right, on every screen, at rest and in use (the approved pictures)', () => {
+    for (const route of ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources'] as const) {
+      expect(controlPlaces(desktop, route, false).searchField).toMatchObject({ x: 1058, y: 50, width: 300, height: 44 });
+      expect(controlPlaces(ipad, route, false).searchField).toMatchObject({ x: 914, y: 44, width: 236, height: 44 });
+    }
     expect(controlPlaces(desktop, 'now', false).searchButton).toBeNull();
   });
   it('iPhone: a round button 44 x 44 px at right 20, top 60', () => {
@@ -131,5 +134,34 @@ describe('where two targets overlap', () => {
   it('a tap outside every target goes to none', () => {
     expect(nearestControl(300, 18, row)).toBeNull();
     expect(nearestControl(110, 80, row)).toBeNull();
+  });
+});
+
+describe('the field in use (approved 15)', () => {
+  const field = (inUse: boolean, value: string): string =>
+    renderToStaticMarkup(createElement(SearchField, { s: 1, words: copy.searchField, value, inUse, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null } }));
+  it('the measured sizes: a 4 px halo of 7% white; an 18 px disc of 34% white, 13 px from the right edge', () => {
+    expect(CONTROL).toMatchObject({ searchHalo: 4, searchHaloWhite: 0.07, clearDisc: 18, clearInset: 13, clearWhite: 0.34 });
+    // The disc's 44 px target is the field's right end: its centre lies half a target from the edge.
+    expect(CONTROL.clearInset + CONTROL.clearDisc / 2).toBe(CONTROL.target / 2);
+  });
+  it('the halo is worn only in use', () => {
+    expect(field(false, '')).not.toContain('0 0 0 4px');
+    expect(field(true, '')).toContain('0 0 0 4px rgb(255 255 255 / 0.07)');
+  });
+  it('the clear button is there while the field in use holds a letter, named aloud from copy', () => {
+    expect(clearShown(false, 'Sea')).toBe(false);
+    expect(clearShown(true, '')).toBe(false);
+    expect(clearShown(true, 'S')).toBe(true);
+    expect(field(true, '')).not.toContain('data-control="clear"');
+    expect(field(false, 'Sea')).not.toContain('data-control="clear"');
+    const shown = field(true, 'Sea');
+    expect(shown).toContain('data-control="clear"');
+    expect(shown).toContain(`aria-label="${copy.readAloud.clear}"`);
+    expect(shown).toContain('value="Sea"');
+  });
+  it('the typed word stops 8 px short of the disc', () => {
+    expect(fieldPaddingRight(false)).toBe(16);
+    expect(fieldPaddingRight(true)).toBe(13 + 18 + 8);
   });
 });

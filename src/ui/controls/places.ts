@@ -11,10 +11,17 @@ export const CONTROL = {
   innerPillHeight: 36,
   innerPillPadding: 20,
   pillInset: 4,
-  searchRest: 236,
-  /** The field on Now and in use (D64, Dec 5, 2026): layout is the approved picture's to say. MEASURED on the
-   *  approved pictures 01 and 15: Desktop 300 wide (x 1058 to 1358), iPad 236 wide (x 914 to 1150), both screens. */
-  searchOpen: { desktop: 300, ipad: 236 },
+  /** The field on Desktop and iPad (D73, Dec 5, 2026): one width a layout on every screen, at rest and in use; it never
+   *  changes width. MEASURED on the approved pictures, the border's peaks on the field's mid row: all 16 Desktop
+   *  pictures 300 wide (x 1058 to 1358), all 16 iPad pictures 236 wide (x 914 to 1150). */
+  searchField: { desktop: 300, ipad: 236 },
+  /** The halo round the field in use. MEASURED on approved Desktop 15: 4 px wide outside the border (x 1054 to 1058,
+   *  y 46 to 50), rgb 18 25 44 on a ground of 0 8 29: white at 7%. The same on iPad 15 and iPhone 15. */
+  searchHalo: 4, searchHaloWhite: 0.07,
+  /** The clear button of the field in use, shown while it holds a letter. MEASURED on approved Desktop 15: a disc 18 px
+   *  wide (x 1327 to 1345, y 63 to 81), 13 px from the field's right edge, rgb 100 103 120 on the field's 21 25 51:
+   *  white at 34%; its cross 6.5 px wide, 1.5 px thick, rgb 13 18 44. Its 44 px target is the field's right end. */
+  clearDisc: 18, clearInset: 13, clearWhite: 0.34, clearCross: 6.5, clearStroke: 1.5, clearCrossColour: 'rgb(13 18 44)',
   searchButton: 44,
   /** iPhone Search (screen 15): the field is 289 px wide from the left margin; "Cancel" stands at its right, 8 px clear (SCREENS.md 9). */
   searchPhone: 289,
@@ -65,8 +72,7 @@ export function controlPlaces(frame: FrameLayout, route: Route, hasBack: boolean
   const reading = READING.includes(route);
 
   if (layout === 'desktop' || layout === 'ipad') {
-    const open = route === 'now' || route === 'search';
-    const width = (open ? CONTROL.searchOpen[layout] : CONTROL.searchRest) * s;
+    const width = CONTROL.searchField[layout] * s;
     return {
       tabPill: { x: centre, y: top, width: null, height: pill, centred: true },
       backPill: hasBack ? { x: left, y: top, width: null, height: pill, centred: false } : null,

@@ -446,6 +446,67 @@ await withApp(async ({ browser, origin }) => {
     record.panels.worstPx = worst;
     console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
   }
+
+  // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
+  // while it holds a letter, the clear button: an 18 px disc 13 px from the field's right edge, its target inside the
+  // field, named aloud from copy. Pressed, it empties the field, Search stays open and the field keeps the focus.
+  {
+    record.field = {};
+    for (const size of ['desktop', 'ipad', 'iphone']) {
+      const fieldWidth = { desktop: 300, ipad: 236, iphone: 289 }[size];
+      const seenAt = (page) => page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const box = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; };
+        const field = face.querySelector('label[data-control="search-field"]');
+        const clear = face.querySelector('[data-control="clear"]');
+        const input = field ? field.querySelector('input') : null;
+        return {
+          route: face.dataset.route, field: box(field), halo: field ? getComputedStyle(field).boxShadow : '', clear: box(clear), spoken: clear ? clear.getAttribute('aria-label') : null,
+          target: clear ? box(clear.querySelector('[data-target]')) : null, value: input ? input.value : null, focusOnInput: document.activeElement === input, q: new URL(location.href).searchParams.get('q'),
+        };
+      });
+      const widths = [];
+      if (size !== 'iphone') {
+        for (const route of ['', 'tonight', 'week', 'wind', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources']) {
+          const { page, context } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/${route}`);
+          const seen = await seenAt(page);
+          widths.push(seen.field ? seen.field.width : null);
+          if (!seen.field || Math.abs(seen.field.width - fieldWidth) > 0.5) failures.push(`field ${size} /${route}: ${seen.field ? seen.field.width : 'no field'} wide, wanted ${fieldWidth} (D73)`);
+          if (route !== 'search' && / 4px/.test(seen.halo)) failures.push(`field ${size} /${route}: a halo at rest`);
+          if (seen.clear) failures.push(`field ${size} /${route}: a clear button on an empty field`);
+          await context.close();
+        }
+      }
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}&q=Sea#/search`);
+      const seen = await seenAt(page);
+      const key = `field ${size} in use`;
+      if (!seen.field || Math.abs(seen.field.width - fieldWidth) > 0.5) failures.push(`${key}: ${seen.field ? seen.field.width : 'no field'} wide, wanted ${fieldWidth}`);
+      if (!/rgba\(255, 255, 255, 0\.07\) 0px 0px 0px 4px/.test(seen.halo)) failures.push(`${key}: no 4 px halo of 7% white (${seen.halo})`);
+      if (seen.value !== 'Sea') failures.push(`${key}: the field holds ${JSON.stringify(seen.value)}`);
+      if (!seen.clear) failures.push(`${key}: no clear button`);
+      else {
+        const right = seen.field.x + seen.field.width - (seen.clear.x + seen.clear.width);
+        const mid = seen.clear.y + seen.clear.height / 2 - (seen.field.y + seen.field.height / 2);
+        if (Math.abs(seen.clear.width - 18) > 0.5 || Math.abs(seen.clear.height - 18) > 0.5) failures.push(`${key}: the clear disc is ${seen.clear.width} x ${seen.clear.height}`);
+        if (Math.abs(right - 13) > 0.5 || Math.abs(mid) > 0.5) failures.push(`${key}: the clear disc is ${right} px from the field's right edge, ${mid} px off its mid line`);
+        if (seen.spoken !== 'Clear') failures.push(`${key}: the clear button is named ${JSON.stringify(seen.spoken)}`);
+        if (!seen.target || seen.target.width < 43.99 || seen.target.height < 43.99) failures.push(`${key}: the clear button's target is ${JSON.stringify(seen.target)}`);
+        else if (seen.target.x < seen.field.x - 0.5 || seen.target.y < seen.field.y - 0.5 || seen.target.x + seen.target.width > seen.field.x + seen.field.width + 0.5 || seen.target.y + seen.target.height > seen.field.y + seen.field.height + 0.5) failures.push(`${key}: the clear button's target leaves the field`);
+        await page.screenshot({ path: join(OUT, `field-in-use-${size}.png`), type: 'png' });
+        // A press 12 px left of the disc's centre is still the clear button's (inside its 44 px target).
+        await page.mouse.click(seen.clear.x + seen.clear.width / 2 - 12, seen.clear.y + seen.clear.height / 2);
+        const after = await seenAt(page);
+        if (after.route !== 'search' || after.value !== '' || after.q !== null || after.clear || !after.focusOnInput) failures.push(`${key}: after the clear button: route ${after.route}, field ${JSON.stringify(after.value)}, q ${JSON.stringify(after.q)}, clear button ${after.clear ? 'still there' : 'gone'}, focus ${after.focusOnInput ? 'on the field' : 'elsewhere'}`);
+        await page.keyboard.type('Bo');
+        const typed = await seenAt(page);
+        if (typed.value !== 'Bo' || typed.q !== 'Bo' || !typed.clear) failures.push(`${key}: typing after a clear gives ${JSON.stringify(typed.value)}, q ${JSON.stringify(typed.q)}`);
+        record.field[size] = { width: seen.field.width, disc: seen.clear, fromRight: right, target: seen.target, widths };
+      }
+      for (const problem of problems) failures.push(`${key}: ${problem}`);
+      await context.close();
+    }
+    console.log(`field: D73 widths on ${Object.values(record.field).reduce((sum, one) => sum + one.widths.length, 0)} screens of Desktop and iPad; the halo, the clear button and its press on 3 layouts`);
+  }
 });
 
 record.failures = failures;
