@@ -27,6 +27,8 @@ export interface Ring {
   drop?: number;
   /** How much further out the type stands at the sides than at the top and foot, px of the frame. */
   sides?: number;
+  /** How far one hour's type stands from where the reach, the shift and the drop put it, by the hour of the clock face (0 to 11), px of the frame: read off the picture, whose type is set by hand clear of the ring's own things. */
+  nudge?: Readonly<Record<number, readonly [number, number]>>;
   /** Where the word NOW starts from the lit mark on the ring, px of the frame. */
   mark: readonly [number, number];
   /** The room between an hour's label and its temperature, px of the frame. The pictures set 5.5 px on iPad and 4 px on iPhone. */
@@ -257,12 +259,13 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     const pop = values.get(`hour[${k}].pop`);
     const lit = first;
     first = false;
+    const [nudgeX, nudgeY] = ring.nudge?.[face] ?? [0, 0];
     out.push({
       name: `hour:${k}`,
       group: 'hours',
       at: {
-        x: ring.cx + Math.sin(face * TURN) * ring.rx + shiftX,
-        y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2,
+        x: ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX,
+        y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY,
         space: 'frame',
         hang: ['centre', 'top'],
       },

@@ -12,6 +12,21 @@ const ROW = 23.5;
 const RING_TUBE = 10;
 const WIDTH = 140;
 
+/**
+ * iPhone 01: the picture sets each hour's type by hand. How far each stands from the reach's own place, by the hour
+ * of the clock face, px of the reference frame (MEASURED on the approved picture by the type's ink): 8 PM stands
+ * 6 px higher, over its chance of rain.
+ */
+export const PHONE_HOUR_NUDGE: Readonly<Record<number, readonly [number, number]>> = {
+  0: [1.5, 0],
+  4: [-1, 0],
+  6: [1.5, -0.5],
+  8: [-0.5, -6],
+  10: [-1, -2.5],
+};
+/** iPhone 01: the room between an hour's label and its temperature, px of the reference frame. */
+export const PHONE_HOUR_GAP = 3.5;
+
 /** The four readings in one column: label left, value right. One control for the four (R14). */
 function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
   const { frame, nav } = props;
@@ -22,8 +37,8 @@ function readingColumn(props: ScreenProps, x: number, y: number): ScreenPart[] {
     at: { x, y: y + frame.px(i * ROW), width: frame.px(WIDTH), height: frame.px(ROW), space: 'frame' as const },
     content: (
       <Box fill>
-        <Put frame={frame} x={0} y={5.5}><T role="label">{r.label}</T></Put>
-        <Put frame={frame} x={WIDTH} y={3.5} align="right"><WithUnit text={r.value.text} before={r.before} /></Put>
+        <Put frame={frame} x={0} y={6.5}><T role="label">{r.label}</T></Put>
+        <Put frame={frame} x={WIDTH} y={3} align="right"><WithUnit text={r.value.text} before={r.before} /></Put>
       </Box>
     ),
   }));
@@ -50,7 +65,7 @@ export function phoneParts(props: ScreenProps): ScreenPart[] {
     ...placePart(props, { x: frame.margin, y: bands.controlsTop + s, space: 'frame' }, 'short', 27),
     ...heroPart(props, { x: frame.margin, y: bands.heroTop, space: 'frame' }, { numeral: -10 * fit, condition: 102 * fit, feels: 102 * fit + 28, inset: 8, fit: fit === 1 ? undefined : fit }),
     ...readingColumn(props, frame.W - frame.margin - WIDTH * s, bands.heroTop),
-    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], hours: [1, 3, 5, 7, 9, 11] }),
+    ...ringType(props, { cx: ring.x, cy: bands.ringTop + bands.ringHeight / 2, rx: ring.radiusPx + 48 * s, ry: ring.radiusPx + 39 * s, sides: 9 * s, radius: ring.radiusPx, tube: RING_TUBE * s, centre: [ring.x, ring.y], mark: [17 * s, -20.5 * s], gap: PHONE_HOUR_GAP * s, nudge: Object.fromEntries(Object.entries(PHONE_HOUR_NUDGE).map(([face, [x, y]]) => [face, [x * s, y * s] as const])), hours: [1, 3, 5, 7, 9, 11] }),
     // On a frame narrower than the reference the columns close up: each day's box narrows so that 8 px stay between two of them; the 44 px target is the frame's, centred on it.
     ...weekRow(props, { first: frame.margin + 20 * s, step: weekStep, y: bands.weekTop + bands.weekHeight - 59 * s, width: Math.min(45 * s, weekStep - 8), height: 52 * s, form: 'stack', rows: [1.5, 18.5, 38], inFrame: true }),
   ];
