@@ -407,6 +407,38 @@ describe('what the frame reads of the mover', () => {
     expect(motion.moverPlace(reduced, 2, of)).toEqual(denver);
     expect(motion.moverPlace(reduced, 2.01, of)).toEqual(nampa);
   });
+  it('an angle of a move goes the short way round: a heading of 332 to 0 degrees turns 28 degrees on, never 332 back', () => {
+    expect(motion.mixDeg(332, 0, 0)).toBe(332);
+    expect(motion.mixDeg(332, 0, 1)).toBe(0);
+    expect(motion.mixDeg(332, 0, 0.5)).toBeCloseTo(346, 9);
+    expect(motion.mixDeg(0, 332, 0.5)).toBeCloseTo(346, 9);
+    expect(motion.mixDeg(350, 20, 0.5)).toBeCloseTo(5, 9);
+    expect(motion.mixDeg(10, 50, 0.25)).toBeCloseTo(20, 9);
+    expect(motion.mixDeg(-10, 10, 0.5)).toBeCloseTo(0, 9);
+    expect(motion.mixDeg(0, 180, 0.5)).toBeCloseTo(90, 9);
+    expect(motion.mixDeg(180, 0, 0.5)).toBeCloseTo(90, 9);
+    // Rainbow to thunderstorm with the headings the scenes give (332 and 0 degrees): the camera stays in the 28 degrees between the two and never steps.
+    const staging = (kind: string, headingDeg: number, windFromDeg: number, windMph: number): Staged => ({
+      camera: { ...cameraOf(0), headingDeg }, air: { ...airOf(kind), windFromDeg, windMph }, objects: [object('world.sky', 'sky', 0)],
+    });
+    const from = staging('rainbow', 332, 350, 4);
+    const to = staging('thunderstorm', 0, 10, 8);
+    const away = (a: number, b: number): number => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
+    const mover = motion.moverOfMove(shown('/now?kind=rainbow'), shown('/now?kind=thunderstorm'), 2);
+    const at = (bars: number): Staged => motion.moverStaged(mover, bars, (state) => (state.address.kind === 'thunderstorm' ? to : from));
+    let last = 332;
+    for (let f = 0; f <= 240; f += 1) {
+      const now = at(2 + f / 240).camera.headingDeg;
+      expect(now === 0 || now >= 332).toBe(true);
+      expect(away(now, last)).toBeLessThan((28 * FASTEST) / 240 + 1e-9);
+      last = now;
+    }
+    expect(last).toBe(0);
+    // The air's bearing goes the short way too; a number that is no bearing mixes plainly.
+    const half = at(2.5).air;
+    expect(Math.min(half.windFromDeg as number, 360 - (half.windFromDeg as number))).toBeCloseTo(0, 9);
+    expect(half.windMph).toBeCloseTo(6, 9);
+  });
   it('moveNow gives the interface the move of the frame, and events are held off while it runs', () => {
     const mover = motion.moverOfMove(shown('/now'), shown('/tonight'), 2);
     expect(motion.moveNow(mover, 1.9)).toBeNull();
