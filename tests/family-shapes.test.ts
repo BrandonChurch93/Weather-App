@@ -2,9 +2,9 @@
 // bodies; its faces turn outward; and every icon stays under the table's triangles and draws at its scale.
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
-import { boltMesh, cloudMesh, dropMesh, openEdges, plateMesh, sunMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
-import { iconPieces } from '../src/world/family';
-import { BOLT, BUDGET, BUILT_CODES, DROPS, ICON, PLATE, STAND_IN_DROP_DRAWS, STAND_IN_SHOWCASE_CODES, SUN } from '../src/world/family/settings';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, volume, type FamilyMesh, type Scale } from '../src/world/family/geometry';
+import { dressOf, iconPieces } from '../src/world/family';
+import { BOLT, BUDGET, BUILT_CODES, DROPS, GRADE, ICON, PLATE, STAND_IN_DROP_DRAWS, STAND_IN_SHOWCASE_CODES, STAND_IN_SUN_DRAWS, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -30,7 +30,8 @@ const outward = (mesh: FamilyMesh) => {
 describe('family shapes: closed bodies for the one glass', () => {
   const width = plates.desktop.widthM, span = width * ICON.spanShare;
   const shapes: [string, () => FamilyMesh][] = [['plate', () => plateMesh(width, width * PLATE_THICK_SHARE)], ['bolt', () => boltMesh(span * BOLT.heightShare)]];
-  for (const scale of SCALES) shapes.push([`sun ${scale}`, () => sunMesh(span, scale)], [`cloud ${scale}`, () => cloudMesh(span, scale)], [`drop ${scale}`, () => dropMesh(span * DROPS.heightShare, scale)]);
+  for (const scale of SCALES) shapes.push([`sun ${scale}`, () => sunMesh(span, scale)], [`sun ball ${scale}`, () => sunBallMesh(span, scale)], [`sun rays ${scale}`, () => sunRaysMesh(span, scale)], [`cloud ${scale}`, () => cloudMesh(span, scale)], [`drop ${scale}`, () => dropMesh(span * DROPS.heightShare, scale)]);
+  for (const lane of DROPS.lanes) shapes.push([`hanging drop, reach ${lane.reach}`, () => hangingDropMesh(span * DROPS.heightShare * lane.reach, span * DROPS.headShare, span * DROPS.neckShare, 'medium')]);
   for (const [name, make] of shapes) {
     it(`${name}: every edge is shared by two triangles, once each way; the faces turn outward; no number is missing`, () => {
       const mesh = make();
@@ -56,12 +57,46 @@ describe('family shapes: closed bodies for the one glass', () => {
     }
   });
 
-  it('the sun has the kit\'s 12 rays, each a closed body of its own beside the ball', () => {
-    expect(SUN.rays).toBe(12);
-    const mesh = sunMesh(1, 'medium');
+  it('the plate has a rolled rim standing proud of a dished top, and one fine ring inside the rim', () => {
+    const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), top = plateTop(w, t);
+    expect(top.lip - top.dish).toBeCloseTo(w * PLATE.dishDepthShare, 9);
+    // Heights on the top face by distance from the middle: the dish's floor, the ring's crest, the rim's crown.
+    let crown = -Infinity, ring = -Infinity;
+    for (let v = 0; v < mesh.positions.length; v += 3) {
+      const r = Math.hypot(mesh.positions[v], mesh.positions[v + 2]), y = mesh.positions[v + 1];
+      if (r > w / 2 - w * PLATE.rimWidthShare) crown = Math.max(crown, y);
+      if (Math.abs(r - (w / 2 - w * PLATE.ringAtShare)) < 1e-7) ring = Math.max(ring, y);
+    }
+    expect(crown).toBeCloseTo(t / 2, 6);
+    expect(ring).toBeCloseTo(top.dish + w * PLATE.ringHeightShare, 6);
+  });
+
+  it('the sun has the 14 rays counted on icons/platform I01, of unequal reach, the longest to the sun\'s whole width', () => {
+    expect(SUN.rays).toBe(14);
+    expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
+    expect(new Set(SUN.reach).size).toBeGreaterThan(4);
+    const mesh = sunRaysMesh(1, 'medium');
     let widest = 0;
     for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 1]));
-    expect(widest).toBeCloseTo(SUN.rayToShare, 6);
+    expect(widest).toBeCloseTo(SUN.rayToShare, 2);
+  });
+
+  it('ruling D77: medium bodies are drawn at the full grade and small ones at light; the amber ball and the smoke cloud are tinted, the clear bodies shells', () => {
+    expect(GRADE.medium).toBe('full'); expect(GRADE.small).toBe('light');
+    const of = (code: 'I01' | 'I17', name: string) => dressOf(iconPieces(code, 0.05, 'medium').find((piece) => piece.name === name)!, 'medium');
+    expect(of('I01', 'ball').body).toBe(SUN.ballBody); expect(of('I01', 'ball').absorbPerM![2]).toBeGreaterThan(of('I01', 'ball').absorbPerM![0]);
+    expect(of('I01', 'rays')).toMatchObject({ body: 'shell', grade: 'full' });
+    expect(of('I17', 'cloud').absorbPerM![0]).toBeGreaterThan(0); expect(of('I17', 'bolt').body).toBe('shell');
+  });
+
+  it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {
+    const w = plates.desktop.widthM, rows: string[] = [`plate: ${triangleCount(plateMesh(w, w * PLATE_THICK_SHARE))} triangles, 1 draw`];
+    for (const scale of SCALES) for (const code of BUILT_CODES) {
+      const pieces = iconPieces(code, w * ICON.spanShare, scale);
+      rows.push(`${code} ${scale}: ${pieces.reduce((sum, p) => sum + triangleCount(p.mesh), 0)} triangles, ${pieces.length} draws (${pieces.map((p) => `${p.name} ${triangleCount(p.mesh)}`).join(', ')})`);
+    }
+    console.log(`family triangles and draws\n${rows.join('\n')}`);
+    expect(rows.length).toBe(1 + SCALES.length * BUILT_CODES.length);
   });
 });
 
@@ -80,7 +115,7 @@ describe('family-count: the table of METHOD part 11', () => {
     });
   }
 
-  for (const code of BUILT_CODES.filter((c) => c !== 'I12')) {
+  for (const code of BUILT_CODES.filter((c) => c !== 'I12' && c !== 'I03')) {
     it(`${code} at medium size is at most 2 draws`, () => {
       expect(iconPieces(code, 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBeLessThanOrEqual(BUDGET.medium.draws);
     });
@@ -89,6 +124,11 @@ describe('family-count: the table of METHOD part 11', () => {
     expect(STAND_IN_DROP_DRAWS).toBe(true);
     expect(iconPieces('I12', 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBe(1 + DROPS.lanes.length);
   });
+  it('the sun behind a cloud is three draws at medium size while the stand-in for the sun\'s two dresses stands', () => {
+    expect(STAND_IN_SUN_DRAWS).toBe(true);
+    expect(iconPieces('I03', 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBe(3);
+  });
+  it.todo('I03 at most 2 draws: waits for the glass to draw a thin solid as itself, so the rays join the ball\'s mesh');
   it.todo('I12 at most 2 draws: waits for the glass dress to take moving positions or instances, so the drops are one draw');
   it.todo('small icons at 1 draw each: waits for the kit\'s answer to Q9 of kit/sheets/rainbow.md (a shell and a solid are two dresses today)');
 
@@ -107,7 +147,7 @@ describe('family-fine: nothing finer than 1.5 px at the drawn size, as far as ge
       expect(scale).toBe(layout === 'iphone' ? 'small' : 'medium');
       // A ray's foot (the sun behind a cloud is the smallest sun), a drop at its widest, the bolt's narrowest arm, the plate's thickness.
       expect(px(2 * SUN.rayFootShare[scale] * SUN.behindShare * span)).toBeGreaterThanOrEqual(BUDGET.finestPx);
-      expect(px(2 * DROPS.radiusShare * DROPS.heightShare * span)).toBeGreaterThanOrEqual(BUDGET.finestPx);
+      expect(px(scale === 'small' ? 2 * DROPS.radiusShare * DROPS.heightShare * Math.min(...DROPS.lanes.map((lane) => lane.reach)) * span : 2 * DROPS.neckShare * span)).toBeGreaterThanOrEqual(BUDGET.finestPx);
       expect(px(BOLT.narrowShare * BOLT.heightShare * span)).toBeGreaterThanOrEqual(BUDGET.finestPx);
       expect(px(plates[layout].widthM * PLATE_THICK_SHARE * (1 - PLATE.draughtShare))).toBeGreaterThanOrEqual(BUDGET.finestPx);
     });

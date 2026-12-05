@@ -78,10 +78,10 @@ describe('family-moves: the icons (MOTION 4.5, 7.2)', () => {
     expect(DROPS.lanes.length).toBeGreaterThanOrEqual(3);
     expect(DROPS.lanes.length).toBeLessThanOrEqual(5);
     const span = W * ICON.spanShare, h = span * DROPS.heightShare, thick = W * PLATE_THICK_SHARE;
-    const cloudFoot = 0.04, top = thick * (1 - PLATE.draughtShare) - thick / 2 + plateTop(thick).dish;
+    const cloudFoot = 0.04, top = thick * (1 - PLATE.draughtShare) - thick / 2 + plateTop(W, thick).dish;
     DROPS.lanes.forEach((lane, n) => {
       // Inside the dish, well inside the rim: the drop ends on its plate, not on the sea beyond it.
-      expect(Math.abs(lane.x * span) + h * DROPS.radiusShare).toBeLessThan(W / 2 - thick * (PLATE.rimRoundShare + PLATE.lipShare));
+      expect(Math.abs(lane.x * span) + span * DROPS.headShare).toBeLessThan(W / 2 - W * PLATE.ringAtShare);
       let landed = 0, lowest = Infinity, highest = -Infinity, last = dropAt(n, 0).fall, falls = 0;
       for (let f = 0; f <= FRAMES; f++) {
         const state = dropAt(n, loopAt(bars(f)));
@@ -98,7 +98,7 @@ describe('family-moves: the icons (MOTION 4.5, 7.2)', () => {
       expect(falls).toBe(DROPS.cycles);
     });
     // The centre lane lets go first (MOTION 4.5, I12).
-    expect(DROPS.lanes[0].x).toBe(0);
+    expect(Math.abs(DROPS.lanes[0].x)).toBe(Math.min(...DROPS.lanes.map((lane) => Math.abs(lane.x))));
     expect(DROPS.lanes.every((lane, n) => n === 0 || lane.start > DROPS.lanes[0].start)).toBe(true);
   });
 
