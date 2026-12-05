@@ -43,7 +43,10 @@ export function waveTrains(windToRad: number, loopSeconds: number, seed: number,
     for (let j = 0; j < per; j++) {
       const i = s * per + j, side = j % 2 ? -1 : 1;
       const want = tile / (WATER.longestM[s] * Math.pow(WATER.shortestM[s] / WATER.longestM[s], per > 1 ? j / (per - 1) : 0));
-      const a = windToRad + (lo + (hi - lo) * rnd(i)) * side;
+      // Every `spreadInsideOf`-th pair of a set stands anywhere between the wind and the spread's edge (see settings).
+      const inside = WATER.spreadInsideOf > 0 && (j >> 1) % WATER.spreadInsideOf === WATER.spreadInsideOf - 1;
+      const from = inside ? 0 : lo;
+      const a = windToRad + (from + (hi - from) * rnd(i)) * side;
       const m0 = Math.round(Math.sin(a) * want), n0 = Math.round(-Math.cos(a) * want);
       // The nearest point of the tile's lattice that keeps the wave inside the spread, on its own side of the wind,
       // no longer than the set's longest wave, and of a length no other wave has.
@@ -52,7 +55,7 @@ export function waveTrains(windToRad: number, loopSeconds: number, seed: number,
         const m = m0 + dm, n = n0 + dn, turnsAcross = Math.hypot(m, n);
         if (turnsAcross < least - 1e-9) continue;
         const off = Math.atan2(Math.sin(Math.atan2(m, -n) - windToRad), Math.cos(Math.atan2(m, -n) - windToRad)) * side;
-        if (off < lo || off > hi || taken.has((tile / turnsAcross).toFixed(6))) continue;
+        if (off < from || off > hi || taken.has((tile / turnsAcross).toFixed(6))) continue;
         const err = Math.abs(turnsAcross - want) + 1e-3 * (Math.abs(dm) + Math.abs(dn));
         if (err < bestErr) { bestErr = err; best = [m, n]; }
       }

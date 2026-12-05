@@ -1,0 +1,50 @@
+== desktop: median RGB of 255 (device pixels), blue over red
+far, x 0.60-0.95, y 1010-1030
+  picture    20.0   43.0   73.0   b/r  3.65
+  ours       43.0   42.0   69.0   b/r  1.60
+  body        1.0    1.0    3.0   b/r  3.00
+  sky        41.0   39.0   66.0   b/r  1.61
+  mirror      0.0    0.0    0.0   b/r  0.00
+middle, x 0.92-0.99, y 1120-1160
+  picture     4.0   22.0   47.0   b/r 11.75
+  ours       15.0   22.0   44.0   b/r  2.93
+  body        2.0    6.0   15.0   b/r  7.50
+  sky         6.0   10.0   30.0   b/r  5.00
+  mirror      0.0    0.0    0.0   b/r  0.00
+near, x 0.92-0.99, y 1300-1360
+  picture     3.0   16.0   35.0   b/r 11.67
+  ours        7.0   15.0   30.0   b/r  4.29
+  body        6.0   13.0   26.0   b/r  4.33
+  sky         0.0    0.0    1.0   b/r 1000.00
+  mirror      0.0    0.0    0.0   b/r  0.00
+foot, x 0.60-0.95, y 1500-1560
+  picture     7.0   15.0   29.0   b/r  4.14
+  ours        7.0   15.0   29.0   b/r  4.14
+  body        7.0   14.0   28.0   b/r  4.00
+  sky         0.0    0.0    0.0   b/r  0.00
+  mirror      0.0    0.0    0.0   b/r  0.00
+== ipad: median RGB of 255 (device pixels), blue over red
+far, x 0.60-0.95, y 960-980
+  picture    19.0   45.0   73.0   b/r  3.84
+  ours       52.0   48.0   73.0   b/r  1.40
+  body        0.0    1.0    2.0   b/r 2000.00
+  sky        48.0   44.0   69.0   b/r  1.44
+  mirror      0.0    0.0    0.0   b/r  0.00
+middle, x 0.89-0.99, y 1120-1200
+  picture     6.0   26.0   50.0   b/r  8.33
+  ours       37.0   37.0   60.0   b/r  1.62
+  body        1.0    3.0    7.0   b/r  7.00
+  sky        34.0   32.0   53.0   b/r  1.56
+  mirror      0.0    0.0    0.0   b/r  0.00
+near, x 0.89-0.99, y 1240-1300
+  picture     2.0   19.0   38.0   b/r 19.00
+  ours       14.0   22.0   42.0   b/r  3.00
+  body        4.0    8.0   20.0   b/r  5.00
+  sky         3.0    7.0   23.0   b/r  7.67
+  mirror      0.0    0.0    0.0   b/r  0.00
+foot, x 0.60-0.95, y 1610-1650
+  picture     5.0   11.0   25.0   b/r  5.00
+  ours        7.0   15.0   29.0   b/r  4.14
+  body        7.0   14.0   28.0   b/r  4.00
+  sky         0.0    0.0    0.0   b/r  0.00
+  mirror      0.0    0.0    0.0   b/r  0.00
