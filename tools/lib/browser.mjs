@@ -91,7 +91,7 @@ export function formatFor(config, name) {
 }
 
 /** A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files. */
-export async function openCapture(browser, origin, format, extraQuery = '') {
+export async function openCapture(browser, origin, format, extraQuery = '', route = '') {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
   const page = await context.newPage();
   const outside = [];
@@ -102,7 +102,7 @@ export async function openCapture(browser, origin, format, extraQuery = '') {
   });
   page.on('pageerror', (error) => errors.push(String(error)));
   const query = ['mode=capture', format.query, extraQuery].filter(Boolean).join('&');
-  await page.goto(`${origin}/?${query}`, { waitUntil: 'load' });
+  await page.goto(`${origin}/?${query}${route ? `#/${route}` : ''}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
   await page.evaluate(() => window.drawn.ready);
   return { page, context, outside, errors, close: () => context.close() };
