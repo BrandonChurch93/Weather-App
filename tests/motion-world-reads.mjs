@@ -150,7 +150,17 @@ await withApp(async ({ browser, origin }) => {
     // The plate is medium and rises 3%; the screen's one large sculpture brightens only (src/motion/touch.ts, `touchScaleOf`).
     check(handed !== null && Math.abs(handed.rimBrightness - 1.15) < 1e-9 && Math.abs(handed.rise - (id === PLATE ? 0.03 : 0)) < 1e-9, `half a beat into the hover ${id} is handed touch.rimBrightness ${handed ? handed.rimBrightness.toFixed(3) : 'nothing'} and rise ${handed ? handed.rise.toFixed(3) : 'nothing'}`);
     // The sculpture's brightest twentieth stands at the top of the scale at rest, so its rim is read pixel by pixel below.
-    if (id === PLATE) check(bHover.top > bRest.top * BRIGHTER, `the rim of ${id} brightens on the frame: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter hovered than at rest (the rise alone moves the same pixels and brightens none)`);
+    if (id === PLATE) {
+      // The plate rises 3%, under a pixel on this frame, and carries a small icon whose foot is the brightest of the box and is
+      // not the rim: the brightest twentieth of the box is that icon's (the family's builder, Dec 5, 2026, 12:04 PM MT). So the
+      // plate is read pixel by pixel in its grown box, as the sculpture is below; the twentieth is printed, not checked.
+      const grown = { x0: box.x0, x1: box.x1, y0: Math.max(0, box.y0 - GROW), y1: Math.min(rest.h - 1, box.y1 + GROW) };
+      const lit = changed(rest, hovered, grown);
+      console.log(`     ${id} hovered: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter than at rest, its mean ${(100 * (bHover.mean / bRest.mean - 1)).toFixed(1)}%; pixel by pixel in its grown box (${lit.all} pixels): ${lit.brighter} brighter by over ${CODE} of 255, ${lit.darker} darker; of the brighter with room (${ROOM[0]} to ${ROOM[1]} at rest, ${lit.withRoom} pixels) the middle ratio is ${lit.ratio.toFixed(3)}; outside the box ${lit.outside} pixels changed`);
+      check(lit.brighter > lit.darker && lit.withRoom > 0 && lit.ratio >= BRIGHTER, `the hovered plate brightens on the frame: more of its pixels brighten than darken (${lit.brighter} to ${lit.darker}) and where there is room the brighter are brighter by the rim's ratio or more (middle ratio ${lit.ratio.toFixed(3)})`);
+      record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash, byPixel: lit };
+      continue;
+    }
     record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash };
     if (id !== 'now.sculpture') continue;
     // The large sculpture does not rise, so the same pixel is the same place: the change is read pixel by pixel. Its brightest
