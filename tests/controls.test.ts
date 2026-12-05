@@ -44,6 +44,10 @@ describe('the Back pill', () => {
     expect(controlPlaces(iphone, 'tonight', true).backPill).toMatchObject({ x: 20, y: 60, height: 44 });
     expect(controlPlaces(desktop, 'now', false).backPill).toBeNull();
   });
+  it('stands above the open Warning sheet on iPhone (the frame covers it only under the raised sheet); on iPhone Search there is none', () => {
+    expect(controlPlaces(iphone, 'warning', true).backPill).toMatchObject({ x: 20, y: 60, height: 44 });
+    expect(controlPlaces(iphone, 'search', true).backPill).toBeNull();
+  });
 });
 
 describe('the search field', () => {

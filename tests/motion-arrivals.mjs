@@ -8,6 +8,7 @@ import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const format = formatFor(config, 'desktop');
@@ -22,8 +23,9 @@ const folder = 'out/looks/motion';
 const work = 'out/work/motion';
 mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
-const failures = [];
-const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+/** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
+const LIMIT_MINUTES = 10;
+const { failures, check } = steps(LIMIT_MINUTES);
 const record = {};
 
 await withApp(async ({ browser, origin }) => {
