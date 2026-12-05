@@ -76,7 +76,7 @@ export const bandOutside = (() => {
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
 export const SKY_DECLARE = /* glsl */ `
-uniform vec3 uSunDir, uSunCol, uDeep;
+uniform vec3 uSunDir, uSunCol, uSunSeen, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
 uniform vec3 uSunBand, uHaze;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
@@ -399,7 +399,7 @@ vec3 skyBlend(vec3 d, float soft){
   vec3 pass;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, uSunDir), 0.0);
-  vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
   return body.rgb + disc * pass;
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }

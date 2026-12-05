@@ -5,6 +5,8 @@ import { NEAR_SUN } from '../src/world/sky/constants';
 import { farVisibilityKm, setSky, skyUniforms, sunAfterAir, sunDirect } from '../src/world/sky';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
+import { ENV, ENV_PANO } from '../src/world/light/env';
+import { SKY } from '../src/world/sky/shaders';
 import showcase from '../config/showcase.json';
 
 const kind = showcase.kinds.rainbow as { testTime: string; headingDeg: number };
@@ -35,5 +37,33 @@ describe('the near bodies sun, a trial behind one setting', () => {
     const a = three(on.uSunCol.value), d = three(off.uSunCol.value);
     expect(a[1]! / a[0]!).toBeGreaterThan(d[1]! / d[0]!);
     expect(a[2]! / a[0]!).toBeGreaterThan(d[2]! / d[0]!);
+  });
+
+  // D218: the sun gives two readings and stays one light. The key falls on the bodies; the sun as it is seen is for
+  // what shows or mirrors the sun itself, and keeps the fitted low sun colour whatever the key takes.
+  it('gives the sun as it is seen by its own name, the same on or off', () => {
+    const was = NEAR_SUN.afterAir;
+    const off = skyUniforms();
+    const on = skyUniforms();
+    try {
+      NEAR_SUN.afterAir = false; setSky(off, state);
+      NEAR_SUN.afterAir = true; setSky(on, state);
+    } finally { NEAR_SUN.afterAir = was; }
+    const direct = sunDirect(sun.altitudeDeg, SHOWCASE_PLACE.heightM, visibilityKm);
+    three(off.uSunSeen.value).forEach((v, i) => expect(v).toBeCloseTo(direct[i]!, 5));
+    expect(three(on.uSunSeen.value)).toEqual(three(off.uSunSeen.value));
+    // Off, both readings hold the one value, so the head that adds the name moves no pixel.
+    expect(three(off.uSunSeen.value)).toEqual(three(off.uSunCol.value));
+  });
+
+  it('hands both readings through light(), and draws the disc from the sun as it is seen', () => {
+    for (const glsl of [ENV, ENV_PANO]) {
+      expect(glsl).toContain('vec3 nearby; vec3 sunSeen; };');
+      expect(glsl).toContain('lightNear(p, n), uSunSeen * uSunShare); }');
+      expect(glsl).toMatch(/uniform vec3 [^;]*uSunSeen/);
+    }
+    expect(ENV_PANO).toContain('p.rgb + uSunSeen *');
+    expect(SKY).toContain('vec3 disc = uSunSeen *');
+    expect(SKY).not.toContain('vec3 disc = uSunCol');
   });
 });
