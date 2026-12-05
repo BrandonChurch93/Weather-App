@@ -1,0 +1,92 @@
+// The sculpture's shape: lobes joined smoothly, fitted to the config's width and low point, and its mesh.
+import * as THREE from 'three';
+
+/** One lobe: centre x, y, z and radius, in metres. */
+export type Lobe = [number, number, number, number];
+
+export function smin(a: number, b: number, k: number): number {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+
+export function makeSdf(lobes: Lobe[], k: number, shrink = 1): (x: number, y: number, z: number) => number {
+  return (x: number, y: number, z: number) => {
+    let d = 1e3;
+    for (let i = 0; i < lobes.length; i++) {
+      const L = lobes[i];
+      const dx = x - L[0], dy = y - L[1], dz = z - L[2];
+      d = smin(d, Math.sqrt(dx * dx + dy * dy + dz * dz) - L[3] * shrink, k);
+    }
+    return d;
+  };
+}
+
+// Fits the lobes so the union is exactly widthM wide with its lowest point at lowM.
+export function fitLobes(lobes: Lobe[], k: number, widthM: number, lowM: number): Lobe[] {
+  const sdf = makeSdf(lobes, k);
+  let x0 = 1e3, x1 = -1e3, y0 = 1e3;
+  const probe = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number) => {
+    let t = 0;
+    for (let i = 0; i < 80; i++) { const d = sdf(ox + dx * t, oy + dy * t, oz + dz * t); if (d < 1e-6) break; t += d; }
+    return t;
+  };
+  for (let i = 0; i <= 60; i++) for (let j = 0; j <= 24; j++) {
+    const a = 0.2 + 0.4 * i / 60, zz = -0.15 + 0.3 * j / 24;
+    const tl = probe(-1, a, zz, 1, 0, 0), tr = probe(1, a, zz, -1, 0, 0);
+    if (tl < 1.9) x0 = Math.min(x0, -1 + tl);
+    if (tr < 1.9) x1 = Math.max(x1, 1 - tr);
+    const xx = -0.3 + 0.6 * i / 60;
+    const tb = probe(xx, -1, zz, 0, 1, 0);
+    if (tb < 1.9) y0 = Math.min(y0, -1 + tb);
+  }
+  const s = widthM / (x1 - x0), cx = (x0 + x1) / 2;
+  return lobes.map((L): Lobe => [(L[0] - cx) * s, (L[1] - y0) * s + lowM, L[2] * s, L[3] * s]);
+}
+
+export function buildCloudGeometry(lobes: Lobe[], k: number, detail: number) {
+  const sdf = makeSdf(lobes, k);
+  let cx = 0, cy = 0, cz = 0;
+  for (const L of lobes) { cx += L[0]; cy += L[1]; cz += L[2]; }
+  cx /= lobes.length; cy /= lobes.length; cz /= lobes.length;
+  const ico = new THREE.IcosahedronGeometry(1, detail);
+  const pos = ico.attributes.position.array;
+  const n = pos.length / 3;
+  const P = new Float32Array(n * 3), N = new Float32Array(n * 3), R = new Float32Array(n);
+  const e = 1e-4;
+  let yMin = 1e3, yMax = -1e3;
+  for (let i = 0; i < n; i++) {
+    let dx = pos[i * 3], dy = pos[i * 3 + 1], dz = pos[i * 3 + 2];
+    const l = Math.hypot(dx, dy, dz); dx /= l; dy /= l; dz /= l;
+    let t = 0.8, x = 0, y = 0, z = 0;
+    for (let it = 0; it < 96; it++) {
+      x = cx + dx * t; y = cy + dy * t; z = cz + dz * t;
+      const d = sdf(x, y, z);
+      if (d < 2e-6) break;
+      t -= d;
+    }
+    P[i * 3] = x; P[i * 3 + 1] = y; P[i * 3 + 2] = z;
+    let gx = sdf(x + e, y, z) - sdf(x - e, y, z), gy = sdf(x, y + e, z) - sdf(x, y - e, z), gz = sdf(x, y, z + e) - sdf(x, y, z - e);
+    const gl = Math.hypot(gx, gy, gz) || 1;
+    N[i * 3] = gx / gl; N[i * 3 + 1] = gy / gl; N[i * 3 + 2] = gz / gl;
+    let dmin = 1e3; const ds: number[] = [];
+    for (const L of lobes) { const d = Math.hypot(x - L[0], y - L[1], z - L[2]) - L[3]; ds.push(d); dmin = Math.min(dmin, d); }
+    let ws = 0, rs = 0;
+    for (let j = 0; j < lobes.length; j++) { const w = Math.exp(-(ds[j] - dmin) / 0.012); ws += w; rs += w * lobes[j][3]; }
+    R[i] = rs / ws;
+    yMin = Math.min(yMin, y); yMax = Math.max(yMax, y);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  g.setAttribute('aRadius', new THREE.BufferAttribute(R, 1));
+  ico.dispose();
+  return { geometry: g, centre: [cx, cy, cz], yMin, yMax, triangles: n / 3 };
+}
+
+// The underside's height at x, z (where a bead hangs).
+export function undersideY(lobes: Lobe[], k: number, x: number, z: number): number {
+  const sdf = makeSdf(lobes, k);
+  let y = 0;
+  for (let i = 0; i < 80; i++) { const d = sdf(x, y, z); if (d < 1e-5) return y; y += d; if (y > 1) break; }
+  return -1;
+}

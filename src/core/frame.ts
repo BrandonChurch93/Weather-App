@@ -1,0 +1,187 @@
+// THE SEAM between staging and the world (the lead's ruling D16, Dec 5, 2026).
+// The world draws one frame from one plain object, a `WorldFrame`. Staging
+// (src/scenes/, the build team) writes it; the world (src/world/, the quality
+// team) draws it. Nothing else crosses the line. Types only: no code here.
+//
+// Rules of the object:
+// - It is plain data: numbers, strings, booleans, null, arrays and records.
+//   No three.js object, no function, no class.
+// - The picture is a function of it alone. The world may keep resources by
+//   object id, but nothing that reaches a pixel is carried from one frame to
+//   the next (kit/05-ARCHITECTURE.md, Determinism).
+// - Lengths are metres, angles are degrees, places on the frame are CSS px of
+//   this frame (not of a reference frame), times are as the two clocks give
+//   them (src/core/time.ts).
+//
+// Stage space, in which the camera and every object are placed: the origin
+// lies on the resting water under the hero's axis; +x is to screen right, +y
+// is up, and the camera at rest stands on +z and looks along -z. The compass
+// comes in by the camera's heading alone.
+
+import type { Layout, Level } from './config';
+import type { MotionBars, WorldInstantMs } from './time';
+
+export type Vec3 = readonly [x: number, y: number, z: number];
+
+/** A rectangle on the frame, in CSS px, from the frame's top left corner. */
+export interface FrameRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** What the frame is drawn for. */
+export interface WorldFormat {
+  /** The staging in use: one of the three reference layouts (kit/spec/MOTION.md 12.1). */
+  layout: Layout;
+  /** CSS px of the frame. */
+  width: number;
+  height: number;
+  /** Device pixels to a CSS px, after any cap of the level. */
+  pixelRatio: number;
+  /** `final` in capture, else the level the device runs at. */
+  tier: 'final' | Level;
+  /** True in capture: the full pixel ratio and step counts, no live cap. */
+  capture: boolean;
+  /** The diagnostic view asked for (`standins` and the rest), or null. */
+  diagnostic: string | null;
+}
+
+/** The place whose sky this is. */
+export interface WorldPlace {
+  /** The place's id in the address, for example `denver-co`. */
+  id: string;
+  /** North positive. */
+  latDeg: number;
+  /** East positive. */
+  lonDeg: number;
+  /** The ground's own height in metres (kit/spec/DATA.md 5.2). */
+  heightM: number;
+  /** Minutes the place's clock is ahead of UTC at this instant. */
+  utcOffsetMinutes: number;
+}
+
+/**
+ * The camera, as `config.camera` and kit/spec/MOTION.md 12 give it. It is
+ * level unless `pitchDeg` says otherwise (the Map): the horizon is put at its
+ * row by shifting the frame, never by tilting (12.1).
+ */
+export interface WorldCamera {
+  /** Where the camera stands, in stage space: at rest `[0, heightM, distanceM]`. */
+  position: Vec3;
+  /** The turn of the view about the vertical from the rest view, counter-clockwise seen from above. 0 looks along -z. */
+  yawDeg: number;
+  /** The tilt of the view down from level. 0 on every screen but the Map. */
+  pitchDeg: number;
+  /** The compass direction the rest view looks toward: 0 north, 90 east (12.4). It places the sun, the moon, the stars and the wind in stage space. */
+  headingDeg: number;
+  /** The focal length in CSS px of this frame. */
+  focalPx: number;
+  /** The column where the projection's axis meets the frame, CSS px of this frame. */
+  axisX: number;
+  /** The row of the horizon, CSS px of this frame; null where the view has none (the Map). */
+  horizonY: number | null;
+  /** The near and far planes, metres. */
+  near: number;
+  far: number;
+  /** The width of the softening at the horizon, CSS px of this frame (`camera.farSoftPx`). */
+  farSoftPx: number;
+}
+
+export type AirValue = number | string | boolean | null;
+
+/**
+ * The air: the kind of weather and its numbers. An open record: the named
+ * fields are the ones every kind has; a kind may carry more under its own
+ * names. A number that is absent is null, never a made-up zero.
+ */
+export interface WorldAir {
+  /** One of the 25 kinds (`kinds` in the config). */
+  kind: string;
+  /** The direction the wind comes from, compass degrees. */
+  windFromDeg: number | null;
+  windMph: number | null;
+  gustMph: number | null;
+  /** Rain rate in mm per hour. */
+  rateMmH: number | null;
+  /** The word of snow's strength (`kinds.<kind>.snowWord`), for the kinds that carry one. */
+  snowWord: string | null;
+  /** Sky cover, percent. */
+  cloudCoverPct: number | null;
+  /** Visibility in metres. */
+  visibilityM: number | null;
+  /** Air temperature in degrees Fahrenheit. */
+  temperatureF: number | null;
+  /** Relative humidity, percent. */
+  humidityPct: number | null;
+  [name: string]: AirValue;
+}
+
+export type ObjectValue = number | string | boolean | null | readonly number[];
+
+/** Where an object stands. */
+export interface WorldPose {
+  /** The centre of the object's box, in stage space, metres. */
+  position: Vec3;
+  /** Turns about x, y and z, degrees, applied in that order. */
+  rotation: Vec3;
+  /** The object's scale along x, y and z. 1 is its true size. */
+  scale: Vec3;
+}
+
+/** One thing the world draws. */
+export interface WorldObject {
+  /** One name for one thing for as long as it is on screen, for example `now.sculpture` or `now.plate.3`. */
+  id: string;
+  /** A part name of parts/PARTS.json. A part with no built drawer is drawn by the stand-in drawer. */
+  part: string;
+  /** The unit it belongs to (`units` in the config). */
+  unit: string;
+  at: WorldPose;
+  /** The object's box at scale 1: width (x), height (y) and depth (z) in metres. A drawer may draw inside it or ignore it; the stand-in drawer draws it. */
+  box: Vec3;
+  /** What the part needs to draw itself, by the part's own names: a phase, a count, a code, a share. */
+  values: Readonly<Record<string, ObjectValue>>;
+}
+
+/** A panel of the interface: its glass is drawn by the canvas (kit/03-METHOD.md, 15; kit/sheets/interface.md 4.1). */
+export interface WorldPanel {
+  id: string;
+  rect: FrameRect;
+  /** Corner radius, CSS px. */
+  radius: number;
+  /** 0 to 1: how much of the panel has arrived. */
+  phase: number;
+}
+
+/** An icon box of the small family, drawn by the canvas at the place the interface gives (kit/sheets/interface.md 8). */
+export interface WorldIcon {
+  id: string;
+  rect: FrameRect;
+  /** The icon's code: `I01` to `I39`, or a glyph's name. */
+  code: string;
+  /** Its state, by the interface's own names (rest, pressed, chosen and so on). */
+  state: string;
+  /** 0 to 1: how much of the icon has arrived. */
+  phase: number;
+}
+
+/** Everything the world needs for one frame. */
+export interface WorldFrame {
+  format: WorldFormat;
+  /** Motion time: whole bars plus a share of a bar. Every moving thing reads it. */
+  motionBars: MotionBars;
+  /** World time: an instant in ms since the Unix epoch, UTC. It places the sun, the moon and the stars. */
+  worldMs: WorldInstantMs;
+  place: WorldPlace;
+  /** The unit in view, and the scene that staged it (they differ only while a unit has no scene of its own). */
+  unit: string;
+  stagedBy: string;
+  camera: WorldCamera;
+  air: WorldAir;
+  objects: readonly WorldObject[];
+  /** Empty until the interface gives them. */
+  panels: readonly WorldPanel[];
+  icons: readonly WorldIcon[];
+}

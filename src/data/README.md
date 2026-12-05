@@ -1,0 +1,34 @@
+# src/data
+
+From a source's reply to the words and numbers a screen writes (`kit/spec/DATA.md`). Nothing here reads a clock or makes a random number; the instant is always passed in.
+
+| File | What it is |
+|---|---|
+| `units.ts` | Every conversion, every rounding and every written form (DATA 11; SCREENS 6, rows 40 to 53). Unit words and closed word lists come from `src/ui/copy.ts`. No screen formats a number. |
+| `parse.ts` | One parser per reply shape: POINT, STATIONS, OBS, OBSLIST, HOURLY, FORECAST, GRID, ALERTS. Full precision, the source's own unit, null stays null. A wrong shape throws `ShapeError`. |
+| `codes.ts` | From forecast codes to icons, kinds and words (DATA 4): the table of 34 codes, the computed kinds in order, the moon rule. |
+| `values.ts` | `placeValues(input)`: the value map of DATA 3 for one place, as one pure function of a set of parsed replies and an instant. |
+| `storm.ts` | Storm and Warning values (3.9), the order of up to 8 storms (8.2), the Places summary (3.11). |
+| `load.ts` | The three ways in, through one path. `readSet` reads a folder (Showcase, a recorded day); `liveSet` makes the calls of section 2; both give a set, and `setValues(set, way)` gives the values. `screenValues(set, place)` puts them behind the `Values` slot of `src/ui/screens/contract.ts`. |
+| `skyPort.ts`, `sky.ts` | The one port for the sun and the moon, and the port standing on `astro/`. |
+| `states.ts` | State names by their two letters. |
+| `astro/` | The sun and the moon (DATA 5). Its own folder, with its own README. |
+
+## Names
+
+Values are held by the names of DATA 3.12, each as `{ text, spoken, raw }`, with `short` where SCREENS gives a short form. An absent value has no entry: a screen hides it.
+
+`hour[k]`, as the screens count it: `hour[0]` is NOW (label "NOW", the readings themselves); `hour[1]` is h0, the whole hour nearest the instant; `hour[k]` is the whole hour k - 1 after h0. The hours list on Now starts at `listFrom`. An hour chart's eight columns are `hour[0]`, then `hour[2]` to `hour[8]`: NOW stands in for h0, so `hour[1]` has no chart value.
+
+`day[d]` counts days from TODAY at 0.
+
+## Ways in
+
+```ts
+const set = await readSet(folder, readJson);        // Showcase, or a recorded day
+const set = await liveSet(places, readJson, wait);  // Live
+const values = setValues(set, 'showcase' | 'recorded' | 'live', { instantMs });
+const slot = screenValues(values, placeId);         // the screens' Values
+```
+
+A file that carries `"authored": true` is refused with `AuthoredError` on a recorded day and in Live mode (DATA 10.1). In Showcase mode and on a recorded day the instant is the set's own and no host is called.

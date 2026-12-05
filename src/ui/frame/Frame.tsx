@@ -17,6 +17,7 @@ import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { PartView } from './PartView';
+import { routeDrawn, stateView } from './states';
 import styles from './Frame.module.css';
 
 export interface FrameProps {
@@ -142,21 +143,24 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     nearest.click();
   };
 
+  const state = stateView(address, values);
   const screenProps: ScreenProps = {
     frame,
     address,
     nav: store.nav,
     values,
+    state,
     time: { motionBars, worldMinutes },
     reducedMotion,
   };
   // Glance: the showcase, the temperature and the condition, nothing else: Now's parts, whatever the route.
-  const registered = SCREENS[frame.layout === 'glance' ? 'now' : route];
+  // Under `no-storm` a Storm or Warning address draws the Map (SCREENS.md 5).
+  const registered = SCREENS[frame.layout === 'glance' ? 'now' : routeDrawn(route, state.name)];
   const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
 
   return (
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s }} data-interface="" data-layout={frame.layout} data-route={route} data-state={state.name ?? undefined} data-scale={frame.s.toFixed(4)}>
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
           <BackPill s={frame.s} word={copy.backTo(copy.tab[backTo as Tab])} onBack={store.nav.back} />
