@@ -127,3 +127,8 @@ export const SHEET: Record<Group3Layout, SheetPlaces> = {
 export const SHEET_GLASS = 'rgb(20 21 42 / 0.8)';
 export const SHEET_EDGE = 'rgb(255 255 255 / 0.14)';
 export const SHEET_RULE = 'rgb(255 255 255 / 0.12)';
+/** R30, iPhone: the sheet rests at top 371 (its box), can be dragged up to this top, and closes when let go under the lower one. */
+export const SHEET_UP_TOP = 104;
+export const SHEET_CLOSE_TOP = 500;
+/** The strip at the head of the iPhone sheet that takes the drag, px of the reference frame. It ends left of the close button. */
+export const SHEET_GRIP = { height: 44, rightIn: 64 };
