@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, type Drawn, type Runtime } from '../capture/drawn';
+import { createRuntime, type Drawn, type DrawnInfo, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { createSource } from '../data/source';
@@ -16,14 +16,36 @@ import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, FIRST_PLACE, type Address } from './address';
+import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createStore, windowHost } from './store';
+
+/**
+ * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
+ * touched control in CSS px of the frame, so the film can draw on it. A screen marks the control with
+ * `data-touch="ring"` or `data-touch="now"`; while no part is so marked, x and y are null.
+ */
+export interface TouchAt extends Touch {
+  x: number | null;
+  y: number | null;
+}
+/** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
+export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 declare global {
   interface Window {
     drawn: Drawn;
   }
+}
+
+function touchAt(touch: Touch | null): TouchAt | null {
+  if (touch === null) return null;
+  const frame = document.querySelector('[data-frame="app"]');
+  const control = document.querySelector(`[data-interface] [data-touch="${touch.control}"]`);
+  if (!frame || !control) return { ...touch, x: null, y: null };
+  const outer = frame.getBoundingClientRect();
+  const box = control.getBoundingClientRect();
+  return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
 }
 
 function start(): void {
@@ -50,8 +72,10 @@ function start(): void {
   const size = () => store.address().size;
   const isSized = () => size().width !== null && size().height !== null;
   const sized = isSized();
-  const frameWidth = () => (isSized() ? size().width! : window.innerWidth);
-  const frameHeight = () => (isSized() ? size().height! : window.innerHeight);
+  // Inside a move between two sizes the frame is the size the runtime drew (`info().format`), not either end's.
+  let between: { width: number; height: number } | null = null;
+  const frameWidth = () => between?.width ?? (isSized() ? size().width! : window.innerWidth);
+  const frameHeight = () => between?.height ?? (isSized() ? size().height! : window.innerHeight);
   // The insets: from the size preset under `size=`, from the device for a visitor (SCREENS.md 2, The frame).
   const insets = (): Insets => {
     const name = size().name;
@@ -107,7 +131,7 @@ function start(): void {
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
-        {address.mode === 'probe' ? null : (
+        {address.mode === 'probe' || !store.address().ui ? null : (
           <Frame
             W={frameWidth()}
             H={frameHeight()}
@@ -160,8 +184,13 @@ function start(): void {
     window.drawn = {
       ...live.drawn,
       ready,
+      info: (): DrawnInfo => {
+        const told: AppInfo = { ...live.drawn.info(), touch: touchAt(store.address().touch) };
+        return told;
+      },
       // The interface follows the address the film sets, then the picture is drawn.
       async setAddress(next, worldTime, motionTime) {
+        between = null;
         store.load(next);
         // Capture purity: the values of the address are held before the frame is drawn.
         await source.load(store.address());
@@ -179,6 +208,8 @@ function start(): void {
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
         if (moving !== null && moving.state.share < 0.5) store.load(move.from);
+        const drawn = live.drawn.info().format;
+        between = isSized() ? { width: drawn.width, height: drawn.height } : null;
         takeTime(live);
         flushSync(render);
       },

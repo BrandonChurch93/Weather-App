@@ -347,6 +347,17 @@ await withApp(async ({ browser, origin }) => {
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
     if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
+    const faces = () => page.evaluate(() => document.querySelectorAll('[data-interface]').length);
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad&ui=0', null, 0));
+    if ((await faces()) !== 0) failures.push('ui=0: the interface is still drawn');
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad&touch=now,down&ahead=1.5', null, 0));
+    const touched = await page.evaluate(() => window.drawn.info().touch);
+    record.touch = touched;
+    if ((await faces()) !== 1) failures.push('after ui=0 the interface did not come back');
+    if (!touched || touched.control !== 'now' || touched.state !== 'down') failures.push(`touch=now,down: info().touch is ${JSON.stringify(touched)}`);
+    await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');
     await context.close();
   }
 });

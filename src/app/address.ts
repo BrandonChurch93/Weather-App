@@ -48,6 +48,36 @@ export interface Address {
   review: boolean;
   mode: Mode;
   diag: string | null;
+  // The four below are read in capture only, for the film (D of the lead's mail of Dec 5, agreed with the
+  // film's builder). Live they are always at their absent value, so no visitor's address holds them.
+  /** `opening=<beats>`: beats since the first frame of the first-launch opening; a fraction is allowed. Null: the screen has arrived. */
+  opening: number | null;
+  /** `ui=0`: false, and no interface is drawn at all, the canvas alone. True when absent. */
+  ui: boolean;
+  /** `ahead=<hours>`: hours ahead of now on the hour ring, 0 to 23, a fraction is allowed. 0 when absent. */
+  hoursAhead: number;
+  /** `touch=<control>,<state>`: a touch on the point of light of the hour ring (`ring`) or on the word NOW (`now`). Null when absent. */
+  touch: Touch | null;
+}
+
+export const TOUCH_CONTROLS = ['ring', 'now'] as const;
+export const TOUCH_STATES = ['down', 'drag', 'up'] as const;
+export interface Touch {
+  control: (typeof TOUCH_CONTROLS)[number];
+  state: (typeof TOUCH_STATES)[number];
+}
+
+function fraction(value: string | null, low: number, high: number): number | null {
+  if (value === null || !/^\d+(\.\d+)?$/.test(value)) return null;
+  const n = Number(value);
+  return n >= low && n <= high ? n : null;
+}
+
+function parseTouch(value: string | null): Touch | null {
+  if (value === null) return null;
+  const [control, state, ...more] = value.split(',');
+  if (more.length > 0 || !(TOUCH_CONTROLS as readonly string[]).includes(control ?? '') || !(TOUCH_STATES as readonly string[]).includes(state ?? '')) return null;
+  return { control: control as Touch['control'], state: state as Touch['state'] };
 }
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], absent: T): T {
@@ -75,7 +105,11 @@ function parseSize(value: string | null, config: AppConfig): FrameSize {
  * Reads an address: a path (or the same name after `#/`) and a query.
  * `address` may be a whole URL, or a path with a query, such as `/map?layer=wind`.
  */
-export function parseAddress(address: string, config: AppConfig): Address {
+/**
+ * `held` is the mode the app is already in: an address set from inside it (`window.drawn.setAddress`,
+ * a link) is read in that mode, whatever its own `mode=` says or leaves out.
+ */
+export function parseAddress(address: string, config: AppConfig, held: Mode | null = null): Address {
   const url = new URL(address, 'http://app.invalid/');
   const hashPath = url.hash.startsWith('#/') ? url.hash.slice(1).split('?')[0] : null;
   const path = hashPath ?? url.pathname;
@@ -90,7 +124,7 @@ export function parseAddress(address: string, config: AppConfig): Address {
 
   const kind = get('kind') !== null && get('kind')! in config.kinds ? get('kind') : null;
   const time = get('time') !== null ? parseClockTime(get('time')!) : null;
-  const mode = oneOf(get('mode'), MODES, 'live');
+  const mode = held ?? oneOf(get('mode'), MODES, 'live');
   // Capture and autopilot run on Showcase data and make no outside call (kit/05-ARCHITECTURE.md, Modes).
   const showcase = kind !== null || time !== null || mode === 'capture' || mode === 'autopilot' || get('recorded') !== null;
   const data: DataMode = showcase ? 'showcase' : oneOf(get('data'), ['live', 'showcase'] as const, 'live');
@@ -114,6 +148,10 @@ export function parseAddress(address: string, config: AppConfig): Address {
     review: get('review') === '1',
     mode,
     diag: mode === 'capture' ? get('diag') : null,
+    opening: mode === 'capture' ? fraction(get('opening'), 0, 100000) : null,
+    ui: !(mode === 'capture' && get('ui') === '0'),
+    hoursAhead: mode === 'capture' ? fraction(get('ahead'), 0, 23) ?? 0 : 0,
+    touch: mode === 'capture' ? parseTouch(get('touch')) : null,
   };
 }
 
@@ -139,6 +177,10 @@ export function formatQuery(address: Address): string {
   if (address.review) query.set('review', '1');
   if (address.mode !== 'live') query.set('mode', address.mode);
   if (address.diag !== null) query.set('diag', address.diag);
+  if (address.opening !== null) query.set('opening', String(address.opening));
+  if (!address.ui) query.set('ui', '0');
+  if (address.hoursAhead !== 0) query.set('ahead', String(address.hoursAhead));
+  if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);
   return query.toString();
 }
 
