@@ -225,6 +225,21 @@ describe('missing replies (section 12)', () => {
     expect(d.state).toBe('source-down');
     expect(d.down).toContain('forecast');
   });
+  it('the height of a place is not written when no reply holds it; where it stands is still written', () => {
+    const d = without('hourly/denver-co.json');
+    expect(d.values['place.elevation_m']).toBeUndefined();
+    expect([d.values['place.lat']?.raw, d.values['place.lon']?.raw]).toEqual([39.7392, -104.9903]);
+    // With the reply every place of the recorded day has all three, as numbers.
+    for (const p of day.places) for (const name of ['place.lat', 'place.lon', 'place.elevation_m']) expect(Number.isFinite(p.values[name]?.raw), `${p.id} ${name}`).toBe(true);
+  });
+  it('a recorded day keeps the height its own reply gives: a height in a manifest is the showcase fixture\'s alone (5.2, D16)', () => {
+    const own = (raw.files['hourly/denver-co.json'] as { properties: { elevation: { value: number } } }).properties.elevation.value;
+    expect(place('denver-co').values['place.elevation_m']?.raw).toBe(own);
+    expect(own).not.toBe(1609);
+    const manifest = raw.manifest as { places?: unknown[] };
+    const high = { ...manifest, places: [{ id: 'denver-co', name: 'Denver', state: 'CO', latitude: 39.7392, longitude: -104.9903, elevationM: 1609 }] };
+    expect(setValues({ manifest: high, files: raw.files }, 'recorded').places[0]!.values['place.elevation_m']?.raw).toBe(own);
+  });
   it('with no warnings reply the state names the warnings', () => {
     const d = without('alerts.json');
     expect(d.state).toBe('source-down');
@@ -707,6 +722,27 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(wind.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
     // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
+  });
+  it('place.lat, place.lon and place.elevation_m: where each place stands, the very numbers its sun is computed from', () => {
+    // What the data gives on the showcase day. Denver's height is the fixture's own, in its manifest (5.2, D16); the
+    // other four stand at their grid cell's height, from the HOURLY reply of the set.
+    const STANDS: Record<string, [number, number, number]> = {
+      'denver-co': [39.7392, -104.9903, 1609],
+      'nampa-id': [43.5407, -116.5635, 776.0208],
+      'seattle-wa': [47.6062, -122.3321, 73.152],
+      'atlanta-ga': [33.749, -84.388, 305.1048],
+      'new-york-ny': [40.7128, -74.006, 2.1336],
+    };
+    expect(shown.saved).toEqual(Object.keys(STANDS));
+    for (const id of shown.saved) {
+      const slot = through(`/now?mode=capture&place=${id}`);
+      const stands = (['place.lat', 'place.lon', 'place.elevation_m'] as const).map((name) => slot.get(name)?.raw);
+      expect(stands, id).toEqual(STANDS[id]);
+      // The sun of these three numbers is the sun the place's values hold.
+      const times = sky.sunTimes(SHOWN_AT, { latitude: stands[0] as number, longitude: stands[1] as number, elevationM: stands[2] as number });
+      expect(slot.get('sun.rise')?.raw, id).toBe(u.nearestMinute(times.sunriseMs!));
+      expect(slot.get('sun.set')?.raw, id).toBe(u.nearestMinute(times.sunsetMs!));
+    }
   });
   it('34, 35, 36: the cloud top, the end time in both forms, and the order of issued, now and until', () => {
     const slot = screenValues(shown, 'atlanta-ga');
