@@ -75,6 +75,18 @@ await withApp(async ({ browser, origin }) => {
   const px = (text) => Number(String(text).replace('px', ''));
   check(px(sizes[0].width) === config.sizes.iphone.width && px(sizes[2].width) === config.sizes.ipad.width, 'a size move starts at the left size and ends at the arrived size');
   check(px(sizes[1].width) > px(sizes[0].width) && px(sizes[1].width) < px(sizes[2].width), 'and its middle is between the two');
+  // The world is kept through a change of size and of address: back at the first address and size, the first picture, to the pixel.
+  const back = await alone(`${from}${from.includes('?') ? '&' : '?'}size=desktop`, instants.start);
+  check(back === hashes.start, 'after other sizes and addresses, the first address at the first size is the first picture');
+  // What a jump costs now that the world is kept: 20 jumps between two kinds, timed outside the page.
+  const began = process.hrtime.bigint();
+  for (let i = 0; i < 20; i += 1) await alone(i % 2 === 0 ? to : from, instants.start + i / 60);
+  const jumpMs = Number(process.hrtime.bigint() - began) / 1e6 / 20;
+  console.log(`a jump (setAddress, another kind, with its hash): ${jumpMs.toFixed(1)} ms each over 20`);
+  const stepBegan = process.hrtime.bigint();
+  for (let i = 0; i <= 30; i += 1) await app.page.evaluate(([m, t]) => window.drawn.setMove(m, null, t), [step, 15 + (i / 30) * 0.5]);
+  const stepMs = Number(process.hrtime.bigint() - stepBegan) / 1e6 / 31;
+  console.log(`a frame of a size move (setMove, a new size each frame): ${stepMs.toFixed(1)} ms each over 31`);
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
