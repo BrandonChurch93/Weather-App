@@ -33,7 +33,7 @@ varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
-uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec2 uSunFar; uniform float uSkyThere;
+uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 // The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -123,7 +123,9 @@ void main(){
   // Asked only where lines are drawn (within the named count of walls of the face's own outline).
   float inM = Rc * (1.0 - sqrt(max(1.0 - ci * ci, 0.0)));
   vec3 No = safeNormalize(N - V * dot(N, V));
-  float bodyBeside = step(0.001, texture2D(uBack, proj(vWp + No * (inM * uSeamOut.x + uSeamOut.y))).a);
+  // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
+  vec2 ub = proj(vWp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
+  float bodyBeside = 0.25 * (step(0.001, texture2D(uBack, ub + ud).a) + step(0.001, texture2D(uBack, ub - ud).a) + step(0.001, texture2D(uBack, ub + vec2(ud.x, -ud.y)).a) + step(0.001, texture2D(uBack, ub + vec2(-ud.x, ud.y)).a));
   seamAt = max(seamAt, bodyBeside * (1.0 - smoothstep(uSeamOut.z * w, uSeamOut.w * w, inM)));
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
@@ -164,10 +166,13 @@ void main(){
   // Which side of the body the pixel stands on: the face's direction across the view ray (up at the top of the
   // outline, level at its sides, down under it), whatever the face's lean toward the eye.
   vec3 Ns = safeNormalize(N - V * dot(N, V));
-  float skyShare = ((shp.x + uLineShares.x) * step(place, 1.0) + uSkyLine.y * shp.y + uSkyLine.z * shp.z) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
+  // Under the body (dn) the wall is no ring: it keeps the first line's crisp part and shows the bright sky behind it
+  // at its own named share; the shoulder, the band and the second line fade out as the face turns down.
+  float dn = max(-Ns.y, 0.0);
+  float skyShare = ((mix(shp.x, shp.x * firstCrisp(place), dn) + mix(uLineShares.x, uSkyUnder, dn)) * step(place, 1.0) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
-  // outline that faces away from it, a narrow warm line there. The sun's own light, zero when light() gives none.
-  sunFar = uSunFar.x * safePow(max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0), uSunFar.y) * shp.x * step(place, 1.0);
+  // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
+  sunFar = uSunFar.x * safePow(max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0), uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0);
   if(dot(dc, dc) < 0.5){
     // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
     // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.

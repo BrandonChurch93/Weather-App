@@ -19,7 +19,7 @@ export const GLASS = {
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
-  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6] },
+  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the four reads of the test stand this many pixels apart
   seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
@@ -54,12 +54,13 @@ export const GLASS = {
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
   // linePeak: the band's bright leading part ends at `to`, falling over `soft` to the `plateau` share.
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
-  // faces away from it; farTight: how closely that keeps to the side straight across from the sun.
-  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.3, wall: 1.2, second: 0.8, floor: 0.12, far: 0.3, farTight: 3.0 },
-  skyLine: { gain: 20.5, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.012, side: 0.35, under: 0.15 },
-  lineFirst: { from: 0.07, soft: 0.05, shoulder: 0.3, to: 0.28, toSoft: 0.1, floor: 0.012 },
+  // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
+  // much of the first line's shoulder it keeps (0 is the crisp part alone).
+  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.15, wall: 1.2, second: 0.8, floor: 0.25, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  skyLine: { gain: 24.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
+  lineFirst: { from: 0.07, soft: 0.05, shoulder: 0.45, to: 0.28, toSoft: 0.1, floor: 0.03 },
   lineWall: [0.42, 0.5, 0.7, 0.8],
-  linePeak: { to: 0.56, soft: 0.06, plateau: 0.4 },
+  linePeak: { to: 0.56, soft: 0.06, plateau: 0.28 },
   lineSecond: { at: 1.15, width: 0.05 },
   sunGlint: { gain: 40.0, tight: 400.0 },
   sheen: 1.0,
