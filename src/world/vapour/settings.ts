@@ -46,10 +46,10 @@ export const VAPOUR = {
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: 0.15, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
-  rightShare: 1.1, rightFrom: -0.6, rightTo: 0.3,
+  rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
-  veil: 0.24, veilTop: 0.89,
+  veil: 0.255, veilTop: 0.95,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
@@ -185,7 +185,7 @@ export const VAPOUR = {
   // shadeRoughM: the long shade's length is moved by up to half this by the carried read's low part, so the shadow's
   // edge follows the billows.
   // carryFlat: the same share for the carried read (the lanes the body is eaten along).
-  creaseDepth: 1.0, creaseWide: 0.16, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
+  creaseDepth: 1.0, creaseWide: 0.15, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.3,
   // shadeFlat: the share by which the place the long shade is measured from is brought along the ray to the mass's
   // middle plane (1: the shadow's edge is one line on the picture; 0: lit sheets in front of shade, dots at their rim).
   // shadeGraze: a way toward the light that only grazes a ball counts by how deep it cuts it: in full once the half
@@ -194,6 +194,11 @@ export const VAPOUR = {
   // shadeOne (ruling D182): 1, the long shade's way is measured through ONE smooth body, the mass's own ellipsoid
   // (the box's, shadeBody times as large), not ball by ball: no ball's rim lies on it, so the shade has no jump in
   // depth and grades from the sun's side to the far side with no dots. 0: ball by ball, as pieces 11 and 12 had it.
+  // PIECE 13's FIT with it (ruling D182, on the sixteenth join's glass, `fd0befc`): the dots at the shaded edge were the
+  // six steps' shade (shadeDepth 2: a lit skin thinner than a step), MEASURED by setting it to 0 alone; it stands at
+  // 0.3 and the grade is the long shade's (shadeLenM 0.36, shadeBow 3, shadeRoughM 0.3, shadeSkip 4.5 so the skip
+  // leaves no cut). With the one body the fill was set again: levelMid 0.15, levelSlope 0.05, rightShare 1.4, veil
+  // 0.255 to veilTop 0.95, coreKeep 0.6, creaseWide 0.15; the light: sunGain 10.6, skyBody 1.2, skyShade 0.06.
   shadeOne: 1, shadeBody: 1.15,
   // sunGain 11.7, skyGain 0.3 (left at 0.3 until the world's own milk setting reaches this tree, ruling D168; the
   // body's sky is skyGain times skyBody), zenithShare 300: FITTED in piece 12 on the world's glass of agent/world
