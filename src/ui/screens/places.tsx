@@ -10,6 +10,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '.
 import { setEditing, useEditing } from './shared/editing';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { moved } from './shared/move';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -444,4 +445,4 @@ const places: ScreenDefinition = {
   parts,
 };
 
-export default places;
+export default moved(places);

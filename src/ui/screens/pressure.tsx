@@ -6,6 +6,7 @@ import type { ScreenDefinition } from './contract';
 import { markParts, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { PRESSURE_MARKS } from './reading/places';
+import { moved } from './shared/move';
 
 const pressure: ScreenDefinition = {
   route: 'pressure',
@@ -31,4 +32,4 @@ const pressure: ScreenDefinition = {
   },
 };
 
-export default pressure;
+export default moved(pressure);

@@ -9,6 +9,7 @@ import { ipadParts } from './now/ipad';
 import { phoneParts } from './now/phone';
 import { glanceParts, shortParts } from './now/small';
 import { placeSwipe } from './now/swipe';
+import { moved } from './shared/move';
 
 function laidOut(props: ScreenProps): ScreenPart[] {
   switch (props.frame.layout) {
@@ -41,4 +42,4 @@ const now: ScreenDefinition = {
   parts,
 };
 
-export default now;
+export default moved(now);

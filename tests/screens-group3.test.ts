@@ -79,7 +79,7 @@ describe('Storm', () => {
     const titles = parts.filter((p) => p.title);
     expect(titles.map((p) => p.name)).toEqual(['title']);
     const markup = html(titles[0]);
-    expect(markup).toMatch(/^<h1[^>]*><button[^>]*aria-label="[^"]*Opens Warning\."[^>]*data-control="heading"/);
+    expect(markup).toMatch(/^<div[^>]*><h1[^>]*><button[^>]*aria-label="[^"]*Opens Warning\."[^>]*data-control="heading"/);
     expect(parts.map((p) => html(p)).join('').match(/<button/g)).toHaveLength(1);
     expect(parts.filter((p) => p.press)).toEqual([]);
     expect(html(partsOf(warning, layout, day)[0])).toMatch(/<h1[^>]*>.*SEVERE THUNDERSTORM WARNING.*<\/h1>/);

@@ -5,6 +5,7 @@ import { typeClass } from '../type';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { T } from './shared/Type';
+import { moved } from './shared/move';
 
 const TOP = { desktop: 124, ipad: 118, iphone: 120 } as const;
 const COLUMN = 560;
@@ -61,4 +62,4 @@ const sources: ScreenDefinition = {
   parts,
 };
 
-export default sources;
+export default moved(sources);

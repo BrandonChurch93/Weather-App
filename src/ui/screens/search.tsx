@@ -6,6 +6,7 @@ import { controlPlaces } from '../controls/places';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
+import { moved } from './shared/move';
 
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
 const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
@@ -192,4 +193,4 @@ const search: ScreenDefinition = {
   parts,
 };
 
-export default search;
+export default moved(search);
