@@ -220,18 +220,18 @@
     {
       "name": "hour-ring",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/world/small/settings.ts",
-      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
-      "says": "The hour ring of iPad and iPhone (method parts 11 and 1). In work by the small things' builder in src/world/small/ since Dec 5, 2026, 7:00 AM MT: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17 and I25; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77). Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece; the ring's own tube (the small things' builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone, and its NOW mark a bright bead of glass, not a light."
+      "state": "built",
+      "file": "src/world/small/index.ts",
+      "sha256": "7329e65a23ab6c2d8d04da24f7f09966d3c17a94672be4e0671bb1ae397df566",
+      "says": "The hour ring of iPad and iPhone (method parts 11 and 1), made by the small things' builder; its drawer is createHourRingDrawer in src/world/small/index.ts. Built Dec 5, 2026: the twelve hour sculptures are drawn as glass by their codes (I01, I03, I06, I07, I09, I12, I17, I25, I27; any other code is left undrawn and named in the readout), full grade over 48 CSS px and light at 48 and under (D77), each in 2 draws or fewer (METHOD's table, Medium; tests/small-shapes.test.ts fails at 3); a gleam, a sliding light and a swelling core are lights inside the glass (the glass's own inner lights; no bead of glass); the ring's own tube (this builder's since ruling D142) is a clear glass ring with sixty ticks, full grade on iPad and light on iPhone; the NOW mark is a light that swells by 15% on beat 1 of every bar; a light runs round the ticks once a loop; with the frame's reduced-motion word (WorldFrame.reducedMotion) the NOW point swells once per loop and the sculptures keep their reduced forms (MOTION 7.1, 4.4, 4.5; tests/small-moves.test.ts). No stand-in path is left in it. At the plain level, judged by no look round yet: the tube is darker than the picture (1.20 times the sky beside it against the picture's 1.81; left as ruling D206 says), the moons are thinner than the picture's, the stars are flat silver with small warm hearts, and the sculptures on iPhone are the list-size shapes."
     },
     {
       "name": "icon-boxes",
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/small/settings.ts",
-      "sha256": "743a04fc9587235ba264b5a45b71c362c4086f591136d8d87c1a83a0705c686f",
-      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. Stand-ins, flagged in src/world/small/settings.ts: first shapes judged by no look round; a gleam is a bright bead of glass; one draw a piece. In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
+      "sha256": "0f9a7df95ce846c98adc4468ad14b35bc9a3dffc5e69876ea7945de31dbb1b5e",
+      "says": "The interface's icon boxes (WorldFrame.icons; kit/sheets/interface.md 8): the hours list's icons and the readings' glyphs of Desktop Now, drawn by the canvas as light glass at the place the interface gives. Drawn: I01, I03, I06, I07, I09, I12, I17, I25, I27 and the glyphs wind, drop, gauge, sunset, clear-night; any other code is left undrawn and named in the readout. A gleam, a sliding light and a swelling core are lights inside the glass (no bead of glass). Stand-in, flagged in src/world/small/settings.ts (STAND_IN_ICON_BOX_DRAWS): METHOD's table gives a small thing 1 draw; I01, I06, I07, clear-night, wind, I25 and drop are at 1 draw, and I03, I09, I12, I17, I27, gauge and sunset are at 2 (two bodies of different glass; their shared body look is Phase 4's). In capture, diag=small-lab gives the ten boxes of Desktop Now at their measured places while the interface gives none."
     },
     {
       "name": "platforms",
