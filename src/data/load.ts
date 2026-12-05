@@ -42,7 +42,9 @@ export const POINT_DECIMALS = 4;
 /** A failed call is tried again after these waits, in order (2.4). */
 export const RETRY_WAITS_MS: readonly number[] = [5000, 30000];
 /** The hosts the data module may call, by way in (1.4): none in Showcase mode and on a recorded day. */
-export const ALLOWED_HOSTS: Record<Way, readonly string[]> = { showcase: [], recorded: [], live: ['api.weather.gov'] };
+/** The data repo's published address (6.6): the job's output, read in Live mode only. */
+export const DATA_REPO = 'https://brandonchurch93.github.io/Weather-App-Data/';
+export const ALLOWED_HOSTS: Record<Way, readonly string[]> = { showcase: [], recorded: [], live: ['api.weather.gov', new URL(DATA_REPO).host] };
 
 export const path = {
   manifest: 'manifest.json',
@@ -256,32 +258,92 @@ export const pointAddress = (latitude: number, longitude: number): string => `${
 export const obsAddress = (station: string): string => `${NWS}/stations/${station}/observations/latest`;
 export const obsListAddress = (station: string): string => `${NWS}/stations/${station}/observations?limit=${OBSLIST_LIMIT}`;
 
+/** What the device keeps between visits (2.4, 9): a small store of text by key. The app hands in the browser's own; a test hands in a map. */
+export interface Kept {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+}
+/** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
+export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
+const KEPT_REPLY = 'reply:';
+export const KEPT_PLACES = 'places';
+
+/** The saved places of the device, in their order; empty when none is kept or the text is not a list. */
+export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+  try {
+    const list: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
+    if (!Array.isArray(list)) return [];
+    return list.filter((p): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number');
+  } catch {
+    return [];
+  }
+}
+export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
+  kept.set(KEPT_PLACES, JSON.stringify(places.map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }))));
+}
+
+export interface LiveOptions {
+  /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
+  onReply?: (set: RawSet) => void;
+  /** True: STORMS and the aurora grid are read from the data repo (6.6). */
+  dataRepo?: boolean;
+  /** The device's store and the instant: POINT and STATIONS of a place are then asked once in 7 days. */
+  kept?: Kept | null;
+  nowMs?: number;
+}
+
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
-export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait): Promise<RawSet> {
+export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
   const ask = courteous(readJson, wait);
   const files: Record<string, unknown> = {};
-  await Promise.all(
-    places.map(async (place) => {
-      files[path.point(place.id)] = await ask(pointAddress(place.latitude, place.longitude));
+  const set: RawSet = { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  const take = async (file: string, address: string): Promise<void> => {
+    files[file] = await ask(address);
+    options.onReply?.(set);
+  };
+  /** A reply the device keeps for 7 days: asked only when none is kept or the kept one is older. */
+  const takeKept = async (file: string, address: string): Promise<void> => {
+    const kept = options.kept ?? null;
+    const now = options.nowMs ?? null;
+    if (kept !== null && now !== null) {
+      try {
+        const held: unknown = JSON.parse(kept.get(KEPT_REPLY + address) ?? 'null');
+        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS && held.reply !== null && held.reply !== undefined) {
+          files[file] = held.reply;
+          options.onReply?.(set);
+          return;
+        }
+      } catch {
+        // Text that does not read as a kept reply is asked again.
+      }
+    }
+    await take(file, address);
+    if (kept !== null && now !== null && files[file] !== null && files[file] !== undefined) {
+      try {
+        kept.set(KEPT_REPLY + address, JSON.stringify({ atMs: now, reply: files[file] }));
+      } catch {
+        // A full store keeps nothing; the reply is asked again next time.
+      }
+    }
+  };
+  await Promise.all([
+    take(path.alerts, ALERTS_ADDRESS),
+    ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
+    ...places.map(async (place) => {
+      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
       const point = read(files, path.point(place.id), parsePoint);
       if (point === null) return;
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
-      const [stations, hourly, forecast, raw] = await Promise.all([ask(point.stationsUrl ?? `${grid}/stations`), ask(point.hourlyUrl ?? `${grid}/forecast/hourly`), ask(point.forecastUrl ?? `${grid}/forecast`), ask(point.gridUrl ?? grid)]);
-      files[path.stations(place.id)] = stations;
-      files[path.hourly(place.id)] = hourly;
-      files[path.forecast(place.id)] = forecast;
-      files[path.grid(place.id)] = raw;
-      const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
-      await Promise.all(
-        ladder.map(async (station) => {
-          files[path.obs(station.id)] = await ask(obsAddress(station.id));
-          files[path.obsList(station.id)] = await ask(obsListAddress(station.id));
-        }),
-      );
+      // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
+      const readings = (async () => {
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
+        const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+      })();
+      await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
     }),
-  );
-  files[path.alerts] = await ask(ALERTS_ADDRESS);
-  return { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  ]);
+  return set;
 }
 
 // ---- The slot the screens read through ----
