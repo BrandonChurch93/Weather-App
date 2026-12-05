@@ -52,16 +52,16 @@ describe('the authored low glow', () => {
   });
 
   it('only adds, in the colour of the sun at the low cloud after the low air, and only where the kind has a break', () => {
-    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec3 skyBlend('));
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     expect(body).toContain('skyBandSun() * exp(-skyLowExt() *');
     expect(body).toContain('uBreakShape.z');
     expect(body).not.toMatch(/-\s*skyBandSun|1\.0 - body/);
-    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('));
+    const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
     expect(blend).toContain('+ skyGlow(up) * (1.0 - ');
   });
 
   it('falls smoothly up and to both sides from one foot, with no flat top and no step (D158)', () => {
-    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec3 skyBlend('));
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     expect(body).not.toContain('smoothstep');
     expect(body).toContain('float r = length(vec2(az / max(uLowGlow.y, 1e-2), el / max(uLowGlow.z, 1e-2)));');
     const fall = (r: number) => Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall));
@@ -83,16 +83,29 @@ describe('the authored low glow', () => {
     expect(LOW_GLOW.byLayout.ipad.behindCloud).toBe(1);
     setSky(u, stateOf());
     expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 0]);
-    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('));
+    const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
     expect(blend).toContain('skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a)');
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
-    expect(src).toContain('skyGlow(d) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);');
+    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
   });
 
   it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
-    expect(src).toContain('+ skyGlow(d) * (1.0 - ');
+    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
     expect(src).toContain("'uLowGlow', 'uLowGlowGain', 'uLowGlowHide'");
+  });
+
+  it('is one sky (D158): the panorama stores what the per ray sky draws, but for the disc of the sun', () => {
+    const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    const frag = src.slice(src.indexOf('const PANO_FRAG'), src.indexOf('const SKY_NAMES'));
+    expect(frag).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
+    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('), SKY.indexOf('vec3 skyColor('));
+    expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');
+    expect(blend).toContain('return body.rgb + disc * pass;');
+    const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
+    expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
+    expect(body).not.toContain('uSunCol');
   });
 
   it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');

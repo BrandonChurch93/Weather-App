@@ -331,8 +331,10 @@ vec3 skyGlow(vec3 d){
   float body = exp(-0.5 * safePow(r, ${f(LOW_GLOW.fall)}));
   return skyBandSun() * exp(-skyLowExt() * ${f(LOW_GLOW.farKm)}) * uLowGlowGain * (body * uBreakShape.z);
 }
-vec3 skyBlend(vec3 d, float soft){
-  vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
+// The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
+// low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the
+// sea, the glass and the rain are lit by the sky that is seen (D158). pass: what is left of a light behind it all.
+vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 even;
   vec3 direct = skyUnderLit(up, even);
   vec3 loss;
@@ -344,15 +346,22 @@ vec3 skyBlend(vec3 d, float soft){
   vec3 air = whole - loss * skyLowSeen(up.y);
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
-  float mu = max(dot(d, uSunDir), 0.0);
-  vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  vec3 sky = mix(air + disc, cloud.rgb, cloud.a);
+  vec3 sky = mix(air, cloud.rgb, cloud.a);
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
   // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
   // the air's own light on the way to it stays as it was.
   vec4 low = skyLow(up);
   vec3 far = exp(-skyLowExt() * ${f(LOW_VEIL.rangeKm)});
-  return sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a);
+  pass = (1.0 - cloud.a) * (1.0 - far * low.a);
+  return vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a), cloud.a);
+}
+vec3 skyBlend(vec3 d, float soft){
+  vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
+  vec3 pass;
+  vec4 body = skyBody(up, soft, pass);
+  float mu = max(dot(d, uSunDir), 0.0);
+  vec3 disc = uSunCol * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
+  return body.rgb + disc * pass;
 }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
 `;
