@@ -10,9 +10,11 @@ import { FULLSCREEN_VERT, COPY_FRAG } from './shared/glsl';
 import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
-import { GLASS, CLOUD_LOBES, VAPOUR } from './glass/settings';
+import { GLASS, CLOUD_LOBES } from './glass/settings';
+import { VAPOUR } from './vapour/settings';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
+import { publishGlass } from './glass/dress';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
 import { buildSlots, type Slot } from './weather/slots';
@@ -248,7 +250,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // Glass: one code path, three routes of its own.
   const glassU = {
     ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: new THREE.Vector2(rtW, rtH) }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uGlint: { value: GLASS.sunGlint }, uGlintTight: { value: GLASS.sunGlintTight }, uCore: { value: GLASS.sunCore }, uCoreTight: { value: GLASS.sunCoreTight }, uInner: { value: GLASS.innerMirror }, uMirror: { value: GLASS.mirrorGain }, uNormalStep: { value: GLASS.normalStepM }, uRimGuide: { value: GLASS.rimGuide }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunLineSecond: { value: new THREE.Vector2(GLASS.sunLineSecond.gain, GLASS.sunLineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
   const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop'), uniforms: glassU });
@@ -422,6 +424,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
     state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
     pano.draw(renderer, envU);
+    publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
     const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
@@ -469,6 +472,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     pano.dispose();
+    publishGlass(renderer, null);
   }
   return { render, runFrame, drawPart, dispose, info, slotList };
 }
