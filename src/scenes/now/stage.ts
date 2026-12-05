@@ -48,6 +48,8 @@ export interface NowContext {
 
 export interface NowKind {
   unit: string;
+  /** The sculpture's height as a share of its width; left out, it is the height of the box seen on this layout's Now picture (MOTION 12.2). */
+  sculptureHeightShare?: number;
   /** The kind on show; the unit itself unless the scene says otherwise. */
   kindOf?(input: SceneInput): string;
   /** What the kind's air carries beyond the config's wind and rate. */
@@ -68,7 +70,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   // The sculpture: 0.60 m wide, its lowest point 0.23 m over the resting water (MOTION 2.1); its height from the box seen on this layout's picture.
   const width = config.world.sculptureWidthM;
   const low = config.world.sculptureLowM;
-  const height = (width * (rest.box.y1 - rest.box.y0)) / (rest.box.x1 - rest.box.x0);
+  const height = spec.sculptureHeightShare === undefined ? (width * (rest.box.y1 - rest.box.y0)) / (rest.box.x1 - rest.box.x0) : width * spec.sculptureHeightShare;
   const sculpture: SculptureBox = { widthM: width, lowM: low, heightM: height, depthM: width * SCULPTURE_DEPTH_SHARE };
   const base = { input, layout, unit, kindName, kind, camera, rest, sculpture };
 
@@ -78,7 +80,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     windMph: kind.windMph,
     gustMph: kind.gustMph,
     rateMmH: kind.rateMmH ?? null,
-    snowWord: null,
+    snowWord: (kind as { snowWord?: string | null }).snowWord ?? null,
     cloudCoverPct: null,
     visibilityM: null,
     temperatureF: null,

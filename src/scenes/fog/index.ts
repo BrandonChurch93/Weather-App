@@ -1,0 +1,29 @@
+// The `fog` unit's staging: Now in that weather (kit/spec/MOTION.md 3.12, picture Fog).
+// The shared Now staging (src/scenes/now/stage.ts) sets the camera, reads the
+// air from `config.kinds` and places the sky, the water, the hour ring and the
+// row of platforms; this folder says what stands on the axis and in the sky.
+// Every part is a stand-in until its look sample builds it.
+
+import { defineScene } from '../contract';
+import { inAir, inSculpture } from '../now/boxes';
+import { SHARED_PARTS, stageNow } from '../now/stage';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, FOG } from './settings';
+
+const UNIT = 'fog';
+
+export default defineScene({
+  unit: UNIT,
+  parts: [...SHARED_PARTS, 'fog-cloud', 'fog-bank'],
+  stage(input) {
+    return stageNow(input, {
+      unit: UNIT,
+      sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      own(ctx) {
+        return [
+          inSculpture(ctx, 'now.sculpture', 'fog-cloud', SCULPTURE, { phase: 0 }),
+          inAir(ctx, 'now.fog', 'fog-bank', FOG, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+        ];
+      },
+    });
+  },
+});
