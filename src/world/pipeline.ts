@@ -23,7 +23,7 @@ import { buildSlots, slotInUse, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
-import { ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
+import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
 import { landings, type Landing } from './weather/hits';
 import { lostByLevel, waveTrains } from './water/trains';
 import { plateDiscs, standDepths } from './water/stand';
@@ -194,7 +194,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
   const sNone = new THREE.Scene();
   const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
-  const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
+  let ringPx = ringSizePx(layout, level, rtW); // follows the drawn width (D183), kept in step by resize
   const rtRings = mkRT(ringPx, ringPx, false);
 
   // The cloud.
@@ -522,6 +522,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
     glowRT.forEach(([a, b], i) => { const [w, h] = glowSize(i); a.setSize(w, h); b.setSize(w, h); });
     bgMat.uniforms.uRes.value.set(width, height);
+    // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
+    const ringTo = ringSizePx(layout, level, rtW);
+    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; }
   }
 
   function drawPart(part: BuiltPart, pass: PartPass) {

@@ -33,7 +33,15 @@ export const RINGS = {
   // over. Where the wave turns by more than seenRad[0] radians across one pixel of the frame it begins to fade and is
   // gone at seenRad[1]: drawn finer than that it stood as thin hard lines and speckle (D106, D116: the speckle).
   seenRad: [0.8, 2.0],
+  // The stamp's texture, px a side, at the drawn width the layout's picture has (sizeAtWidthPx: 2816, 2388 and 1179
+  // px). Drawn narrower, the texture follows the drawn width down to sizeFloorPx and never passes sizePx
+  // (./rings.ts, ringSizePx; D183: one stamp draw cost 1.2 s whatever the frame's size, MEASURED by the world's
+  // builder and by the water's). A texel of the stamp then covers as many pixels of the frame as it does at the
+  // picture's size, so a crest the frame can show is a crest the stamp can carry. The low tier's stamp is lowSize
+  // of the side.
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
+  sizeAtWidthPx: { desktop: 2816, ipad: 2388, iphone: 1179 },
+  sizeFloorPx: 128, lowSize: 0.5,
   // The train's length grows from half to whole in this many real seconds after the drop lands.
   growS: 0.25,
   // The stamp is a flat ring of this many sides from the train's tail to its front (./rings.ts, ringStampShape): the
@@ -154,11 +162,11 @@ export const WATER = {
   // 1.05; iPad near left 1.13 and 1.88, length 5.0 and 5.0, height 1.0 and 1.0, contrast 0.92; iPhone near right 7.50
   // and 10.69, length 1.67 and 1.0, height 0.67 and 0.33, contrast 0.96. Not met: Desktop right and low contrast
   // (0.63, 0.59), iPad near right (1.31), iPhone near right's streak size.
-  chop: { desktop: [1.6, 1.9], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
+  chop: { desktop: [1.6, 2.1], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
-  slopeFall: [-0.8, 0.0],
+  slopeFall: [-0.8, -0.5],
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
