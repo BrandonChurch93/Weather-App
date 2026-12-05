@@ -199,6 +199,8 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
 ];
 
 const offsets: string[] = [];
+/** The whole box of each hero on the frame, all eight corners: what a still of the stand-in shows, for the measure against a still. */
+const outlines: string[] = [];
 
 for (const screen of SCREENS) {
   describe(`the ${screen.route} screen`, () => {
@@ -210,7 +212,7 @@ for (const screen of SCREENS) {
         expect(frame.stagedBy).toBe(screen.unit);
         expect(new Set(frame.objects.map((object) => object.id)).size).toBe(frame.objects.length);
         for (const object of frame.objects) {
-          expect(sceneOf(screen.unit)!.parts).toContain(object.part);
+          if (!object.id.startsWith('world.')) expect(sceneOf(screen.unit)!.parts).toContain(object.part);
           expect(names.has(object.part), object.part).toBe(true);
         }
         expect(frameAt(screen.route, layout)).toEqual(frame);
@@ -228,6 +230,8 @@ for (const screen of SCREENS) {
         const cut = picture.x0 <= 0 && picture.x1 >= width;
         const off = { x0: cut ? 0 : seen.x0 - picture.x0, x1: cut ? 0 : seen.x1 - picture.x1, y0: seen.y0 - picture.y0, y1: seen.y1 - picture.y1 };
         offsets.push(`${screen.route} ${layout}${screen.logged?.[layout] ? ' (logged)' : ''}: staged ${[seen.x0, seen.x1, seen.y0, seen.y1].map((n) => n.toFixed(1)).join(' ')} picture ${picture.x0} ${picture.x1} ${picture.y0} ${picture.y1} off ${[off.x0, off.x1, off.y0, off.y1].map((n) => n.toFixed(1)).join(' ')}`);
+        const whole = seenBox(frame, screen.hero, undefined, [-0.5, 0.5]);
+        outlines.push(`${screen.route} ${layout} ${[whole.x0, whole.x1, whole.y0, whole.y1].map((n) => n.toFixed(2)).join(' ')}`);
         if (screen.logged?.[layout]) continue;
         const within = Math.max(framing.boxPx, framing.boxShare * (seen.x1 - seen.x0));
         for (const value of Object.values(off)) expect(Math.abs(value), `${screen.route} ${layout}`).toBeLessThanOrEqual(within);
@@ -239,15 +243,48 @@ for (const screen of SCREENS) {
 describe('the offsets', () => {
   it('are written down', () => {
     if (process.env.STAGE_OFFSETS) console.log(offsets.join('\n'));
+    if (process.env.STAGE_OUTLINES) console.log(outlines.map((line) => `outline ${line}`).join('\n'));
     expect(offsets.length).toBeGreaterThan(0);
   });
 });
 
+describe('the world is one world on every screen (D47)', () => {
+  const ROUTES = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources'];
+  const worldOfRoute = (route: string, layout: Layout) =>
+    frameAt(route, layout)
+      .objects.filter((object) => object.id.startsWith('world.'))
+      .map((object) => ({ id: object.id, part: object.part, unit: object.unit, at: object.at, box: object.box, values: object.values }))
+      .sort((a, b) => a.id.localeCompare(b.id));
+  // Now and Search are staged by the kinds' folders, not by these scenes; all 14 routes hold the world's objects.
+  const named = (route: string) => worldOfRoute(route, 'desktop').length > 0;
+
+  it('every screen of these scenes gives the sky and the water under the world\'s ids, and no object of the world under a screen\'s name', () => {
+    for (const route of ROUTES.filter((name) => name !== 'now' && name !== 'search')) {
+      for (const layout of LAYOUTS) {
+        const frame = frameAt(route, layout);
+        const world = worldOfRoute(route, layout).map((object) => `${object.id}:${object.part}`);
+        expect(world, route).toContain('world.sky:sky');
+        expect(world, route).toContain('world.water:water');
+        for (const object of frame.objects.filter((o) => o.part === 'sky' || o.part === 'water' || o.part === 'light')) expect(object.id.startsWith('world.'), `${route} ${object.id}`).toBe(true);
+      }
+    }
+  });
+
+  it('for every pair of the routes at one kind the world\'s objects are equal: ids, parts, staging and values', () => {
+    const routes = ROUTES.filter(named);
+    expect(routes).toEqual(ROUTES);
+    for (const layout of LAYOUTS) {
+      for (const from of routes) for (const to of routes) expect(worldOfRoute(to, layout), `${from} to ${to}, ${layout}`).toEqual(worldOfRoute(from, layout));
+    }
+  });
+});
+
 describe('Sources', () => {
-  it('shows the sky and the water of Places with no domes', () => {
+  it('shows the world of Places, its sky, water and weather, with no domes', () => {
     const frame = frameAt('sources', 'desktop');
     expect(frame.stagedBy).toBe('places');
-    expect(frame.objects.map((object) => object.part).sort()).toEqual(['sky', 'water']);
+    expect(frame.objects.map((object) => object.part)).toEqual(expect.arrayContaining(['sky', 'water']));
+    expect(frame.objects.every((object) => object.id.startsWith('world.'))).toBe(true);
   });
 });
 

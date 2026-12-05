@@ -46,3 +46,14 @@ export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
  */
 export const STAND_IN_PLACE_AT = true;
 export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609 } as const;
+
+/**
+ * The ids of the world's own objects (D47). What is the place's world and
+ * weather is the same object on every screen: its id begins with this and
+ * carries no screen's name, so a move between two screens holds it as one
+ * object and never forms or unforms it (MOTION M11).
+ */
+export const WORLD_ID_PREFIX = 'world.';
+export const WORLD_SKY_ID = 'world.sky';
+export const WORLD_WATER_ID = 'world.water';
+export const WORLD_LIGHT_ID = 'world.light';

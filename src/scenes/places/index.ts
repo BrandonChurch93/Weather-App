@@ -5,7 +5,7 @@
 
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 import { COLUMNS, DOME_HEIGHT_SHARE, FAR_ROW_TIMES, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
@@ -13,11 +13,12 @@ const UNIT = 'places';
 export default defineScene({
   unit: UNIT,
   parts: ['sky', 'light', 'water', 'domes', 'dome-plates'],
-  stage({ address, format, config }) {
+  stage(input) {
+    const { address, format, config } = input;
     const layout = format.layout;
     const domes = cameraConfig(config).heroes.domes;
     const rest = screenRest(config, UNIT, layout);
-    const objects: WorldObject[] = skyAndWater(UNIT);
+    const objects: WorldObject[] = worldOf(input);
     if (address.route !== 'sources') {
       const columns = COLUMNS[layout];
       const height = domes.widthM * DOME_HEIGHT_SHARE;

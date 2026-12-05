@@ -8,7 +8,7 @@
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
-import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { airOf, box, kindOf, worldOf } from '../shared';
 import { CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, DENVER_SEEN_X, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG } from './settings';
 
 const UNIT = 'map';
@@ -18,7 +18,8 @@ const HALF = 0.5;
 export default defineScene({
   unit: UNIT,
   parts: ['sky', 'light', 'water', 'map-slab', 'map-clouds'],
-  stage({ address, format, config }) {
+  stage(input) {
+    const { address, format, config } = input;
     const layout = format.layout;
     const camera = cameraConfig(config);
     const k = frameScale(config, format);
@@ -28,7 +29,7 @@ export default defineScene({
     const cloudWidth = config.world.sculptureWidthM;
     const cloudY = SLAB_THICK_M + CLOUD_OVER_SLAB_M + (cloudWidth * CLOUD_HEIGHT_SHARE) / 2;
 
-    const objects: WorldObject[] = skyAndWater(UNIT);
+    const objects: WorldObject[] = worldOf(input);
     objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer }, [0, SLAB_TURN_DEG, 0]));
     objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
