@@ -102,6 +102,18 @@ describe('family-moves: the icons (MOTION 4.5, 7.2)', () => {
     expect(DROPS.lanes.every((lane, n) => n === 0 || lane.start > DROPS.lanes[0].start)).toBe(true);
   });
 
+  it('the three drops all hang whole under the cloud for part of every cycle, as the picture shows them (frame 600 of a still is such a frame)', () => {
+    // Frame 600 of a capture still is motion time 2.5 bars: a quarter of the loop.
+    const at600 = DROPS.lanes.map((_, lane) => dropAt(lane, loopAt(2.5)));
+    for (const state of at600) expect(state).toEqual({ fall: 0, size: 1 });
+    let allHang = 0;
+    const steps = 1000;
+    for (let k = 0; k < steps; k++) if (DROPS.lanes.every((_, lane) => { const st = dropAt(lane, k / steps); return st.fall === 0 && st.size === 1; })) allHang += 1;
+    expect(allHang / steps).toBeGreaterThan(0.25);
+    // And they never fall together: the lanes let go one after the other.
+    for (let k = 0; k < steps; k++) expect(DROPS.lanes.filter((_, lane) => { const st = dropAt(lane, k / steps); return st.fall > 0.01 && st.fall < 0.99; }).length).toBeLessThanOrEqual(2);
+  });
+
   it('the pulse runs down the bolt, top to tip, a whole number of times a loop', () => {
     expect(boltPulse(0)).toBe(0);
     expect(boltPulse(0.2)).toBeGreaterThan(boltPulse(0.1));
