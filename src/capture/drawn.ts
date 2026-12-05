@@ -549,7 +549,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * (breathing, 12.10, and a turned view, 12.9) and the events of the frame
    * beside it for the drawers that read them.
    */
-  const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[] } => {
+  const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[]; opening: { blue: number; colour: readonly [number, number, number] } | null } => {
     const staged = frameNow();
     const opening = openingRead();
     const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening, openingCloudStandIn(staged.objects)) } : staged;
@@ -569,7 +569,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
     objectsDrawn = frame.objects;
-    return { ...frame, camera, events: eventsDrawn };
+    // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
+    return { ...frame, camera, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
+  };
+  /**
+   * Whether the world laid the icon's blue itself on the frame it drew last, behind the glass, so that the opening's
+   * cloud stands on it (kit/spec/SCREENS.md, R47: "the deep blue of the icon fills the frame, the glass cloud holds
+   * where the icon was"). It says so in its own info, under `openingBlueDrawn`, on the world or on its pipeline;
+   * while it does not, the runtime lays the blue over the whole picture and the cloud is not seen under it.
+   */
+  const worldLaidBlue = (): boolean => {
+    const info = world!.info() as { openingBlueDrawn?: unknown; pipeline?: { openingBlueDrawn?: unknown } | null };
+    return info.openingBlueDrawn === true || info.pipeline?.openingBlueDrawn === true;
   };
   /**
    * Reduced motion (D53): the fade running, or null: the newest move, when it
@@ -653,7 +664,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     heldInStill = null;
     const blue = openingRead()?.blue ?? 0;
     world!.draw(drawnFrame());
-    if (blue > 0) {
+    if (blue > 0 && !worldLaidBlue()) {
       // The icon's deep blue over the picture, as one mix of two pictures (the still's shader, no blending).
       renderer.gl.finish();
       const width = renderer.gl.drawingBufferWidth;
