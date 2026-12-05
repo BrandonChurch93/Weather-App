@@ -19,6 +19,7 @@ import type { Address } from '../app/address';
 import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
+import { utcOffsetMinutes, zoneClockMinutes } from './zones';
 import { AuthoredError, parsePoint } from './parse';
 import { stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { mapNote, pressureStepsOf, windsAt } from './fields';
@@ -103,6 +104,12 @@ export interface Source {
    */
   recordedInstant(id: string): string | null;
   /**
+   * Minutes east of UTC at a place at an instant (-360 for `denver-co` on the showcase evening), by the place
+   * list's zone for the place and the written rule of the clock change: the same answer on every machine.
+   * `here` answers by the zone the forecast office gave for the device's position; null where no zone is known.
+   */
+  utcOffsetMinutes(placeId: string, instantMs: number): number | null;
+  /**
    * The visitor asked for the device's position ("Use my location"). `here`: the place `here` is the current place.
    * `location-off`: refused, none, or no answer in 10 s. `outside-us`: POINT shows the position is outside the
    * forecast's area (12.6); the position is dropped and no place is current. `source-down`: POINT could not be had.
@@ -137,6 +144,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   const sameOrigin = options.sameOrigin ?? null;
   /** The place at the device's position, once it is given and inside the forecast's area; the state of the last ask. */
   let here: LivePlace | null = null;
+  /** The zone POINT named for the device's position. */
+  let hereZone: string | null = null;
   let location: 'location-off' | 'outside-us' | null = null;
   function livePlaces(): readonly LivePlace[] {
     const list = options.livePlaces ?? readSavedPlaces(options.kept);
@@ -707,6 +716,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       try {
         const point = parsePoint(reply.body);
         const round = (degrees: number) => Number(degrees.toFixed(POINT_DECIMALS));
+        hereZone = point.zone;
         here = { id: HERE, name: point.city, state: point.state, latitude: round(found.latitude), longitude: round(found.longitude), isCurrent: true };
       } catch {
         log('POINT for the device position was not of the known shape: the place in view stays.');
@@ -716,6 +726,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (options.kept && options.livePlaces === undefined) writeSavedPlaces(options.kept, livePlaces());
       changed();
       return 'here';
+    },
+    utcOffsetMinutes(placeId, instantMs) {
+      if (placeId === HERE) return here === null || hereZone === null ? null : zoneClockMinutes(hereZone, instantMs);
+      return utcOffsetMinutes(placeId, instantMs);
     },
     recordedInstant(id) {
       const found = held.get(`recorded:${id}`);

@@ -653,6 +653,13 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await here.load(address, RECORDED_AT);
     await settle();
     expect(here.values(address, RECORDED_AT).ids('place')[0]).toBe('here');
+    // The clock of `here` is the zone POINT named; a listed place answers with no load at all.
+    expect(pointOf.properties.timeZone).toBe('America/Denver');
+    expect(here.utcOffsetMinutes('here', RECORDED_AT)).toBe(-420);
+    expect(here.utcOffsetMinutes('here', Date.parse('2026-06-19T01:42:00Z'))).toBe(-360);
+    expect(down.utcOffsetMinutes('here', RECORDED_AT)).toBeNull();
+    expect(down.utcOffsetMinutes('denver-co', Date.parse('2026-06-19T01:42:00Z'))).toBe(-360);
+    expect(down.utcOffsetMinutes('phoenix-az', Date.parse('2026-06-19T01:42:00Z'))).toBe(-420);
   });
 
   it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
