@@ -723,6 +723,28 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
   });
+  it('R12, the warning of the place in view: Atlanta lies inside one at the showcase moment (event, until, the storm\'s id); Denver lies inside none', () => {
+    const atlanta = through('/now?mode=capture&place=atlanta-ga');
+    expect(atlanta.get('place.warning' as never)?.text).toBe('Severe Thunderstorm Warning');
+    expect(atlanta.get('place.warning_until' as never)?.text).toBe('Until 11:00 PM EDT');
+    expect(atlanta.get('place.warning_until' as never)).toEqual(atlanta.get('storm.until'));
+    expect(atlanta.get('place.warning' as never)?.raw).toBe(atlanta.get('storm.event')?.raw);
+    expect(atlanta.get('place.warning' as never)?.spoken).toBe('Severe Thunderstorm Warning');
+    expect(atlanta.get('place.warning_until' as never)?.short).toBe(atlanta.get('storm.until')?.short);
+    // The id is the one `ids('storm')` lists and the address takes as `storm=`.
+    const id = atlanta.get('place.warning_storm' as never)?.raw;
+    expect(atlanta.ids('storm')).toEqual([id]);
+    expect(through(`/storm?mode=capture&storm=${String(id)}`).get('storm.place')?.text).toBe('Atlanta');
+    // Denver: `storm.*` still reads the first storm (the Storm screen's fallback), and the place says it lies in none.
+    const denver = through('/now?mode=capture');
+    expect(denver.get('storm.event')?.raw).toBe('Severe Thunderstorm Warning');
+    for (const name of ['place.warning', 'place.warning_until', 'place.warning_storm']) expect(denver.get(name as never), name).toBeUndefined();
+    // Every other place of the day, and a cell of Places read through `of`.
+    for (const id of ['nampa-id', 'seattle-wa', 'new-york-ny']) expect(denver.of(id)?.get('place.warning' as never), id).toBeUndefined();
+    expect(denver.of('atlanta-ga')?.get('place.warning_storm' as never)?.raw).toBe(id);
+    // The recorded day: the place in view lies inside no warning.
+    expect(text(place('denver-co'), 'place.warning')).toBeUndefined();
+  });
   it('ids(\'city\') with the two storm kinds: the city under the Tornado Warning stands before the city under the thunderstorm warning (R24, 8.2)', async () => {
     const ALERTS = 'data/showcase/day/alerts.json';
     const first = JSON.parse(readFileSync(join(ROOT, ALERTS), 'utf8')) as { features: { id: string; geometry: unknown; properties: Record<string, unknown> }[] };
