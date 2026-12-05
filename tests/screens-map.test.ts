@@ -1,0 +1,191 @@
+// The Map (kit/spec/SCREENS.md, section 4, screens 9 to 12): its type and its
+// controls on the three layouts, the words of the four layers, the hours of
+// the time bar, play (R27) and the title that follows the view (R22).
+import type { ReactElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { screenValues, setValues } from '../src/data/load';
+import { copy } from '../src/ui/copy';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
+import { barLabels, dayRuns, legendLabels, mapTitle, playStep, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
+import map from '../src/ui/screens/map';
+import { diskSet, SHOWCASE } from './dataSet';
+
+const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852], glance: [300, 300] } as const;
+type Layout = keyof typeof FRAMES;
+const REFERENCE = ['desktop', 'ipad', 'iphone'] as const;
+const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
+
+let day: Values;
+beforeAll(async () => {
+  day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co');
+});
+
+const value = (text: string, raw: Value['raw'] = text): Value => ({ text, spoken: text, raw });
+const withValues = (values: Values, more: Record<string, Value | undefined>): Values => ({ ...values, get: (name: string) => (name in more ? more[name] : values.get(name as never)), count: (of: never) => values.count(of), ids: (of: never) => values.ids(of) }) as unknown as Values;
+
+function props(size: readonly [number, number], values: Values, address: Record<string, unknown> = {}, set: unknown[] = [], state: Partial<ScreenProps['state']> = {}): ScreenProps {
+  const never = () => undefined;
+  return {
+    frame: frameLayout(size[0], size[1]),
+    address: { route: 'map', place: 'denver-co', layer: 'rain', view: null, step: 0, ...address },
+    nav: { go: never, set: (change: unknown) => set.push(change), back: never, openSearch: never, closeSearch: never, href: () => '' },
+    values,
+    state: { name: null, words: [], slot: null, note: null, bare: false, ...state },
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+  } as unknown as ScreenProps;
+}
+
+const html = (part: ScreenPart | undefined): string => (part === undefined ? '' : renderToStaticMarkup(part.content as ReactElement));
+const textOf = (part: ScreenPart | undefined): string => html(part).replace(/<[^>]+>/g, '\u0001').replace(/\u0001+/g, '|').replace(/^\||\|$/g, '');
+const named = (parts: ScreenPart[], name: string): ScreenPart | undefined => parts.find((p) => p.name === name);
+const words = (values: Values): Values => withValues(values, { 'map.headline': value('Storms over Atlanta.'), 'map.line': value('Thunderstorms until 11 PM EDT.') });
+
+describe('The Map', () => {
+  it('is no longer a stand-in', () => {
+    expect(map.standIn).toBe(false);
+  });
+
+  it.each(REFERENCE)('gives the title block, the layer row, the legend, the headline block and the time bar on %s', (layout) => {
+    const parts = map.parts(props(FRAMES[layout], words(day)));
+    expect(parts.map((p) => p.name).sort()).toEqual(['headline', 'layer-row', 'own:legend', 'place', 'time-bar']);
+    expect(parts.filter((p) => p.title).map((p) => p.name)).toEqual(['headline']);
+    expect(html(named(parts, 'headline'))).toContain(`>${copy.screen.map}</h1>`);
+    const at = MAP_PLACES[layout];
+    expect([named(parts, 'layer-row')!.at.x, named(parts, 'layer-row')!.at.y]).toEqual([at.row.left, at.row.top]);
+    expect([named(parts, 'own:legend')!.at.x, named(parts, 'own:legend')!.at.y]).toEqual([at.legend.left, at.legend.top]);
+    expect(named(parts, 'time-bar')!.at).toMatchObject({ x: at.bar.left, y: at.bar.top, width: at.bar.width, height: at.bar.height });
+  });
+
+  it('stands where section 4 says', () => {
+    expect(MAP_PLACES.desktop).toMatchObject({ row: { left: 50, top: 116 }, legend: { left: 50, top: 158, width: 176 }, bar: { left: 540, width: 818, height: 56 } });
+    expect(MAP_PLACES.ipad).toMatchObject({ row: { left: 44, top: 110 }, legend: { left: 44, top: 152, width: 176 }, bar: { left: 540, width: 610, height: 56 } });
+    expect(MAP_PLACES.iphone).toMatchObject({ title: { left: 20, top: 60 }, row: { left: 20, top: 676 }, legend: { left: 20, top: 232, width: 150 }, headline: { left: 20, top: 124, width: 353 }, bar: { left: 20, top: 714, width: 353, height: 52 } });
+    // Desktop and iPad: the bar's foot and the headline block's foot stand at the margin.
+    expect(MAP_PLACES.desktop.bar.top + 56).toBe(792 - 50);
+    expect(MAP_PLACES.ipad.bar.top + 56).toBe(834 - 44);
+  });
+
+  it('writes the stamp, the headline and the line at step 0, and only the forecast stamp away from it', () => {
+    const now = textOf(named(map.parts(props(FRAMES.desktop, words(day))), 'headline'));
+    expect(now).toBe(`${copy.screen.map}|NOW · 7:42 PM|Storms over Atlanta.|Thunderstorms until 11 PM EDT.`);
+    const later = textOf(named(map.parts(props(FRAMES.desktop, words(day), { step: 6 })), 'headline'));
+    expect(later).toBe(`${copy.screen.map}|FORECAST · FRI 2 AM`);
+  });
+
+  it('hides a headline or a line that has no value, and draws no dash in its place', () => {
+    const text = textOf(named(map.parts(props(FRAMES.iphone, withValues(day, { 'map.headline': undefined, 'map.line': undefined }))), 'headline'));
+    expect(text).toBe(`${copy.screen.map}|NOW · 7:42 PM`);
+  });
+
+  it('puts the words of a state where the headline goes', () => {
+    const text = textOf(named(map.parts(props(FRAMES.desktop, words(day), {}, [], { name: 'first-open', words: ['Reading the sky'], slot: 'headline', bare: true })), 'headline'));
+    expect(text).toBe(`${copy.screen.map}|Reading the sky`);
+  });
+
+  it('names the view: the lower 48 on Desktop and iPad, the region round the place on iPhone (R22)', () => {
+    expect(textOf(named(map.parts(props(FRAMES.desktop, day)), 'place'))).toBe('United States|Thursday, June 18');
+    expect(textOf(named(map.parts(props(FRAMES.iphone, day)), 'place'))).toBe('Mountain West|Thursday, June 18');
+    expect(mapTitle('39.74,-104.99,62', true, undefined)).toBe('United States');
+    expect(mapTitle('39.74,-104.99,40', false, undefined)).toBe('United States');
+    expect(mapTitle('33.75,-84.39,20', false, undefined)).toBe('Southeast');
+    expect(mapTitle(null, true, value('Hawaii', 'HI'))).toBe('United States');
+  });
+
+  it('puts every point of the lower 48 in exactly one region, Mountain West from Boise to El Paso (R22)', () => {
+    const names = Object.keys(copy.mapTitle.region);
+    for (let lat = 24; lat <= 50; lat += 0.5) for (let lon = -125; lon <= -66; lon += 0.5) expect(names).toContain(regionAt(lat, lon));
+    expect(regionAt(43.62, -116.2)).toBe('mountainWest');
+    expect(regionAt(31.76, -106.49)).toBe('mountainWest');
+    expect(regionAt(39.74, -104.99)).toBe('mountainWest');
+    expect(regionAt(47.61, -122.33)).toBe('northwest');
+    expect(regionAt(34.05, -118.24)).toBe('california');
+    expect(regionAt(41.26, -95.93)).toBe('northernPlains');
+    expect(regionAt(32.78, -96.8)).toBe('southernPlains');
+    expect(regionAt(41.88, -87.63)).toBe('greatLakes');
+    expect(regionAt(40.71, -74.01)).toBe('northeast');
+    expect(regionAt(25.76, -80.19)).toBe('southeast');
+    expect(regionOfState('CO')).toBe('mountainWest');
+    // The 48 states and the District: each lies in one region.
+    const codes = 'AL AZ AR CA CO CT DE DC FL GA ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ');
+    expect(codes).toHaveLength(49);
+    for (const code of codes) expect(names).toContain(regionOfState(code));
+    expect(regionOfState('HI')).toBeUndefined();
+  });
+
+  it.each(LAYERS)('lights %s in the layer row and writes its legend', (layer) => {
+    const parts = map.parts(props(FRAMES.desktop, day, { layer }));
+    const row = html(named(parts, 'layer-row'));
+    expect(row.match(/data-lit=""/g)).toHaveLength(1);
+    expect(row).toContain(`data-layer="${layer}" data-lit=""`);
+    expect(row).toContain(`aria-label="${copy.readAloud.selected(copy.layer[layer])}"`);
+    expect(textOf(named(parts, 'layer-row'))).toBe('Rain|Temperature|Wind|Cloud');
+    const legend = { rain: 'LIGHT|HEAVY', temperature: 'COOLER|WARMER', wind: '0|15|30|mph', cloud: '0%|50%|100%' }[layer];
+    expect(textOf(named(parts, 'own:legend'))).toBe(legend);
+    expect(legendLabels(layer).map((label) => label.at)).toEqual(layer === 'rain' || layer === 'temperature' ? ['left', 'right'] : ['left', 'middle', 'right']);
+  });
+
+  it('labels every third step on Desktop and iPad and every sixth on iPhone, in the place\'s own hours (R26)', () => {
+    expect(barLabels('7:42 PM', 3).map((label) => label.text)).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
+    expect(barLabels('7:42 PM', 6).map((label) => label.text)).toEqual(['NOW', '2 AM', '8 AM', '2 PM', '8 PM']);
+    expect(barLabels(undefined, 3).map((label) => label.text)).toEqual(['NOW']);
+    expect([0, 12, 13, 23, 24].map(writeHourOfDay)).toEqual(['12 AM', '12 PM', '1 PM', '11 PM', '12 AM']);
+    const bar = html(named(map.parts(props(FRAMES.iphone, day)), 'time-bar'));
+    expect(bar.match(/data-tick=/g)).toHaveLength(25);
+    expect(bar.match(/data-bar-label=/g)).toHaveLength(5);
+    expect(bar).toContain('role="slider"');
+    expect(bar).toContain(`aria-label="${copy.readAloud.timeBar}"`);
+    expect(bar).toContain(`aria-valuetext="${copy.readAloud.timeBarNow}"`);
+  });
+
+  it('writes the stamp and the spoken value of a step', () => {
+    expect(stampWords(0, '7:42 PM', 'Thursday, June 18')).toBe('NOW · 7:42 PM');
+    expect(stampWords(3, '7:42 PM', 'Thursday, June 18')).toBe('FORECAST · THU 11 PM');
+    expect(stampWords(4, '7:42 PM', 'Thursday, June 18')).toBe('FORECAST · FRI 12 AM');
+    expect(stampWords(24, '7:42 PM', 'Saturday, June 20')).toBe('FORECAST · SUN 8 PM');
+    expect(stampWords(0, undefined, undefined)).toBeUndefined();
+    expect(stepSpoken(0, '7:42 PM', 'Thursday, June 18')).toBe('Now');
+    expect(stepSpoken(6, '7:42 PM', 'Thursday, June 18')).toBe('Friday 2 AM');
+  });
+
+  it('plays one hour step a beat, rests two beats at step 24 and is back on NOW at 32 beats (R27)', () => {
+    for (let k = 0; k <= 24; k += 1) expect(playStep(k)).toBe(k);
+    expect(playStep(26)).toBe(24);
+    expect(playStep(27)).toBe(20);
+    expect(playStep(32)).toBe(0);
+    expect(playStep(33)).toBe(1);
+  });
+
+  it('turns the track to day where the sun is up', () => {
+    const runs = dayRuns(day.get('place.time'), day.get('sun.rise'), day.get('sun.set'), day.get('place.time')?.text);
+    // The showcase day: step 0 is 8 PM, the sun sets at 8:30 PM and rises at 5:32 AM.
+    expect(runs).toHaveLength(2);
+    expect(runs[0]![0]).toBe(0);
+    expect(runs[0]![1]).toBeCloseTo(0.5, 1);
+    expect(runs[1]![0]).toBeCloseTo(9.53, 1);
+    expect(runs[1]![1]).toBe(24);
+    expect(trackPaint(runs)).toContain('linear-gradient');
+    expect(trackPaint([])).not.toContain('gradient');
+  });
+
+  it('keeps the bar and the headline block inside the smallest phones of section 9', () => {
+    for (const size of [[360, 640], [375, 667]] as const) {
+      const parts = map.parts(props(size, words(day)));
+      const frame = frameLayout(size[0], size[1]);
+      expect(frame.layout).toBe('iphone');
+      for (const name of ['time-bar', 'headline']) {
+        const at = named(parts, name)!.at;
+        expect(frame.x(at.x) + at.width! * frame.s).toBeLessThanOrEqual(size[0] - frame.margin + 0.01);
+      }
+    }
+    expect(named(map.parts(props(FRAMES.iphone, day)), 'time-bar')!.at.width).toBe(353);
+  });
+
+  it('gives Glance the headline block alone', () => {
+    const parts = map.parts(props(FRAMES.glance, words(day)));
+    expect(parts.map((p) => p.name)).toEqual(['headline']);
+  });
+});
