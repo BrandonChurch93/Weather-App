@@ -372,6 +372,23 @@ export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: 
   };
 }
 
+/** The device gives no position in this long: `location-off` (12.1). */
+export const POSITION_WAIT_MS = 10 * 1000;
+/** The id of the place at the device's position (9.1). */
+export const HERE = 'here';
+/** An address answered with its status and body, or null when no answer came. */
+export type ReadAnswer = (address: string) => Promise<{ status: number; body: unknown | null } | null>;
+/**
+ * 12.6: the device's position is outside the forecast's area when POINT answers 404, or answers 200 with no
+ * `forecastHourly`, or answers 200 with the type "marine". Any other answer is not this.
+ */
+export function pointIsOutside(answer: { status: number; body: unknown | null }): boolean {
+  if (answer.status === 404) return true;
+  if (answer.status !== 200) return false;
+  const p = isObject(answer.body) && isObject(answer.body.properties) ? answer.body.properties : null;
+  return p !== null && (p.forecastHourly === null || p.forecastHourly === undefined || p.type === 'marine');
+}
+
 /** At most 4 decimals and no trailing zero: the form the source answers without sending the call elsewhere first. */
 const coordinate = (degrees: number): string => String(Number(degrees.toFixed(POINT_DECIMALS)));
 export const pointAddress = (latitude: number, longitude: number): string => `${NWS}/points/${coordinate(latitude)},${coordinate(longitude)}`;
@@ -477,7 +494,7 @@ export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, 
 // ---- The slot the screens read through ----
 
 export interface ScreenValues {
-  get(name: string): { text: string; spoken: string; raw: string | number | boolean | null } | undefined;
+  get(name: string): { text: string; spoken: string; raw: string | number | boolean | null; short?: string } | undefined;
   count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
   ids(of: 'city' | 'place' | 'storm'): string[];
   /** A recorded day plays in Showcase mode (1.2, D51). */
@@ -491,7 +508,7 @@ const SHORT_NAME = /^(.+)_short$/;
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
 export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
-  const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
+  const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
   const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
   return {
