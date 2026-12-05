@@ -27,8 +27,17 @@ export const AIR = {
   // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8.
   // FITTED to Desktop 01 at 0.65: 0.76 lays a pale wash at the frame's sunward edge and leaves the middle columns short.
   hazeForward: 0.65,
-  // The haze lies low: its scale height, km (a boundary layer of 1 to 2 km). Starting number.
-  hazeLayerKm: 1.5,
+  // The haze over the scene lies low: its scale height, km. FITTED (D158): a shallow layer keeps the long way at the
+  // horizon bright and leaves the air above it clean and dark blue, as the three approved pictures have it; at 1.5 the
+  // haze glowed toward the sun at every height and the sky went grey. A marine boundary layer stands 0.5 to 1 km deep.
+  hazeLayerKm: 0.5,
+  // AUTHORED and named as such (D158): the far low air on the sun's own way. Before it reaches the scene the sun's ray
+  // has crossed a long way of low air far off, and that air carries haze this many km deeper than the air over the
+  // scene. It lies on the sun's way only, never on a line of sight, and it is the same at every hour: the direct sun
+  // of light() stands on a haze of hazeLayerKm + sunFarHazeKm, which is the 1.5 km it stood on before the layer over
+  // the scene was made shallow, so the sun the bodies were fitted to does not move at any sun height.
+  // The sky's own scattering over the scene is lit by that same held sun, at every height.
+  sunFarHazeKm: 1.0,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
@@ -175,15 +184,19 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // adds. Its colour is the model's own: the sun where it meets the low cloud, after farKm of the low air. Its four
 // numbers are FITTED per layout to that layout's approved picture, since one band in the world's azimuth cannot meet
 // all three (README, Two approved pictures disagree): atDeg, degrees from the heading along the horizon (left is
-// negative); reachDeg, the fall to 0.61 either side; heightDeg, how high over the horizon it stands (it falls from
-// 0.7 to 1.3 times this); gain, the share of that sun it adds. With no layout given the glow is off.
+// negative); reachDeg and heightDeg, the two measures of its one smooth fall along the horizon and up from it (the
+// glow is exp(-r^fall / 2) of the distance r from its foot in those measures: no flat top and no end, D158); gain,
+// the share of that sun it adds; tint, AUTHORED by layout (D158): the pictures' glow is rosier than the model's sun,
+// so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
+// sight hides: on iPad 01 the bank's streaks lie dark across the glow, so there it lies behind the bank; on Desktop 01
+// the light lies on the bank itself. With no layout given the glow is off.
 export const LOW_GLOW = {
-  farKm: 30,
+  farKm: 30, fall: 3,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 1.6, gain: 0.15 },
-    ipad: { atDeg: -14, reachDeg: 2.5, heightDeg: 1.4, gain: 1.35 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.2, gain: 0.16 },
-  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number }>,
+    desktop: { atDeg: -34, reachDeg: 6, heightDeg: 3.0, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0 },
+    ipad: { atDeg: -14, reachDeg: 2.6, heightDeg: 1.4, gain: 1.12, tint: [1, 0.7, 2.6], behindCloud: 1 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.23, tint: [1, 0.15, 2.5], behindCloud: 0.5 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number }>,
 };
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */

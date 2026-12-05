@@ -30,6 +30,7 @@ ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
@@ -106,10 +107,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
-    // The sky the water gives back is the mean over the heights its small faces send the ray to: one read over the
-    // ray and one under it (see settings, skySpan).
-    vec3 rUp = safeNormalize(vec3(r.x, r.y + ${WATER.skySpan.toFixed(4)}, r.z)), rDown = safeNormalize(vec3(r.x, max(r.y - ${WATER.skySpan.toFixed(4)}, 1e-3), r.z));
-    vec3 sky = (skyColor(rUp) + skyColor(rDown)) * 0.5 * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    // The sky the water gives back is the mean over the heights its small faces send the ray to (see settings,
+    // skySpan): the light's own read of the sky's soft panorama over that span of height (skySpan in ENV).
+    vec3 sky = skySpan(r, ${WATER.skySpan.toFixed(4)}) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -137,7 +137,15 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float rim = max(uStand.x - uRow.y, 1e-4);
     float high = clamp((rim - tz) / rim, 0.0, 1.0);
     vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
-    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own));
+    // The tight image is a plate's alone (D88). Under a plate's width the mirror may hold a thing that stands
+    // behind the plates (the sculpture, down to the plates' row on iPad): read tight, it stood as a pale box with
+    // hard upright edges as wide as the plate (D162). The mirror's depth at the read's place tells the two apart:
+    // past the plates' far rim, by tightPast of the way to the farthest thing, the water takes the column.
+    float md = texture2D(uMirrorDepth, muv).r;
+    float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
+    float rimFar = uStand.x + uRow.y;
+    float past = smoothstep(${WATER.tightPast[0].toFixed(4)}, ${WATER.tightPast[1].toFixed(4)}, (mz - rimFar) / max(uStand.y - rimFar, 1e-4));
+    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own), past));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
@@ -145,7 +153,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
-    col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
+    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    float rowShare = smoothstep(-0.01, 0.0, d.y) * 0.55;
+    if(rowShare > 0.0) col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), rowShare);
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
@@ -235,6 +245,9 @@ void main(){
   // first few parts are the tall uneven blobs of broken water that stand at the hit; the rest are the fine spray,
   // a few of its beads thrown high.
   float beads = 0.0; float glint = 0.0;
+  // The sun's glint on a part: a small bright place on its sun side and upper half, as on a ball of water.
+  Light crownLight = light(vWp, vec3(0.0, 1.0, 0.0));
+  vec2 glintAt = vec2(${CROWN.glint.at[0].toFixed(3)} * (dot(crownLight.sunDir, vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])) < 0.0 ? -1.0 : 1.0), ${CROWN.glint.at[1].toFixed(3)});
   float kAge = clamp(t / ${CROWN.lifeS.toFixed(3)}, 0.0, 1.0);
   for(int i = 0; i < ${CROWN.burst.parts}; i++){
     float h1 = fract((float(i) + 1.0) * 0.1031 + vSeed.x * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
@@ -251,7 +264,7 @@ void main(){
       vec2 d = (q - at) / vec2(rx, ry);
       float edge = 1.0 + ${CROWN.burst.uneven.toFixed(3)} * sin(3.0 * safeAtan(d.y, d.x) + 6.2831853 * h2);
       on = smoothstep(edge, 0.55 * edge, length(d)) * (1.0 - ${CROWN.burst.blobFade.toFixed(3)} * kAge) * step(-0.25 * ry, y);
-      shine = 1.0;
+      shine = smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length(d - glintAt));
     } else {
       float high = step(h4, ${CROWN.burst.highShare.toFixed(3)});
       float up = vSeed.w * mix(mix(${CROWN.burst.upShare[0].toFixed(3)}, ${CROWN.burst.upShare[1].toFixed(3)}, h2), mix(${CROWN.burst.highUp.toFixed(3)}, ${CROWN.burst.highMost.toFixed(3)}, h2), high);
@@ -260,7 +273,7 @@ void main(){
       vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${CROWN.burst.tilt.toFixed(3)});
       float rad = mix(${CROWN.burst.sizeM[0].toFixed(4)}, ${CROWN.burst.sizeM[1].toFixed(4)}, h5 * h5);
       on = smoothstep(rad, rad * 0.35, length(q - at)) * step(0.0, y) * mix(${CROWN.burst.dim.toFixed(3)}, ${CROWN.burst.most.toFixed(3)}, h5);
-      shine = h5;
+      shine = h5 * smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length((q - at) / rad - glintAt));
     }
     glint = mix(glint, shine, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
   }
@@ -276,10 +289,9 @@ void main(){
   float plume = smoothstep(${CROWN.burst.fine.outMS.toFixed(3)}, 0.3 * ${CROWN.burst.fine.outMS.toFixed(3)}, abs(vc.x)) * smoothstep(vSeed.w, 0.8 * vSeed.w, vc.y) * smoothstep(0.15 * vSeed.w, 0.4 * vSeed.w, vc.y);
   float fineRad = mix(${CROWN.burst.fine.sizeM[0].toFixed(4)}, ${CROWN.burst.fine.sizeM[1].toFixed(4)}, s4 * s4);
   float fine = smoothstep(fineRad, 0.35 * fineRad, length(v - vc) * tt) * step(s1, ${CROWN.burst.fine.share.toFixed(3)} * plume) * mix(${CROWN.burst.fine.cover[0].toFixed(3)}, ${CROWN.burst.fine.cover[1].toFixed(3)}, s4);
-  glint = mix(glint, s4, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
+  glint = mix(glint, s4 * s4 * ${CROWN.burst.fine.warm.toFixed(3)}, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
-  Light crownLight = light(vWp, vec3(0.0, 1.0, 0.0));
   vec3 col = 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
   col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, glint);
   float a = vFall.y * clamp(beads, 0.0, 0.95);
