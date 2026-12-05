@@ -65,43 +65,83 @@ export function merge(meshes: readonly FamilyMesh[]): FamilyMesh {
   return out;
 }
 
-/** The plate: a thick round disc with a rounded rim and a low lip round a shallow dish. Its middle is the origin. */
+/** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */
 export function plateMesh(widthM: number, thickM: number): FamilyMesh {
-  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.rimRoundShare, flat = h;
+  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = h;
+  const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
-  for (let s = 0; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps); profile.push([R - a + a * Math.cos(t), h - a + a * Math.sin(t), a]); }
-  const dish = thickM * PLATE.dishShare, lip = thickM * PLATE.lipShare;
-  for (let s = 1; s <= PLATE.lipSteps; s++) { const u = s / PLATE.lipSteps, ease = u * u * (3 - 2 * u); profile.push([R - a - lip * u, h - dish * ease, s === PLATE.lipSteps ? flat : a]); }
-  profile.push([(R - a - lip) / 2, h - dish, flat], [0, h - dish, flat]);
+  // The rolled rim: a round bead from the side wall over its crown and down to the dish.
+  const end = Math.PI - Math.asin(1 - dish / rr);
+  const half = PLATE.rimSteps / 2;
+  for (let s = 0; s <= PLATE.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
+  const ringAt = R - widthM * PLATE.ringAtShare, rw = (widthM * PLATE.ringWidthShare) / 2, rh = widthM * PLATE.ringHeightShare;
+  profile.push([ringAt + rw, floor, flat], [ringAt, floor + rh, rw], [ringAt - rw, floor, flat], [(ringAt - rw) / 2, floor, flat], [0, floor, flat]);
   return lathe(profile, PLATE.steps);
 }
 
-/** How far the plate's top face lies over its middle, at its centre (the dish's floor) and at the lip. Metres. */
-export const plateTop = (thickM: number): { dish: number; lip: number } => ({ dish: thickM / 2 - thickM * PLATE.dishShare, lip: thickM / 2 });
+/** How far the plate's top face lies over its middle, at its centre (the dish's floor) and at the rim's crown. Metres. */
+export const plateTop = (widthM: number, thickM: number): { dish: number; lip: number } => ({ dish: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2 });
 
-/** The sun: a ball and its rays in the plane that faces the camera, one mesh. `widthM` is the whole, ray tip to ray tip. */
-export function sunMesh(widthM: number, scale: Scale): FamilyMesh {
+/** A closed ring (a torus) in the plane that faces the camera. */
+export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: number): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [];
+  for (let i = 0; i < steps; i++) for (let j = 0; j < tubeSteps; j++) {
+    const a = (TURN * i) / steps, b = (TURN * j) / tubeSteps;
+    N.push(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b));
+    P.push((atM + tubeM * Math.cos(b)) * Math.cos(a), (atM + tubeM * Math.cos(b)) * Math.sin(a), tubeM * Math.sin(b));
+    const i1 = (i + 1) % steps, j1 = (j + 1) % tubeSteps;
+    I.push(i * tubeSteps + j, i1 * tubeSteps + j, i * tubeSteps + j1, i1 * tubeSteps + j, i1 * tubeSteps + j1, i * tubeSteps + j1);
+  }
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) };
+}
+
+/** The sun's ball, with the thin ring round it at medium size. `widthM` is the whole sun, ray tip to ray tip. */
+export function sunBallMesh(widthM: number, scale: Scale): FamilyMesh {
   const ball = widthM * SUN.ballShare, rings = SUN.rings[scale];
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
-  const parts = [lathe(half, SUN.steps[scale])];
-  const from = widthM * SUN.rayFromShare, len = widthM * (SUN.rayToShare - SUN.rayFromShare), foot = widthM * SUN.rayFootShare[scale];
-  const ray = lathe([[0, 0, foot], [foot * 0.75, 0, foot], [foot, len * 0.1, foot], [foot * 0.62, len * 0.5, foot], [foot * 0.26, len * 0.85, foot], [0, len, foot]], SUN.raySteps[scale]);
+  const body = lathe(half, SUN.steps[scale]);
+  return scale === 'small' ? body : merge([body, ringMesh(widthM * SUN.ringAtShare, widthM * SUN.ringTubeShare, SUN.steps[scale] * 2, SUN.tubeSteps)]);
+}
+
+/** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
+export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
+  const from = widthM * SUN.rayFromShare, foot = widthM * SUN.rayFootShare[scale], tip = foot * SUN.rayTipShare;
+  const parts: FamilyMesh[] = [];
   for (let r = 0; r < SUN.rays; r++) {
-    const t = (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
+    const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+    const profile: [number, number, number][] = [[0, 0, foot], [foot * 0.8, 0, foot], [foot, len * 0.2, foot], [foot * 0.82, len * 0.5, foot]];
+    if (scale === 'medium') profile.push([tip * 1.25, len * 0.82, tip], [tip, len - tip, tip], [tip * 0.87, len - tip * 0.5, tip], [tip * 0.5, len - tip * 0.13, tip]);
+    else profile.push([tip, len * 0.85, tip]);
+    profile.push([0, len, tip]);
+    const ray = lathe(profile, SUN.raySteps[scale]);
+    // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
+    const t = Math.PI / 2 - (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
     const one: FamilyMesh = { ...ray, positions: new Float32Array(ray.positions.length), normals: new Float32Array(ray.normals.length) };
-    // The lathe's axis lies along the ray; its x goes toward the camera and its z across the ray, which keeps the faces' turn.
-    const put = (src: Float32Array, dst: Float32Array, lift: number) => {
+    const put = (src: Float32Array, dst: Float32Array, place: boolean) => {
       for (let v = 0; v < src.length; v += 3) {
-        const x = src[v], y = src[v + 1] + lift, z = src[v + 2];
+        const u = src[v + 1] / len, x = src[v], y = src[v + 1] + (place ? from : 0), z = src[v + 2] + (place ? bend * u * u : 0);
         dst[v] = c * y - s * z; dst[v + 1] = s * y + c * z; dst[v + 2] = x;
       }
     };
-    put(ray.positions, one.positions, from); put(ray.normals, one.normals, 0);
+    put(ray.positions, one.positions, true); put(ray.normals, one.normals, false);
     parts.push(one);
   }
   return merge(parts);
+}
+
+/** The whole sun as one mesh (one draw): the small size's sun. */
+export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
+
+/** A hanging drop: a round head under a thin neck. Its middle is the origin; `heightM` from the head's foot to the neck's top. */
+export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
+  const c = -heightM / 2 + headM, profile: [number, number, number][] = [[0, -heightM / 2, headM]];
+  const rings = DROPS.rings[scale];
+  for (let k = 1; k <= rings; k++) { const t = -Math.PI / 2 + ((Math.PI * 7) / 9) * (k / rings); profile.push([headM * Math.cos(t), c + headM * Math.sin(t), headM]); }
+  const top = heightM / 2;
+  profile.push([neckM * 1.6, Math.min(c + headM * 1.5, top - neckM * 3), neckM], [neckM, Math.min(c + headM * 2.2, top - neckM * 2), neckM], [neckM, top - neckM, neckM], [0, top, neckM]);
+  return lathe(profile, DROPS.steps[scale]);
 }
 
 /** A drop: round below, drawn to a point above. Its middle is the origin. */

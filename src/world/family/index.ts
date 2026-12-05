@@ -1,29 +1,55 @@
 // The small family: the row of plates (part `platforms`) and the icon over each (part `small-icons`), as real glass.
 // Every shape is made in code (geometry.ts), moves by a formula of the frame's motion time (motion.ts) and is dressed in
 // the one glass (src/world/glass/dress.ts): the plates, the sun, the bolt and the drops as `solid`, the clouds as
-// `shell`, all at the `light` grade, in the passes mirror, glass-back and glass. Its light is the frame's, through the
+// `shell` (and, while the glass bends every solid as a ball, the plates, the rays, the drops and the bolt as shells
+// too), at the `full` grade on Desktop and iPad and `light` at 48 CSS px and under (ruling D77), in the passes mirror,
+// glass-back and glass. Its light is the frame's, through the
 // glass. Nothing here keeps anything from one frame to the next but its meshes.
 import { Matrix4 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import { GLASS } from '../glass/settings';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
-import { boltMesh, cloudMesh, dropMesh, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
+import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, plateMesh, plateTop, sunBallMesh, sunMesh, sunRaysMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADES, ICON, PLACES, PLATE, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
 /** Dressed meshes kept between frames; past this, those the frame in hand did not draw are let go (sizes change only inside a move between layouts). */
 const KEPT_DRESSES = 48;
 
-/** The pieces of one icon, by code: what each is, how many triangles, and how many draws. For the tests and the readout. */
-export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): { name: string; body: 'solid' | 'shell'; mesh: FamilyMesh; draws: number }[] {
-  const sun = (share: number) => ({ name: 'sun', body: 'solid' as const, mesh: sunMesh(spanM * share, scale), draws: 1 });
-  const cloud = (share: number) => ({ name: 'cloud', body: 'shell' as const, mesh: cloudMesh(spanM * share, scale), draws: 1 });
-  if (code === 'I01') return [sun(SUN.aloneShare)];
-  if (code === 'I03') return [sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
-  if (code === 'I12') return [cloud(CLOUD.aloneShare), { name: 'drops', body: 'solid', mesh: dropMesh(spanM * DROPS.heightShare, scale), draws: DROPS.lanes.length }];
-  return [cloud(CLOUD.aloneShare), { name: 'bolt', body: 'solid', mesh: boltMesh(spanM * BOLT.heightShare), draws: 1 }];
+export type Tint = 'amber' | 'smoke' | null;
+export interface IconPiece { name: string; place: 'sun' | 'cloud' | 'bolt' | 'drop'; body: 'solid' | 'shell'; tint: Tint; mesh: FamilyMesh; draws: number; lane: number }
+
+/** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
+export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPiece[] {
+  const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, lane = 0): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane });
+  // The sun: at medium size an amber solid ball in its ring and clear rays (a shell: the glass reads their true far side); at small size one amber mesh, one draw.
+  const sun = (share: number): IconPiece[] => scale === 'small'
+    ? [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale))]
+    : [piece('ball', 'sun', SUN.ballBody, 'amber', sunBallMesh(spanM * share, scale)), piece('rays', 'sun', 'shell', null, sunRaysMesh(spanM * share, scale))];
+  const cloud = (share: number, smoke = false) => piece('cloud', 'cloud', 'shell', smoke ? 'smoke' : null, cloudMesh(spanM * share, scale));
+  if (code === 'I01') return sun(SUN.aloneShare);
+  if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
+  if (code === 'I12') return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', scale === 'small' ? 'solid' : 'shell', null, scale === 'small'
+    ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
+    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare, spanM * DROPS.neckShare, scale), n))];
+  return [cloud(CLOUD.aloneShare, scale === 'medium'), piece('bolt', 'bolt', scale === 'small' ? 'solid' : 'shell', null, boltMesh(spanM * BOLT.heightShare))];
+}
+
+/** What the glass is told of a piece: its body, its grade by size (ruling D77), a shell's wall, and a tinted solid's colour as what it takes a metre. */
+export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
+  const across = piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null;
+  if (piece.body === 'shell') {
+    const wall = piece.tint === 'amber' ? SUN.ballWallShare : ICON.wallShare;
+    // A tinted shell: the light crosses its wall twice; the wall is its share of the glass's floor radius, never more than the glass's thickest wall.
+    const through = 2 * Math.min(wall * GLASS_FLOOR_RADIUS_M, GLASS.wallM);
+    return across ? { body: 'shell', grade: GRADE[scale], wall, absorbPerM: across.map((v) => v / through) as [number, number, number] } : { body: 'shell', grade: GRADE[scale], wall };
+  }
+  if (!across) return { body: 'solid', grade: GRADE[scale] };
+  // The glass's path across a small solid's middle is twice its floor radius (GLASS_FLOOR_RADIUS_M), whatever the body's own size.
+  return { body: 'solid', grade: GRADE[scale], absorbPerM: across.map((v) => v / (2 * GLASS_FLOOR_RADIUS_M)) as [number, number, number] };
 }
 
 /** The code an icon object shows: its own, or the showcase moment's while the stage passes none (a flagged stand-in). */
@@ -38,7 +64,7 @@ export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): {
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, STAND_IN_REDUCED_MOTION);
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
-  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(thickM).dish };
+  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish };
 }
 
 const here = (object: WorldObject): boolean => !object.arrival || object.arrival.opacity * object.arrival.glass > 0;
@@ -79,7 +105,10 @@ export function createPlatesDrawer(context: PartContext): PartDrawer {
       const plates = pass.objects.filter(here);
       for (const plate of plates) {
         const at = plateAt(plate, pass.frame, pass.objects.length);
-        const one = clothes.get(`plate|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), { body: 'solid', grade: GRADES.plate });
+        // A plate drawn 48 CSS px wide or less is small and stays at the light grade (ruling D77).
+        const far = Math.hypot(pass.frame.camera.position[0] - at.x, pass.frame.camera.position[2] - at.z);
+        const scale: Scale = (at.widthM * pass.frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
+        const one = clothes.get(`plate|${scale}|${size(at.widthM)}|${size(at.thickM)}`, () => plateMesh(at.widthM, at.thickM), PLATE.body === 'shell' ? { body: 'shell', grade: GRADE[scale], wall: PLATE.wallShare } : { body: 'solid', grade: GRADE[scale] });
         model.makeTranslation(at.x, at.y, at.z).multiply(turn.makeRotationZ(at.tipDeg * RAD));
         one.dress.draw(pass, model);
         last = { plates: plates.length, trianglesEach: one.triangles, drawsEach: 1 };
@@ -116,29 +145,23 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         const pieces = iconPieces(code as BuiltCode, span, scale);
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
+        const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
         for (const piece of pieces) {
-          const opts: GlassDressOptions = piece.name === 'sun'
-            ? { body: 'solid', grade: GRADES.solid, absorbPerM: SUN.amberAcross.map((v) => v / (2 * SUN.ballShare * span * (code === 'I01' ? SUN.aloneShare : SUN.behindShare))) as [number, number, number] }
-            : piece.body === 'shell' ? { body: 'shell', grade: GRADES.cloud, wall: ICON.wallShare } : { body: 'solid', grade: GRADES.solid };
-          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}`, () => piece.mesh, opts);
+          const one = clothes.get(`${piece.name}|${code}|${scale}|${size(span)}`, () => piece.mesh, dressOf(piece, scale));
           triangles += one.triangles;
-          if (piece.name === 'drops') {
-            const cloud = pieces[0].mesh as FamilyMesh & { heightM: number };
-            const cloudFoot = y + places.cloud[1] * span - cloud.heightM / 2;
-            DROPS.lanes.forEach((lane, n) => {
-              const state = dropAt(n, loop);
-              if (state.size <= 0) return;
-              const dx = lane.x * span;
-              const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
-              model.makeTranslation(x + dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare), z).multiply(turn.makeScale(state.size, state.size, state.size));
-              if (one.dress.draw(pass, model)) draws += 1;
-            });
+          if (piece.place === 'drop') {
+            const lane = DROPS.lanes[piece.lane], state = dropAt(piece.lane, loop);
+            if (state.size <= 0 || !cloud) continue;
+            const dx = lane.x * span, cloudFoot = y + (places.cloud[1] + DROPS.intoCloudShare) * span - cloud.heightM / 2;
+            const top = floats ? floats.topY + dx * Math.tan(floats.tipDeg * RAD) : y0 - span;
+            model.makeTranslation(x + dx, dropMiddleY(state, cloudFoot, top, span * DROPS.heightShare * lane.reach), z).multiply(turn.makeScale(state.size, state.size, state.size));
+            if (one.dress.draw(pass, model)) draws += 1;
             continue;
           }
-          const p = places[piece.name];
+          const p = places[piece.place];
           const slide = code === 'I03' && piece.name === 'cloud' && scale === 'medium' ? cloudSlide(loop) : 0;
           model.makeTranslation(x + (p[0] + slide) * span, y + p[1] * span, z + p[2] * span);
-          if (piece.name === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
+          if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));
           if (one.dress.draw(pass, model)) draws += 1;
         }
         readout.push({ id: icon.id, code, scale, triangles, draws });
