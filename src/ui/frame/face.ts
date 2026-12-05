@@ -85,7 +85,7 @@ export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route'
 
 /**
  * What the runtime asks the interface with for a frame it stages (`RuntimeOptions.face(address, size, at)`, D126,
- * D135, D153; the shape agreed with the runtime's keeper, Dec 5, 2026, 8:30 AM MT, whose `src/capture/drawn.ts`
+ * D135, D153; the shape agreed with the runtime's keeper, Dec 5, 2026, 8:21 AM MT, whose `src/capture/drawn.ts`
  * holds the types). `address` is the one the interface stands on in that frame (D120: through a move's first half
  * the one it leaves, from the half on the one it arrives at). These are the same shapes with the three fields the
  * frame asked for left optional, so the page stands before and after the runtime gives them.
