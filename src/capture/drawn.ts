@@ -21,16 +21,18 @@ import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
   type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
+import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
 import { openingCloud, stageFrame } from '../scenes';
+import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_LENS_DECIMALS, MAP_SLAB, OPENING_COUNTS_AFTER_FRAMES, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -184,6 +186,12 @@ export interface Drawn {
   touch: TouchHand;
   /** The panels' scroll and the frame behind them (9.7). */
   scroll: ScrollHand;
+  /**
+   * The Map's view under the fingers (8.2; SCREENS, Moving the map; O16), as agreed with the frame's builder (src/app/mapFingers.ts,
+   * `MapHand`). Live and on the Map only: in capture, in the film and off the Map every call does nothing and `read()` is null. While
+   * the hand holds a view, the stage and the interface's face are asked with the address carrying that view.
+   */
+  map: MapHand;
   /** Any tap or key ends the opening at once (9.3). Nothing in capture: there the address holds the opening's beat. */
   endOpening(): void;
   /**
@@ -255,6 +263,8 @@ export interface Runtime {
   /** The hours' hand and the Map's time bar: the same two objects as on `drawn`. */
   hours: HoursHand;
   timeBar: TimeBar;
+  /** The Map's hand: the same object as on `drawn`. */
+  map: MapHand;
   resize(width: number, height: number, devicePixelRatio: number): void;
   renderer: CoreRenderer;
 }
@@ -504,9 +514,35 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const degrees = Object.fromEntries(MAP_BOX_ORDER.map((name, at) => [name, box[at] as number])) as Record<(typeof MAP_BOX_ORDER)[number], number>;
     return { layout: target.layout, ...degrees };
   };
+  // The Map's hand (8.2; O16). The lens is the stage's own projection for this frame; the view goes through it as text, as an address
+  // names one, with decimals enough for the slopes the hand takes.
+  const mapFrame = (): MapFrame => ({ layout: layout(), width: css.width, height: css.height });
+  const mapLens = (): MapLens => {
+    const format = mapFrame();
+    return {
+      width: format.width,
+      height: format.height,
+      pointOf: (view, latDeg, lonDeg) => mapPointOf({ config, format, address: { view: mapViewText(view, MAP_LENS_DECIMALS) } }, latDeg, lonDeg),
+      held: (view) => mapViewOf(mapViewText(view, MAP_LENS_DECIMALS), format, config),
+    };
+  };
+  const mapViewNamed = (view: string | null): MapViewAt => mapViewOf(view, mapFrame(), config);
+  const mapHand = createMapHand({
+    live: () => clock !== null && address.mode === 'live' && address.route === 'map',
+    inMove: () => mover.legs.length > 0,
+    reducedMotion: () => mover.reducedMotion,
+    bars: () => motionBars,
+    lens: mapLens,
+    base: () => mapViewNamed(address.view),
+  });
+  /** The address as the stage and the face are asked with it: the Map's with the hand's view, while the hand holds one. */
+  const seenAddress = (one: Address): Address => {
+    const view = one.route === 'map' ? mapHand.view() : null;
+    return view ? { ...one, view: mapViewText(view) } : one;
+  };
   /** What the stage is asked with for a state shown: the one input of `stageFrame`, and of the stage's `openingCloud`. */
   const inputOf = (shown: Shown): Parameters<typeof stageFrame>[0] => ({
-      address: shown.address,
+      address: seenAddress(shown.address),
       // The seam's `under` (the screen Search lies on); spread, so it stands before and after the seam's type holds the field.
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
@@ -596,7 +632,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const withFace = (frame: WorldFrame, held: Address | null = null): WorldFrame => {
     if (!options.face || faceAsked) return frame;
     // A held picture is the old address's, with the old place's clock; any other is the standing address's, with the clock `info()` reads.
-    const of = held ?? faceAddress();
+    const of = seenAddress(held ?? faceAddress());
     const worldMinutes = held ? minutesOfLocalDay(worldMs, offsetOf(held.place, worldMs)) : localMinutes(worldMs);
     faceAsked = true;
     try {
@@ -881,6 +917,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     view: viewHand,
     touch: touchHand,
     scroll: scrollHand,
+    map: { drag: mapHand.drag, letGo: mapHand.letGo, nudge: mapHand.nudge, read: mapHand.read },
     endOpening() {
       openingForm = null;
     },
@@ -907,6 +944,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       worldMs = captureWorldMs();
       // A film frame is a function of its number alone: no move and no layout is carried in from an earlier call.
       before = null;
+      mapHand.drop();
       mover = moverAt(shownOf(address), reducedAsked);
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
@@ -927,6 +965,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       frameNumber = null;
       motionBars = motionTime;
       // A jump: no move, and the hour shown is the address's.
+      mapHand.drop();
       mover = moverAt(shownOf(address), reducedAsked);
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
@@ -950,6 +989,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       timeBarPlayedAt = null;
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
+      mapHand.drop();
       mover = moverOfMove(shownOf(from), shownOf(address), move.startedAtBars, { lengthBeats: move.lengthBeats ?? undefined, reducedMotion: move.reducedMotion });
       // The frame follows the move: between two sizes the canvas goes from one to the other as the camera does, in whole CSS px.
       const wide = address.size.width === null ? css.width : Math.round(moverNumber(mover, motionBars, (shown) => shown.address.size.width ?? address.size.width!));
@@ -1000,13 +1040,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'objects':
           // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
           return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
+        case 'map': {
+          // The Map's hand on the bar asked: its view as the address would name it, or null where the address's own stands.
+          const state = mapHand.state();
+          if (state === null || mapHand.view() === null) return null;
+          const read = mapHandRead(state, motionTime);
+          return { view: mapViewText(read.view), held: read.held, moving: read.moving, restedBeats: read.restedBeats, to: mapViewText(state.to) };
+        }
         case 'face':
           // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
           return faceDrawn;
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'map', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
@@ -1061,6 +1108,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         if (hand) hand = handToNow(hand, motionBars);
         timeBarPlayedAt = null;
       }
+      // The Map's view (8.2): left, the Map keeps the view the hand held, so the move away starts from the picture as it stood; a view
+      // named anew on the Map is the hand's own written back (nothing moves) or another, which the hand goes to.
+      if (address.route === 'map' && next.route !== 'map') {
+        const view = mapHand.view();
+        if (view) {
+          const text = mapViewText(view);
+          mover = moverRestated(mover, (shown) => (shown.address.route === 'map' ? { ...shown, address: { ...shown.address, view: text } } : shown));
+        }
+        mapHand.drop();
+      } else if (address.route === 'map' && next.view !== address.view) {
+        mapHand.named(mapViewNamed(next.view));
+      }
       // The mode, the data mode and the view of the canvas stay the page's.
       address = { ...next, mode: address.mode };
     },
@@ -1071,6 +1130,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     moveNow: () => moveNow(mover, motionBars),
     hours,
     timeBar,
+    map: drawn.map,
     resize(width, height, ratio) {
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
