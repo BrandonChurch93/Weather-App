@@ -1,6 +1,7 @@
 // What in the world's shared parts is not yet the kit's method, by name, and what is not built.
 
 export const STAND_INS = [
+  'rim light of the glass: a share of the sun glow let out at the rim, not a traced path inside the wall',
   'sky: analytic dusk gradient with noise streaks, not the air model of METHOD part 4',
   'bow colours: six blended colours (the named fallback), not the baked strip of METHOD part 8',
   'bow strength: constant with shimmer, not rain met along the ray times sunlight',

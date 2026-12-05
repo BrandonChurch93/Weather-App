@@ -25,6 +25,7 @@
     "showcase": "node tools/showcase.mjs",
     "places": "node tools/places.mjs",
     "animatic": "node tools/animatic.mjs",
+    "review": "node tools/review.mjs",
     "glass:shoot": "node lab/glass/shoot.mjs",
     "glass:measure": "node lab/glass/measure.mjs",
     "glass:check": "node lab/glass/check.mjs"
