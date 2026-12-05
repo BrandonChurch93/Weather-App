@@ -19,3 +19,13 @@ export const PLATE_THICK_SHARE = 0.12;
 /** The icon over a plate: its side and the gap under it, as shares of the plate's width. */
 export const ICON_SIDE_SHARE = 0.42;
 export const ICON_GAP_SHARE = 0.18;
+
+/** The air's fields the value map carries, and the value name of each (kit/spec/DATA.md 3.12; units as the value map's keeper gave them, Dec 5, 2026: degrees F, mph, compass degrees the wind comes from, percent, miles). */
+export const AIR_FROM_VALUES = {
+  temperatureF: 'now.temp',
+  windMph: 'wind.speed',
+  gustMph: 'wind.gust',
+  windFromDeg: 'wind.dir',
+  humidityPct: 'hum.value',
+  visibilityM: 'hum.visibility',
+} as const;

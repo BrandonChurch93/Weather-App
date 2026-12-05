@@ -9,6 +9,8 @@
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
 import { restCamera } from '../camera';
+import { M_PER_MILE } from '../../data/units';
+import { AIR_FROM_VALUES } from './settings';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
@@ -48,6 +50,8 @@ export interface NowContext {
 
 export interface NowKind {
   unit: string;
+  /** The sculpture's width in metres where the kind's is narrower than `world.sculptureWidthM` (the lead's ruling D40); left out, it is the config's. */
+  sculptureWidthM?: number;
   /** The sculpture's height as a share of its width; left out, it is the height of the box seen on this layout's Now picture (MOTION 12.2). */
   sculptureHeightShare?: number;
   /** The kind on show; the unit itself unless the scene says otherwise. */
@@ -56,6 +60,24 @@ export interface NowKind {
   air?(context: Omit<NowContext, 'air' | 'place'>): Partial<WorldAir>;
   /** The kind's own objects: they stand after the sky and the water and before the ring and the plates. */
   own(context: NowContext): WorldObject[];
+}
+
+/**
+ * The air's figures the place's values carry (the kind's set in Showcase
+ * mode), by the value names of kit/spec/DATA.md 3.12. A value that is there
+ * takes the place of the config's figure; one that is absent leaves it. The
+ * value map has no name for sky cover, rain rate or the snow's word, so those
+ * stay the config's. Its raw numbers are US units; visibility is in miles.
+ */
+export function airOfValues(values: SceneInput['values']): Partial<WorldAir> {
+  if (!values) return {};
+  const air: Record<string, number> = {};
+  for (const [field, name] of Object.entries(AIR_FROM_VALUES)) {
+    const raw = values.get(name)?.raw;
+    if (typeof raw !== 'number' || !Number.isFinite(raw)) continue;
+    air[field] = field === 'visibilityM' ? raw * M_PER_MILE : raw;
+  }
+  return air;
 }
 
 export function stageNow(input: SceneInput, spec: NowKind): Staged {
@@ -67,8 +89,8 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const kindName = spec.kindOf ? spec.kindOf(input) : unit;
   const kind = config.kinds[kindName] ?? config.kinds[unit];
 
-  // The sculpture: 0.60 m wide, its lowest point 0.23 m over the resting water (MOTION 2.1); its height from the box seen on this layout's picture.
-  const width = config.world.sculptureWidthM;
+  // The sculpture: 0.60 m wide at most, its lowest point 0.23 m over the resting water (MOTION 2.1); its height from the box seen on this layout's picture, or from the kind's own share.
+  const width = spec.sculptureWidthM ?? config.world.sculptureWidthM;
   const low = config.world.sculptureLowM;
   const height = spec.sculptureHeightShare === undefined ? (width * (rest.box.y1 - rest.box.y0)) / (rest.box.x1 - rest.box.x0) : width * spec.sculptureHeightShare;
   const sculpture: SculptureBox = { widthM: width, lowM: low, heightM: height, depthM: width * SCULPTURE_DEPTH_SHARE };
@@ -85,6 +107,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     visibilityM: null,
     temperatureF: null,
     humidityPct: null,
+    ...airOfValues(input.values),
     ...(spec.air ? spec.air(base) : {}),
   };
 

@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { inAir, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, ORB, THERMOMETER, HAZE, LEVEL_SHARE } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, ORB, THERMOMETER, HAZE, LEVEL_SHARE } from './settings';
 
 const UNIT = 'hot';
 
@@ -18,6 +18,7 @@ export default defineScene({
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'hot-rays', SCULPTURE, { phase: 0 }),

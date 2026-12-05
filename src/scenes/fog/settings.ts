@@ -7,7 +7,7 @@
 import type { AirShare, InShare } from '../now/boxes';
 
 /** The sculpture's height as a share of its width, from the box read on the picture. */
-export const SCULPTURE_HEIGHT_SHARE = 0.61;
+export const SCULPTURE_HEIGHT_SHARE = 0.6;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.5 };
 export const FOG: AirShare = { x: 0, z: -1, w: 8, d: 1, top: 0.6 };

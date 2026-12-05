@@ -1,13 +1,13 @@
 [
  {
   "kind": "sunny",
-  "stagedBy": "sunny",
   "picture": "Sunny",
   "stands": "the orb with its 12 rays",
+  "sculptureWidthM": 0.389,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -24,
+   "x0": 527,
+   "x1": 817,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -17,13 +17,13 @@
    "y1": 620
   },
   "boxOffset": {
-   "x0": 10,
-   "x1": -68,
-   "y0": -150,
+   "x0": 88,
+   "x1": -146,
+   "y0": -4,
    "y1": -226
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 289,
    "picture": 524
   },
   "horizon": {
@@ -35,19 +35,17 @@
    "standIn": 672,
    "picture": 701,
    "offset": -29
-  },
-  "objects": 20,
-  "part": "sunny-rays"
+  }
  },
  {
   "kind": "partly_cloudy",
-  "stagedBy": "partly_cloudy",
   "picture": "Partly Cloudy",
   "stands": "the cloud with the sun behind its upper right",
+  "sculptureWidthM": 0.546,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": 91,
+   "x0": 469,
+   "x1": 875,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -57,13 +55,13 @@
    "y1": 541
   },
   "boxOffset": {
-   "x0": 116,
-   "x1": -107,
-   "y0": 2,
+   "x0": 136,
+   "x1": -127,
+   "y0": 33,
    "y1": -147
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 406,
    "picture": 669
   },
   "horizon": {
@@ -75,19 +73,17 @@
    "standIn": 672,
    "picture": 667.5,
    "offset": 5
-  },
-  "objects": 18,
-  "part": "partly-cloudy-cloud"
+  }
  },
  {
   "kind": "cloudy",
-  "stagedBy": "cloudy",
   "picture": "Cloudy",
   "stands": "the two clouds",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 127,
+   "y0": 131,
    "y1": 394
   },
   "pictureBox": {
@@ -99,11 +95,11 @@
   "boxOffset": {
    "x0": 83,
    "x1": -163,
-   "y0": 14,
+   "y0": 18,
    "y1": -134
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 692
   },
   "horizon": {
@@ -115,19 +111,17 @@
    "standIn": 672,
    "picture": 712,
    "offset": -40
-  },
-  "objects": 19,
-  "part": "cloudy-front-cloud"
+  }
  },
  {
   "kind": "rain",
-  "stagedBy": "rain",
   "picture": "Rain",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 149,
+   "y0": 153,
    "y1": 394
   },
   "pictureBox": {
@@ -139,11 +133,11 @@
   "boxOffset": {
    "x0": 63,
    "x1": -184,
-   "y0": 26,
+   "y0": 30,
    "y1": -108
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 693
   },
   "horizon": {
@@ -155,19 +149,17 @@
    "standIn": 672,
    "picture": 732.5,
    "offset": -60
-  },
-  "objects": 19,
-  "part": "rain-cloud"
+  }
  },
  {
   "kind": "showers",
-  "stagedBy": "showers",
   "picture": "Showers",
   "stands": "the cloud with the sun behind its upper right",
+  "sculptureWidthM": 0.546,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": 91,
+   "x0": 469,
+   "x1": 875,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -177,13 +169,13 @@
    "y1": 536
   },
   "boxOffset": {
-   "x0": 128,
-   "x1": -83,
-   "y0": -1,
+   "x0": 148,
+   "x1": -103,
+   "y0": 30,
    "y1": -142
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 406,
    "picture": 657
   },
   "horizon": {
@@ -195,19 +187,17 @@
    "standIn": 672,
    "picture": 649.5,
    "offset": 23
-  },
-  "objects": 19,
-  "part": "showers-cloud"
+  }
  },
  {
   "kind": "rainbow",
-  "stagedBy": "rainbow",
   "picture": "Rain With a Rainbow",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 123,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -219,11 +209,11 @@
   "boxOffset": {
    "x0": 41,
    "x1": -172,
-   "y0": 31,
+   "y0": 30,
    "y1": -96
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 659
   },
   "horizon": {
@@ -235,19 +225,17 @@
    "standIn": 672,
    "picture": 737.5,
    "offset": -65
-  },
-  "objects": 18,
-  "part": "glass"
+  }
  },
  {
   "kind": "heavy_rain",
-  "stagedBy": "heavy_rain",
   "picture": "Heavy Rain",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 158,
+   "y0": 157,
    "y1": 394
   },
   "pictureBox": {
@@ -259,11 +247,11 @@
   "boxOffset": {
    "x0": 112,
    "x1": -209,
-   "y0": 66,
+   "y0": 65,
    "y1": -107
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 767
   },
   "horizon": {
@@ -275,15 +263,13 @@
    "standIn": 672,
    "picture": 720.5,
    "offset": -48
-  },
-  "objects": 19,
-  "part": "heavy-rain-cloud"
+  }
  },
  {
   "kind": "thunderstorm",
-  "stagedBy": "thunderstorm",
   "picture": "Thunderstorm",
   "stands": "the storm cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
@@ -303,7 +289,7 @@
    "y1": -79
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 623
   },
   "horizon": {
@@ -315,19 +301,17 @@
    "standIn": 672,
    "picture": 721.5,
    "offset": -49
-  },
-  "objects": 20,
-  "part": "thunderstorm-cloud"
+  }
  },
  {
   "kind": "snow",
-  "stagedBy": "snow",
   "picture": "Snow",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 136,
+   "y0": 135,
    "y1": 394
   },
   "pictureBox": {
@@ -339,11 +323,11 @@
   "boxOffset": {
    "x0": 58,
    "x1": -148,
-   "y0": 27,
+   "y0": 26,
    "y1": -94
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 652
   },
   "horizon": {
@@ -355,19 +339,17 @@
    "standIn": 672,
    "picture": 717,
    "offset": -45
-  },
-  "objects": 19,
-  "part": "snow-cloud"
+  }
  },
  {
   "kind": "blizzard",
-  "stagedBy": "blizzard",
   "picture": "Blizzard",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 123,
+   "y0": 126,
    "y1": 394
   },
   "pictureBox": {
@@ -379,11 +361,11 @@
   "boxOffset": {
    "x0": 49,
    "x1": -145,
-   "y0": 13,
+   "y0": 16,
    "y1": -106
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 640
   },
   "horizon": {
@@ -395,15 +377,13 @@
    "standIn": 672,
    "picture": 720,
    "offset": -48
-  },
-  "objects": 19,
-  "part": "blizzard-cloud"
+  }
  },
  {
   "kind": "ice",
-  "stagedBy": "ice",
   "picture": "Freezing Rain and Sleet",
   "stands": "the cloud, without its icicles",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
@@ -423,7 +403,7 @@
    "y1": -52
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 622
   },
   "horizon": {
@@ -435,19 +415,17 @@
    "standIn": 672,
    "picture": 718,
    "offset": -46
-  },
-  "objects": 20,
-  "part": "ice-cloud"
+  }
  },
  {
   "kind": "fog",
-  "stagedBy": "fog",
   "picture": "Fog",
   "stands": "the cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 123,
+   "y0": 126,
    "y1": 394
   },
   "pictureBox": {
@@ -459,11 +437,11 @@
   "boxOffset": {
    "x0": 68,
    "x1": -170,
-   "y0": 3,
+   "y0": 6,
    "y1": -141
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 684
   },
   "horizon": {
@@ -475,19 +453,17 @@
    "standIn": 672,
    "picture": 723,
    "offset": -51
-  },
-  "objects": 18,
-  "part": "fog-cloud"
+  }
  },
  {
   "kind": "haze",
-  "stagedBy": "haze",
   "picture": "Haze",
   "stands": "the orb with its rays",
+  "sculptureWidthM": 0.373,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -47,
+   "x0": 533,
+   "x1": 811,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -497,13 +473,13 @@
    "y1": 564
   },
   "boxOffset": {
-   "x0": -55,
-   "x1": -33,
-   "y0": -192,
+   "x0": 29,
+   "x1": -117,
+   "y0": -23,
    "y1": -170
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 277,
    "picture": 424
   },
   "horizon": {
@@ -515,19 +491,17 @@
    "standIn": 672,
    "picture": 716,
    "offset": -44
-  },
-  "objects": 19,
-  "part": "haze-rays"
+  }
  },
  {
   "kind": "smoke",
-  "stagedBy": "smoke",
   "picture": "Smoke",
   "stands": "the orb with its rays",
+  "sculptureWidthM": 0.381,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -38,
+   "x0": 530,
+   "x1": 814,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -537,13 +511,13 @@
    "y1": 536
   },
   "boxOffset": {
-   "x0": -51,
-   "x1": -34,
-   "y0": -159,
+   "x0": 30,
+   "x1": -115,
+   "y0": 1,
    "y1": -142
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 283,
    "picture": 429
   },
   "horizon": {
@@ -555,19 +529,17 @@
    "standIn": 672,
    "picture": 714.5,
    "offset": -42
-  },
-  "objects": 20,
-  "part": "smoke-rays"
+  }
  },
  {
   "kind": "dust",
-  "stagedBy": "dust",
   "picture": "Dust",
   "stands": "the wind sculpture: three streams",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 172,
+   "y0": 175,
    "y1": 394
   },
   "pictureBox": {
@@ -579,11 +551,11 @@
   "boxOffset": {
    "x0": 167,
    "x1": -206,
-   "y0": 39,
+   "y0": 42,
    "y1": -148
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 819
   },
   "horizon": {
@@ -595,19 +567,17 @@
    "standIn": 672,
    "picture": 691.5,
    "offset": -19
-  },
-  "objects": 19,
-  "part": "dust-streams"
+  }
  },
  {
   "kind": "windy",
-  "stagedBy": "windy",
   "picture": "Windy",
   "stands": "the wind sculpture: three streams",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 149,
+   "y0": 153,
    "y1": 394
   },
   "pictureBox": {
@@ -619,11 +589,11 @@
   "boxOffset": {
    "x0": 196,
    "x1": -203,
-   "y0": 40,
+   "y0": 44,
    "y1": -178
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 845
   },
   "horizon": {
@@ -635,19 +605,17 @@
    "standIn": 672,
    "picture": 675.5,
    "offset": -3
-  },
-  "objects": 19,
-  "part": "windy-streams"
+  }
  },
  {
   "kind": "hot",
-  "stagedBy": "hot",
   "picture": "Hot",
   "stands": "the orb with its 12 rays, without the thermometer",
+  "sculptureWidthM": 0.385,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -29,
+   "x0": 529,
+   "x1": 815,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -657,13 +625,13 @@
    "y1": 586
   },
   "boxOffset": {
-   "x0": 47,
-   "x1": -91,
-   "y0": -60,
+   "x0": 127,
+   "x1": -171,
+   "y0": 91,
    "y1": -192
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 286,
    "picture": 584
   },
   "horizon": {
@@ -675,19 +643,17 @@
    "standIn": 672,
    "picture": 694,
    "offset": -22
-  },
-  "objects": 20,
-  "part": "hot-rays"
+  }
  },
  {
   "kind": "cold",
-  "stagedBy": "cold",
   "picture": "Cold",
   "stands": "the snow crystal, without its ring of light and the thermometer",
+  "sculptureWidthM": 0.318,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -118,
+   "x0": 554,
+   "x1": 790,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -697,13 +663,13 @@
    "y1": 578
   },
   "boxOffset": {
-   "x0": -33,
-   "x1": -9,
-   "y0": -210,
+   "x0": 72,
+   "x1": -114,
+   "y0": 30,
    "y1": -184
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 236,
    "picture": 422
   },
   "horizon": {
@@ -715,19 +681,17 @@
    "standIn": 672,
    "picture": 693,
    "offset": -21
-  },
-  "objects": 20,
-  "part": "cold-crystal"
+  }
  },
  {
   "kind": "tornado",
-  "stagedBy": "tornado",
   "picture": "Tornado",
   "stands": "the wide flat cloud",
+  "sculptureWidthM": 0.6,
   "standIn": {
    "x0": 449,
    "x1": 895,
-   "y0": 194,
+   "y0": 193,
    "y1": 394
   },
   "pictureBox": {
@@ -739,11 +703,11 @@
   "boxOffset": {
    "x0": 167,
    "x1": -244,
-   "y0": 95,
+   "y0": 94,
    "y1": -91
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 446,
    "picture": 857
   },
   "horizon": {
@@ -755,19 +719,17 @@
    "standIn": 672,
    "picture": 710.5,
    "offset": -38
-  },
-  "objects": 21,
-  "part": "tornado-cloud"
+  }
  },
  {
   "kind": "hurricane",
-  "stagedBy": "hurricane",
   "picture": "Hurricane",
   "stands": "the spiral with its two trailing arms",
+  "sculptureWidthM": 0.562,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": 105,
+   "x0": 463,
+   "x1": 881,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -777,13 +739,13 @@
    "y1": 647
   },
   "boxOffset": {
-   "x0": 212,
-   "x1": -240,
-   "y0": 45,
+   "x0": 226,
+   "x1": -254,
+   "y0": 62,
    "y1": -253
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 418,
    "picture": 898
   },
   "horizon": {
@@ -795,19 +757,17 @@
    "standIn": 672,
    "picture": 686,
    "offset": -14
-  },
-  "objects": 19,
-  "part": "hurricane-spiral"
+  }
  },
  {
   "kind": "clear_night",
-  "stagedBy": "clear_night",
   "picture": "Clear Night",
   "stands": "the crescent",
+  "sculptureWidthM": 0.338,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -91,
+   "x0": 546,
+   "x1": 798,
+   "y0": 123,
    "y1": 394
   },
   "pictureBox": {
@@ -817,13 +777,13 @@
    "y1": 578
   },
   "boxOffset": {
-   "x0": -86,
-   "x1": -50,
-   "y0": -224,
+   "x0": 11,
+   "x1": -147,
+   "y0": -10,
    "y1": -184
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 251,
    "picture": 410
   },
   "horizon": {
@@ -835,19 +795,17 @@
    "standIn": 672,
    "picture": 740,
    "offset": -68
-  },
-  "objects": 23,
-  "part": "clear-night-crescent"
+  }
  },
  {
   "kind": "stars",
-  "stagedBy": "stars",
   "picture": "Clear Night Moon Down",
   "stands": "the large eight-pointed star",
+  "sculptureWidthM": 0.323,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -113,
+   "x0": 552,
+   "x1": 792,
+   "y0": 123,
    "y1": 394
   },
   "pictureBox": {
@@ -857,13 +815,13 @@
    "y1": 602
   },
   "boxOffset": {
-   "x0": -21,
-   "x1": 23,
-   "y0": -258,
+   "x0": 82,
+   "x1": -80,
+   "y0": -22,
    "y1": -208
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 240,
    "picture": 402
   },
   "horizon": {
@@ -875,19 +833,17 @@
    "standIn": 672,
    "picture": 671,
    "offset": 1
-  },
-  "objects": 22,
-  "part": "stars-star"
+  }
  },
  {
   "kind": "partly_cloudy_night",
-  "stagedBy": "partly_cloudy_night",
   "picture": "Partly Cloudy Night",
   "stands": "the crescent with the small cloud in front",
+  "sculptureWidthM": 0.348,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -78,
+   "x0": 543,
+   "x1": 801,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -897,13 +853,13 @@
    "y1": 604
   },
   "boxOffset": {
-   "x0": -22,
-   "x1": -59,
-   "y0": -172,
+   "x0": 72,
+   "x1": -153,
+   "y0": 28,
    "y1": -210
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 259,
    "picture": 483
   },
   "horizon": {
@@ -915,19 +871,17 @@
    "standIn": 672,
    "picture": 712.5,
    "offset": -40
-  },
-  "objects": 22,
-  "part": "partly-cloudy-night-crescent"
+  }
  },
  {
   "kind": "full_moon",
-  "stagedBy": "full_moon",
   "picture": "Full Moon",
   "stands": "the sphere",
+  "sculptureWidthM": 0.37,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -47,
+   "x0": 534,
+   "x1": 810,
+   "y0": 124,
    "y1": 394
   },
   "pictureBox": {
@@ -937,13 +891,13 @@
    "y1": 554
   },
   "boxOffset": {
-   "x0": -45,
-   "x1": -9,
-   "y0": -196,
+   "x0": 40,
+   "x1": -94,
+   "y0": -25,
    "y1": -160
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 275,
    "picture": 410
   },
   "horizon": {
@@ -955,19 +909,17 @@
    "standIn": 672,
    "picture": 699,
    "offset": -27
-  },
-  "objects": 19,
-  "part": "full-moon-sphere"
+  }
  },
  {
   "kind": "northern_lights",
-  "stagedBy": "northern_lights",
   "picture": "Northern Lights",
   "stands": "the crescent",
+  "sculptureWidthM": 0.385,
   "standIn": {
-   "x0": 449,
-   "x1": 895,
-   "y0": -29,
+   "x0": 529,
+   "x1": 815,
+   "y0": 122,
    "y1": 394
   },
   "pictureBox": {
@@ -977,13 +929,13 @@
    "y1": 604
   },
   "boxOffset": {
-   "x0": -15,
-   "x1": -88,
-   "y0": -138,
+   "x0": 65,
+   "x1": -168,
+   "y0": 13,
    "y1": -210
   },
   "widthPx": {
-   "standIn": 445,
+   "standIn": 286,
    "picture": 519
   },
   "horizon": {
@@ -995,8 +947,6 @@
    "standIn": 672,
    "picture": 723.5,
    "offset": -51
-  },
-  "objects": 20,
-  "part": "northern-lights-crescent"
+  }
  }
 ]

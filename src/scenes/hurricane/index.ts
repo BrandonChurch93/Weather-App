@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, EYE, RAIN } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, EYE, RAIN } from './settings';
 
 const UNIT = 'hurricane';
 
@@ -18,6 +18,7 @@ export default defineScene({
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'hurricane-spiral', SCULPTURE, { phase: 0 }),

@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { farAway, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, MIST, MILKY_WAY, SMALL_STARS } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, MIST, MILKY_WAY, SMALL_STARS } from './settings';
 
 const UNIT = 'clear_night';
 
@@ -18,6 +18,7 @@ export default defineScene({
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'clear-night-crescent', SCULPTURE, { phase: 0 }),

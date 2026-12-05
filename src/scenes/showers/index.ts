@@ -6,10 +6,12 @@
 
 import { defineScene } from '../contract';
 import { inSculpture, underSculpture } from '../now/boxes';
+import { loopPhase } from '../../motion/clock';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, SUN, RAIN } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN, RAIN, RATE_HIGH_MMH } from './settings';
 
 const UNIT = 'showers';
+const WHOLE_TURN_RAD = 2 * Math.PI;
 
 export default defineScene({
   unit: UNIT,
@@ -18,6 +20,14 @@ export default defineScene({
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      sculptureWidthM: SCULPTURE_WIDTH_M,
+      air({ input, kind }) {
+        // MOTION 3.5: the rate moves between `kinds.showers.rateMmH` and RATE_HIGH_MMH over the loop, one cycle; at the loop's start it is the config's figure.
+        const low = kind.rateMmH;
+        if (low === null || low === undefined) return {};
+        const swing = (1 - Math.cos(WHOLE_TURN_RAD * loopPhase(input.motionBars))) / 2;
+        return { rateMmH: low + (RATE_HIGH_MMH - low) * swing };
+      },
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'showers-cloud', SCULPTURE, { phase: 0 }),

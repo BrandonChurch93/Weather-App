@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
-import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, SMALL_STARS } from './settings';
+import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SMALL_STARS } from './settings';
 
 const UNIT = 'full_moon';
 
@@ -18,6 +18,7 @@ export default defineScene({
     return stageNow(input, {
       unit: UNIT,
       sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
+      sculptureWidthM: SCULPTURE_WIDTH_M,
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'full-moon-sphere', SCULPTURE, { phase: 0 }),

@@ -7,7 +7,9 @@
 import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
+import type { CameraConfig } from '../src/scenes/camera';
 import type { SceneDefinition as Scene, Staged } from '../src/scenes/contract';
+import { loopBars } from '../src/motion/clock';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -17,6 +19,11 @@ const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const KINDS = Object.keys(config.kinds);
 /** Metres: the room given to floating-point arithmetic. */
 const SMALL_M = 1e-9;
+/** CSS px: the room given to the config's rounded camera figures (12.2 gives the height to 1 mm and the distance to 1 cm, about 1 px at the sculpture). */
+const SMALL_PX = 1.5;
+/** The objects that make a kind's sculpture: `now.sculpture`, and the second piece of the kinds made of two. */
+const SCULPTURE_PIECES = ['now.sculpture', 'now.sun', 'now.back-cloud'];
+const cameraOf = config.camera as unknown as CameraConfig;
 const found = import.meta.glob<{ default: Scene }>('../src/scenes/*/index.ts', { eager: true });
 const scenes = new Map(Object.values(found).map((module) => [module.default.unit, module.default]));
 
@@ -88,6 +95,25 @@ describe('the kinds on Now', () => {
         }
       });
 
+      it('the whole sculpture stands inside the Now box of MOTION 12.2 on the three layouts (ruling D40)', () => {
+        for (const layout of LAYOUTS) {
+          const { camera, objects } = stage(scene!, layout, `/now?kind=${kind}`);
+          const now = cameraOf.now[layout];
+          const pieces = objects.filter((object) => SCULPTURE_PIECES.includes(object.id));
+          expect(pieces.length).toBeGreaterThan(0);
+          for (const piece of pieces) {
+            // The box at the sculpture's own plane, as 12.2 solves it: CSS px of the reference frame.
+            const depth = camera.position[2];
+            const x = (m: number) => camera.axisX + (camera.focalPx * (m - camera.position[0])) / depth;
+            const y = (m: number) => camera.horizonY! - (camera.focalPx * (m - camera.position[1])) / depth;
+            expect(x(piece.at.position[0] - piece.box[0] / 2), `${layout} ${piece.id} left`).toBeGreaterThanOrEqual(now.box.x0 - SMALL_PX);
+            expect(x(piece.at.position[0] + piece.box[0] / 2), `${layout} ${piece.id} right`).toBeLessThanOrEqual(now.box.x1 + SMALL_PX);
+            expect(y(piece.at.position[1] + piece.box[1] / 2), `${layout} ${piece.id} top`).toBeGreaterThanOrEqual(now.box.y0 - SMALL_PX);
+            expect(y(piece.at.position[1] - piece.box[1] / 2), `${layout} ${piece.id} bottom`).toBeLessThanOrEqual(now.box.y1 + SMALL_PX);
+          }
+        }
+      });
+
       it("the air's figures equal the config's", () => {
         const entry = config.kinds[kind] as unknown as Record<string, number | string | null | undefined>;
         for (const layout of LAYOUTS) {
@@ -103,4 +129,43 @@ describe('the kinds on Now', () => {
       });
     });
   }
+
+  it('showers: the rate moves between the config\'s figure and 5 mm/h over the loop, one cycle (MOTION 3.5)', () => {
+    const showers = scenes.get('showers')!;
+    const low = config.kinds.showers.rateMmH!;
+    const at = (share: number) => stage(showers, 'desktop', '/now?kind=showers', loopBars() * share);
+    expect(at(0).air.rateMmH).toBe(low);
+    expect(at(0.5).air.rateMmH).toBeCloseTo(5, 9);
+    expect(at(1).air.rateMmH).toBeCloseTo(low, 9);
+    expect(at(0.25).air.rateMmH).toBeCloseTo((low + 5) / 2, 9);
+    const rain = at(0.5).objects.find((object) => object.id === 'now.rain')!;
+    expect(rain.values.rateMmH).toBeCloseTo(5, 9);
+  });
+
+  it('the air takes the figures the values carry and keeps the config\'s where a value is absent', () => {
+    const held: Record<string, number | string> = { 'now.temp': 55.994, 'wind.speed': 4.0016, 'wind.dir': 270, 'hum.value': 98, 'hum.visibility': 0.2485484768949336, 'now.kind': 'fog' };
+    const values = { get: (name: string) => (name in held ? { raw: held[name] } : undefined), count: () => 0, ids: () => [] };
+    const fog = scenes.get('fog')!;
+    const size = config.sizes.desktop;
+    const { air } = fog.stage({
+      address: parseAddress('/now?kind=fog', config),
+      format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: Date.parse(config.showcase.moment),
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values,
+      config,
+    });
+    expect(air.temperatureF).toBe(55.994);
+    expect(air.windMph).toBe(4.0016);
+    expect(air.windFromDeg).toBe(270);
+    expect(air.humidityPct).toBe(98);
+    expect(air.visibilityM).toBeCloseTo(400, 6);
+    // Absent in the values: the gust stays the config's; the value map has no name for cover, rate or the snow's word.
+    expect(air.gustMph).toBe(config.kinds.fog.gustMph);
+    expect(air.rateMmH).toBe(config.kinds.fog.rateMmH ?? null);
+    expect(air.cloudCoverPct).toBeNull();
+  });
+
+  it.todo('each kind\'s own set gives its air through src/data/source.ts (createSource, source.scene): waits for agent/values on main');
 });

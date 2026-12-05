@@ -7,7 +7,7 @@
 import type { FarBox, InShare } from '../now/boxes';
 
 /** The sculpture's height as a share of its width, from the box read on the picture. */
-export const SCULPTURE_HEIGHT_SHARE = 0.6;
+export const SCULPTURE_HEIGHT_SHARE = 0.59;
 
 export const SCULPTURE: InShare = { x: -0.1, y: -0.1, z: 0, w: 0.8, h: 0.8, d: 0.5 };
 export const BACK_CLOUD: InShare = { x: 0.2, y: 0.1, z: -0.4, w: 0.6, h: 0.8, d: 0.3 };
