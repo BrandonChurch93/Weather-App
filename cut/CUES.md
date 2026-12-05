@@ -1,0 +1,191 @@
+# The cue sheet in plain words
+
+Made by `npm run cut` from `cut/cues.json` and `cut/MAP.json`. Never edited by hand: change the cue sheet and run the command again.
+
+- The body: 6600 frames, 110 s at 60 frames a second (`film.bodySeconds`, `film.fps`). The music starts on frame 0.
+- 20 shots, 69 cues, 9 parts, 46 bars and the ring-out.
+- A frame is the one that holds the instant of its beat, so a cut stands on the frame of its beat or the frame before, never the frame after.
+- The music there: what the map has on that eighth note. "nothing new" means no drum hit starts there.
+- The part `prompt` is before the music, in the With Prompt cut only, and has no cue here.
+
+## Part 1. The street
+
+Frames 0 to 548, 9.150 s, bars 1 to 4.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `street:open` | 1.1 | 0.009 | 0 | nothing new | Frame 0. Cut in on the finished picture: the wet street in low gold light, the walker from behind. A hard cut: shot 1 starts. |
+| `street:drops` | 2.1 | 2.295 | 137 | nothing new | The first drops land on the street and on the walker's shoulders. |
+| `street:rain` | 3.1 | 4.581 | 274 | nothing new | The rain comes on: rings spread in the puddles, the lights slide on the wet ground, the walker's shoulders darken. |
+| `street:pocket` | 4.1 | 6.866 | 411 | nothing new | The walker's hand goes to a pocket. |
+
+## Part 2. The home screen
+
+Frames 549 to 1096, 9.133 s, bars 5 to 8.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `home:phone` | 5.1 | 9.152 | 549 | nothing new | Cut: the phone comes up into the frame, held in the hand, the street soft behind. A hard cut: shot 2 starts. |
+| `home:wake` | 6.1 | 11.438 | 686 | nothing new | The screen lights: an ordinary home screen of dark glass icons, one icon in colour. |
+| `home:glint` | 7.1 | 13.724 | 823 | nothing new | A glint crosses the app's icon; the walk eases to rest over this bar. Fires glint on home screen icon. |
+| `home:tap` | 8.3 | 17.152 | 1029 | nothing new | The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane. Fixed: it may not be moved. Fires opening, film on home screen icon. Touch: tap. |
+
+## Part 3. The app opens
+
+Frames 1097 to 1508, 6.867 s, bars 9 to 11.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `opens:arrive` | 9.1 | 18.295 | 1097 | kick | The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10. Fixed: it may not be moved. Fires opening, first launch on now. Held off from here until a cue fires them: bow.shoot. |
+| `opens:rain` | 10.1 | 20.581 | 1234 | kick | Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart. Fires opening, first launch (beat 5) on rainbow. |
+| `opens:bow` | 11.1 | 22.866 | 1371 | kick | The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
+
+## Part 4. In the hand
+
+Frames 1509 to 2056, 9.133 s, bars 12 to 15.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `hand:close` | 12.1 | 25.152 | 1509 | kick | Cut: closer on the phone, over the thumb. The thumb is down on the point of light labelled NOW and starts to carry it round the ring. A hard cut: shot 3 starts. Fires dragging the hours on now, hour ring. Touch: drag start. |
+| `hand:turn` | 12.3 | 26.295 | 1577 | kick | The thumb lets go. The point lands on the hour, 3 hours on, in the night. The sky has followed. Fires dragging the hours (landing) on now, hour ring. Touch: drag end. |
+| `hand:now` | 13.1 | 27.438 | 1646 | kick | The thumb taps the word NOW. The hour runs back to now over this bar. Fires hour to hour on now. Touch: tap. |
+| `hand:bow` | 13.3 | 28.581 | 1714 | kick | The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). |
+| `hand:gust` | 14.1 | 29.724 | 1783 | kick | Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water. Fires gust on rainbow. |
+| `hand:push` | 15.1 | 32.009 | 1920 | kick | The film camera starts into the phone's screen. It arrives on sizes:phone. Film camera: push. |
+| `hand:drip` | 15.3 | 33.152 | 1989 | kick | A drop swells under the cloud and lets go on the beat, as the screen fills the frame. Fires drip on rainbow (on the beat: the let-go). |
+
+## Part 5. Three sizes
+
+Frames 2057 to 2468, 6.867 s, bars 16 to 18.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `sizes:phone` | 16.1 | 34.295 | 2057 | snare | The phone's pane is the whole frame. The pane starts to widen. Fixed: it may not be moved. Fires size to size on now. Film camera: widen. |
+| `sizes:ipad` | 16.3 | 35.438 | 2126 | nothing new | The pane reaches iPad size on the roll and keeps widening. Fires size to size on now. |
+| `sizes:desktop` | 17.1 | 36.581 | 2194 | kick and snare | The pane reaches desktop size on the drop. Desktop Now. Fixed: it may not be moved. |
+| `sizes:sun` | 17.3 | 37.724 | 2263 | kick | The sun breaks again across the wide water. Fires sunbreak on rainbow. |
+| `sizes:gust` | 18.1 | 38.866 | 2331 | kick and snare | A gust leans the rain; desktop Now holds to be read. Fires gust on rainbow. |
+
+## Part 6. The tour
+
+Frames 2469 to 3290, 13.700 s, bars 19 to 24.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `tour:night` | 19.1 | 41.152 | 2469 | kick and snare | Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats. A hard cut: shot 4 starts. Fires screen to screen (from its third beat) on tonight. |
+| `tour:hours` | 20.1 | 43.438 | 2606 | kick and snare | The hour sculptures glint in order from now, one on each half beat of the bar. Fires glint on tonight, hour sculptures. |
+| `tour:week` | 21.1 | 45.724 | 2743 | kick and snare | Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them. A hard cut: shot 5 starts. Fires screen to screen (from its third beat) on this week. Held off from here until a cue fires them: lightning.glow. |
+| `tour:drip` | 22.1 | 48.009 | 2880 | kick | A drop falls from each rainy day's icon, the second on 22.3. Fires drip on this week, rainy days. |
+| `tour:map` | 23.1 | 50.295 | 3017 | kick and snare | Cut: desktop, the Map at its national view, the country in cast glass, on a recorded day of real data. It arrives in the first 2 beats. A hard cut: shot 6 starts. Fires screen to screen (from its third beat) on map. Held off from here until a cue fires them: lightning.strike, lightning.glow. Plays the recorded day of `film.realDataDay`. |
+| `tour:dataline` | 23.2 | 50.866 | 3051 | kick and snare | The real-data line is at full strength, after a fade up over the half beat before. It stands alone and stays to the cut on 25.1. Text of the film's own layer: the words of film.realDataLine, fading up over 0.5 beat from frame 3034, gone at 25.1 (frame 3291). |
+| `tour:play` | 23.3 | 51.438 | 3086 | kick and snare | The time bar's knob starts to run, one hour on each beat. Each hour label lights as the knob passes it and the country's weather moves with it. Fires time bar, one hour step per beat on map, time bar. |
+| `tour:steps` | 24.1 | 52.581 | 3154 | kick and snare | The knob is on the second hour. It goes on, an hour a beat, to the sixth hour at the cut. Fires time bar, one hour step per beat (steps 2 to 6) on map, time bar. |
+
+## Part 7. The desk
+
+Frames 3291 to 4388, 18.300 s, bars 25 to 32.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `desk:dark` | 25.1 | 54.866 | 3291 | kick and snare | Cut: the dark room. Three devices, one clear night sky on all three. A hard cut: shot 7 starts. Fixed: it may not be moved. |
+| `desk:stars` | 25.3 | 56.009 | 3360 | nothing new | Stars brighten in turn on all three screens. Fires twinkle on clear_night. |
+| `desk:lights` | 26.1 | 57.152 | 3429 | nothing new | The sky on all three changes to the northern lights over this bar. Fires kind to kind on northern_lights. |
+| `desk:surge` | 27.1 | 59.438 | 3566 | nothing new | The northern lights surge on all three screens and colour the desk. Fires aurora.surge on northern_lights. |
+| `desk:gather` | 28.1 | 61.724 | 3703 | nothing new | The storm gathers: all three change to the thunderstorm over this bar. Its lightning is held off. Fires kind to kind on thunderstorm. Held off from here until a cue fires them: lightning.strike, lightning.glow. |
+| `desk:strike` | 29.1 | 64.009 | 3840 | nothing new | Lightning in all three clouds, in the same frame, lights the room. The first lightning of the film. Fixed: it may not be moved. Fires lightning.strike on thunderstorm. |
+| `desk:glow` | 30.1 | 66.295 | 3977 | nothing new | Light flickers deep inside the three clouds. Fires lightning.glow on thunderstorm. |
+| `desk:dive` | 31.1 | 68.581 | 4114 | nothing new | The film camera starts into the monitor: slowly through the near silence, faster with the riser. Fixed: it may not be moved. Film camera: dive. |
+| `desk:glow2` | 31.3 | 69.724 | 4183 | nothing new | The clouds flicker again, nearer. Fires lightning.glow on thunderstorm. |
+| `desk:glow3` | 32.2 | 71.438 | 4286 | nothing new | The clouds flicker a third time as the riser starts; the monitor's cloud fills the frame. Fires lightning.glow on thunderstorm. |
+
+## Part 8. The close-ups
+
+Frames 4389 to 6170, 29.700 s, bars 33 to 45.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `closeups:first` | 33.1 | 73.152 | 4389 | kick and snare | The dive ends a hand's width from the storm cloud and the cloud strikes. No interface from here. Not a cut. Fixed: it may not be moved. Fires lightning.strike on thunderstorm. |
+| `closeups:sunny` | 34.1 | 75.438 | 4526 | kick and snare | Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3. A hard cut: shot 8 starts. Kind: sunny. Fires flare on sunny (on the beat: start). |
+| `closeups:full_moon` | 35.1 | 77.724 | 4663 | kick and snare | Cut: full_moon. A hard cut: shot 9 starts. Kind: full_moon. |
+| `closeups:glint` | 35.3 | 78.867 | 4731 | kick and snare | A glint runs the moon's rim. Fires glint on full_moon (on the beat: peak). |
+| `closeups:snow` | 36.1 | 80.009 | 4800 | kick | Cut: snow. Frost starts to grow across the glass and grows through the bar. A hard cut: shot 10 starts. Kind: snow. Fires frost.grow on snow (on the beat: start). |
+| `closeups:hot` | 37.1 | 82.295 | 4937 | kick and snare | Cut: hot. A hard cut: shot 11 starts. Kind: hot. |
+| `closeups:mercury` | 37.2 | 82.867 | 4971 | kick and snare | The mercury runs up, overshoots on the beat and sets. Fires mercury.set on hot (on the beat: the overshoot; it starts on 37.1). |
+| `closeups:showers` | 38.1 | 84.581 | 5074 | kick and snare | Cut: showers. A hard cut: shot 12 starts. Kind: showers. |
+| `closeups:drip` | 38.3 | 85.724 | 5143 | kick and snare | A drop swells under the cloud and lets go on the beat. Fires drip on showers (on the beat: the let-go). |
+| `closeups:blizzard` | 39.1 | 86.867 | 5211 | kick and snare | Cut: blizzard. A hard cut: shot 13 starts. Kind: blizzard. |
+| `closeups:whiteout` | 39.2 | 87.438 | 5246 | kick and snare | A gust drives the snow across the frame. Fires gust on blizzard (on the beat: start). |
+| `closeups:run` | 40.1 | 89.152 | 5349 | nothing new | Cut: smoke. The sun flares red through the smoke. The fast run: four shots on the four beats of the bar. A hard cut: shot 14 starts. Kind: smoke. Fires flare on smoke (on the beat: start). |
+| `closeups:run2` | 40.2 | 89.724 | 5383 | hat | Cut: ice. A drop lets go from the ice. A hard cut: shot 15 starts. Kind: ice. Fires drip on ice (on the beat: the let-go). |
+| `closeups:run3` | 40.3 | 90.295 | 5417 | nothing new | Cut: dust. A gust lifts the dust. A hard cut: shot 16 starts. Kind: dust. Fires gust on dust (on the beat: start). |
+| `closeups:run4` | 40.4 | 90.867 | 5451 | nothing new | Cut: heavy_rain. A sheet of rain crosses. A hard cut: shot 17 starts. Kind: heavy_rain. Fires sheet on heavy_rain (on the beat: start). |
+| `closeups:tornado` | 41.1 | 91.438 | 5486 | kick and snare | Cut: tornado. The funnel is on its way down. A hard cut: shot 18 starts. Kind: tornado. |
+| `closeups:touchdown` | 41.4 | 93.152 | 5589 | kick and snare | The funnel touches down on the beat. Fires funnel.touch on tornado (on the beat: the touch; it starts on 41.1). |
+| `closeups:hurricane` | 42.1 | 93.724 | 5623 | kick and snare | Cut: hurricane. A hard cut: shot 19 starts. Kind: hurricane. |
+| `closeups:tear` | 42.2 | 94.295 | 5657 | kick | A gust tears the rain sideways. Fires gust on hurricane (on the beat: start). |
+| `closeups:back` | 43.1 | 96.009 | 5760 | kick and snare | Cut: the glass cloud in the evening rain of the moment, close. No bow yet. A hard cut: shot 20 starts. Kind: rainbow. Held off from here until a cue fires them: bow.shoot. |
+| `closeups:bow` | 43.2 | 96.581 | 5794 | kick | The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back. Fires bow.shoot on rainbow (on the beat: launch; the landing is 1 beat later). Film camera: pull back. |
+| `closeups:desktop` | 44.1 | 98.295 | 5897 | kick and snare | The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow. Fires form on now, desktop. |
+| `closeups:ipad` | 44.3 | 99.438 | 5966 | kick and snare | The pane reaches iPad size and keeps narrowing. Fires size to size on now. |
+| `closeups:iphone` | 45.1 | 100.581 | 6034 | kick and snare | The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen. Fires size to size on now. |
+| `closeups:sun` | 45.3 | 101.724 | 6103 | kick and snare | The sun breaks under the cloud on the phone's screen. Fires sunbreak on rainbow (on the beat: start of the rise). |
+
+## Part 9. The return
+
+Frames 6171 to 6599, 7.150 s, bars 46 to 46.
+
+| Cue | Bar and beat | Seconds | Frame | The music there | What happens |
+| --- | --- | --- | --- | --- | --- |
+| `return:hand` | 46.1 | 102.867 | 6171 | kick and snare | The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut. Fixed: it may not be moved. |
+| `return:bow` | 46.3 | 104.009 | 6240 | nothing new | The phone is down. The real bow stands over the street, where the app said. |
+| `return:hold` | 105.152 s | 105.152 | 6309 | the ring-out | The ring-out. The shot holds and the world does not freeze: the walker walks on, the rain thins, the bow stands. To frame 6599. |
+
+## The shots
+
+| Shot | Starts on | Part | From | First frame | Last frame | Frames | Seconds | Beats |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `street:open` | street | 1.1 | 0 | 548 | 549 | 9.150 | 16 |
+| 2 | `home:phone` | home, opens | 5.1 | 549 | 1508 | 960 | 16.000 | 28 |
+| 3 | `hand:close` | hand, sizes | 12.1 | 1509 | 2468 | 960 | 16.000 | 28 |
+| 4 | `tour:night` | tour | 19.1 | 2469 | 2742 | 274 | 4.567 | 8 |
+| 5 | `tour:week` | tour | 21.1 | 2743 | 3016 | 274 | 4.567 | 8 |
+| 6 | `tour:map` | tour | 23.1 | 3017 | 3290 | 274 | 4.567 | 8 |
+| 7 | `desk:dark` | desk, closeups | 25.1 | 3291 | 4525 | 1235 | 20.583 | 36 |
+| 8 | `closeups:sunny` | closeups | 34.1 | 4526 | 4662 | 137 | 2.283 | 4 |
+| 9 | `closeups:full_moon` | closeups | 35.1 | 4663 | 4799 | 137 | 2.283 | 4 |
+| 10 | `closeups:snow` | closeups | 36.1 | 4800 | 4936 | 137 | 2.283 | 4 |
+| 11 | `closeups:hot` | closeups | 37.1 | 4937 | 5073 | 137 | 2.283 | 4 |
+| 12 | `closeups:showers` | closeups | 38.1 | 5074 | 5210 | 137 | 2.283 | 4 |
+| 13 | `closeups:blizzard` | closeups | 39.1 | 5211 | 5348 | 138 | 2.300 | 4 |
+| 14 | `closeups:run` | closeups | 40.1 | 5349 | 5382 | 34 | 0.567 | 1 |
+| 15 | `closeups:run2` | closeups | 40.2 | 5383 | 5416 | 34 | 0.567 | 1 |
+| 16 | `closeups:run3` | closeups | 40.3 | 5417 | 5450 | 34 | 0.567 | 1 |
+| 17 | `closeups:run4` | closeups | 40.4 | 5451 | 5485 | 35 | 0.583 | 1 |
+| 18 | `closeups:tornado` | closeups | 41.1 | 5486 | 5622 | 137 | 2.283 | 4 |
+| 19 | `closeups:hurricane` | closeups | 42.1 | 5623 | 5759 | 137 | 2.283 | 4 |
+| 20 | `closeups:back` | closeups, return | 43.1 | 5760 | 6599 | 840 | 14.000 | to the end |
+
+## The checks
+
+| Check | Result | Line |
+| --- | --- | --- |
+| `sheet-form` | pass | beat-sync/cues 1 at 60 frames a second, a body of 110 s, 6600 frames |
+| `map-names-track` | pass | the map is of the track music.sha256 a3720e1ed92c |
+| `map-holds-film` | pass | 46 bars end at 105.152 s, inside the body of 110 s and the file's 110.08 s |
+| `cue-names` | pass | 69 cues, each named by its part, a colon and a word, none twice |
+| `parts-known` | pass | every cue's part is one of film.parts and is the part it is written under |
+| `cue-places` | pass | every cue stands on a bar and beat of the map, or in seconds outside the bars, inside the body |
+| `cue-expects` | pass | the map has what every cue expects at its place |
+| `parts-have-cues` | pass | street 4, home 4, opens 3, hand 7, sizes 5, tour 8, desk 10, closeups 25, return 3 |
+| `parts-in-order` | pass | in time the parts follow film.parts and no two cues share a frame |
+| `fixed-cues` | pass | home:tap 8.3, opens:arrive 9.1, sizes:phone 16.1, sizes:desktop 17.1, desk:dark 25.1, desk:strike 29.1, desk:dive 31.1, closeups:first 33.1, return:hand 46.1 |
+| `fixed-on-hit` | pass | home:tap frame 1029 (no measured onset in the map at 8.3; the grid is the hit); opens:arrive frame 1097, hit frame 1098; sizes:phone frame 2057, hit frame 2057; sizes:desktop frame 2194, hit frame 2194; desk:dark frame 3291, hit frame 3292; desk:strike frame 3840, hit frame 3840; desk:dive frame 4114 (no measured onset in the map at 31.1; the grid is the hit); closeups:first frame 4389, hit frame 4389; return:hand frame 6171, hit frame 6172 |
+| `bar-change` | pass | every bar from 1 to 46 has a cue |
+| `shots-fit` | pass | 20 shots; the shortest is 1 beat(s), in the bar with the muted downbeat (40); elsewhere at least film.minShotBeats 2 |
+| `max-shots` | pass | 20 shots, film.maxShots 23 |
+| `no-gap-no-overlap` | pass | 20 shots cover frames 0 to 6599 once each |
+| `total` | pass | 6600 frames, 110.000 s at 60 frames a second |
+| `parts-tile` | pass | 9 parts cover frames 0 to 6599 once each |
+| `film-text` | pass | tour:dataline: fade from frame 3034, full on 3051, gone on 3291, inside the shot of tour:map |
+
+The track: `music.sha256` a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306. The whole take, bars 1 to 46 and the ring-out, with no rearrangement.
