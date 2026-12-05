@@ -10,7 +10,8 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { APP_PIXELS_CAP, CUTS, FILM_PAGE, MOVES_THROUGH_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { APP_PIXELS_CAP, CUTS, FILM_PAGE, MOVES_THROUGH_THE_APP, ADDRESS_NAMES_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
+import { withCaptureNames } from './names';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
 
@@ -141,6 +142,7 @@ async function start(): Promise<void> {
       }
       let pane = state.camera.pane;
       let size = state.appFrame;
+      const named = (address: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(address, n) : address);
       if (throughTheApp) {
         // The runtime draws any instant of a move (agreed with its keeper, Dec 5, 2026): a frame inside or after a
         // move is `setMove` at the film's bars, any other frame is `setAddress` at the film's bars. The film does
@@ -161,9 +163,9 @@ async function start(): Promise<void> {
             const now = app.info().format as { width: number; height: number };
             address = withSize(state.address, now.width, now.height);
           }
-          await app.setAddress(address, null, bars);
+          await app.setAddress(named(address), null, bars);
           await setMove(asked, null, bars);
-        } else await app.setAddress(state.address, null, bars);
+        } else await app.setAddress(named(state.address), null, bars);
         addressNow = null;
         const format = app.info().format as { width: number; height: number };
         if (format.width !== size.width || format.height !== size.height) {
@@ -173,9 +175,10 @@ async function start(): Promise<void> {
           size = { width: format.width, height: format.height };
         }
       } else {
-        if (state.address !== addressNow) {
-          await app.setAddress(state.address, null, 0);
-          addressNow = state.address;
+        const address = named(state.address);
+        if (address !== addressNow) {
+          await app.setAddress(address, null, 0);
+          addressNow = address;
         }
         await app.frame(n);
       }

@@ -128,3 +128,10 @@ export type CutName = (typeof CUTS)[number];
  * False: the film draws as before it existed, whatever the app carries.
  */
 export const MOVES_THROUGH_THE_APP = true;
+
+/**
+ * The capture-only address names (`opening`, `ui`, `ahead`, `touch`) are added to the app's address frame by frame
+ * (src/film/names.ts). False until src/app/address.ts carries them: an address name the app does not know is the
+ * app's to refuse, and the film is not to find that out on a whole run.
+ */
+export const ADDRESS_NAMES_IN_THE_APP = false;
