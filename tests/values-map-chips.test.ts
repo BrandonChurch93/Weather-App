@@ -166,8 +166,8 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(under('rain', box).ids('city')).toEqual(['denver-co', 'el-paso-tx', 'albuquerque-nm', 'colorado-springs-co', 'aurora-co', 'lubbock-tx']);
     // The cities the line names stand before the others; the others by population (7.6: 15 to under 40 degrees, 250,000 or more).
     expect(under('wind', box).ids('city')).toEqual(['denver-co', 'albuquerque-nm', 'el-paso-tx', 'colorado-springs-co', 'aurora-co', 'lubbock-tx']);
-    // The same box on a desktop keeps the desktop's form: no city in view reaches 20 mph, so the line is left out.
-    expect(wordsOf('wind', { ...box, layout: 'desktop' })).toBe('Wind across the Plains. / ');
+    // The same box on a desktop: no headline city in view reaches 20 mph, so the iPhone form of the line is used (3.11).
+    expect(wordsOf('wind', { ...box, layout: 'desktop' })).toBe('Wind across the Plains. / Strongest east of Denver. 12 mph in Albuquerque.');
   });
 
   it('the four iPhone maps at the stage\'s opening view: the rule\'s own words and cities, which differ from the pictures (10.8, SCREENS 12 row 5)', () => {

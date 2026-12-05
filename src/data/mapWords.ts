@@ -221,8 +221,9 @@ function mapFieldParts(whole: MapRead, context: MapContext, view: MapSeen | null
   const windiest = first(read.cities.filter((city) => city.wind !== null), (city) => city.wind!.mph)[0];
   const reached = windiest && windiest.wind!.mph >= WINDY_FROM_MPH && windiest.wind!.fromDeg !== null ? windiest : null;
   const across = reached ? regionOfCity(reached) : read.windRegion;
-  if (across && phone) {
-    // On iPhone: "Strongest {compass word} of {current place}. {n} mph in {city}." from the same field: the side of
+  if (across && (phone || !reached)) {
+    // On iPhone, and on any layout when no headline city in view reaches 20 mph (3.11):
+    // "Strongest {compass word} of {current place}. {n} mph in {city}." from the same field: the side of
     // the current place on which the cells at 20 mph or more lie (their middle), and the windiest headline city in view.
     const here = context.current && typeof context.current.latitude === 'number' && typeof context.current.longitude === 'number' ? { latitude: context.current.latitude, longitude: context.current.longitude } : null;
     const strong = here ? middleOfCells(cells?.windy, holds) : null;

@@ -65,7 +65,7 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false } })?.['map.line']?.text).toBe('95° in Phoenix.');
     expect(at(95, { ...QUIET, current: { name: 'Denver', coolerBehindRain: true } })?.['map.line']?.text).toBe('95° in Phoenix. Cooler behind the rain in Denver.');
   });
-  it('wind: the headline city with the highest wind at 20 mph or more; the gust sentence needs a warning with a gust; under 20 the region comes from the cells and no line is written', () => {
+  it('wind: the headline city with the highest wind at 20 mph or more; the gust sentence needs a warning with a gust; under 20 the region comes from the cells and the line takes its iPhone form', () => {
     const omaha = city('Omaha', 'NE', 41.2565, -95.9345, { wind: { mph: 21, fromDeg: 180, gustMph: 30 } });
     const calm = city('Chicago', 'IL', 41.8781, -87.6298, { wind: { mph: 19, fromDeg: 270, gustMph: null } });
     const windy = mapFieldWords({ cities: [calm, omaha], windRegion: null, cloudRegion: null }, QUIET).wind;
@@ -74,7 +74,12 @@ describe('the rules of the map headline on temperature, wind and cloud (3.11)', 
     expect(withStorm?.['map.line']?.text).toBe('South at 21 mph in Omaha. Gusts to 70 mph near Atlanta.');
     expect(mapFieldWords({ cities: [calm, omaha], windRegion: null, cloudRegion: null }, { ...QUIET, storm: { city: 'Atlanta', gustMph: null } }).wind?.['map.line']?.text).toBe('South at 21 mph in Omaha.');
     const byCells = mapFieldWords({ cities: [calm], windRegion: 'Rockies', cloudRegion: null }, QUIET).wind;
-    expect([byCells?.['map.headline']?.text, byCells?.['map.line']]).toEqual(['Wind across the Rockies.', undefined]);
+    // 3.11: when no headline city in view reaches 20 mph the iPhone form of the line is used. Its first sentence
+    // needs the current place and the cells at 20 mph or more; here there is neither, so the city's sentence stands alone.
+    expect([byCells?.['map.headline']?.text, byCells?.['map.line']?.text]).toEqual(['Wind across the Rockies.', '19 mph in Chicago.']);
+    const cells = { windy: { latitude: [39.7, 39.8], longitude: [-101, -100.5], region: ['Plains', 'Plains'], frontRange: [false, false] }, overcast: null, clear: null };
+    const fromDenver = mapFieldWords({ cities: [calm], windRegion: 'Plains', cloudRegion: null, cells }, { ...QUIET, current: { name: 'Denver', coolerBehindRain: false, latitude: 39.7392, longitude: -104.9903 } }).wind;
+    expect(fromDenver?.['map.line']?.text).toBe('Strongest east of Denver. 19 mph in Chicago.');
     expect(mapFieldWords({ cities: [calm], windRegion: null, cloudRegion: null }, QUIET).wind).toBeUndefined();
   });
   it('cloud: the two headline cities with the most cloud at 88 percent or more that are not under a warning, larger population first on a tie', () => {
