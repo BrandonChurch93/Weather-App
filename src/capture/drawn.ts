@@ -14,7 +14,7 @@ import {
   breathing, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  FROM_BEFORE, READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Leg, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
@@ -320,6 +320,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   // The opening (9.3): live it counts from the runtime's first frame, motion bar 0; in capture the address holds its beat.
   let openingForm: OpeningForm | null = address.mode === 'capture' ? null : options.opening ?? null;
   let openingDataAt: number | null = null;
+  let openingWasRead = false;
+  /** The opening as the events are told of it. */
+  let openingTold: EventMove | null = null;
   const dataOnHand = (): boolean => address.state !== 'first-open' && (options.values ? options.values(address, worldMs) !== null : true);
   const openingRead = (): OpeningRead | null => {
     if (address.mode === 'capture') {
@@ -327,7 +330,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     }
     if (openingForm === null) return null;
     const beats = beatsOfBars(motionBars);
-    if (openingDataAt === null && dataOnHand()) openingDataAt = beats;
+    // Data on hand on the first frame the opening is read was there from the start: the turn is in time, as written. Data that comes later comes on its own beat.
+    if (openingDataAt === null && dataOnHand()) openingDataAt = openingWasRead ? beats : 0;
+    openingWasRead = true;
     const read = openingAt({ form: openingForm, beats, dataAtBeats: openingDataAt, reducedMotion: mover.reducedMotion });
     if (read === null) openingForm = null;
     return read;
@@ -464,9 +469,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const frame = opening ? { ...staged, objects: openingObjects(staged.objects, opening) } : staged;
     tellEventsOfMoves();
     // The opening is a move to the events: none of the schedule inside it, and what belongs to the kind's arrival on its beats (the bow, 3.6).
-    const openingMoves: EventMove[] = opening && opening.state === 'opening'
-      ? [{ startBars: openingStartBars(opening), endBars: openingStartBars(opening) + barsOfBeats(opening.lengthBeats), spec: openingMove(opening.form), fromKind: null, toKind: frame.air.kind, reduced: mover.reducedMotion }]
-      : [];
+    // Live it is remembered after its end as any move is, so that nothing the schedule began before it comes up half run.
+    if (opening && opening.state === 'opening') {
+      openingTold = { startBars: openingStartBars(opening), endBars: openingStartBars(opening) + barsOfBeats(opening.lengthBeats), spec: openingMove(opening.form), fromKind: null, toKind: frame.air.kind, reduced: mover.reducedMotion, heldFromBars: FROM_BEFORE };
+    } else if (address.mode === 'capture' || (openingTold && movesRemembered([openingTold], motionBars).length === 0)) openingTold = null;
+    const openingMoves: EventMove[] = openingTold ? [openingTold] : [];
     events = eventsOfFrame({ seed: config.seed, kind: frame.air.kind, motionBars, moves: [...openingMoves, ...eventMoves], cues, reducedMotion: mover.reducedMotion });
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     const camera = cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read());

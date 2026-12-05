@@ -61,7 +61,16 @@ export function cueShare(span: CueSpan, motionBars: MotionBars): Share | null {
 }
 
 /** A move the events are told of: its span, its spec and the kinds at its two ends. */
-export interface EventMove { startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean }
+export interface EventMove {
+  startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean;
+  /** The bar the schedule is held off from, where it is not the move's own start: the opening holds it off from before it began (`FROM_BEFORE`). */
+  heldFromBars?: MotionBars;
+}
+/**
+ * The opening is where the app begins (9.3): no event of the schedule began before it. The schedule repeats, so
+ * without this an event whose start falls before bar 0 would be found running on the first frames.
+ */
+export const FROM_BEFORE: MotionBars = Number.NEGATIVE_INFINITY;
 /** One event running in a frame. */
 export interface RunningEvent extends EventState {
   /** What the cue was meant for (the cue sheet's `on`), or null. */
@@ -150,7 +159,8 @@ export function eventsOfFrame(input: EventsInput): RunningEvent[] {
     const lines = linesFor(input.kind, input.reducedMotion);
     if (lines.some((line) => line.timesPerSchedule > 0)) {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
-      for (const one of eventsAt(schedule, input.motionBars, input.moves)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {

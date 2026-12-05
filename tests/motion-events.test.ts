@@ -25,6 +25,19 @@ const starts = (more: Partial<motion.EventsInput> = {}, fromBars = 0, bars = SCH
 const count = (list: { name: string }[], name: string) => list.filter((one) => one.name === name).length;
 
 describe('events on their schedule (M6, 2.1)', () => {
+  it('the opening holds the schedule off from before it began: an event the repeating schedule starts before bar 0 does not run on the first frames', () => {
+    const opening = (heldFromBars?: number): motion.EventMove => ({ startBars: 0, endBars: 2, spec: motion.openingMove('first'), fromKind: null, toKind: 'rainbow', reduced: false, ...(heldFromBars === undefined ? {} : { heldFromBars }) });
+    // The case exists: with the opening told as a move like any other, something of the schedule runs across bar 0.
+    const across = [];
+    for (let b = 0; b < 2; b += FRAME) for (const one of at(b, { moves: [opening()] })) if (one.by === 'schedule') across.push(one);
+    expect(across.length).toBeGreaterThan(0);
+    expect(across.every((one) => one.startBars < 0)).toBe(true);
+    // Told as the opening, nothing of the schedule runs inside it, and the schedule starts again after it.
+    for (let b = 0; b < 2; b += FRAME) expect(at(b, { moves: [opening(motion.FROM_BEFORE)] }).filter((one) => one.by === 'schedule')).toEqual([]);
+    const after = starts({ moves: [opening(motion.FROM_BEFORE)] }, 2, SCHEDULE);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((one) => one.startBars >= 2)).toBe(true);
+  });
   it('the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each start on a whole beat, no two on one beat', () => {
     const all = starts();
     expect(count(all, 'gust')).toBe(2);
