@@ -258,6 +258,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(after.count('storm')).toBe(0);
     expect(after.state).toBe('storm-ended');
     expect(after.get('storm.until')?.text).toBe(until);
+    expect(`Ended ${after.get('storm.untilTime' as never)?.text}`).toBe(until!.replace('Until', 'Ended'));
     expect(after.get('warning.event')?.text).toBe(source.values(storm, INSTANT + 61 * 1000).get('warning.event')?.text);
     // A storm never shown is not "ended": with none left the Map draws.
     expect(source.values({ ...storm, storm: 'never-seen' }, INSTANT + 61 * 1000).state).toBe('no-storm');
