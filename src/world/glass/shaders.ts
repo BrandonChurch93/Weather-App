@@ -3,6 +3,7 @@
 import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
+import { GLASS } from './settings';
 
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
@@ -18,12 +19,71 @@ ${GUARD}
 varying vec3 vWp, vN; varying float vR;
 void main(){ gl_FragColor = vec4(safeNormalize(vN), length(vWp - cameraPosition)); }`;
 
+// The solid body as it stands for every large solid (the sun's ball, the moon, the ring): unchanged by the small bodies' glass below.
+const SOLID_BODY = /* glsl */ `  // A body with no hollow: in by the near face, across the glass, out by the far face of the ball that fits it here.
+  vec3 C = vWp - N * R;
+  vec3 dg = refract(V, N, 1.0 / uIor);
+  float chord = 2.0 * R * max(dot(-N, dg), 0.0);
+  vec3 P2 = vWp + dg * chord; vec3 N2 = safeNormalize(P2 - C);
+  vec3 dout = refract(dg, -N2, uIor);
+  if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
+  float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
+#if ROUTE == 1
+  vec3 trans = env(dout);
+#else
+  vec2 uvs = proj(P2 + dout * uReach);
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
+#endif
+  // sunLine by the path again: the path is shortest for the ray that grazes the outline, and the line stands there.
+  float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
+  float sunShare = safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
+  float skyShare = sunShare;
+`;
+
+// The small bodies' glass (lead's ruling D80; the family's builder keeps it). A solid that knows three things more:
+// its true radius under the floor (the floor is the dress's named setting), a slab where the ball that fits a face is
+// thicker than the body (in at one face, across the thickness, out by the parallel face, so the leaving ray keeps the
+// entering direction and the body shows what is under and behind it, shifted a little), and a reach of its own for
+// each of the two ways out. Its tint is what the glass takes along the path it truly crosses.
+const SMALL_SOLID = /* glsl */ `
+  vec3 C = vWp - N * R;
+  vec3 dg = refract(V, N, 1.0 / uIor);
+  float cg = max(dot(-N, dg), 0.0);
+  float chord = 2.0 * R * cg;
+  float across = uSlabM / max(cg, 0.05);
+  bool isSlab = uSlabM > 0.0 && across < chord;
+  if(isSlab) chord = across;
+  vec3 P2 = vWp + dg * chord; vec3 N2 = isSlab ? N : safeNormalize(P2 - C);
+  vec3 dout = refract(dg, -N2, uIor);
+  if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
+  float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
+#if ROUTE == 1
+  vec3 trans = env(dout);
+#else
+  vec2 uvs = proj(P2 + dout * (isSlab ? uSlabReach : uOwnReach));
+  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
+#endif
+  // sunLine by the path, as the large solid has it; a slab's flat face carries no line (its rolled rim does).
+  float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
+  float sunShare = isSlab ? 0.0 : safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
+  float skyShare = sunShare;
+`;
+
+/** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
+export interface GlassOwn {
+  /** The least radius, metres, a face is bent by. GLASS.floorM where none is given. */
+  floorM?: number;
+  /** True for a solid drawn by the small bodies' branch (true radius, slab, reaches of its own). */
+  small?: boolean;
+}
+const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
 // body: the cloud's own shell where nothing is said; 'solid' is a body with no hollow (platforms, the sun's ball, the
 // moon, the ring). ownShape: true for the large cloud alone, whose lobes and vapour the shader knows; a mesh dressed
 // through ./dress.ts takes its faces from its own normals and has no vapour inside yet.
-export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid' = 'shell', ownShape = true): string { return /* glsl */ `
+export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid' = 'shell', ownShape = true, own: GlassOwn = {}): string { return /* glsl */ `
 #define ROUTE ${route}
 #define SOLID ${body === 'solid' ? 1 : 0}
 #define OWN_SHAPE ${ownShape ? 1 : 0}
@@ -36,7 +96,7 @@ uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${own.small ? 'uniform float uSlabM, uSlabReach, uOwnReach;\n' : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 vec3 bodyLight(Light L){ return L.sun; }
@@ -103,7 +163,7 @@ void main(){
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
   vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
-  float R = max(vR, 0.02); float w = min(uWall * R, uWallM);
+  float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)}); float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
   float Rc = faceRadius(vWp, V, N, R);
 #else
@@ -130,25 +190,7 @@ void main(){
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-  // A body with no hollow: in by the near face, across the glass, out by the far face of the ball that fits it here.
-  vec3 C = vWp - N * R;
-  vec3 dg = refract(V, N, 1.0 / uIor);
-  float chord = 2.0 * R * max(dot(-N, dg), 0.0);
-  vec3 P2 = vWp + dg * chord; vec3 N2 = safeNormalize(P2 - C);
-  vec3 dout = refract(dg, -N2, uIor);
-  if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
-  float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
-#if ROUTE == 1
-  vec3 trans = env(dout);
-#else
-  vec2 uvs = proj(P2 + dout * uReach);
-  vec3 trans = inFrame(uvs) ? texture2D(uBehind, uvs).rgb : env(dout);
-#endif
-  // sunLine by the path again: the path is shortest for the ray that grazes the outline, and the line stands there.
-  float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
-  float sunShare = safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
-  float skyShare = sunShare;
-#else
+${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
