@@ -108,26 +108,26 @@
     {
       "name": "screen-search",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/search.tsx",
-      "sha256": "550c846d699148d2f2a0d0ac677725c0a09ad68504a10cdb6820bb95797be86c",
-      "says": "The flat stand-in of the route /search: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "8484654112e8b73ee3e24b763e2c6e91e260a85378d3b435db2977a173f2507f",
+      "says": "Screen 15, Search: the rows under the field (name with the typed letters lit, state, temperature), six at most, each opening Now for its place; RECENT and the no-match words in the list. The field, Cancel and the dim are the frame's, the row icons the world's."
     },
     {
       "name": "screen-places",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "e112dad570f6c2a8b87e9f1453702eae843fb34be586fc10b3953b5461101ea8",
-      "says": "The flat stand-in of the route /places: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "368d5ee3a5812a7e22477b898d85af95653b1e444038baf3eda3301d3b0b41a5",
+      "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots and the word Sources on the foot line, each read from the value map by name."
     },
     {
       "name": "screen-sources",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/sources.tsx",
-      "sha256": "69ac6e6020fed7594b000f723c100d8bb9c2b1b75606b71224ba2d689920011b",
-      "says": "The flat stand-in of the route /sources: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "ca78149bcd8530c2dacdbbc39bac4eeb8b298f77b24565208a8be4884812df39",
+      "says": "The Sources page: the title and every credit line of copy in order, in a column that scrolls inside itself, opened by the showcase line in Showcase mode."
     },
     {
       "name": "controls-flat",

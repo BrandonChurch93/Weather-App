@@ -1,7 +1,141 @@
-// STAND-IN (`screen-search` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
-import { standInScreen } from './standIn';
+// Screen 15, Search (kit/spec/SCREENS.md 4): the list under the field. The
+// field, "Cancel" and the dimmed screen behind are the frame's; the icons in
+// the rows are the world's. Desktop and iPad set the rows in a glass panel
+// under the field; iPhone sets them down the screen with a hairline between.
+import { controlPlaces } from '../controls/places';
+import { copy } from '../copy';
+import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
+import { isRecent, resultRows, type ResultRow } from './group4/slot';
+import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 
-export const STAND_IN = true;
+/** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
+const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
+const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
+const QUIET = { fontWeight: 500, color: 'rgb(255 255 255 / 0.74)' } as const;
 
-export default standInScreen('search', 'Search');
+/** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
+function Name({ name, typed }: { name: string; typed: string }) {
+  const hit = typed !== '' && name.toLowerCase().startsWith(typed.toLowerCase()) ? typed.length : 0;
+  return (
+    <T role="value">
+      {name.slice(0, hit)}
+      {hit < name.length ? <span style={QUIET}>{name.slice(hit)}</span> : null}
+    </T>
+  );
+}
+
+const spokenRow = (row: ResultRow): string => `${[row.name.spoken, row.state?.spoken, row.temp?.spoken].filter(Boolean).join(', ')}. ${copy.readAloud.opens(copy.screen.now)}`;
+
+function parts(props: ScreenProps): ScreenPart[] {
+  const { frame, values, address, nav, state } = props;
+  const layout = frame.layout;
+  if (layout === 'glance') return [{ name: 'title', at: { x: frame.margin, y: frame.top, space: 'frame' }, title: true, content: <T role="title" heading>{copy.screen.search}</T> }];
+  const wide = layout === 'desktop' || layout === 'ipad';
+  const s = frame.s;
+  const said = state.slot === 'list' ? state.words : [];
+  const rows = state.name === 'no-match' ? [] : resultRows(values);
+  const typed = address.q ?? '';
+  const recent = typed === '' && rows.length > 0 && isRecent(values);
+  const go = (row: ResultRow) => () => nav.go('now', { place: row.place });
+  const out: ScreenPart[] = [];
+
+  if (wide) {
+    const field = controlPlaces(frame, 'search', false).searchField;
+    if (!field || field.width === null) return [];
+    const fieldWidth = field.width;
+    const x = field.x;
+    const y = field.y + field.height + 8 * s;
+    const lead = said.length * 22 + (recent ? 22 : 0);
+    const inside = lead + rows.length * WIDE.step;
+    // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
+    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+    out.push({
+      name: 'title',
+      at: { x, y, width: fieldWidth, height, space: 'frame' },
+      title: true,
+      role: 'list',
+      content: (
+        <Box fill>
+          <Unseen>{copy.screen.search}</Unseen>
+          {inside > 0 ? (
+            <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: 22 * s, background: 'rgb(12 16 40 / 0.62)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.2)`, backdropFilter: `blur(${18 * s}px)` }} />
+          ) : null}
+          {said.map((line, i) => (
+            <Put key={line} frame={frame} x={18} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
+          ))}
+          {recent ? <Put frame={frame} x={18} y={16 + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+        </Box>
+      ),
+    });
+    rows.forEach((row, i) => {
+      const lit = i === 0;
+      out.push({
+        name: `own:row:${i}`,
+        group: 'rows',
+        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + i * WIDE.step) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        press: go(row),
+        spoken: spokenRow(row),
+        content: (
+          <Box fill>
+            {lit ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: 14 * s, background: 'rgb(255 255 255 / 0.1)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.12)` }} /> : null}
+            <Put frame={frame} x={WIDE.left} y={WIDE.name}><Name name={row.name.text} typed={typed} /></Put>
+            {row.state ? <Put frame={frame} x={WIDE.left} y={WIDE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
+            {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+          </Box>
+        ),
+      });
+    });
+    return out;
+  }
+
+  // iPhone and Short: the rows down the screen from under the field.
+  const left = frame.margin;
+  const width = (layout === 'short' ? Math.min(frame.W - 2 * frame.margin, 353) : frame.W - 2 * frame.margin);
+  const top = frame.top + (PHONE.first - 60) * s;
+  const lead = (said.length * 22 + (recent ? 22 : 0) + (said.length > 0 || recent ? 10 : 0)) * s;
+  // Short is 375 px tall: six rows fit under the field when they stand 50 px apart, each still 44 px tall.
+  const step = (layout === 'short' ? 50 : PHONE.step) * s;
+  const hairline = (layout === 'short' ? 47 : PHONE.hairline) * s;
+  out.push({
+    name: 'title',
+    at: { x: left, y: top, space: 'frame' },
+    title: true,
+    role: 'list',
+    content: (
+      <Box>
+        <Unseen>{copy.screen.search}</Unseen>
+        {said.map((line, i) => (
+          <Put key={line} frame={frame} y={PHONE.name + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
+        ))}
+        {recent ? <Put frame={frame} y={PHONE.name + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+      </Box>
+    ),
+  });
+  rows.forEach((row, i) => {
+    out.push({
+      name: `own:row:${i}`,
+      group: 'rows',
+      at: { x: left, y: top + lead + i * step, width, height: PHONE.height * s, space: 'frame' },
+      press: go(row),
+      spoken: spokenRow(row),
+      content: (
+        <Box fill>
+          <Put frame={frame} y={PHONE.name}><Name name={row.name.text} typed={typed} /></Put>
+          {row.state ? <Put frame={frame} y={PHONE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
+          {row.temp ? <Put frame={frame} x={width / s} y={PHONE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+          {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
+        </Box>
+      ),
+    });
+  });
+  return out;
+}
+
+const search: ScreenDefinition = {
+  route: 'search',
+  title: copy.screen.search,
+  standIn: false,
+  parts,
+};
+
+export default search;
