@@ -5,7 +5,7 @@
 
 import { FILM_PAGE } from '../settings';
 import type { StreetFrame, StreetRect } from './index';
-import { BOW, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+import { BOW, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
 
 const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 
@@ -43,7 +43,28 @@ export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
   const width = plate.naturalWidth * k;
   const height = plate.naturalHeight * k;
   ctx.filter = street.plate.soft ? `blur(${STREET.softBlurPx}px) brightness(${STREET.softBrightness})` : 'none';
-  ctx.drawImage(plate, (FILM_PAGE.width - width) / 2, (FILM_PAGE.height - height) / 2, width, height);
+  const left = (FILM_PAGE.width - width) / 2;
+  const top = (FILM_PAGE.height - height) / 2;
+  ctx.drawImage(plate, left, top, width, height);
+  // The rings on the wet ground lie in the plate's own space, so they ride its push and take its softness.
+  for (const ring of street.rings) {
+    const grown = 0.25 + 0.75 * ring.spread;
+    const rx = ring.r * width * grown;
+    const cx = left + ring.x * width;
+    const cy = top + ring.y * height;
+    ctx.strokeStyle = `rgba(${GROUND_RINGS.colour},${GROUND_RINGS.strength * (1 - ring.spread)})`;
+    ctx.lineWidth = Math.max(GROUND_RINGS.linePx, rx * 0.1);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, rx * ring.flat, 0, 0, 2 * Math.PI);
+    ctx.stroke();
+    if (ring.spread < GROUND_RINGS.splashShare) {
+      const dot = ring.r * width * 0.22;
+      ctx.fillStyle = `rgba(${GROUND_RINGS.colour},${GROUND_RINGS.strength * (1 - ring.spread / GROUND_RINGS.splashShare)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, dot, dot * ring.flat, 0, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
   ctx.filter = 'none';
   if (street.bow && street.bow.drawn > 0) {
     const cx = BOW.centre.x * FILM_PAGE.width;

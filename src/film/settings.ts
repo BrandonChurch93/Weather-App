@@ -139,6 +139,23 @@ export const ADDRESS_NAMES_IN_THE_APP = false;
  */
 export const SET_MOVE_CARRIES_THE_FRAME = false;
 
+/** The hours the thumb carries the hour ring on from `hand:close` to `hand:turn` (kit/spec/FILM.md, part 4). */
+export const HAND_HOURS = 3;
+
+/**
+ * True when the app's `drawn` carries `setCues` and the film hands it the cue sheet's events once at ready
+ * (src/film/events.ts). False until the runtime's keeper and the film have settled what a cue carries, and the
+ * runtime's branch is in main.
+ */
+export const EVENT_CUES_IN_THE_APP = false;
+
+/**
+ * True when the app's `drawn` carries `setHand` and the film hands it the hours of `hand:close` to `hand:now`
+ * once at ready: the drag and the way back are then the app's own motion, and the film leaves `ahead=` out of the
+ * address (the two would add). False until the runtime's branch is in main.
+ */
+export const HAND_SCRIPT_IN_THE_APP = false;
+
 /**
  * The film's own camera at rest and on its moves: the starting numbers of kit/spec/FILM.md, The film's own camera
  * (kit/spec/MOTION.md, 12.14). A push is a share of the frame's size a bar.

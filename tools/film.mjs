@@ -12,6 +12,9 @@
 //   --prompt-fallback  with --prompt: Part 0 by the film page's own plain dark page, not by the skill
 //   --panes            record the desk's iPad and phone panes in their own passes (the app's own frame at the pane's
 //                      own size, for the same film frame) and lay them into the desk by frame number
+//   --standins         a preview's choice, never the final's: the app inside the film is drawn by the world's stand-in
+//                      drawer alone, not through the world's pipeline of passes (about ten times faster in software
+//                      drawing). The record says which. The build differs, so frames of the other kind are refused
 //   --stills a,b       no file of the film: one 1920x1080 PNG of the film page on each of these cues, under out/work/stills/
 //   --stop             end the detached recordings of this tool (by their pid files); the frames recorded stay
 //   --help             print these lines and do nothing else
@@ -33,8 +36,16 @@ import { ROOT, readJson } from './lib/facts.mjs';
 import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
 
 // What the tool takes. Anything else on the command line stops it: a mistyped flag must never start a recording.
-const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
+const FLAGS = ['prompt', 'prompt-fallback', 'panes', 'standins', 'fresh', 'foreground', 'status', 'build-only', 'serve', 'stop', 'help'];
 const VALUES = ['preview', 'what', 'shots', 'every', 'stills'];
+
+/**
+ * Checks of a run that are known to fail, each naming the fix it waits on. A case here is logged as EXPECTED FAIL
+ * and written in the record; the run goes on. When the case passes, the run says so: take it off this list.
+ */
+const EXPECTED_FAILS = [
+  { case: 'recorded day', waitsOn: 'the runtime keeper\'s fix (src/capture/drawn.ts): with `?recorded=<id>` world time is the manifest\'s instant, not the showcase moment (kit/spec/DATA.md 48; the lead\'s ruling, Dec 5, 2026, 2:05 AM MT)' },
+];
 const SELF = fileURLToPath(import.meta.url);
 function refuse(line) {
   console.error(`${line} Nothing was started. \`npm run film -- --help\` lists what the tool takes.`);
@@ -165,6 +176,21 @@ function recordedDays() {
   return existsSync(folder) ? readdirSync(folder).filter((name) => /^\d{8}T\d{4}Z$/.test(name) && statSync(join(folder, name)).isDirectory()).sort() : [];
 }
 
+/**
+ * `--standins`: for this build alone the world's entry is handed src/film/standin-world.ts where it asks for its
+ * pipeline, so the app is drawn by the stand-in drawer alone. Nothing under src/world/ is changed.
+ */
+const STAND_INS_ONLY = {
+  name: 'film-stand-ins-only',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    if (source !== './pipeline' || !importer) return null;
+    if (normalize(importer.split('?')[0]) !== join(ROOT, 'src', 'world', 'index.ts')) return null;
+    return join(ROOT, 'src', 'film', 'standin-world.ts');
+  },
+};
+const APP_DRAWN_BY = flag('standins') ? 'the world\'s stand-in drawer alone (--standins): a preview\'s choice, never the final\'s' : 'the app as it is on this tree';
+
 /** The repo's own vite config with the film's values handed in, and without the plugin that keeps src/film/ out of dist/. */
 async function filmViteConfig(command) {
   const { loadConfigFromFile } = await import('vite');
@@ -172,6 +198,7 @@ async function filmViteConfig(command) {
   if (!loaded) throw new Error('vite.config.ts could not be read.');
   const base = loaded.config;
   const plugins = (base.plugins ?? []).flat(Infinity).filter((plugin) => plugin && plugin.name !== 'never-in-dist');
+  if (flag('standins')) plugins.unshift(STAND_INS_ONLY);
   return {
     ...base,
     configFile: false,
@@ -365,6 +392,7 @@ async function record() {
   const errors = [];
   const timings = [];
   const worldTimes = [];
+  const recordedDays = [];
   let promptRecord = null;
   const panesLaid = {};
   let paneCheck = null;
@@ -386,6 +414,7 @@ async function record() {
     const same = film.frames === cut.frames && film.fps === cut.fps && film.shots.length === cut.shots.length
       && film.shots.every((shot, i) => shot.from_frame === cut.shots[i].from_frame && shot.to_frame === cut.shots[i].to_frame);
     if (!same) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
+    say(`the app inside the film is drawn by: ${APP_DRAWN_BY}`);
     say(`page ready: ${film.frames} frames, ${film.shots.length} shots, real-data day ${film.realData.day ?? 'none'} on the ${film.realData.screen} screen${film.realData.lineShown ? '' : ' (no recorded day: the real-data line is left out)'}`);
 
     if (withPrompt) {
@@ -525,6 +554,21 @@ async function record() {
       const seconds = (Date.now() - shotStarted) / 1000;
       timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames: missing.length, seconds, secondsAFrame: seconds / missing.length });
       worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
+      // A recorded day: world time is the manifest's instant and nothing else (kit/spec/DATA.md 48; the lead's ruling
+      // of Dec 5, 2026, 2:05 AM MT). A case on the list of expected fails is logged and recorded, not stopped on.
+      for (const one of instants.values()) {
+        const id = /[?&]recorded=([^&]+)/.exec(one.address)?.[1];
+        if (!id) continue;
+        const manifest = join('data', 'recorded', id, 'manifest.json');
+        if (!existsSync(manifest)) throw new Error(`Shot ${shot.shot} asks for the recorded day ${id}, and data/recorded/${id}/manifest.json is not there.`);
+        const wanted = new Date(JSON.parse(readFileSync(manifest, 'utf8')).instant).toISOString();
+        const passes = one.worldTime === wanted;
+        const expected = EXPECTED_FAILS.find((fail) => fail.case === 'recorded day');
+        recordedDays.push({ shot: shot.shot, address: one.address, wanted, got: one.worldTime, passes, expectedFail: expected ? expected.waitsOn : null });
+        if (passes && expected) say(`shot ${shot.shot}: the expected fail \`recorded day\` now passes (world time is ${wanted}); take it off EXPECTED_FAILS in tools/film.mjs`);
+        else if (!passes && expected) say(`shot ${shot.shot}: EXPECTED FAIL, recorded day: world time is ${one.worldTime}, the manifest's instant is ${wanted}. Waits on: ${expected.waitsOn}`);
+        else if (!passes) throw new Error(`World time on the recorded day ${id} in shot ${shot.shot} is ${one.worldTime}; the manifest's instant is ${wanted} (kit/spec/DATA.md 48).`);
+      }
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
@@ -633,7 +677,8 @@ async function record() {
     withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
-    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', shots: worldTimes },
+    appDrawnBy: APP_DRAWN_BY,
+    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', recordedDay: { rule: 'with ?recorded=<id> world time is the manifest\'s instant and nothing else (kit/spec/DATA.md 48)', expectedFails: EXPECTED_FAILS, shots: recordedDays }, shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },
     outsideCalls: outside,
