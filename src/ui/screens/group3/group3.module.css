@@ -1,6 +1,7 @@
 /* Storm and Warning: the heading block, the facts, the rod marks, the sheet. */
-.block { position: relative; display: block; }
-.row { position: absolute; left: 0; display: flex; align-items: center; white-space: nowrap; line-height: 1; }
+/* The lines of a block share one cell and each stands its own measured distance under the block's top, so the block is as wide as its widest line. */
+.block { display: grid; justify-items: start; align-items: start; }
+.row { grid-area: 1 / 1; display: flex; align-items: center; white-space: nowrap; line-height: 1; }
 .dot { display: block; flex: none; border-radius: 50%; }
 .value { align-items: baseline; }
 .rodMark { display: flex; align-items: center; white-space: nowrap; line-height: 1; }

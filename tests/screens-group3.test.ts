@@ -246,6 +246,29 @@ describe('the smallest phones of section 9 (360 x 640, 375 x 667) hold every par
   });
 });
 
+describe('Storm on the smallest phones of section 9', () => {
+  it.each([[360, 640, 0], [375, 667, 0], [393, 852, 5]] as const)('%i x %i: the four facts stand inside the frame over its foot, and the rod marks only where they have room', (W, H, marks) => {
+    const frame = frameLayout(W, H);
+    expect(frame.layout).toBe('iphone');
+    const parts = storm.parts({ ...props('iphone', day, 'storm'), frame } as ScreenProps);
+    const facts = parts.filter((p) => p.name.startsWith('fact:'));
+    expect(facts).toHaveLength(4);
+    // The widths of the day's four facts as drawn at 393 x 852: "NE 25 mph", "70 mph", "Quarter size", "50,000 ft".
+    const drawn = [86, 46, 70, 70];
+    for (const [i, fact] of facts.entries()) {
+      expect(fact.at.from).toEqual(['left', 'bottom']);
+      expect(frame.x(fact.at.x) + drawn[i]!).toBeLessThanOrEqual(W);
+      if (i > 0) expect(frame.x(fact.at.x)).toBeGreaterThanOrEqual(frame.x(facts[i - 1]!.at.x) + drawn[i - 1]! + 8);
+      expect(frame.y(fact.at.y, 'bottom')).toBeLessThan(H - 49);
+      expect(frame.y(fact.at.y, 'bottom')).toBeGreaterThan(frame.y(120 + 65, 'top'));
+    }
+    const xs = facts.map((fact) => fact.at.x);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    if (W === 393) expect(xs).toEqual(STORM_PLACES.iphone.facts.map(([x]) => x));
+    expect(parts.filter((p) => p.name.startsWith('own:rod-'))).toHaveLength(marks);
+  });
+});
+
 describe('group 3 files', () => {
   it('nothing in them reads a clock or a random number, and no copy breaks the rules', () => {
     const dir = join(ROOT, 'src/ui/screens/group3');

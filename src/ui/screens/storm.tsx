@@ -56,11 +56,15 @@ const storm: ScreenDefinition = {
 
     // The facts: a fact with no value is hidden and the others close up.
     const facts = state.bare ? [] : stormFacts(values, layout === 'iphone');
+    // On iPhone the facts stand in the lower band, so they keep their distance from the foot of the
+    // frame; on a phone narrower than the reference frame (section 9) the row closes up to the width it has.
+    const phone = frame.layout === 'iphone';
+    const fit = phone ? Math.min(1, (frame.area.width / frame.s - 2 * places.left) / (frame.reference.width - 2 * places.left)) : 1;
     facts.forEach((fact, i) => {
-      const [x, y] = reference ? places.facts[i]! : [frame.margin + (i % 2) * SHORT_FACT_STEP, SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW];
+      const [x, y] = reference ? [places.left + (places.facts[i]![0] - places.left) * fit, places.facts[i]![1]] : [frame.margin + (i % 2) * SHORT_FACT_STEP, SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW];
       parts.push({
         name: `fact:${i}`,
-        at: { x, y, space, from: ['left', 'top'] },
+        at: { x, y, space, from: ['left', phone ? 'bottom' : 'top'] },
         content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} />,
       });
     });

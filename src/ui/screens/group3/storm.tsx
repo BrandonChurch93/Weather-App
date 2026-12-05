@@ -45,18 +45,18 @@ export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'st
 export function Heading({ words, layout, px }: { words: HeadingWords; layout: Group3Layout; px: (n: number) => number }): ReactNode {
   const at = HEADING[layout];
   return (
-    <span className={styles.block} style={{ height: px(at.height) }} data-heading="">
+    <span className={styles.block} style={{ minHeight: px(at.height) }} data-heading="">
       {words.event !== undefined ? (
-        <span className={styles.row} style={{ top: px(at.event) }} data-heading-event="">
+        <span className={styles.row} style={{ marginTop: px(at.event) }} data-heading-event="">
           <span className={styles.dot} style={{ width: px(at.dot), height: px(at.dot), marginRight: px(at.dotGap), background: words.ended ? WARNING_DOT_ENDED : WARNING_DOT_COLOUR }} data-warning-dot={words.ended ? 'ended' : 'live'} />
           <span className={typeClass('label', { lit: true })} style={ONE}>{words.event}</span>
         </span>
       ) : null}
       {words.place !== undefined ? (
-        <span className={`${styles.row} ${typeClass('condition')}`} style={{ top: px(at.place), letterSpacing: `${PLACE_TRACKING_EM}em`, ...ONE }} data-heading-place="">{words.place}</span>
+        <span className={`${styles.row} ${typeClass('condition')}`} style={{ marginTop: px(at.place), letterSpacing: `${PLACE_TRACKING_EM}em`, ...ONE }} data-heading-place="">{words.place}</span>
       ) : null}
       {words.end !== undefined || words.note !== null ? (
-        <span className={`${styles.row} ${typeClass('line')}`} style={{ top: px(at.until), ...ONE }} data-heading-end="">
+        <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.until), ...ONE }} data-heading-end="">
           {words.end}
           {words.note !== null ? <StateNote note={words.note} after={words.end !== undefined} /> : null}
         </span>
@@ -92,14 +92,14 @@ export function stormFacts(values: Values, short: boolean): StormFact[] {
 export function FactBlock({ fact, value, third }: { fact: StormFact; value: number; third: number }): ReactNode {
   return (
     <span className={styles.block} data-storm-fact={fact.id}>
-      <span className={`${styles.row} ${typeClass('label')}`} style={{ top: 0, ...ONE }} data-fact-label="">{fact.label}</span>
-      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ top: value, ...ONE }} data-fact-value="">
+      <span className={`${styles.row} ${typeClass('label')}`} style={ONE} data-fact-label="">{fact.label}</span>
+      <span className={`${styles.row} ${styles.value} ${typeClass('value')}`} style={{ marginTop: value, ...ONE }} data-fact-value="">
         {factPieces(fact.texts.join(' ')).map((piece, i) =>
           piece.unit ? <span key={i} className={unitClass()}>{piece.text}</span> : <span key={i}>{piece.text}</span>,
         )}
       </span>
       {fact.third !== undefined ? (
-        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ top: third, ...ONE }} data-fact-third="">{fact.third}</span>
+        <span className={`${styles.row} ${typeClass('secondLine')}`} style={{ marginTop: third, ...ONE }} data-fact-third="">{fact.third}</span>
       ) : null}
     </span>
   );
@@ -153,6 +153,8 @@ export function rodY(box: Box, layout: Group3Layout, topFt: number, ft: number):
 export function rodParts({ frame, values, state }: ScreenProps): ScreenPart[] {
   if (frame.layout !== 'desktop' && frame.layout !== 'ipad' && frame.layout !== 'iphone') return [];
   const layout = frame.layout;
+  // A phone narrower than the reference frame has no room at the right of the rod for its marks: there they are left out.
+  if (layout === 'iphone' && frame.area.width / frame.s < frame.reference.width) return [];
   const box = rodBox(layout);
   const marks = state.bare ? [] : rodMarks(values.get('storm.top'));
   const first = marks[0];
