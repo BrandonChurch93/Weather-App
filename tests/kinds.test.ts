@@ -24,7 +24,7 @@ const KINDS = Object.keys(config.kinds);
 /** Metres: the room given to floating-point arithmetic. */
 const SMALL_M = 1e-9;
 /** CSS px: the room given to the config's rounded camera figures (12.2 gives the height to 1 mm and the distance to 1 cm, about 1 px at the sculpture). */
-const SMALL_PX = 1.5;
+const SMALL_BOX_PX = 1.5;
 /** The objects that make a kind's sculpture: `now.sculpture`, and the second piece of the kinds made of two. */
 const SCULPTURE_PIECES = ['now.sculpture', 'now.sun', 'now.back-cloud'];
 const cameraOf = config.camera as unknown as CameraConfig;
@@ -50,12 +50,14 @@ describe('the kinds on Now', () => {
     for (const kind of KINDS) expect(scenes.has(kind), kind).toBe(true);
   });
 
-  it('rainbow stages what it staged before the shared Now was lifted out, object for object (the world ids of D47 and the born of the rain, D48, apart)', () => {
+  it('rainbow stages what it staged before the shared Now was lifted out, object for object (apart: the world ids of D47, the born of the rain of D48, the one height of D53)', () => {
     const rainbow = scenes.get('rainbow')!;
     for (const layout of LAYOUTS) {
       for (const path of ['/now', '/now?kind=rainbow']) {
         const now = JSON.parse(JSON.stringify(stage(rainbow, layout, path))) as Staged;
-        expect(now, `${layout} ${path}`).toEqual(before[`${layout} ${path}`]);
+        // The far plane is the shared camera's setting (src/scenes/settings.ts), not rainbow's staging: the case follows it.
+        const held = before[`${layout} ${path}`];
+        expect(now, `${layout} ${path}`).toEqual({ ...held, camera: { ...held.camera, far: now.camera.far } });
         expect(now.objects.map((object) => object.id)).toEqual(before[`${layout} ${path}`].objects.map((object) => object.id));
       }
     }
@@ -105,6 +107,8 @@ describe('the kinds on Now', () => {
           const now = cameraOf.now[layout];
           const pieces = objects.filter((object) => SCULPTURE_PIECES.includes(object.id));
           expect(pieces.length).toBeGreaterThan(0);
+          // Rainbow holds one height on the three layouts (the lead's ruling D53), so its top stands within the framing tolerance of each box, not on it.
+          const SMALL_PX = kind === 'rainbow' ? (config.framing as { boxPx: number }).boxPx : SMALL_BOX_PX;
           for (const piece of pieces) {
             // The box at the sculpture's own plane, as 12.2 solves it: CSS px of the reference frame.
             const depth = camera.position[2];

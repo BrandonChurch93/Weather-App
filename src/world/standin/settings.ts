@@ -170,3 +170,26 @@ export const SLAB_SHARE = 0.02;
 
 /** The parts that lie on the water: their depth is their shape, and they keep it. */
 export const FLAT_PARTS: ReadonlySet<string> = new Set(['map-slab', 'dome-plates', 'platforms', 'ice-plate']);
+
+/** The stand-in's shape by part; a part not named here is a box. Each shape fills the object's own box (D40). */
+export const SHAPES: Readonly<Record<string, 'cone' | 'sphere' | 'ring'>> = {
+  'tornado-funnel': 'cone',
+  'full-moon-sphere': 'sphere',
+  'moon-ball': 'sphere',
+  'sunny-orb': 'sphere',
+  'haze-orb': 'sphere',
+  'smoke-orb': 'sphere',
+  'hot-orb': 'sphere',
+  'cold-halo': 'ring',
+  'instrument-ring': 'ring',
+};
+
+/** Steps round a cone, a sphere or a ring, and round a ring's tube. */
+export const ROUND_STEPS = 48;
+export const TUBE_STEPS = 12;
+
+/** A ring's tube radius as a share of the ring's outer width. */
+export const RING_TUBE_SHARE = 0.04;
+
+/** A round shape's brightness from its foot to its top, as shares of the part's colour, so its form can be read. */
+export const ROUND_SHADES = [0.6, 1] as const;

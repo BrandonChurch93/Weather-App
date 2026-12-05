@@ -23,4 +23,5 @@ export * from './readout';
 export * from './stageMove';
 export * from './mover';
 export * from './hand';
+export * from './events';
 export * as motionSettings from './settings';

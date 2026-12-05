@@ -3,8 +3,8 @@
 // the monitor carries the app, the iPad and the phone are flat boxes.
 
 import { cueFrame, shotAt } from '../timeline';
-import { CLOSEUP, DESK, DIVE_FILLS_AT_CUE, FILM_PAGE } from '../settings';
-import { APP_STAND_IN, CENTRE, addressOf, emptyLayer, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
+import { CAMERA, DESK_ROOM, CLOSEUP, DESK, DIVE_FILLS_AT_CUE, FILM_PAGE } from '../settings';
+import { BAR_FRAMES, APP_STAND_IN, CENTRE, addressOf, emptyLayer, lerp, placed, share, sizeOf, state, type Rect, type ShotState } from './common';
 
 /** The kind on the three screens: one clear night, the northern lights, the thunderstorm. */
 export function deskKind(frame: number): string {
@@ -12,22 +12,40 @@ export function deskKind(frame: number): string {
   return frame < cueFrame('desk:gather') ? 'northern_lights' : 'thunderstorm';
 }
 
-const MONITOR_SCALE = DESK.monitor.width / FILM_PAGE.width;
-const MONITOR_CENTRE = { x: DESK.monitor.x + DESK.monitor.width / 2, y: DESK.monitor.y + DESK.monitor.height / 2 };
+/** How far the desk's slow push has come: 2% a bar (a starting number) from `desk:dark`, and no further than `desk:dive`. */
+export function deskPush(frame: number): number {
+  const bars = (Math.min(frame, cueFrame('desk:dive')) - cueFrame('desk:dark')) / BAR_FRAMES;
+  return 1 + CAMERA.desk.pushPerBar * Math.max(0, bars);
+}
 
-/** The monitor's pane through the dive: slowly, then faster; it fills the frame on `desk:glow3` and ends at the close-up's size. */
+/** The monitor through the slow push: the desk grows about the frame's centre, where the camera looks. */
+function pushedMonitor(frame: number): Rect {
+  const k = deskPush(frame);
+  return { x: CENTRE.x + (DESK.monitor.x - CENTRE.x) * k, y: CENTRE.y + (DESK.monitor.y - CENTRE.y) * k, width: DESK.monitor.width * k, height: DESK.monitor.height * k };
+}
+
+/** The monitor's pane through the push and the dive: slowly, then faster; it fills the frame on `desk:glow3` and ends at the close-up's size. */
 export function divePane(frame: number): { pane: Rect; share: number } {
   const from = cueFrame('desk:dive');
   const fills = cueFrame(DIVE_FILLS_AT_CUE);
   const to = cueFrame('closeups:first');
-  if (frame <= from) return { pane: { ...DESK.monitor }, share: 0 };
+  if (frame <= from) return { pane: pushedMonitor(frame), share: 0 };
+  const start = pushedMonitor(from);
+  const startScale = start.width / FILM_PAGE.width;
+  const startCentre = { x: start.x + start.width / 2, y: start.y + start.height / 2 };
   // The size runs evenly in its logarithm, so the dive reads as one speed toward the glass, eased in at its start.
   const first = Math.pow(share(frame, from, fills), 1.6);
   const second = share(frame, fills, to);
-  const scale = frame < fills ? Math.exp(lerp(Math.log(MONITOR_SCALE), 0, first)) : Math.exp(lerp(0, Math.log(CLOSEUP.scale), second));
+  const scale = frame < fills ? Math.exp(lerp(Math.log(startScale), 0, first)) : Math.exp(lerp(0, Math.log(CLOSEUP.scale), second));
   const hold = { x: 0.5, y: frame < fills ? 0.5 : lerp(0.5, CLOSEUP.centre.y, second) };
-  const at = frame < fills ? { x: lerp(MONITOR_CENTRE.x, CENTRE.x, first), y: lerp(MONITOR_CENTRE.y, CENTRE.y, first) } : CENTRE;
+  const at = frame < fills ? { x: lerp(startCentre.x, CENTRE.x, first), y: lerp(startCentre.y, CENTRE.y, first) } : CENTRE;
   return { pane: placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, hold, at), share: share(frame, from, to) };
+}
+
+/** The violet glow behind the monitor: once every 2 bars, highest on the bar line. */
+export function deskGlow(frame: number): number {
+  const turns = (frame - cueFrame('desk:dark')) / (BAR_FRAMES * DESK_ROOM.glow.everyBars);
+  return 1 + DESK_ROOM.glow.swing * Math.cos(2 * Math.PI * turns);
 }
 
 /** A box of the desk carried by the same move as the monitor's pane. */
@@ -44,12 +62,14 @@ export function shotState(frame: number): ShotState {
     { name: 'ipad', rect: carried(DESK.ipad, pane), address: addressOf('now', { kind: deskKind(frame), size: 'ipad' }), size: sizeOf('ipad') },
     { name: 'iphone', rect: carried(DESK.iphone, pane), address: addressOf('now', { kind: deskKind(frame), size: 'iphone' }), size: sizeOf('iphone') },
   ];
-  layer.standIns = ['desk boxes', APP_STAND_IN];
+  layer.glow = deskGlow(frame);
+  layer.surface = carried(DESK_ROOM.surface, pane);
+  layer.standIns = ['desk boxes', 'desk surface', 'violet glow', APP_STAND_IN];
   const diving = frame >= cueFrame('desk:dive');
   return state(frame, 'desk', shotAt(frame).shot, {
     address: addressOf('now', { kind: deskKind(frame), size: 'desktop' }),
     appFrame: sizeOf('desktop'),
-    camera: { move: diving ? 'dive' : 'hold', lensMm: null, distanceM: null, share: diving ? dive : share(frame, cueFrame('desk:dark'), cueFrame('desk:dive')), pane },
+    camera: { move: diving ? 'dive' : 'push', lensMm: diving ? lerp(CAMERA.desk.lensMm, CAMERA.closeup.lensMm, dive) : CAMERA.desk.lensMm, distanceM: diving ? lerp(CAMERA.desk.distanceM / deskPush(frame), CAMERA.closeup.distanceM, dive) : CAMERA.desk.distanceM / deskPush(frame), share: diving ? dive : share(frame, cueFrame('desk:dark'), cueFrame('desk:dive')), pane },
     layer,
   });
 }
