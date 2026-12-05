@@ -150,7 +150,17 @@ await withApp(async ({ browser, origin }) => {
     // The plate is medium and rises 3%; the screen's one large sculpture brightens only (src/motion/touch.ts, `touchScaleOf`).
     check(handed !== null && Math.abs(handed.rimBrightness - 1.15) < 1e-9 && Math.abs(handed.rise - (id === PLATE ? 0.03 : 0)) < 1e-9, `half a beat into the hover ${id} is handed touch.rimBrightness ${handed ? handed.rimBrightness.toFixed(3) : 'nothing'} and rise ${handed ? handed.rise.toFixed(3) : 'nothing'}`);
     // The sculpture's brightest twentieth stands at the top of the scale at rest, so its rim is read pixel by pixel below.
-    if (id === PLATE) check(bHover.top > bRest.top * BRIGHTER, `the rim of ${id} brightens on the frame: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter hovered than at rest (the rise alone moves the same pixels and brightens none)`);
+    if (id === PLATE) {
+      // The plate rises 3%, under a pixel on this frame, and carries a small icon whose foot is the brightest of the box and is
+      // not the rim: the brightest twentieth of the box is that icon's (the family's builder, Dec 5, 2026, 12:04 PM MT). So the
+      // plate is read pixel by pixel in its grown box, as the sculpture is below; the twentieth is printed, not checked.
+      const grown = { x0: box.x0, x1: box.x1, y0: Math.max(0, box.y0 - GROW), y1: Math.min(rest.h - 1, box.y1 + GROW) };
+      const lit = changed(rest, hovered, grown);
+      console.log(`     ${id} hovered: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter than at rest, its mean ${(100 * (bHover.mean / bRest.mean - 1)).toFixed(1)}%; pixel by pixel in its grown box (${lit.all} pixels): ${lit.brighter} brighter by over ${CODE} of 255, ${lit.darker} darker; of the brighter with room (${ROOM[0]} to ${ROOM[1]} at rest, ${lit.withRoom} pixels) the middle ratio is ${lit.ratio.toFixed(3)}; outside the box ${lit.outside} pixels changed`);
+      check(lit.brighter > lit.darker && lit.withRoom > 0 && lit.ratio >= BRIGHTER, `the hovered plate brightens on the frame: more of its pixels brighten than darken (${lit.brighter} to ${lit.darker}) and where there is room the brighter are brighter by the rim's ratio or more (middle ratio ${lit.ratio.toFixed(3)})`);
+      record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash, byPixel: lit };
+      continue;
+    }
     record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash };
     if (id !== 'now.sculpture') continue;
     // The large sculpture does not rise, so the same pixel is the same place: the change is read pixel by pixel. Its brightest
@@ -202,20 +212,43 @@ await withApp(async ({ browser, origin }) => {
     return (above - below) / LINE_BAND_ROWS;
   };
   const COMB = Array.from({ length: Math.floor(WIDE / LINE_COMB_PX) }, (_, i) => i * LINE_COMB_PX + LINE_COMB_PX / 2);
+  /** How many columns of the comb have their own strongest step, near a row, within a px of it. */
+  const columnsOn = (one, row) => {
+    let on = 0;
+    for (const x of COMB) {
+      let [most, at] = [0, row];
+      for (let y = Math.max(LINE_BAND_ROWS, row - LINE_NEAR_ROWS); y <= Math.min(one.h - 1 - LINE_BAND_ROWS, row + LINE_NEAR_ROWS); y += 1) { const step = Math.abs(stepAt(one, x, y)); if (step > most) { most = step; at = y; } }
+      if (Math.abs(at - row) <= 1) on += 1;
+    }
+    return on;
+  };
+  /** The line on a frame at rest: the strongest such row of the frame's middle half, where the horizon stands and the plates' row does not. */
   const seaLine = (one) => {
     let [best, row] = [0, 0];
     for (let y = Math.floor(one.h / 4); y < Math.floor((3 * one.h) / 4); y += 1) {
       const score = Math.abs(median(COMB.map((x) => stepAt(one, x, y))));
       if (score > best) { best = score; row = y; }
     }
-    // How many columns of the comb have their own strongest step, near the line, within a px of it.
-    let on = 0;
-    for (const x of COMB) {
-      let [most, at] = [0, row];
-      for (let y = row - LINE_NEAR_ROWS; y <= row + LINE_NEAR_ROWS; y += 1) { const step = Math.abs(stepAt(one, x, y)); if (step > most) { most = step; at = y; } }
-      if (Math.abs(at - row) <= 1) on += 1;
+    return { row, step: best, on: columnsOn(one, row) };
+  };
+  /** Rows on each side of the line that say which line it is: the sky that stands over it and the sea under it. */
+  const LINE_SAME_ROWS = 6;
+  /**
+   * The same line found again on another frame, anywhere in its height: the row whose rows about it are most like the rows about
+   * the line at rest, column by column of the comb. Not the strongest row of a window that stands still on the frame: under a
+   * scroll the frame moves and the window does not, and the plates' row, a harder step than the hazed line, comes into it
+   * (MEASURED Dec 5, 2026, 1:00 PM MT on main `86b7b1c`: at rest rows 318 to 327, scrolled 288 and 295, steps 28 against the line's 21).
+   */
+  const sameLine = (one, rest, restRow) => {
+    let [least, row] = [Infinity, 0];
+    for (let y = LINE_SAME_ROWS; y < one.h - LINE_SAME_ROWS; y += 1) {
+      let sum = 0;
+      for (const x of COMB) for (let k = -LINE_SAME_ROWS; k <= LINE_SAME_ROWS; k += 1) sum += Math.abs(luma(one.rows[y + k], x) - luma(rest.rows[restRow + k], x));
+      const off = sum / (COMB.length * (2 * LINE_SAME_ROWS + 1));
+      if (off < least) { least = off; row = y; }
     }
-    return { row, step: best, on };
+    const inside = row >= LINE_BAND_ROWS && row < one.h - LINE_BAND_ROWS;
+    return { row, step: inside ? Math.abs(median(COMB.map((x) => stepAt(one, x, row)))) : 0, on: inside ? columnsOn(one, row) : 0, off: least };
   };
   const flat = await picture({ address: FROM }, 5);
   const camera = await app.page.evaluate(() => window.drawn.info().world.camera ?? null);
@@ -225,9 +258,10 @@ await withApp(async ({ browser, origin }) => {
   const state = await app.page.evaluate(() => window.drawn.scroll.read());
   const cameraScrolled = await app.page.evaluate(() => window.drawn.info().world.camera ?? null);
   await app.page.evaluate(() => window.drawn.scroll.drag(0, -300, 0));
-  const [lineRest, lineScrolled] = [seaLine(flat), seaLine(scrolled)];
+  const lineRest = seaLine(flat);
+  const lineScrolled = sameLine(scrolled, flat, lineRest.row);
   const moved = lineScrolled.row - lineRest.row;
-  console.log(`     the sea's line (the middle step of ${COMB.length} columns, ${LINE_COMB_PX} px apart): at rest row ${lineRest.row} (step ${lineRest.step.toFixed(2)} of 255, ${lineRest.on} columns on it); scrolled row ${lineScrolled.row} (step ${lineScrolled.step.toFixed(2)}, ${lineScrolled.on} columns on it); the camera's horizonY ${camera ? camera.horizonY : 'not in info'} then ${cameraScrolled ? cameraScrolled.horizonY : 'not in info'}`);
+  console.log(`     the sea's line (the middle step of ${COMB.length} columns, ${LINE_COMB_PX} px apart): at rest row ${lineRest.row} (step ${lineRest.step.toFixed(2)} of 255, ${lineRest.on} columns on it); scrolled the same line is found at row ${lineScrolled.row} (step ${lineScrolled.step.toFixed(2)}, ${lineScrolled.on} columns on it; the ${2 * LINE_SAME_ROWS + 1} rows about it differ from those at rest by ${lineScrolled.off.toFixed(2)} of 255 a pixel); the camera's horizonY ${camera ? camera.horizonY : 'not in info'} then ${cameraScrolled ? cameraScrolled.horizonY : 'not in info'}`);
   check(state.panel === SCROLL_PX && state.scene === SCROLL_PX * SCENE_SHARE, `a scroll of ${-SCROLL_PX} px: the panels at ${state.panel}, the frame behind at ${state.scene}`);
   check(Math.abs(moved - SCROLL_PX * SCENE_SHARE) <= 1, `the horizon follows the scroll: the sea's line moves by ${moved} px on the frame for a shift of ${SCROLL_PX * SCENE_SHARE} px (within 1)`);
   check(lineScrolled.on >= COMB.length / 2 && lineRest.on >= COMB.length / 2, `and it is one level line across the frame, at rest and scrolled (${lineRest.on} and ${lineScrolled.on} of ${COMB.length} columns have their own step within 1 px of it)`);

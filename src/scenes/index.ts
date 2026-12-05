@@ -93,6 +93,7 @@ export function stageFrame(given: SceneInput): WorldFrame {
     objects,
     panels: input.panels ?? [],
     icons: input.icons ?? [],
+    reducedMotion: input.reducedMotion ?? false,
   };
 }
 
