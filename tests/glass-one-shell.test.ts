@@ -64,8 +64,10 @@ describe('the large cloud\'s one shell', () => {
     for (const text of [small, solid]) expect(text).toContain('#define OWN_SHAPE 0');
   });
 
-  it('is on, with a calm middle between lobes, and is handed to the shader once', () => {
-    expect(GLASS.oneShell.wall).toBe(1);
+  it('is off for the wall (each lobe keeps its own thick ridge, D221), with a calm middle between lobes, and is handed to the shader once', () => {
+    expect(GLASS.oneShell.wall).toBe(0);
+    expect(GLASS.fold.sky).toBe(0); // no thin wire along a fold
+    expect(GLASS.fold.sun).toBe(0);
     expect(GLASS.oneShell.sheen).toBeGreaterThanOrEqual(0);
     expect(GLASS.oneShell.sheen).toBeLessThanOrEqual(1);
     expect(GLASS.oneShell.side).toBeGreaterThan(0);
@@ -75,5 +77,25 @@ describe('the large cloud\'s one shell', () => {
     expect(pipeline.split('uOneShell:').length - 1).toBe(1);
     expect(pipeline).toContain('uOneShell: { value: new THREE.Vector4(GLASS.oneShell.wall, GLASS.oneShell.sheen, GLASS.oneShell.side, GLASS.oneShell.calm) }');
     expect(pipeline).toContain('GLASS.fold.sun, GLASS.fold.thin) }');
+  });
+
+  it('keeps a nearer lobe\'s rim whole over the lobes behind, and ends the rim of a lobe that passes behind at the meeting', () => {
+    const shell = glassFrag(0, true, 'shell', true);
+    expect(GLASS.rimWhole).toBe(1);
+    expect(shell).toContain('uniform float uRimWhole;');
+    expect(shell).toContain('float rimBehind(vec3 p, vec3 V){');
+    expect(shell).toContain('rimBack = rimBehind(Wp, V) * uRimWhole; seamAt = mix(seamAt, rimBack, uRimWhole);');
+    expect(shell).toContain(`keep.x *= mix(1.0, ${GLASS.rimCover.line.toFixed(4)}, rimBack);`);
+    // Two lobes equally near pass behind neither; only a lobe clearly further back does.
+    expect(GLASS.rimCover.nearM[0]).toBeGreaterThan(0);
+    expect(GLASS.rimCover.nearM[1]).toBeGreaterThan(GLASS.rimCover.nearM[0]);
+    expect(GLASS.rimCover.closeM).toBeGreaterThan(0);
+    expect(GLASS.rimCover.line).toBeGreaterThanOrEqual(0);
+    expect(GLASS.rimCover.line).toBeLessThanOrEqual(1);
+    const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(pipeline.split('uRimWhole:').length - 1).toBe(1);
+    // The pass over the scene (the interface's panels) is called once, after the front and before the glow.
+    expect(pipeline.split("call('over', rtScene, false);").length - 1).toBe(1);
+    expect(pipeline.indexOf("call('over', rtScene, false);")).toBeGreaterThan(pipeline.indexOf("call('front', rtScene, false);"));
   });
 });

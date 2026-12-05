@@ -43,7 +43,8 @@ describe('glass dressed on any closed mesh', () => {
     expect(bodied).toContain('uniform vec2 uBodyRim;');
     // shares of the two lines of light(): the sun's stays the sun's, the sky's the sky's, and neither lights by itself
     expect(bodied).toContain('sunShare = (safePow(sunShare, uBodyThin) * uBodyRead.z + tube) * uBodyRim.x; skyShare = (safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35) * uBodyRim.y;');
-    expect(glassFrag(1, false, 'solid', false, { small: true, body: 0, fire: true })).toContain('sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z * uBodyRim.x; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z * uBodyRim.y;');
+    // The fire's rays: the family's lit edge (rayLit) first, then the dress's two shares.
+    expect(glassFrag(1, false, 'solid', false, { small: true, body: 0, fire: true })).toContain('sunShare = rayEdge * uBodyRead.z * mix(1.0, rayLit, uFireEdge.x); skyShare = sunShare * uBodyRim.y; sunShare *= uBodyRim.x; path = 0.0;');
     // a clear small solid and the large cloud know nothing of it
     expect(glassFrag(1, false, 'solid', false, { small: true })).not.toContain('uBodyRim');
     expect(glassFrag(0, true)).not.toContain('uBodyRim');
