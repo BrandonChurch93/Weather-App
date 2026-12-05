@@ -5650,5 +5650,155 @@
     ]
    }
   }
+ },
+ "measures": {
+  "desktop": {
+   "picture": {
+    "left third, type masked": {
+     "spread": 8.94,
+     "chroma": 20.61,
+     "roseShare": 0.17
+    },
+    "left of the glass": {
+     "spread": 6.14,
+     "chroma": 21.95,
+     "roseShare": 0.108
+    },
+    "right of the glass": {
+     "spread": 1.04,
+     "chroma": 23.32,
+     "roseShare": 0.0
+    },
+    "low left": {
+     "spread": 7.76,
+     "chroma": 17.85,
+     "roseShare": 1.0
+    },
+    "right edge": {
+     "spread": 1.49,
+     "chroma": 18.8,
+     "roseShare": 0.0
+    }
+   },
+   "still": {
+    "left third, type masked": {
+     "spread": 5.03,
+     "chroma": 15.63,
+     "roseShare": 0.173
+    },
+    "left of the glass": {
+     "spread": 4.79,
+     "chroma": 16.97,
+     "roseShare": 0.119
+    },
+    "right of the glass": {
+     "spread": 0.76,
+     "chroma": 21.66,
+     "roseShare": 0.0
+    },
+    "low left": {
+     "spread": 0.28,
+     "chroma": 18.68,
+     "roseShare": 1.0
+    },
+    "right edge": {
+     "spread": 1.77,
+     "chroma": 21.81,
+     "roseShare": 0.0
+    }
+   }
+  },
+  "ipad": {
+   "picture": {
+    "left third, type masked": {
+     "spread": 10.1,
+     "chroma": 20.89,
+     "roseShare": 0.193
+    },
+    "left edge": {
+     "spread": 7.31,
+     "chroma": 19.82,
+     "roseShare": 0.181
+    },
+    "low left": {
+     "spread": 10.66,
+     "chroma": 20.43,
+     "roseShare": 1.0
+    },
+    "right": {
+     "spread": 2.8,
+     "chroma": 24.34,
+     "roseShare": 0.0
+    }
+   },
+   "still": {
+    "left third, type masked": {
+     "spread": 6.5,
+     "chroma": 15.24,
+     "roseShare": 0.263
+    },
+    "left edge": {
+     "spread": 6.96,
+     "chroma": 14.05,
+     "roseShare": 0.311
+    },
+    "low left": {
+     "spread": 1.75,
+     "chroma": 16.59,
+     "roseShare": 1.0
+    },
+    "right": {
+     "spread": 6.42,
+     "chroma": 18.63,
+     "roseShare": 0.106
+    }
+   }
+  },
+  "iphone": {
+   "picture": {
+    "left edge": {
+     "spread": 2.49,
+     "chroma": 26.62,
+     "roseShare": 0.174
+    },
+    "right edge": {
+     "spread": 3.39,
+     "chroma": 25.84,
+     "roseShare": 0.068
+    },
+    "low left": {
+     "spread": 2.47,
+     "chroma": 25.13,
+     "roseShare": 0.522
+    },
+    "low right": {
+     "spread": 3.9,
+     "chroma": 25.69,
+     "roseShare": 0.242
+    }
+   },
+   "still": {
+    "left edge": {
+     "spread": 6.74,
+     "chroma": 15.4,
+     "roseShare": 0.234
+    },
+    "right edge": {
+     "spread": 6.48,
+     "chroma": 19.57,
+     "roseShare": 0.116
+    },
+    "low left": {
+     "spread": 4.91,
+     "chroma": 11.05,
+     "roseShare": 0.939
+    },
+    "low right": {
+     "spread": 5.18,
+     "chroma": 13.53,
+     "roseShare": 0.529
+    }
+   }
+  }
  }
 }
