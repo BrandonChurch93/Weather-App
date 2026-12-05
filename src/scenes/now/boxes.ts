@@ -26,9 +26,10 @@ export interface UnderShare {
   d: number;
 }
 
-/** A box of air standing on the water: its centre off the axis, its width and depth in shares of the sculpture's width, its top as a share of the sculpture's top. */
+/** A box of air standing on the water: its centre off the axis (x) and toward the camera (z), its width and depth, all in shares of the sculpture's width; its top as a share of the sculpture's top. */
 export interface AirShare {
   x: number;
+  z: number;
   w: number;
   d: number;
   top: number;
@@ -58,7 +59,7 @@ export function underSculpture(ctx: NowContext, id: string, part: string, share:
 export function inAir(ctx: NowContext, id: string, part: string, share: AirShare, values: Values = {}): WorldObject {
   const { widthM, lowM, heightM } = ctx.sculpture;
   const top = (lowM + heightM) * share.top;
-  return ctx.place(id, part, [share.x * widthM, top / 2, 0], [share.w * widthM, top, share.d * widthM], values);
+  return ctx.place(id, part, [share.x * widthM, top / 2, share.z * widthM], [share.w * widthM, top, share.d * widthM], values);
 }
 
 export function farAway(ctx: NowContext, id: string, part: string, far: FarBox, values: Values = {}): WorldObject {

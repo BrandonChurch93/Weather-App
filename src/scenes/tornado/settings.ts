@@ -12,5 +12,5 @@ export const SCULPTURE_HEIGHT_SHARE = 0.45;
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.5 };
 export const SPIRAL: InShare = { x: 0, y: 0, z: 0.3, w: 0.3, h: 0.6, d: 0.1 };
 export const FUNNEL: UnderShare = { x: 0, w: 0.15, d: 0.15 };
-export const SPRAY: AirShare = { x: 0, w: 0.4, d: 0.4, top: 0.06 };
+export const SPRAY: AirShare = { x: 0, z: 0, w: 0.4, d: 0.4, top: 0.06 };
 export const RAIN: UnderShare = { x: 0.35, w: 0.2, d: 0.2 };

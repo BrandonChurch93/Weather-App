@@ -455,7 +455,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
-      "says": "The snow streaming flat across the whole frame (MOTION 3.10). Stand-in: one wide box of air on the water; it carries the snow's word and the wind."
+      "says": "The snow streaming flat across the whole frame (MOTION 3.10). Stand-in: one wide box of air on the water, behind the cloud so the cloud is seen; it carries the snow's word and the wind."
     },
     {
       "name": "ice-cloud",
@@ -503,7 +503,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
-      "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Stand-in: one wide low box of air on the water."
+      "says": "The bank of fog streaming across, through and behind the cloud (MOTION 3.12). Stand-in: one wide box of air on the water, behind the cloud so the cloud is seen."
     },
     {
       "name": "haze-rays",
@@ -559,7 +559,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
-      "says": "The 20 to 40 embers in the air (MOTION 3.14). Stand-in: one low box of air on the water."
+      "says": "The 20 to 40 embers in the air (MOTION 3.14). Stand-in: one low box of air on the water, behind the orb."
     },
     {
       "name": "dust-streams",
@@ -583,7 +583,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
-      "says": "The dust streaming in the air at the wind's own speed (MOTION 3.15). Stand-in: one wide low box of air on the water."
+      "says": "The dust streaming in the air at the wind's own speed (MOTION 3.15). Stand-in: one wide box of air on the water, behind the glass so the glass is seen."
     },
     {
       "name": "windy-streams",
@@ -639,7 +639,7 @@
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "2b2e8743266f04a320eb79a6e2c5970888c0d1165ef851e7ef5f75b5f2e40cd0",
-      "says": "The haze rising off the water (MOTION 3.17). Stand-in: one low wide box of air on the water."
+      "says": "The haze rising off the water (MOTION 3.17). Stand-in: one low wide box of air on the water, behind the orb."
     },
     {
       "name": "cold-crystal",

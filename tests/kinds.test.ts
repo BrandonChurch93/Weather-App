@@ -15,6 +15,8 @@ const register = readJson<{ parts: { name: string; unit: string; state: string; 
 const before = readJson<Record<string, Staged>>('tests/fixtures/rainbow-staged-before.json');
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
 const KINDS = Object.keys(config.kinds);
+/** Metres: the room given to floating-point arithmetic. */
+const SMALL_M = 1e-9;
 const found = import.meta.glob<{ default: Scene }>('../src/scenes/*/index.ts', { eager: true });
 const scenes = new Map(Object.values(found).map((module) => [module.default.unit, module.default]));
 
@@ -71,6 +73,18 @@ describe('the kinds on Now', () => {
           const staged = stage(scene!, layout, `/now?kind=${kind}`);
           expect(new Set(staged.objects.map((object) => object.id)).size).toBe(staged.objects.length);
           for (const object of staged.objects) expect(scene!.parts, object.id).toContain(object.part);
+        }
+      });
+
+      it('the sculpture hangs at the height the kit gives and keeps its real size on the three layouts', () => {
+        const boxes = LAYOUTS.map((layout) => stage(scene!, layout, `/now?kind=${kind}`).objects.find((object) => object.id === 'now.sculpture')!);
+        for (const sculpture of boxes) {
+          expect(sculpture, 'now.sculpture').toBeDefined();
+          // MOTION 2.1: 0.60 m wide at most (a kind of two pieces shares the width), its lowest point 0.23 m over the resting water.
+          expect(sculpture.box[0]).toBeLessThanOrEqual(config.world.sculptureWidthM + SMALL_M);
+          expect(sculpture.at.position[1] - sculpture.box[1] / 2).toBeCloseTo(config.world.sculptureLowM, 9);
+          // MOTION 12.15, rigid glass. `rainbow` takes its height from each layout's picture (12.2) and is not held to it here.
+          if (kind !== 'rainbow') expect(sculpture.box).toEqual(boxes[0].box);
         }
       });
 

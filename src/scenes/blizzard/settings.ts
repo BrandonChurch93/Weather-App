@@ -11,4 +11,4 @@ export const SCULPTURE_HEIGHT_SHARE = 0.61;
 
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.5 };
 export const PLUME: InShare = { x: 0.7, y: 0, z: 0, w: 0.4, h: 0.5, d: 0.3 };
-export const SNOW: AirShare = { x: 0, w: 6, d: 3, top: 1.3 };
+export const SNOW: AirShare = { x: 0, z: -1, w: 6, d: 1, top: 1.3 };

@@ -10,5 +10,5 @@ import type { InShare, UnderShare } from '../now/boxes';
 export const SCULPTURE_HEIGHT_SHARE = 0.68;
 
 export const SCULPTURE: InShare = { x: -0.08, y: -0.14, z: 0, w: 0.84, h: 0.72, d: 0.5 };
-export const SUN: InShare = { x: 0.25, y: 0.2, z: -0.3, w: 0.46, h: 0.6, d: 0.1 };
+export const SUN: InShare = { x: 0.27, y: 0.2, z: -0.3, w: 0.46, h: 0.6, d: 0.1 };
 export const RAIN: UnderShare = { x: -0.08, w: 0.6, d: 0.3 };

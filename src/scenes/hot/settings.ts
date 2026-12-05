@@ -15,4 +15,4 @@ export const LEVEL_SHARE = 0.7;
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.08 };
 export const ORB: InShare = { x: 0, y: 0, z: 0, w: 0.5, h: 0.5, d: 0.5 };
 export const THERMOMETER: InShare = { x: 0.68, y: -0.14, z: 0, w: 0.07, h: 0.7, d: 0.07 };
-export const HAZE: AirShare = { x: 0, w: 4, d: 2, top: 0.1 };
+export const HAZE: AirShare = { x: 0, z: -1, w: 4, d: 1, top: 0.1 };

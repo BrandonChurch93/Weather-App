@@ -12,4 +12,4 @@ export const SCULPTURE_HEIGHT_SHARE = 0.55;
 export const SCULPTURE: InShare = { x: 0, y: 0, z: 0, w: 1, h: 1, d: 0.5 };
 export const ICICLES: InShare = { x: 0, y: -0.69, z: 0, w: 0.7, h: 0.38, d: 0.3 };
 export const SLEET: UnderShare = { x: 0, w: 0.7, d: 0.35 };
-export const PLATE: AirShare = { x: 0, w: 1.4, d: 1.4, top: 0.02 };
+export const PLATE: AirShare = { x: 0, z: 0, w: 1.4, d: 1.4, top: 0.02 };
