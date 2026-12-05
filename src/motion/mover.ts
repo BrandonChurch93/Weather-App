@@ -19,7 +19,12 @@ import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
 import { stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
-export interface Shown { address: Address; layout: Layout }
+export interface Shown {
+  address: Address;
+  layout: Layout;
+  /** On Search only: the address of the screen underneath, as the frame's store holds it when the state is asked for. */
+  under?: Address | null;
+}
 /** One move running. */
 export interface Leg { from: Shown; to: Shown; move: MoveSpec; startedAtBars: MotionBars; film: boolean }
 export interface Mover {

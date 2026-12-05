@@ -34,3 +34,11 @@ export const FAR_ROW_SEEN = { plateMiddleY: 394, plateWidthPx: 132, pitchPx: 175
 /** A plate's thickness, and a dome's height as a share of its width: 1.39 m on a dome 0.84 m wide (the lead's ruling D56, the camera solver's figure). */
 export const PLATE_THICK_M = 0.05;
 export const DOME_HEIGHT_SHARE = 1.655;
+
+/**
+ * The weather inside each dome (SCREENS section 4), a named stand-in: one box on the plate inside the glass, its width and height as shares
+ * of the dome's. Its `kind` is null until the values of every saved place reach a scene (today a scene has the values of the place in view only).
+ * Starting numbers, none measured.
+ */
+export const DOME_WEATHER_WIDTH_SHARE = 0.5;
+export const DOME_WEATHER_HEIGHT_SHARE = 0.45;

@@ -10,8 +10,9 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, REAL_DATA_SCREEN } from './settings';
+import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { withCaptureNames } from './names';
+import { filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
 
@@ -27,6 +28,8 @@ export interface FilmDescription {
   parts: { id: string; from_frame: number; to_frame: number; frames: number }[];
   shots: { shot: number; starts_on: string; part: string; from_frame: number; to_frame: number; frames: number; kind: string | null }[];
   cues: number;
+  /** The cue sheet's events, holds and hours as the film hands them to the runtime, and whether it does yet. */
+  events: { cues: FilmEventCue[]; holds: FilmHold[]; hand: FilmHand; handedToTheApp: { cues: boolean; hand: boolean } };
   bars: number;
   preview: { fps: number; frames: number; film_frames_per_preview_frame: number };
   prompt: { frames: number; seconds: number; textKey: 'film.promptText'; lastTypingFrame: number; madeBy: string };
@@ -66,6 +69,7 @@ function describe(): FilmDescription {
     parts: CUTLIST.parts.map(({ id, from_frame, to_frame, frames }) => ({ id, from_frame, to_frame, frames })),
     shots: CUTLIST.shots.map(({ shot, starts_on, part, from_frame, to_frame, frames, kind }) => ({ shot, starts_on, part, from_frame, to_frame, frames, kind: kind ?? null })),
     cues: CUTLIST.cues.length,
+    events: { cues: filmEventCues(), holds: filmHolds(), hand: filmHand(), handedToTheApp: { cues: EVENT_CUES_IN_THE_APP, hand: HAND_SCRIPT_IN_THE_APP } },
     bars: CUTLIST.bars.length,
     preview: { ...CUTLIST.preview },
     prompt: { frames: clock.frames, seconds: clock.frames / FILM_FPS, textKey: 'film.promptText', lastTypingFrame: clock.lastTypingFrame, madeBy: 'the named fallback: a plain dark prompt and build-step page (the skill makes its own frames in `npm run film -- --prompt`)' },
@@ -88,6 +92,9 @@ const withSize = (address: string, width: number, height: number): string =>
 
 type AppDrawn = typeof window.drawn & {
   setMove?: (move: { from: string; to: string; startedAtBars: number; lengthBeats: number | null }, worldTime: string | null, motionTime: number) => Promise<void>;
+  /** The runtime's way in for the film's events and hours (src/capture/drawn.ts on `agent/motion`). */
+  setCues?: (cues: readonly { name: string; atBars: number; lengthBeats: number | null; instant?: string; startBars?: number; on?: string | null }[] | null) => void;
+  setHand?: (script: { fromBars: number; landBars: number; hours: number; backBars: number | null } | null) => void;
 };
 
 async function start(): Promise<void> {
@@ -133,6 +140,20 @@ async function start(): Promise<void> {
     // `frame(n)` of the app is not called anywhere in the film.
     if (typeof (app as AppDrawn).setMove !== 'function') throw new Error('The app\'s `drawn` carries no `setMove`; the film draws its moves through it (src/capture/drawn.ts).');
     const setMove = (app as AppDrawn).setMove!;
+    // The cue sheet's events and the hours of the hand are handed over once, here, and held by the runtime: what an
+    // event or the hour does on a frame is then a function of the bars the frame hands in, never of a clock.
+    if (EVENT_CUES_IN_THE_APP) {
+      const setCues = (app as AppDrawn).setCues;
+      if (typeof setCues !== 'function') throw new Error('EVENT_CUES_IN_THE_APP is true and the app\'s `drawn` carries no `setCues`.');
+      // A cue's length is the event's own written one (null). Where the cue sheet names the event's start (the
+      // mercury on 37.1, the funnel on 41.1) the start is handed too, and the runtime fits the event to both.
+      setCues(filmEventCues().map((cue) => ({ name: cue.name, atBars: cue.atBars, lengthBeats: null, instant: cue.instant, on: cue.on, ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }) })));
+    }
+    if (HAND_SCRIPT_IN_THE_APP) {
+      const setHand = (app as AppDrawn).setHand;
+      if (typeof setHand !== 'function') throw new Error('HAND_SCRIPT_IN_THE_APP is true and the app\'s `drawn` carries no `setHand`.');
+      setHand(filmHand());
+    }
     /** Draws the app for film frame n at an address: the film's own, or the same at a pane's own size. */
     const drawApp = async (n: number, address: string) => {
       const named = (one: string) => (ADDRESS_NAMES_IN_THE_APP ? withCaptureNames(one, n) : one);
@@ -246,6 +267,18 @@ async function start(): Promise<void> {
           pictures[device.name] = picture;
         }
         layer.draw(state, pictures);
+        // The ripple of a touch goes where the app says the touched control is (`info().touch`, the centre of the
+        // part the screen marks); while the app marks none it stays where the film put it.
+        const touched = state.layer.touch && state.address !== null && state.appFrame !== null && state.camera.pane !== null
+          ? ((app.info() as { touch?: { x: number | null; y: number | null } | null }).touch ?? null) : null;
+        const ripple = over.querySelector<HTMLElement>('[data-film="touch"]');
+        if (touched && touched.x !== null && touched.y !== null && ripple && state.camera.pane && state.appFrame) {
+          // The app measures on the page (src/app/main.tsx, bounding boxes), so its answer is already in film px
+          // from the corner of its own frame, whatever the film's scale of the pane.
+          ripple.style.left = `${state.camera.pane.x + touched.x - ripple.offsetWidth / 2}px`;
+          ripple.style.top = `${state.camera.pane.y + touched.y - ripple.offsetHeight / 2}px`;
+          ripple.dataset.at = 'the app';
+        }
         filmFrame = n;
         promptFrameNow = null;
         await shown();
