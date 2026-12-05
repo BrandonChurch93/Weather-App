@@ -126,7 +126,14 @@ const PROMPT_SKILL = {
   holdSeconds: 0.55,
   /** The skill draws 1280 by 720 times this: 1.5 is 1920x1080, the least that is never enlarged for a 960x540 preview; 3 is 3840x2160. */
   scale: 1.5,
-  mustBeTrue: ['readiness', 'fontLoaded', 'seekDeterminism', 'noRuntimeErrors', 'typingMonotonic', 'finalTextExact', 'fixedFraming', 'composerTextBounds'],
+  /** The short build screen after Send: what the build did, as the skill's activity steps. The same titles, in the same order, as PROMPT.steps in src/film/settings.ts. */
+  heading: 'Building your weather app',
+  steps: [
+    { title: 'Planning the app', detail: 'Screens, sizes and the weather to show', duration: 2 },
+    { title: 'Building the weather', detail: 'Sky, water, glass and motion', duration: 2 },
+    { title: 'Recording the film', detail: 'Frame by frame, on the music', duration: 4, highlight: true },
+  ],
+  mustBeTrue: ['sequenceLayout', 'oneActiveStep', 'completeHoldOk', 'readiness', 'fontLoaded', 'seekDeterminism', 'noRuntimeErrors', 'typingMonotonic', 'finalTextExact', 'fixedFraming', 'composerTextBounds'],
 };
 
 function promptBySkill() {
@@ -145,21 +152,26 @@ function promptBySkill() {
     try {
       prepare();
       rmSync(out, { recursive: true, force: true });
-      run('node', [join(copy, 'scripts', 'render.mjs'), '--q', text, '--out', out, '--dpr', String(PROMPT_SKILL.scale), '--fps', String(cut.fps),
-        '--cps', String(PROMPT_SKILL.cps), '--hold', String(PROMPT_SKILL.holdSeconds), '--no-video', '1'], { cwd: copy, timeout: 30 * 60 * 1000 });
+      // The prompt typed, sent, and a short build screen; no result: it ends on the hard cut to frame 0 of the body.
+      const sequence = join(WORK, 'prompt', 'sequence.json');
+      writeJson(sequence, { mode: 'both', query: text, composer: { preset: 'full', effort: 'Standard' }, thinking: { heading: PROMPT_SKILL.heading, steps: PROMPT_SKILL.steps } });
+      run('node', [join(copy, 'scripts', 'render.mjs'), '--sequence', sequence, '--out', out, '--dpr', String(PROMPT_SKILL.scale), '--fps', String(cut.fps), '--no-video', '1'], { cwd: copy, timeout: 30 * 60 * 1000 });
       const checks = JSON.parse(readFileSync(join(out, 'checks.json'), 'utf8'));
       const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
       const failed = PROMPT_SKILL.mustBeTrue.filter((name) => checks[name] !== true);
       if (failed.length > 0) throw new Error(`the skill's own checks failed: ${failed.join(', ')}`);
       // Character for character: the text the skill was given, and the text it says stands on the screen when typing ends.
       const typed = manifest.events.find((event) => event.type === 'prompt');
-      if (manifest.params.q !== text || !typed || typed.label !== text) throw new Error('the text the skill typed is not film.promptText character for character');
+      if (manifest.params.q !== text || manifest.params.cps !== PROMPT_SKILL.cps || manifest.params.hold !== PROMPT_SKILL.holdSeconds) throw new Error('the skill did not type film.promptText at the speed and hold this tool names');
+      const steps = manifest.events.filter((event) => event.type === 'activity' || event.type === 'highlight').map((event) => event.label);
+      if (steps.join('|') !== PROMPT_SKILL.steps.map((step) => step.title).join('|')) throw new Error('the build screen does not show the steps this tool names');
+      if (!typed || typed.label !== text) throw new Error('the text the skill typed is not film.promptText character for character');
       const frames = readdirSync(join(out, 'frames')).filter((name) => name.endsWith('.png')).sort();
       if (frames.length !== manifest.frameCount) throw new Error(`the skill left ${frames.length} frames and names ${manifest.frameCount}`);
       tries.push({ how, ok: true });
       const version = JSON.parse(readFileSync(join(copy, 'package.json'), 'utf8')).version;
       return { made: true, tries, folder: join(out, 'frames'), frames, fps: manifest.fps, width: manifest.width, height: manifest.height, seconds: manifest.duration,
-        lastTypingFrame: typed.frame, sendFrame: manifest.events.find((event) => event.type === 'send')?.frame ?? null, madeBy: `the skill ${PROMPT_SKILL.name} ${version}`, checks };
+        steps, lastTypingFrame: typed.frame, sendFrame: manifest.events.find((event) => event.type === 'send')?.frame ?? null, madeBy: `the skill ${PROMPT_SKILL.name} ${version}`, checks };
     } catch (error) {
       tries.push({ how, ok: false, why: String(error.message).split('\n')[0].slice(0, 300) });
     }

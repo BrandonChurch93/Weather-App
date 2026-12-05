@@ -107,8 +107,8 @@ export const PROMPT = {
   holdFrames: 45,
   /** Frames from sent to the first build step. */
   sendFrames: 20,
-  /** The build screen: its steps, and frames a step. */
-  steps: ['Reading the brief', 'Planning the film', 'Building the weather', 'Recording the frames'],
+  /** The build screen: its steps, and frames a step. The same titles, in the same order, as PROMPT_SKILL.steps in tools/film.mjs. */
+  steps: ['Planning the app', 'Building the weather', 'Recording the film'],
   framesPerStep: 36,
   /** Frames the finished build screen is held before the hard cut to frame 0 of the body. */
   tailFrames: 30,

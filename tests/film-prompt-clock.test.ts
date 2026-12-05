@@ -14,6 +14,7 @@ import { readFileSync } from 'node:fs';
 import { filesUnder } from './helpers';
 import { promptClock, promptState } from '../src/film/shots/prompt';
 import { shotState } from '../src/film/shots';
+import { PROMPT } from '../src/film/settings';
 import { FILM_FRAMES } from '../src/film/timeline';
 
 describe('prompt-clock', () => {
@@ -36,6 +37,12 @@ describe('prompt-clock', () => {
     for (let frame = 0; frame < FILM_FRAMES; frame += 7) {
       expect(JSON.stringify(shotState(frame))).toBe(JSON.stringify(shotState(frame)));
     }
+  });
+
+  it('the fallback page and the skill show the same build steps', () => {
+    const tool = readFileSync(join(ROOT, 'tools', 'film.mjs'), 'utf8');
+    const titles = [...tool.matchAll(/\{ title: '([^']+)', detail:/g)].map((found) => found[1]);
+    expect(titles).toEqual([...PROMPT.steps]);
   });
 
   it('nothing in src/film reads a timer', () => {

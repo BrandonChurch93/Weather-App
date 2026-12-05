@@ -61,7 +61,7 @@ function describe(): FilmDescription {
     cues: CUTLIST.cues.length,
     bars: CUTLIST.bars.length,
     preview: { ...CUTLIST.preview },
-    prompt: { frames: clock.frames, seconds: clock.frames / FILM_FPS, textKey: 'film.promptText', lastTypingFrame: clock.lastTypingFrame, madeBy: 'the named fallback: a plain dark prompt and build-step page' },
+    prompt: { frames: clock.frames, seconds: clock.frames / FILM_FPS, textKey: 'film.promptText', lastTypingFrame: clock.lastTypingFrame, madeBy: 'the named fallback: a plain dark prompt and build-step page (the skill makes its own frames in `npm run film -- --prompt`)' },
     cuts: [
       { name: CUTS[0], frames: clock.frames + FILM_FRAMES, seconds: (clock.frames + FILM_FRAMES) / FILM_FPS, parts: ['prompt', ...body] },
       { name: CUTS[1], frames: FILM_FRAMES, seconds: FILM_FRAMES / FILM_FPS, parts: body },
