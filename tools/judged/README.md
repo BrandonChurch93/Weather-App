@@ -26,3 +26,55 @@
 - `"provisional": true` marks rows that are not the judged ones. The pack made from them says so.
 - A unit's still is a frame of its own clip. Where the clip starts with a cued event (the bow of `rainbow` shoots on the cue `bow.shoot`), every row of the unit, stills and clip, carries the same `before` step that sets the cue, or a still is a frame of the natural schedule and not of the clip (the stage's builder, Dec 5, 2026).
 - Where the rows are read from: the file given by `--rows`; else `config/showcase.json`, `units[<unit>]`, once every still of the unit there has a whole frame number (the kit's judged list, written by the lead; the stills and the clip there then carry the same fields as here, beside the `shows` they already have, and `fps` is `film.fps`); else `tools/judged/<unit>.json`. `npm run unit` and `npm run seq` print which was read.
+
+## The newer shapes (Dec 5, 2026)
+
+Each is held in a row only where the row gives it: a row without them is drawn, keyed and recorded as before.
+
+```json
+{
+  "unit": "week", "fps": 60,
+  "stills": [ { "id": "closeup", "size": "desktop", "route": "week", "query": "ui=0", "frame": 480, "compare": "none",
+                "before": [ { "call": "setCues", "args": [[]] }, { "call": "setHand", "args": [null] } ],
+                "notDrawable": "no close-up view of the pillars exists" } ],
+  "clip": { "size": "desktop", "scale": 1, "route": "week", "firstFrame": 0, "frames": 720, "parts": [
+    { "name": "pillars-rise", "firstFrame": 0, "frames": 240, "move": { "from": "/", "to": "/week", "startedAtBars": 0 } },
+    { "name": "loop", "firstFrame": 240, "frames": 480 } ] }
+}
+```
+
+- `before` takes these calls on `window.drawn`: `setAddress`, `setMove`, `setCues`, `setHand`, `setReducedMotion`, and the dotted `touch.hover` and `touch.press` (a dotted name is walked: `window.drawn.touch.hover(...)`). A call the page does not have is not skipped: the row is printed NOT DRAWABLE with what the page holds in its place (`window.drawn.setReducedMotion is undefined on this page`).
+- `move`, on a still, on the clip or on a part of it: `{ "from": "/address", "to": "/address", "startedAtBars": n, ... }`, handed to the page as written. Every frame of the row is then drawn by `window.drawn.setMove(move, null, bars)` in place of `frame(n)`. The bars of a frame are the runtime's own: the tool calls `frame(n)` once for that frame number, reads `info().motionTime`, and hands that number on (no bar length is written in a tool). The record holds `drawnBy`, `bars` and the `move` the page reports. A part with no move of its own takes the clip's.
+- A part at its own address: a part may carry its own `route` and `query`; where it has none it takes the clip's. Each such part is drawn on its own page; the frames of one part share that page.
+- `steps`, on a part: `{ "word": "step", "from": 0, "to": 24 }`. Each frame of the part is drawn at its own address by `window.drawn.setAddress("/<route>?<query>&<word>=<value>", null, bars)`, the value spread evenly from `from` on the part's first frame to `to` on its last, to the nearest whole number. The part's `query` may not name the word itself.
+- `notDrawable` (or the drafts' `notDrawableYet`), on a still, the clip or a part: the row's own words for what is missing. The row is not asked of the page; it is printed NOT DRAWABLE with those words, `unit.json` holds them, `sheet`, `crops` and `compare` leave it out and say so, and the pack says it in its README.
+- A view the page does not know. The page takes any `diag` word: `info().diagnostic` echoes it, the address keeps it, and `info().world.view` says `stage` whether the view exists or not. So the tool asks the pixels: for a row with `diag=<name>` it draws the row's frame with the view and with none (`setDiagnostic`), and where the two are the same pixel for pixel the row is NOT DRAWABLE, with `info().diagnostic` and `info().world.view` in the line. A query word the page does not read (`icon=I17`) is dropped from `info().address`; so is a word at its default (`layer=rain`), which is why a dropped word alone refuses nothing.
+- A run with a row NOT DRAWABLE ends 1 when nothing else is owed (75 while frames are owed).
+
+## The film's rows (units `street`, `stage`, `desk`)
+
+```json
+{
+  "unit": "desk", "page": "film", "fps": 60,
+  "stills": [ { "id": "room-dark", "size": "1920x1080", "frame": 3321, "key": "film-desk", "compare": "look" },
+              { "id": "typed-prompt", "size": "1920x1080", "frame": 270, "count": "prompt", "compare": "none" } ],
+  "clip": { "size": "1920x1080", "firstFrame": 3291, "frames": 686, "parts": [ { "name": "dark-to-strike", "firstFrame": 3291, "frames": 549 }, { "name": "strike-to-glow", "firstFrame": 3840, "frames": 137 } ] }
+}
+```
+
+- `"page": "film"` on the rows (the drafts' object with `"address": "/film.html?..."` is read as the same). Only `street`, `stage` and `desk` take it.
+- The page is `film.html` served from `out/work/film-build/`, built by `flock /tmp/heavy.lock node tools/film.mjs --build-only`, never `npm run build` (D28). The tools open `/film.html?mode=capture&size=desktop` in a 1920x1080 page; a frame is reused while that build's hash stands, not `dist/`'s.
+- `size` is `1920x1080`, `960x540` or `3840x2160` (device scale 1, 0.5, 2). `npm run unit -- <unit> --size 960x540` draws the unit's rows at another of the three without changing the rows.
+- `frame` is the film's own frame, 0 to 6599 at 60 a second, drawn by `window.drawn.frame(n)` there. With `"count": "prompt"` it is a frame of Part 0 (0 to 446), drawn by `window.drawn.promptFrame(n)`.
+- No `before`, `move`, `route` or `query`: the film sets its own address, move and cues. `regions`, `key` and `compare` as on any row.
+- The record of a film frame holds `screenshotSha256` (the PNG's own hash; the page has one picture, the screenshot) and `film`, which is `info().film` (`frame`, `part`, `shot`, `promptFrame`), with `filmBuild`. `format` in it is the app's inside the film, not the frame's.
+- A still may lie outside its unit's clip on these three units (D253 e): it is drawn, `unit` prints it, `unit.json` holds `outsideClip`, and the pack's README says in plain words that the still is not a frame of the clip.
+- The tools do not call `usePanes`: a frame is the film's page as it draws with no pane passes handed to it.
+
+## The loop check
+
+`npm run unit -- <unit> --loop` (or `--only loop`) draws the first frame of the clip's part named `loop` and the frame one loop later (the part's length on), and compares them (`kit/spec/MOTION.md`, 2.1).
+
+- Where the page has the view `raw` (asked as `diag=raw`; told as any view is, above) the two are held to be the same pixel for pixel.
+- Until then the page as drawn is read, where a grain follows the frame number: the largest difference of 255 and the count of pixels over 3 are printed, and the loop HOLDS when no pixel is over 3.
+- `unit.json` holds `loop` (`view`, the two frames, `largestOf255`, `pixelsOver3`, `pixelsDiffer`, `pixels`, `holds`); the two pictures are in `out/work/unit/<unit>/loop/`. A broken loop ends the run 1.
