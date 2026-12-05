@@ -259,8 +259,12 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // the cloud overhead lies deep in the field, where the direct light does not reach.
   // Nothing comes through the shower's own thick cloud.
   vec3 through = sunOn * (${f(DECK.throwGain)} * pt * deep * exp(-deep) * w * (1.0 - thick));
-  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) + through) / max(all, 1e-4);
-  float hide = all * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
+  // The sky behind shows through thin cloud (D119): the drops throw nearly all they take forward, so of the sky's
+  // light from behind the cloud only the depth less that share is lost on the way to the eye. The bank's cloud is
+  // shallow and lets it through; the shower's sheet is deep and stays shut. What the cloud itself sends is unchanged.
+  float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));
+  vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) + through) / max(seen, 1e-4);
+  float hide = seen * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
   // rain, as far as the front on this bearing. That part gives the
