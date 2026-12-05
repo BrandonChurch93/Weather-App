@@ -15,6 +15,7 @@ The build makes no music and no generated sound. Its sound budget is 0 calls.
 | File | Source | Licence | Credit | Logged |
 | --- | --- | --- | --- | --- |
 | `public/fonts/InterVariable.woff2` (Inter 4.001, cut down to the characters the interface draws; record in `public/fonts/InterVariable.record.json`; licence text in `public/fonts/LICENSE.txt`) | https://github.com/rsms/inter (the copy the planner supplied: `references/drafts/layouts/fonts/InterVariable.ttf`) | SIL Open Font License 1.1, https://openfontlicense.org | Inter, by The Inter Project Authors | Dec 5, 2026 |
+| `pipeline/places/zones.json`, and through it the `zone` field of `data/places/places.json` | National Weather Service, the table of counties and forecast zones of April 16, 2026 (https://www.weather.gov/source/gis/Shapefiles/County/bp16ap26.dbx) and the points service (https://api.weather.gov); U.S. Census Bureau, cartographic boundary files of 2023 for counties and for American Indian areas (https://www2.census.gov/geo/tiger/GENZ2023/kml/) | Works of the United States government, in the public domain (STATED by 17 U.S.C. 105; neither page sets other terms) | National Weather Service; U.S. Census Bureau | Dec 5, 2026 |
 
 Owed before use, not in the repo yet: the star file (HYG v4.4, CC BY-SA 4.0) and the moon's surface (NASA's CGI Moon Kit, terms to be read), both named in `kit/06-ASSETS.md`, Third-party files.
 

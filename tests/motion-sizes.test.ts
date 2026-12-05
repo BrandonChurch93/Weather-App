@@ -161,7 +161,10 @@ describe('the parts that travel in a move between layouts, by name', () => {
         // One whole: the three sides keep their shape, and the icon over the plate grows with it.
         expect(plate[1] / plate[0]).toBeCloseTo(start[1] / start[0], 9);
         expect(plate[2] / plate[0]).toBeCloseTo(start[2] / start[0], 9);
-        expect(icon[0] / plate[0]).toBeCloseTo(box(a, 'now.plate.0.icon')[0] / start[0], 9);
+        // The icon's share of its plate is the share of the instant: between the two layouts' own (equal today; D111 may give iPad its own).
+        const shares = [box(a, 'now.plate.0.icon')[0] / start[0], box(b, 'now.plate.0.icon')[0] / end[0]];
+        expect(icon[0] / plate[0]).toBeGreaterThanOrEqual(Math.min(...shares) - 1e-9);
+        expect(icon[0] / plate[0]).toBeLessThanOrEqual(Math.max(...shares) + 1e-9);
       }
       expect(between).toBeGreaterThan(10);
     }

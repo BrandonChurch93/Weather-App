@@ -11,3 +11,20 @@ Why lists by field: with every one of the 32,074 places kept, rows packed to 0.9
 Not in the file: a time zone for each place. DATA 9.1 does not list one among the fields.
 
 Credit: U.S. Census Bureau.
+
+## The zone of a place
+
+`node pipeline/places/zones.mjs` writes `pipeline/places/zones.json`; `bake.mjs` reads it and gives every place the field `zone`, an index into the head's list `zones` of IANA zone names. Run it only when the place list or a source changes: it asks the Weather Service about 90 places.
+
+How a place gets its zone, in this order:
+
+1. Three rules by hand, where both government sources are wrong (found Dec 5, 2026). Arizona is America/Phoenix, except a place whose point lies inside the Navajo Nation as the Census Bureau draws it, which is America/Denver (the Hopi land is a hole in that shape). The Aleutian Islands west of 169 degrees 30 minutes west are America/Adak. West Wendover, Nevada is America/Denver.
+2. A state whose every county has the same letter in the Weather Service's table: the state's zone.
+3. Else the county the place's point lies in (Census Bureau county lines), and that county's letter in the table.
+4. Else, where the table gives the county two zones or a letter it does not explain, the Weather Service's own answer for the place's point (`properties.timeZone`).
+
+The row for `ASSETS.md`, in its terms:
+
+| File | Source | Licence | Credit | Logged |
+| --- | --- | --- | --- | --- |
+| `pipeline/places/zones.json`, and through it the `zone` field of `data/places/places.json` | National Weather Service, the table of counties and forecast zones of April 16, 2026 (https://www.weather.gov/source/gis/Shapefiles/County/bp16ap26.dbx) and the points service (https://api.weather.gov); U.S. Census Bureau, cartographic boundary files of 2023 for counties and for American Indian areas (https://www2.census.gov/geo/tiger/GENZ2023/kml/) | Works of the United States government, in the public domain (STATED by 17 U.S.C. 105; neither page sets other terms) | National Weather Service; U.S. Census Bureau | Dec 5, 2026 |

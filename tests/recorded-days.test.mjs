@@ -32,7 +32,8 @@ for (const id of days) {
       assert.match(f.address, /^https:\/\//, f.path);
       assert.ok(f.date && !Number.isNaN(Date.parse(f.date)), `${f.path} has the reply's date header`);
       assert.ok(Date.parse(f.date) <= Date.parse(m.instant), `${f.path} is not later than the instant`);
-      assert.equal(JSON.parse(body.toString('utf8')).authored, undefined, f.path);
+      // The map files of the data repo are pictures; every other file is a JSON reply.
+      if (!f.path.endsWith('.png')) assert.equal(JSON.parse(body.toString('utf8')).authored, undefined, f.path);
     }
     const onDisk = walk(dir).map((p) => relative(dir, p)).filter((p) => p !== 'manifest.json').sort();
     assert.deepEqual(onDisk, m.files.map((f) => f.path).sort());

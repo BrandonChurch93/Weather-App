@@ -10,6 +10,18 @@ export const BLOOM = {
   spreadSigmas: 2.5, // how many sigmas of the widest copy count as the glow's widest spread
 } as const;
 
+/** The view `diag=no-glow` (capture only): the frame with the glow left out, for the test `no-veil` to set beside the frame with it. */
+export const NO_GLOW_VIEW = 'no-glow';
+
+/**
+ * The glow's mean rise over the frame, a closed form (before the tone curve, in display white): each bell is
+ * normalised, so each soft copy keeps the mean of what was cut, and the post pass adds a third of the strength of
+ * each of the three. `brightShare` is the share of the frame brighter than the threshold, `value` its brightness.
+ */
+export function glowMeanRise(look: { threshold: number; strength: number }, brightShare: number, value: number): number {
+  return look.strength * brightShare * Math.max(value - look.threshold, 0);
+}
+
 /** The first soft copy's width in texels, so the three bells together spread by `radiusShare` of the frame's width. */
 export function bloomWidth(radiusShare: number): number {
   let sum = 0;
