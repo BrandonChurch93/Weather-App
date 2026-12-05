@@ -21,10 +21,13 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
  *   ray, drop, ball and rim bends by its true radius.
  * flatRadiusM: the radius a flat face is given, so the glass reads it as a slab's face and not as a ball's.
  * fingerReachM: how far behind a ray, a drop or the bolt the leaving ray is landed on the picture (a starting number:
- *   a few of the body's own widths, so a clear finger shows the water and sky that stand round it, bent).
- * ballReachM: the same for the sun's ball, far, so the ball turns the sky and the sea over as a cast ball does.
+ *   about ten of the body's own widths, so a clear finger shows the water that stands round it, bent).
+ * ballReachM: the same for the sun's ball. A starting number, set near on purpose: at the glass's own 2.5 m the ball
+ *   turns over the far sky and the near sea, both dark at the authored moment, and reads near black with one bright
+ *   streak (MEASURED on a still, Dec 5, 2026); at 0.3 m it turns over the lit water behind the row, dark above and
+ *   bright at its foot, as the ball of icons/platform I01 is.
  */
-export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.25, ballReachM: 2.5 } as const;
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
@@ -69,12 +72,15 @@ export const PLATE = {
   reducedShare: 0.5,
 } as const;
 
-// The icon over a plate. MEASURED by eye on the same pictures and on Desktop 01 Now: the sun with its rays is 0.50 of
-// its plate's width and the cloud 0.64; the centre stands 0.53 of the width over the water. On Desktop 01 Now, the row
-// as the app shows it, the cloud is 0.67 of its plate and the sun 0.62: the row's picture is the one followed.
+// The icon over a plate. MEASURED by eye on approved Desktop 01 Now, the row as the app shows it, at full size with a
+// ruled grid (about 2 CSS px either way): the plates are 129 to 134 CSS px wide; the sun is 91 px from ray tip to ray
+// tip across (0.69 of its plate), the cloud 92 px (0.70), the sun behind its cloud 90 px; the icon's middle stands
+// 53 px over the middle of its plate's top face (0.40 of the plate's width), so its foot stands 0.06 over that face.
 export const ICON = {
   /** The icon's width as a share of its plate's width (agreed with the stager of Now: sized from the plate, not from the icon's box). */
   spanShare: 0.68,
+  /** How far the icon's foot stands over the middle of its plate's top face at rest, as a share of the plate's width. The icon is placed from its plate, which the drawer has lowered into the water. */
+  gapShare: 0.06,
   /** MOTION 2.4: `hover` as a share of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. */
   hoverShare: 0.03, hoverCycles: 1, hoverLagShare: 1 / 7,
   /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
@@ -91,14 +97,19 @@ export const SUN = {
   reach: [1, 0.89, 0.95, 0.94, 0.91, 0.93, 0.93, 0.97, 0.88, 0.94, 0.9, 0.95, 0.92, 0.91],
   /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
   bend: [0, 0.07, -0.05, 0.06, 0.07, -0.06, 0.05, 0, -0.07, 0.06, -0.05, 0.07, -0.06, 0.05],
-  /** Shares of the sun's whole width (ray tip to ray tip): the ball's radius, the ring's centre line and its tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius as a share of that. */
-  ballShare: 0.235, ringAtShare: 0.246, ringTubeShare: 0.012, rayFromShare: 0.25, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
+  /**
+   * Shares of the sun's whole width (twice the longest ray's reach): the ball's radius, the ring's centre line and its
+   * tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius
+   * as a share of that. MEASURED on approved Desktop 01 Now (the row's picture is the one followed): the ball is 54 CSS
+   * px across where the sun is 91 px across its side rays, so its radius is 0.27 of the whole width below.
+   */
+  ballShare: 0.27, ringAtShare: 0.282, ringTubeShare: 0.012, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
-  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's middle. A starting number set against I01's middle (about 240, 150, 50 of 255 before a bright horizon). */
-  amberAcross: [0.03, 0.4, 1.4],
-  /** The sun's width as a share of the icon's span, alone (I01) and behind a cloud (I03). */
-  aloneShare: 0.92, behindShare: 0.6,
+  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.98, 0.61, 0.14). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
+  amberAcross: [0.02, 0.5, 2.0],
+  /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
+  aloneShare: 1.08, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
   /** The ball is a solid of its true radius (the small bodies' glass, D80): amber by what the glass takes along the chord, the sky and the sea turned over in it. */
   ballBody: 'solid',
@@ -137,14 +148,18 @@ export const CLOUD = {
 // foot at -0.235, -0.02 and +0.195 of the cloud's width, 87, 132 and 80 px long, each a thin neck with a round head
 // about 16 px in radius.
 export const DROPS = {
-  /** MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, its start in the cycle, and its length as a share of the longest. */
-  lanes: [{ x: -0.02, start: 0, reach: 1 }, { x: -0.235, start: 1 / 3, reach: 0.66 }, { x: 0.195, start: 2 / 3, reach: 0.6 }],
+  /** MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, how much of a cycle after the centre lane it lets go, and its length as a share of the longest. */
+  lanes: [{ x: -0.02, start: 0, reach: 1 }, { x: -0.235, start: 0.1, reach: 0.66 }, { x: 0.195, start: 0.2, reach: 0.6 }],
   /** Shares of the span: the longest drop's height, the round head's radius, the neck's radius, and how far a hanging drop's top stands inside the cloud's foot. */
   heightShare: 0.32, headShare: 0.04, neckShare: 0.011, intoCloudShare: 0.05,
   /** At small size a drop is a plain tear: its widest radius as a share of its height. */
   radiusShare: 0.24,
-  /** Cycles a loop, and the shares of a cycle a drop swells under the cloud and falls; the rest it lies on the plate and sinks into the bead of water there. */
-  cycles: 2, swellShare: 0.45, fallShare: 0.4,
+  /**
+   * Cycles a loop, and the shares of a cycle a drop swells under the cloud, hangs there whole, and falls; the rest it
+   * lies on the plate and sinks into the bead of water there. The three let go one after the other and then all three
+   * hang, as icons/platform I12 shows them, for three tenths of every cycle.
+   */
+  cycles: 2, swellShare: 0.2, holdShare: 0.5, fallShare: 0.2,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 

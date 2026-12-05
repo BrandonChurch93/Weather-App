@@ -73,12 +73,12 @@ export function codeOf(object: WorldObject): string {
 }
 
 /** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. */
-export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number } {
+export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
   const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, STAND_IN_REDUCED_MOTION);
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
-  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish };
+  return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
 }
 
 const here = (object: WorldObject): boolean => !object.arrival || object.arrival.opacity * object.arrival.glass > 0;
@@ -155,7 +155,9 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         const [x, y0, z] = icon.at.position;
         const far = Math.hypot(frame.camera.position[0] - x, frame.camera.position[2] - z);
         const scale: Scale = (span * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
-        const y = y0 + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
+        // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
+        const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
+        const y = rest + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
         const pieces = iconPieces(code as BuiltCode, span, scale);
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;
