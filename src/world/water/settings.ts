@@ -23,8 +23,37 @@ export const CROWN = {
 };
 
 export const WATER = {
-  // MOTION 2.2, row 4 to 12 mph: longest wave 0.40 m, 5 to 10 mm trough to crest
-  trains: 8, longestM: 0.4, slopeAmp: 0.022, spreadDeg: [20, 35],
+  // MOTION 2.2, row 4 to 12 mph: longest wave 0.40 m. At least five trains, 20 to 35 degrees either side of the wind.
+  trains: 12, longestM: 0.4, spreadDeg: [20, 35],
+  firstSpread: 0.3, // the longest train keeps nearest the wind: this share of its drawn spread
+  mostShare: 0.2, // no train carries more of the slope's energy than this (MOTION 2.2, METHOD 3: no-sine)
+  // Each train is this share of the one before in length.
+  lengthStep: 0.72,
+  // The slope of the longest train. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast of the
+  // bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting numbers. Was 0.022.
+  slopeAmp: 0.006,
+  // How the slope changes from one train to the next shorter one (as length to this power): below zero the short
+  // ripples are the steeper, as on real water, where the short waves carry the slope. FITTED with slopeAmp. At 0.25
+  // the longest train held 25% of the slope's energy, over the 20% the named fault "sine-wave ripples" allows; at
+  // -0.12 the shortest holds 19% (test no-sine).
+  slopeFall: -0.3,
+  // Groups: each train's slope swells and fades along its own crest line and its own run, by a slower wave of this
+  // many of its lengths, to this depth (MOTION 2.2: "Heights swell and fade in groups").
+  groupLengths: 3.5, groupDepth: 0.7,
+  // A train fades from the drawn slope as a pixel's footprint on the water nears its length: its weight is
+  // exp(-footFade * (k * footprint)^2), and what fades goes to the far read's mean tilt. FITTED to approved Desktop 01
+  // Now (tests/water-measure.mjs, window far: the picture's bands are 6 px tall with soft edges; at 0.08 a train two
+  // to four px long was still drawn, as hard lines 2 px tall). At 4 a train under about fourteen px is gone.
+  footFade: 4,
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
-  deep: [0.003, 0.006, 0.02],
+  // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
+  // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
+  // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
+  // row and the sculpture (values handed in by the pipeline from config/showcase.json, the camera); past the
+  // sculpture only far things are mirrored. `standBlend` is the share of the plates' depth over which the first case passes to
+  // the second, before the plates and behind them: slow behind, or the water behind a plate reads the plate's image. Without this a plate's image, which lies millimetres from its plate, was thrown as far as the sky's.
+  standBlend: [0.04, 0.6],
+  // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
+  // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
+  deep: [0.012, 0.017, 0.02],
 };
