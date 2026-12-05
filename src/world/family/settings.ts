@@ -142,7 +142,9 @@ export const SUN = {
    * coloured by the amber it crossed on the way (`rayGlowPath` of the ball's middle). A reading of the ruling (one
    * inner light for the sun, none for anything else); it stands under STAND_IN_SUN_GLOW with the ball's.
    */
-  rayGlow: 0.3, rayGlowPath: 0.25,
+  rayGlow: 0.6, rayGlowPath: 0.25,
+  /** The one-draw sun of the small size: the path its rays' glass is reckoned across, as a share of the ball's radius (see sunMesh). */
+  smallRayPathShare: 0.5,
 } as const;
 /** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
 export const STAND_IN_SUN_GLOW = true;

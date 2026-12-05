@@ -138,8 +138,16 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
   return merge(parts);
 }
 
-/** The whole sun as one mesh (one draw): the small size's sun. */
-export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
+/**
+ * The whole sun as one mesh (one draw): the small size's sun. Its rays are of the ball's own amber there, and the
+ * ball's light is led into them: their glass is reckoned across `SUN.smallRayPathShare` of the ball's radius, not
+ * their own thin one, so they carry the glow and do not read as dark bars on the sea.
+ */
+export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => {
+  const rays = sunRaysMesh(widthM, scale);
+  rays.radius.fill(widthM * SUN.ballShare * SUN.smallRayPathShare);
+  return merge([sunBallMesh(widthM, scale), rays]);
+};
 
 /** A hanging drop: a round head under a thin neck. Its middle is the origin; `heightM` from the head's foot to the neck's top. */
 export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
