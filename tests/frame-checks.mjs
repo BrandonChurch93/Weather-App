@@ -507,6 +507,85 @@ await withApp(async ({ browser, origin }) => {
     }
     console.log(`field: D73 widths on ${Object.values(record.field).reduce((sum, one) => sum + one.widths.length, 0)} screens of Desktop and iPad; the halo, the clear button and its press on 3 layouts`);
   }
+
+  // The pointer on the stage (MOTION 12.9; src/app/pointer.ts), on the live page: a mouse pressed on the scene and
+  // moved turns the view through `drawn.view.drag`, and the lift releases it; a press that begins on a control
+  // does not turn it. The instant of the visit is kept for the opening (9.3); a capture page keeps nothing.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    await page.waitForFunction(() => window.drawn.info().framesDrawn > 2);
+    const found = await page.evaluate(() => {
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      const scene = (el) => el !== null && el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null;
+      // A point of the scene with room to its right: the first of a coarse grid.
+      for (let y = 0.3; y < 0.8; y += 0.05) {
+        for (let x = 0.3; x < 0.7; x += 0.05) {
+          const at = { x: frame.left + frame.width * x, y: frame.top + frame.height * y };
+          if (scene(document.elementFromPoint(at.x, at.y)) && scene(document.elementFromPoint(at.x + 160, at.y + 40))) return at;
+        }
+      }
+      return null;
+    });
+    const turn = () => page.evaluate(() => JSON.stringify(window.drawn.view.read()));
+    const rest = await turn();
+    record.pointer = { scenePoint: found, rest };
+    if (!found) failures.push('pointer: no point of the scene was found on /wind');
+    else {
+      await page.mouse.move(found.x, found.y);
+      await page.mouse.down();
+      await page.mouse.move(found.x + 80, found.y + 20, { steps: 4 });
+      await page.mouse.move(found.x + 160, found.y + 40, { steps: 4 });
+      const turned = await turn();
+      await page.mouse.up();
+      const settled = await page.waitForFunction((at) => JSON.stringify(window.drawn.view.read()) === at, rest, { timeout: 30000 }).then(() => true, () => false);
+      record.pointer.turned = turned;
+      record.pointer.backAtRest = settled;
+      if (turned === rest) failures.push(`pointer: a mouse dragged 160 px across the scene left the view at rest (${turned})`);
+      if (!settled) failures.push(`pointer: after the lift the view did not come back to rest (${await turn()})`);
+      // A press that begins on a control: the Back pill. The pointer is lifted off the pill, so nothing is pressed.
+      const pill = await page.evaluate(() => {
+        const box = document.querySelector('[data-control="back"]').getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.move(pill.x, pill.y);
+      await page.mouse.down();
+      await page.mouse.move(pill.x + 160, pill.y + 200, { steps: 6 });
+      const onControl = await turn();
+      await page.mouse.up();
+      record.pointer.fromControl = onControl;
+      if (onControl !== rest) failures.push(`pointer: a press that began on the Back pill turned the view (${onControl})`);
+      if ((await page.evaluate(() => document.querySelector('[data-interface]').dataset.route)) !== 'wind') failures.push('pointer: the press lifted off the Back pill left the screen');
+    }
+    const visited = await page.evaluate(() => window.localStorage.getItem('visited'));
+    record.pointer.visited = visited;
+    if (visited === null || !(Number(visited) > 0)) failures.push(`pointer: the visit's instant is not kept (${visited})`);
+    for (const problem of problems) failures.push(`pointer: ${problem}`);
+    await context.close();
+    const capture = await open('desktop', '/index.html?mode=capture&size=desktop#/wind');
+    const keptInCapture = await capture.page.evaluate(() => Object.keys(window.localStorage));
+    if (keptInCapture.length > 0) failures.push(`pointer: a capture page kept ${keptInCapture.join(', ')} on the device`);
+    await capture.context.close();
+    console.log(`pointer: a mouse drag on the scene turns the view (${record.pointer.turned}) and the lift lets it back to rest; a press from a control does not; the visit is kept live and nothing in capture`);
+  }
+
+  // iPhone Search (D70): the plain dark screen lies over the whole canvas, opaque; the world draws on under it.
+  {
+    const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/search');
+    const dark = await page.evaluate(() => {
+      const dim = document.querySelector('[data-standin="search-dim"]');
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      if (!dim) return null;
+      const box = dim.getBoundingClientRect();
+      return { colour: getComputedStyle(dim).backgroundColor, covers: Math.abs(box.left - frame.left) < 0.5 && Math.abs(box.top - frame.top) < 0.5 && Math.abs(box.width - frame.width) < 0.5 && Math.abs(box.height - frame.height) < 0.5, drawn: window.drawn.info().framesDrawn };
+    });
+    record.phoneSearch = dark;
+    if (!dark) failures.push('iPhone Search: no plain dark screen');
+    else {
+      if (!/^rgb\(/.test(dark.colour)) failures.push(`iPhone Search: the dark screen is not opaque (${dark.colour})`);
+      if (!dark.covers) failures.push('iPhone Search: the dark screen does not cover the frame');
+    }
+    await context.close();
+  }
 });
 
 record.failures = failures;

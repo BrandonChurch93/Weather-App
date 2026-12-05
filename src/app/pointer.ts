@@ -13,8 +13,9 @@
 export interface ViewCalls {
   drag(acrossPx: number, downPx: number, pointer?: 'mouse' | 'touch'): void;
   release(): void;
-  point(xPx: number, yPx: number): void;
-  pointAway(): void;
+  /** Since `agent/motion` `7a77ace`; a runtime without them is not pointed at. */
+  point?(xPx: number, yPx: number): void;
+  pointAway?(): void;
 }
 
 /** What the hand reads of a pointer event. */
@@ -74,7 +75,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       if (view === null) return;
       if (pointerKind(event.pointerType) === 'mouse') {
         const frame = options.frame();
-        view.point(event.clientX - frame.left, event.clientY - frame.top);
+        view.point?.(event.clientX - frame.left, event.clientY - frame.top);
       }
       if (press !== null && event.pointerId === press.id) view.drag(event.clientX - press.x, event.clientY - press.y, press.kind);
     },
@@ -84,7 +85,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       options.view()?.release();
     },
     leave(event) {
-      if (pointerKind(event.pointerType) === 'mouse') options.view()?.pointAway();
+      if (pointerKind(event.pointerType) === 'mouse') options.view()?.pointAway?.();
     },
     key() {
       endOpening();

@@ -23,11 +23,13 @@ import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './addres
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createPointerHand, openingFor, type ViewCalls } from './pointer';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { ringTouchPoint } from './touch';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
  * touched control in CSS px of the frame, so the film can draw on it. A screen marks the control with
- * `data-touch="ring"` or `data-touch="now"`; while no part is so marked, x and y are null.
+ * `data-touch="ring"` or `data-touch="now"`; with no part so marked, `ring` is the point of light's place on the
+ * ring (the stage's formula; null on a layout with no ring) and any other control's x and y are null.
  */
 export interface TouchAt extends Touch {
   x: number | null;
@@ -79,14 +81,18 @@ declare global {
   }
 }
 
-function touchAt(touch: Touch | null): TouchAt | null {
+function touchAt(touch: Touch | null, ring: () => { x: number; y: number } | null): TouchAt | null {
   if (touch === null) return null;
   const frame = document.querySelector('[data-frame="app"]');
   const control = document.querySelector(`[data-interface] [data-touch="${touch.control}"]`);
-  if (!frame || !control) return { ...touch, x: null, y: null };
-  const outer = frame.getBoundingClientRect();
-  const box = control.getBoundingClientRect();
-  return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  if (frame && control) {
+    const outer = frame.getBoundingClientRect();
+    const box = control.getBoundingClientRect();
+    return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  }
+  // The point of light is the picture's, not a part of the interface: its place is the stage's own formula.
+  const point = touch.control === 'ring' ? ring() : null;
+  return { ...touch, x: point?.x ?? null, y: point?.y ?? null };
 }
 
 function start(): void {
@@ -274,12 +280,13 @@ function start(): void {
         bars: null,
         // The shapes agreed with the runtime's keeper and the values' owner (Dec 5, 2026, 3:03 AM MT), spread in
         // so they stand before and after the runtime's type holds them: which launch this is (never in capture,
-        // where the address holds the opening's beat); the screen under Search; a recorded day's instant.
+        // where the address holds the opening's beat); the screen under Search.
         ...({
           opening: capture ? null : opening,
           under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
-          recordedInstant: (id: string): string | null => (source as { recordedInstant?: (id: string) => string | null }).recordedInstant?.(id) ?? null,
         } as object),
+        // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
+        recordedInstant: (id) => source.recordedInstant(id),
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
@@ -303,7 +310,11 @@ function start(): void {
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
-        const told: AppInfo = { ...live.drawn.info(), touch: touchAt(store.address().touch) };
+        const own = live.drawn.info();
+        const told: AppInfo = {
+          ...own,
+          touch: touchAt(store.address().touch, () => ringTouchPoint(config, { format: own.format, nowHour: live.hours.nowHour(), shownHour: live.hours.read()?.shownHour ?? null })),
+        };
         return told;
       },
       // The interface follows the address the film sets, then the picture is drawn.
@@ -383,14 +394,15 @@ function start(): void {
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
 
     // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
-    // `drawn` as they stand. A runtime without `view.point` or `endOpening` is called for neither.
+    // `drawn` as they stand: `view.drag` and `view.release` are on main; `view.point`, `view.pointAway` and
+    // `endOpening` are called once the runtime has them (`agent/motion` `7a77ace`).
     {
       const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
       const frameElement = canvas.parentElement ?? canvas;
       const hand = createPointerHand({
         view: () => {
           const view = calls.view;
-          return view && view.drag && view.release && view.point && view.pointAway ? (view as ViewCalls) : null;
+          return view && view.drag && view.release ? (view as ViewCalls) : null;
         },
         // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
         onScene: (target) => target instanceof Element && target.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null,

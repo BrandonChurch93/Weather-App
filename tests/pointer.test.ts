@@ -2,6 +2,11 @@
 // view.drag / release / point / pointAway, endOpening, and which launch the opening is (MOTION 9.3).
 import { describe, expect, it } from 'vitest';
 import { OPENING_AWAY_MS, createPointerHand, openingFor, pointerKind, type PointerLike } from '../src/app/pointer';
+import { ringTouchPoint } from '../src/app/touch';
+import { loadConfig } from '../src/core/config';
+import { ringPointAt } from '../src/scenes/ring';
+
+const config = loadConfig();
 
 const SCENE = { scene: true };
 const CONTROL = { scene: false };
@@ -103,6 +108,25 @@ describe('the pointer on the stage', () => {
   });
 });
 
+describe('a runtime that turns the view but does not yet answer the pointer (main at 4a332a9)', () => {
+  it('drag and release are called; pointing is left out without a throw', () => {
+    const calls: string[] = [];
+    const hand = createPointerHand({
+      view: () => ({ drag: (across, down, pointer) => void calls.push(`drag ${across} ${down} ${pointer}`), release: () => void calls.push('release') }),
+      onScene: () => true,
+      frame: () => ({ left: 0, top: 0 }),
+      opening: () => false,
+      endOpening: () => undefined,
+    });
+    hand.move(at(10, 10));
+    hand.down(at(10, 10));
+    hand.move(at(40, 30));
+    hand.leave({ pointerType: 'mouse' });
+    hand.up({ pointerId: 1 });
+    expect(calls).toEqual(['drag 30 20 mouse', 'release']);
+  });
+});
+
 describe('which launch the opening is (MOTION 9.3)', () => {
   const now = Date.UTC(2026, 5, 19, 1, 42);
   it('a device that never had the app open: a first launch', () => {
@@ -118,5 +142,28 @@ describe('which launch the opening is (MOTION 9.3)', () => {
   });
   it('a kept instant that lies after now (a clock set back) is a later launch, not none', () => {
     expect(openingFor(now + 5000, now)).toBe('later');
+  });
+});
+
+describe('the film\'s touch on the hour ring (touch=ring)', () => {
+  const format = (layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number) => ({ layout, width, height, pixelRatio: 2 });
+  const whole = (layout: 'desktop' | 'ipad' | 'iphone', width: number, height: number) => ({ ...format(layout, width, height), tier: 'final' as const, capture: true, diagnostic: null });
+  it('is the stage\'s own point for the hour the light stands at; with the hand at rest, the time now', () => {
+    const nowHour = 19.7;
+    for (const [layout, width, height] of [['ipad', 1194, 834], ['iphone', 393, 852]] as const) {
+      const rest = ringTouchPoint(config, { format: format(layout, width, height), nowHour, shownHour: null });
+      const ahead = ringTouchPoint(config, { format: format(layout, width, height), nowHour, shownHour: nowHour + 1.5 });
+      const stage = ringPointAt(config, whole(layout, width, height), nowHour * 60, 1.5)!;
+      expect(rest).toEqual({ x: ringPointAt(config, whole(layout, width, height), nowHour * 60, 0)!.x, y: ringPointAt(config, whole(layout, width, height), nowHour * 60, 0)!.y });
+      expect(ahead).toEqual({ x: stage.x, y: stage.y });
+      expect(ahead).not.toEqual(rest);
+      expect(ahead!.x).toBeGreaterThan(0);
+      expect(ahead!.x).toBeLessThan(width);
+      expect(ahead!.y).toBeGreaterThan(0);
+      expect(ahead!.y).toBeLessThan(height);
+    }
+  });
+  it('Desktop has no ring: no point', () => {
+    expect(ringTouchPoint(config, { format: format('desktop', 1408, 792), nowHour: 19.7, shownHour: 21 })).toBeNull();
   });
 });

@@ -396,6 +396,29 @@ await withApp(async ({ browser, origin }) => {
     if (!near(looks.down.touch?.x ?? -1, looks.down.centre.x) || !near(looks.down.touch?.y ?? -1, looks.down.centre.y)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is ${looks.down.centre.x}, ${looks.down.centre.y}`);
     await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    // `touch=ring`: the point of light is the picture's, so its place is the stage's formula: on the ring of iPad and
+    // iPhone a point inside the frame that moves with the hours held ahead; on Desktop, which has no ring, none.
+    {
+      const ringAt = async (address) => {
+        await page.evaluate((to) => window.drawn.setAddress(to, null, 0), address);
+        return page.evaluate(() => window.drawn.info().touch);
+      };
+      const now = await ringAt('/?size=ipad&touch=ring,down');
+      const ahead = await ringAt('/?size=ipad&touch=ring,drag&ahead=1.5');
+      const phone = await ringAt('/?size=iphone&touch=ring,down&ahead=3');
+      const desk = await ringAt('/?size=desktop&touch=ring,down&ahead=1.5');
+      record.ringTouch = { now, ahead, phone, desk };
+      const inside = (at, W, H) => at && typeof at.x === 'number' && typeof at.y === 'number' && at.x > 0 && at.x < W && at.y > 0 && at.y < H;
+      if (!inside(now, 1194, 834) || !inside(ahead, 1194, 834)) failures.push(`touch=ring on iPad: ${JSON.stringify(now)}, ahead 1.5 ${JSON.stringify(ahead)}`);
+      else {
+        // 1.5 hours are 45 degrees of a clock face: the two points and the ring's centre make that angle.
+        if (near(now.x, ahead.x, 1) && near(now.y, ahead.y, 1)) failures.push('touch=ring: the point does not move with the hours ahead');
+        if (ahead.state !== 'drag' || ahead.control !== 'ring') failures.push(`touch=ring,drag: ${JSON.stringify(ahead)}`);
+      }
+      if (!inside(phone, 393, 852)) failures.push(`touch=ring on iPhone: ${JSON.stringify(phone)}`);
+      if (!desk || desk.x !== null || desk.y !== null) failures.push(`touch=ring on Desktop (no ring): ${JSON.stringify(desk)}`);
+      await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    }
     if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');
     await context.close();
   }
