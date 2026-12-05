@@ -15,7 +15,8 @@ export const GLASS = {
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
-  seamM: 0.005, seamBehindM: [0.01, 0.04],
+  seamM: 0.005, seamBehindM: [0.0, 0.06],
+  seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
@@ -31,11 +32,27 @@ export const GLASS = {
   //   its share of the first, and its width as a share of the wall.
   // sunGlint: the sun's own mirror image on the outer face, sharp: gain, and the power that sets its size on the face.
   // sheen: the sky's mirror image, at the true Fresnel share times this (1 is the plain figure).
-  sunLine: { gain: 10.0, tight: 4.0, turn: 1.0, sharp: 8.0 },
-  sunLineSecond: { gain: 2.4, width: 0.006 },
+  // The wall reads as thick clear glass (lead's mail of 2:51 AM, a to d), so the lines stand by the wall's place under
+  // the pixel (0 at the outline, 1 where the hollow begins) with soft edges, set against five profiles of Desktop 01
+  // (lab/glass/wall-profiles.py): lineFirst, the first line: full to `from`, down to `floor` by `to`; lineWall, the
+  // wall's own band, lighter than the sky outside: up over [0], [1], down over [2], [3]; lineSecond, the second line:
+  // its place and half width. Between the band and the second line the wall is left dark.
+  // sunLine's first, wall, second: the sun's shares in the three shapes; floor: its share all across the wall, so the
+  // side toward the sun has no dark line (the picture's has none: 127 at its lowest between 221 and 241).
+  // skyLine (an addition to D63): the sky's whole dome, cool, all round the outline, read from the panorama's soft
+  //   copy at level `lod` (a few texels for the whole dome) on the side the face looks to, lifted toward the zenith by
+  //   `lift` (a share of straight up, so the read is of the dome and not of the horizon's band); exactly zero when the sky is black.
+  //   gain; wall, second, inside: its shares in the band, in the second line and over the hollow (the clear inside
+  //   stands a little lighter than the sky behind it).
+  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.3, wall: 1.2, second: 0.8, floor: 0.12 },
+  skyLine: { gain: 40.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.012 },
+  lineFirst: { from: 0.02, to: 0.2, floor: 0.06 },
+  lineWall: [0.28, 0.5, 0.6, 0.86],
+  lineSecond: { at: 1.1, width: 0.08 },
   sunGlint: { gain: 40.0, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
+  curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
