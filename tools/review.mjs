@@ -85,7 +85,8 @@ export const WORDS = {
   preview: (number) => `Preview ${number}`,
 };
 
-const PICTURE = /\.(png|jpe?g|webp)$/i;
+/** The font's address as review/page.css writes it; the build puts the font's own bytes in its place. */
+const FONT_URL = 'fonts/InterVariable.woff2';
 const VIDEO = /\.(mp4|mov|webm|m4v)$/i;
 const PREVIEW = /^Weather App - Preview (\d+) - (.+) - (\d+)x(\d+)\.mp4$/;
 
@@ -253,9 +254,15 @@ export async function buildReview(options = {}) {
   const written = [];
 
   // The page's own files and the app's typeface.
-  for (const file of ['page.css', 'page.js']) copyFileSync(join(ROOT, 'review', file), join(out, file));
+  // The typeface is written into the style sheet itself. A page inside a sandboxed frame has no
+  // origin of its own, and a browser gives such a page no font from a file beside it.
+  copyFileSync(join(ROOT, 'review', 'page.js'), join(out, 'page.js'));
+  const font = readFileSync(join(ROOT, 'public', 'fonts', 'InterVariable.woff2')).toString('base64');
+  const css = readFileSync(join(ROOT, 'review', 'page.css'), 'utf8');
+  if (!css.includes(FONT_URL)) throw new Error(`review/page.css does not name ${FONT_URL}.`);
+  writeFileSync(join(out, 'page.css'), css.replace(FONT_URL, `data:font/woff2;base64,${font}`));
   mkdirSync(join(out, 'fonts'), { recursive: true });
-  for (const file of ['InterVariable.woff2', 'LICENSE.txt']) copyFileSync(join(ROOT, 'public', 'fonts', file), join(out, 'fonts', file));
+  copyFileSync(join(ROOT, 'public', 'fonts', 'LICENSE.txt'), join(out, 'fonts', 'LICENSE.txt'));
 
   const picture = (source, target) => {
     encodePicture(source, join(out, target));
@@ -390,7 +397,7 @@ export async function buildReview(options = {}) {
     .replace('{{kicker}}', working ? `<p class="kicker">${esc(WORDS.working)}</p>` : '')
     .replace('{{sections}}', sections.filter(Boolean).join('\n'));
   writeFileSync(join(out, 'index.html'), html);
-  return { out, working, made, files: ['index.html', 'page.css', 'page.js', 'fonts/InterVariable.woff2', 'fonts/LICENSE.txt', ...written], manifest: manifestPath };
+  return { out, working, made, files: ['index.html', 'page.css', 'page.js', 'fonts/LICENSE.txt', ...written], manifest: manifestPath };
 }
 
 function flag(name) {
