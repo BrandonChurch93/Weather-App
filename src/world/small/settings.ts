@@ -100,8 +100,8 @@ export const WIND = {
   /** With no wind given: the showcase moment's 9 mph. */
   noWindPasses: 4, beadShare: 0.065, lag: 0.17,
 } as const;
-/** The drop (`drop`). MEASURED by eye on Free drop: 0.86 of the square high. The gleam slides down its right flank from shoulder to tip (the picture's highlight is low right). */
-export const DROP = { height: 0.9, widest: 0.31, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 0.7, rings: 10, steps: 12, gleamShare: 0.07, from: [0.1, 0.12] as const, to: [0.14, -0.26] as const, passes: 1 } as const;
+/** The drop (`drop`). Desktop 01's drop is the one thing that reaches past its box: its ink is 25.5 by 35 px on a 30 px box (MEASURED by the screens' builder, Dec 5, 2026, 7:39 AM MT), so it stands 1.17 of the square high. The gleam slides down its right flank from shoulder to tip (the picture's highlight is low right). */
+export const DROP = { height: 1.17, widest: 0.425, /** The power that draws the tip: under 1 keeps the tip thick enough to read at 30 px. */ tip: 0.7, rings: 10, steps: 12, gleamShare: 0.07, from: [0.14, 0.16] as const, to: [0.2, -0.34] as const, passes: 1 } as const;
 /** The gauge (`gauge`). MEASURED by eye on Free gauge: a horseshoe open below, the hub low and right of the middle, an amber needle up and to the right. */
 export const GAUGE = {
   ring: 0.36, tube: 0.06, fromDeg: -35, toDeg: 215, steps: 22, sides: 6, at: [0, -0.02] as const,
