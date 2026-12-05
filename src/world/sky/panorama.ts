@@ -4,7 +4,7 @@
 // The sun's disc is not in it; the reader adds it by formula at its true size (../light/env.ts).
 import * as THREE from 'three';
 import { COPY_FRAG, FULLSCREEN_VERT, GUARD } from '../shared/glsl';
-import { PANORAMA } from './constants';
+import { LOW_VEIL, PANORAMA } from './constants';
 import { SKY } from './shaders';
 
 export interface SkyPanorama {
@@ -42,10 +42,14 @@ void main(){
   vec3 air = skyAir(d);
   vec3 under, shade;
   vec4 cloud = skyCloud(d, air, 0.0, under, shade);
-  gl_FragColor = vec4(mix(mix(air, under, shade), cloud.rgb, cloud.a), cloud.a);
+  vec3 sky = mix(mix(air, under, shade), cloud.rgb, cloud.a);
+  // The low veil and the authored low glow, as the per ray sky lays them (skyBlend), so the glass and the rain see them.
+  vec4 low = skyLow(d);
+  vec3 far = exp(-skyLowExt() * ${LOW_VEIL.rangeKm.toFixed(1)});
+  gl_FragColor = vec4(sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(d), cloud.a);
 }`;
 
-const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLoop', 'uNoise'] as const;
 
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;
