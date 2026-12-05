@@ -228,3 +228,18 @@ describe('Search and the Escape key', () => {
     expect(search.address().route).toBe('now');
   });
 });
+
+describe('"Use my location" (R31)', () => {
+  it('the ask goes to whoever took it, once a press, and with nobody there nothing happens', () => {
+    const { store } = open('/search');
+    expect(() => store.nav.askLocation()).not.toThrow();
+    let asked = 0;
+    store.onAskLocation(() => {
+      asked += 1;
+    });
+    store.nav.askLocation();
+    store.nav.askLocation();
+    expect(asked).toBe(2);
+    expect(store.address().route).toBe('search');
+  });
+});
