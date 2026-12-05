@@ -13,9 +13,11 @@ import humidity from '../src/ui/screens/humidity';
 import moon from '../src/ui/screens/moon';
 import pressure from '../src/ui/screens/pressure';
 import { chartColumns, dotHeights, factPieces, splitUnit } from '../src/ui/screens/reading/parts';
-import { READING_PLACES } from '../src/ui/screens/reading/places';
+import { markPoint, type MarkLayout, type MarkPlace } from '../src/ui/screens/reading/marks';
+import { PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
-import wind from '../src/ui/screens/wind';
+import wind, { litSides } from '../src/ui/screens/wind';
+import { loadConfig } from '../src/core/config';
 import { diskSet, SHOWCASE } from './dataSet';
 import { ROOT } from './helpers';
 
@@ -82,7 +84,7 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Wind on %s: the label, "9 mph", the line, the sentence, three facts and the chart', (layout) => {
     const parts = partsOf(wind, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart']);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:chart', 'own:mark-north', 'own:mark-east', 'own:mark-south', 'own:mark-west']);
     expect(textOf(part(parts, 'title'))).toBe('WIND');
     expect(textOf(part(parts, 'own:reading'))).toBe('9|mph');
     expect(textOf(part(parts, 'own:line'))).toBe('From the west');
@@ -137,7 +139,7 @@ describe('the five reading pages on the showcase day', () => {
 
   it.each(REFERENCE)('Sun on %s: the next event is the sunset, no chart', (layout) => {
     const parts = partsOf(sun, layout, day);
-    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2']);
+    expect(names(parts)).toEqual(['title', 'own:reading', 'own:line', 'own:sentence', 'fact:0', 'fact:1', 'fact:2', 'own:mark-rise', 'own:mark-set']);
     expect(textOf(part(parts, 'title'))).toBe('SUNSET');
     expect(textOf(part(parts, 'own:reading'))).toBe('8:30|PM');
     expect(textOf(part(parts, 'own:line'))).toBe('In 48 minutes');
@@ -197,8 +199,11 @@ describe('the layout the five share', () => {
     for (const screen of [wind, humidity, pressure, sun, moon]) {
       for (const layout of Object.keys(FRAMES) as Layout[]) {
         const parts = partsOf(screen, layout, EMPTY);
-        expect(names(parts)).toEqual(['title']);
+        // The marks of the Wind ring and the Pressure dial are words on the instrument, not values: they stay, with no side lit.
+        const marks = !REFERENCE.includes(layout) ? [] : screen === wind ? ['north', 'east', 'south', 'west'] : screen === pressure ? ['low', 'high'] : [];
+        expect(names(parts)).toEqual(['title', ...marks.map((id) => `own:mark-${id}`)]);
         expect(textOf(parts[0])).toMatch(/^[A-Z]+$/);
+        expect(parts.map((p) => renderToStaticMarkup(p.content as ReactElement)).join('')).not.toContain('data-lit');
       }
     }
   });
@@ -248,6 +253,50 @@ describe('the layout the five share', () => {
     }
     expect(factPieces('Under 1 mi')).toEqual([{ text: 'Under 1', unit: false }, { text: 'mi', unit: true }]);
     expect(factPieces('Gentle breeze')).toEqual([{ text: 'Gentle breeze', unit: false }]);
+  });
+
+  it.each(REFERENCE)('the instrument marks on %s: N, E, S, W with west lit, LOW and HIGH, the two times at the feet of the arch, each at its place from the staged box', (layout) => {
+    const windParts = partsOf(wind, layout, day);
+    expect(['north', 'east', 'south', 'west'].map((id) => textOf(part(windParts, `own:mark-${id}`)))).toEqual(['N', 'E', 'S', 'W']);
+    const litOf = (parts: ScreenPart[]) => parts.filter((p) => renderToStaticMarkup(p.content as ReactElement).includes('data-lit')).map((p) => p.name);
+    expect(day.get('wind.dir')!.text).toBe('W');
+    expect(litOf(windParts)).toEqual(['own:mark-west']);
+    const pressureParts = partsOf(pressure, layout, day);
+    expect([textOf(part(pressureParts, 'own:mark-low')), textOf(part(pressureParts, 'own:mark-high'))]).toEqual(['LOW', 'HIGH']);
+    expect(litOf(pressureParts)).toEqual([]);
+    // Section 7, check 21: the feet read the sunrise and the sunset of the facts and the reading.
+    const sunParts = partsOf(sun, layout, day);
+    expect(textOf(part(sunParts, 'own:mark-rise'))).toBe(day.get('sun.rise')!.text);
+    expect(textOf(part(sunParts, 'own:mark-set'))).toBe(day.get('sun.set')!.text);
+    expect(textOf(part(sunParts, 'own:mark-set'))).toBe(textOf(part(sunParts, 'own:reading')).replace('|', ' '));
+    expect(part(partsOf(sun, layout, swap(day, 'sun.rise', undefined)), 'own:mark-rise')).toBeUndefined();
+    // Each mark hangs on a point given from the box the instrument is staged to in the config.
+    const camera = loadConfig().camera as { screens: Record<string, Record<string, { box: { x0: number; x1: number; y0: number; y1: number } }>> };
+    for (const [screen, parts, places] of [['wind', windParts, WIND_MARKS[layout as MarkLayout]], ['pressure', pressureParts, PRESSURE_MARKS[layout as MarkLayout]], ['sun', sunParts, SUN_MARKS[layout as MarkLayout]]] as const) {
+      const box = camera.screens[screen]![layout]!.box;
+      for (const [id, place] of Object.entries(places) as [string, MarkPlace][]) {
+        const found = part(parts, `own:mark-${id}`)!;
+        expect(markPoint(box, place)).toEqual({ x: found.at.x, y: found.at.y });
+        expect(found.at.hang).toEqual([place.edge, 'middle']);
+        expect(found.at.x).toBeGreaterThan(box.x0 - 60);
+        expect(found.at.x).toBeLessThan(box.x1 + 60);
+        expect(renderToStaticMarkup(found.content as ReactElement)).toContain('aria-hidden="true"');
+      }
+    }
+  });
+
+  it('the lit side of the Wind ring: one letter one side, two letters both, three letters the side it leans to; calm air lights none', () => {
+    expect(litSides('W')).toEqual(['west']);
+    expect(litSides('NW')).toEqual(['north', 'west']);
+    expect(litSides('WNW')).toEqual(['west']);
+    expect(litSides('SSE')).toEqual(['south']);
+    expect(litSides(undefined)).toEqual([]);
+    const calm = swap(day, 'wind.speed', { text: 'Calm', spoken: 'calm', raw: 0 });
+    expect(partsOf(wind, 'desktop', calm).filter((p) => renderToStaticMarkup(p.content as ReactElement).includes('data-lit'))).toEqual([]);
+  });
+
+  it('Short and Glance have no staged box and so no marks', () => {
+    for (const screen of [wind, pressure, sun]) for (const layout of ['short', 'glance'] as const) expect(names(partsOf(screen, layout, day)).filter((n) => n.startsWith('own:mark'))).toEqual([]);
   });
 
   it('Short keeps the block in a 300 px column; Glance keeps the label and the reading', () => {

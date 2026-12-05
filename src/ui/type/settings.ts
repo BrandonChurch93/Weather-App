@@ -29,6 +29,16 @@ export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 
 export const UNIT_GAP_PX = 3;
 export const UNIT_GAP_PERCENT_PX = 1;
 
+/**
+ * The large value on a reading page (D49), one rule for the five pages, fitted
+ * to the fifteen approved pictures together. Its figures are proportional, as
+ * the pictures set them; every other figure stays tabular.
+ * The letters are pulled together by this share of the size.
+ */
+export const READING_TRACKING_EM = { desktop: -0.035, ipad: -0.035, iphone: -0.035 } as const;
+/** Space between the large value and its unit, CSS px in the reference frame; "%" keeps its 1 px. */
+export const READING_UNIT_GAP_PX = { desktop: 8, ipad: 8, iphone: 5.5 } as const;
+
 /** The legibility rule: every text block has at least this contrast against what is behind it. */
 export const CONTRAST_FLOOR = 4.5;
 

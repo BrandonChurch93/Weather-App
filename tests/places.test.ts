@@ -94,6 +94,26 @@ describe.skipIf(!existsSync(STORMS_FILE) || !existsSync(PLACES_FILE))('the showc
     expect(v.get('storm.toward')?.text).toMatch(/^Toward [A-Z]/);
     expect(v.get('warning.text')?.text).not.toMatch(/\b(decatur|atlanta|athens)\b/);
   });
+  it('word for word on the showcase day, with the list the build ships and nothing handed in: "Toward Athens", "Atlanta", "located over Decatur"', async () => {
+    const source = createSource(config, address);
+    await source.load(address);
+    const v = source.values(address, instant);
+    expect(v.get('storm.toward')?.text).toBe('Toward Athens');
+    expect(v.get('storm.toward')?.raw).toBe('Athens');
+    expect(v.get('storm.place')?.text).toBe('Atlanta');
+    expect(v.get('warning.text')?.text).toBe('At 9:38 PM EDT, a severe thunderstorm was located over Decatur, moving northeast at 25 mph.');
+    expect(v.get('warning.path')?.text).toBe('Locations impacted include Decatur, Tucker, Stone Mountain, Lilburn, Snellville and Lawrenceville.');
+  });
+  it('with no place list: no next town (8.4 needs PLACES), the first county as the place, and the names of the warning still in capitals', async () => {
+    const source = createSource(config, address, { shipped, places: async () => null });
+    await source.load(address);
+    const v = source.values(address, instant);
+    expect(v.get('storm.toward')).toBeUndefined();
+    expect(v.get('storm.place')?.text).toBe('DeKalb');
+    expect(v.get('storm.state')?.text).toBe('Georgia');
+    expect(v.get('warning.text')?.text).toBe('At 9:38 PM EDT, a severe thunderstorm was located over Decatur, moving northeast at 25 mph.');
+    expect(v.get('warning.path')?.text).toBe('Locations impacted include Decatur, Tucker, Stone Mountain, Lilburn, Snellville and Lawrenceville.');
+  });
   it('a block over 40 minutes old gives no cloud top', async () => {
     const old: typeof shipped = async (file) => {
       const reply = await shipped(file);

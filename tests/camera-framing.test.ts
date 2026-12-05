@@ -15,14 +15,15 @@ import { LAYOUTS, SCREENS, config, cornersOf, framing, heroBox, ruled, ruledBox,
 
 /** `<screen number> <layout>` to why it is over, and what it waits on. */
 const OVER: Record<string, string> = {
-  '2 iphone': "Tonight: the highest hour sculpture's top stands 8.9 px under the box's top: the stand-in tube reaches its full rise only at the frame's far edge and the last hour stands half a pitch inside it. Waits on the stager's one line in src/scenes/tonight/index.ts (the rise divided by the square of the last hour's share of the reach)",
-  '16 ipad': "Places: the domes' tops stand 34 px under the box's top: the two pictures ask heights 10% apart and the stand-in's 1.30 m fits desktop. Waits on the stager's `DOME_HEIGHT_SHARE` for a dome 1.39 m tall (the lead's ruling D56), which leaves 18 px on desktop and 15 on iPad, inside both tolerances",
 };
 for (const n of [9, 10, 11, 12]) {
   OVER[`${n} desktop`] = "the Map's slab is a plain box 3.0 m wide, which the camera of 12.7 sees 92 px past the box on the left and 169 on the right (10 and 18 at top and bottom); the states' outline narrows to the south and is not staged. Waits on the states' outline";
   OVER[`${n} ipad`] = "the Map's slab: as desktop, 65 px past on the left, cut by the frame on the right, 20 px short at the bottom";
   OVER[`${n} iphone`] = "the Map's slab on iPhone: its far edge is 31 and 51 px over the pictured rows, the near edge 171 px under, Denver's dot 12 px over. Waits on the stager's slab and on the outline";
 }
+
+// The stager's line (the lead, 2:11 AM MT, Dec 5, 2026): Search on iPhone is a plain dark screen with no scene, so no hero is staged.
+OVER['15 iphone'] = 'Search on iPhone has no scene (kit/spec/SCREENS.md, screen 15, the row Behind): no hero is staged, so there is no box to hold';
 
 /** What 12.7 reads on the iPhone picture, where the slab is cut by both side edges and has no box: CSS px. */
 const MAP_IPHONE_SEEN = { farEdgeLeftY: 301, farEdgeRightY: 337, nearEdgeLeftY: 537, denver: [196, 438] } as const;

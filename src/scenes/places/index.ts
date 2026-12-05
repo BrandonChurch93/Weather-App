@@ -6,7 +6,7 @@
 import { defineScene, type WorldObject } from '../contract';
 import { cameraConfig, restCamera, screenRest } from '../camera';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { COLUMNS, DOME_HEIGHT_SHARE, FAR_ROW_TIMES, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
+import { COLUMNS, DOME_HEIGHT_SHARE, FAR_ROW_AS_PICTURED, FAR_ROW_SEEN, FAR_ROW_TIMES, PITCH_M, PLATE_THICK_M, ROWS } from './settings';
 
 const UNIT = 'places';
 
@@ -21,15 +21,25 @@ export default defineScene({
     const objects: WorldObject[] = worldOf(input);
     if (address.route !== 'sources') {
       const columns = COLUMNS[layout];
+      const focalPx = cameraConfig(config).focalPx[layout];
       const height = domes.widthM * DOME_HEIGHT_SHARE;
       for (let row = 0; row < ROWS[layout]; row += 1) {
-        // The near row stands under the axis; a farther row is the same glass that many times as far from the camera.
-        const z = -rest.distanceM * (FAR_ROW_TIMES ** row - 1);
+        // The near row stands under the axis; a farther row is the same glass that many times as far from the camera,
+        // or (SP32, not ruled) the row as the picture has it: on the water at the picture's row, larger glass farther off.
+        const pictured = row > 0 && FAR_ROW_AS_PICTURED;
+        // Metres to the camera for a point on the water seen on the picture's row, and metres a px at that distance.
+        const away = pictured ? (focalPx * rest.heightM) / (FAR_ROW_SEEN.plateMiddleY - rest.horizonY) : rest.distanceM * FAR_ROW_TIMES ** row;
+        const mPerPxThere = away / focalPx;
+        const grown = pictured ? (FAR_ROW_SEEN.plateWidthPx * mPerPxThere) / domes.plateWidthM : 1;
+        const pitch = pictured ? FAR_ROW_SEEN.pitchPx * mPerPxThere : PITCH_M[layout];
+        const middle = pictured ? (FAR_ROW_SEEN.middleX - rest.axisX) * mPerPxThere : 0;
+        const z = rest.distanceM - away;
         for (let column = 0; column < columns; column += 1) {
           const index = row * columns + column;
-          const x = (column - (columns - 1) / 2) * PITCH_M[layout];
-          objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, PLATE_THICK_M / 2, z], [domes.plateWidthM, PLATE_THICK_M, domes.plateWidthM], { index, row }));
-          objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, PLATE_THICK_M + height / 2, z], [domes.widthM, height, domes.widthM], { index, row, kind: null }));
+          const x = middle + (column - (columns - 1) / 2) * pitch;
+          const thick = PLATE_THICK_M * grown;
+          objects.push(box(UNIT, `places.plate.${index}`, 'dome-plates', [x, thick / 2, z], [domes.plateWidthM * grown, thick, domes.plateWidthM * grown], { index, row }));
+          objects.push(box(UNIT, `places.dome.${index}`, 'domes', [x, thick + (height * grown) / 2, z], [domes.widthM * grown, height * grown, domes.widthM * grown], { index, row, kind: null }));
         }
       }
     }

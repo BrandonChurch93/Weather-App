@@ -26,7 +26,12 @@ export default defineScene({
     const lowestX = (LOWEST_X[layout] - rest.axisX) * mPerPx;
     const reach = frameWidthM / 2 + Math.abs(lowestX);
     // The tube rises from its lowest point by what the seen box leaves over the tube and a sculpture.
-    const rise = Math.max(0, (rest.box.y1 - rest.box.y0) * mPerPx - tube - hour);
+    // It reaches that rise under the highest hour, not at the frame's far edge, so that hour's top meets the box's top.
+    const count = HOURS[layout];
+    const pitch = frameWidthM / count;
+    const hourX = (index: number) => (index + 0.5 - count / 2) * pitch;
+    const farthest = Math.max(...Array.from({ length: count }, (_, index) => Math.abs(hourX(index) - lowestX) / reach));
+    const rise = Math.max(0, (rest.box.y1 - rest.box.y0) * mPerPx - tube - hour) / farthest ** 2;
     const foot = (x: number) => hover + rise * ((x - lowestX) / reach) ** 2;
 
     const objects: WorldObject[] = worldOf(input);
@@ -35,10 +40,8 @@ export default defineScene({
       const x = (index + 0.5 - SEGMENTS / 2) * length;
       objects.push(box(UNIT, `tonight.ribbon.${index}`, 'ribbon', [x, foot(x) + tube / 2, 0], [length, tube, tube], { index, of: SEGMENTS }));
     }
-    const count = HOURS[layout];
-    const pitch = frameWidthM / count;
     for (let index = 0; index < count; index += 1) {
-      const x = (index + 0.5 - count / 2) * pitch;
+      const x = hourX(index);
       objects.push(box(UNIT, `tonight.hour.${index}`, 'hour-sculptures', [x, foot(x) + tube + hour / 2, 0], [hour, hour, hour], { index, of: count, phase: index / count, code: null }));
     }
     return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
