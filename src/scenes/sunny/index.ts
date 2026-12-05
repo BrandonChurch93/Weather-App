@@ -24,7 +24,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'sunny-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'sunny-orb', ORB, { phase: 0 }),
           inSculpture(ctx, 'now.core', 'sunny-core', CORE, { phase: 0 }),
-          farAway(ctx, 'now.horizon-cloud', 'sunny-horizon-cloud', HORIZON_CLOUD, {}),
+          farAway(ctx, 'world.horizon-cloud', 'sunny-horizon-cloud', HORIZON_CLOUD, {}),
         ];
       },
     });

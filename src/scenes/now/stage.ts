@@ -11,6 +11,7 @@ import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
 import { restCamera } from '../camera';
 import { M_PER_MILE } from '../../data/units';
 import { AIR_FROM_VALUES } from './settings';
+import { WORLD_SKY, WORLD_WATER } from './world';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
@@ -113,7 +114,7 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
 
   const place: NowContext['place'] = (id, part, position, box, values = {}, rotation = NO_TURN) => ({ id, part, unit, at: at(position, rotation), box, values });
 
-  const objects: WorldObject[] = [place('now.sky', 'sky', [0, 0, 0], [0, 0, 0]), place('now.water', 'water', [0, 0, 0], [0, 0, 0])];
+  const objects: WorldObject[] = [place(WORLD_SKY, 'sky', [0, 0, 0], [0, 0, 0]), place(WORLD_WATER, 'water', [0, 0, 0], [0, 0, 0])];
   objects.push(...spec.own({ ...base, air, place }));
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).

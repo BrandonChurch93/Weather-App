@@ -10,6 +10,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { CameraConfig } from '../src/scenes/camera';
 import type { SceneDefinition as Scene, Staged } from '../src/scenes/contract';
 import { loopBars } from '../src/motion/clock';
+import { WORLD_SKY, WORLD_WATER, WORLD_THINGS, isWorldId, worldObjectsOf, worldThingsOf } from '../src/scenes/now/world';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -114,6 +115,20 @@ describe('the kinds on Now', () => {
         }
       });
 
+      it("its world's own objects are the list's, under `world.` ids; every other id is Now's own (ruling D47)", () => {
+        for (const layout of LAYOUTS) {
+          const { objects } = stage(scene!, layout, `/now?kind=${kind}`);
+          const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : 1);
+          expect(worldObjectsOf(objects).map(({ id, part }) => ({ id, part })).sort(byId)).toEqual(worldThingsOf(kind).sort(byId));
+          for (const object of objects) expect(isWorldId(object.id) || object.id.startsWith('now.'), object.id).toBe(true);
+          for (const id of [WORLD_SKY, WORLD_WATER]) {
+            const one = objects.find((object) => object.id === id);
+            expect(one, id).toBeDefined();
+            expect(one!.arrival, id).toBeUndefined();
+          }
+        }
+      });
+
       it("the air's figures equal the config's", () => {
         const entry = config.kinds[kind] as unknown as Record<string, number | string | null | undefined>;
         for (const layout of LAYOUTS) {
@@ -138,7 +153,7 @@ describe('the kinds on Now', () => {
     expect(at(0.5).air.rateMmH).toBeCloseTo(5, 9);
     expect(at(1).air.rateMmH).toBeCloseTo(low, 9);
     expect(at(0.25).air.rateMmH).toBeCloseTo((low + 5) / 2, 9);
-    const rain = at(0.5).objects.find((object) => object.id === 'now.rain')!;
+    const rain = at(0.5).objects.find((object) => object.id === 'world.rain')!;
     expect(rain.values.rateMmH).toBeCloseTo(5, 9);
   });
 
@@ -168,4 +183,18 @@ describe('the kinds on Now', () => {
   });
 
   it.todo('each kind\'s own set gives its air through src/data/source.ts (createSource, source.scene): waits for agent/values on main');
+
+  it("the list of the world's things names only kinds of the config and parts the kind lists, one id a thing", () => {
+    expect(new Set(WORLD_THINGS.map((thing) => thing.id)).size).toBe(WORLD_THINGS.length);
+    for (const thing of WORLD_THINGS) {
+      expect(isWorldId(thing.id), thing.id).toBe(true);
+      for (const [kind, part] of Object.entries(thing.parts ?? {})) {
+        expect(Object.keys(config.kinds), `${thing.id} ${kind}`).toContain(kind);
+        expect(scenes.get(kind)!.parts, `${thing.id} ${kind}`).toContain(part);
+      }
+    }
+    expect(worldThingsOf('rain').map((thing) => thing.id)).toContain('world.rain');
+    expect(worldThingsOf('rainbow').map((thing) => thing.id)).toContain('world.rain');
+    expect(worldThingsOf('sunny').map((thing) => thing.id)).not.toContain('world.rain');
+  });
 });

@@ -23,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'hurricane-spiral', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.eye', 'hurricane-eye', EYE, { phase: 0 }),
-          underSculpture(ctx, 'now.rain', 'hurricane-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'hurricane-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

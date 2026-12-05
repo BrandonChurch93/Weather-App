@@ -22,9 +22,9 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'tornado-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
-          underSculpture(ctx, 'now.funnel', 'tornado-funnel', FUNNEL, {}),
-          inAir(ctx, 'now.spray', 'tornado-spray', SPRAY, {}),
-          underSculpture(ctx, 'now.rain', 'tornado-rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
+          inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),
+          underSculpture(ctx, 'world.rain', 'tornado-rain', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

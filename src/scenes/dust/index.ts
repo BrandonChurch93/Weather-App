@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'dust-streams', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.heap', 'dust-heap', HEAP, { phase: 0 }),
-          inAir(ctx, 'now.dust', 'dust-air', DUST, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inAir(ctx, 'world.dust', 'dust-air', DUST, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

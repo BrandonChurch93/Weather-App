@@ -21,8 +21,8 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'rain-cloud', SCULPTURE, { phase: 0 }),
-          underSculpture(ctx, 'now.rain', 'rain-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
-          farAway(ctx, 'now.overcast', 'rain-overcast', OVERCAST, {}),
+          underSculpture(ctx, 'world.rain', 'rain-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          farAway(ctx, 'world.overcast', 'rain-overcast', OVERCAST, {}),
         ];
       },
     });

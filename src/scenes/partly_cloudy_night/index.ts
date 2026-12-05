@@ -23,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'partly-cloudy-night-crescent', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.cloud', 'partly-cloudy-night-cloud', CLOUD, { phase: 0 }),
-          farAway(ctx, 'now.night-cloud', 'partly-cloudy-night-sky-cloud', NIGHT_CLOUD, {}),
+          farAway(ctx, 'world.night-cloud', 'partly-cloudy-night-sky-cloud', NIGHT_CLOUD, {}),
           ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'partly-cloudy-night-small-stars', star, { index, phase: 0 })),
         ];
       },

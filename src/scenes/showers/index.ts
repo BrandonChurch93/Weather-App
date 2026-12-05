@@ -32,7 +32,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'showers-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
-          underSculpture(ctx, 'now.rain', 'showers-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'showers-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

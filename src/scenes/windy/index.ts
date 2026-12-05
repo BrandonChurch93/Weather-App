@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'windy-streams', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.vapour', 'windy-vapour', VAPOUR, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
-          farAway(ctx, 'now.high-cloud', 'windy-high-cloud', HIGH_CLOUD, {}),
+          farAway(ctx, 'world.high-cloud', 'windy-high-cloud', HIGH_CLOUD, {}),
         ];
       },
     });

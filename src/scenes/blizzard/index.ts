@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'blizzard-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.plume', 'blizzard-plume', PLUME, { phase: 0 }),
-          inAir(ctx, 'now.snow', 'blizzard-snow', SNOW, { snowWord: ctx.air.snowWord, windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inAir(ctx, 'world.snow', 'blizzard-snow', SNOW, { snowWord: ctx.air.snowWord, windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

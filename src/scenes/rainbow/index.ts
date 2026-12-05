@@ -23,7 +23,7 @@ export default defineScene({
         const { widthM, lowM, heightM, depthM } = sculpture;
         return [
           place('now.sculpture', 'glass', [0, lowM + heightM / 2, 0], [widthM, heightM, depthM], { phase: 0 }),
-          place('now.rain', 'rain', [0, lowM / 2, 0], [widthM * RAIN_WIDTH_SHARE, lowM, widthM * RAIN_DEPTH_SHARE], { rateMmH: air.rateMmH }),
+          place('world.rain', 'rain', [0, lowM / 2, 0], [widthM * RAIN_WIDTH_SHARE, lowM, widthM * RAIN_DEPTH_SHARE], { rateMmH: air.rateMmH }),
         ];
       },
     });

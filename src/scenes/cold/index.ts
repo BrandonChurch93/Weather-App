@@ -24,7 +24,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'cold-crystal', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.halo', 'cold-halo', HALO, { phase: 0 }),
           inSculpture(ctx, 'now.thermometer', 'cold-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE }),
-          farAway(ctx, 'now.sea-smoke', 'cold-sea-smoke', SEA_SMOKE, {}),
+          farAway(ctx, 'world.sea-smoke', 'cold-sea-smoke', SEA_SMOKE, {}),
         ];
       },
     });

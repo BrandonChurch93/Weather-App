@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'snow-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.cap', 'snow-cap', CAP, { phase: 0 }),
-          underSculpture(ctx, 'now.snow', 'snow-fall', SNOW, { snowWord: ctx.air.snowWord }),
+          underSculpture(ctx, 'world.snow', 'snow-fall', SNOW, { snowWord: ctx.air.snowWord }),
         ];
       },
     });

@@ -30,7 +30,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -58,7 +58,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -116,7 +116,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {
@@ -619,7 +619,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -647,7 +647,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -705,7 +705,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {
@@ -1208,7 +1208,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -1236,7 +1236,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -1294,7 +1294,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {
@@ -2169,7 +2169,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -2197,7 +2197,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -2255,7 +2255,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {
@@ -3130,7 +3130,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -3158,7 +3158,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -3216,7 +3216,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {
@@ -3965,7 +3965,7 @@
   },
   "objects": [
    {
-    "id": "now.sky",
+    "id": "world.sky",
     "part": "sky",
     "unit": "rainbow",
     "at": {
@@ -3993,7 +3993,7 @@
     "values": {}
    },
    {
-    "id": "now.water",
+    "id": "world.water",
     "part": "water",
     "unit": "rainbow",
     "at": {
@@ -4051,7 +4051,7 @@
     }
    },
    {
-    "id": "now.rain",
+    "id": "world.rain",
     "part": "rain",
     "unit": "rainbow",
     "at": {

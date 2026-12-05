@@ -22,8 +22,8 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'thunderstorm-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.lightning', 'thunderstorm-lightning', LIGHTNING, { phase: 0 }),
-          underSculpture(ctx, 'now.bolt', 'thunderstorm-bolt', BOLT, {}),
-          underSculpture(ctx, 'now.rain', 'thunderstorm-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.bolt', 'thunderstorm-bolt', BOLT, {}),
+          underSculpture(ctx, 'world.rain', 'thunderstorm-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

@@ -21,7 +21,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'fog-cloud', SCULPTURE, { phase: 0 }),
-          inAir(ctx, 'now.fog', 'fog-bank', FOG, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inAir(ctx, 'world.fog', 'fog-bank', FOG, { windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
         ];
       },
     });

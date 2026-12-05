@@ -23,8 +23,8 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'northern-lights-crescent', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.ice-crystals', 'northern-lights-ice-crystals', ICE_CRYSTALS, { phase: 0 }),
-          farAway(ctx, 'now.curtains', 'northern-lights-curtains', CURTAINS, {}),
-          farAway(ctx, 'now.shoreline', 'northern-lights-shoreline', SHORELINE, {}),
+          farAway(ctx, 'world.curtains', 'northern-lights-curtains', CURTAINS, {}),
+          farAway(ctx, 'world.shoreline', 'northern-lights-shoreline', SHORELINE, {}),
         ];
       },
     });

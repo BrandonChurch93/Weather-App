@@ -22,8 +22,8 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'ice-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.icicles', 'ice-icicles', ICICLES, { phase: 0 }),
-          underSculpture(ctx, 'now.sleet', 'ice-fall', SLEET, { rateMmH: ctx.air.rateMmH }),
-          inAir(ctx, 'now.plate', 'ice-plate', PLATE, {}),
+          underSculpture(ctx, 'world.sleet', 'ice-fall', SLEET, { rateMmH: ctx.air.rateMmH }),
+          inAir(ctx, 'world.ice-plate', 'ice-plate', PLATE, {}),
         ];
       },
     });

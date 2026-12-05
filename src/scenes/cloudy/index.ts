@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'cloudy-front-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.back-cloud', 'cloudy-back-cloud', BACK_CLOUD, { phase: 0 }),
-          farAway(ctx, 'now.overcast', 'cloudy-overcast', OVERCAST, {}),
+          farAway(ctx, 'world.overcast', 'cloudy-overcast', OVERCAST, {}),
         ];
       },
     });

@@ -23,8 +23,8 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'smoke-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'smoke-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'now.billows', 'smoke-billows', BILLOWS, {}),
-          inAir(ctx, 'now.embers', 'smoke-embers', EMBERS, {}),
+          farAway(ctx, 'world.billows', 'smoke-billows', BILLOWS, {}),
+          inAir(ctx, 'world.embers', 'smoke-embers', EMBERS, {}),
         ];
       },
     });

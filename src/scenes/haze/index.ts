@@ -23,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'haze-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'haze-orb', ORB, { phase: 0 }),
-          farAway(ctx, 'now.band', 'haze-band', BAND, {}),
+          farAway(ctx, 'world.band', 'haze-band', BAND, {}),
         ];
       },
     });

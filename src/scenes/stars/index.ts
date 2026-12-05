@@ -22,7 +22,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'stars-star', SCULPTURE, { phase: 0 }),
-          farAway(ctx, 'now.milky-way', 'stars-milky-way', MILKY_WAY, {}),
+          farAway(ctx, 'world.milky-way', 'stars-milky-way', MILKY_WAY, {}),
           ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'stars-small-stars', star, { index, phase: 0 })),
         ];
       },

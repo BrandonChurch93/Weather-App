@@ -24,7 +24,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'hot-rays', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.orb', 'hot-orb', ORB, { phase: 0 }),
           inSculpture(ctx, 'now.thermometer', 'hot-thermometer', THERMOMETER, { levelShare: LEVEL_SHARE }),
-          inAir(ctx, 'now.haze', 'hot-haze', HAZE, {}),
+          inAir(ctx, 'world.haze', 'hot-haze', HAZE, {}),
         ];
       },
     });
