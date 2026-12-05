@@ -15,3 +15,10 @@ export function steps(limitMinutes) {
   timer.unref();
   return { failures, check, lap, sinceS };
 }
+
+/**
+ * The word a stepped live page is opened with (src/app/frameGate.ts, the frame's builder, Dec 5, 2026): the page's
+ * clock is held and stepped by the script, so every tick must draw; a tick the frame gate held back would leave a
+ * step with no picture.
+ */
+export const GATE_OFF = 'gate=off';
