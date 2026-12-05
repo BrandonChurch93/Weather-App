@@ -134,7 +134,7 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/ui/controls/standIn.ts",
-      "sha256": "3eea58a819e64a86ff2b12dc102b70c11b09a8e101e86c0b4ef94c371eee7417",
+      "sha256": "2b3dba5aaf56fcd911af33e50f989379e5006332b13c1a3def7740c0e64a9176",
       "says": "The shared controls are in their true places with their true sizes, words and behaviour; their glass is a flat fill, their type is the system's and the search glyph is a plain ring and stroke."
     },
     {
