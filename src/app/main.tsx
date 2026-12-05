@@ -21,12 +21,15 @@ import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
-import { createStore, windowHost } from './store';
+import { createPointerHand, openingFor, type ViewCalls } from './pointer';
+import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { ringTouchPoint } from './touch';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
  * touched control in CSS px of the frame, so the film can draw on it. A screen marks the control with
- * `data-touch="ring"` or `data-touch="now"`; while no part is so marked, x and y are null.
+ * `data-touch="ring"` or `data-touch="now"`; with no part so marked, `ring` is the point of light's place on the
+ * ring (the stage's formula; null on a layout with no ring) and any other control's x and y are null.
  */
 export interface TouchAt extends Touch {
   x: number | null;
@@ -37,6 +40,8 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
+/** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
+const KEPT_VISITED = 'visited';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -76,14 +81,18 @@ declare global {
   }
 }
 
-function touchAt(touch: Touch | null): TouchAt | null {
+function touchAt(touch: Touch | null, ring: () => { x: number; y: number } | null): TouchAt | null {
   if (touch === null) return null;
   const frame = document.querySelector('[data-frame="app"]');
   const control = document.querySelector(`[data-interface] [data-touch="${touch.control}"]`);
-  if (!frame || !control) return { ...touch, x: null, y: null };
-  const outer = frame.getBoundingClientRect();
-  const box = control.getBoundingClientRect();
-  return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  if (frame && control) {
+    const outer = frame.getBoundingClientRect();
+    const box = control.getBoundingClientRect();
+    return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  }
+  // The point of light is the picture's, not a part of the interface: its place is the stage's own formula.
+  const point = touch.control === 'ring' ? ring() : null;
+  return { ...touch, x: point?.x ?? null, y: point?.y ?? null };
 }
 
 function start(): void {
@@ -201,6 +210,14 @@ function start(): void {
     void source.locate(worldMs()).then((answer) => (answer === 'here' ? store.nav.go('now', { place: HERE }) : render()));
   });
 
+  // The saved places' three acts (DATA 9.4): the value source's store carries each out and tells through
+  // `onChange`; never in capture. Until the source has the call, an act changes nothing.
+  store.onSavedPlaces((act) => {
+    if (!liveClock) return;
+    const carry = (source as { savedPlaces?: (act: SavedPlacesAct) => boolean }).savedPlaces;
+    if (carry?.call(source, act)) render();
+  });
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
@@ -234,6 +251,18 @@ function start(): void {
     });
   }
 
+  // Which launch this is (MOTION 9.3): the instant the app was last open is kept on the device and written again
+  // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
+  const opening = address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
+  if (address.mode === 'live') {
+    const visited = () => kept.set(KEPT_VISITED, String(realInstantMs()));
+    visited();
+    window.addEventListener('pagehide', visited);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') visited();
+    });
+  }
+
   const onCanvas = (canvas: HTMLCanvasElement | null) => {
     if (!canvas || runtime) return;
     try {
@@ -249,6 +278,15 @@ function start(): void {
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
+        // The shapes agreed with the runtime's keeper and the values' owner (Dec 5, 2026, 3:03 AM MT), spread in
+        // so they stand before and after the runtime's type holds them: which launch this is (never in capture,
+        // where the address holds the opening's beat); the screen under Search.
+        ...({
+          opening: capture ? null : opening,
+          under: (at: Address): Address | null => (at.route === 'search' ? store.underAddress() : null),
+        } as object),
+        // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
+        recordedInstant: (id) => source.recordedInstant(id),
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
@@ -272,7 +310,11 @@ function start(): void {
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
-        const told: AppInfo = { ...live.drawn.info(), touch: touchAt(store.address().touch) };
+        const own = live.drawn.info();
+        const told: AppInfo = {
+          ...own,
+          touch: touchAt(store.address().touch, () => ringTouchPoint(config, { format: own.format, nowHour: live.hours.nowHour(), shownHour: live.hours.read()?.shownHour ?? null })),
+        };
         return told;
       },
       // The interface follows the address the film sets, then the picture is drawn.
@@ -350,6 +392,35 @@ function start(): void {
     }
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
+
+    // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
+    // `drawn` as they stand: `view.drag` and `view.release` are on main; `view.point`, `view.pointAway` and
+    // `endOpening` are called once the runtime has them (`agent/motion` `7a77ace`).
+    {
+      const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
+      const frameElement = canvas.parentElement ?? canvas;
+      const hand = createPointerHand({
+        view: () => {
+          const view = calls.view;
+          return view && view.drag && view.release ? (view as ViewCalls) : null;
+        },
+        // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
+        onScene: (target) => target instanceof Element && target.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null,
+        frame: () => frameElement.getBoundingClientRect(),
+        opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
+        endOpening: () => calls.endOpening?.(),
+      });
+      frameElement.addEventListener('pointerdown', hand.down);
+      frameElement.addEventListener('pointermove', hand.move);
+      frameElement.addEventListener('pointerleave', hand.leave);
+      // A drag that leaves the frame goes on, and ends wherever the pointer lifts.
+      window.addEventListener('pointermove', (event) => {
+        if (hand.pressed() && !(event.target instanceof Node && frameElement.contains(event.target))) hand.move(event);
+      });
+      window.addEventListener('pointerup', hand.up);
+      window.addEventListener('pointercancel', hand.up);
+      window.addEventListener('keydown', hand.key, true);
+    }
 
     if (!sized) {
       window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
