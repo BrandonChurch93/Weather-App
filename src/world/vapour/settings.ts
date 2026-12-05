@@ -200,6 +200,17 @@ export const VAPOUR = {
   // leaves no cut). With the one body the fill was set again: levelMid 0.15, levelSlope 0.05, rightShare 1.4, veil
   // 0.255 to veilTop 0.95, coreKeep 0.6, creaseWide 0.15; the light: sunGain 10.6, skyBody 1.2, skyShade 0.06.
   shadeOne: 1, shadeBody: 1.15,
+  // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
+  // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
+  // 0.33) and turns over the body: long threads swept round a few large curls, where ours was a mottle with upright
+  // strands where the two large rolls met. So the rolls are smaller and more (the picture's curls are 100 to 150 px
+  // across: the two large ones 0.2 half widths, a third and fourth in the body's middle), and they have wound what
+  // they carry for longer (windSeconds 5), so the threads follow them. The body is smoother smoke with fewer hard
+  // filaments (haze 0.06, filGain 0.1), its gaps a little more open (coreKeep 0.5), its creases softer by the lead's
+  // ruling (creaseDepth 0.8, creaseWide 0.2). The mass's edge and top keep their place while the inside winds
+  // (bodyCarry 0.15, bumpCarry 0.15, veil 0.285, sunTop 0.11). CREAM, NOT TAN: the tan was the thin, half-shaded vapour
+  // lit by the sun alone; the sky now reaches a little further into the shade than the sun (skyBow 0.9, skyBody 1.25)
+  // under a lower sun (sunGain 9.8), and the lit side holds further across before it falls (shadeLenM 0.39, shadeBow 4).
   // sunGain 11.7, skyGain 0.3 (left at 0.3 until the world's own milk setting reaches this tree, ruling D168; the
   // body's sky is skyGain times skyBody), zenithShare 300: FITTED in piece 12 on the world's glass of agent/world
   // 20ec927 (the pale sheets gone), with the long shade above. On that glass the lit left read too green and too blue
