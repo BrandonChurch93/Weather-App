@@ -79,3 +79,15 @@ test('hostcheck: an approved picture holds a maker\'s record, a picture encoded 
     rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test('measure: the names on a sheet\'s Test rows, and where each one\'s test is', async () => {
+  const { namesOnSheet, fileOf } = await import('../tools/measure.mjs');
+  const sheet = ['| Row | Value | Source |', '| --- | --- | --- |', '| Tests | `glass-bend`, `glass-not-white`, `caustic` | `kit/03-METHOD.md` |', '| Test | `rigid-glass`: the same within 0.5% in `capture` | `kit/spec/MOTION.md` |', '| Method | `not-a-test` | x |'].join('\n');
+  assert.deepEqual(namesOnSheet(sheet), ['glass-bend', 'glass-not-white', 'caustic', 'rigid-glass', 'capture']);
+  const files = new Map([['glass-bend.test.ts', 'test("glass-not-white", () => {}); // in capture'], ['camera-rigid-glass.test.ts', ''], ['other.test.mjs', '']]);
+  assert.equal(fileOf('glass-bend', files).file, 'glass-bend');
+  assert.equal(fileOf('rigid-glass', files).file, 'camera-rigid-glass');
+  assert.equal(fileOf('glass-not-white', files).file, 'glass-bend');
+  assert.equal(fileOf('caustic', files), null);
+  assert.equal(fileOf('capture', files), null);
+});
