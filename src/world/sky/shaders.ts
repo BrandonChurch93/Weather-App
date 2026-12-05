@@ -39,8 +39,32 @@ vec3 skyMany(float mv, float ms){
   return ${f(AIR.manyTimesShare / (4 * Math.PI))} * (1.0 - exp(-SKY_RAYLEIGH * ms * ${f(AIR.manyTimesPath)})) * SKY_RAYLEIGH / tau * (1.0 - exp(-tau * mv));
 }
 vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * 0.5)); }
+// The share of the sun's light that reaches the air in the layer's shade: what the layer lets through on the sun's
+// slant way, and all of it on a line of sight through the break or past the field's edge.
+float skyThrough(){
+  // A slant ray is clear of the bands if it meets a gap at each band it crosses: the bare share to the power of the
+  // bands crossed, which are one and as many more as the layer's thickness over the sun's slope carries the ray across them.
+  float sy = max(uSunDir.y, 0.01);
+  float run = ${f(DECK.topKm - DECK.baseKm)} * sqrt(max(1.0 - sy * sy, 0.0)) / sy * ${f(Math.abs(Math.sin(DECK.bandFromSunDeg * Math.PI / 180)))};
+  float through = safePow(${f(1 - Math.min(1, DECK.cover * DECK.coverBands))}, 1.0 + run / ${f(DECK.tileAcrossKm)});
+  return through;
+}
+// The air and haze low down, per km of the way (the haze lies low, so its mean under the cloud's base is used).
+vec3 skyLowExt(){ return SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)}; }
+vec3 skyUnderLit(vec3 d){
+  float through = skyThrough();
+  // Past the field's edge the low air stands in the sun. Of the light the low air sends to the eye, the share that
+  // comes from past the edge has crossed the shaded air before it, so it is the redder the farther the edge.
+  float way = ${f(DECK.baseKm)} / (max(d.y, 0.0) + ${f(DECK.curve)});
+  vec3 ext = skyLowExt();
+  vec3 whole = 1.0 - exp(-ext * way);
+  vec3 past = (exp(-ext * min(way, ${f(DECK.fieldEdgeKm)})) - exp(-ext * way)) / max(whole, vec3(1e-4));
+  return mix(vec3(through), vec3(1.0), max(past, vec3(skyBreak(d))));
+}
 // The clear air: one even layer, light scattered once in closed form, and the light scattered many times.
-vec3 skyAir(vec3 d){
+// lit: the share of the sun's light on the air under the layer's shade (1 where no cloud stands over it). The air and
+// the haze under shadeTopKm are that part of each by its own scale height.
+vec3 skyAirLit(vec3 d, vec3 lit){
   float mv = skyAirMass(d.y), ms = skyAirMass(uSunDir.y);
   float mu = dot(d, uSunDir);
   float pr = 0.0596831 * (1.0 + mu * mu);
@@ -51,9 +75,11 @@ vec3 skyAir(vec3 d){
   vec3 a = exp(-tau * ms), b = exp(-tau * mv);
   float dm = mv - ms;
   vec3 slab = abs(dm) > 0.02 ? mv * (a - b) / dm : tau * mv * a;
-  vec3 once = (SKY_RAYLEIGH * pr + uHaze * pm) / tau * slab;
+  vec3 dark = 1.0 - lit;
+  vec3 once = (SKY_RAYLEIGH * pr * (1.0 - ${f(1 - Math.exp(-DECK.shadeTopKm / (AIR.scaleHeightM / 1000)))} * dark) + uHaze * pm * (1.0 - ${f(1 - Math.exp(-DECK.shadeTopKm / AIR.hazeLayerKm))} * dark)) / tau * slab;
   return skyOzone(mv, ms) * (once + skyMany(mv, ms));
 }
+vec3 skyAir(vec3 d){ return skyAirLit(d, vec3(1.0)); }
 // The sky's own cloud, met where the ray crosses its base. Returns its colour and how much of the sky it hides.
 // soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
 vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
@@ -77,7 +103,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick);
   // The break: the cloud is open there, and the way toward the sun under it is lit.
   float open = skyBreak(d);
-  dens *= 1.0 - open;
+  dens *= (1.0 - open) * (1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, dist));
   thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   float hide = (1.0 - exp(-dens * ${f(DECK.depth)} * slant)) * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
@@ -88,15 +114,17 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
   under = skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
-  vec3 col = uSunBand * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd) + under;
+  // The sun enters the field from its open edge: a band at the edge stands in the sun, one overhead only in what the
+  // bands between let through.
+  float sunIn = safePow(skyThrough(), 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist));
+  vec3 col = uSunBand * lit * sunIn * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd) + under + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.bandSkyShare)} * (1.0 - thick);
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
-  // rain, as far as the front on this bearing, and farther on the bearing of the hidden sun. That part gives the
+  // rain, as far as the front on this bearing. That part gives the
   // underside's colour; only the part past it is sunlit air.
   float c = dot(safeNormalize2(d.xz), front);
-  float mu0 = dot(d, uSunDir);
-  float nearKm = min(dist, ${f(DECK.shadeFrontKm)} / max(c, 0.01) + ${f(DECK.shadeSunKm)} * smoothstep(${f(DECK.shadeSunCos[0])}, ${f(DECK.shadeSunCos[1])}, mu0) * (1.0 - open));
-  vec3 ext = SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)};
+  float nearKm = min(dist, ${f(DECK.shadeFrontKm)} / max(c, 0.01));
+  vec3 ext = skyLowExt();
   vec3 tn = exp(-(ext + ${f(DECK.rainPerKm)}) * nearKm);
   vec3 tf = tn * exp(-ext * (dist - nearKm));
   shade = (1.0 - tn) / max(1.0 - tf, vec3(1e-4));
@@ -108,7 +136,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
 }
 vec3 skyBlend(vec3 d, float soft){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
-  vec3 air = skyAir(up);
+  vec3 air = skyAirLit(up, skyUnderLit(up));
   vec3 under, shade;
   vec4 cloud = skyCloud(up, air, soft, under, shade);
   // Where no cloud hides it, the air itself is seen through the same shade and rain.

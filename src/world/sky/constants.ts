@@ -60,11 +60,15 @@ export const DECK = {
   cover: 0.72,
   // The shower's own cloud is thick overhead and thins toward its rim; past the rim only bands stand. km. Starting numbers.
   thickWithinKm: 5, rimKm: 16,
+  // The shower's cloud field ends: past fieldEdgeKm from the eye the sky is open (the west is open at the hour), the
+  // edge closing over fieldEdgeSoftKm. Past it the low air is in the sun again, which is the thin lit band on the
+  // horizon. Starting numbers.
+  fieldEdgeKm: 45, fieldEdgeSoftKm: 20,
   // Bands lie along the wind aloft. The wind is from 270 and the sun stands at 294 at the moment, so the bands' long
   // axis is 24 degrees from the sun's bearing. Starting number until the frame hands the heading to the sky.
   bandFromSunDeg: 24,
   // Size of the band pattern across and along its long axis, km a tile of the noise. Starting numbers.
-  tileAcrossKm: 11, tileAlongKm: 48, fineTileKm: 5.5,
+  tileAcrossKm: 4.5, tileAlongKm: 60, fineTileKm: 5.5,
   // How much the fine noise breaks the bands, and how much of it billows inside a loop (MOTION 2.3: billow, no drift).
   fineShare: 0.3, billowShare: 0.5,
   edgeSoft: 0.1,
@@ -79,19 +83,26 @@ export const DECK = {
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
   throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
+  // The bands past the shower's front stand under open sky, not under the deck: this share of the open sky's light
+  // from overhead fills their undersides and sides (the blue that turns a sun-reddened cloud rose). A starting number.
+  bandSkyShare: 0.6,
   // How far the rim is a front on the sun's side (1) and not a ring (0), and the share of the air under the cloud that is in its shade.
   frontShare: 0.7,
   // The front faces this many degrees round from the sun's bearing (the shower stands to the east and north of the eye,
   // open to the west). Fitted to Desktop 01.
   frontFromSunDeg: -16,
-  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, the
-  // further km of shade on the bearing of the hidden sun and the cosines between which it comes in, and the rain's
-  // grey veil per km. Fitted to Desktop 01.
-  shadeFrontKm: 2, shadeSunKm: 8, shadeSunCos: [0.9, 0.985], rainPerKm: 0.02,
+  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, and
+  // the rain's grey veil per km. Fitted to Desktop 01. Past the front the air under the cloud's base is in the bands'
+  // shade by what the layer lets through on the sun's slant way (cover x coverBands x bandDensity x depth), not by a
+  // round shade.
+  shadeFrontKm: 2, rainPerKm: 0.02,
+  // The air below this height, km over the ground, stands in the bands' shade; between the layer's base (1.5) and its
+  // top (4), since the air between the clouds is lit in part. A starting number.
+  shadeTopKm: 2.2,
   // The rain's own light: the underside's colour times rainUnder and this share of the horizon's light. Fitted to Desktop 01.
   rainUnder: 2.3, rainShare: 0.06,
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
-  sunForward: 0.62, sunEven: 0.03, sunPeak: 0.8, shutOut: 5, thickShut: 0.94,
+  sunForward: 0.62, sunEven: 0.08, sunPeak: 0.8, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
   curve: 0.0109,
@@ -129,11 +140,12 @@ export const STAND_IN_NOTES = [
 // The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct
 // sun on the rain, so the cloud opens at the sun: the break's centre in degrees from the sun (to the right along the
 // horizon, and up), the angle from the centre inside which the cloud is fully open, and the further angle over which
-// its edge closes. Placed by eye against Desktop 01's bright warm patch low at screen left (the centre lies under the
-// sun, toward the horizon); starting numbers. A kind that
+// its edge closes. The break stands on the sun itself and is small: at the Showcase the sun is out of the Desktop
+// frame to the left, and a wide break showed only as a pale lamp at the frame's edge; the warm core on the horizon is
+// made by the field's open edge (DECK.fieldEdgeKm), not by the break. Starting numbers. A kind that
 // is not listed has no break. Until the frame hands the kind to the sky, the Showcase's kind is used.
 export const BREAK: Record<string, { rightDeg: number; upDeg: number; openDeg: number; softDeg: number }> = {
-  rainbow: { rightDeg: 0, upDeg: -3.5, openDeg: 2.5, softDeg: 5 },
+  rainbow: { rightDeg: 0, upDeg: 0, openDeg: 1, softDeg: 1.5 },
 };
 export const BREAK_KIND_DEFAULT = 'rainbow';
 
