@@ -9,7 +9,7 @@ import { setSky, skyUniforms } from '../src/world/sky';
 import { nearUniforms, setNear } from '../src/world/light/bodies';
 import { NEAR } from '../src/world/light/settings';
 
-const ONE = 'Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }';
+const ONE = 'Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }';
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe('one-light', () => {
@@ -20,7 +20,7 @@ describe('one-light', () => {
       expect(count(glsl, 'struct Light')).toBe(1);
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
-      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunShare', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });
@@ -28,7 +28,7 @@ describe('one-light', () => {
 
   it('setSky writes every colour of the light, so one write changes every reader', () => {
     const u = skyUniforms();
-    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunShare', 'uZenithLight']);
+    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];

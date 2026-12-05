@@ -65,8 +65,11 @@ vec3 lightFill(vec3 n){
 // The short-lived lights of part 6 join here when lightning is built.
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }
+// The sun gives two readings and stays one light (D218). sun is the key: what the air leaves of the sun where the
+// light falls on a body. sunSeen is the sun's own face as it is seen along the low air (the fitted low sun colour,
+// AIR.lowSunAir), for what mirrors or shows the sun itself: a flare, its glint and its halo, the glitter on the sea.
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; vec3 sunSeen; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }
 `;
 
 const n = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -80,7 +83,7 @@ vec2 panoUv(vec3 d){ return vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d
 vec3 skyColor(vec3 d){
   vec4 p = textureLod(uPano, panoUv(d), 0.0);
   float mu = max(dot(d, uSunDir), 0.0);
-  return p.rgb + uSunCol * ${n(AIR.discGain)} * smoothstep(${n(AIR.discCos[0])}, ${n(AIR.discCos[1])}, mu) * (1.0 - p.a);
+  return p.rgb + uSunSeen * ${n(AIR.discGain)} * smoothstep(${n(AIR.discCos[0])}, ${n(AIR.discCos[1])}, mu) * (1.0 - p.a);
 }
 ${SEA_SHORT}
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
@@ -110,6 +113,9 @@ vec3 lightFill(vec3 n){
 }
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }
+// The sun gives two readings and stays one light (D218). sun is the key: what the air leaves of the sun where the
+// light falls on a body. sunSeen is the sun's own face as it is seen along the low air (the fitted low sun colour,
+// AIR.lowSunAir), for what mirrors or shows the sun itself: a flare, its glint and its halo, the glitter on the sea.
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; vec3 sunSeen; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }
 `;

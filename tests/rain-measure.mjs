@@ -102,8 +102,8 @@ export function marksIn(image, box, scale = 1) {
       }
     }
     if (px.length < MEASURE.minArea * scale * scale) continue;
-    let mx = 0, my = 0, sl = 0, sg = 0, red = 0, blue = 0;
-    for (const p of px) { mx += p % w; my += Math.floor(p / w); sl += L[p]; sg += ground[p]; const i = ((Math.floor(p / w) + y0) * image.width + (p % w) + x0) * 3; red += image.rgb[i]; blue += image.rgb[i + 2]; }
+    let mx = 0, my = 0, sl = 0, sg = 0, red = 0, blue = 0, peak = 0;
+    for (const p of px) { peak = Math.max(peak, L[p]); mx += p % w; my += Math.floor(p / w); sl += L[p]; sg += ground[p]; const i = ((Math.floor(p / w) + y0) * image.width + (p % w) + x0) * 3; red += image.rgb[i]; blue += image.rgb[i + 2]; }
     mx /= px.length; my /= px.length;
     const own = [0, 0, 0]; for (const p of px) for (let c = 0; c < 3; c++) own[c] += liftOf[c][p];
     let xx = 0, yy = 0, xy = 0;
@@ -139,7 +139,7 @@ export function marksIn(image, box, scale = 1) {
       const third = Math.max(1, Math.floor(rows.length / 3)); const part = (a, b) => { let sum2 = 0; for (let t = a; t < b; t++) sum2 += rows[t]; return sum2 / Math.max(b - a, 1); };
       bead.taper = part(rows.length - third, rows.length) / Math.max(part(0, third), 0.5);
     }
-    marks.push({ own, across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
+    marks.push({ peak: peak * 255, own, across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
   }
   return marks;
 }
@@ -153,10 +153,18 @@ function tailOf(marks, px) {
     across: mean(marks.map((m) => m.across).filter(Number.isFinite)), acrossWhite: mean(marks.map((m) => m.acrossWhite).filter(Number.isFinite)), ground: mean(marks.map((m) => m.ground)), beadWide: mean(beads.map((b) => b.wide)), beadTall: mean(beads.map((b) => b.tall)), beadLift: mean(beads.map((b) => b.lift).filter(Number.isFinite)), beadOver: mean(beads.map((b) => b.over)) };
 }
 
+// The specks (the lead's order, D193): the marks shorter than `speckPx`. Their median width and length, and how
+// bright the brightest tenth of them are: the mean, in levels of 255, of the brightest pixel of each of that tenth.
+function specksOf(marks) {
+  const specks = marks.filter((m) => m.long < MEASURE.speckPx);
+  const peaks = specks.map((m) => m.peak).sort((a, b) => b - a);
+  return { count: specks.length, wide: three(specks.map((m) => m.wide)), long: three(specks.map((m) => m.long)), top: mean(peaks.slice(0, Math.max(1, Math.round(peaks.length / 10)))), peak: three(peaks).median };
+}
+
 export function summary(marks) {
   const leans = marks.map((m) => m.lean).filter((v) => v !== null);
   const own = [0, 1, 2].map((c) => marks.reduce((a, m) => a + m.own[c], 0));
-  return { ownWarm: own[0] / Math.max(own[2], 1), ownGreen: own[0] / Math.max(own[1], 1), count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), specks: marks.filter((m) => m.long < MEASURE.speckPx).length, upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
+  return { speck: specksOf(marks), ownWarm: own[0] / Math.max(own[2], 1), ownGreen: own[0] / Math.max(own[1], 1), count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), specks: marks.filter((m) => m.long < MEASURE.speckPx).length, upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
 }
 
 /** Every window of a layout, read from one image. Lengths are in px of the approved picture's size. */
@@ -265,6 +273,7 @@ const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
 const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)} | its own light's red over blue ${f(s.ownWarm, 2)}, red over green ${f(s.ownGreen, 2)}`;
 const tailLine = (s) => s.tail.map((t) => `over ${t.px} px: ${String(t.count).padStart(2)}, mean ${f(t.long)} px long, ${f(t.wide, 2)} px wide, ${f(t.bright, 2)} x ground, red over blue ${f(t.warm, 2)}`).join(' | ');
 const lightLine = (s) => `specks under ${MEASURE.speckPx} px: ${String(s.specks).padStart(3)} of ${s.count} | streaks over ${s.tail[0].px} px: light across ${f(s.tail[0].across, 2)} px of lift a px of length (${f(s.tail[0].acrossWhite, 2)} px of white, on ground ${f(s.tail[0].ground, 2)}) | bead at the foot ${f(s.tail[0].beadWide)} px wide (${f(s.tail[0].beadOver, 2)} x its streak), ${f(s.tail[0].beadTall)} px tall, ${f(s.tail[0].beadLift, 2)} x ground | long streaks' medians: ${f(s.tail[0].longMid)} px long, ${f(s.tail[0].wideMid, 2)} px wide, foot over top ${f(s.tail[0].taper, 2)} | middle marks (${MEASURE.speckPx} to ${MEASURE.tail[0]} px): ${s.count - s.specks - s.tail[0].count}`;
+const speckLine = (s) => `the specks: ${String(s.speck.count).padStart(3)} | width ${f(s.speck.wide.median, 2)} px (${f(s.speck.wide.q25, 2)} to ${f(s.speck.wide.q75, 2)}) | length ${f(s.speck.long.median, 2)} px | brightest tenth ${f(s.speck.top, 0)} levels | median peak ${f(s.speck.peak, 0)} levels`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -280,6 +289,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${lightLine(s)}`);
+  for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${speckLine(s)}`);
   let mine = null;
   if (still) {
     mine = measure(still, layout);
@@ -287,6 +297,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${lightLine(s)}`);
+    for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${speckLine(s)}`);
     console.log('The still against the picture (count, length, width, lean, brightness over ground):');
     for (const [name, s] of Object.entries(mine)) {
       const t = target[name];

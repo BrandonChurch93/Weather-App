@@ -73,6 +73,8 @@ export interface GlassDressOptions {
   slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid slab only: eight drops standing on the flat top by formula (no mesh, no draw): the ring they stand inside and a drop's radius, metres, the most slope of a drop's dome in the top's mirror, and the share of the top's dew gone inside a drop. None where not given. */
   slabDrops?: { ringM: number; radiusM: number; slope: number; clear?: number };
+  /** The shares of the zenith's, the horizon's and the sea's light of light() a slab's wet top scatters to the eye (none where not given). */
+  slabFill?: readonly [number, number, number];
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
   reachM?: number;
   // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
@@ -102,7 +104,7 @@ export interface GlassDressOptions {
    * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
    * light() on the side that looks to it (`sun`).
    */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number };
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The share of the sun the body takes evenly, whatever side light()'s sun stands on (a body before a sun of its own; the lead's D199). None where not given. */ sunEven?: number; /** The share the body takes of the scene's small lights of light() (`nearby`: a sun's ball beside it), on either side of its billow. None where not given. */ near?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the sun of light() and the horizon's fill are taken to 1/e at the edge of the body away from the sun, across the sight, falling by the square of the way across; the zenith's and the sea's fill stay (0 or none: no shade). */ shade?: number };
 }
 
 export interface GlassDress {
@@ -160,6 +162,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
     own.uSlabDrops = { value: new THREE.Vector4(opts.slabDrops?.ringM ?? 1, opts.slabDrops?.radiusM ?? 1, opts.slabDrops?.slope ?? 0, opts.slabDrops?.clear ?? 0) };
+    own.uSlabFill = { value: new THREE.Vector3(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0) };
   }
   const inverse = new THREE.Matrix4();
   if (bodied) {
@@ -182,6 +185,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uMilk = { value: new THREE.Vector4(opts.milk.sigmaPerM, opts.milk.tileM, opts.milk.noise, opts.milk.bright) };
       own.uMilkLook = { value: new THREE.Vector4(opts.milk.cover, opts.milk.sun, opts.milk.thinBright ?? 0, opts.milk.facet ?? 0) };
       own.uMilkEven = { value: opts.milk.sunEven ?? 0 };
+      own.uMilkNear = { value: opts.milk.near ?? 0 };
       own.uMilkFill = { value: new THREE.Vector4(...(opts.milk.fill ?? [GLASS.milkFill.zenith * GLASS.milkFill.gain, GLASS.milkFill.horizon * GLASS.milkFill.gain, GLASS.milkFill.sea * GLASS.milkFill.gain]), opts.milk.rimSoft ?? 0) };
       own.uInvModelOwn = { value: inverse };
     }
