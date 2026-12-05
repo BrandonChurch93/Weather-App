@@ -100,6 +100,11 @@ export const GLASS = {
   // the ring's own half width as a share of that radius.
   touchRing: { gain: 0.3, reach: 0.6, wide: 0.035 },
   sheen: 1.0,
+  // milkFill: the sky's fill that lights a small body's vapour by formula (the milk of the SOLID branch): the gain,
+  // and the zenith's, the horizon's and the sea's shares of light(). The glass's own numbers (the lead's D167): they
+  // were read from the large cloud's vapour's settings, so each new fit of that vapour moved every small body. They
+  // stand at that vapour's numbers of the fifteenth join (its 76258e8), the ones the lead's eye last took.
+  milkFill: { gain: 0.42, zenith: 300, horizon: 0.05, sea: 0.4 },
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   // faceSky: the sky's soft mirror over a lobe's whole face. lod is the soft copy's level, gain its strength at the
   // rim, middle the share of it left in the middle of a face, tight how fast it falls from the rim inward.

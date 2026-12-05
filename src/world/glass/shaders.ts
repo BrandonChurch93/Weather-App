@@ -4,7 +4,6 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
-import { VAPOUR as V } from '../vapour/settings';
 
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
@@ -126,9 +125,9 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       vec3 Pm = vWp + V * (midT / thick); side /= thick;
       thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
       float hm = clamp(0.5 + 0.5 * side.y, 0.0, 1.0);
-      vec3 fill = L.zenith * ${glslFloat(V.zenithShare)} * mix(0.6, 1.0, hm) + L.horizon * ${glslFloat(V.horizonShare)} + L.seaUp * ${glslFloat(V.seaShare)} * (1.0 - hm);
+      vec3 fill = L.zenith * ${glslFloat(GLASS.milkFill.zenith)} * mix(0.6, 1.0, hm) + L.horizon * ${glslFloat(GLASS.milkFill.horizon)} + L.seaUp * ${glslFloat(GLASS.milkFill.sea)} * (1.0 - hm);
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
-      vec3 Lm = fill * uVGain.z + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
+      vec3 Lm = fill * ${glslFloat(GLASS.milkFill.gain)} + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float am = uMilkLook.x * (1.0 - exp(-uMilk.x * thick));
       trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
@@ -183,6 +182,17 @@ const EDGE_COVER = /* glsl */ `
     float cover = clamp(eq / max(fwidth(eq) * uEdgeCover, 1e-6), 0.0, 1.0);
     col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, cover);
   }
+`;
+// A small body's image in the sea (the 'mirror' pass) cannot take EDGE_COVER: that reads the picture behind the glass,
+// which in the mirror's pass still holds the frame before. Its outline is softened there by the blend instead: the
+// mirror's material of a small body with an edge cover is drawn with alpha (see dress.ts), and what it hands out as
+// alpha is the share of the pixel the body covers, by the same figure as EDGE_COVER's (the face's turn from the sight
+// against its change over one pixel). On the mirror's material uEdgeCover is the cover's width in pixels with a minus
+// before it (so the cover above stays off and no new uniform is needed); on every other it is zero or more and the
+// alpha stays 1. It reads nothing of the frame. (Asked by the family's builder, whose plates' and icons' images in the
+// sea kept stair-stepped outlines; the figure is its own to change.)
+const MIRROR_COVER = /* glsl */ `
+  if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }
 `;
 // A small body whose drawer leans it (a sheared model matrix: the stage's shear of a plate group, the lead's D111)
 // needs its own normal matrix: the shared vertex text turns normals by the model's own 3 by 3, which is right for a
@@ -674,6 +684,6 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
 #endif
 }`; }

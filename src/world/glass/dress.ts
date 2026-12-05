@@ -150,6 +150,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       own.uInvModelOwn = { value: inverse };
     }
   }
+  const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
   const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; all.push(m); return m; };
@@ -162,8 +163,10 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
         glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
-        // twice-same caught it). So the mirror's small body takes no cover; every other body's uniforms are the same object as before.
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: 0 } } : uniforms }),
+        // twice-same caught it). So the mirror's small body takes no cover of that kind; every other body's uniforms are the same object as before.
+        // Its outline in the sea is softened by the blend instead: with an edge cover asked, the mirror's material is drawn
+        // with alpha and hands out the share of the pixel it covers (uEdgeCover with a minus before it: the same width in pixels; MIRROR_COVER).
+        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms }),
       };
       made.set(u, m);
     }
