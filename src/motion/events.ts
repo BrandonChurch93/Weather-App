@@ -5,29 +5,67 @@
 // in its place; and `bow.shoot` as part of a move that brings `rainbow`.
 
 import type { MotionBars } from '../core/time';
-import { barsOfBeats, cuedEventsAt, eventSchedule, eventsAt, type EventCue, type EventLine, type EventName, type EventState, type Share } from './clock';
+import { barsOfBeats, beatsOfBars, eventSchedule, eventsAt, type Beats, type EventInstant, type EventLine, type EventName, type EventState, type Share } from './clock';
+import { EVENT_FORMS, KIND_EVENT_LINES, eventForm } from './eventLines';
 import { bowLaunchBeat, type MoveSpec } from './moves';
-import {
-  BOW_FADE_BEATS, DRIP_BEATS, GUST_BEATS, MOVE_MEMORY_BARS, RAINBOW_DRIPS, RAINBOW_GUSTS, RAINBOW_SUNBREAKS, REDUCED_COUNT_SHARE, REDUCED_STRENGTH, SUNBREAK_BEATS,
-} from './settings';
+import { BOW_FADE_BEATS, MOVE_MEMORY_BARS, REDUCED_COUNT_SHARE, REDUCED_STRENGTH } from './settings';
+
+export { EVENT_FORMS, KIND_EVENT_LINES, eventForm };
 
 /**
- * The event lines of a kind's showcase, from its block in section 3. Only
- * the blocks written out here fire: a kind with no line has no natural
- * events yet (its cues still fire).
+ * One cue of the film (kit/spec/FILM.md, the fields `fires`, `on`, `instant`).
+ * `atBars` is where the named instant of the event stands (the start where
+ * none is named). `lengthBeats` null: the event's written length on the kind
+ * the cue names in `on`, or on the kind in view. `startBars`, where the cue
+ * sheet says where the event starts: the event is then fitted, start on
+ * `startBars` and the instant on `atBars`, and runs its written rest after it.
  */
-export const KIND_EVENT_LINES: Readonly<Record<string, readonly EventLine[]>> = {
-  rainbow: [
-    { name: 'gust', timesPerSchedule: RAINBOW_GUSTS, lengthBeats: GUST_BEATS },
-    { name: 'drip', timesPerSchedule: RAINBOW_DRIPS, lengthBeats: DRIP_BEATS },
-    { name: 'sunbreak', timesPerSchedule: RAINBOW_SUNBREAKS, lengthBeats: SUNBREAK_BEATS },
-  ],
-};
+export interface FilmCue { name: EventName; atBars: MotionBars; lengthBeats: Beats | null; instant?: EventInstant; startBars?: MotionBars; on?: string }
+/** A cue with its numbers worked out: where it starts, where its instant stands, where it ends. */
+export interface CueSpan { cue: FilmCue; startBars: MotionBars; atBars: MotionBars; endBars: MotionBars; instantShare: Share }
+
+/** The kind a cue names in `on` (its first word that is a kind), or the kind in view. */
+function kindOfCue(cue: FilmCue, kindInView: string | null): string | null {
+  const named = (cue.on ?? '').split(/[\s,]+/).find((word) => word in KIND_EVENT_LINES);
+  return named ?? kindInView;
+}
+/** What is wrong with a cue, or null. A cue that names an instant the event's written form does not have cannot be placed. */
+export function cueFault(cue: FilmCue, kindInView: string | null = null): string | null {
+  if (!(cue.name in EVENT_FORMS)) return `${String(cue.name)} is not an event of kit/spec/MOTION.md`;
+  const form = eventForm(cue.name, kindOfCue(cue, kindInView));
+  const length = cue.lengthBeats ?? form.lengthBeats;
+  if (!(length > 0)) return `${cue.name} at bar ${cue.atBars} has no length`;
+  const instant = cue.instant ?? 'start';
+  if (instant !== 'start' && form.instants?.[instant] === undefined) return `${cue.name} at bar ${cue.atBars}: its written form has no instant "${instant}"`;
+  if (cue.startBars !== undefined && cue.startBars > cue.atBars) return `${cue.name} at bar ${cue.atBars} starts after its own instant`;
+  return null;
+}
+/** A cue's span on the kind in view. Throws on a cue that cannot be placed: a cue is never dropped in silence. */
+export function cueSpan(cue: FilmCue, kindInView: string | null): CueSpan {
+  const fault = cueFault(cue, kindInView);
+  if (fault) throw new Error(`A cue of the film cannot be placed: ${fault}.`);
+  const form = eventForm(cue.name, kindOfCue(cue, kindInView));
+  const instant = cue.instant ?? 'start';
+  const offset = instant === 'start' ? 0 : form.instants![instant]!;
+  // A length the cue gives stretches the written form as a whole; its instant keeps its share of it.
+  const length = cue.lengthBeats ?? form.lengthBeats;
+  const instantShare = offset / form.lengthBeats;
+  const startBars = cue.startBars ?? cue.atBars - barsOfBeats(length * instantShare);
+  return { cue, startBars, atBars: cue.atBars, endBars: cue.atBars + barsOfBeats(length * (1 - instantShare)), instantShare };
+}
+/** The share of a cued event at `motionBars`: the instant's own share on `atBars`, straight on each side of it. Null: not running. */
+export function cueShare(span: CueSpan, motionBars: MotionBars): Share | null {
+  if (motionBars < span.startBars || motionBars >= span.endBars) return null;
+  if (motionBars < span.atBars) return span.instantShare * ((motionBars - span.startBars) / (span.atBars - span.startBars));
+  return span.instantShare + (1 - span.instantShare) * ((motionBars - span.atBars) / (span.endBars - span.atBars));
+}
 
 /** A move the events are told of: its span, its spec and the kinds at its two ends. */
 export interface EventMove { startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean }
 /** One event running in a frame. */
 export interface RunningEvent extends EventState {
+  /** What the cue was meant for (the cue sheet's `on`), or null. */
+  on: string | null;
   /** 1, or less where reduced motion asks for less (`sunbreak` at half strength). */
   strength: number;
   /** Where it comes from: the natural schedule, a cue of the film, or a move. */
@@ -42,17 +80,20 @@ export interface EventsInput {
   motionBars: MotionBars;
   /** The moves running or lately ended. */
   moves: readonly EventMove[];
-  /** The film's cues. Not null: the natural schedule is held off and only these fire (M6). */
-  cues: readonly EventCue[] | null;
+  /**
+   * The film's cues. Not null: the natural schedule is held off and only these fire (M6); and an event the
+   * list cues itself (`bow.shoot`, an event of arrival) is not fired by a move as well: the cue sheet holds it.
+   */
+  cues: readonly FilmCue[] | null;
   reducedMotion: boolean;
 }
 
-/** The lines of a kind as reduced motion leaves them: no `gust`, half the count of the rest but `sunbreak`, which stays. */
+/** The lines of a kind as reduced motion leaves them (2.1): no event that flashes, jumps or gusts; half the count of the rest but `sunbreak`, which stays. */
 export function linesFor(kind: string | null, reducedMotion: boolean): readonly EventLine[] {
   const lines = kind === null ? [] : KIND_EVENT_LINES[kind] ?? [];
   if (!reducedMotion) return lines;
   return lines
-    .filter((line) => line.name !== 'gust')
+    .filter((line) => line.name !== 'gust' && line.name !== 'lightning.glow' && line.name !== 'lightning.strike')
     .map((line) => (line.name === 'sunbreak' ? line : { ...line, timesPerSchedule: Math.floor(line.timesPerSchedule * REDUCED_COUNT_SHARE) }));
 }
 const strengthOf = (name: EventName, reducedMotion: boolean): number => (reducedMotion && name === 'sunbreak' ? REDUCED_STRENGTH : 1);
@@ -70,7 +111,23 @@ export function bowShootAt(move: EventMove, motionBars: MotionBars): RunningEven
   const startBars = move.reduced ? move.endBars : move.endBars - barsOfBeats(lengthBeats);
   const share: Share = (motionBars - startBars) / barsOfBeats(lengthBeats);
   if (share < 0 || share >= 1) return null;
-  return { name: 'bow.shoot', share, startBars, strength: 1, by: 'move', fade: move.reduced };
+  return { name: 'bow.shoot', share, startBars, strength: 1, by: 'move', fade: move.reduced, on: 'rainbow' };
+}
+
+/**
+ * The events of arrival (`frost.grow`, `mercury.set`, `funnel.touch`: 3.0, 3.9, 3.17, 3.19): once, on the
+ * move's end, which is the first beat after it, in a move that brings the kind. Not under reduced motion,
+ * where the object arrives as it is after the event.
+ */
+export function arrivalEventsAt(move: EventMove, motionBars: MotionBars): RunningEvent[] {
+  if (move.reduced || move.toKind === null || move.toKind === move.fromKind) return [];
+  const running: RunningEvent[] = [];
+  for (const line of KIND_EVENT_LINES[move.toKind] ?? []) {
+    if (!line.arrival) continue;
+    const share: Share = beatsOfBars(motionBars - move.endBars) / line.lengthBeats;
+    if (share >= 0 && share < 1) running.push({ name: line.name, share, startBars: move.endBars, strength: 1, by: 'move', fade: false, on: move.toKind });
+  }
+  return running;
 }
 
 /** The moves the events still need at `motionBars`: those begun, and ended less than one schedule ago. */
@@ -78,21 +135,28 @@ export function movesRemembered(moves: readonly EventMove[], motionBars: MotionB
   return moves.filter((one) => one.endBars + MOVE_MEMORY_BARS > motionBars && one.startBars <= motionBars);
 }
 
-/** The events running at one motion time, in the order: the schedule or the cues, then the bow. */
+/** The events running at one motion time, in the order: the schedule or the cues, then what the moves bring. */
 export function eventsOfFrame(input: EventsInput): RunningEvent[] {
   const running: RunningEvent[] = [];
+  const cued = new Set<EventName>();
   if (input.cues !== null) {
-    for (const one of cuedEventsAt(input.cues, input.motionBars)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'cue', fade: false });
+    for (const cue of input.cues) {
+      cued.add(cue.name);
+      const span = cueSpan(cue, input.kind);
+      const share = cueShare(span, input.motionBars);
+      if (share !== null) running.push({ name: cue.name, share, startBars: span.startBars, strength: strengthOf(cue.name, input.reducedMotion), by: 'cue', fade: false, on: cue.on ?? null });
+    }
   } else if (input.kind !== null) {
     const lines = linesFor(input.kind, input.reducedMotion);
-    if (lines.length > 0) {
+    if (lines.some((line) => line.timesPerSchedule > 0)) {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
-      for (const one of eventsAt(schedule, input.motionBars, input.moves)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false });
+      for (const one of eventsAt(schedule, input.motionBars, input.moves)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {
-    const bow = bowShootAt(move, input.motionBars);
+    const bow = cued.has('bow.shoot') ? null : bowShootAt(move, input.motionBars);
     if (bow) running.push(bow);
+    for (const one of arrivalEventsAt(move, input.motionBars)) if (!cued.has(one.name)) running.push(one);
   }
   return running;
 }
