@@ -9,6 +9,7 @@ import { inSculpture, underSculpture } from '../now/boxes';
 import { loopPhase } from '../../motion/clock';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE_WIDTH_M, SCULPTURE, SUN, RAIN, RATE_HIGH_MMH } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'showers';
 const WHOLE_TURN_RAD = 2 * Math.PI;
@@ -32,7 +33,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'showers-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },
     });

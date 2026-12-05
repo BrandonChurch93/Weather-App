@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inAir, inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, SPIRAL, FUNNEL, SPRAY, RAIN } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'tornado';
 
@@ -24,7 +25,7 @@ export default defineScene({
           inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
           underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
           inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },
     });
