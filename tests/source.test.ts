@@ -448,14 +448,14 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
       const v = source.values(at, RECORDED_AT);
       return { state: v.state, down: v.down, asked: called.filter((a) => a === `${DATA_REPO}index.json`).length, rain: v.updated?.('rain') };
     };
-    // The rain layer's form at step 0, named for the screen (DATA 6.5): fresh, old (20 to 60 minutes), none (forecast rain drawn).
+    // The rain layer's form at step 0, named for the screen (DATA 6.5): fresh, old (20 to 60 minutes), forecast (forecast rain drawn).
     const MIN = 60 * 1000;
     expect(await seen(list(10 * MIN, false))).toMatchObject({ state: null, rain: { raw: 'fresh', text: '11:29 PM' } });
     expect(await seen(list(20 * MIN, false))).toMatchObject({ state: null, rain: { raw: 'fresh', text: '11:19 PM' } });
     expect(await seen(list(20 * MIN + 1, false))).toMatchObject({ state: 'stale', down: null, rain: { raw: 'old', text: '11:18 PM', spoken: '11:18 PM' } });
     expect(await seen(list(60 * MIN, true))).toMatchObject({ state: 'stale', rain: { raw: 'old', text: '10:39 PM' } });
-    expect(await seen(list(61 * MIN, true))).toMatchObject({ state: null, down: null, rain: { raw: 'none', text: 'FRI 11 PM', spoken: 'Friday 11 PM' } });
-    expect(await seen(list(null, true))).toMatchObject({ state: null, rain: { raw: 'none', text: 'FRI 11 PM' } });
+    expect(await seen(list(61 * MIN, true))).toMatchObject({ state: null, down: null, rain: { raw: 'forecast', text: 'FRI 11 PM', spoken: 'Friday 11 PM' } });
+    expect(await seen(list(null, true))).toMatchObject({ state: null, rain: { raw: 'forecast', text: 'FRI 11 PM' } });
     expect((await seen(list(61 * MIN, false))).rain).toBeUndefined();
     expect((await seen(null)).rain).toBeUndefined();
     // Old rain is `stale` on the rain layer alone; the form is told on every layer.

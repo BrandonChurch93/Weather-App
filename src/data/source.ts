@@ -37,7 +37,7 @@ export const LIVE_REFRESH_MS = 5 * 60 * 1000;
 
 /** The values of the address in view. One object fits both contracts. */
 /** The three forms of the rain layer at step 0, as `values.updated('rain')?.raw` names them. */
-export const RAIN_FORMS = { fresh: 'fresh', old: 'old', none: 'none' } as const;
+export const RAIN_FORMS = { fresh: 'fresh', old: 'old', forecast: 'forecast' } as const;
 /** One hour: the forecast rain is one field per whole hour. */
 const RAIN_HOUR_MS = 3600000;
 
@@ -48,7 +48,7 @@ export interface SourceValues extends Values, SceneValues {
    * one of `RAIN_FORMS`; `text` is what follows the dot of the Map's stamp. `fresh`: the rain file is under 20
    * minutes old (stamp NOW; the text is the file's time and is not drawn). `old`: 20 to 60 minutes old (SCREENS 5,
    * `stale`), or the address forces `state=stale`: the clock time of the file at the place in view ("7:22 PM").
-   * `none`: over 60 minutes old or missing, and the forecast rain for the hour is drawn: that hour ("THU 7 PM").
+   * `forecast`: over 60 minutes old or missing, and the forecast rain for the hour is drawn: that hour ("THU 7 PM").
    * Absent while no field list is held, and when the rain layer has nothing to draw (`down` is then `rain-map`).
    */
   updated?(of: 'reading' | 'storm' | 'rain'): Value | undefined;
@@ -841,8 +841,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const noStorm = ended === null && set.alerts !== null && set.storms.length === 0 && stormAsked;
     // The rain layer at step 0 (DATA 6.5, SCREENS 5 `stale`), named so that a screen reads no clock: `fresh` (the
     // newest rain file is under 20 minutes old, stamp NOW), `old` (20 to 60 minutes: stamp UPDATED with the file's
-    // clock time, and the state is `stale`), `none` (over 60 minutes or missing, and the forecast rain for the hour
-    // is drawn: stamp FORECAST with that hour). Absent when the field list is not held or the layer has nothing to draw.
+    // clock time, and the state is `stale`), `forecast` (over 60 minutes or missing, and the forecast rain for the
+    // hour is drawn: stamp FORECAST with that hour). Absent when the field list is not held or the layer has nothing to draw.
     const rainNow = ((): Value | undefined => {
       const at = set.instantMs;
       const list = found.fields ?? null;
@@ -854,7 +854,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (fileMs !== null && age !== null && age <= RAIN_STALE_MS) return { text: writeClock(fileMs, zone), spoken: writeClock(fileMs, zone), raw: RAIN_FORMS.fresh };
       if (mapNote(list, at) !== null) return undefined;
       const hourMs = Math.floor(at / RAIN_HOUR_MS) * RAIN_HOUR_MS;
-      return { text: `${writeWeekdayShort(hourMs, zone)} ${writeHour(hourMs, zone)}`, spoken: `${writeWeekday(hourMs, zone)} ${writeHour(hourMs, zone)}`, raw: RAIN_FORMS.none };
+      return { text: `${writeWeekdayShort(hourMs, zone)} ${writeHour(hourMs, zone)}`, spoken: `${writeWeekday(hourMs, zone)} ${writeHour(hourMs, zone)}`, raw: RAIN_FORMS.forecast };
     })();
     const rainStale = rainNow?.raw === RAIN_FORMS.old && address.route === 'map' && address.layer === 'rain';
     const last = (name: string) => {
