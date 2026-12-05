@@ -38,3 +38,13 @@ export const AIR_FROM_VALUES = {
   rateMmH: ['air.rain'],
   snowWord: ['air.snow'],
 } as const;
+
+/**
+ * The value every falling part reads for how much is being born: a share, 0 to
+ * 1, of the part's own full birth rate (the lead's ruling D48; the name agreed
+ * with the runtime's keeper, `BORN` in src/motion/stageMove.ts). A staging
+ * always writes the full share; only the mover writes anything else, and the
+ * value's presence is the mark by which the mover knows a falling part.
+ */
+export const BORN = 'born';
+export const BORN_FULL = 1;

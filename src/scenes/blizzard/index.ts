@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inAir, inSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, PLUME, SNOW } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'blizzard';
 
@@ -22,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'blizzard-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.plume', 'blizzard-plume', PLUME, { phase: 0 }),
-          inAir(ctx, 'world.snow', 'snow', SNOW, { snowWord: ctx.air.snowWord, windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph }),
+          inAir(ctx, 'world.snow', 'snow', SNOW, { snowWord: ctx.air.snowWord, windFromDeg: ctx.air.windFromDeg, windMph: ctx.air.windMph, [BORN]: BORN_FULL }),
         ];
       },
     });
