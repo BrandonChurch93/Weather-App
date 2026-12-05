@@ -38,7 +38,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "c6fb109b50bceaa759b4a4c70482cd023d99f92e6d4d2c075b2039016d37e964",
+      "sha256": "b6f9601ae4239accffecc85d29975ecf2cd25d4f8a2992eec5967fab282df287",
       "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "1ead0edb1742ea1f3c13d7239492cfde8f1d590dc94aba990015a6cc57fdaf1a",
+      "sha256": "603c07c7b94af813f659e7fb372ee0372e542b01936b4e32cce5638544005cb0",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
