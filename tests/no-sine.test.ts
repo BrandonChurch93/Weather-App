@@ -33,7 +33,10 @@ describe('no-sine', () => {
     const trains = waveTrains(0, LOOP_S, config.seed, MOTION.g, MOTION.S);
     const lengths = trains.map((t) => t.lengthM);
     expect(new Set(lengths.map((l) => l.toFixed(6))).size).toBe(trains.length);
-    expect(Math.max(...lengths)).toBeCloseTo(WATER.longestM, 9);
-    expect(Math.min(...lengths)).toBeLessThan(WATER.longestM / 10);
+    // The longest stands on the tile's lattice, so it is the kit's 0.40 m or a little under it, never over.
+    expect(Math.max(...lengths)).toBeLessThanOrEqual(WATER.longestM[0] + 1e-9);
+    expect(Math.max(...lengths)).toBeGreaterThan(WATER.longestM[0] * 0.85);
+    expect(Math.min(...lengths)).toBeLessThan(WATER.longestM[0] / 10);
+    expect(trains.length).toBe(WATER.trains);
   });
 });
