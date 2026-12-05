@@ -244,10 +244,10 @@
     {
       "name": "place-at",
       "unit": "rainbow",
-      "state": "stand-in",
-      "file": "src/scenes/settings.ts",
-      "sha256": "003cc452e4a3bf7f9fe7606b0098603690692a87083992e237b3357625afdb5f",
-      "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
+      "state": "built",
+      "file": "src/scenes/place.ts",
+      "sha256": "e1e769d430c3350ed40030fb9abd19fbb6053109e7357adad66abf23f5a88195",
+      "says": "Where a place is on the earth. Built Dec 5, 2026: stageFrame (src/scenes/index.ts) stands the place of every frame where the values of the place in view say it is, read in src/scenes/place.ts from place.lat, place.lon and place.elevation_m, the very numbers the value map's own sun and moon are computed from (src/data/values.ts, the sky place), so the world's sun and the screens' words agree; a place whose values hold no height stands at 0 m (DATA 5.2, D16). While no values of the place in view have come, the place the runtime hands stands: the first place, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m), a named fallback (FIRST_PLACE_AT in src/scenes/settings.ts). Before that it was a stand-in: every place stood where Denver does. Tests: tests/place-at.test.ts."
     },
     {
       "name": "map-points",

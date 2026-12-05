@@ -41,11 +41,11 @@ export const CAMERA_FAR_M = 4000;
 export const STAGINGS: readonly Layout[] = ['desktop', 'ipad', 'iphone'];
 
 /**
- * STAND-IN (`place-at` in parts/PARTS.json). Until src/data/ gives each place
- * its own latitude, longitude and height, every place stands where the first
- * place does: Denver, Colorado.
+ * Where the first place stands: Denver, Colorado. The runtime hands it with every frame, and it is the place of a
+ * frame only while no values of the place in view have come (the first frames of a page, a place with no reply):
+ * once they have, `stageFrame` stands the place where its own values say (src/scenes/place.ts, the `place-at` part).
+ * On the showcase day Denver's own values are these three numbers (DATA 5.2, D16, D240).
  */
-export const STAND_IN_PLACE_AT = true;
 export const FIRST_PLACE_AT = { latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609 } as const;
 
 /**
