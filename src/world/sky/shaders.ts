@@ -59,7 +59,8 @@ float skyBare(){
 // The air and haze low down, per km of the way (the haze lies low, so its mean under the cloud's base is used).
 vec3 skyLowExt(){ return SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)}; }
 vec3 skyUnderLit(vec3 d, out vec3 even){
-  float through = skyBare();
+  // Thin bands turn the light they throw only a little, so a share of the thrown light still comes from near the sun.
+  float through = mix(skyBare(), skyThrough(), ${f(DECK.thrownKeeps)});
   // Past the field's edge the low air stands in the sun. Of the light the low air sends to the eye, the share that
   // comes from past the edge has crossed the shaded air before it, so it is the redder the farther the edge.
   float way = ${f(DECK.baseKm)} / (max(d.y, 0.0) + ${f(DECK.curve)});

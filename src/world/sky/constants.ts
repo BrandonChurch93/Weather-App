@@ -24,7 +24,8 @@ export const AIR = {
   // The set shows 10 miles for 10 or more, so a reading at the cap is only a floor: there the air is taken as this clear, km.
   // A starting number.
   visibilityAtCapKm: 40, visibilityCapMiles: 10,
-  // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
+  // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8.
+  // FITTED to Desktop 01 at 0.65: 0.76 lays a pale wash at the frame's sunward edge and leaves the middle columns short.
   hazeForward: 0.65,
   // The haze lies low: its scale height, km (a boundary layer of 1 to 2 km). Starting number.
   hazeLayerKm: 1.5,
@@ -65,7 +66,9 @@ export const DECK = {
   // horizon. Starting numbers.
   fieldEdgeKm: 35, fieldEdgeSoftKm: 15,
   // Bands lie along the wind aloft. The wind is from 270 and the sun stands at 294 at the moment, so the bands' long
-  // axis is 24 degrees from the sun's bearing. Starting number until the frame hands the heading to the sky.
+  // axis is 24 degrees from the sun's bearing, turned back toward the west (the sign is that turn: with +24 the bands
+  // ran nearly along the camera's heading and showed as an upright shaft at the top of the frame). Starting number
+  // until the frame hands the heading to the sky.
   bandFromSunDeg: -24,
   // Size of the band pattern across and along its long axis, km a tile of the noise. Starting numbers.
   tileAcrossKm: 4.5, tileAlongKm: 60, fineTileKm: 5.5,
@@ -99,6 +102,10 @@ export const DECK = {
   // The mean cosine of the angle by which a cloud drop turns visible light, for the layer's two-stream let-through.
   // STATED: Bohren, Am. J. Phys. 55, 524 (1987), https://doi.org/10.1119/1.15109 (T = 2 / (2 + (1 - g) x depth), g = 0.85).
   dropAsymmetry: 0.85,
+  // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
+  // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
+  // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
+  thrownKeeps: 0.6,
   // The air below this height, km over the ground, stands in the bands' shade; between the layer's base (1.5) and its
   // top (4), since the air between the clouds is lit in part. A starting number.
   shadeTopKm: 2.2,
