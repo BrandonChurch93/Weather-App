@@ -86,7 +86,7 @@ describe('the small things: shapes', () => {
   });
   it('gives the iPad ring\'s moon no gleam, and every moon the lean of its own picture (D164)', () => {
     expect(piecesOf('I06', SPAN, 'medium', 96, 'ring')!.map((piece) => piece.key)).toEqual([`moon${MOON_SHAPES.ringMedium.size}`]);
-    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1', 'beadmoon']);
+    expect(piecesOf('I06', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['moon1.08', 'beadmoon']);
     // The line from horn to horn stands off upright by the lean measured on the moon's own picture.
     const lean = (shape: { tiltDeg: number; thick: number }): number => { const line = crescentMiddle(shape), a = line[0], b = line[line.length - 1]; return (Math.atan2(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) * 180) / Math.PI; };
     for (const shape of Object.values(MOON_SHAPES)) expect(lean(shape)).toBeCloseTo(shape.tiltDeg, 6);
@@ -99,10 +99,10 @@ describe('the small things: shapes', () => {
     expect(MOON_SHAPES.ringMedium.size).toBeLessThan(1);
   });
   it('lights its pale bodies by the horizon, not by the vapour\'s zenith fill, and cuts its stars in facets (D185)', () => {
-    for (const fill of [SILVER.cloud, SILVER.thin, SILVER.moon]) expect(fill[1] * 0.2).toBeGreaterThan(fill[0] * 0.016);
+    for (const fill of [SILVER.cloud, SILVER.thin, SILVER.moon, SILVER.star, SILVER.sparkle]) expect(fill[1] * 0.2).toBeGreaterThan(fill[0] * 0.016);
     expect(clearDress('small', SPAN).milk?.fill).toEqual(SILVER.thin);
     const star = piecesOf('I07', SPAN, 'small', 30)!.find((piece) => piece.key === 'star')!;
-    expect(star.dress.milk?.fill).toEqual(SILVER.thin);
+    expect(star.dress.milk?.fill).toEqual(SILVER.star);
     expect(star.dress.milk?.facet).toBeGreaterThan(0);
   });
 });
