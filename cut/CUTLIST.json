@@ -1,0 +1,4558 @@
+{
+ "schema": "weather-app/cutlist 1",
+ "made_by": "npm run cut (tools/cut.mjs) from cut/cues.json and cut/MAP.json. Never edited by hand.",
+ "sources": {
+  "cues_sha256": "cee1d1ab075b2e0f42ede7105d98f1f83964f289ca92d103c198221a7a16a93f",
+  "map_sha256": "cf415c5d050e4f97d8f978fffba5c402297e2bd3f5f0b111f6f2c352185a301e",
+  "track_sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306"
+ },
+ "fps": 60,
+ "frames": 6600,
+ "seconds": 110,
+ "preview": {
+  "fps": 30,
+  "frames": 3300,
+  "film_frames_per_preview_frame": 2
+ },
+ "music": {
+  "file": "audio/private/Weather App - Track - 1m50s.wav",
+  "sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306",
+  "arrangement": "The whole take, bars 1 to 46 and the ring-out, with no rearrangement",
+  "starts_on_frame": 0,
+  "joins": []
+ },
+ "totals": {
+  "frames": 6600,
+  "seconds": 110,
+  "shots": 20,
+  "cues": 69,
+  "parts": 9,
+  "bars": 46
+ },
+ "parts": [
+  {
+   "id": "street",
+   "from_frame": 0,
+   "from": "1.1",
+   "cues": 4,
+   "to_frame": 549,
+   "frames": 549,
+   "from_s": 0,
+   "seconds": 9.15,
+   "bars": [
+    1,
+    4
+   ],
+   "shots": [
+    1
+   ]
+  },
+  {
+   "id": "home",
+   "from_frame": 549,
+   "from": "5.1",
+   "cues": 4,
+   "to_frame": 1097,
+   "frames": 548,
+   "from_s": 9.15,
+   "seconds": 9.133333,
+   "bars": [
+    5,
+    8
+   ],
+   "shots": [
+    2
+   ]
+  },
+  {
+   "id": "opens",
+   "from_frame": 1097,
+   "from": "9.1",
+   "cues": 3,
+   "to_frame": 1509,
+   "frames": 412,
+   "from_s": 18.283333,
+   "seconds": 6.866667,
+   "bars": [
+    9,
+    11
+   ],
+   "shots": []
+  },
+  {
+   "id": "hand",
+   "from_frame": 1509,
+   "from": "12.1",
+   "cues": 7,
+   "to_frame": 2057,
+   "frames": 548,
+   "from_s": 25.15,
+   "seconds": 9.133333,
+   "bars": [
+    12,
+    15
+   ],
+   "shots": [
+    3
+   ]
+  },
+  {
+   "id": "sizes",
+   "from_frame": 2057,
+   "from": "16.1",
+   "cues": 5,
+   "to_frame": 2469,
+   "frames": 412,
+   "from_s": 34.283333,
+   "seconds": 6.866667,
+   "bars": [
+    16,
+    18
+   ],
+   "shots": []
+  },
+  {
+   "id": "tour",
+   "from_frame": 2469,
+   "from": "19.1",
+   "cues": 8,
+   "to_frame": 3291,
+   "frames": 822,
+   "from_s": 41.15,
+   "seconds": 13.7,
+   "bars": [
+    19,
+    24
+   ],
+   "shots": [
+    4,
+    5,
+    6
+   ]
+  },
+  {
+   "id": "desk",
+   "from_frame": 3291,
+   "from": "25.1",
+   "cues": 10,
+   "to_frame": 4389,
+   "frames": 1098,
+   "from_s": 54.85,
+   "seconds": 18.3,
+   "bars": [
+    25,
+    32
+   ],
+   "shots": [
+    7
+   ]
+  },
+  {
+   "id": "closeups",
+   "from_frame": 4389,
+   "from": "33.1",
+   "cues": 25,
+   "to_frame": 6171,
+   "frames": 1782,
+   "from_s": 73.15,
+   "seconds": 29.7,
+   "bars": [
+    33,
+    45
+   ],
+   "shots": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+   ]
+  },
+  {
+   "id": "return",
+   "from_frame": 6171,
+   "from": "46.1",
+   "cues": 3,
+   "to_frame": 6600,
+   "frames": 429,
+   "from_s": 102.85,
+   "seconds": 7.15,
+   "bars": [
+    46,
+    46
+   ],
+   "shots": []
+  }
+ ],
+ "shots": [
+  {
+   "shot": 1,
+   "starts_on": "street:open",
+   "part": "street",
+   "parts": [
+    "street"
+   ],
+   "from_frame": 0,
+   "to_frame": 549,
+   "frames": 549,
+   "from_s": 0,
+   "seconds": 9.15,
+   "from": "1.1",
+   "to": "5.1",
+   "beats": 16,
+   "cues": [
+    "street:open",
+    "street:drops",
+    "street:rain",
+    "street:pocket"
+   ]
+  },
+  {
+   "shot": 2,
+   "starts_on": "home:phone",
+   "part": "home",
+   "parts": [
+    "home",
+    "opens"
+   ],
+   "from_frame": 549,
+   "to_frame": 1509,
+   "frames": 960,
+   "from_s": 9.15,
+   "seconds": 16,
+   "from": "5.1",
+   "to": "12.1",
+   "beats": 28,
+   "cues": [
+    "home:phone",
+    "home:wake",
+    "home:glint",
+    "home:tap",
+    "opens:arrive",
+    "opens:rain",
+    "opens:bow"
+   ]
+  },
+  {
+   "shot": 3,
+   "starts_on": "hand:close",
+   "part": "hand",
+   "parts": [
+    "hand",
+    "sizes"
+   ],
+   "from_frame": 1509,
+   "to_frame": 2469,
+   "frames": 960,
+   "from_s": 25.15,
+   "seconds": 16,
+   "from": "12.1",
+   "to": "19.1",
+   "beats": 28,
+   "cues": [
+    "hand:close",
+    "hand:turn",
+    "hand:now",
+    "hand:bow",
+    "hand:gust",
+    "hand:push",
+    "hand:drip",
+    "sizes:phone",
+    "sizes:ipad",
+    "sizes:desktop",
+    "sizes:sun",
+    "sizes:gust"
+   ]
+  },
+  {
+   "shot": 4,
+   "starts_on": "tour:night",
+   "part": "tour",
+   "parts": [
+    "tour"
+   ],
+   "from_frame": 2469,
+   "to_frame": 2743,
+   "frames": 274,
+   "from_s": 41.15,
+   "seconds": 4.566667,
+   "from": "19.1",
+   "to": "21.1",
+   "beats": 8,
+   "cues": [
+    "tour:night",
+    "tour:hours"
+   ]
+  },
+  {
+   "shot": 5,
+   "starts_on": "tour:week",
+   "part": "tour",
+   "parts": [
+    "tour"
+   ],
+   "from_frame": 2743,
+   "to_frame": 3017,
+   "frames": 274,
+   "from_s": 45.716667,
+   "seconds": 4.566667,
+   "from": "21.1",
+   "to": "23.1",
+   "beats": 8,
+   "cues": [
+    "tour:week",
+    "tour:drip"
+   ]
+  },
+  {
+   "shot": 6,
+   "starts_on": "tour:map",
+   "part": "tour",
+   "parts": [
+    "tour"
+   ],
+   "from_frame": 3017,
+   "to_frame": 3291,
+   "frames": 274,
+   "from_s": 50.283333,
+   "seconds": 4.566667,
+   "from": "23.1",
+   "to": "25.1",
+   "beats": 8,
+   "cues": [
+    "tour:map",
+    "tour:dataline",
+    "tour:play",
+    "tour:steps"
+   ],
+   "data": "the recorded day of `film.realDataDay`"
+  },
+  {
+   "shot": 7,
+   "starts_on": "desk:dark",
+   "part": "desk",
+   "parts": [
+    "desk",
+    "closeups"
+   ],
+   "from_frame": 3291,
+   "to_frame": 4526,
+   "frames": 1235,
+   "from_s": 54.85,
+   "seconds": 20.583333,
+   "from": "25.1",
+   "to": "34.1",
+   "beats": 36,
+   "cues": [
+    "desk:dark",
+    "desk:stars",
+    "desk:lights",
+    "desk:surge",
+    "desk:gather",
+    "desk:strike",
+    "desk:glow",
+    "desk:dive",
+    "desk:glow2",
+    "desk:glow3",
+    "closeups:first"
+   ]
+  },
+  {
+   "shot": 8,
+   "starts_on": "closeups:sunny",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 4526,
+   "to_frame": 4663,
+   "frames": 137,
+   "from_s": 75.433333,
+   "seconds": 2.283333,
+   "from": "34.1",
+   "to": "35.1",
+   "beats": 4,
+   "cues": [
+    "closeups:sunny"
+   ],
+   "kind": "sunny"
+  },
+  {
+   "shot": 9,
+   "starts_on": "closeups:full_moon",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 4663,
+   "to_frame": 4800,
+   "frames": 137,
+   "from_s": 77.716667,
+   "seconds": 2.283333,
+   "from": "35.1",
+   "to": "36.1",
+   "beats": 4,
+   "cues": [
+    "closeups:full_moon",
+    "closeups:glint"
+   ],
+   "kind": "full_moon"
+  },
+  {
+   "shot": 10,
+   "starts_on": "closeups:snow",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 4800,
+   "to_frame": 4937,
+   "frames": 137,
+   "from_s": 80,
+   "seconds": 2.283333,
+   "from": "36.1",
+   "to": "37.1",
+   "beats": 4,
+   "cues": [
+    "closeups:snow"
+   ],
+   "kind": "snow"
+  },
+  {
+   "shot": 11,
+   "starts_on": "closeups:hot",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 4937,
+   "to_frame": 5074,
+   "frames": 137,
+   "from_s": 82.283333,
+   "seconds": 2.283333,
+   "from": "37.1",
+   "to": "38.1",
+   "beats": 4,
+   "cues": [
+    "closeups:hot",
+    "closeups:mercury"
+   ],
+   "kind": "hot"
+  },
+  {
+   "shot": 12,
+   "starts_on": "closeups:showers",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5074,
+   "to_frame": 5211,
+   "frames": 137,
+   "from_s": 84.566667,
+   "seconds": 2.283333,
+   "from": "38.1",
+   "to": "39.1",
+   "beats": 4,
+   "cues": [
+    "closeups:showers",
+    "closeups:drip"
+   ],
+   "kind": "showers"
+  },
+  {
+   "shot": 13,
+   "starts_on": "closeups:blizzard",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5211,
+   "to_frame": 5349,
+   "frames": 138,
+   "from_s": 86.85,
+   "seconds": 2.3,
+   "from": "39.1",
+   "to": "40.1",
+   "beats": 4,
+   "cues": [
+    "closeups:blizzard",
+    "closeups:whiteout"
+   ],
+   "kind": "blizzard"
+  },
+  {
+   "shot": 14,
+   "starts_on": "closeups:run",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5349,
+   "to_frame": 5383,
+   "frames": 34,
+   "from_s": 89.15,
+   "seconds": 0.566667,
+   "from": "40.1",
+   "to": "40.2",
+   "beats": 1,
+   "cues": [
+    "closeups:run"
+   ],
+   "kind": "smoke"
+  },
+  {
+   "shot": 15,
+   "starts_on": "closeups:run2",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5383,
+   "to_frame": 5417,
+   "frames": 34,
+   "from_s": 89.716667,
+   "seconds": 0.566667,
+   "from": "40.2",
+   "to": "40.3",
+   "beats": 1,
+   "cues": [
+    "closeups:run2"
+   ],
+   "kind": "ice"
+  },
+  {
+   "shot": 16,
+   "starts_on": "closeups:run3",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5417,
+   "to_frame": 5451,
+   "frames": 34,
+   "from_s": 90.283333,
+   "seconds": 0.566667,
+   "from": "40.3",
+   "to": "40.4",
+   "beats": 1,
+   "cues": [
+    "closeups:run3"
+   ],
+   "kind": "dust"
+  },
+  {
+   "shot": 17,
+   "starts_on": "closeups:run4",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5451,
+   "to_frame": 5486,
+   "frames": 35,
+   "from_s": 90.85,
+   "seconds": 0.583333,
+   "from": "40.4",
+   "to": "41.1",
+   "beats": 1,
+   "cues": [
+    "closeups:run4"
+   ],
+   "kind": "heavy_rain"
+  },
+  {
+   "shot": 18,
+   "starts_on": "closeups:tornado",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5486,
+   "to_frame": 5623,
+   "frames": 137,
+   "from_s": 91.433333,
+   "seconds": 2.283333,
+   "from": "41.1",
+   "to": "42.1",
+   "beats": 4,
+   "cues": [
+    "closeups:tornado",
+    "closeups:touchdown"
+   ],
+   "kind": "tornado"
+  },
+  {
+   "shot": 19,
+   "starts_on": "closeups:hurricane",
+   "part": "closeups",
+   "parts": [
+    "closeups"
+   ],
+   "from_frame": 5623,
+   "to_frame": 5760,
+   "frames": 137,
+   "from_s": 93.716667,
+   "seconds": 2.283333,
+   "from": "42.1",
+   "to": "43.1",
+   "beats": 4,
+   "cues": [
+    "closeups:hurricane",
+    "closeups:tear"
+   ],
+   "kind": "hurricane"
+  },
+  {
+   "shot": 20,
+   "starts_on": "closeups:back",
+   "part": "closeups",
+   "parts": [
+    "closeups",
+    "return"
+   ],
+   "from_frame": 5760,
+   "to_frame": 6600,
+   "frames": 840,
+   "from_s": 96,
+   "seconds": 14,
+   "from": "43.1",
+   "to": null,
+   "beats": null,
+   "cues": [
+    "closeups:back",
+    "closeups:bow",
+    "closeups:desktop",
+    "closeups:ipad",
+    "closeups:iphone",
+    "closeups:sun",
+    "return:hand",
+    "return:bow",
+    "return:hold"
+   ],
+   "kind": "rainbow"
+  }
+ ],
+ "cues": [
+  {
+   "id": "street:open",
+   "part": "street",
+   "at": "1.1",
+   "bar": 1,
+   "beat": 1,
+   "t": 0.0093,
+   "frame": 0,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": true,
+   "do": "Frame 0. Cut in on the finished picture: the wet street in low gold light, the walker from behind",
+   "shot": 1
+  },
+  {
+   "id": "street:drops",
+   "part": "street",
+   "at": "2.1",
+   "bar": 2,
+   "beat": 1,
+   "t": 2.295016,
+   "frame": 137,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The first drops land on the street and on the walker's shoulders",
+   "shot": 1
+  },
+  {
+   "id": "street:rain",
+   "part": "street",
+   "at": "3.1",
+   "bar": 3,
+   "beat": 1,
+   "t": 4.580732,
+   "frame": 274,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The rain comes on: rings spread in the puddles, the lights slide on the wet ground, the walker's shoulders darken",
+   "shot": 1
+  },
+  {
+   "id": "street:pocket",
+   "part": "street",
+   "at": "4.1",
+   "bar": 4,
+   "beat": 1,
+   "t": 6.866448,
+   "frame": 411,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The walker's hand goes to a pocket",
+   "shot": 1
+  },
+  {
+   "id": "home:phone",
+   "part": "home",
+   "at": "5.1",
+   "bar": 5,
+   "beat": 1,
+   "t": 9.152164,
+   "frame": 549,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: the phone comes up into the frame, held in the hand, the street soft behind",
+   "shot": 2
+  },
+  {
+   "id": "home:wake",
+   "part": "home",
+   "at": "6.1",
+   "bar": 6,
+   "beat": 1,
+   "t": 11.43788,
+   "frame": 686,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The screen lights: an ordinary home screen of dark glass icons, one icon in colour",
+   "shot": 2
+  },
+  {
+   "id": "home:glint",
+   "part": "home",
+   "at": "7.1",
+   "bar": 7,
+   "beat": 1,
+   "t": 13.723596,
+   "frame": 823,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "A glint crosses the app's icon; the walk eases to rest over this bar",
+   "fires": "glint",
+   "on": "home screen icon",
+   "shot": 2
+  },
+  {
+   "id": "home:tap",
+   "part": "home",
+   "at": "8.3",
+   "bar": 8,
+   "beat": 3,
+   "t": 17.15217,
+   "frame": 1029,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": true,
+   "cut": false,
+   "do": "The thumb presses the icon. The icon swells for 2 beats until its blue fills the pane",
+   "touch": "tap",
+   "fires": "opening, film",
+   "on": "home screen icon",
+   "shot": 2
+  },
+  {
+   "id": "opens:arrive",
+   "part": "opens",
+   "at": "9.1",
+   "bar": 9,
+   "beat": 1,
+   "t": 18.295028,
+   "frame": 1097,
+   "expect": "kick",
+   "found": "K",
+   "fixed": true,
+   "cut": false,
+   "do": "The app's first frame: deep blue fills the pane, the glass cloud, the place and the temperature in type. The first-launch opening runs for bars 9 and 10",
+   "fires": "opening, first launch",
+   "on": "now",
+   "hold": [
+    "bow.shoot"
+   ],
+   "shot": 2
+  },
+  {
+   "id": "opens:rain",
+   "part": "opens",
+   "at": "10.1",
+   "bar": 10,
+   "beat": 1,
+   "t": 20.580744,
+   "frame": 1234,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "Beat 5 of the opening: the rain starts, and through the bar the interface arrives a quarter beat apart",
+   "fires": "opening, first launch (beat 5)",
+   "on": "rainbow",
+   "shot": 2
+  },
+  {
+   "id": "opens:bow",
+   "part": "opens",
+   "at": "11.1",
+   "bar": 11,
+   "beat": 1,
+   "t": 22.86646,
+   "frame": 1371,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The rainbow shoots out of the cloud. It lands on 11.2 and is at rest on 11.3. The bar then holds on the finished Now",
+   "fires": "bow.shoot",
+   "on": "rainbow",
+   "instant": "launch; the landing is 1 beat later",
+   "shot": 2
+  },
+  {
+   "id": "hand:close",
+   "part": "hand",
+   "at": "12.1",
+   "bar": 12,
+   "beat": 1,
+   "t": 25.152176,
+   "frame": 1509,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: closer on the phone, over the thumb. The thumb is down on the point of light labelled NOW and starts to carry it round the ring",
+   "touch": "drag start",
+   "fires": "dragging the hours",
+   "on": "now, hour ring",
+   "shot": 3
+  },
+  {
+   "id": "hand:turn",
+   "part": "hand",
+   "at": "12.3",
+   "bar": 12,
+   "beat": 3,
+   "t": 26.295034,
+   "frame": 1577,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The thumb lets go. The point lands on the hour, 3 hours on, in the night. The sky has followed",
+   "touch": "drag end",
+   "fires": "dragging the hours (landing)",
+   "on": "now, hour ring",
+   "shot": 3
+  },
+  {
+   "id": "hand:now",
+   "part": "hand",
+   "at": "13.1",
+   "bar": 13,
+   "beat": 1,
+   "t": 27.437892,
+   "frame": 1646,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The thumb taps the word NOW. The hour runs back to now over this bar",
+   "touch": "tap",
+   "fires": "hour to hour",
+   "on": "now",
+   "shot": 3
+  },
+  {
+   "id": "hand:bow",
+   "part": "hand",
+   "at": "13.3",
+   "bar": 13,
+   "beat": 3,
+   "t": 28.58075,
+   "frame": 1714,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The hour is nearly now again and the kind is the moment's again: its bow shoots out of the cloud, lands on 13.4 and is at rest on 14.1 as the move ends",
+   "fires": "bow.shoot",
+   "on": "rainbow",
+   "instant": "launch; the landing is 1 beat later",
+   "shot": 3
+  },
+  {
+   "id": "hand:gust",
+   "part": "hand",
+   "at": "14.1",
+   "bar": 14,
+   "beat": 1,
+   "t": 29.723608,
+   "frame": 1783,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "Now, at the moment, at rest. A gust leans the rain and a cat's paw crosses the water",
+   "fires": "gust",
+   "on": "rainbow",
+   "shot": 3
+  },
+  {
+   "id": "hand:push",
+   "part": "hand",
+   "at": "15.1",
+   "bar": 15,
+   "beat": 1,
+   "t": 32.009324,
+   "frame": 1920,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The film camera starts into the phone's screen. It arrives on sizes:phone",
+   "camera": "push",
+   "shot": 3
+  },
+  {
+   "id": "hand:drip",
+   "part": "hand",
+   "at": "15.3",
+   "bar": 15,
+   "beat": 3,
+   "t": 33.152182,
+   "frame": 1989,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "A drop swells under the cloud and lets go on the beat, as the screen fills the frame",
+   "fires": "drip",
+   "on": "rainbow",
+   "instant": "the let-go",
+   "shot": 3
+  },
+  {
+   "id": "sizes:phone",
+   "part": "sizes",
+   "at": "16.1",
+   "bar": 16,
+   "beat": 1,
+   "t": 34.29504,
+   "frame": 2057,
+   "expect": "snare",
+   "found": "S",
+   "fixed": true,
+   "cut": false,
+   "do": "The phone's pane is the whole frame. The pane starts to widen",
+   "camera": "widen",
+   "fires": "size to size",
+   "on": "now",
+   "shot": 3
+  },
+  {
+   "id": "sizes:ipad",
+   "part": "sizes",
+   "at": "16.3",
+   "bar": 16,
+   "beat": 3,
+   "t": 35.437898,
+   "frame": 2126,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The pane reaches iPad size on the roll and keeps widening",
+   "fires": "size to size",
+   "on": "now",
+   "shot": 3
+  },
+  {
+   "id": "sizes:desktop",
+   "part": "sizes",
+   "at": "17.1",
+   "bar": 17,
+   "beat": 1,
+   "t": 36.580756,
+   "frame": 2194,
+   "expect": "kick",
+   "found": "X",
+   "fixed": true,
+   "cut": false,
+   "do": "The pane reaches desktop size on the drop. Desktop Now",
+   "shot": 3
+  },
+  {
+   "id": "sizes:sun",
+   "part": "sizes",
+   "at": "17.3",
+   "bar": 17,
+   "beat": 3,
+   "t": 37.723614,
+   "frame": 2263,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The sun breaks again across the wide water",
+   "fires": "sunbreak",
+   "on": "rainbow",
+   "shot": 3
+  },
+  {
+   "id": "sizes:gust",
+   "part": "sizes",
+   "at": "18.1",
+   "bar": 18,
+   "beat": 1,
+   "t": 38.866472,
+   "frame": 2331,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "A gust leans the rain; desktop Now holds to be read",
+   "fires": "gust",
+   "on": "rainbow",
+   "shot": 3
+  },
+  {
+   "id": "tour:night",
+   "part": "tour",
+   "at": "19.1",
+   "bar": 19,
+   "beat": 1,
+   "t": 41.152188,
+   "frame": 2469,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: iPad, the night ahead. The screen arrives: the hour sculptures settle above the ribbon in the first 2 beats",
+   "fires": "screen to screen (from its third beat)",
+   "on": "tonight",
+   "shot": 4
+  },
+  {
+   "id": "tour:hours",
+   "part": "tour",
+   "at": "20.1",
+   "bar": 20,
+   "beat": 1,
+   "t": 43.437904,
+   "frame": 2606,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The hour sculptures glint in order from now, one on each half beat of the bar",
+   "fires": "glint",
+   "on": "tonight, hour sculptures",
+   "shot": 4
+  },
+  {
+   "id": "tour:week",
+   "part": "tour",
+   "at": "21.1",
+   "bar": 21,
+   "beat": 1,
+   "t": 45.72362,
+   "frame": 2743,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: desktop, the week. The seven pillars arrive in the first 2 beats, Monday's storm cloud among them",
+   "fires": "screen to screen (from its third beat)",
+   "on": "this week",
+   "hold": [
+    "lightning.glow"
+   ],
+   "shot": 5
+  },
+  {
+   "id": "tour:drip",
+   "part": "tour",
+   "at": "22.1",
+   "bar": 22,
+   "beat": 1,
+   "t": 48.009336,
+   "frame": 2880,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "A drop falls from each rainy day's icon, the second on 22.3",
+   "fires": "drip",
+   "on": "this week, rainy days",
+   "shot": 5
+  },
+  {
+   "id": "tour:map",
+   "part": "tour",
+   "at": "23.1",
+   "bar": 23,
+   "beat": 1,
+   "t": 50.295052,
+   "frame": 3017,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: desktop, the Map at its national view, the country in cast glass, on a recorded day of real data. It arrives in the first 2 beats",
+   "data": "the recorded day of `film.realDataDay`",
+   "fires": "screen to screen (from its third beat)",
+   "on": "map",
+   "hold": [
+    "lightning.strike",
+    "lightning.glow"
+   ],
+   "shot": 6
+  },
+  {
+   "id": "tour:dataline",
+   "part": "tour",
+   "at": "23.2",
+   "bar": 23,
+   "beat": 2,
+   "t": 50.866481,
+   "frame": 3051,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The real-data line is at full strength, after a fade up over the half beat before. It stands alone and stays to the cut on 25.1",
+   "layer": "film text",
+   "text_key": "film.realDataLine",
+   "fade_beats": 0.5,
+   "until": "25.1",
+   "shot": 6,
+   "until_frame": 3291,
+   "fade_from_frame": 3034
+  },
+  {
+   "id": "tour:play",
+   "part": "tour",
+   "at": "23.3",
+   "bar": 23,
+   "beat": 3,
+   "t": 51.43791,
+   "frame": 3086,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The time bar's knob starts to run, one hour on each beat. Each hour label lights as the knob passes it and the country's weather moves with it",
+   "fires": "time bar, one hour step per beat",
+   "on": "map, time bar",
+   "shot": 6
+  },
+  {
+   "id": "tour:steps",
+   "part": "tour",
+   "at": "24.1",
+   "bar": 24,
+   "beat": 1,
+   "t": 52.580768,
+   "frame": 3154,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The knob is on the second hour. It goes on, an hour a beat, to the sixth hour at the cut",
+   "fires": "time bar, one hour step per beat (steps 2 to 6)",
+   "on": "map, time bar",
+   "shot": 6
+  },
+  {
+   "id": "desk:dark",
+   "part": "desk",
+   "at": "25.1",
+   "bar": 25,
+   "beat": 1,
+   "t": 54.866484,
+   "frame": 3291,
+   "expect": "kick",
+   "found": "X",
+   "fixed": true,
+   "cut": true,
+   "do": "Cut: the dark room. Three devices, one clear night sky on all three",
+   "shot": 7
+  },
+  {
+   "id": "desk:stars",
+   "part": "desk",
+   "at": "25.3",
+   "bar": 25,
+   "beat": 3,
+   "t": 56.009342,
+   "frame": 3360,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "Stars brighten in turn on all three screens",
+   "fires": "twinkle",
+   "on": "clear_night",
+   "shot": 7
+  },
+  {
+   "id": "desk:lights",
+   "part": "desk",
+   "at": "26.1",
+   "bar": 26,
+   "beat": 1,
+   "t": 57.1522,
+   "frame": 3429,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The sky on all three changes to the northern lights over this bar",
+   "fires": "kind to kind",
+   "on": "northern_lights",
+   "shot": 7
+  },
+  {
+   "id": "desk:surge",
+   "part": "desk",
+   "at": "27.1",
+   "bar": 27,
+   "beat": 1,
+   "t": 59.437916,
+   "frame": 3566,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The northern lights surge on all three screens and colour the desk",
+   "fires": "aurora.surge",
+   "on": "northern_lights",
+   "shot": 7
+  },
+  {
+   "id": "desk:gather",
+   "part": "desk",
+   "at": "28.1",
+   "bar": 28,
+   "beat": 1,
+   "t": 61.723632,
+   "frame": 3703,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The storm gathers: all three change to the thunderstorm over this bar. Its lightning is held off",
+   "fires": "kind to kind",
+   "on": "thunderstorm",
+   "hold": [
+    "lightning.strike",
+    "lightning.glow"
+   ],
+   "shot": 7
+  },
+  {
+   "id": "desk:strike",
+   "part": "desk",
+   "at": "29.1",
+   "bar": 29,
+   "beat": 1,
+   "t": 64.009348,
+   "frame": 3840,
+   "expect": "none",
+   "found": ".",
+   "fixed": true,
+   "cut": false,
+   "do": "Lightning in all three clouds, in the same frame, lights the room. The first lightning of the film",
+   "fires": "lightning.strike",
+   "on": "thunderstorm",
+   "shot": 7
+  },
+  {
+   "id": "desk:glow",
+   "part": "desk",
+   "at": "30.1",
+   "bar": 30,
+   "beat": 1,
+   "t": 66.295064,
+   "frame": 3977,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "Light flickers deep inside the three clouds",
+   "fires": "lightning.glow",
+   "on": "thunderstorm",
+   "shot": 7
+  },
+  {
+   "id": "desk:dive",
+   "part": "desk",
+   "at": "31.1",
+   "bar": 31,
+   "beat": 1,
+   "t": 68.58078,
+   "frame": 4114,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": true,
+   "cut": false,
+   "do": "The film camera starts into the monitor: slowly through the near silence, faster with the riser",
+   "camera": "dive",
+   "shot": 7
+  },
+  {
+   "id": "desk:glow2",
+   "part": "desk",
+   "at": "31.3",
+   "bar": 31,
+   "beat": 3,
+   "t": 69.723638,
+   "frame": 4183,
+   "expect": "quiet",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The clouds flicker again, nearer",
+   "fires": "lightning.glow",
+   "on": "thunderstorm",
+   "shot": 7
+  },
+  {
+   "id": "desk:glow3",
+   "part": "desk",
+   "at": "32.2",
+   "bar": 32,
+   "beat": 2,
+   "t": 71.437925,
+   "frame": 4286,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The clouds flicker a third time as the riser starts; the monitor's cloud fills the frame",
+   "fires": "lightning.glow",
+   "on": "thunderstorm",
+   "shot": 7
+  },
+  {
+   "id": "closeups:first",
+   "part": "closeups",
+   "at": "33.1",
+   "bar": 33,
+   "beat": 1,
+   "t": 73.152212,
+   "frame": 4389,
+   "expect": "kick",
+   "found": "X",
+   "fixed": true,
+   "cut": false,
+   "do": "The dive ends a hand's width from the storm cloud and the cloud strikes. No interface from here. Not a cut",
+   "fires": "lightning.strike",
+   "on": "thunderstorm",
+   "shot": 7
+  },
+  {
+   "id": "closeups:sunny",
+   "part": "closeups",
+   "at": "34.1",
+   "bar": 34,
+   "beat": 1,
+   "t": 75.437928,
+   "frame": 4526,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: sunny. The sun flares through the glass; all its rays are lit by 34.3",
+   "kind": "sunny",
+   "fires": "flare",
+   "on": "sunny",
+   "instant": "start",
+   "shot": 8
+  },
+  {
+   "id": "closeups:full_moon",
+   "part": "closeups",
+   "at": "35.1",
+   "bar": 35,
+   "beat": 1,
+   "t": 77.723644,
+   "frame": 4663,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: full_moon",
+   "kind": "full_moon",
+   "shot": 9
+  },
+  {
+   "id": "closeups:glint",
+   "part": "closeups",
+   "at": "35.3",
+   "bar": 35,
+   "beat": 3,
+   "t": 78.866502,
+   "frame": 4731,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "A glint runs the moon's rim",
+   "fires": "glint",
+   "on": "full_moon",
+   "instant": "peak",
+   "shot": 9
+  },
+  {
+   "id": "closeups:snow",
+   "part": "closeups",
+   "at": "36.1",
+   "bar": 36,
+   "beat": 1,
+   "t": 80.00936,
+   "frame": 4800,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: snow. Frost starts to grow across the glass and grows through the bar",
+   "kind": "snow",
+   "fires": "frost.grow",
+   "on": "snow",
+   "instant": "start",
+   "shot": 10
+  },
+  {
+   "id": "closeups:hot",
+   "part": "closeups",
+   "at": "37.1",
+   "bar": 37,
+   "beat": 1,
+   "t": 82.295076,
+   "frame": 4937,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: hot",
+   "kind": "hot",
+   "shot": 11
+  },
+  {
+   "id": "closeups:mercury",
+   "part": "closeups",
+   "at": "37.2",
+   "bar": 37,
+   "beat": 2,
+   "t": 82.866505,
+   "frame": 4971,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The mercury runs up, overshoots on the beat and sets",
+   "fires": "mercury.set",
+   "on": "hot",
+   "instant": "the overshoot; it starts on 37.1",
+   "shot": 11
+  },
+  {
+   "id": "closeups:showers",
+   "part": "closeups",
+   "at": "38.1",
+   "bar": 38,
+   "beat": 1,
+   "t": 84.580792,
+   "frame": 5074,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: showers",
+   "kind": "showers",
+   "shot": 12
+  },
+  {
+   "id": "closeups:drip",
+   "part": "closeups",
+   "at": "38.3",
+   "bar": 38,
+   "beat": 3,
+   "t": 85.72365,
+   "frame": 5143,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "A drop swells under the cloud and lets go on the beat",
+   "fires": "drip",
+   "on": "showers",
+   "instant": "the let-go",
+   "shot": 12
+  },
+  {
+   "id": "closeups:blizzard",
+   "part": "closeups",
+   "at": "39.1",
+   "bar": 39,
+   "beat": 1,
+   "t": 86.866508,
+   "frame": 5211,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: blizzard",
+   "kind": "blizzard",
+   "shot": 13
+  },
+  {
+   "id": "closeups:whiteout",
+   "part": "closeups",
+   "at": "39.2",
+   "bar": 39,
+   "beat": 2,
+   "t": 87.437937,
+   "frame": 5246,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "A gust drives the snow across the frame",
+   "fires": "gust",
+   "on": "blizzard",
+   "instant": "start",
+   "shot": 13
+  },
+  {
+   "id": "closeups:run",
+   "part": "closeups",
+   "at": "40.1",
+   "bar": 40,
+   "beat": 1,
+   "t": 89.152224,
+   "frame": 5349,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: smoke. The sun flares red through the smoke. The fast run: four shots on the four beats of the bar",
+   "kind": "smoke",
+   "fires": "flare",
+   "on": "smoke",
+   "instant": "start",
+   "shot": 14
+  },
+  {
+   "id": "closeups:run2",
+   "part": "closeups",
+   "at": "40.2",
+   "bar": 40,
+   "beat": 2,
+   "t": 89.723653,
+   "frame": 5383,
+   "expect": "hat",
+   "found": "h",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: ice. A drop lets go from the ice",
+   "kind": "ice",
+   "fires": "drip",
+   "on": "ice",
+   "instant": "the let-go",
+   "shot": 15
+  },
+  {
+   "id": "closeups:run3",
+   "part": "closeups",
+   "at": "40.3",
+   "bar": 40,
+   "beat": 3,
+   "t": 90.295082,
+   "frame": 5417,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: dust. A gust lifts the dust",
+   "kind": "dust",
+   "fires": "gust",
+   "on": "dust",
+   "instant": "start",
+   "shot": 16
+  },
+  {
+   "id": "closeups:run4",
+   "part": "closeups",
+   "at": "40.4",
+   "bar": 40,
+   "beat": 4,
+   "t": 90.866511,
+   "frame": 5451,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: heavy_rain. A sheet of rain crosses",
+   "kind": "heavy_rain",
+   "fires": "sheet",
+   "on": "heavy_rain",
+   "instant": "start",
+   "shot": 17
+  },
+  {
+   "id": "closeups:tornado",
+   "part": "closeups",
+   "at": "41.1",
+   "bar": 41,
+   "beat": 1,
+   "t": 91.43794,
+   "frame": 5486,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: tornado. The funnel is on its way down",
+   "kind": "tornado",
+   "shot": 18
+  },
+  {
+   "id": "closeups:touchdown",
+   "part": "closeups",
+   "at": "41.4",
+   "bar": 41,
+   "beat": 4,
+   "t": 93.152227,
+   "frame": 5589,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The funnel touches down on the beat",
+   "fires": "funnel.touch",
+   "on": "tornado",
+   "instant": "the touch; it starts on 41.1",
+   "shot": 18
+  },
+  {
+   "id": "closeups:hurricane",
+   "part": "closeups",
+   "at": "42.1",
+   "bar": 42,
+   "beat": 1,
+   "t": 93.723656,
+   "frame": 5623,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: hurricane",
+   "kind": "hurricane",
+   "shot": 19
+  },
+  {
+   "id": "closeups:tear",
+   "part": "closeups",
+   "at": "42.2",
+   "bar": 42,
+   "beat": 2,
+   "t": 94.295085,
+   "frame": 5657,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "A gust tears the rain sideways",
+   "fires": "gust",
+   "on": "hurricane",
+   "instant": "start",
+   "shot": 19
+  },
+  {
+   "id": "closeups:back",
+   "part": "closeups",
+   "at": "43.1",
+   "bar": 43,
+   "beat": 1,
+   "t": 96.009372,
+   "frame": 5760,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": true,
+   "do": "Cut: the glass cloud in the evening rain of the moment, close. No bow yet",
+   "kind": "rainbow",
+   "hold": [
+    "bow.shoot"
+   ],
+   "shot": 20
+  },
+  {
+   "id": "closeups:bow",
+   "part": "closeups",
+   "at": "43.2",
+   "bar": 43,
+   "beat": 2,
+   "t": 96.580801,
+   "frame": 5794,
+   "expect": "kick",
+   "found": "K",
+   "fixed": false,
+   "cut": false,
+   "do": "The rainbow shoots out of the cloud, seen close. It lands on 43.3 and is at rest on 43.4. From the landing the frame pulls back",
+   "fires": "bow.shoot",
+   "on": "rainbow",
+   "instant": "launch; the landing is 1 beat later",
+   "camera": "pull back",
+   "shot": 20
+  },
+  {
+   "id": "closeups:desktop",
+   "part": "closeups",
+   "at": "44.1",
+   "bar": 44,
+   "beat": 1,
+   "t": 98.295088,
+   "frame": 5897,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The pull back reaches the framing of desktop Now. The interface arrives round the cloud and the pane starts to narrow",
+   "fires": "form",
+   "on": "now, desktop",
+   "shot": 20
+  },
+  {
+   "id": "closeups:ipad",
+   "part": "closeups",
+   "at": "44.3",
+   "bar": 44,
+   "beat": 3,
+   "t": 99.437946,
+   "frame": 5966,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The pane reaches iPad size and keeps narrowing",
+   "fires": "size to size",
+   "on": "now",
+   "shot": 20
+  },
+  {
+   "id": "closeups:iphone",
+   "part": "closeups",
+   "at": "45.1",
+   "bar": 45,
+   "beat": 1,
+   "t": 100.580804,
+   "frame": 6034,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The pane reaches iPhone size. The frame keeps pulling back, out of the phone's screen",
+   "fires": "size to size",
+   "on": "now",
+   "shot": 20
+  },
+  {
+   "id": "closeups:sun",
+   "part": "closeups",
+   "at": "45.3",
+   "bar": 45,
+   "beat": 3,
+   "t": 101.723662,
+   "frame": 6103,
+   "expect": "kick",
+   "found": "X",
+   "fixed": false,
+   "cut": false,
+   "do": "The sun breaks under the cloud on the phone's screen",
+   "fires": "sunbreak",
+   "on": "rainbow",
+   "instant": "start of the rise",
+   "shot": 20
+  },
+  {
+   "id": "return:hand",
+   "part": "return",
+   "at": "46.1",
+   "bar": 46,
+   "beat": 1,
+   "t": 102.86652,
+   "frame": 6171,
+   "expect": "kick",
+   "found": "X",
+   "fixed": true,
+   "cut": false,
+   "do": "The last kick. The pull back ends: the phone in the hand, in the street. The hand starts to lower it. Not a cut",
+   "shot": 20
+  },
+  {
+   "id": "return:bow",
+   "part": "return",
+   "at": "46.3",
+   "bar": 46,
+   "beat": 3,
+   "t": 104.009378,
+   "frame": 6240,
+   "expect": "none",
+   "found": ".",
+   "fixed": false,
+   "cut": false,
+   "do": "The phone is down. The real bow stands over the street, where the app said",
+   "shot": 20
+  },
+  {
+   "id": "return:hold",
+   "part": "return",
+   "at_s": 105.152,
+   "t": 105.152,
+   "frame": 6309,
+   "expect": "none",
+   "found": null,
+   "fixed": false,
+   "cut": false,
+   "do": "The ring-out. The shot holds and the world does not freeze: the walker walks on, the rain thins, the bow stands. To frame 6599",
+   "shot": 20
+  }
+ ],
+ "tail": {
+  "from_s": 105.152236,
+  "from_frame": 6309,
+  "to_frame": 6600
+ },
+ "bars": [
+  {
+   "bar": 1,
+   "t": 0.0093,
+   "frame": 0,
+   "to_frame": 137,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "1.1",
+     "t": 0.0093,
+     "frame": 0,
+     "hit": "."
+    },
+    {
+     "at": "1.1+",
+     "t": 0.295015,
+     "frame": 17,
+     "hit": "."
+    },
+    {
+     "at": "1.2",
+     "t": 0.580729,
+     "frame": 34,
+     "hit": "."
+    },
+    {
+     "at": "1.2+",
+     "t": 0.866444,
+     "frame": 51,
+     "hit": "."
+    },
+    {
+     "at": "1.3",
+     "t": 1.152158,
+     "frame": 69,
+     "hit": "."
+    },
+    {
+     "at": "1.3+",
+     "t": 1.437873,
+     "frame": 86,
+     "hit": "."
+    },
+    {
+     "at": "1.4",
+     "t": 1.723587,
+     "frame": 103,
+     "hit": "."
+    },
+    {
+     "at": "1.4+",
+     "t": 2.009301,
+     "frame": 120,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 2,
+   "t": 2.295016,
+   "frame": 137,
+   "to_frame": 274,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "2.1",
+     "t": 2.295016,
+     "frame": 137,
+     "hit": "."
+    },
+    {
+     "at": "2.1+",
+     "t": 2.580731,
+     "frame": 154,
+     "hit": "."
+    },
+    {
+     "at": "2.2",
+     "t": 2.866445,
+     "frame": 171,
+     "hit": "."
+    },
+    {
+     "at": "2.2+",
+     "t": 3.15216,
+     "frame": 189,
+     "hit": "."
+    },
+    {
+     "at": "2.3",
+     "t": 3.437874,
+     "frame": 206,
+     "hit": "."
+    },
+    {
+     "at": "2.3+",
+     "t": 3.723589,
+     "frame": 223,
+     "hit": "."
+    },
+    {
+     "at": "2.4",
+     "t": 4.009303,
+     "frame": 240,
+     "hit": "."
+    },
+    {
+     "at": "2.4+",
+     "t": 4.295018,
+     "frame": 257,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 3,
+   "t": 4.580732,
+   "frame": 274,
+   "to_frame": 411,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "3.1",
+     "t": 4.580732,
+     "frame": 274,
+     "hit": "."
+    },
+    {
+     "at": "3.1+",
+     "t": 4.866447,
+     "frame": 291,
+     "hit": "."
+    },
+    {
+     "at": "3.2",
+     "t": 5.152161,
+     "frame": 309,
+     "hit": "."
+    },
+    {
+     "at": "3.2+",
+     "t": 5.437876,
+     "frame": 326,
+     "hit": "."
+    },
+    {
+     "at": "3.3",
+     "t": 5.72359,
+     "frame": 343,
+     "hit": "."
+    },
+    {
+     "at": "3.3+",
+     "t": 6.009305,
+     "frame": 360,
+     "hit": "."
+    },
+    {
+     "at": "3.4",
+     "t": 6.295019,
+     "frame": 377,
+     "hit": "."
+    },
+    {
+     "at": "3.4+",
+     "t": 6.580734,
+     "frame": 394,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 4,
+   "t": 6.866448,
+   "frame": 411,
+   "to_frame": 549,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "4.1",
+     "t": 6.866448,
+     "frame": 411,
+     "hit": "."
+    },
+    {
+     "at": "4.1+",
+     "t": 7.152163,
+     "frame": 429,
+     "hit": "."
+    },
+    {
+     "at": "4.2",
+     "t": 7.437877,
+     "frame": 446,
+     "hit": "."
+    },
+    {
+     "at": "4.2+",
+     "t": 7.723592,
+     "frame": 463,
+     "hit": "."
+    },
+    {
+     "at": "4.3",
+     "t": 8.009306,
+     "frame": 480,
+     "hit": "."
+    },
+    {
+     "at": "4.3+",
+     "t": 8.295021,
+     "frame": 497,
+     "hit": "."
+    },
+    {
+     "at": "4.4",
+     "t": 8.580735,
+     "frame": 514,
+     "hit": "."
+    },
+    {
+     "at": "4.4+",
+     "t": 8.86645,
+     "frame": 531,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 5,
+   "t": 9.152164,
+   "frame": 549,
+   "to_frame": 686,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "5.1",
+     "t": 9.152164,
+     "frame": 549,
+     "hit": "."
+    },
+    {
+     "at": "5.1+",
+     "t": 9.437879,
+     "frame": 566,
+     "hit": "."
+    },
+    {
+     "at": "5.2",
+     "t": 9.723593,
+     "frame": 583,
+     "hit": "."
+    },
+    {
+     "at": "5.2+",
+     "t": 10.009307,
+     "frame": 600,
+     "hit": "."
+    },
+    {
+     "at": "5.3",
+     "t": 10.295022,
+     "frame": 617,
+     "hit": "."
+    },
+    {
+     "at": "5.3+",
+     "t": 10.580737,
+     "frame": 634,
+     "hit": "."
+    },
+    {
+     "at": "5.4",
+     "t": 10.866451,
+     "frame": 651,
+     "hit": "."
+    },
+    {
+     "at": "5.4+",
+     "t": 11.152165,
+     "frame": 669,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 6,
+   "t": 11.43788,
+   "frame": 686,
+   "to_frame": 823,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "6.1",
+     "t": 11.43788,
+     "frame": 686,
+     "hit": "."
+    },
+    {
+     "at": "6.1+",
+     "t": 11.723595,
+     "frame": 703,
+     "hit": "."
+    },
+    {
+     "at": "6.2",
+     "t": 12.009309,
+     "frame": 720,
+     "hit": "."
+    },
+    {
+     "at": "6.2+",
+     "t": 12.295024,
+     "frame": 737,
+     "hit": "."
+    },
+    {
+     "at": "6.3",
+     "t": 12.580738,
+     "frame": 754,
+     "hit": "."
+    },
+    {
+     "at": "6.3+",
+     "t": 12.866453,
+     "frame": 771,
+     "hit": "."
+    },
+    {
+     "at": "6.4",
+     "t": 13.152167,
+     "frame": 789,
+     "hit": "."
+    },
+    {
+     "at": "6.4+",
+     "t": 13.437882,
+     "frame": 806,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 7,
+   "t": 13.723596,
+   "frame": 823,
+   "to_frame": 960,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "7.1",
+     "t": 13.723596,
+     "frame": 823,
+     "hit": "."
+    },
+    {
+     "at": "7.1+",
+     "t": 14.009311,
+     "frame": 840,
+     "hit": "."
+    },
+    {
+     "at": "7.2",
+     "t": 14.295025,
+     "frame": 857,
+     "hit": "."
+    },
+    {
+     "at": "7.2+",
+     "t": 14.58074,
+     "frame": 874,
+     "hit": "."
+    },
+    {
+     "at": "7.3",
+     "t": 14.866454,
+     "frame": 891,
+     "hit": "."
+    },
+    {
+     "at": "7.3+",
+     "t": 15.152168,
+     "frame": 909,
+     "hit": "."
+    },
+    {
+     "at": "7.4",
+     "t": 15.437883,
+     "frame": 926,
+     "hit": "."
+    },
+    {
+     "at": "7.4+",
+     "t": 15.723598,
+     "frame": 943,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 8,
+   "t": 16.009312,
+   "frame": 960,
+   "to_frame": 1097,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "8.1",
+     "t": 16.009312,
+     "frame": 960,
+     "hit": "."
+    },
+    {
+     "at": "8.1+",
+     "t": 16.295026,
+     "frame": 977,
+     "hit": "."
+    },
+    {
+     "at": "8.2",
+     "t": 16.580741,
+     "frame": 994,
+     "hit": "."
+    },
+    {
+     "at": "8.2+",
+     "t": 16.866456,
+     "frame": 1011,
+     "hit": "."
+    },
+    {
+     "at": "8.3",
+     "t": 17.15217,
+     "frame": 1029,
+     "hit": "."
+    },
+    {
+     "at": "8.3+",
+     "t": 17.437885,
+     "frame": 1046,
+     "hit": "."
+    },
+    {
+     "at": "8.4",
+     "t": 17.723599,
+     "frame": 1063,
+     "hit": "."
+    },
+    {
+     "at": "8.4+",
+     "t": 18.009313,
+     "frame": 1080,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 9,
+   "t": 18.295028,
+   "frame": 1097,
+   "to_frame": 1234,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "9.1",
+     "t": 18.295028,
+     "frame": 1097,
+     "hit": "K"
+    },
+    {
+     "at": "9.1+",
+     "t": 18.580743,
+     "frame": 1114,
+     "hit": "."
+    },
+    {
+     "at": "9.2",
+     "t": 18.866457,
+     "frame": 1131,
+     "hit": "K"
+    },
+    {
+     "at": "9.2+",
+     "t": 19.152172,
+     "frame": 1149,
+     "hit": "."
+    },
+    {
+     "at": "9.3",
+     "t": 19.437886,
+     "frame": 1166,
+     "hit": "K"
+    },
+    {
+     "at": "9.3+",
+     "t": 19.723601,
+     "frame": 1183,
+     "hit": "."
+    },
+    {
+     "at": "9.4",
+     "t": 20.009315,
+     "frame": 1200,
+     "hit": "K"
+    },
+    {
+     "at": "9.4+",
+     "t": 20.29503,
+     "frame": 1217,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 10,
+   "t": 20.580744,
+   "frame": 1234,
+   "to_frame": 1371,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "10.1",
+     "t": 20.580744,
+     "frame": 1234,
+     "hit": "K"
+    },
+    {
+     "at": "10.1+",
+     "t": 20.866459,
+     "frame": 1251,
+     "hit": "."
+    },
+    {
+     "at": "10.2",
+     "t": 21.152173,
+     "frame": 1269,
+     "hit": "K"
+    },
+    {
+     "at": "10.2+",
+     "t": 21.437888,
+     "frame": 1286,
+     "hit": "."
+    },
+    {
+     "at": "10.3",
+     "t": 21.723602,
+     "frame": 1303,
+     "hit": "K"
+    },
+    {
+     "at": "10.3+",
+     "t": 22.009317,
+     "frame": 1320,
+     "hit": "."
+    },
+    {
+     "at": "10.4",
+     "t": 22.295031,
+     "frame": 1337,
+     "hit": "K"
+    },
+    {
+     "at": "10.4+",
+     "t": 22.580746,
+     "frame": 1354,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 11,
+   "t": 22.86646,
+   "frame": 1371,
+   "to_frame": 1509,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "11.1",
+     "t": 22.86646,
+     "frame": 1371,
+     "hit": "K"
+    },
+    {
+     "at": "11.1+",
+     "t": 23.152175,
+     "frame": 1389,
+     "hit": "."
+    },
+    {
+     "at": "11.2",
+     "t": 23.437889,
+     "frame": 1406,
+     "hit": "K"
+    },
+    {
+     "at": "11.2+",
+     "t": 23.723604,
+     "frame": 1423,
+     "hit": "h"
+    },
+    {
+     "at": "11.3",
+     "t": 24.009318,
+     "frame": 1440,
+     "hit": "K"
+    },
+    {
+     "at": "11.3+",
+     "t": 24.295032,
+     "frame": 1457,
+     "hit": "h"
+    },
+    {
+     "at": "11.4",
+     "t": 24.580747,
+     "frame": 1474,
+     "hit": "K"
+    },
+    {
+     "at": "11.4+",
+     "t": 24.866462,
+     "frame": 1491,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 12,
+   "t": 25.152176,
+   "frame": 1509,
+   "to_frame": 1646,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "12.1",
+     "t": 25.152176,
+     "frame": 1509,
+     "hit": "K"
+    },
+    {
+     "at": "12.1+",
+     "t": 25.437891,
+     "frame": 1526,
+     "hit": "."
+    },
+    {
+     "at": "12.2",
+     "t": 25.723605,
+     "frame": 1543,
+     "hit": "K"
+    },
+    {
+     "at": "12.2+",
+     "t": 26.00932,
+     "frame": 1560,
+     "hit": "h"
+    },
+    {
+     "at": "12.3",
+     "t": 26.295034,
+     "frame": 1577,
+     "hit": "K"
+    },
+    {
+     "at": "12.3+",
+     "t": 26.580749,
+     "frame": 1594,
+     "hit": "."
+    },
+    {
+     "at": "12.4",
+     "t": 26.866463,
+     "frame": 1611,
+     "hit": "K"
+    },
+    {
+     "at": "12.4+",
+     "t": 27.152178,
+     "frame": 1629,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 13,
+   "t": 27.437892,
+   "frame": 1646,
+   "to_frame": 1783,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "13.1",
+     "t": 27.437892,
+     "frame": 1646,
+     "hit": "K"
+    },
+    {
+     "at": "13.1+",
+     "t": 27.723607,
+     "frame": 1663,
+     "hit": "h"
+    },
+    {
+     "at": "13.2",
+     "t": 28.009321,
+     "frame": 1680,
+     "hit": "K"
+    },
+    {
+     "at": "13.2+",
+     "t": 28.295035,
+     "frame": 1697,
+     "hit": "."
+    },
+    {
+     "at": "13.3",
+     "t": 28.58075,
+     "frame": 1714,
+     "hit": "K"
+    },
+    {
+     "at": "13.3+",
+     "t": 28.866465,
+     "frame": 1731,
+     "hit": "h"
+    },
+    {
+     "at": "13.4",
+     "t": 29.152179,
+     "frame": 1749,
+     "hit": "K"
+    },
+    {
+     "at": "13.4+",
+     "t": 29.437894,
+     "frame": 1766,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 14,
+   "t": 29.723608,
+   "frame": 1783,
+   "to_frame": 1920,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "14.1",
+     "t": 29.723608,
+     "frame": 1783,
+     "hit": "K"
+    },
+    {
+     "at": "14.1+",
+     "t": 30.009323,
+     "frame": 1800,
+     "hit": "h"
+    },
+    {
+     "at": "14.2",
+     "t": 30.295037,
+     "frame": 1817,
+     "hit": "K"
+    },
+    {
+     "at": "14.2+",
+     "t": 30.580751,
+     "frame": 1834,
+     "hit": "."
+    },
+    {
+     "at": "14.3",
+     "t": 30.866466,
+     "frame": 1851,
+     "hit": "K"
+    },
+    {
+     "at": "14.3+",
+     "t": 31.152181,
+     "frame": 1869,
+     "hit": "."
+    },
+    {
+     "at": "14.4",
+     "t": 31.437895,
+     "frame": 1886,
+     "hit": "K"
+    },
+    {
+     "at": "14.4+",
+     "t": 31.72361,
+     "frame": 1903,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 15,
+   "t": 32.009324,
+   "frame": 1920,
+   "to_frame": 2057,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "15.1",
+     "t": 32.009324,
+     "frame": 1920,
+     "hit": "K"
+    },
+    {
+     "at": "15.1+",
+     "t": 32.295039,
+     "frame": 1937,
+     "hit": "."
+    },
+    {
+     "at": "15.2",
+     "t": 32.580753,
+     "frame": 1954,
+     "hit": "K"
+    },
+    {
+     "at": "15.2+",
+     "t": 32.866468,
+     "frame": 1971,
+     "hit": "h"
+    },
+    {
+     "at": "15.3",
+     "t": 33.152182,
+     "frame": 1989,
+     "hit": "K"
+    },
+    {
+     "at": "15.3+",
+     "t": 33.437897,
+     "frame": 2006,
+     "hit": "h"
+    },
+    {
+     "at": "15.4",
+     "t": 33.723611,
+     "frame": 2023,
+     "hit": "X"
+    },
+    {
+     "at": "15.4+",
+     "t": 34.009326,
+     "frame": 2040,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 16,
+   "t": 34.29504,
+   "frame": 2057,
+   "to_frame": 2194,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "16.1",
+     "t": 34.29504,
+     "frame": 2057,
+     "hit": "S"
+    },
+    {
+     "at": "16.1+",
+     "t": 34.580755,
+     "frame": 2074,
+     "hit": "h"
+    },
+    {
+     "at": "16.2",
+     "t": 34.866469,
+     "frame": 2091,
+     "hit": "."
+    },
+    {
+     "at": "16.2+",
+     "t": 35.152184,
+     "frame": 2109,
+     "hit": "h"
+    },
+    {
+     "at": "16.3",
+     "t": 35.437898,
+     "frame": 2126,
+     "hit": "."
+    },
+    {
+     "at": "16.3+",
+     "t": 35.723613,
+     "frame": 2143,
+     "hit": "."
+    },
+    {
+     "at": "16.4",
+     "t": 36.009327,
+     "frame": 2160,
+     "hit": "h"
+    },
+    {
+     "at": "16.4+",
+     "t": 36.295042,
+     "frame": 2177,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 17,
+   "t": 36.580756,
+   "frame": 2194,
+   "to_frame": 2331,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "17.1",
+     "t": 36.580756,
+     "frame": 2194,
+     "hit": "X"
+    },
+    {
+     "at": "17.1+",
+     "t": 36.866471,
+     "frame": 2211,
+     "hit": "."
+    },
+    {
+     "at": "17.2",
+     "t": 37.152185,
+     "frame": 2229,
+     "hit": "K"
+    },
+    {
+     "at": "17.2+",
+     "t": 37.4379,
+     "frame": 2246,
+     "hit": "."
+    },
+    {
+     "at": "17.3",
+     "t": 37.723614,
+     "frame": 2263,
+     "hit": "K"
+    },
+    {
+     "at": "17.3+",
+     "t": 38.009328,
+     "frame": 2280,
+     "hit": "h"
+    },
+    {
+     "at": "17.4",
+     "t": 38.295043,
+     "frame": 2297,
+     "hit": "X"
+    },
+    {
+     "at": "17.4+",
+     "t": 38.580758,
+     "frame": 2314,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 18,
+   "t": 38.866472,
+   "frame": 2331,
+   "to_frame": 2469,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "18.1",
+     "t": 38.866472,
+     "frame": 2331,
+     "hit": "X"
+    },
+    {
+     "at": "18.1+",
+     "t": 39.152187,
+     "frame": 2349,
+     "hit": "h"
+    },
+    {
+     "at": "18.2",
+     "t": 39.437901,
+     "frame": 2366,
+     "hit": "K"
+    },
+    {
+     "at": "18.2+",
+     "t": 39.723615,
+     "frame": 2383,
+     "hit": "h"
+    },
+    {
+     "at": "18.3",
+     "t": 40.00933,
+     "frame": 2400,
+     "hit": "X"
+    },
+    {
+     "at": "18.3+",
+     "t": 40.295045,
+     "frame": 2417,
+     "hit": "h"
+    },
+    {
+     "at": "18.4",
+     "t": 40.580759,
+     "frame": 2434,
+     "hit": "X"
+    },
+    {
+     "at": "18.4+",
+     "t": 40.866474,
+     "frame": 2451,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 19,
+   "t": 41.152188,
+   "frame": 2469,
+   "to_frame": 2606,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "19.1",
+     "t": 41.152188,
+     "frame": 2469,
+     "hit": "X"
+    },
+    {
+     "at": "19.1+",
+     "t": 41.437903,
+     "frame": 2486,
+     "hit": "h"
+    },
+    {
+     "at": "19.2",
+     "t": 41.723617,
+     "frame": 2503,
+     "hit": "K"
+    },
+    {
+     "at": "19.2+",
+     "t": 42.009332,
+     "frame": 2520,
+     "hit": "h"
+    },
+    {
+     "at": "19.3",
+     "t": 42.295046,
+     "frame": 2537,
+     "hit": "X"
+    },
+    {
+     "at": "19.3+",
+     "t": 42.580761,
+     "frame": 2554,
+     "hit": "h"
+    },
+    {
+     "at": "19.4",
+     "t": 42.866475,
+     "frame": 2571,
+     "hit": "X"
+    },
+    {
+     "at": "19.4+",
+     "t": 43.15219,
+     "frame": 2589,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 20,
+   "t": 43.437904,
+   "frame": 2606,
+   "to_frame": 2743,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "20.1",
+     "t": 43.437904,
+     "frame": 2606,
+     "hit": "X"
+    },
+    {
+     "at": "20.1+",
+     "t": 43.723619,
+     "frame": 2623,
+     "hit": "h"
+    },
+    {
+     "at": "20.2",
+     "t": 44.009333,
+     "frame": 2640,
+     "hit": "K"
+    },
+    {
+     "at": "20.2+",
+     "t": 44.295047,
+     "frame": 2657,
+     "hit": "h"
+    },
+    {
+     "at": "20.3",
+     "t": 44.580762,
+     "frame": 2674,
+     "hit": "K"
+    },
+    {
+     "at": "20.3+",
+     "t": 44.866477,
+     "frame": 2691,
+     "hit": "h"
+    },
+    {
+     "at": "20.4",
+     "t": 45.152191,
+     "frame": 2709,
+     "hit": "K"
+    },
+    {
+     "at": "20.4+",
+     "t": 45.437906,
+     "frame": 2726,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 21,
+   "t": 45.72362,
+   "frame": 2743,
+   "to_frame": 2880,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "21.1",
+     "t": 45.72362,
+     "frame": 2743,
+     "hit": "X"
+    },
+    {
+     "at": "21.1+",
+     "t": 46.009334,
+     "frame": 2760,
+     "hit": "h"
+    },
+    {
+     "at": "21.2",
+     "t": 46.295049,
+     "frame": 2777,
+     "hit": "K"
+    },
+    {
+     "at": "21.2+",
+     "t": 46.580764,
+     "frame": 2794,
+     "hit": "h"
+    },
+    {
+     "at": "21.3",
+     "t": 46.866478,
+     "frame": 2811,
+     "hit": "X"
+    },
+    {
+     "at": "21.3+",
+     "t": 47.152193,
+     "frame": 2829,
+     "hit": "h"
+    },
+    {
+     "at": "21.4",
+     "t": 47.437907,
+     "frame": 2846,
+     "hit": "K"
+    },
+    {
+     "at": "21.4+",
+     "t": 47.723622,
+     "frame": 2863,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 22,
+   "t": 48.009336,
+   "frame": 2880,
+   "to_frame": 3017,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "22.1",
+     "t": 48.009336,
+     "frame": 2880,
+     "hit": "K"
+    },
+    {
+     "at": "22.1+",
+     "t": 48.295051,
+     "frame": 2897,
+     "hit": "h"
+    },
+    {
+     "at": "22.2",
+     "t": 48.580765,
+     "frame": 2914,
+     "hit": "X"
+    },
+    {
+     "at": "22.2+",
+     "t": 48.86648,
+     "frame": 2931,
+     "hit": "h"
+    },
+    {
+     "at": "22.3",
+     "t": 49.152194,
+     "frame": 2949,
+     "hit": "K"
+    },
+    {
+     "at": "22.3+",
+     "t": 49.437909,
+     "frame": 2966,
+     "hit": "h"
+    },
+    {
+     "at": "22.4",
+     "t": 49.723623,
+     "frame": 2983,
+     "hit": "K"
+    },
+    {
+     "at": "22.4+",
+     "t": 50.009338,
+     "frame": 3000,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 23,
+   "t": 50.295052,
+   "frame": 3017,
+   "to_frame": 3154,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "23.1",
+     "t": 50.295052,
+     "frame": 3017,
+     "hit": "X"
+    },
+    {
+     "at": "23.1+",
+     "t": 50.580766,
+     "frame": 3034,
+     "hit": "h"
+    },
+    {
+     "at": "23.2",
+     "t": 50.866481,
+     "frame": 3051,
+     "hit": "X"
+    },
+    {
+     "at": "23.2+",
+     "t": 51.152196,
+     "frame": 3069,
+     "hit": "h"
+    },
+    {
+     "at": "23.3",
+     "t": 51.43791,
+     "frame": 3086,
+     "hit": "X"
+    },
+    {
+     "at": "23.3+",
+     "t": 51.723625,
+     "frame": 3103,
+     "hit": "h"
+    },
+    {
+     "at": "23.4",
+     "t": 52.009339,
+     "frame": 3120,
+     "hit": "K"
+    },
+    {
+     "at": "23.4+",
+     "t": 52.295053,
+     "frame": 3137,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 24,
+   "t": 52.580768,
+   "frame": 3154,
+   "to_frame": 3291,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "24.1",
+     "t": 52.580768,
+     "frame": 3154,
+     "hit": "X"
+    },
+    {
+     "at": "24.1+",
+     "t": 52.866483,
+     "frame": 3171,
+     "hit": "h"
+    },
+    {
+     "at": "24.2",
+     "t": 53.152197,
+     "frame": 3189,
+     "hit": "X"
+    },
+    {
+     "at": "24.2+",
+     "t": 53.437912,
+     "frame": 3206,
+     "hit": "h"
+    },
+    {
+     "at": "24.3",
+     "t": 53.723626,
+     "frame": 3223,
+     "hit": "K"
+    },
+    {
+     "at": "24.3+",
+     "t": 54.009341,
+     "frame": 3240,
+     "hit": "h"
+    },
+    {
+     "at": "24.4",
+     "t": 54.295055,
+     "frame": 3257,
+     "hit": "X"
+    },
+    {
+     "at": "24.4+",
+     "t": 54.58077,
+     "frame": 3274,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 25,
+   "t": 54.866484,
+   "frame": 3291,
+   "to_frame": 3429,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "25.1",
+     "t": 54.866484,
+     "frame": 3291,
+     "hit": "X"
+    },
+    {
+     "at": "25.1+",
+     "t": 55.152199,
+     "frame": 3309,
+     "hit": "."
+    },
+    {
+     "at": "25.2",
+     "t": 55.437913,
+     "frame": 3326,
+     "hit": "."
+    },
+    {
+     "at": "25.2+",
+     "t": 55.723628,
+     "frame": 3343,
+     "hit": "."
+    },
+    {
+     "at": "25.3",
+     "t": 56.009342,
+     "frame": 3360,
+     "hit": "."
+    },
+    {
+     "at": "25.3+",
+     "t": 56.295057,
+     "frame": 3377,
+     "hit": "."
+    },
+    {
+     "at": "25.4",
+     "t": 56.580771,
+     "frame": 3394,
+     "hit": "."
+    },
+    {
+     "at": "25.4+",
+     "t": 56.866485,
+     "frame": 3411,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 26,
+   "t": 57.1522,
+   "frame": 3429,
+   "to_frame": 3566,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "26.1",
+     "t": 57.1522,
+     "frame": 3429,
+     "hit": "."
+    },
+    {
+     "at": "26.1+",
+     "t": 57.437915,
+     "frame": 3446,
+     "hit": "."
+    },
+    {
+     "at": "26.2",
+     "t": 57.723629,
+     "frame": 3463,
+     "hit": "."
+    },
+    {
+     "at": "26.2+",
+     "t": 58.009344,
+     "frame": 3480,
+     "hit": "."
+    },
+    {
+     "at": "26.3",
+     "t": 58.295058,
+     "frame": 3497,
+     "hit": "."
+    },
+    {
+     "at": "26.3+",
+     "t": 58.580772,
+     "frame": 3514,
+     "hit": "."
+    },
+    {
+     "at": "26.4",
+     "t": 58.866487,
+     "frame": 3531,
+     "hit": "."
+    },
+    {
+     "at": "26.4+",
+     "t": 59.152202,
+     "frame": 3549,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 27,
+   "t": 59.437916,
+   "frame": 3566,
+   "to_frame": 3703,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "27.1",
+     "t": 59.437916,
+     "frame": 3566,
+     "hit": "."
+    },
+    {
+     "at": "27.1+",
+     "t": 59.723631,
+     "frame": 3583,
+     "hit": "."
+    },
+    {
+     "at": "27.2",
+     "t": 60.009345,
+     "frame": 3600,
+     "hit": "."
+    },
+    {
+     "at": "27.2+",
+     "t": 60.29506,
+     "frame": 3617,
+     "hit": "h"
+    },
+    {
+     "at": "27.3",
+     "t": 60.580774,
+     "frame": 3634,
+     "hit": "."
+    },
+    {
+     "at": "27.3+",
+     "t": 60.866489,
+     "frame": 3651,
+     "hit": "."
+    },
+    {
+     "at": "27.4",
+     "t": 61.152203,
+     "frame": 3669,
+     "hit": "."
+    },
+    {
+     "at": "27.4+",
+     "t": 61.437918,
+     "frame": 3686,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 28,
+   "t": 61.723632,
+   "frame": 3703,
+   "to_frame": 3840,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "28.1",
+     "t": 61.723632,
+     "frame": 3703,
+     "hit": "."
+    },
+    {
+     "at": "28.1+",
+     "t": 62.009347,
+     "frame": 3720,
+     "hit": "."
+    },
+    {
+     "at": "28.2",
+     "t": 62.295061,
+     "frame": 3737,
+     "hit": "."
+    },
+    {
+     "at": "28.2+",
+     "t": 62.580776,
+     "frame": 3754,
+     "hit": "."
+    },
+    {
+     "at": "28.3",
+     "t": 62.86649,
+     "frame": 3771,
+     "hit": "."
+    },
+    {
+     "at": "28.3+",
+     "t": 63.152205,
+     "frame": 3789,
+     "hit": "."
+    },
+    {
+     "at": "28.4",
+     "t": 63.437919,
+     "frame": 3806,
+     "hit": "."
+    },
+    {
+     "at": "28.4+",
+     "t": 63.723634,
+     "frame": 3823,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 29,
+   "t": 64.009348,
+   "frame": 3840,
+   "to_frame": 3977,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "29.1",
+     "t": 64.009348,
+     "frame": 3840,
+     "hit": "."
+    },
+    {
+     "at": "29.1+",
+     "t": 64.295063,
+     "frame": 3857,
+     "hit": "."
+    },
+    {
+     "at": "29.2",
+     "t": 64.580777,
+     "frame": 3874,
+     "hit": "."
+    },
+    {
+     "at": "29.2+",
+     "t": 64.866491,
+     "frame": 3891,
+     "hit": "."
+    },
+    {
+     "at": "29.3",
+     "t": 65.152206,
+     "frame": 3909,
+     "hit": "."
+    },
+    {
+     "at": "29.3+",
+     "t": 65.437921,
+     "frame": 3926,
+     "hit": "."
+    },
+    {
+     "at": "29.4",
+     "t": 65.723635,
+     "frame": 3943,
+     "hit": "."
+    },
+    {
+     "at": "29.4+",
+     "t": 66.00935,
+     "frame": 3960,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 30,
+   "t": 66.295064,
+   "frame": 3977,
+   "to_frame": 4114,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "30.1",
+     "t": 66.295064,
+     "frame": 3977,
+     "hit": "."
+    },
+    {
+     "at": "30.1+",
+     "t": 66.580779,
+     "frame": 3994,
+     "hit": "."
+    },
+    {
+     "at": "30.2",
+     "t": 66.866493,
+     "frame": 4011,
+     "hit": "."
+    },
+    {
+     "at": "30.2+",
+     "t": 67.152208,
+     "frame": 4029,
+     "hit": "."
+    },
+    {
+     "at": "30.3",
+     "t": 67.437922,
+     "frame": 4046,
+     "hit": "."
+    },
+    {
+     "at": "30.3+",
+     "t": 67.723637,
+     "frame": 4063,
+     "hit": "."
+    },
+    {
+     "at": "30.4",
+     "t": 68.009351,
+     "frame": 4080,
+     "hit": "."
+    },
+    {
+     "at": "30.4+",
+     "t": 68.295066,
+     "frame": 4097,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 31,
+   "t": 68.58078,
+   "frame": 4114,
+   "to_frame": 4251,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "31.1",
+     "t": 68.58078,
+     "frame": 4114,
+     "hit": "."
+    },
+    {
+     "at": "31.1+",
+     "t": 68.866495,
+     "frame": 4131,
+     "hit": "."
+    },
+    {
+     "at": "31.2",
+     "t": 69.152209,
+     "frame": 4149,
+     "hit": "."
+    },
+    {
+     "at": "31.2+",
+     "t": 69.437924,
+     "frame": 4166,
+     "hit": "."
+    },
+    {
+     "at": "31.3",
+     "t": 69.723638,
+     "frame": 4183,
+     "hit": "."
+    },
+    {
+     "at": "31.3+",
+     "t": 70.009353,
+     "frame": 4200,
+     "hit": "."
+    },
+    {
+     "at": "31.4",
+     "t": 70.295067,
+     "frame": 4217,
+     "hit": "."
+    },
+    {
+     "at": "31.4+",
+     "t": 70.580782,
+     "frame": 4234,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 32,
+   "t": 70.866496,
+   "frame": 4251,
+   "to_frame": 4389,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "32.1",
+     "t": 70.866496,
+     "frame": 4251,
+     "hit": "."
+    },
+    {
+     "at": "32.1+",
+     "t": 71.152211,
+     "frame": 4269,
+     "hit": "."
+    },
+    {
+     "at": "32.2",
+     "t": 71.437925,
+     "frame": 4286,
+     "hit": "."
+    },
+    {
+     "at": "32.2+",
+     "t": 71.72364,
+     "frame": 4303,
+     "hit": "."
+    },
+    {
+     "at": "32.3",
+     "t": 72.009354,
+     "frame": 4320,
+     "hit": "."
+    },
+    {
+     "at": "32.3+",
+     "t": 72.295069,
+     "frame": 4337,
+     "hit": "."
+    },
+    {
+     "at": "32.4",
+     "t": 72.580783,
+     "frame": 4354,
+     "hit": "."
+    },
+    {
+     "at": "32.4+",
+     "t": 72.866498,
+     "frame": 4371,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 33,
+   "t": 73.152212,
+   "frame": 4389,
+   "to_frame": 4526,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "33.1",
+     "t": 73.152212,
+     "frame": 4389,
+     "hit": "X"
+    },
+    {
+     "at": "33.1+",
+     "t": 73.437927,
+     "frame": 4406,
+     "hit": "."
+    },
+    {
+     "at": "33.2",
+     "t": 73.723641,
+     "frame": 4423,
+     "hit": "X"
+    },
+    {
+     "at": "33.2+",
+     "t": 74.009356,
+     "frame": 4440,
+     "hit": "."
+    },
+    {
+     "at": "33.3",
+     "t": 74.29507,
+     "frame": 4457,
+     "hit": "X"
+    },
+    {
+     "at": "33.3+",
+     "t": 74.580785,
+     "frame": 4474,
+     "hit": "."
+    },
+    {
+     "at": "33.4",
+     "t": 74.866499,
+     "frame": 4491,
+     "hit": "K"
+    },
+    {
+     "at": "33.4+",
+     "t": 75.152214,
+     "frame": 4509,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 34,
+   "t": 75.437928,
+   "frame": 4526,
+   "to_frame": 4663,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "34.1",
+     "t": 75.437928,
+     "frame": 4526,
+     "hit": "X"
+    },
+    {
+     "at": "34.1+",
+     "t": 75.723643,
+     "frame": 4543,
+     "hit": "h"
+    },
+    {
+     "at": "34.2",
+     "t": 76.009357,
+     "frame": 4560,
+     "hit": "X"
+    },
+    {
+     "at": "34.2+",
+     "t": 76.295072,
+     "frame": 4577,
+     "hit": "h"
+    },
+    {
+     "at": "34.3",
+     "t": 76.580786,
+     "frame": 4594,
+     "hit": "X"
+    },
+    {
+     "at": "34.3+",
+     "t": 76.866501,
+     "frame": 4611,
+     "hit": "h"
+    },
+    {
+     "at": "34.4",
+     "t": 77.152215,
+     "frame": 4629,
+     "hit": "X"
+    },
+    {
+     "at": "34.4+",
+     "t": 77.43793,
+     "frame": 4646,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 35,
+   "t": 77.723644,
+   "frame": 4663,
+   "to_frame": 4800,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "35.1",
+     "t": 77.723644,
+     "frame": 4663,
+     "hit": "X"
+    },
+    {
+     "at": "35.1+",
+     "t": 78.009358,
+     "frame": 4680,
+     "hit": "h"
+    },
+    {
+     "at": "35.2",
+     "t": 78.295073,
+     "frame": 4697,
+     "hit": "K"
+    },
+    {
+     "at": "35.2+",
+     "t": 78.580788,
+     "frame": 4714,
+     "hit": "h"
+    },
+    {
+     "at": "35.3",
+     "t": 78.866502,
+     "frame": 4731,
+     "hit": "X"
+    },
+    {
+     "at": "35.3+",
+     "t": 79.152217,
+     "frame": 4749,
+     "hit": "h"
+    },
+    {
+     "at": "35.4",
+     "t": 79.437931,
+     "frame": 4766,
+     "hit": "K"
+    },
+    {
+     "at": "35.4+",
+     "t": 79.723646,
+     "frame": 4783,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 36,
+   "t": 80.00936,
+   "frame": 4800,
+   "to_frame": 4937,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "36.1",
+     "t": 80.00936,
+     "frame": 4800,
+     "hit": "K"
+    },
+    {
+     "at": "36.1+",
+     "t": 80.295075,
+     "frame": 4817,
+     "hit": "h"
+    },
+    {
+     "at": "36.2",
+     "t": 80.580789,
+     "frame": 4834,
+     "hit": "X"
+    },
+    {
+     "at": "36.2+",
+     "t": 80.866504,
+     "frame": 4851,
+     "hit": "h"
+    },
+    {
+     "at": "36.3",
+     "t": 81.152218,
+     "frame": 4869,
+     "hit": "X"
+    },
+    {
+     "at": "36.3+",
+     "t": 81.437933,
+     "frame": 4886,
+     "hit": "h"
+    },
+    {
+     "at": "36.4",
+     "t": 81.723647,
+     "frame": 4903,
+     "hit": "K"
+    },
+    {
+     "at": "36.4+",
+     "t": 82.009362,
+     "frame": 4920,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 37,
+   "t": 82.295076,
+   "frame": 4937,
+   "to_frame": 5074,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "37.1",
+     "t": 82.295076,
+     "frame": 4937,
+     "hit": "X"
+    },
+    {
+     "at": "37.1+",
+     "t": 82.580791,
+     "frame": 4954,
+     "hit": "h"
+    },
+    {
+     "at": "37.2",
+     "t": 82.866505,
+     "frame": 4971,
+     "hit": "X"
+    },
+    {
+     "at": "37.2+",
+     "t": 83.15222,
+     "frame": 4989,
+     "hit": "h"
+    },
+    {
+     "at": "37.3",
+     "t": 83.437934,
+     "frame": 5006,
+     "hit": "X"
+    },
+    {
+     "at": "37.3+",
+     "t": 83.723649,
+     "frame": 5023,
+     "hit": "h"
+    },
+    {
+     "at": "37.4",
+     "t": 84.009363,
+     "frame": 5040,
+     "hit": "X"
+    },
+    {
+     "at": "37.4+",
+     "t": 84.295077,
+     "frame": 5057,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 38,
+   "t": 84.580792,
+   "frame": 5074,
+   "to_frame": 5211,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "38.1",
+     "t": 84.580792,
+     "frame": 5074,
+     "hit": "X"
+    },
+    {
+     "at": "38.1+",
+     "t": 84.866507,
+     "frame": 5091,
+     "hit": "h"
+    },
+    {
+     "at": "38.2",
+     "t": 85.152221,
+     "frame": 5109,
+     "hit": "X"
+    },
+    {
+     "at": "38.2+",
+     "t": 85.437936,
+     "frame": 5126,
+     "hit": "h"
+    },
+    {
+     "at": "38.3",
+     "t": 85.72365,
+     "frame": 5143,
+     "hit": "X"
+    },
+    {
+     "at": "38.3+",
+     "t": 86.009365,
+     "frame": 5160,
+     "hit": "h"
+    },
+    {
+     "at": "38.4",
+     "t": 86.295079,
+     "frame": 5177,
+     "hit": "X"
+    },
+    {
+     "at": "38.4+",
+     "t": 86.580794,
+     "frame": 5194,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 39,
+   "t": 86.866508,
+   "frame": 5211,
+   "to_frame": 5349,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "39.1",
+     "t": 86.866508,
+     "frame": 5211,
+     "hit": "X"
+    },
+    {
+     "at": "39.1+",
+     "t": 87.152223,
+     "frame": 5229,
+     "hit": "h"
+    },
+    {
+     "at": "39.2",
+     "t": 87.437937,
+     "frame": 5246,
+     "hit": "X"
+    },
+    {
+     "at": "39.2+",
+     "t": 87.723652,
+     "frame": 5263,
+     "hit": "h"
+    },
+    {
+     "at": "39.3",
+     "t": 88.009366,
+     "frame": 5280,
+     "hit": "K"
+    },
+    {
+     "at": "39.3+",
+     "t": 88.295081,
+     "frame": 5297,
+     "hit": "h"
+    },
+    {
+     "at": "39.4",
+     "t": 88.580795,
+     "frame": 5314,
+     "hit": "X"
+    },
+    {
+     "at": "39.4+",
+     "t": 88.86651,
+     "frame": 5331,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 40,
+   "t": 89.152224,
+   "frame": 5349,
+   "to_frame": 5486,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "40.1",
+     "t": 89.152224,
+     "frame": 5349,
+     "hit": "."
+    },
+    {
+     "at": "40.1+",
+     "t": 89.437939,
+     "frame": 5366,
+     "hit": "h"
+    },
+    {
+     "at": "40.2",
+     "t": 89.723653,
+     "frame": 5383,
+     "hit": "h"
+    },
+    {
+     "at": "40.2+",
+     "t": 90.009368,
+     "frame": 5400,
+     "hit": "h"
+    },
+    {
+     "at": "40.3",
+     "t": 90.295082,
+     "frame": 5417,
+     "hit": "."
+    },
+    {
+     "at": "40.3+",
+     "t": 90.580796,
+     "frame": 5434,
+     "hit": "."
+    },
+    {
+     "at": "40.4",
+     "t": 90.866511,
+     "frame": 5451,
+     "hit": "."
+    },
+    {
+     "at": "40.4+",
+     "t": 91.152226,
+     "frame": 5469,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 41,
+   "t": 91.43794,
+   "frame": 5486,
+   "to_frame": 5623,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "41.1",
+     "t": 91.43794,
+     "frame": 5486,
+     "hit": "X"
+    },
+    {
+     "at": "41.1+",
+     "t": 91.723655,
+     "frame": 5503,
+     "hit": "."
+    },
+    {
+     "at": "41.2",
+     "t": 92.009369,
+     "frame": 5520,
+     "hit": "X"
+    },
+    {
+     "at": "41.2+",
+     "t": 92.295084,
+     "frame": 5537,
+     "hit": "."
+    },
+    {
+     "at": "41.3",
+     "t": 92.580798,
+     "frame": 5554,
+     "hit": "K"
+    },
+    {
+     "at": "41.3+",
+     "t": 92.866513,
+     "frame": 5571,
+     "hit": "h"
+    },
+    {
+     "at": "41.4",
+     "t": 93.152227,
+     "frame": 5589,
+     "hit": "X"
+    },
+    {
+     "at": "41.4+",
+     "t": 93.437942,
+     "frame": 5606,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 42,
+   "t": 93.723656,
+   "frame": 5623,
+   "to_frame": 5760,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "42.1",
+     "t": 93.723656,
+     "frame": 5623,
+     "hit": "X"
+    },
+    {
+     "at": "42.1+",
+     "t": 94.009371,
+     "frame": 5640,
+     "hit": "h"
+    },
+    {
+     "at": "42.2",
+     "t": 94.295085,
+     "frame": 5657,
+     "hit": "K"
+    },
+    {
+     "at": "42.2+",
+     "t": 94.5808,
+     "frame": 5674,
+     "hit": "h"
+    },
+    {
+     "at": "42.3",
+     "t": 94.866514,
+     "frame": 5691,
+     "hit": "X"
+    },
+    {
+     "at": "42.3+",
+     "t": 95.152229,
+     "frame": 5709,
+     "hit": "h"
+    },
+    {
+     "at": "42.4",
+     "t": 95.437943,
+     "frame": 5726,
+     "hit": "X"
+    },
+    {
+     "at": "42.4+",
+     "t": 95.723658,
+     "frame": 5743,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 43,
+   "t": 96.009372,
+   "frame": 5760,
+   "to_frame": 5897,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "43.1",
+     "t": 96.009372,
+     "frame": 5760,
+     "hit": "X"
+    },
+    {
+     "at": "43.1+",
+     "t": 96.295087,
+     "frame": 5777,
+     "hit": "h"
+    },
+    {
+     "at": "43.2",
+     "t": 96.580801,
+     "frame": 5794,
+     "hit": "K"
+    },
+    {
+     "at": "43.2+",
+     "t": 96.866515,
+     "frame": 5811,
+     "hit": "h"
+    },
+    {
+     "at": "43.3",
+     "t": 97.15223,
+     "frame": 5829,
+     "hit": "X"
+    },
+    {
+     "at": "43.3+",
+     "t": 97.437945,
+     "frame": 5846,
+     "hit": "h"
+    },
+    {
+     "at": "43.4",
+     "t": 97.723659,
+     "frame": 5863,
+     "hit": "X"
+    },
+    {
+     "at": "43.4+",
+     "t": 98.009374,
+     "frame": 5880,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 44,
+   "t": 98.295088,
+   "frame": 5897,
+   "to_frame": 6034,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "44.1",
+     "t": 98.295088,
+     "frame": 5897,
+     "hit": "X"
+    },
+    {
+     "at": "44.1+",
+     "t": 98.580803,
+     "frame": 5914,
+     "hit": "h"
+    },
+    {
+     "at": "44.2",
+     "t": 98.866517,
+     "frame": 5931,
+     "hit": "X"
+    },
+    {
+     "at": "44.2+",
+     "t": 99.152232,
+     "frame": 5949,
+     "hit": "h"
+    },
+    {
+     "at": "44.3",
+     "t": 99.437946,
+     "frame": 5966,
+     "hit": "X"
+    },
+    {
+     "at": "44.3+",
+     "t": 99.723661,
+     "frame": 5983,
+     "hit": "h"
+    },
+    {
+     "at": "44.4",
+     "t": 100.009375,
+     "frame": 6000,
+     "hit": "X"
+    },
+    {
+     "at": "44.4+",
+     "t": 100.29509,
+     "frame": 6017,
+     "hit": "h"
+    }
+   ]
+  },
+  {
+   "bar": 45,
+   "t": 100.580804,
+   "frame": 6034,
+   "to_frame": 6171,
+   "frames": 137,
+   "cells": [
+    {
+     "at": "45.1",
+     "t": 100.580804,
+     "frame": 6034,
+     "hit": "X"
+    },
+    {
+     "at": "45.1+",
+     "t": 100.866519,
+     "frame": 6051,
+     "hit": "h"
+    },
+    {
+     "at": "45.2",
+     "t": 101.152233,
+     "frame": 6069,
+     "hit": "X"
+    },
+    {
+     "at": "45.2+",
+     "t": 101.437948,
+     "frame": 6086,
+     "hit": "h"
+    },
+    {
+     "at": "45.3",
+     "t": 101.723662,
+     "frame": 6103,
+     "hit": "X"
+    },
+    {
+     "at": "45.3+",
+     "t": 102.009377,
+     "frame": 6120,
+     "hit": "h"
+    },
+    {
+     "at": "45.4",
+     "t": 102.295091,
+     "frame": 6137,
+     "hit": "K"
+    },
+    {
+     "at": "45.4+",
+     "t": 102.580806,
+     "frame": 6154,
+     "hit": "."
+    }
+   ]
+  },
+  {
+   "bar": 46,
+   "t": 102.86652,
+   "frame": 6171,
+   "to_frame": 6309,
+   "frames": 138,
+   "cells": [
+    {
+     "at": "46.1",
+     "t": 102.86652,
+     "frame": 6171,
+     "hit": "X"
+    },
+    {
+     "at": "46.1+",
+     "t": 103.152234,
+     "frame": 6189,
+     "hit": "."
+    },
+    {
+     "at": "46.2",
+     "t": 103.437949,
+     "frame": 6206,
+     "hit": "."
+    },
+    {
+     "at": "46.2+",
+     "t": 103.723664,
+     "frame": 6223,
+     "hit": "."
+    },
+    {
+     "at": "46.3",
+     "t": 104.009378,
+     "frame": 6240,
+     "hit": "."
+    },
+    {
+     "at": "46.3+",
+     "t": 104.295093,
+     "frame": 6257,
+     "hit": "."
+    },
+    {
+     "at": "46.4",
+     "t": 104.580807,
+     "frame": 6274,
+     "hit": "."
+    },
+    {
+     "at": "46.4+",
+     "t": 104.866521,
+     "frame": 6291,
+     "hit": "."
+    }
+   ]
+  }
+ ],
+ "lint": [
+  {
+   "check": "sheet-form",
+   "pass": true,
+   "line": "beat-sync/cues 1 at 60 frames a second, a body of 110 s, 6600 frames"
+  },
+  {
+   "check": "map-names-track",
+   "pass": true,
+   "line": "the map is of the track music.sha256 a3720e1ed92c"
+  },
+  {
+   "check": "map-holds-film",
+   "pass": true,
+   "line": "46 bars end at 105.152 s, inside the body of 110 s and the file's 110.08 s"
+  },
+  {
+   "check": "cue-names",
+   "pass": true,
+   "line": "69 cues, each named by its part, a colon and a word, none twice"
+  },
+  {
+   "check": "parts-known",
+   "pass": true,
+   "line": "every cue's part is one of film.parts and is the part it is written under"
+  },
+  {
+   "check": "cue-places",
+   "pass": true,
+   "line": "every cue stands on a bar and beat of the map, or in seconds outside the bars, inside the body"
+  },
+  {
+   "check": "cue-expects",
+   "pass": true,
+   "line": "the map has what every cue expects at its place"
+  },
+  {
+   "check": "parts-have-cues",
+   "pass": true,
+   "line": "street 4, home 4, opens 3, hand 7, sizes 5, tour 8, desk 10, closeups 25, return 3"
+  },
+  {
+   "check": "parts-in-order",
+   "pass": true,
+   "line": "in time the parts follow film.parts and no two cues share a frame"
+  },
+  {
+   "check": "fixed-cues",
+   "pass": true,
+   "line": "home:tap 8.3, opens:arrive 9.1, sizes:phone 16.1, sizes:desktop 17.1, desk:dark 25.1, desk:strike 29.1, desk:dive 31.1, closeups:first 33.1, return:hand 46.1"
+  },
+  {
+   "check": "fixed-on-hit",
+   "pass": true,
+   "line": "home:tap frame 1029 (no measured onset in the map at 8.3; the grid is the hit); opens:arrive frame 1097, hit frame 1098; sizes:phone frame 2057, hit frame 2057; sizes:desktop frame 2194, hit frame 2194; desk:dark frame 3291, hit frame 3292; desk:strike frame 3840, hit frame 3840; desk:dive frame 4114 (no measured onset in the map at 31.1; the grid is the hit); closeups:first frame 4389, hit frame 4389; return:hand frame 6171, hit frame 6172"
+  },
+  {
+   "check": "bar-change",
+   "pass": true,
+   "line": "every bar from 1 to 46 has a cue"
+  },
+  {
+   "check": "shots-fit",
+   "pass": true,
+   "line": "20 shots; the shortest is 1 beat(s), in the bar with the muted downbeat (40); elsewhere at least film.minShotBeats 2"
+  },
+  {
+   "check": "max-shots",
+   "pass": true,
+   "line": "20 shots, film.maxShots 23"
+  },
+  {
+   "check": "no-gap-no-overlap",
+   "pass": true,
+   "line": "20 shots cover frames 0 to 6599 once each"
+  },
+  {
+   "check": "total",
+   "pass": true,
+   "line": "6600 frames, 110.000 s at 60 frames a second"
+  },
+  {
+   "check": "parts-tile",
+   "pass": true,
+   "line": "9 parts cover frames 0 to 6599 once each"
+  },
+  {
+   "check": "film-text",
+   "pass": true,
+   "line": "tour:dataline: fade from frame 3034, full on 3051, gone on 3291, inside the shot of tour:map"
+  }
+ ]
+}
