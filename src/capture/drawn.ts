@@ -217,6 +217,11 @@ export interface RuntimeOptions {
   values?: ((address: Address, worldMs: number) => SceneValues | null) | null;
   /** The instant in a recorded day's manifest (ISO, UTC), by its id, when the value source holds it. Left out or null: the id's own instant. */
   recordedInstant?: ((id: string) => string | null) | null;
+  /**
+   * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
+   * null for a place it cannot place yet (`here` before it is located). Left out or null: the first place's own offset.
+   */
+  utcOffsetMinutes?: ((placeId: string, instantMs: number) => number | null) | null;
   /** Live: which launch this is. `first`: the 2 bars of a first launch. `later`: 2 beats. Null or left out: no opening. Capture reads `opening=<beats>` from the address. */
   opening?: OpeningForm | null;
   /** Which drawer the world uses (src/world, `WorldDrawer`): `standins` makes no pipeline and draws every object as a flat stand-in. Left out: the pipeline. */
@@ -314,12 +319,24 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const parts = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})Z$/.exec(id);
     return parts ? parseInstant(`${parts[1]}-${parts[2]}-${parts[3]}T${parts[4]}:${parts[5]}:00Z`) : null;
   };
+  /**
+   * The clock of a place at an instant, minutes east of UTC. The one reader of an offset in this file: every local hour and every frame's
+   * `place.utcOffsetMinutes` come through it with the place and the instant they are of. A place that cannot be placed keeps the offset
+   * last held on a live page; in capture it takes the first place's, so the same call gives the same pixels whatever was drawn before.
+   */
+  let offsetHeld: number = PLACE_UTC_OFFSET_MINUTES;
+  const offsetOf = (placeId: string, instantMs: number): number => {
+    const read = options.utcOffsetMinutes ? options.utcOffsetMinutes(placeId, instantMs) : null;
+    if (read === null) return address.mode === 'capture' ? PLACE_UTC_OFFSET_MINUTES : offsetHeld;
+    offsetHeld = read;
+    return read;
+  };
   const worldStartOf = (of: Address): number => {
     const recorded = of.recorded !== null ? recordedInstant(of.recorded) : null;
     if (recorded !== null) return recorded;
     let start = of.data === 'live' && options.realStartMs !== null ? options.realStartMs : setInstant(of);
     if (of.time !== null) {
-      const local = minutesOfLocalDay(start, PLACE_UTC_OFFSET_MINUTES);
+      const local = minutesOfLocalDay(start, offsetOf(of.place, start));
       start += (of.time - local) * 60000;
     }
     return start;
@@ -403,14 +420,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   /** Reduced motion as the page asked for it: a jump takes this, never what an earlier move was told. */
   let reducedAsked = false;
   let barSeconds = liveSecondsOfBars(1);
-  const scripted = (): HandRead | null => (handScript ? handScripted({ ...handScript, nowHour: minutesOfLocalDay(worldStartNow(), PLACE_UTC_OFFSET_MINUTES) / 60 }, motionBars) : null);
+  /** The minutes of the local day at an instant, by the clock of the place the frame is at or on its way to. */
+  const localMinutes = (instantMs: number): number => minutesOfLocalDay(instantMs, offsetOf(moverTarget(mover).address.place, instantMs));
+  const scripted = (): HandRead | null => (handScript ? handScripted({ ...handScript, nowHour: localMinutes(worldStartNow()) / 60 }, motionBars) : null);
   /** The hours the address holds ahead (capture's `ahead`): through a move they glide from one state's to the next. */
   const aheadOf = (of: Address): number => (of as Address & { hoursAhead?: number }).hoursAhead ?? 0;
   const aheadNow = (): number => moverNumber(mover, motionBars, (shown) => aheadOf(shown.address));
-  const held = (): HandRead | null => (aheadNow() !== 0 ? handHeld(minutesOfLocalDay(worldStartNow(), PLACE_UTC_OFFSET_MINUTES) / 60, aheadNow()) : null);
+  const held = (): HandRead | null => (aheadNow() !== 0 ? handHeld(localMinutes(worldStartNow()) / 60, aheadNow()) : null);
   /** Capture: the address's own instant, with the film's hours when it turns them, or the hours the address holds ahead. */
   const captureWorldMs = (): number => worldStartNow() + (scripted()?.skyHoursFromNow ?? aheadNow()) * HOUR_MS;
-  const nowHour = (): number => minutesOfLocalDay(nowMs, PLACE_UTC_OFFSET_MINUTES) / 60;
+  const nowHour = (): number => localMinutes(nowMs) / 60;
   /** The world time's start through the moves running: it glides from one state's to the next and never steps. */
   const worldStartNow = (): number => moverNumber(mover, motionBars, (shown) => worldStartOf(shown.address));
 
@@ -476,7 +495,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
       motionBars,
       worldMs,
-      place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
+      place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
       config,
   });
@@ -679,7 +698,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
       renderer.three.clear(true, true, false);
     } else if (built === HEAVY_VIEW) {
-      heavy!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
+      heavy!.render(motionBars, localMinutes(worldMs));
     } else {
       // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
       paintWorld();
@@ -748,7 +767,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     kind: address.kind,
     place: address.place,
     worldTime: new Date(worldMs).toISOString(),
-    worldTimeMinutes: minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES),
+    worldTimeMinutes: localMinutes(worldMs),
     motionTime: motionBars,
     motionBar: splitBars(motionBars),
     frame: frameNumber,
