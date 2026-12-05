@@ -16,10 +16,19 @@ export const GLASS = {
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
   seamM: 0.005, seamBehindM: [0.0, 0.06],
+  // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
+  // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
+  // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
+  seamOut: { past: 1.5, moreM: 0.004, walls: [1.3, 1.6], softPx: 2.0 }, // softPx: the four reads of the test stand this many pixels apart
   seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
+  // The small bodies' glass (lead's ruling D80; kept by the family's builder, src/world/family). Each is a default that
+  // leaves every large body as it was: floorM, the least radius a face is bent by (a dress may name a smaller one, so a
+  // ray, a drop or a small ball bends by its true radius); slabReachM, how far behind a slab's far face the picture is
+  // read (what lies right under a plate is seen, shifted a little); smallReachM, the same for a small solid's ball.
+  floorM: 0.02, slabReachM: 0.0, smallReachM: 2.5,
   singleReachM: 0.6, // starting number, single-surface route
   // The glass's bright lines (lead's ruling D63). Every one is the ONE body of light() (the sun, or the moon): its
   // direction, its colour and its strength of the instant, dimmed by the sky's cover over it; each is exactly zero when
@@ -44,11 +53,20 @@ export const GLASS = {
   //   `lift` (a share of straight up, so the read is of the dome and not of the horizon's band); exactly zero when the sky is black.
   //   gain; wall, second, inside: its shares in the band, in the second line and over the hollow (the clear inside
   //   stands a little lighter than the sky behind it).
-  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.3, wall: 1.2, second: 0.8, floor: 0.12 },
-  skyLine: { gain: 40.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.012 },
-  lineFirst: { from: 0.02, to: 0.2, floor: 0.06 },
-  lineWall: [0.28, 0.5, 0.6, 0.86],
-  lineSecond: { at: 1.1, width: 0.08 },
+  // The shapes by the picture's top profile, in walls from the outline (a wall is about 27 px of the desktop picture):
+  // the first line full to 0.07 with a shoulder to 0.28, a dip at the sky's own value, the band rising at 0.44 to its
+  // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
+  // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
+  // linePeak: the band's bright leading part ends at `to`, falling over `soft` to the `plateau` share.
+  // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
+  // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
+  // much of the first line's shoulder it keeps (0 is the crisp part alone).
+  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.15, wall: 1.2, second: 0.8, floor: 0.25, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  skyLine: { gain: 24.0, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.6, second: 0.92, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.3 },
+  lineFirst: { from: 0.07, soft: 0.05, shoulder: 0.45, to: 0.28, toSoft: 0.1, floor: 0.03 },
+  lineWall: [0.42, 0.5, 0.7, 0.8],
+  linePeak: { to: 0.56, soft: 0.06, plateau: 0.28 },
+  lineSecond: { at: 1.15, width: 0.05 },
   sunGlint: { gain: 40.0, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)

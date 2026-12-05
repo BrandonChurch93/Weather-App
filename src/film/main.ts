@@ -12,7 +12,7 @@ import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
 import { STAGE, APP_PIXELS_CAP, CUTS, FILM_PAGE, ADDRESS_NAMES_IN_THE_APP, SET_MOVE_CARRIES_THE_FRAME, EVENT_CUES_IN_THE_APP, HAND_SCRIPT_IN_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { withCaptureNames } from './names';
-import { filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
+import { cuesForTheApp, filmEventCues, filmHand, filmHolds, type FilmEventCue, type FilmHand, type FilmHold } from './events';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
 
@@ -145,9 +145,7 @@ async function start(): Promise<void> {
     if (EVENT_CUES_IN_THE_APP) {
       const setCues = (app as AppDrawn).setCues;
       if (typeof setCues !== 'function') throw new Error('EVENT_CUES_IN_THE_APP is true and the app\'s `drawn` carries no `setCues`.');
-      // A cue's length is the event's own written one (null). Where the cue sheet names the event's start (the
-      // mercury on 37.1, the funnel on 41.1) the start is handed too, and the runtime fits the event to both.
-      setCues(filmEventCues().map((cue) => ({ name: cue.name, atBars: cue.atBars, lengthBeats: null, instant: cue.instant, on: cue.on, ...(cue.startsAtBars === null ? {} : { startBars: cue.startsAtBars }) })));
+      setCues(cuesForTheApp());
     }
     if (HAND_SCRIPT_IN_THE_APP) {
       const setHand = (app as AppDrawn).setHand;
