@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "c4999b6c0ee3f359f293066f5dee5bbbcd27b867edfd388863e28cb4293cbf76",
+      "sha256": "32f5f38070f56ca3ddc2b320b4a47d4cdf546d7c90a782b17fde951511d14986",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -78,7 +78,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "5db210e5d24c11e3ff90e65eac760b9b719399ba09e439172b4c6ac0117b2d0a",
+      "sha256": "046c41020856b9af3fc15044393c2fec3b6b9ef289f731455828f36179e9a169",
       "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {

@@ -5,6 +5,9 @@ import { copy } from '../copy';
 import type { ScreenDefinition, Values } from './contract';
 import { readingParts } from './reading/parts';
 
+/** The drop is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
+const GLYPH_TRIM = 5;
+
 /**
  * R18: the third fact reads LOWEST TONIGHT when the nearest whole hour is
  * from 4 PM to 3 AM and LOWEST TODAY otherwise. The hour is read from its
@@ -27,6 +30,7 @@ const humidity: ScreenDefinition = {
     return readingParts(props, {
       page: 'humidity',
       label: copy.readingLabel.humidity,
+      glyphTrim: GLYPH_TRIM,
       reading: values.get('hum.value'),
       line: dew !== undefined ? copy.dewPoint(dew.text) : undefined,
       sentence: values.get('hum.outlook'),

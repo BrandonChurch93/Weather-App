@@ -12,7 +12,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '.
 import humidity from '../src/ui/screens/humidity';
 import moon from '../src/ui/screens/moon';
 import pressure from '../src/ui/screens/pressure';
-import { chartColumns, dotHeights, splitUnit } from '../src/ui/screens/reading/parts';
+import { chartColumns, dotHeights, factPieces, splitUnit } from '../src/ui/screens/reading/parts';
 import { READING_PLACES } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
 import wind from '../src/ui/screens/wind';
@@ -84,7 +84,7 @@ describe('the five reading pages on the showcase day', () => {
     expect(textOf(part(parts, 'own:line'))).toBe('From the west');
     expect(textOf(part(parts, 'own:sentence'))).toBe('Easing to 4 mph overnight.');
     expect(textOf(part(parts, 'fact:0'))).toBe('GUSTS|17|mph');
-    expect(textOf(part(parts, 'fact:1'))).toBe('DIRECTION|W| 270°');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DIRECTION|W 270°');
     expect(textOf(part(parts, 'fact:2'))).toBe('SCALE|Gentle breeze');
     const chart = chartOf(parts);
     expect(chart.values).toEqual(['9', '8', '7', '6', '5', '5', '4', '4']);
@@ -126,17 +126,17 @@ describe('the five reading pages on the showcase day', () => {
     expect(textOf(part(parts, 'own:reading'))).toBe('8:30|PM');
     expect(textOf(part(parts, 'own:line'))).toBe('In 48 minutes');
     expect(textOf(part(parts, 'own:sentence'))).toBe('Golden light until the sun goes down.');
-    expect(textOf(part(parts, 'fact:0'))).toBe('SUNRISE|5:32 AM');
-    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14 h 58 min');
-    expect(textOf(part(parts, 'fact:2'))).toBe('LAST LIGHT|9:03 PM');
+    expect(textOf(part(parts, 'fact:0'))).toBe('SUNRISE|5:32|AM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14|h| 58|min');
+    expect(textOf(part(parts, 'fact:2'))).toBe('LAST LIGHT|9:03|PM');
   });
 
   it('Sun after sunset: SUNRISE, with SUNSET and FIRST LIGHT as facts (R21)', () => {
     const parts = partsOf(sun, 'desktop', late);
     expect(textOf(part(parts, 'title'))).toBe('SUNRISE');
-    expect(textOf(part(parts, 'fact:0'))).toBe('SUNSET|8:30 PM');
-    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14 h 58 min');
-    expect(textOf(part(parts, 'fact:2'))).toBe('FIRST LIGHT|4:59 AM');
+    expect(textOf(part(parts, 'fact:0'))).toBe('SUNSET|8:30|PM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('DAYLIGHT|14|h| 58|min');
+    expect(textOf(part(parts, 'fact:2'))).toBe('FIRST LIGHT|4:59|AM');
   });
 
   it.each(REFERENCE)('Moon on %s: "21%", the phase, three facts, no chart', (layout) => {
@@ -146,8 +146,8 @@ describe('the five reading pages on the showcase day', () => {
     expect(textOf(part(parts, 'own:reading'))).toBe('21|%');
     expect(textOf(part(parts, 'own:line'))).toBe('Waxing crescent');
     expect(textOf(part(parts, 'own:sentence'))).toBe('Sets before midnight. Stars after.');
-    expect(textOf(part(parts, 'fact:0'))).toBe('MOONSET|11:46 PM');
-    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|10:45 AM');
+    expect(textOf(part(parts, 'fact:0'))).toBe('MOONSET|11:46|PM');
+    expect(textOf(part(parts, 'fact:1'))).toBe('MOONRISE|10:45|AM');
     expect(textOf(part(parts, 'fact:2'))).toBe('FULL MOON|June 29');
   });
 
@@ -227,6 +227,11 @@ describe('the layout the five share', () => {
     expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: null });
     expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: null });
     expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: null });
+    for (const text of ['17 mph', 'W 270°', 'Gentle breeze', '9 mi', 'Under 1 mi', '64%', '+0.05 in', '5:32 AM', '14 h 58 min', 'June 29', 'Tonight', 'Coming in 2 h']) {
+      expect(factPieces(text).map((piece) => piece.text).join('').replace(/(\d)(mph|mi|in|AM|PM|h|min)(?![a-z])/g, '$1 $2')).toBe(text);
+    }
+    expect(factPieces('Under 1 mi')).toEqual([{ text: 'Under 1', unit: false }, { text: 'mi', unit: true }]);
+    expect(factPieces('Gentle breeze')).toEqual([{ text: 'Gentle breeze', unit: false }]);
   });
 
   it('Short keeps the block in a 300 px column; Glance keeps the label and the reading', () => {

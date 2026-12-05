@@ -5,6 +5,9 @@ import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
 import { readingParts } from './reading/parts';
 
+/** The crescent is drawn narrower than the glyph's box by this much; the word closes up to it as the approved pictures set it. */
+const GLYPH_TRIM = 3;
+
 const moon: ScreenDefinition = {
   route: 'moon',
   title: copy.page.moon,
@@ -14,6 +17,7 @@ const moon: ScreenDefinition = {
     return readingParts(props, {
       page: 'moon',
       label: copy.readingLabel.moon,
+      glyphTrim: GLYPH_TRIM,
       reading: values.get('moon.lit'),
       line: values.get('moon.phase')?.text,
       sentence: values.get('moon.outlook'),

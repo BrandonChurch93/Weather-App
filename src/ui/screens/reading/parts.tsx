@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
-import { CHART_COLUMNS, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import { CHART_COLUMNS, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
 /** The units a written value may end in; the unit is set smaller than its number. */
@@ -40,31 +40,53 @@ export function Reading({ text }: { text: string }): ReactNode {
   );
 }
 
+/** The small words a fact sets after a number, as the approved pictures set them. */
+const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min'];
+const endsInFigure = (word: string): boolean => /[0-9]$/.test(word);
+
+/**
+ * A written value as the pieces a fact sets: its words, and each unit after
+ * a number set small ("17" and "mph", "5:32" and "AM", "14", "h", "58",
+ * "min", "64" and "%"). The characters and their order are the text's own.
+ */
+export function factPieces(text: string): { text: string; unit: boolean }[] {
+  const pieces: { text: string; unit: boolean }[] = [];
+  let before = '';
+  for (const word of text.split(' ')) {
+    const last = pieces[pieces.length - 1];
+    if (FACT_UNITS.includes(word) && endsInFigure(before)) pieces.push({ text: word, unit: true });
+    else if (word.length > 1 && word.endsWith('%') && endsInFigure(word.slice(0, -1))) {
+      if (last !== undefined && !last.unit) last.text += ` ${word.slice(0, -1)}`;
+      else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word.slice(0, -1)}`, unit: false });
+      pieces.push({ text: '%', unit: true });
+    } else if (last !== undefined && !last.unit) last.text += ` ${word}`;
+    else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word}`, unit: false });
+    before = word;
+  }
+  return pieces;
+}
+
 /** One or more written values in the value role, each unit set small. */
-export function FactValue({ texts }: { texts: readonly string[] }): ReactNode {
+export function FactValue({ texts, gap }: { texts: readonly string[]; gap: number }): ReactNode {
   return (
-    <div className={styles.factValue}>
-      {texts.map((text, i) => {
-        const { number, unit } = splitUnit(text);
-        const small = unit !== null && unit !== 'AM' && unit !== 'PM';
-        return (
-          <span key={i} className={typeClass('value')}>
-            {i > 0 ? ' ' : ''}
-            {small ? number : text}
-            {small ? <span className={unitClass({ percent: unit === '%' })}>{unit}</span> : null}
-          </span>
-        );
-      })}
+    <div className={`${styles.factValue} ${typeClass('value')}`} style={{ marginTop: gap }}>
+      {factPieces(texts.join(' ')).map((piece, i) =>
+        piece.unit ? (
+          <span key={i} className={unitClass({ percent: piece.text === '%' })}>{piece.text}</span>
+        ) : (
+          <span key={i}>{piece.text}</span>
+        ),
+      )}
     </div>
   );
 }
 
 /** A small capitals label over a value. */
-export function Fact({ label, texts, width }: { label: string; texts: readonly string[]; width: number }): ReactNode {
+export function Fact({ label, texts, width, gap = 0 }: { label: string; texts: readonly string[]; width: number; gap?: number }): ReactNode {
   return (
     <div className={styles.fact} style={{ width }} data-fact={label}>
       <span className={typeClass('label')}>{label}</span>
-      <FactValue texts={texts} />
+      <FactValue texts={texts} gap={gap} />
     </div>
   );
 }
@@ -98,26 +120,28 @@ export function dotHeights(raws: readonly number[]): number[] {
   return raws.map((raw) => (high > low ? (raw - low) / (high - low) : 0.5));
 }
 
-const DOT = 9;
-const DOT_LIT = 11;
-
 /** The hour chart. `px` turns reference px into frame px. */
 export function HourChart({ columns, places, px }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number }): ReactNode {
   const heights = dotHeights(columns.map((column) => (typeof column.value.raw === 'number' ? column.value.raw : 0)));
   const width = px(places.step * CHART_COLUMNS);
-  const height = px(places.labels - places.values + 16);
-  const bandTop = px(places.band - places.values);
-  const band = px(places.bandHeight);
+  const height = px(places.labels - places.values + 17);
+  // A dot's centre keeps half a px inside the band at its top and at its foot.
+  const bandTop = px(places.band - places.values + 0.5);
+  const band = px(places.bandHeight - 1);
   const points = heights.map((h, i) => ({ x: px(places.step * (i + 0.5)), y: bandTop + band * (1 - h) }));
   const first = points[0]!;
   const last = points[points.length - 1]!;
   const lead = px(places.step * 0.5);
   let path = `M ${(first.x - lead).toFixed(2)} ${first.y.toFixed(2)} L ${first.x.toFixed(2)} ${first.y.toFixed(2)}`;
+  // A smooth curve through the dots: each bend leans on its two neighbours.
   for (let i = 1; i < points.length; i += 1) {
+    const before = points[Math.max(0, i - 2)]!;
     const a = points[i - 1]!;
     const b = points[i]!;
-    const mid = (a.x + b.x) / 2;
-    path += ` C ${mid.toFixed(2)} ${a.y.toFixed(2)} ${mid.toFixed(2)} ${b.y.toFixed(2)} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
+    const after = points[Math.min(points.length - 1, i + 1)]!;
+    const c1 = { x: a.x + (b.x - before.x) / 6, y: a.y + (b.y - before.y) / 6 };
+    const c2 = { x: b.x - (after.x - a.x) / 6, y: b.y - (after.y - a.y) / 6 };
+    path += ` C ${c1.x.toFixed(2)} ${c1.y.toFixed(2)} ${c2.x.toFixed(2)} ${c2.y.toFixed(2)} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
   }
   path += ` L ${(last.x + lead).toFixed(2)} ${last.y.toFixed(2)}`;
   return (
@@ -141,12 +165,12 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         const side = px(lit ? DOT_LIT : DOT);
         return (
           <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
-            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('line')}`} style={{ top: 0 }} aria-hidden="true" data-chart-value="">
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]) }} aria-hidden="true" data-chart-value="">
               {column.value.text}
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
             {labelled ? (
-              <span className={`${styles.cell} ${typeClass('label', { lit })}`} style={{ top: px(places.labels - places.values) }} aria-hidden="true" data-chart-label="">
+              <span className={`${styles.cell} ${typeClass('label', { lit })}`} style={{ top: px(places.labels - places.values + places.drop[1]) }} aria-hidden="true" data-chart-label="">
                 {column.label!.text}
               </span>
             ) : null}
@@ -168,6 +192,8 @@ export interface ReadingSpec {
   page: ReadingPage;
   /** The small capitals label beside the glyph. */
   label: string;
+  /** How much narrower than its box this page's glyph is drawn, so the word sits as near it as the pictures set it. Left out, 0. */
+  glyphTrim?: number;
   /** The large value. */
   reading: Value | undefined;
   /** The line under it, already in words. */
@@ -201,7 +227,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     title: true,
     at: at(left, places.top),
     content: (
-      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ paddingLeft: px(places.glyph + places.glyphGap), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
+      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
         {spec.label}
       </h1>
     ),
@@ -234,7 +260,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: `fact:${i}`,
       at: at(left + places.fact * place, places.facts),
-      content: <Fact label={fact.label} texts={texts} width={px(places.fact)} />,
+      content: <Fact label={fact.label} texts={texts} width={px(places.fact)} gap={px(places.factGap)} />,
     });
     place += 1;
   });
