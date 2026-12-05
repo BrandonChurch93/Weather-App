@@ -1,5 +1,5 @@
 // Part 9, `return`: frames 6171 to 6599. The phone in the hand, in the
-// street; the hand lowers it; the real bow stands over the street; the shot
+// street; it sinks out of the frame (no hand); the bow is drawn over the plate; the shot
 // holds through the ring-out and the world does not freeze.
 
 import { cueFrame, shotAt } from '../timeline';
@@ -15,12 +15,12 @@ export function shotState(frame: number): ShotState {
   layer.street = streetFrame(frame, frame < down);
   const camera = { lensMm: HAND_LENS_MM, distanceM: HAND_DISTANCE_M };
   if (frame >= down) {
-    layer.standIns = ['street card'];
+    layer.standIns = [...layer.street.standIns];
     return state(frame, 'return', shot.shot, { camera: { ...camera, move: 'hold', share: share(frame, down, shot.to_frame - 1), pane: null }, layer });
   }
   const pane = phonePane(paneHeightAt(HAND_LENS_MM, HAND_DISTANCE_M), lowered * FILM_PAGE.height);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.standIns = ['street card', 'phone box', APP_STAND_IN];
+  layer.standIns = [...layer.street.standIns, APP_STAND_IN];
   return state(frame, 'return', shot.shot, {
     address: addressOf('now', { kind: shot.kind ?? null, size: 'iphone' }),
     appFrame: sizeOf('iphone'),

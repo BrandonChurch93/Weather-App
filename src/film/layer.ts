@@ -1,12 +1,14 @@
 // The film's own layer, drawn as flat boxes under and over the app's frame:
-// the street card, the dark room, the phone, the home screen and its icon,
-// the desk's boxes, the thumb, the real-data line and the prompt page.
+// the street's plate, the dark room, the phone, the home screen and its icon,
+// the desk's boxes, the ripple of a touch, the real-data line and the prompt page.
 // It is redrawn whole from a frame's state; it keeps nothing between frames.
 
 import { APP_FRAMES, FILM_PAGE, HOME_SCREEN, DESK, PROMPT, REAL_DATA_LINE } from './settings';
 import type { PromptState } from './shots/prompt';
 import type { Rect, ShotState } from './shots/common';
 import { DEVICE_LABELS, layerTexts } from './texts';
+import { drawGlass, drawPlate } from './street/draw';
+import { RIPPLE } from './street/settings';
 
 const px = (n: number) => `${Math.round(n * 1000) / 1000}px`;
 
@@ -50,19 +52,11 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       const expected = layerTexts(state, names);
 
       if (layer.street) {
-        // A flat card: a low gold sky over wet ground, darker as the rain comes on. Named on the card as a stand-in.
-        const rain = layer.street.cue === 'street:open' ? 0 : layer.street.cue === 'street:drops' ? 0.25 : 0.5;
-        const card = box(under, WHOLE, `background:linear-gradient(#${rain > 0.3 ? '6d6a63' : rain > 0 ? '8f8468' : 'b89a5a'} 0%,#3b3a3c 58%,#1c1d21 100%);${layer.street.soft ? 'filter:blur(14px) brightness(0.8);' : ''}`, 'street');
-        if (!layer.street.soft) {
-          const note = box(card, { x: 80, y: 70, width: 900, height: 80 }, 'display:flex;flex-direction:column;gap:4px;', 'street-note');
-          words(note, layer.street.label, LABEL.replace('22px', '34px').replace('#aeb4bd', '#f1ead8'));
-          words(note, layer.street.cue, LABEL.replace('#aeb4bd', '#f1ead8'));
-        } else {
-          // The words still stand on the frame, small, so no stand-in passes unnamed.
-          const note = box(over, { x: 40, y: 1010, width: 900, height: 40 }, 'display:flex;gap:16px;align-items:center;', 'street-note');
-          words(note, layer.street.label, LABEL);
-          words(note, layer.street.cue, LABEL);
-        }
+        // The plate (and the bow over it) under everything; the names of the stand-ins small on the frame, so none passes unnamed.
+        drawPlate(under, layer.street);
+        const note = box(over, { x: 40, y: 1010, width: 1400, height: 40 }, 'display:flex;gap:16px;align-items:center;', 'street-note');
+        words(note, layer.street.label, LABEL);
+        words(note, layer.street.cue, LABEL);
       }
       if (layer.room) box(under, WHOLE, `background:${DESK.room};`, 'room');
       for (const device of layer.devices) {
@@ -101,12 +95,14 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
         }
       }
+      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane);
       if (layer.touch && layer.phone) {
-        // The thumb, as a soft disc: on the icon for the press, on the lower pane for the ring.
+        // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;
         const at = layer.icon ? { x: layer.icon.rect.x + layer.icon.rect.width / 2, y: layer.icon.rect.y + layer.icon.rect.height / 2 } : { x: pane.x + pane.width * (0.5 + 0.22 * layer.touch.share), y: pane.y + pane.height * 0.72 };
-        const size = pane.width * 0.2;
-        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, 'border-radius:50%;background:rgba(255,255,255,0.28);border:2px solid rgba(255,255,255,0.6);', 'touch');
+        const size = 2 * pane.width * (RIPPLE.radius[0] + (RIPPLE.radius[1] - RIPPLE.radius[0]) * layer.touch.share);
+        const strength = RIPPLE.strength * (1 - layer.touch.share);
+        box(over, { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size }, `border-radius:50%;border:3px solid rgba(255,255,255,${strength});box-shadow:0 0 18px rgba(255,255,255,${strength * 0.6}),inset 0 0 18px rgba(255,255,255,${strength * 0.4});`, 'touch');
       }
       if (layer.line) {
         const height = REAL_DATA_LINE.sizePx * 1.25;

@@ -13,7 +13,7 @@ export function shotState(frame: number): ShotState {
   const layer = emptyLayer();
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
-  layer.standIns = ['street card', 'phone box', APP_STAND_IN];
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', APP_STAND_IN];
   return state(frame, 'opens', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
     appFrame: sizeOf('iphone'),

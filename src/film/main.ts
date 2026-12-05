@@ -4,6 +4,7 @@
 // `film()`, `filmState(frame)`, `frame(n)` for a frame of the body and
 // `promptFrame(n)` for a frame of Part 0. The app does not know the film exists.
 
+import { loadStreet } from './street/draw';
 import { moveAt, motionBars, type FilmMove } from './moves';
 import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
@@ -97,6 +98,7 @@ async function start(): Promise<void> {
   const appReady = window.drawn.ready;
 
   const config = loadConfig();
+  const street = await loadStreet();
   const layer = createLayer(under, over, { shortName: config.app.shortName });
   let filmFrame: number | null = null;
   let promptFrameNow: number | null = null;
@@ -139,7 +141,7 @@ async function start(): Promise<void> {
       filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame), move: moveAt(frame), motionBars: motionBars(frame) }),
       promptState: (frame) => promptState(frame),
       filmTexts: () => layer.textsOnPage(),
-      info: () => ({ ...app.info(), film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
+      info: () => ({ ...app.info(), street, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
       async frame(n) {
         const state = shotState(n);
         await showApp(state, n);

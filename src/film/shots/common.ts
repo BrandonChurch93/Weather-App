@@ -2,6 +2,7 @@
 // camera's move and the film's own layer. Every function here is pure: a
 // frame number in, a state out. Nothing reads a timer.
 
+import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
 import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
@@ -27,18 +28,7 @@ export interface FilmCamera {
   pane: Rect | null;
 }
 
-/** The stand-in card of the street. The generated walk replaces what `streetFrame` gives. */
-export interface StreetFrame {
-  standIn: true;
-  name: 'street';
-  label: string;
-  /** The last street cue passed, for the card's small print. */
-  cue: string;
-  /** The street behind the phone is out of focus. */
-  soft: boolean;
-  /** 0 at the first frame of the part that shows it, 1 at its last. */
-  share: number;
-}
+export type { StreetFrame } from '../street';
 
 export interface FilmLayer {
   street: StreetFrame | null;
