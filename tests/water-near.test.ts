@@ -6,23 +6,41 @@ import { NEAR } from '../src/world/light/settings';
 import { nearUniforms, setNear, type NearLight } from '../src/world/light/bodies';
 import { backgroundFrag } from '../src/world/water/shaders';
 import { WATER } from '../src/world/water/settings';
+import { nearHue } from '../src/world/water/near';
 import { readFileSync } from 'node:fs';
 
 const frag = backgroundFrag(9);
 const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
 
 describe("the water under a sun's ball", () => {
-  it('reads the nearby light once, at the surface, on the wave\'s own face, by its named share', () => {
+  it('reads the nearby light once, at the surface, on the wave\'s own face, by its named shares and the body\'s colour', () => {
     const reads = frag.match(/light\(p, n\)\.nearby/g) ?? [];
     expect(reads).toHaveLength(1);
-    expect(frag).toContain('light(p, n).nearby * uNearGive');
-    expect(frag).toContain('uniform float uNearGive;');
-    expect(pipeline).toContain('uNearGive: { value: WATER.nearGive }');
+    expect(frag).toContain('float nearShare = uNearGive.x * mix(uNearGive.y, 1.0, disc);');
+    expect(frag).toContain('if(nearShare > 0.0) nearLit = light(p, n).nearby * uNearHue * nearShare;');
+    expect(frag).toContain('uniform vec2 uNearGive; uniform vec3 uNearHue;');
+    // Under a plate's disc only as the plate's own disc says it: nothing at the rim and beside it, soft inward.
+    expect(frag).toContain(`smoothstep(0.0, uPlates[i].z * ${WATER.plateEdge.toFixed(4)}, uPlates[i].z - fromMid)`);
+    expect(pipeline).toContain('uNearGive: { value: new THREE.Vector2(WATER.nearGive, WATER.nearBeside) }');
+    expect(pipeline).toContain('uNearHue: { value: v3(nearHue(WATER.deep, WATER.nearCross)) }');
   });
 
-  it('gives back a share, never more than falls on it', () => {
+  it('gives back a share, never more than falls on it, and no more beside a plate than under it', () => {
     expect(WATER.nearGive).toBeGreaterThan(0);
     expect(WATER.nearGive).toBeLessThanOrEqual(1);
+    expect(WATER.nearBeside).toBeGreaterThanOrEqual(0);
+    expect(WATER.nearBeside).toBeLessThanOrEqual(1);
+    expect(WATER.nearCross).toBeGreaterThanOrEqual(1);
+  });
+
+  it('gives the light the colour of the water\'s body: the largest channel whole, red lost first, more at each crossing', () => {
+    const once = nearHue(WATER.deep, 1), twice = nearHue(WATER.deep, 2), now = nearHue(WATER.deep, WATER.nearCross);
+    expect(Math.max(...once)).toBe(1);
+    expect(once[0]).toBeLessThan(once[1]);
+    expect(once[1]).toBeLessThan(once[2]);
+    twice.forEach((v, k) => expect(v).toBeCloseTo(once[k]! * once[k]!, 12));
+    now.forEach((v) => { expect(v).toBeGreaterThanOrEqual(0); expect(v).toBeLessThanOrEqual(1); });
+    expect(nearHue([0, 0, 0], 2)).toEqual([1, 1, 1]); // guarded: no colour, no filter
   });
 
   it('is lit by the same lights as every other material: a light written by setNear is in the uniforms the water holds', () => {

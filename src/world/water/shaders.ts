@@ -36,7 +36,7 @@ uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
-uniform float uNearGive;    // the share of a nearby light on the surface that the water gives back (see settings, nearGive)
+uniform vec2 uNearGive; uniform vec3 uNearHue; // the nearby lights on the water: the share given back under a plate, its part beside one; the body's colour the light takes (see settings, nearGive)
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
 uniform float uCrest;      // the share of a face's turn across the view that shows as a turn along it (see settings, crestAcross)
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
@@ -108,11 +108,13 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
     // A plate's tight image is no wider than the plate (LOOK): own is one where the water lies under a plate's
     // width, seen along the view, and falls to nothing beside it.
-    float under = 0.0; float own = 0.0; float ownSoft = 0.0;
+    float under = 0.0; float own = 0.0; float ownSoft = 0.0; float disc = 0.0;
     vec2 across = safeNormalize2(uCamWorld[0].xz);
     for(int i = 0; i < ${WATER.platesMost}; i++){
-      float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
+      float fromMid = length(p.xz - uPlates[i].xy);
+      float gap = max(fromMid - uPlates[i].z, 0.0);
       under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
+      disc = max(disc, step(1e-5, uPlates[i].z) * smoothstep(0.0, uPlates[i].z * ${WATER.plateEdge.toFixed(4)}, uPlates[i].z - fromMid)); // one under a plate's disc, nothing at its rim and beside it, soft inward over plateEdge
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
       ownSoft = max(ownSoft, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnUnderWide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnUnderWide[1].toFixed(4)}, off)));
@@ -182,9 +184,15 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     // D235: the scene's small lights (light()'s nearby: a sun's ball over its plate) fall on the surface at p, on the
-    // wave's own face n, and the water gives back the share uNearGive of them as its own colour does: by the part of
-    // the light that is not mirrored. Cosine fall, no shadow (light()'s own); the ball's mirror image stays the ray's.
-    vec3 nearLit = light(p, n).nearby * uNearGive;
+    // wave's own face n. Cosine fall, no shadow (light()'s own); the ball's mirror image stays the ray's. What the
+    // water gives back of them is light that went into its body and came out again, so it takes the body's own
+    // colour on the way (uNearHue: red is lost first), by the share uNearGive.x under a plate's disc and that times
+    // uNearGive.y on the open sea beside it (see settings, nearGive). It is added to the water's own colour, so by
+    // the part of the light that is not mirrored.
+    // Read only where a share of it is kept (most of the sea keeps none: the cost).
+    float nearShare = uNearGive.x * mix(uNearGive.y, 1.0, disc);
+    vec3 nearLit = vec3(0.0);
+    if(nearShare > 0.0) nearLit = light(p, n).nearby * uNearHue * nearShare;
     col = (uDeep + nearLit) * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
