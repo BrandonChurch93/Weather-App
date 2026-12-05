@@ -1,0 +1,201 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Weather App - Map phone v2</title>
+<meta name="viewport" content="width=393"><style>
+@font-face { font-family: "Inter"; src: url("../fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1408px; height: 792px; overflow: hidden; background: #070b1f; }
+body { font-family: "Inter", sans-serif; color: #fff; font-optical-sizing: auto;
+       font-feature-settings: "tnum" 1, "calt" 1, "case" 0; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.frame { position: relative; width: 1408px; height: 792px; overflow: hidden; }
+.plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+.plate.mirror { transform: scaleX(-1); }
+.scrim { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- type: four sizes ---------- */
+.t-hero  { font-size: var(--hero); font-weight: 200; letter-spacing: -0.05em; line-height: 0.82; }
+.t-title { font-size: var(--title); font-weight: 560; letter-spacing: -0.012em; line-height: 1.15; }
+.t-body  { font-size: var(--body); font-weight: 450; letter-spacing: -0.003em; line-height: 1.38; }
+.t-label { font-size: var(--label); font-weight: 600; letter-spacing: 0.085em; line-height: 1.2; text-transform: uppercase; font-feature-settings: "tnum" 1, "case" 1; }
+.ink2 { color: rgba(255,255,255,0.76); }
+.rain { color: #9ad6ff; }
+
+/* ---------- glass ---------- */
+.glass { position: absolute; border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.07) 100%),
+    rgba(9,14,38,0.36);
+  -webkit-backdrop-filter: blur(30px) saturate(165%); backdrop-filter: blur(30px) saturate(165%);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255,255,255,0.62),
+    inset 0 0 0 1px rgba(255,255,255,0.13),
+    inset 0 -1.2px 0 rgba(255,255,255,0.16),
+    inset 0 22px 34px -22px rgba(255,255,255,0.24),
+    inset 0 -26px 38px -30px rgba(140,170,255,0.20),
+    0 34px 70px -26px rgba(1,4,20,0.72),
+    0 3px 10px rgba(1,4,20,0.28); }
+.pill { border-radius: 999px; }
+.hair { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 30%, rgba(255,255,255,0.22) 70%, rgba(255,255,255,0) 100%); width: 1px; }
+
+/* ---------- top line: three small pieces ---------- */
+.place { position: absolute; left: var(--m); top: calc(var(--m) - 4px); }
+.place .t-body { margin-top: 3px; }
+.nav { left: 50%; top: var(--m); height: 44px; transform: translateX(-50%); display: flex; align-items: center; padding: 4px; gap: 2px; }
+.nav span { height: 36px; padding: 0 20px; display: flex; align-items: center; border-radius: 999px; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.nav .on { background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 0 0 1px rgba(255,255,255,0.30), 0 6px 14px -6px rgba(0,0,0,0.5); }
+.search { right: var(--m); top: var(--m); width: 236px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.search svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- hero block ---------- */
+.hero { position: absolute; left: var(--m); }
+.hero .t-hero { margin-left: calc(var(--hero) * -0.069); }
+.hero .cond { margin-top: 8px; }
+.stats { display: flex; gap: 0; margin-top: 22px; }
+.stat { padding-right: 26px; margin-right: 26px; position: relative; }
+.stat:not(:last-child)::after { content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 1px; background: rgba(255,255,255,0.26); }
+.stat:last-child { padding-right: 0; margin-right: 0; }
+.stat .t-title { margin-top: 5px; }
+.line { margin-top: 24px; display: flex; align-items: flex-start; gap: 12px; max-width: 330px; }
+.spectrum { flex: none; width: 3px; height: 40px; border-radius: 2px; margin-top: 1px;
+  background: linear-gradient(180deg, #ff5f6d, #ffb347 22%, #ffe66d 40%, #6ee7a8 58%, #5ac8fa 76%, #a78bfa); box-shadow: 0 0 12px rgba(255,255,255,0.35); }
+
+.frost { position: absolute; background: rgba(8,12,34,0.34); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 18px 30px -22px rgba(255,255,255,0.16); }
+
+/* ---------- pieces placed by the generator ---------- */
+.abs { position: absolute; }
+.c { text-align: center; }
+.r { text-align: right; }
+.icon { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,12,0.45)); }
+.track { position: absolute; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); }
+.fill { position: absolute; top: 0; height: 6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,0.22), inset 0 1px 0 rgba(255,255,255,0.55); }
+.dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgba(8,12,34,0.85), 0 0 10px rgba(255,255,255,0.8); }
+.rowline { position: absolute; height: 1px; background: rgba(255,255,255,0.10); }
+
+:root { --hero:132px; --title:20px; --body:14px; --label:10.5px; --m:20px; }
+html, body, .frame { width:393px; height:852px; }</style><style>
+:root { --cond:28px; --val:17px; --sec:13px; --lab:12px; }
+.hero .cond { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; margin-top: 12px; }
+.t-val { font-size: var(--val); font-weight: 600; line-height: 22px; letter-spacing: -0.006em; white-space: nowrap; }
+.t-sec { font-size: var(--sec); font-weight: 500; line-height: 18px; color: rgba(255,255,255,0.74); white-space: nowrap; }
+.t-lab { font-size: var(--lab); font-weight: 600; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.85);
+         white-space: nowrap; font-feature-settings: "tnum" 1, "case" 1; }
+.t-lab.on { color: #fff; }
+.t-unit { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.74); margin-left: 3px; letter-spacing: 0; }
+.t-unit.pct { margin-left: 1px; }
+.t-line { font-size: 15px; font-weight: 500; line-height: 20px; color: rgba(255,255,255,0.88); white-space: nowrap; }
+.t-sent { font-size: 16px; font-weight: 500; line-height: 22px; letter-spacing: -0.004em; }
+.line .spectrum { height: 40px; margin-top: 2px; }
+.t-sec.pop, .pop { color: #9ad6ff; font-weight: 600; }
+.float { text-shadow: 0 1px 14px rgba(4,6,22,0.6); }
+.smoke { position: absolute; filter: blur(9px); }
+.hairv { position: absolute; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.2) 25%, rgba(255,255,255,0.2) 75%, rgba(255,255,255,0)); }
+.hairh { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.18) 12%, rgba(255,255,255,0.18) 88%, rgba(255,255,255,0)); }
+.nowdot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+.irow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.irow img { flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.icell { position: absolute; white-space: nowrap; }
+.icell .t-lab { display: block; } .icell .t-val { display: block; margin-top: 2px; }
+
+:root { --cond:22px; --val:15px; --sec:12px; --lab:11px; }
+.hero .cond { margin-top: 8px; }
+.t-val { line-height: 20px; } .t-sec { line-height: 16px; } .t-lab { line-height: 14px; letter-spacing: 0.05em; }
+.t-line { font-size: 13px; line-height: 18px; } .t-sent { font-size: 14px; line-height: 19px; }
+.t-unit { font-size: 11px; margin-left: 2px; }
+.t-ival { font-size: 15px; font-weight: 600; white-space: nowrap; letter-spacing: -0.006em; }
+.itab .t-lab, .itab .t-ival { line-height: inherit; }
+</style></head><body>
+<div class="frame">
+<img src="../plates/iphone-10.jpg" style="position:absolute;left:0.0px;top:-34.6px;width:393.0px;height:921.2px;">
+<div class="scrim" style="background:linear-gradient(180deg, rgba(4,6,22,0.740) 0px, rgba(4,6,22,0.567) 50px, rgba(4,6,22,0.416) 100px, rgba(4,6,22,0.289) 150px, rgba(4,6,22,0.185) 200px, rgba(4,6,22,0.104) 250px, rgba(4,6,22,0.046) 300px, rgba(4,6,22,0.012) 350px, rgba(4,6,22,0.000) 400px),linear-gradient(0deg, rgba(4,6,22,0.920) 0px, rgba(4,6,22,0.704) 41px, rgba(4,6,22,0.518) 82px, rgba(4,6,22,0.359) 124px, rgba(4,6,22,0.230) 165px, rgba(4,6,22,0.129) 206px, rgba(4,6,22,0.058) 248px, rgba(4,6,22,0.014) 289px, rgba(4,6,22,0.000) 330px)"></div>
+<style>
+.cdot { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 8px rgba(255,255,255,0.9); }
+.cdot.sel { width:10px; height:10px; box-shadow:0 0 0 1.5px rgba(8,12,34,0.55), 0 0 0 4.5px rgba(255,255,255,0.25), 0 0 14px rgba(255,220,170,0.95); }      /* fix round: a thin dark ring, the tone of the other dots, so the disc holds on white cloud */
+.cdot.storm { background:#e3d9ff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 10px #b79cff; }
+.cchip { position:absolute; height:24px; padding:0 9px; border-radius:12px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  font-size:13px; line-height:24px; letter-spacing:0; background:rgba(7,10,30,0.70);
+  -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.20), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip.sel { background:rgba(7,10,30,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.46), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip .n { font-weight:500; color:rgba(255,255,255,0.88); }
+.cchip .v { font-weight:600; color:#fff; font-feature-settings:"tnum" 1; }
+.cchip .u { font-weight:500; color:rgba(255,255,255,0.76); margin-left:-3px; }
+.cchip .x { font-weight:500; color:rgba(255,255,255,0.76); }
+.leader { position:absolute; height:1px; background:rgba(255,255,255,0.72); }
+.ltabs { position:absolute; display:flex; gap:24px; white-space:nowrap; }
+.ltabs span { position:relative; font-size:15px; font-weight:500; line-height:20px; padding-bottom:7px; color:rgba(255,255,255,0.82); text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.ltabs .on { color:#fff; font-weight:600; }
+.ltabs .on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:1px; background:#fff; }
+.legend .barl { height:4px; border-radius:2px; box-shadow:0 0 0 1px rgba(255,255,255,0.10), 0 1px 6px rgba(4,6,22,0.5); }
+.legend .ticks { display:flex; justify-content:space-between; margin-top:6px; }
+.head28 { font-size:28px; font-weight:560; letter-spacing:-0.018em; line-height:32px; white-space:nowrap; }
+.pcell { position:absolute; white-space:nowrap; text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.prow { display:flex; justify-content:space-between; align-items:baseline; }
+.pname { font-size:var(--title); font-weight:560; letter-spacing:-0.012em; line-height:28px; }
+.ptemp { font-size:var(--title); font-weight:400; letter-spacing:-0.02em; line-height:28px; font-feature-settings:"tnum" 1; }
+.phi { font-size:var(--sec); font-weight:600; line-height:18px; color:#fff; }
+.plo { margin-left:7px; }
+
+.cchip { height:22px; padding:0 8px; border-radius:11px; gap:5px; font-size:12px; line-height:22px; }
+.cchip .u { margin-left:-2px; }
+.ltabs { gap:22px; } .ltabs span { font-size:13px; line-height:18px; padding-bottom:6px; }
+.head28 { font-size:22px; line-height:25px; }
+.pname, .ptemp { line-height:24px; } .phi { line-height:16px; } .plo { margin-left:6px; }
+</style>
+
+<div class="abs" style="left:0;top:0;width:393px;height:54px">
+  <div class="abs" style="left:34px;top:17px;font-size:16.5px;font-weight:620;letter-spacing:-0.01em">7:42</div>
+  <svg class="abs" style="right:28px;top:19px" width="72" height="14" viewBox="0 0 72 14" fill="#fff">
+    <rect x="0" y="9" width="3.2" height="4.5" rx="1"/><rect x="5" y="6.5" width="3.2" height="7" rx="1"/><rect x="10" y="3.6" width="3.2" height="9.9" rx="1"/><rect x="15" y="0.8" width="3.2" height="12.7" rx="1"/>
+    <path d="M32.5 4.2a9 9 0 0 1 6.4 2.7l1.2-1.3a10.8 10.8 0 0 0-15.2 0l1.2 1.3a9 9 0 0 1 6.4-2.7zm0 3.6a5.5 5.5 0 0 1 3.9 1.6l1.2-1.3a7.3 7.3 0 0 0-10.2 0l1.2 1.3a5.5 5.5 0 0 1 3.9-1.6zm0 3.5a2 2 0 0 1 1.4.6l-1.4 1.5-1.4-1.5a2 2 0 0 1 1.4-.6z"/>
+    <rect x="46.5" y="1.2" width="21.5" height="11.6" rx="3.6" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1"/><rect x="48.2" y="2.9" width="15.5" height="8.2" rx="2.2"/><rect x="69.3" y="4.8" width="1.6" height="4.4" rx=".8" fill-opacity=".5"/>
+  </svg>
+</div>
+<div class="abs" style="left:20px;top:60px"><div class="t-title">Mountain West</div><div class="t-body ink2" style="margin-top:2px">Thursday, June 18</div></div>
+<div class="glass pill" style="right:20px;top:60px;width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.6 3.6"/></svg></div>
+<div class="abs float" style="left:20px;top:124px;width:353px"><div class="t-lab on">Now · 7:42 PM</div><div class="head28" style="margin-top:6px">Heat in the<br>Southwest.</div><div class="t-line" style="margin-top:6px">96° in El Paso. Cooler behind the rain in Denver.</div></div>
+<div class="abs legend float" style="left:20px;top:232px;width:150px"><div class="barl" style="background:linear-gradient(90deg,#3f6fd6,#49b7d2 30%,#f3d67c 58%,#f39a4e 80%,#dd5340)"></div><div class="ticks t-lab" style="position:relative;display:block;height:14px"><span class="abs" style="left:0;top:0;white-space:nowrap">Cooler</span><span class="abs" style="right:0;top:0;white-space:nowrap">Warmer</span></div></div>
+<div class="abs" style="left:198.0px;top:676.7px;width:20.0px;height:18.0px;background:radial-gradient(50% 50% at 50% 50%, rgba(2,8,19,0.920) 0%, rgba(2,8,19,0.920) 35%, rgba(2,8,19,0.704) 43%, rgba(2,8,19,0.518) 51%, rgba(2,8,19,0.359) 59%, rgba(2,8,19,0.230) 68%, rgba(2,8,19,0.129) 76%, rgba(2,8,19,0.058) 84%, rgba(2,8,19,0.014) 92%, rgba(2,8,19,0.000) 100%)"></div>
+<div class="abs" style="left:198.3px;top:682.3px;width:22.0px;height:34.0px;background:radial-gradient(50% 50% at 50% 50%, rgba(3,10,23,0.900) 0%, rgba(3,10,23,0.900) 35%, rgba(3,10,23,0.689) 43%, rgba(3,10,23,0.506) 51%, rgba(3,10,23,0.352) 59%, rgba(3,10,23,0.225) 68%, rgba(3,10,23,0.127) 76%, rgba(3,10,23,0.056) 84%, rgba(3,10,23,0.014) 92%, rgba(3,10,23,0.000) 100%)"></div>
+<div class="ltabs" style="left:20px;top:676px"><span>Rain</span><span class=on>Temperature</span><span>Wind</span><span>Cloud</span></div>
+<div class="glass pill" style="left:20.0px;top:714.0px;width:353.0px;height:52px">
+<div class="abs" style="left:9.0px;top:9.0px;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding-left:2px;background:linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.14));box-shadow:inset 0 1px 0 rgba(255,255,255,0.75), inset 0 0 0 1px rgba(255,255,255,0.30)"><svg viewBox="0 0 16 16" width="14" height="14"><path d="M4.2 2.3v11.4c0 .5.5.8.9.5l8.6-5.7a.6.6 0 0 0 0-1L5.1 1.8c-.4-.3-.9 0-.9.5z" fill="#fff"/></svg></div>
+<div class="abs" style="left:65.0px;top:16.5px;width:256.0px;height:3px;border-radius:2px;background:linear-gradient(90deg, rgba(255,190,120,0.85) 0%, rgba(120,140,255,0.55) 6.1%, rgba(96,116,230,0.50) 34.7%, rgba(255,196,128,0.85) 41.7%, rgba(255,240,200,0.80) 70%, rgba(255,214,150,0.85) 100%);box-shadow:0 0 10px rgba(160,180,255,0.25)"></div>
+<div class="abs" style="left:64.5px;top:24.0px;width:1px;height:6px;background:rgba(255,255,255,0.6)"></div>
+<div class="abs" style="left:75.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:85.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:96.5px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:107.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:117.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:128.5px;top:24.0px;width:1px;height:6px;background:rgba(255,255,255,0.6)"></div>
+<div class="abs" style="left:139.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:149.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:160.5px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:171.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:181.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:192.5px;top:24.0px;width:1px;height:6px;background:rgba(255,255,255,0.6)"></div>
+<div class="abs" style="left:203.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:213.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:224.5px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:235.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:245.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:256.5px;top:24.0px;width:1px;height:6px;background:rgba(255,255,255,0.6)"></div>
+<div class="abs" style="left:267.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:277.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:288.5px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:299.2px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:309.8px;top:24.0px;width:1px;height:3px;background:rgba(255,255,255,0.3)"></div>
+<div class="abs" style="left:320.5px;top:24.0px;width:1px;height:6px;background:rgba(255,255,255,0.6)"></div>
+<div class="abs c t-lab on" style="left:33.0px;top:32.0px;width:64px">Now</div>
+<div class="abs c t-lab" style="left:97.0px;top:32.0px;width:64px">2 AM</div>
+<div class="abs c t-lab" style="left:161.0px;top:32.0px;width:64px">8 AM</div>
+<div class="abs c t-lab" style="left:225.0px;top:32.0px;width:64px">2 PM</div>
+<div class="abs c t-lab" style="left:289.0px;top:32.0px;width:64px">8 PM</div>
+<div class="abs" style="left:58.0px;top:11.0px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,0.22),0 0 14px rgba(255,255,255,0.9),0 2px 6px rgba(0,0,20,0.5)"></div>
+</div>
+<div class="cdot sel" style="left:191.7px;top:433.2px"></div><div class="cchip sel" style="left:212.2px;top:427.2px"><span class="n">Denver</span><span class="v">64°</span></div>
+<div class="cdot" style="left:153.5px;top:502.6px"></div><div class="cchip" style="left:167.5px;top:494.6px"><span class="n">Albuquerque</span><span class="v">85°</span></div>
+<div class="cdot" style="left:43.2px;top:368.6px"></div><div class="cchip" style="left:57.2px;top:360.6px"><span class="n">Boise</span><span class="v">82°</span></div>
+<div class="cdot" style="left:145.9px;top:558.0px"></div><div class="cchip" style="left:159.9px;top:550.0px"><span class="n">El Paso</span><span class="v">96°</span></div>
+<div class="glass pill nav" style="top:auto;bottom:22px;height:44px;padding:4px"><span style="height:36px;padding:0 20px;font-size:13.5px">Now</span><span class=on style="height:36px;padding:0 20px;font-size:13.5px">Map</span><span style="height:36px;padding:0 20px;font-size:13.5px">Places</span></div><div class="abs" style="left:129.5px;bottom:8px;width:134px;height:5px;border-radius:3px;background:rgba(255,255,255,0.92)"></div>
+</div></body></html>

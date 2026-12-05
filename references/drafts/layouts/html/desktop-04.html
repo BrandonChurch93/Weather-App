@@ -1,0 +1,206 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Weather App - Wind v3</title>
+<meta name="viewport" content="width=1408"><style>
+@font-face { font-family: "Inter"; src: url("../fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1408px; height: 792px; overflow: hidden; background: #070b1f; }
+body { font-family: "Inter", sans-serif; color: #fff; font-optical-sizing: auto;
+       font-feature-settings: "tnum" 1, "calt" 1, "case" 0; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.frame { position: relative; width: 1408px; height: 792px; overflow: hidden; }
+.plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+.plate.mirror { transform: scaleX(-1); }
+.scrim { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- type: four sizes ---------- */
+.t-hero  { font-size: var(--hero); font-weight: 200; letter-spacing: -0.05em; line-height: 0.82; }
+.t-title { font-size: var(--title); font-weight: 560; letter-spacing: -0.012em; line-height: 1.15; }
+.t-body  { font-size: var(--body); font-weight: 450; letter-spacing: -0.003em; line-height: 1.38; }
+.t-label { font-size: var(--label); font-weight: 600; letter-spacing: 0.085em; line-height: 1.2; text-transform: uppercase; font-feature-settings: "tnum" 1, "case" 1; }
+.ink2 { color: rgba(255,255,255,0.76); }
+.rain { color: #9ad6ff; }
+
+/* ---------- glass ---------- */
+.glass { position: absolute; border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.07) 100%),
+    rgba(9,14,38,0.36);
+  -webkit-backdrop-filter: blur(30px) saturate(165%); backdrop-filter: blur(30px) saturate(165%);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255,255,255,0.62),
+    inset 0 0 0 1px rgba(255,255,255,0.13),
+    inset 0 -1.2px 0 rgba(255,255,255,0.16),
+    inset 0 22px 34px -22px rgba(255,255,255,0.24),
+    inset 0 -26px 38px -30px rgba(140,170,255,0.20),
+    0 34px 70px -26px rgba(1,4,20,0.72),
+    0 3px 10px rgba(1,4,20,0.28); }
+.pill { border-radius: 999px; }
+.hair { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 30%, rgba(255,255,255,0.22) 70%, rgba(255,255,255,0) 100%); width: 1px; }
+
+/* ---------- top line: three small pieces ---------- */
+.place { position: absolute; left: var(--m); top: calc(var(--m) - 4px); }
+.place .t-body { margin-top: 3px; }
+.nav { left: 50%; top: var(--m); height: 44px; transform: translateX(-50%); display: flex; align-items: center; padding: 4px; gap: 2px; }
+.nav span { height: 36px; padding: 0 20px; display: flex; align-items: center; border-radius: 999px; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.nav .on { background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 0 0 1px rgba(255,255,255,0.30), 0 6px 14px -6px rgba(0,0,0,0.5); }
+.search { right: var(--m); top: var(--m); width: 236px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.search svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- hero block ---------- */
+.hero { position: absolute; left: var(--m); }
+.hero .t-hero { margin-left: calc(var(--hero) * -0.069); }
+.hero .cond { margin-top: 8px; }
+.stats { display: flex; gap: 0; margin-top: 22px; }
+.stat { padding-right: 26px; margin-right: 26px; position: relative; }
+.stat:not(:last-child)::after { content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 1px; background: rgba(255,255,255,0.26); }
+.stat:last-child { padding-right: 0; margin-right: 0; }
+.stat .t-title { margin-top: 5px; }
+.line { margin-top: 24px; display: flex; align-items: flex-start; gap: 12px; max-width: 330px; }
+.spectrum { flex: none; width: 3px; height: 40px; border-radius: 2px; margin-top: 1px;
+  background: linear-gradient(180deg, #ff5f6d, #ffb347 22%, #ffe66d 40%, #6ee7a8 58%, #5ac8fa 76%, #a78bfa); box-shadow: 0 0 12px rgba(255,255,255,0.35); }
+
+.frost { position: absolute; background: rgba(8,12,34,0.34); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 18px 30px -22px rgba(255,255,255,0.16); }
+
+/* ---------- pieces placed by the generator ---------- */
+.abs { position: absolute; }
+.c { text-align: center; }
+.r { text-align: right; }
+.icon { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,12,0.45)); }
+.track { position: absolute; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); }
+.fill { position: absolute; top: 0; height: 6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,0.22), inset 0 1px 0 rgba(255,255,255,0.55); }
+.dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgba(8,12,34,0.85), 0 0 10px rgba(255,255,255,0.8); }
+.rowline { position: absolute; height: 1px; background: rgba(255,255,255,0.10); }
+
+:root { --hero:188px; --title:24px; --body:15px; --label:11px; --m:50px; }
+html, body, .frame { width:1408px; height:792px; }</style><style>
+:root { --cond:28px; --val:17px; --sec:13px; --lab:12px; }
+.hero .cond { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; margin-top: 12px; }
+.t-val { font-size: var(--val); font-weight: 600; line-height: 22px; letter-spacing: -0.006em; white-space: nowrap; }
+.t-sec { font-size: var(--sec); font-weight: 500; line-height: 18px; color: rgba(255,255,255,0.74); white-space: nowrap; }
+.t-lab { font-size: var(--lab); font-weight: 600; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.85);
+         white-space: nowrap; font-feature-settings: "tnum" 1, "case" 1; }
+.t-lab.on { color: #fff; }
+.t-unit { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.74); margin-left: 3px; letter-spacing: 0; }
+.t-unit.pct { margin-left: 1px; }
+.t-line { font-size: 15px; font-weight: 500; line-height: 20px; color: rgba(255,255,255,0.88); white-space: nowrap; }
+.t-sent { font-size: 16px; font-weight: 500; line-height: 22px; letter-spacing: -0.004em; }
+.line .spectrum { height: 40px; margin-top: 2px; }
+.t-sec.pop, .pop { color: #9ad6ff; font-weight: 600; }
+.float { text-shadow: 0 1px 14px rgba(4,6,22,0.6); }
+.smoke { position: absolute; filter: blur(9px); }
+.hairv { position: absolute; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.2) 25%, rgba(255,255,255,0.2) 75%, rgba(255,255,255,0)); }
+.hairh { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.18) 12%, rgba(255,255,255,0.18) 88%, rgba(255,255,255,0)); }
+.nowdot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+.irow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.irow img { flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.icell { position: absolute; white-space: nowrap; }
+.icell .t-lab { display: block; } .icell .t-val { display: block; margin-top: 2px; }
+</style></head><body>
+<div class="frame">
+<img src="../plates/desktop-04.jpg" style="position:absolute;left:-48.4px;top:-64.3px;width:1543.7px;height:952.3px;">
+<div class="scrim" style="background:linear-gradient(180deg, rgba(4,6,22,0.520) 0px, rgba(4,6,22,0.398) 24px, rgba(4,6,22,0.292) 48px, rgba(4,6,22,0.203) 71px, rgba(4,6,22,0.130) 95px, rgba(4,6,22,0.073) 119px, rgba(4,6,22,0.033) 142px, rgba(4,6,22,0.008) 166px, rgba(4,6,22,0.000) 190px),radial-gradient(46% 52% at 0% 34%, rgba(5,8,28,0.500) 0%, rgba(5,8,28,0.383) 12%, rgba(5,8,28,0.281) 25%, rgba(5,8,28,0.195) 38%, rgba(5,8,28,0.125) 50%, rgba(5,8,28,0.070) 62%, rgba(5,8,28,0.031) 75%, rgba(5,8,28,0.008) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(50% 34% at 0% 100%, rgba(5,8,28,0.680) 0%, rgba(5,8,28,0.521) 12%, rgba(5,8,28,0.383) 25%, rgba(5,8,28,0.266) 38%, rgba(5,8,28,0.170) 50%, rgba(5,8,28,0.096) 62%, rgba(5,8,28,0.043) 75%, rgba(5,8,28,0.011) 88%, rgba(5,8,28,0.000) 100%)"></div>
+<style>
+.m2-title { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; white-space: nowrap; }
+.m2-back { display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.m2-warn { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #c9b8ff; box-shadow: 0 0 8px #b79cff; margin-right: 8px; vertical-align: 1px; }
+.m2-tick { position: absolute; height: 1px; background: rgba(255,255,255,0.78); }
+.m2-facts { display: flex; align-items: flex-start; }
+.m2-facts > div { flex: none; }
+.t-sec .t-unit { margin-left: 3px; }
+</style>
+<style>
+.i3-read { font-weight: 300; letter-spacing: -0.035em; white-space: nowrap; font-variant-numeric: proportional-nums; font-feature-settings: "tnum" 0, "pnum" 1, "case" 1; }
+.i3-read .un { font-weight: 420; letter-spacing: -0.005em; color: rgba(255,255,255,0.74); }
+.i3-lab { display: flex; align-items: center; }
+.i3-lab img { flex: none; filter: brightness(1.3) drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.i3-facts { display: flex; align-items: flex-start; }
+.i3-facts > div { flex: none; }
+.i3-v { font-weight: 600; color: rgba(255,255,255,0.86); }
+.i3-v.on { color: #fff; }
+.i3-mark { letter-spacing: 0; }
+</style>
+<style>
+.cdot { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 8px rgba(255,255,255,0.9); }
+.cdot.sel { width:10px; height:10px; box-shadow:0 0 0 1.5px rgba(8,12,34,0.55), 0 0 0 4.5px rgba(255,255,255,0.25), 0 0 14px rgba(255,220,170,0.95); }      /* fix round: a thin dark ring, the tone of the other dots, so the disc holds on white cloud */
+.cdot.storm { background:#e3d9ff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 10px #b79cff; }
+.cchip { position:absolute; height:24px; padding:0 9px; border-radius:12px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  font-size:13px; line-height:24px; letter-spacing:0; background:rgba(7,10,30,0.70);
+  -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.20), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip.sel { background:rgba(7,10,30,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.46), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip .n { font-weight:500; color:rgba(255,255,255,0.88); }
+.cchip .v { font-weight:600; color:#fff; font-feature-settings:"tnum" 1; }
+.cchip .u { font-weight:500; color:rgba(255,255,255,0.76); margin-left:-3px; }
+.cchip .x { font-weight:500; color:rgba(255,255,255,0.76); }
+.leader { position:absolute; height:1px; background:rgba(255,255,255,0.72); }
+.ltabs { position:absolute; display:flex; gap:24px; white-space:nowrap; }
+.ltabs span { position:relative; font-size:15px; font-weight:500; line-height:20px; padding-bottom:7px; color:rgba(255,255,255,0.82); text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.ltabs .on { color:#fff; font-weight:600; }
+.ltabs .on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:1px; background:#fff; }
+.legend .barl { height:4px; border-radius:2px; box-shadow:0 0 0 1px rgba(255,255,255,0.10), 0 1px 6px rgba(4,6,22,0.5); }
+.legend .ticks { display:flex; justify-content:space-between; margin-top:6px; }
+.head28 { font-size:28px; font-weight:560; letter-spacing:-0.018em; line-height:32px; white-space:nowrap; }
+.pcell { position:absolute; white-space:nowrap; text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.prow { display:flex; justify-content:space-between; align-items:baseline; }
+.pname { font-size:var(--title); font-weight:560; letter-spacing:-0.012em; line-height:28px; }
+.ptemp { font-size:var(--title); font-weight:400; letter-spacing:-0.02em; line-height:28px; font-feature-settings:"tnum" 1; }
+.phi { font-size:var(--sec); font-weight:600; line-height:18px; color:#fff; }
+.plo { margin-left:7px; }
+</style>
+<style>
+.hdot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.20), 0 0 10px 2px rgba(255,214,150,0.55); }
+.hdot.on { width: 10px; height: 10px; box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+</style>
+<div class="abs" style="left:435.3px;top:342.8px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(51,76,118,1) 0%, rgba(51,76,118,1.000) 59%, rgba(51,76,118,0.766) 64%, rgba(51,76,118,0.562) 69%, rgba(51,76,118,0.391) 74%, rgba(51,76,118,0.250) 79%, rgba(51,76,118,0.141) 85%, rgba(51,76,118,0.062) 90%, rgba(51,76,118,0.016) 95%, rgba(51,76,118,0.000) 100%)"></div><div class="abs" style="left:435.3px;top:342.8px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(49,74,115,1) 0%, rgba(49,74,115,1.000) 59%, rgba(49,74,115,0.766) 64%, rgba(49,74,115,0.562) 69%, rgba(49,74,115,0.391) 74%, rgba(49,74,115,0.250) 79%, rgba(49,74,115,0.141) 85%, rgba(49,74,115,0.062) 90%, rgba(49,74,115,0.016) 95%, rgba(49,74,115,0.000) 100%)"></div>
+<div class="abs" style="left:473.4px;top:351.1px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(48,78,119,1) 0%, rgba(48,78,119,1.000) 59%, rgba(48,78,119,0.766) 64%, rgba(48,78,119,0.562) 69%, rgba(48,78,119,0.391) 74%, rgba(48,78,119,0.250) 79%, rgba(48,78,119,0.141) 85%, rgba(48,78,119,0.062) 90%, rgba(48,78,119,0.016) 95%, rgba(48,78,119,0.000) 100%)"></div><div class="abs" style="left:473.4px;top:351.1px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(46,76,117,1) 0%, rgba(46,76,117,1.000) 59%, rgba(46,76,117,0.766) 64%, rgba(46,76,117,0.562) 69%, rgba(46,76,117,0.391) 74%, rgba(46,76,117,0.250) 79%, rgba(46,76,117,0.141) 85%, rgba(46,76,117,0.062) 90%, rgba(46,76,117,0.016) 95%, rgba(46,76,117,0.000) 100%)"></div>
+<div class="abs" style="left:491.9px;top:310.4px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(30,65,107,1) 0%, rgba(30,65,107,1.000) 59%, rgba(30,65,107,0.766) 64%, rgba(30,65,107,0.562) 69%, rgba(30,65,107,0.391) 74%, rgba(30,65,107,0.250) 79%, rgba(30,65,107,0.141) 85%, rgba(30,65,107,0.062) 90%, rgba(30,65,107,0.016) 95%, rgba(30,65,107,0.000) 100%)"></div><div class="abs" style="left:491.9px;top:310.4px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(26,63,105,1) 0%, rgba(26,63,105,1.000) 59%, rgba(26,63,105,0.766) 64%, rgba(26,63,105,0.562) 69%, rgba(26,63,105,0.391) 74%, rgba(26,63,105,0.250) 79%, rgba(26,63,105,0.141) 85%, rgba(26,63,105,0.062) 90%, rgba(26,63,105,0.016) 95%, rgba(26,63,105,0.000) 100%)"></div>
+<div class="abs" style="left:464.3px;top:430.4px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(98,118,153,1) 0%, rgba(98,118,153,1.000) 59%, rgba(98,118,153,0.766) 64%, rgba(98,118,153,0.562) 69%, rgba(98,118,153,0.391) 74%, rgba(98,118,153,0.250) 79%, rgba(98,118,153,0.141) 85%, rgba(98,118,153,0.062) 90%, rgba(98,118,153,0.016) 95%, rgba(98,118,153,0.000) 100%)"></div><div class="abs" style="left:464.3px;top:430.4px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(96,116,151,1) 0%, rgba(96,116,151,1.000) 59%, rgba(96,116,151,0.766) 64%, rgba(96,116,151,0.562) 69%, rgba(96,116,151,0.391) 74%, rgba(96,116,151,0.250) 79%, rgba(96,116,151,0.141) 85%, rgba(96,116,151,0.062) 90%, rgba(96,116,151,0.016) 95%, rgba(96,116,151,0.000) 100%)"></div>
+<div class="abs" style="left:575.9px;top:317.8px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(19,64,106,1) 0%, rgba(19,64,106,1.000) 59%, rgba(19,64,106,0.766) 64%, rgba(19,64,106,0.562) 69%, rgba(19,64,106,0.391) 74%, rgba(19,64,106,0.250) 79%, rgba(19,64,106,0.141) 85%, rgba(19,64,106,0.062) 90%, rgba(19,64,106,0.016) 95%, rgba(19,64,106,0.000) 100%)"></div><div class="abs" style="left:575.9px;top:317.8px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(17,62,104,1) 0%, rgba(17,62,104,1.000) 59%, rgba(17,62,104,0.766) 64%, rgba(17,62,104,0.562) 69%, rgba(17,62,104,0.391) 74%, rgba(17,62,104,0.250) 79%, rgba(17,62,104,0.141) 85%, rgba(17,62,104,0.062) 90%, rgba(17,62,104,0.016) 95%, rgba(17,62,104,0.000) 100%)"></div>
+<div class="abs" style="left:568.5px;top:483.6px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(124,131,159,1) 0%, rgba(124,131,159,1.000) 59%, rgba(124,131,159,0.766) 64%, rgba(124,131,159,0.562) 69%, rgba(124,131,159,0.391) 74%, rgba(124,131,159,0.250) 79%, rgba(124,131,159,0.141) 85%, rgba(124,131,159,0.062) 90%, rgba(124,131,159,0.016) 95%, rgba(124,131,159,0.000) 100%)"></div><div class="abs" style="left:568.5px;top:483.6px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(122,129,157,1) 0%, rgba(122,129,157,1.000) 59%, rgba(122,129,157,0.766) 64%, rgba(122,129,157,0.562) 69%, rgba(122,129,157,0.391) 74%, rgba(122,129,157,0.250) 79%, rgba(122,129,157,0.141) 85%, rgba(122,129,157,0.062) 90%, rgba(122,129,157,0.016) 95%, rgba(122,129,157,0.000) 100%)"></div>
+<div class="abs" style="left:571.7px;top:497.5px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(135,134,160,1) 0%, rgba(135,134,160,1.000) 59%, rgba(135,134,160,0.766) 64%, rgba(135,134,160,0.562) 69%, rgba(135,134,160,0.391) 74%, rgba(135,134,160,0.250) 79%, rgba(135,134,160,0.141) 85%, rgba(135,134,160,0.062) 90%, rgba(135,134,160,0.016) 95%, rgba(135,134,160,0.000) 100%)"></div><div class="abs" style="left:571.7px;top:497.5px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(133,132,158,1) 0%, rgba(133,132,158,1.000) 59%, rgba(133,132,158,0.766) 64%, rgba(133,132,158,0.562) 69%, rgba(133,132,158,0.391) 74%, rgba(133,132,158,0.250) 79%, rgba(133,132,158,0.141) 85%, rgba(133,132,158,0.062) 90%, rgba(133,132,158,0.016) 95%, rgba(133,132,158,0.000) 100%)"></div>
+<div class="abs" style="left:575.9px;top:499.1px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(135,134,160,1) 0%, rgba(135,134,160,1.000) 59%, rgba(135,134,160,0.766) 64%, rgba(135,134,160,0.562) 69%, rgba(135,134,160,0.391) 74%, rgba(135,134,160,0.250) 79%, rgba(135,134,160,0.141) 85%, rgba(135,134,160,0.062) 90%, rgba(135,134,160,0.016) 95%, rgba(135,134,160,0.000) 100%)"></div><div class="abs" style="left:575.9px;top:499.1px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(133,132,158,1) 0%, rgba(133,132,158,1.000) 59%, rgba(133,132,158,0.766) 64%, rgba(133,132,158,0.562) 69%, rgba(133,132,158,0.391) 74%, rgba(133,132,158,0.250) 79%, rgba(133,132,158,0.141) 85%, rgba(133,132,158,0.062) 90%, rgba(133,132,158,0.016) 95%, rgba(133,132,158,0.000) 100%)"></div>
+<div class="abs" style="left:570.5px;top:516.6px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(157,142,163,1) 0%, rgba(157,142,163,1.000) 59%, rgba(157,142,163,0.766) 64%, rgba(157,142,163,0.562) 69%, rgba(157,142,163,0.391) 74%, rgba(157,142,163,0.250) 79%, rgba(157,142,163,0.141) 85%, rgba(157,142,163,0.062) 90%, rgba(157,142,163,0.016) 95%, rgba(157,142,163,0.000) 100%)"></div><div class="abs" style="left:570.5px;top:516.6px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(154,140,161,1) 0%, rgba(154,140,161,1.000) 59%, rgba(154,140,161,0.766) 64%, rgba(154,140,161,0.562) 69%, rgba(154,140,161,0.391) 74%, rgba(154,140,161,0.250) 79%, rgba(154,140,161,0.141) 85%, rgba(154,140,161,0.062) 90%, rgba(154,140,161,0.016) 95%, rgba(154,140,161,0.000) 100%)"></div>
+<div class="abs" style="left:533.6px;top:515.9px;width:10.9px;height:10.9px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(156,139,160,1) 0%, rgba(156,139,160,1.000) 59%, rgba(156,139,160,0.766) 64%, rgba(156,139,160,0.562) 69%, rgba(156,139,160,0.391) 74%, rgba(156,139,160,0.250) 79%, rgba(156,139,160,0.141) 85%, rgba(156,139,160,0.062) 90%, rgba(156,139,160,0.016) 95%, rgba(156,139,160,0.000) 100%)"></div><div class="abs" style="left:533.6px;top:515.9px;width:10.9px;height:10.9px;mix-blend-mode:lighten;background:radial-gradient(50% 50% at 50% 50%, rgba(154,136,158,1) 0%, rgba(154,136,158,1.000) 59%, rgba(154,136,158,0.766) 64%, rgba(154,136,158,0.562) 69%, rgba(154,136,158,0.391) 74%, rgba(154,136,158,0.250) 79%, rgba(154,136,158,0.141) 85%, rgba(154,136,158,0.062) 90%, rgba(154,136,158,0.016) 95%, rgba(154,136,158,0.000) 100%)"></div>
+
+<div class="abs t-lab float i3-mark" style="left:825.7px;top:132.0px">N</div>
+
+<div class="abs t-lab float i3-mark" style="left:1127.1px;top:430.5px">E</div>
+<div class="abs" style="left:809.0px;top:706.3px;width:35.9px;height:90.3px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(28,52,81,0.880) 0%, rgba(28,52,81,0.880) 30%, rgba(28,52,81,0.674) 39%, rgba(28,52,81,0.495) 48%, rgba(28,52,81,0.344) 56%, rgba(28,52,81,0.220) 65%, rgba(28,52,81,0.124) 74%, rgba(28,52,81,0.055) 82%, rgba(28,52,81,0.014) 91%, rgba(28,52,81,0.000) 100%)"></div>
+
+<div class="abs t-lab float i3-mark" style="left:823.0px;top:736.7px">S</div>
+<div class="abs" style="left:473.5px;top:388.7px;width:190.2px;height:134.7px;background:radial-gradient(50% 50% at 50% 50%, rgba(30,36,45,0.199) 0%, rgba(30,36,45,0.199) 11%, rgba(30,36,45,0.152) 22%, rgba(30,36,45,0.112) 33%, rgba(30,36,45,0.078) 44%, rgba(30,36,45,0.050) 55%, rgba(30,36,45,0.028) 67%, rgba(30,36,45,0.012) 78%, rgba(30,36,45,0.003) 89%, rgba(30,36,45,0.000) 100%)"></div>
+<div class="abs t-lab float on i3-mark" style="left:562.5px;top:448.2px">W</div>
+<style>.search{width:300px}</style><div class="glass pill m2-back" style="left:50px;top:50px;height:44px;padding:0 18px 0 12px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.2 5.2 8 10 12.8"/></svg><span>Now</span></div><div class="glass pill nav"><span class="on">Now</span><span>Map</span><span>Places</span></div>
+<div class="glass pill search"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.6 3.6"/></svg><span class="t-body ink2">Search a city</span></div>
+<div class="abs float" style="left:50px;top:124px"><div class="t-lab on i3-lab" style="height:20px"><img src="../../../approved/icons/free/Weather App - Free wind - 512x512.png" style="width:20px;height:20px;margin-left:-1.4px;margin-right:5.6px">Wind</div><div class="i3-read" style="margin-top:10px;height:64px;font-size:60px;line-height:64px;margin-left:-2.4px">9<span class="un" style="font-size:28px;margin-left:9.6px">mph</span></div><div class="t-line" style="margin-top:6px;height:20px">From the west</div><div class="t-sent" style="margin-top:16px;height:22px;white-space:nowrap">Easing to 4 mph overnight.</div><div class="i3-facts" style="margin-top:28px"><div style="width:130px"><div class="t-lab">Gusts</div><div class="t-val">17<span class="t-unit">mph</span></div></div><div style="width:130px"><div class="t-lab">Direction</div><div class="t-val">W 270°</div></div><div style="width:130px"><div class="t-lab">Scale</div><div class="t-val">Gentle breeze</div></div></div></div>
+<div class="abs" style="left:-109.2px;top:355.3px;width:734.4px;height:209.4px;background:radial-gradient(50% 50% at 50% 50%, rgba(44,40,47,0.442) 0%, rgba(44,40,47,0.442) 46%, rgba(44,40,47,0.339) 53%, rgba(44,40,47,0.249) 60%, rgba(44,40,47,0.173) 66%, rgba(44,40,47,0.111) 73%, rgba(44,40,47,0.062) 80%, rgba(44,40,47,0.028) 86%, rgba(44,40,47,0.007) 93%, rgba(44,40,47,0.000) 100%)"></div>
+<div class="abs c t-sec i3-v float on" style="left:42.0px;top:384.0px;width:52px">9</div>
+<div class="abs c t-lab float on" style="left:42.0px;top:452.0px;width:52px">8 PM</div>
+<div class="abs c t-sec i3-v float" style="left:94.0px;top:384.0px;width:52px">8</div>
+<div class="abs c t-lab float" style="left:94.0px;top:452.0px;width:52px">9 PM</div>
+<div class="abs c t-sec i3-v float" style="left:146.0px;top:384.0px;width:52px">7</div>
+<div class="abs c t-lab float" style="left:146.0px;top:452.0px;width:52px">10 PM</div>
+<div class="abs c t-sec i3-v float" style="left:198.0px;top:384.0px;width:52px">6</div>
+<div class="abs c t-lab float" style="left:198.0px;top:452.0px;width:52px">11 PM</div>
+<div class="abs c t-sec i3-v float" style="left:250.0px;top:384.0px;width:52px">5</div>
+<div class="abs c t-lab float" style="left:250.0px;top:452.0px;width:52px">12 AM</div>
+<div class="abs c t-sec i3-v float" style="left:302.0px;top:384.0px;width:52px">5</div>
+<div class="abs c t-lab float" style="left:302.0px;top:452.0px;width:52px">1 AM</div>
+<div class="abs c t-sec i3-v float" style="left:354.0px;top:384.0px;width:52px">4</div>
+<div class="abs c t-lab float" style="left:354.0px;top:452.0px;width:52px">2 AM</div>
+<div class="abs c t-sec i3-v float" style="left:406.0px;top:384.0px;width:52px">4</div>
+<div class="abs c t-lab float" style="left:406.0px;top:452.0px;width:52px">3 AM</div>
+<svg class="abs" style="left:42.0px;top:410.0px;overflow:visible" width="416.0" height="34" viewBox="0 0 416.0 34" fill="none"><defs><linearGradient id="ig" gradientUnits="userSpaceOnUse" x1="0" y1="5" x2="0" y2="29"><stop offset="0" stop-color="#ffc680"/><stop offset="0.45" stop-color="#f3e6d0"/><stop offset="1" stop-color="#8fc9ff"/></linearGradient><linearGradient id="ifade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="416.0" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.055" stop-color="#fff"/><stop offset="0.945" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="im"><rect x="0" y="-20" width="416.0" height="74" fill="url(#ifade)"/></mask></defs><path d="M0.0,2.6 C4.3,3.0 13.0,3.8 26.0,5.0 C39.0,6.2 60.7,8.2 78.0,9.8 C95.3,11.4 112.7,13.0 130.0,14.6 C147.3,16.2 164.7,17.8 182.0,19.4 C199.3,21.0 216.7,23.4 234.0,24.2 C251.3,25.0 268.7,23.4 286.0,24.2 C303.3,25.0 320.7,28.2 338.0,29.0 C355.3,29.8 377.0,29.0 390.0,29.0 C403.0,29.0 411.7,29.0 416.0,29.0" stroke="url(#ig)" stroke-width="2" stroke-linecap="round" mask="url(#im)" opacity="0.95"/></svg>
+<div class="hdot on" style="left:63.0px;top:410.0px"></div>
+<div class="hdot" style="left:116.0px;top:415.8px"></div>
+<div class="hdot" style="left:168.0px;top:420.6px"></div>
+<div class="hdot" style="left:220.0px;top:425.4px"></div>
+<div class="hdot" style="left:272.0px;top:430.2px"></div>
+<div class="hdot" style="left:324.0px;top:430.2px"></div>
+<div class="hdot" style="left:376.0px;top:435.0px"></div>
+<div class="hdot" style="left:428.0px;top:435.0px"></div>
+<div class="abs" style="left:-41.2px;top:699.6px;width:511.1px;height:50.7px;mix-blend-mode:darken;background:radial-gradient(50% 50% at 50% 50%, rgba(54,67,96,0.600) 0%, rgba(54,67,96,0.600) 30%, rgba(54,67,96,0.459) 39%, rgba(54,67,96,0.337) 48%, rgba(54,67,96,0.234) 56%, rgba(54,67,96,0.150) 65%, rgba(54,67,96,0.084) 74%, rgba(54,67,96,0.037) 82%, rgba(54,67,96,0.009) 91%, rgba(54,67,96,0.000) 100%)"></div>
+<div class="ltabs" style="left:50.0px;top:715.0px"><span class=on>Wind</span><span>Humidity</span><span>Pressure</span><span>Sun</span><span>Moon</span></div>
+</div></body></html>

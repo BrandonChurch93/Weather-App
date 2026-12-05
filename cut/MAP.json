@@ -1,0 +1,1528 @@
+{
+  "schema": "beat-sync/map 1",
+  "source": {
+    "file": "take1.wav",
+    "bytes": 21135438,
+    "sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306",
+    "sample_rate": 44100,
+    "samples": 4854528,
+    "seconds": 110.08,
+    "first_sample_over_0.1": 552
+  },
+  "fps": 60,
+  "confidence": "normal",
+  "notes": [
+    "Take 1, the film's track. Made Dec 4, 2026, 10:08 PM MT by audio/weather-app/map-take1/build_film_map.py with the beat-sync tool.",
+    "tempo.constant is true: 105 BPM, one bar 2.285714 s. Bar times are bar1_s plus whole bars.",
+    "Bar 1 beat 1 is at 0.0093 s (0.009 s). analyze.py with --bpm 105 put bar 1 one beat late at 0.580729 s and has no option for the first downbeat. Its --like path was used: the tool's own map with grid.bar1_s moved one beat earlier, and the file read again on that grid. Sections and events were made again by the tool's functions on the new bars; tempo, the fit and the tracker gate are the tool's own first run.",
+    "Extra fields the skill does not define and its tools ignore: bars[].beats (the four beat times), landmarks (onsets read at the places the film stands on), tail_level, bar_40_onsets, gates.onset_strength_check, gates.bar_phase_check.",
+    "tracker_agreement fails and is left failing: the two beat trackers read 106.0 and 107.2 BPM. The grid does not come from them; it comes from the least-squares fit on 68 snare onsets."
+  ],
+  "tempo": {
+    "bpm": 105.0,
+    "constant": true,
+    "snapped": true,
+    "fit": {
+      "onsets": "snare",
+      "count": 68,
+      "dropped": 0,
+      "bpm": 104.9986,
+      "rms_ms": 0.81,
+      "worst_ms": 2.95,
+      "fixed_rms_ms": 0.91,
+      "drift_ms": 1.27
+    },
+    "trackers": [
+      {
+        "name": "librosa",
+        "bpm": 106.045,
+        "median_late_ms": 30.2
+      },
+      {
+        "name": "essentia",
+        "bpm": 107.198,
+        "median_late_ms": 19.4
+      }
+    ]
+  },
+  "meter": {
+    "beats_per_bar": 4,
+    "cells_per_bar": 8,
+    "beat_s": 0.571429,
+    "bar_s": 2.285716
+  },
+  "grid": {
+    "bar1_s": 0.0093,
+    "pickup": []
+  },
+  "bars": [
+    {
+      "bar": 1,
+      "t": 0.0093,
+      "source_bar": 1,
+      "cells": "........",
+      "level_db": -16.9,
+      "beats": [
+        0.0093,
+        0.580729,
+        1.152158,
+        1.723587
+      ]
+    },
+    {
+      "bar": 2,
+      "t": 2.295016,
+      "source_bar": 2,
+      "cells": "........",
+      "level_db": -18.1,
+      "beats": [
+        2.295016,
+        2.866445,
+        3.437874,
+        4.009303
+      ]
+    },
+    {
+      "bar": 3,
+      "t": 4.580732,
+      "source_bar": 3,
+      "cells": "........",
+      "level_db": -16.3,
+      "beats": [
+        4.580732,
+        5.152161,
+        5.72359,
+        6.295019
+      ]
+    },
+    {
+      "bar": 4,
+      "t": 6.866448,
+      "source_bar": 4,
+      "cells": "........",
+      "level_db": -17.6,
+      "beats": [
+        6.866448,
+        7.437877,
+        8.009306,
+        8.580735
+      ]
+    },
+    {
+      "bar": 5,
+      "t": 9.152164,
+      "source_bar": 5,
+      "cells": "........",
+      "level_db": -16.2,
+      "beats": [
+        9.152164,
+        9.723593,
+        10.295022,
+        10.866451
+      ]
+    },
+    {
+      "bar": 6,
+      "t": 11.43788,
+      "source_bar": 6,
+      "cells": "........",
+      "level_db": -17.7,
+      "beats": [
+        11.43788,
+        12.009309,
+        12.580738,
+        13.152167
+      ]
+    },
+    {
+      "bar": 7,
+      "t": 13.723596,
+      "source_bar": 7,
+      "cells": "........",
+      "level_db": -16.2,
+      "beats": [
+        13.723596,
+        14.295025,
+        14.866454,
+        15.437883
+      ]
+    },
+    {
+      "bar": 8,
+      "t": 16.009312,
+      "source_bar": 8,
+      "cells": "........",
+      "level_db": -19.0,
+      "beats": [
+        16.009312,
+        16.580741,
+        17.15217,
+        17.723599
+      ]
+    },
+    {
+      "bar": 9,
+      "t": 18.295028,
+      "source_bar": 9,
+      "cells": "K.K.K.K.",
+      "level_db": -13.8,
+      "beats": [
+        18.295028,
+        18.866457,
+        19.437886,
+        20.009315
+      ]
+    },
+    {
+      "bar": 10,
+      "t": 20.580744,
+      "source_bar": 10,
+      "cells": "K.K.K.K.",
+      "level_db": -14.3,
+      "beats": [
+        20.580744,
+        21.152173,
+        21.723602,
+        22.295031
+      ]
+    },
+    {
+      "bar": 11,
+      "t": 22.86646,
+      "source_bar": 11,
+      "cells": "K.KhKhK.",
+      "level_db": -13.9,
+      "beats": [
+        22.86646,
+        23.437889,
+        24.009318,
+        24.580747
+      ]
+    },
+    {
+      "bar": 12,
+      "t": 25.152176,
+      "source_bar": 12,
+      "cells": "K.KhK.K.",
+      "level_db": -14.4,
+      "beats": [
+        25.152176,
+        25.723605,
+        26.295034,
+        26.866463
+      ]
+    },
+    {
+      "bar": 13,
+      "t": 27.437892,
+      "source_bar": 13,
+      "cells": "KhK.KhKh",
+      "level_db": -14.1,
+      "beats": [
+        27.437892,
+        28.009321,
+        28.58075,
+        29.152179
+      ]
+    },
+    {
+      "bar": 14,
+      "t": 29.723608,
+      "source_bar": 14,
+      "cells": "KhK.K.Kh",
+      "level_db": -14.2,
+      "beats": [
+        29.723608,
+        30.295037,
+        30.866466,
+        31.437895
+      ]
+    },
+    {
+      "bar": 15,
+      "t": 32.009324,
+      "source_bar": 15,
+      "cells": "K.KhKhXh",
+      "level_db": -13.6,
+      "beats": [
+        32.009324,
+        32.580753,
+        33.152182,
+        33.723611
+      ]
+    },
+    {
+      "bar": 16,
+      "t": 34.29504,
+      "source_bar": 16,
+      "cells": "Sh.h..h.",
+      "level_db": -17.1,
+      "beats": [
+        34.29504,
+        34.866469,
+        35.437898,
+        36.009327
+      ]
+    },
+    {
+      "bar": 17,
+      "t": 36.580756,
+      "source_bar": 17,
+      "cells": "X.K.KhXh",
+      "level_db": -12.8,
+      "beats": [
+        36.580756,
+        37.152185,
+        37.723614,
+        38.295043
+      ]
+    },
+    {
+      "bar": 18,
+      "t": 38.866472,
+      "source_bar": 18,
+      "cells": "XhKhXhXh",
+      "level_db": -13.0,
+      "beats": [
+        38.866472,
+        39.437901,
+        40.00933,
+        40.580759
+      ]
+    },
+    {
+      "bar": 19,
+      "t": 41.152188,
+      "source_bar": 19,
+      "cells": "XhKhXhXh",
+      "level_db": -12.9,
+      "beats": [
+        41.152188,
+        41.723617,
+        42.295046,
+        42.866475
+      ]
+    },
+    {
+      "bar": 20,
+      "t": 43.437904,
+      "source_bar": 20,
+      "cells": "XhKhKhKh",
+      "level_db": -13.0,
+      "beats": [
+        43.437904,
+        44.009333,
+        44.580762,
+        45.152191
+      ]
+    },
+    {
+      "bar": 21,
+      "t": 45.72362,
+      "source_bar": 21,
+      "cells": "XhKhXhKh",
+      "level_db": -12.9,
+      "beats": [
+        45.72362,
+        46.295049,
+        46.866478,
+        47.437907
+      ]
+    },
+    {
+      "bar": 22,
+      "t": 48.009336,
+      "source_bar": 22,
+      "cells": "KhXhKhKh",
+      "level_db": -12.8,
+      "beats": [
+        48.009336,
+        48.580765,
+        49.152194,
+        49.723623
+      ]
+    },
+    {
+      "bar": 23,
+      "t": 50.295052,
+      "source_bar": 23,
+      "cells": "XhXhXhKh",
+      "level_db": -12.8,
+      "beats": [
+        50.295052,
+        50.866481,
+        51.43791,
+        52.009339
+      ]
+    },
+    {
+      "bar": 24,
+      "t": 52.580768,
+      "source_bar": 24,
+      "cells": "XhXhKhX.",
+      "level_db": -12.9,
+      "beats": [
+        52.580768,
+        53.152197,
+        53.723626,
+        54.295055
+      ]
+    },
+    {
+      "bar": 25,
+      "t": 54.866484,
+      "source_bar": 25,
+      "cells": "X......h",
+      "level_db": -18.6,
+      "beats": [
+        54.866484,
+        55.437913,
+        56.009342,
+        56.580771
+      ]
+    },
+    {
+      "bar": 26,
+      "t": 57.1522,
+      "source_bar": 26,
+      "cells": ".......h",
+      "level_db": -21.4,
+      "beats": [
+        57.1522,
+        57.723629,
+        58.295058,
+        58.866487
+      ]
+    },
+    {
+      "bar": 27,
+      "t": 59.437916,
+      "source_bar": 27,
+      "cells": "...h....",
+      "level_db": -18.9,
+      "beats": [
+        59.437916,
+        60.009345,
+        60.580774,
+        61.152203
+      ]
+    },
+    {
+      "bar": 28,
+      "t": 61.723632,
+      "source_bar": 28,
+      "cells": "........",
+      "level_db": -21.3,
+      "beats": [
+        61.723632,
+        62.295061,
+        62.86649,
+        63.437919
+      ]
+    },
+    {
+      "bar": 29,
+      "t": 64.009348,
+      "source_bar": 29,
+      "cells": "........",
+      "level_db": -23.4,
+      "beats": [
+        64.009348,
+        64.580777,
+        65.152206,
+        65.723635
+      ]
+    },
+    {
+      "bar": 30,
+      "t": 66.295064,
+      "source_bar": 30,
+      "cells": "........",
+      "level_db": -38.5,
+      "beats": [
+        66.295064,
+        66.866493,
+        67.437922,
+        68.009351
+      ]
+    },
+    {
+      "bar": 31,
+      "t": 68.58078,
+      "source_bar": 31,
+      "cells": "........",
+      "level_db": -54.6,
+      "beats": [
+        68.58078,
+        69.152209,
+        69.723638,
+        70.295067
+      ]
+    },
+    {
+      "bar": 32,
+      "t": 70.866496,
+      "source_bar": 32,
+      "cells": "........",
+      "level_db": -50.8,
+      "beats": [
+        70.866496,
+        71.437925,
+        72.009354,
+        72.580783
+      ]
+    },
+    {
+      "bar": 33,
+      "t": 73.152212,
+      "source_bar": 33,
+      "cells": "X.X.X.Kh",
+      "level_db": -13.1,
+      "beats": [
+        73.152212,
+        73.723641,
+        74.29507,
+        74.866499
+      ]
+    },
+    {
+      "bar": 34,
+      "t": 75.437928,
+      "source_bar": 34,
+      "cells": "XhXhXhXh",
+      "level_db": -13.3,
+      "beats": [
+        75.437928,
+        76.009357,
+        76.580786,
+        77.152215
+      ]
+    },
+    {
+      "bar": 35,
+      "t": 77.723644,
+      "source_bar": 35,
+      "cells": "XhKhXhKh",
+      "level_db": -12.8,
+      "beats": [
+        77.723644,
+        78.295073,
+        78.866502,
+        79.437931
+      ]
+    },
+    {
+      "bar": 36,
+      "t": 80.00936,
+      "source_bar": 36,
+      "cells": "KhXhXhKh",
+      "level_db": -13.3,
+      "beats": [
+        80.00936,
+        80.580789,
+        81.152218,
+        81.723647
+      ]
+    },
+    {
+      "bar": 37,
+      "t": 82.295076,
+      "source_bar": 37,
+      "cells": "XhXhXhXh",
+      "level_db": -13.3,
+      "beats": [
+        82.295076,
+        82.866505,
+        83.437934,
+        84.009363
+      ]
+    },
+    {
+      "bar": 38,
+      "t": 84.580792,
+      "source_bar": 38,
+      "cells": "XhXhXhXh",
+      "level_db": -13.7,
+      "beats": [
+        84.580792,
+        85.152221,
+        85.72365,
+        86.295079
+      ]
+    },
+    {
+      "bar": 39,
+      "t": 86.866508,
+      "source_bar": 39,
+      "cells": "XhXhKhXh",
+      "level_db": -13.1,
+      "beats": [
+        86.866508,
+        87.437937,
+        88.009366,
+        88.580795
+      ]
+    },
+    {
+      "bar": 40,
+      "t": 89.152224,
+      "source_bar": 40,
+      "cells": ".hhh....",
+      "level_db": -14.4,
+      "beats": [
+        89.152224,
+        89.723653,
+        90.295082,
+        90.866511
+      ]
+    },
+    {
+      "bar": 41,
+      "t": 91.43794,
+      "source_bar": 41,
+      "cells": "X.X.KhXh",
+      "level_db": -13.0,
+      "beats": [
+        91.43794,
+        92.009369,
+        92.580798,
+        93.152227
+      ]
+    },
+    {
+      "bar": 42,
+      "t": 93.723656,
+      "source_bar": 42,
+      "cells": "XhKhXhXh",
+      "level_db": -13.3,
+      "beats": [
+        93.723656,
+        94.295085,
+        94.866514,
+        95.437943
+      ]
+    },
+    {
+      "bar": 43,
+      "t": 96.009372,
+      "source_bar": 43,
+      "cells": "XhKhXhXh",
+      "level_db": -12.9,
+      "beats": [
+        96.009372,
+        96.580801,
+        97.15223,
+        97.723659
+      ]
+    },
+    {
+      "bar": 44,
+      "t": 98.295088,
+      "source_bar": 44,
+      "cells": "XhXhXhXh",
+      "level_db": -13.3,
+      "beats": [
+        98.295088,
+        98.866517,
+        99.437946,
+        100.009375
+      ]
+    },
+    {
+      "bar": 45,
+      "t": 100.580804,
+      "source_bar": 45,
+      "cells": "XhXhXhK.",
+      "level_db": -12.5,
+      "beats": [
+        100.580804,
+        101.152233,
+        101.723662,
+        102.295091
+      ]
+    },
+    {
+      "bar": 46,
+      "t": 102.86652,
+      "source_bar": 46,
+      "cells": "X.......",
+      "level_db": -23.8,
+      "beats": [
+        102.86652,
+        103.437949,
+        104.009378,
+        104.580807
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "name": "intro 1",
+      "bars": [
+        1,
+        8
+      ]
+    },
+    {
+      "name": "intro 2",
+      "bars": [
+        9,
+        16
+      ]
+    },
+    {
+      "name": "groove",
+      "bars": [
+        17,
+        25
+      ]
+    },
+    {
+      "name": "break",
+      "bars": [
+        26,
+        32
+      ]
+    },
+    {
+      "name": "return",
+      "bars": [
+        33,
+        40
+      ]
+    },
+    {
+      "name": "return 2",
+      "bars": [
+        41,
+        46
+      ]
+    },
+    {
+      "name": "tail",
+      "from_s": 105.152,
+      "to_s": 110.08
+    }
+  ],
+  "events": [
+    {
+      "type": "muted_downbeat",
+      "bars": [
+        40
+      ]
+    },
+    {
+      "type": "phrase_end",
+      "bars": [
+        20,
+        24,
+        36,
+        44
+      ]
+    },
+    {
+      "type": "groove",
+      "at": "17.1"
+    },
+    {
+      "type": "break",
+      "at": "26.1"
+    },
+    {
+      "type": "gap",
+      "at": "32.1"
+    },
+    {
+      "type": "return",
+      "at": "33.1",
+      "strongest": true,
+      "level_jump_db": 39.5
+    },
+    {
+      "type": "gap",
+      "at": "40.3"
+    },
+    {
+      "type": "return",
+      "at": "41.1"
+    },
+    {
+      "type": "last_hit",
+      "at": "46.1",
+      "t": 102.867
+    }
+  ],
+  "energy": {
+    "per": "eighth note",
+    "unit": "dB RMS",
+    "values": [
+      -14.2,
+      -15.9,
+      -17.4,
+      -17.6,
+      -18.1,
+      -17.0,
+      -17.2,
+      -18.0,
+      -18.2,
+      -18.2,
+      -18.7,
+      -17.6,
+      -18.0,
+      -18.3,
+      -17.4,
+      -18.3,
+      -13.6,
+      -15.0,
+      -16.4,
+      -16.5,
+      -17.3,
+      -16.8,
+      -16.9,
+      -18.2,
+      -17.5,
+      -17.6,
+      -18.4,
+      -16.9,
+      -17.9,
+      -17.7,
+      -16.8,
+      -17.8,
+      -13.4,
+      -15.0,
+      -16.7,
+      -16.8,
+      -16.8,
+      -16.6,
+      -16.2,
+      -18.0,
+      -17.3,
+      -17.6,
+      -18.6,
+      -17.7,
+      -17.9,
+      -17.3,
+      -17.3,
+      -18.1,
+      -13.3,
+      -14.0,
+      -15.5,
+      -16.2,
+      -16.7,
+      -17.6,
+      -17.5,
+      -18.6,
+      -18.2,
+      -18.4,
+      -18.8,
+      -18.3,
+      -18.5,
+      -19.7,
+      -19.5,
+      -20.4,
+      -11.1,
+      -15.3,
+      -11.2,
+      -17.0,
+      -10.9,
+      -16.6,
+      -11.3,
+      -17.3,
+      -11.1,
+      -17.7,
+      -11.0,
+      -17.6,
+      -10.8,
+      -17.3,
+      -11.3,
+      -17.4,
+      -11.3,
+      -14.5,
+      -11.6,
+      -16.1,
+      -11.3,
+      -17.1,
+      -11.3,
+      -18.1,
+      -11.1,
+      -17.2,
+      -11.3,
+      -16.5,
+      -11.4,
+      -17.9,
+      -11.2,
+      -18.6,
+      -11.1,
+      -15.5,
+      -11.4,
+      -18.0,
+      -11.0,
+      -17.4,
+      -11.3,
+      -17.3,
+      -11.2,
+      -17.3,
+      -11.4,
+      -17.3,
+      -10.9,
+      -17.9,
+      -11.0,
+      -16.9,
+      -10.7,
+      -14.0,
+      -11.2,
+      -16.2,
+      -11.4,
+      -16.6,
+      -11.3,
+      -17.7,
+      -17.8,
+      -16.9,
+      -18.7,
+      -16.7,
+      -17.9,
+      -16.6,
+      -16.0,
+      -15.9,
+      -10.5,
+      -14.0,
+      -11.2,
+      -14.4,
+      -11.1,
+      -14.8,
+      -11.0,
+      -15.0,
+      -11.0,
+      -14.7,
+      -11.0,
+      -14.8,
+      -10.8,
+      -15.0,
+      -11.0,
+      -15.4,
+      -11.0,
+      -14.0,
+      -11.4,
+      -14.3,
+      -11.1,
+      -15.3,
+      -11.5,
+      -15.0,
+      -11.3,
+      -14.3,
+      -11.3,
+      -14.3,
+      -11.1,
+      -15.0,
+      -11.2,
+      -15.2,
+      -11.0,
+      -13.8,
+      -11.3,
+      -15.0,
+      -11.1,
+      -15.1,
+      -11.1,
+      -15.1,
+      -11.1,
+      -14.7,
+      -11.1,
+      -14.6,
+      -10.9,
+      -14.3,
+      -11.0,
+      -15.0,
+      -10.6,
+      -14.0,
+      -11.4,
+      -14.4,
+      -11.1,
+      -14.8,
+      -11.3,
+      -14.8,
+      -11.2,
+      -14.7,
+      -11.4,
+      -14.4,
+      -11.1,
+      -14.6,
+      -11.3,
+      -14.6,
+      -11.2,
+      -17.8,
+      -21.9,
+      -19.1,
+      -21.4,
+      -18.7,
+      -19.3,
+      -19.1,
+      -20.1,
+      -20.5,
+      -26.5,
+      -20.1,
+      -22.4,
+      -20.3,
+      -20.6,
+      -20.3,
+      -14.4,
+      -15.9,
+      -18.9,
+      -18.7,
+      -20.8,
+      -21.1,
+      -19.5,
+      -22.2,
+      -21.2,
+      -19.7,
+      -24.7,
+      -19.3,
+      -22.6,
+      -19.7,
+      -19.3,
+      -24.1,
+      -14.1,
+      -17.2,
+      -20.6,
+      -23.6,
+      -25.6,
+      -27.4,
+      -28.4,
+      -29.9,
+      -32.0,
+      -35.1,
+      -36.5,
+      -36.7,
+      -39.0,
+      -40.8,
+      -43.1,
+      -45.2,
+      -50.1,
+      -51.2,
+      -52.3,
+      -54.3,
+      -56.2,
+      -57.8,
+      -56.0,
+      -58.9,
+      -62.9,
+      -65.0,
+      -61.3,
+      -53.9,
+      -48.3,
+      -43.5,
+      -38.3,
+      -33.3,
+      -11.2,
+      -14.4,
+      -11.5,
+      -14.8,
+      -11.0,
+      -15.2,
+      -11.1,
+      -15.7,
+      -11.0,
+      -15.3,
+      -11.2,
+      -15.2,
+      -10.8,
+      -15.5,
+      -11.4,
+      -16.2,
+      -11.0,
+      -13.8,
+      -11.2,
+      -14.2,
+      -11.0,
+      -14.9,
+      -11.2,
+      -15.3,
+      -11.2,
+      -15.4,
+      -11.2,
+      -15.1,
+      -11.1,
+      -15.2,
+      -11.4,
+      -15.9,
+      -11.0,
+      -14.7,
+      -11.2,
+      -14.9,
+      -11.2,
+      -15.9,
+      -11.4,
+      -16.4,
+      -11.5,
+      -16.1,
+      -11.4,
+      -15.8,
+      -11.2,
+      -16.2,
+      -11.4,
+      -16.1,
+      -10.7,
+      -13.8,
+      -11.4,
+      -14.8,
+      -11.4,
+      -15.5,
+      -11.7,
+      -15.6,
+      -13.7,
+      -12.5,
+      -15.9,
+      -12.2,
+      -14.5,
+      -13.6,
+      -17.3,
+      -15.5,
+      -10.9,
+      -14.4,
+      -11.5,
+      -15.0,
+      -10.9,
+      -15.2,
+      -11.4,
+      -14.9,
+      -11.2,
+      -15.2,
+      -11.4,
+      -15.1,
+      -11.1,
+      -15.7,
+      -11.6,
+      -15.2,
+      -11.1,
+      -13.3,
+      -11.4,
+      -14.4,
+      -11.3,
+      -14.8,
+      -11.7,
+      -15.1,
+      -11.5,
+      -14.9,
+      -11.5,
+      -14.3,
+      -11.3,
+      -15.4,
+      -11.6,
+      -15.8,
+      -10.8,
+      -13.6,
+      -11.4,
+      -14.3,
+      -11.3,
+      -13.4,
+      -11.3,
+      -13.5,
+      -11.4,
+      -20.2,
+      -22.2,
+      -24.0,
+      -24.8,
+      -26.8,
+      -28.9,
+      -31.7
+    ]
+  },
+  "detect": {
+    "reference_db": {
+      "sub": -6.774,
+      "mid": -9.991,
+      "hi": -20.875
+    },
+    "K_db": -11.374,
+    "K_rise": 5.0,
+    "k_db": -18.374,
+    "k_rise": 20.0,
+    "S_db": -12.491,
+    "S_rise": 9.0,
+    "h_db": -29.875,
+    "h_rise": 12.0
+  },
+  "gates": {
+    "tracker_agreement": {
+      "trackers": {
+        "librosa": 106.045,
+        "essentia": 107.198
+      },
+      "fit_bpm": 104.9986,
+      "pass": false
+    },
+    "grid_residual_ms": {
+      "rms": 0.81,
+      "worst": 2.95,
+      "drift": 1.27,
+      "pass": true
+    },
+    "hits_detected": {
+      "bar_types": 26,
+      "types": [
+        "........",
+        ".......h",
+        "...h....",
+        ".hhh....",
+        "K.K.K.K.",
+        "K.KhK.K.",
+        "K.KhKhK.",
+        "K.KhKhXh",
+        "KhK.K.Kh",
+        "KhK.KhKh",
+        "KhXhKhKh",
+        "KhXhXhKh",
+        "Sh.h..h.",
+        "X.......",
+        "X......h",
+        "X.K.KhXh",
+        "X.X.KhXh",
+        "X.X.X.Kh",
+        "XhKhKhKh",
+        "XhKhXhKh",
+        "XhKhXhXh",
+        "XhXhKhX.",
+        "XhXhKhXh",
+        "XhXhXhK.",
+        "XhXhXhKh",
+        "XhXhXhXh"
+      ],
+      "margins_db": {
+        "K": 0.88,
+        "S": 0.01,
+        "h": 0.0
+      },
+      "thin_margins": [
+        {
+          "class": "K",
+          "margin_db": 0.88,
+          "cells": [
+            "11.1",
+            "16.4+"
+          ]
+        },
+        {
+          "class": "S",
+          "margin_db": 0.01,
+          "cells": [
+            "33.3",
+            "35.4"
+          ]
+        },
+        {
+          "class": "h",
+          "margin_db": 0.0,
+          "cells": [
+            "12.2+",
+            "12.3+"
+          ]
+        }
+      ],
+      "pass": true
+    },
+    "bar_count_closes": {
+      "pickup_s": 0.0093,
+      "bars": 46,
+      "bars_end_s": 105.152,
+      "tail_s": 4.928,
+      "seconds": 110.08,
+      "pass": true
+    },
+    "click_track_by_ear": {
+      "pass": null
+    },
+    "recording_check": {
+      "pass": null
+    },
+    "onset_strength_check": {
+      "beats": 108,
+      "constant_ms": 7.72,
+      "rms_ms": 1.07,
+      "worst_ms": 4.74,
+      "own_fit_bpm": 104.9987,
+      "own_fit_rms_ms": 1.02,
+      "drift_ms_first_to_last": 1.01,
+      "pass": true,
+      "note": "Not the tool: the peak of librosa onset strength (all bands, 1.45 ms steps) nearest every beat of every bar that has the drum beat, against the grid, one constant removed."
+    },
+    "bar_phase_check": {
+      "bar_lines": [
+        {
+          "at": "9.1",
+          "onset_minus_grid_ms": 4.7,
+          "level_jump_db": 9.5
+        },
+        {
+          "at": "17.1",
+          "onset_minus_grid_ms": 1.8,
+          "level_jump_db": 6.2
+        },
+        {
+          "at": "25.1",
+          "onset_minus_grid_ms": 1.8,
+          "level_jump_db": 3.9
+        },
+        {
+          "at": "29.1",
+          "onset_minus_grid_ms": 3.3,
+          "level_jump_db": 10.6
+        },
+        {
+          "at": "33.1",
+          "onset_minus_grid_ms": 0.3,
+          "level_jump_db": 22.1
+        }
+      ],
+      "pass": true,
+      "note": "The changes of section (beat in, drop, drums out, the hit, the return) start on bar lines of the grid that begins at bar1_s. One beat later, where the tool first put bar 1, they would all fall on beat 4."
+    }
+  },
+  "landmarks": [
+    {
+      "what": "soft note before the beat enters",
+      "at": "8.4",
+      "grid_s": 17.724,
+      "onset_s": 17.724,
+      "onset_minus_grid_ms": 0.0,
+      "strength_over_floor": 9.05,
+      "level_jump_db": 0.6,
+      "cell": "."
+    },
+    {
+      "what": "the beat enters",
+      "at": "9.1",
+      "grid_s": 18.295,
+      "onset_s": 18.3,
+      "onset_minus_grid_ms": 4.7,
+      "strength_over_floor": 8.36,
+      "level_jump_db": 9.5,
+      "cell": "K"
+    },
+    {
+      "what": "the roll starts, no kick",
+      "at": "16.1",
+      "grid_s": 34.295,
+      "onset_s": 34.295,
+      "onset_minus_grid_ms": 0.4,
+      "strength_over_floor": 38.61,
+      "level_jump_db": 0.4,
+      "cell": "S"
+    },
+    {
+      "what": "the drop",
+      "at": "17.1",
+      "grid_s": 36.581,
+      "onset_s": 36.583,
+      "onset_minus_grid_ms": 1.8,
+      "strength_over_floor": 24.67,
+      "level_jump_db": 6.2,
+      "cell": "X"
+    },
+    {
+      "what": "drums out, one low note",
+      "at": "25.1",
+      "grid_s": 54.866,
+      "onset_s": 54.868,
+      "onset_minus_grid_ms": 1.8,
+      "strength_over_floor": 18.46,
+      "level_jump_db": 3.9,
+      "cell": "X"
+    },
+    {
+      "what": "the one hit",
+      "at": "29.1",
+      "grid_s": 64.009,
+      "onset_s": 64.013,
+      "onset_minus_grid_ms": 3.3,
+      "strength_over_floor": 13.37,
+      "level_jump_db": 10.6,
+      "cell": "."
+    },
+    {
+      "what": "the full beat returns",
+      "at": "33.1",
+      "grid_s": 73.152,
+      "onset_s": 73.153,
+      "onset_minus_grid_ms": 0.3,
+      "strength_over_floor": 33.96,
+      "level_jump_db": 22.1,
+      "cell": "X"
+    },
+    {
+      "what": "the bar with its kick off the beat",
+      "at": "40.1",
+      "grid_s": 89.152,
+      "onset_s": 89.155,
+      "onset_minus_grid_ms": 3.2,
+      "strength_over_floor": 12.96,
+      "level_jump_db": 2.0,
+      "cell": "."
+    },
+    {
+      "what": "the beat again",
+      "at": "41.1",
+      "grid_s": 91.438,
+      "onset_s": 91.438,
+      "onset_minus_grid_ms": 0.3,
+      "strength_over_floor": 25.99,
+      "level_jump_db": 5.1,
+      "cell": "X"
+    },
+    {
+      "what": "the last kick",
+      "at": "46.1",
+      "grid_s": 102.867,
+      "onset_s": 102.867,
+      "onset_minus_grid_ms": 0.3,
+      "strength_over_floor": 25.13,
+      "level_jump_db": 2.6,
+      "cell": "X"
+    },
+    {
+      "what": "the last note",
+      "at": "46.2+",
+      "grid_s": 103.724,
+      "onset_s": 103.726,
+      "onset_minus_grid_ms": 2.3,
+      "strength_over_floor": 5.41,
+      "level_jump_db": -1.4,
+      "cell": "."
+    }
+  ],
+  "bar_40_onsets": [
+    {
+      "s": 89.155,
+      "sixteenth": 0.02,
+      "strength_over_floor": 12.96
+    },
+    {
+      "s": 89.301,
+      "sixteenth": 1.04,
+      "strength_over_floor": 4.12
+    },
+    {
+      "s": 89.438,
+      "sixteenth": 2.0,
+      "strength_over_floor": 25.39
+    },
+    {
+      "s": 89.581,
+      "sixteenth": 3.0,
+      "strength_over_floor": 33.01
+    },
+    {
+      "s": 89.727,
+      "sixteenth": 4.03,
+      "strength_over_floor": 15.66
+    },
+    {
+      "s": 89.869,
+      "sixteenth": 5.02,
+      "strength_over_floor": 5.77
+    },
+    {
+      "s": 90.012,
+      "sixteenth": 6.02,
+      "strength_over_floor": 23.25
+    },
+    {
+      "s": 90.155,
+      "sixteenth": 7.02,
+      "strength_over_floor": 12.33
+    },
+    {
+      "s": 90.299,
+      "sixteenth": 8.03,
+      "strength_over_floor": 6.04
+    },
+    {
+      "s": 90.441,
+      "sixteenth": 9.02,
+      "strength_over_floor": 18.29
+    },
+    {
+      "s": 90.586,
+      "sixteenth": 10.04,
+      "strength_over_floor": 12.67
+    },
+    {
+      "s": 90.756,
+      "sixteenth": 11.23,
+      "strength_over_floor": 8.56
+    },
+    {
+      "s": 90.874,
+      "sixteenth": 12.05,
+      "strength_over_floor": 7.98
+    },
+    {
+      "s": 91.013,
+      "sixteenth": 13.03,
+      "strength_over_floor": 4.77
+    },
+    {
+      "s": 91.157,
+      "sixteenth": 14.03,
+      "strength_over_floor": 12.92
+    },
+    {
+      "s": 91.297,
+      "sixteenth": 15.02,
+      "strength_over_floor": 9.47
+    },
+    {
+      "s": 91.39,
+      "sixteenth": 15.67,
+      "strength_over_floor": 1.41
+    }
+  ],
+  "tail_level": [
+    {
+      "from_s": 104.0,
+      "level_db": -25.3
+    },
+    {
+      "from_s": 104.5,
+      "level_db": -29.3
+    },
+    {
+      "from_s": 105.0,
+      "level_db": -33.2
+    },
+    {
+      "from_s": 105.5,
+      "level_db": -36.8
+    },
+    {
+      "from_s": 106.0,
+      "level_db": -41.7
+    },
+    {
+      "from_s": 106.5,
+      "level_db": -45.7
+    },
+    {
+      "from_s": 107.0,
+      "level_db": -50.9
+    },
+    {
+      "from_s": 107.5,
+      "level_db": -54.5
+    },
+    {
+      "from_s": 108.0,
+      "level_db": -59.0
+    },
+    {
+      "from_s": 108.5,
+      "level_db": -65.6
+    },
+    {
+      "from_s": 109.0,
+      "level_db": -74.6
+    },
+    {
+      "from_s": 109.5,
+      "level_db": -93.2
+    }
+  ]
+}

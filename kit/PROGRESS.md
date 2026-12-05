@@ -1,0 +1,244 @@
+# Progress
+
+The Builder's memory. Read it at the start of every task and after every compaction, then read `AGENTS.md` whole: its Memory section lists what to read next. Keep every section. Write `none` where there is nothing.
+
+## Status
+
+- Build: not started
+- Phase: none
+- Step in hand: none (the step numbers of the phase that are done, the one in hand, and the next thing to do; written again at every status)
+- Review: not reached
+- Quality check: not reached
+- Extensions: 0
+- Shared rules: `kit/shared/` copied from `studio-workflow` at commit: 7921650d2b5e2288accaab67160e6c841546b52b (the planner's copy, Dec 4, 2026; Phase 0 copies again and writes the commit here)
+- Wake-up: not set
+- Review page: none
+- Working address: none (the build's own preview address, `host.whileBuilding`, written at Phase 0, step 10; every status carries it)
+- Public address: none (the address on Brandon's Vercel project, written when he connects it; `host.public`)
+- Repo is private: not measured
+
+## Opener
+
+none
+
+## Latest pictures
+
+none
+
+## Clock
+
+Last tick of `npm run clock`.
+
+none
+
+## Phases
+
+| Phase | Plain summary (one line) | Brandon receives | Status |
+| --- | --- | --- | --- |
+| 0 | Ground truth: the repo, the shared rules, the clock, the pictures checked, the weather sources tried from a browser, one rough glass cloud over water at a working address | The first status with the contact sheet of the approved pictures; then the test scene on three sizes, the working address and the probe address | pending |
+| 1 | The rough cut: the approved pictures laid on the music by the cue sheet, and the app's skeleton with every address in three layouts | Preview 01 as a video file, the working address with the skeleton, the working review page | pending |
+| 2 | Engine and blockout: the whole app and the whole film end to end on stand-ins, with the real cameras, type, data, clocks and moves | Preview 02, the whole film as a blockout on the music, and every screen walkable at the working address | pending |
+| 3 | The look sample: the unit `rainbow`, the Now screen at the moment, taken toward the bar on the three layouts | The look sample beside `desktop-01`, `ipad-01` and `iphone-01`, its close-up beside `showcase-rainbow`, and a clip of one loop | pending |
+| 4 | The other 40 units in five lanes, Live mode against the real sources, the film's own scenes, the first loop preview | Each unit beside its approved picture as it lands, new numbered previews, the loop's preview, the working address in every status | pending |
+| 5 | The whole product: one visitor's pass on three layouts, the whole film with nothing standing in, sound mixed, then the build freezes | The whole film as the next numbered preview with its music, the working address, the Vercel steps | pending |
+| 6 | Quality finish and delivery: final scores on the frozen build, the final render at the size Brandon names, the loop, the gauntlet, the package | The With Prompt cut, the Without Prompt cut, the portfolio looping video, the portfolio screenshot, the public address, the review page folder, `README.md`, the portfolio package | pending |
+
+## Units
+
+| Unit | State | Rounds run | Score | Lowest of the five | Commit | What ended its loop |
+| --- | --- | --- | --- | --- | --- | --- |
+| `rainbow` | not started | 0 | | | | |
+| `sunny` | not started | 0 | | | | |
+| `partly_cloudy` | not started | 0 | | | | |
+| `cloudy` | not started | 0 | | | | |
+| `rain` | not started | 0 | | | | |
+| `showers` | not started | 0 | | | | |
+| `heavy_rain` | not started | 0 | | | | |
+| `thunderstorm` | not started | 0 | | | | |
+| `snow` | not started | 0 | | | | |
+| `blizzard` | not started | 0 | | | | |
+| `ice` | not started | 0 | | | | |
+| `fog` | not started | 0 | | | | |
+| `haze` | not started | 0 | | | | |
+| `smoke` | not started | 0 | | | | |
+| `dust` | not started | 0 | | | | |
+| `windy` | not started | 0 | | | | |
+| `hot` | not started | 0 | | | | |
+| `cold` | not started | 0 | | | | |
+| `tornado` | not started | 0 | | | | |
+| `hurricane` | not started | 0 | | | | |
+| `clear_night` | not started | 0 | | | | |
+| `stars` | not started | 0 | | | | |
+| `partly_cloudy_night` | not started | 0 | | | | |
+| `full_moon` | not started | 0 | | | | |
+| `northern_lights` | not started | 0 | | | | |
+| `tonight` | not started | 0 | | | | |
+| `week` | not started | 0 | | | | |
+| `wind` | not started | 0 | | | | |
+| `humidity` | not started | 0 | | | | |
+| `pressure` | not started | 0 | | | | |
+| `sun` | not started | 0 | | | | |
+| `moon` | not started | 0 | | | | |
+| `map` | not started | 0 | | | | |
+| `storm` | not started | 0 | | | | |
+| `places` | not started | 0 | | | | |
+| `icons` | not started | 0 | | | | |
+| `glyphs` | not started | 0 | | | | |
+| `interface` | not started | 0 | | | | |
+| `street` | not started | 0 | | | | |
+| `stage` | not started | 0 | | | | |
+| `desk` | not started | 0 | | | | |
+
+### Parts
+
+Parts not built yet, with state and why.
+
+none
+
+## Sound
+
+- ElevenLabs budget: 0 for this chat (the opener, and `elevenlabs.cap`). This chat makes no call.
+- Ledger: no calls made, 0 credits spent
+- The track's record: `audio/records/music.md`, written at planning. This chat reads it and does not change it.
+
+## Workspace record
+
+none
+
+Recorded days (`kit/spec/DATA.md`, 10.12 Recorded days). One line each: the id, when it was made in Mountain Time, what it holds (NWS replies only, or the Map's files as well), and whether its manifest test is green.
+
+- none
+- The recorded day the film uses (`film.realDataDay`): none (written at the Phase 5 gate, with why it was chosen)
+
+## Tool record
+
+none
+
+## Source record
+
+none
+
+## Pinned versions
+
+none
+
+## Render budget
+
+none
+
+## Judged list
+
+none
+
+## Look lock
+
+none
+
+## Decisions made by the Builder
+
+none
+
+## Notes from Brandon
+
+none
+
+## Probe results
+
+none
+
+## Declined issues
+
+none
+
+## Open items
+
+none
+
+## Review items not done
+
+none
+
+## For Brandon to decide
+
+none
+
+## Running jobs
+
+none
+
+## Running agents
+
+none
+
+## Rounds
+
+none
+
+## Final scores
+
+none
+
+## QA results
+
+none
+
+## Failed QA items
+
+none
+
+## Last report block
+
+none
+
+## Push log
+
+none
+
+## Session log
+
+none
+
+## From planning (Dec 4, 2026)
+
+Written by the planner for the first task. Times are Mountain Time. This section is a record: add nothing to it and change nothing in it.
+
+What exists, and how far it was checked:
+
+- No code was written and nothing was drawn in 3D at planning. Every line of the kit about how a thing renders, how fast it runs or how it looks in motion is STATED or UNKNOWN until you measure it here. `kit/03-METHOD.md`, What has been measured before, lists what Brandon's earlier builds measured; none of it was measured on this project.
+- The approved pictures: 178 keys under `references/approved/`, with their hashes in `references/approved/MANIFEST.sha256`. MEASURED at planning. Brandon's approvals, in his words with their dates, are in `AGENTS.md`, What you are making.
+- The config, `config/showcase.json`: compiled from the kit at planning and checked by a script against every config key a kit file names. Every null in it is on purpose and is of a sort listed in `kit/05-ARCHITECTURE.md`, The config: a value the kit's own tables give as none, or one of four the build writes when it exists (the two addresses of `host`, a unit's owner, a still's frame number).
+- The camera figures of `kit/spec/MOTION.md`, section 12: measured from the 48 approved pictures and solved on a working sheet (`references/drafts/reports/`). They are starting numbers. Phase 2 measures the pictures again and the picture decides.
+- The weather sources of `kit/spec/DATA.md`: each line marked MEASURED there was called at planning from a shell, on the date beside it. Whether a browser may read each source is UNKNOWN until Phase 0, step 16.
+- The track: made and accepted. The file is `Weather App - Track - 1m50s.wav` in the private repo `repo.soundRepo`; its hash is `music.sha256`.
+- How the track was made: in the planning chat, on Brandon's word, Dec 4, 2026, 8:00 PM MT: "Sure go ahead and do that. Make the track and share it here in the chat and will review it together." He accepted it, Dec 4, 2026, 9:41 PM MT: "This song is perfect!" Its record is `audio/records/music.md`. This chat makes no music.
+- The track's length and tempo: 1 minute 50 seconds, 105 beats a minute, 46 bars and a ring-out.
+- How the map was proven: `cut/MAP.json`, as `kit/spec/FILM.md`, The track and the map, tells it.
+- The cue sheet: `cut/cues.json`. The body of the film holds 20 shots and 69 cues (`kit/spec/FILM.md`, The ten parts). Nine cues are fixed and are named in `kit/spec/FILM.md`, The cues the builder may move.
+
+What is settled:
+
+- Brandon's own words. They stand in quotes with their dates in `AGENTS.md` and across the kit. Nothing else in the kit is his word.
+- The planner's rulings. Each stands where it applies, marked "Planner's ruling", so that the build never waits for an answer. Brandon's word changes any of them. The 35 settled points (`settled` in the config; `kit/06-ASSETS.md`, Settled differences) are the places where the kit beats an approved picture, each with its reason.
+- The planning record is `references/drafts/`. Its `README.md` says what each file is. Nothing in it is an instruction.
+
+What is still Brandon's. Each is asked once, at its own time, and holds only what it names (`AGENTS.md`, Never waiting on Brandon):
+
+- The final resolution and the render host, before the final render.
+- Connecting his Vercel project, at the Phase 5 gate.
+- His answer at a quality check.
+- A major change to the look, if one ever arises. It is shown to him first, with a picture, and the rest of the work carries on. His words (setup form, Dec 3, 2026): "if something huge comes up that changes a major part of the visual side of the application that needs to come to me and get approval first".
+- Beyond these four, the planner left no question open with him at the handover.
+
+What is UNKNOWN and measured first. Each has a test and a path for either outcome where it is listed, so none holds the build:
+
+- This workspace: `kit/08-BUILD-ORDER.md`, Phase 0, steps 5 to 8, 13 and 17 to 21 (what a delivered message carries, the wake-up, what a sandbox agent can do, seconds per frame, the glass route, the routes of the working host).
+- The data: `kit/spec/DATA.md`, 13. To measure in Phase 0 (18 rows).
+- Motion and camera: `kit/spec/MOTION.md`, 11.3 What is still unknown, and the two lists of open measurements (after section 3 and after section 12).
+- The terms of use of NASA's moon kit: `kit/06-ASSETS.md`.
+
+Where the planner expects the hard parts, largest first. This is a judgement, not a measurement:
+
+1. Thick glass with moving vapour inside it, with rain, rings and a bow, at a steady frame rate on a phone. `kit/03-METHOD.md` names the ways and their fallbacks; Phase 0, step 18, chooses one on evidence.
+2. Seconds per frame in the cloud at 3840 by 2160. The cloud draws in software. Phase 0, step 17, measures it and `npm run budget` sets what the previews and the final render can afford.
+3. The street shots. A walker and a hand are the one part of the film that the app does not draw. The proof shot in Phase 1 says whether generated video can tell it; the fallback is named in `kit/spec/FILM.md`.
+4. Forty-one units inside 36 quality hours. Units are first made in the order of `kit/08-BUILD-ORDER.md`, Phase 4, Lane 1, outside the clock. The clock is spent on the look sample first, then on the lowest unit that has no stand-in left (`kit/08-BUILD-ORDER.md`, First making and the clock).

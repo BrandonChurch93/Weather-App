@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Weather App - Places desktop v2</title>
+<meta name="viewport" content="width=1194"><style>
+@font-face { font-family: "Inter"; src: url("../fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1408px; height: 792px; overflow: hidden; background: #070b1f; }
+body { font-family: "Inter", sans-serif; color: #fff; font-optical-sizing: auto;
+       font-feature-settings: "tnum" 1, "calt" 1, "case" 0; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.frame { position: relative; width: 1408px; height: 792px; overflow: hidden; }
+.plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+.plate.mirror { transform: scaleX(-1); }
+.scrim { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- type: four sizes ---------- */
+.t-hero  { font-size: var(--hero); font-weight: 200; letter-spacing: -0.05em; line-height: 0.82; }
+.t-title { font-size: var(--title); font-weight: 560; letter-spacing: -0.012em; line-height: 1.15; }
+.t-body  { font-size: var(--body); font-weight: 450; letter-spacing: -0.003em; line-height: 1.38; }
+.t-label { font-size: var(--label); font-weight: 600; letter-spacing: 0.085em; line-height: 1.2; text-transform: uppercase; font-feature-settings: "tnum" 1, "case" 1; }
+.ink2 { color: rgba(255,255,255,0.76); }
+.rain { color: #9ad6ff; }
+
+/* ---------- glass ---------- */
+.glass { position: absolute; border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.07) 100%),
+    rgba(9,14,38,0.36);
+  -webkit-backdrop-filter: blur(30px) saturate(165%); backdrop-filter: blur(30px) saturate(165%);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255,255,255,0.62),
+    inset 0 0 0 1px rgba(255,255,255,0.13),
+    inset 0 -1.2px 0 rgba(255,255,255,0.16),
+    inset 0 22px 34px -22px rgba(255,255,255,0.24),
+    inset 0 -26px 38px -30px rgba(140,170,255,0.20),
+    0 34px 70px -26px rgba(1,4,20,0.72),
+    0 3px 10px rgba(1,4,20,0.28); }
+.pill { border-radius: 999px; }
+.hair { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 30%, rgba(255,255,255,0.22) 70%, rgba(255,255,255,0) 100%); width: 1px; }
+
+/* ---------- top line: three small pieces ---------- */
+.place { position: absolute; left: var(--m); top: calc(var(--m) - 4px); }
+.place .t-body { margin-top: 3px; }
+.nav { left: 50%; top: var(--m); height: 44px; transform: translateX(-50%); display: flex; align-items: center; padding: 4px; gap: 2px; }
+.nav span { height: 36px; padding: 0 20px; display: flex; align-items: center; border-radius: 999px; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.nav .on { background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 0 0 1px rgba(255,255,255,0.30), 0 6px 14px -6px rgba(0,0,0,0.5); }
+.search { right: var(--m); top: var(--m); width: 236px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.search svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- hero block ---------- */
+.hero { position: absolute; left: var(--m); }
+.hero .t-hero { margin-left: calc(var(--hero) * -0.069); }
+.hero .cond { margin-top: 8px; }
+.stats { display: flex; gap: 0; margin-top: 22px; }
+.stat { padding-right: 26px; margin-right: 26px; position: relative; }
+.stat:not(:last-child)::after { content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 1px; background: rgba(255,255,255,0.26); }
+.stat:last-child { padding-right: 0; margin-right: 0; }
+.stat .t-title { margin-top: 5px; }
+.line { margin-top: 24px; display: flex; align-items: flex-start; gap: 12px; max-width: 330px; }
+.spectrum { flex: none; width: 3px; height: 40px; border-radius: 2px; margin-top: 1px;
+  background: linear-gradient(180deg, #ff5f6d, #ffb347 22%, #ffe66d 40%, #6ee7a8 58%, #5ac8fa 76%, #a78bfa); box-shadow: 0 0 12px rgba(255,255,255,0.35); }
+
+.frost { position: absolute; background: rgba(8,12,34,0.34); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 18px 30px -22px rgba(255,255,255,0.16); }
+
+/* ---------- pieces placed by the generator ---------- */
+.abs { position: absolute; }
+.c { text-align: center; }
+.r { text-align: right; }
+.icon { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,12,0.45)); }
+.track { position: absolute; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); }
+.fill { position: absolute; top: 0; height: 6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,0.22), inset 0 1px 0 rgba(255,255,255,0.55); }
+.dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgba(8,12,34,0.85), 0 0 10px rgba(255,255,255,0.8); }
+.rowline { position: absolute; height: 1px; background: rgba(255,255,255,0.10); }
+
+:root { --hero:164px; --title:22px; --body:15px; --label:11px; --m:44px; }
+html, body, .frame { width:1194px; height:834px; }</style><style>
+:root { --cond:28px; --val:17px; --sec:13px; --lab:12px; }
+.hero .cond { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; margin-top: 12px; }
+.t-val { font-size: var(--val); font-weight: 600; line-height: 22px; letter-spacing: -0.006em; white-space: nowrap; }
+.t-sec { font-size: var(--sec); font-weight: 500; line-height: 18px; color: rgba(255,255,255,0.74); white-space: nowrap; }
+.t-lab { font-size: var(--lab); font-weight: 600; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.85);
+         white-space: nowrap; font-feature-settings: "tnum" 1, "case" 1; }
+.t-lab.on { color: #fff; }
+.t-unit { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.74); margin-left: 3px; letter-spacing: 0; }
+.t-unit.pct { margin-left: 1px; }
+.t-line { font-size: 15px; font-weight: 500; line-height: 20px; color: rgba(255,255,255,0.88); white-space: nowrap; }
+.t-sent { font-size: 16px; font-weight: 500; line-height: 22px; letter-spacing: -0.004em; }
+.line .spectrum { height: 40px; margin-top: 2px; }
+.t-sec.pop, .pop { color: #9ad6ff; font-weight: 600; }
+.float { text-shadow: 0 1px 14px rgba(4,6,22,0.6); }
+.smoke { position: absolute; filter: blur(9px); }
+.hairv { position: absolute; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.2) 25%, rgba(255,255,255,0.2) 75%, rgba(255,255,255,0)); }
+.hairh { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.18) 12%, rgba(255,255,255,0.18) 88%, rgba(255,255,255,0)); }
+.nowdot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+.irow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.irow img { flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.icell { position: absolute; white-space: nowrap; }
+.icell .t-lab { display: block; } .icell .t-val { display: block; margin-top: 2px; }
+</style></head><body>
+<div class="frame">
+<img src="../plates/ipad-16.jpg" style="position:absolute;left:-81.8px;top:-79.9px;width:1351.7px;height:1030.1px;">
+<div class="scrim" style="background:linear-gradient(180deg, rgba(4,6,22,0.520) 0px, rgba(4,6,22,0.398) 24px, rgba(4,6,22,0.292) 48px, rgba(4,6,22,0.203) 71px, rgba(4,6,22,0.130) 95px, rgba(4,6,22,0.073) 119px, rgba(4,6,22,0.033) 142px, rgba(4,6,22,0.008) 166px, rgba(4,6,22,0.000) 190px)"></div>
+<style>
+.cdot { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 8px rgba(255,255,255,0.9); }
+.cdot.sel { width:10px; height:10px; box-shadow:0 0 0 1.5px rgba(8,12,34,0.55), 0 0 0 4.5px rgba(255,255,255,0.25), 0 0 14px rgba(255,220,170,0.95); }      /* fix round: a thin dark ring, the tone of the other dots, so the disc holds on white cloud */
+.cdot.storm { background:#e3d9ff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 10px #b79cff; }
+.cchip { position:absolute; height:24px; padding:0 9px; border-radius:12px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  font-size:13px; line-height:24px; letter-spacing:0; background:rgba(7,10,30,0.70);
+  -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.20), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip.sel { background:rgba(7,10,30,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.46), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip .n { font-weight:500; color:rgba(255,255,255,0.88); }
+.cchip .v { font-weight:600; color:#fff; font-feature-settings:"tnum" 1; }
+.cchip .u { font-weight:500; color:rgba(255,255,255,0.76); margin-left:-3px; }
+.cchip .x { font-weight:500; color:rgba(255,255,255,0.76); }
+.leader { position:absolute; height:1px; background:rgba(255,255,255,0.72); }
+.ltabs { position:absolute; display:flex; gap:24px; white-space:nowrap; }
+.ltabs span { position:relative; font-size:15px; font-weight:500; line-height:20px; padding-bottom:7px; color:rgba(255,255,255,0.82); text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.ltabs .on { color:#fff; font-weight:600; }
+.ltabs .on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:1px; background:#fff; }
+.legend .barl { height:4px; border-radius:2px; box-shadow:0 0 0 1px rgba(255,255,255,0.10), 0 1px 6px rgba(4,6,22,0.5); }
+.legend .ticks { display:flex; justify-content:space-between; margin-top:6px; }
+.head28 { font-size:28px; font-weight:560; letter-spacing:-0.018em; line-height:32px; white-space:nowrap; }
+.pcell { position:absolute; white-space:nowrap; text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.prow { display:flex; justify-content:space-between; align-items:baseline; }
+.pname { font-size:var(--title); font-weight:560; letter-spacing:-0.012em; line-height:28px; }
+.ptemp { font-size:var(--title); font-weight:400; letter-spacing:-0.02em; line-height:28px; font-feature-settings:"tnum" 1; }
+.phi { font-size:var(--sec); font-weight:600; line-height:18px; color:#fff; }
+.plo { margin-left:7px; }
+</style>
+<div class="abs" style="left:0;top:701.58px;width:1194px;height:2.26px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-878.04px;width:1286.53px;height:1131.34px"></div><div class="abs" style="left:0;top:702.84px;width:1194px;height:2.63px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-1138.02px;width:1286.53px;height:1464.23px"></div><div class="abs" style="left:0;top:704.47px;width:1194px;height:3.00px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-1398.75px;width:1286.53px;height:1797.13px"></div><div class="abs" style="left:0;top:706.47px;width:1194px;height:3.37px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-1660.22px;width:1286.53px;height:2130.02px"></div><div class="abs" style="left:0;top:708.84px;width:1194px;height:3.74px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-1922.42px;width:1286.53px;height:2462.91px"></div><div class="abs" style="left:0;top:711.58px;width:1194px;height:4.11px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-2185.37px;width:1286.53px;height:2795.80px"></div><div class="abs" style="left:0;top:714.69px;width:1194px;height:4.48px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-2449.06px;width:1286.53px;height:3128.69px"></div><div class="abs" style="left:0;top:718.17px;width:1194px;height:4.85px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-2713.49px;width:1286.53px;height:3461.58px"></div><div class="abs" style="left:0;top:722.02px;width:1194px;height:5.22px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-2978.66px;width:1286.53px;height:3794.48px"></div><div class="abs" style="left:0;top:726.24px;width:1194px;height:5.59px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-3244.58px;width:1286.53px;height:4127.37px"></div><div class="abs" style="left:0;top:730.83px;width:1194px;height:5.96px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-3511.23px;width:1286.53px;height:4460.26px"></div><div class="abs" style="left:0;top:735.79px;width:1194px;height:6.33px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-3778.62px;width:1286.53px;height:4793.15px"></div><div class="abs" style="left:0;top:741.12px;width:1194px;height:6.70px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-4046.75px;width:1286.53px;height:5126.04px"></div><div class="abs" style="left:0;top:746.83px;width:1194px;height:7.07px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-4315.63px;width:1286.53px;height:5458.93px"></div><div class="abs" style="left:0;top:752.90px;width:1194px;height:7.44px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-4585.24px;width:1286.53px;height:5791.83px"></div><div class="abs" style="left:0;top:759.34px;width:1194px;height:7.81px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-4855.60px;width:1286.53px;height:6124.72px"></div><div class="abs" style="left:0;top:766.16px;width:1194px;height:8.18px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-5126.70px;width:1286.53px;height:6457.61px"></div><div class="abs" style="left:0;top:773.34px;width:1194px;height:8.55px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-5398.53px;width:1286.53px;height:6790.50px"></div><div class="abs" style="left:0;top:780.90px;width:1194px;height:8.92px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-5671.11px;width:1286.53px;height:7123.39px"></div><div class="abs" style="left:0;top:788.82px;width:1194px;height:9.30px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-5944.43px;width:1286.53px;height:7456.28px"></div><div class="abs" style="left:0;top:797.12px;width:1194px;height:9.67px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-6218.49px;width:1286.53px;height:7789.18px"></div><div class="abs" style="left:0;top:805.78px;width:1194px;height:10.04px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-6493.29px;width:1286.53px;height:8122.07px"></div><div class="abs" style="left:0;top:814.82px;width:1194px;height:10.41px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-6768.83px;width:1286.53px;height:8454.96px"></div><div class="abs" style="left:0;top:824.22px;width:1194px;height:10.78px;overflow:hidden"><img src="../assets/N14_PlacesTab_1.jpg" style="position:absolute;left:-49.25px;top:-7045.11px;width:1286.53px;height:8787.85px"></div>
+<div class="abs" style="left:0;top:0;width:1194px;height:834px;background:radial-gradient(119px 90px at 10.41% 90.89%, rgba(5,8,28,0.740) 0%, rgba(5,8,28,0.567) 12%, rgba(5,8,28,0.416) 25%, rgba(5,8,28,0.289) 38%, rgba(5,8,28,0.185) 50%, rgba(5,8,28,0.104) 62%, rgba(5,8,28,0.046) 75%, rgba(5,8,28,0.012) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(113px 90px at 30.30% 90.89%, rgba(5,8,28,0.740) 0%, rgba(5,8,28,0.567) 12%, rgba(5,8,28,0.416) 25%, rgba(5,8,28,0.289) 38%, rgba(5,8,28,0.185) 50%, rgba(5,8,28,0.104) 62%, rgba(5,8,28,0.046) 75%, rgba(5,8,28,0.012) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(116px 90px at 49.89% 90.89%, rgba(5,8,28,0.740) 0%, rgba(5,8,28,0.567) 12%, rgba(5,8,28,0.416) 25%, rgba(5,8,28,0.289) 38%, rgba(5,8,28,0.185) 50%, rgba(5,8,28,0.104) 62%, rgba(5,8,28,0.046) 75%, rgba(5,8,28,0.012) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(114px 90px at 69.61% 90.89%, rgba(5,8,28,0.740) 0%, rgba(5,8,28,0.567) 12%, rgba(5,8,28,0.416) 25%, rgba(5,8,28,0.289) 38%, rgba(5,8,28,0.185) 50%, rgba(5,8,28,0.104) 62%, rgba(5,8,28,0.046) 75%, rgba(5,8,28,0.012) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(119px 90px at 89.61% 90.89%, rgba(5,8,28,0.740) 0%, rgba(5,8,28,0.567) 12%, rgba(5,8,28,0.416) 25%, rgba(5,8,28,0.289) 38%, rgba(5,8,28,0.185) 50%, rgba(5,8,28,0.104) 62%, rgba(5,8,28,0.046) 75%, rgba(5,8,28,0.012) 88%, rgba(5,8,28,0.000) 100%),linear-gradient(0deg, rgba(4,6,22,0.720) 0px, rgba(4,6,22,0.551) 31px, rgba(4,6,22,0.405) 62px, rgba(4,6,22,0.281) 94px, rgba(4,6,22,0.180) 125px, rgba(4,6,22,0.101) 156px, rgba(4,6,22,0.045) 188px, rgba(4,6,22,0.011) 219px, rgba(4,6,22,0.000) 250px)"></div>
+<div class="abs" style="left:0;top:0;width:1194px;height:834px;background:linear-gradient(0deg, rgba(4,6,22,0.380) 0px, rgba(4,6,22,0.380) 122px, rgba(4,6,22,0.308) 126px, rgba(4,6,22,0.243) 131px, rgba(4,6,22,0.186) 135px, rgba(4,6,22,0.137) 140px, rgba(4,6,22,0.095) 144px, rgba(4,6,22,0.061) 148px, rgba(4,6,22,0.034) 153px, rgba(4,6,22,0.015) 157px, rgba(4,6,22,0.004) 162px, rgba(4,6,22,0.000) 166px)"></div>
+<div class="abs" style="left:806.5px;top:684px;width:29.0px;height:150px;mix-blend-mode:darken;background:linear-gradient(180deg, rgba(17,32,65,0.000) 0px, rgba(16,24,62,0.444) 8px, rgba(35,41,81,1.000) 16px, rgba(33,39,78,1.000) 24px, rgba(30,36,74,1.000) 32px, rgba(26,33,67,1.000) 40px, rgba(25,30,63,1.000) 48px, rgba(21,26,58,1.000) 56px, rgba(17,23,53,1.000) 64px, rgba(16,21,50,1.000) 72px, rgba(15,20,48,1.000) 80px, rgba(17,20,50,1.000) 88px, rgba(18,21,52,1.000) 96px, rgba(18,22,52,1.000) 104px, rgba(20,22,53,1.000) 112px, rgba(20,23,52,1.000) 120px, rgba(19,22,51,1.000) 128px, rgba(17,20,48,1.000) 136px, rgba(16,19,45,1.000) 144px, rgba(15,17,42,1.000) 152px);-webkit-mask-image:linear-gradient(90deg, rgba(0,0,0,0.000) 0.0px, rgba(0,0,0,0.306) 1.2px, rgba(0,0,0,0.556) 2.3px, rgba(0,0,0,0.750) 3.5px, rgba(0,0,0,0.889) 4.7px, rgba(0,0,0,0.972) 5.8px, rgba(0,0,0,1.000) 7.0px, rgba(0,0,0,1.000) 22.0px, rgba(0,0,0,0.972) 23.2px, rgba(0,0,0,0.889) 24.3px, rgba(0,0,0,0.750) 25.5px, rgba(0,0,0,0.556) 26.7px, rgba(0,0,0,0.306) 27.8px, rgba(0,0,0,0.000) 29.0px);mask-image:linear-gradient(90deg, rgba(0,0,0,0.000) 0.0px, rgba(0,0,0,0.306) 1.2px, rgba(0,0,0,0.556) 2.3px, rgba(0,0,0,0.750) 3.5px, rgba(0,0,0,0.889) 4.7px, rgba(0,0,0,0.972) 5.8px, rgba(0,0,0,1.000) 7.0px, rgba(0,0,0,1.000) 22.0px, rgba(0,0,0,0.972) 23.2px, rgba(0,0,0,0.889) 24.3px, rgba(0,0,0,0.750) 25.5px, rgba(0,0,0,0.556) 26.7px, rgba(0,0,0,0.306) 27.8px, rgba(0,0,0,0.000) 29.0px)"></div>
+
+<div class="place"><div class="t-title">Storms over Atlanta.</div><div class="t-body ink2">Rain ends in Denver by 10 PM. Quiet elsewhere.</div></div>
+<div class="glass pill nav"><span>Now</span><span>Map</span><span class="on">Places</span></div>
+<div class="glass pill search"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.6 3.6"/></svg><span class="t-body ink2">Search a city</span></div>
+<div class="pcell" style="left:44.0px;top:718.0px;width:160.6px"><div class="t-lab" data-e="time">7:42 PM<svg width="10" height="10" viewBox="0 0 12 12" style="position:relative;top:1px;margin-left:6px"><path d="M11.2 0.8L0.8 5.1l4.5 1.6 1.6 4.5z" fill="#fff" fill-opacity="0.92"/></svg></div><div class="prow" style="margin-top:6px"><span class="pname" data-e="name">Denver</span><span class="ptemp">64°</span></div><div class="prow" style="margin-top:4px"><span class="t-sec" data-e="cond">Light rain</span><span><span class="t-sec">H</span><span class="phi" style="margin-left:3px">84°</span><span class="t-sec" style="margin-left:9px">L</span><span class="t-sec" style="margin-left:3px">57°</span></span></div></div>
+<div class="pcell" style="left:285.3px;top:718.0px;width:152.9px"><div class="t-lab" data-e="time">7:42 PM</div><div class="prow" style="margin-top:6px"><span class="pname" data-e="name">Nampa</span><span class="ptemp">83°</span></div><div class="prow" style="margin-top:4px"><span class="t-sec" data-e="cond">Sunny</span><span><span class="t-sec">H</span><span class="phi" style="margin-left:3px">91°</span><span class="t-sec" style="margin-left:9px">L</span><span class="t-sec" style="margin-left:3px">60°</span></span></div></div>
+<div class="pcell" style="left:517.3px;top:718.0px;width:156.8px"><div class="t-lab" data-e="time">6:42 PM</div><div class="prow" style="margin-top:6px"><span class="pname" data-e="name">Seattle</span><span class="ptemp">63°</span></div><div class="prow" style="margin-top:4px"><span class="t-sec" data-e="cond">Fog</span><span><span class="t-sec">H</span><span class="phi" style="margin-left:3px">68°</span><span class="t-sec" style="margin-left:9px">L</span><span class="t-sec" style="margin-left:3px">54°</span></span></div></div>
+<div class="pcell" style="left:753.9px;top:718.0px;width:154.6px"><div class="t-lab" data-e="time">9:42 PM</div><div class="prow" style="margin-top:6px"><span class="pname" data-e="name">Atlanta</span><span class="ptemp">79°</span></div><div class="prow" style="margin-top:4px"><span class="t-sec" data-e="cond">Storms</span><span><span class="t-sec">H</span><span class="phi" style="margin-left:3px">88°</span><span class="t-sec" style="margin-left:9px">L</span><span class="t-sec" style="margin-left:3px">71°</span></span></div></div>
+<div class="pcell" style="left:989.8px;top:718.0px;width:160.2px"><div class="t-lab" data-e="time">9:42 PM</div><div class="prow" style="margin-top:6px"><span class="pname" data-e="name">New York</span><span class="ptemp">75°</span></div><div class="prow" style="margin-top:4px"><span class="t-sec" data-e="cond">Clear</span><span><span class="t-sec">H</span><span class="phi" style="margin-left:3px">82°</span><span class="t-sec" style="margin-left:9px">L</span><span class="t-sec" style="margin-left:3px">67°</span></span></div></div>
+</div></body></html>

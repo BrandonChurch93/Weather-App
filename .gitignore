@@ -1,0 +1,8 @@
+# The film's track is never in this repo while it is public (AGENTS.md, Sound; kit/05-ARCHITECTURE.md, Folders).
+# The private sound repo is cloned here.
+audio/private/
+
+# Never committed (kit/06-ASSETS.md, What is committed; kit/03-METHOD.md).
+out/work/
+references/cache/
+node_modules/

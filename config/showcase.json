@@ -1,0 +1,5431 @@
+{
+  "name": "Weather App",
+  "slug": "weather-app",
+  "kind": "an app that also gets a film",
+  "seed": 20260618,
+  "app": {
+    "name": "Weather App",
+    "shortName": "Weather"
+  },
+  "repo": {
+    "url": "https://github.com/BrandonChurch93/Weather-App",
+    "branch": "main",
+    "public": true,
+    "maxFileMb": 50,
+    "dataRepo": "BrandonChurch93/Weather-App-Data",
+    "soundRepo": "BrandonChurch93/Weather-App-Sound",
+    "sharedRulesCommit": "7921650d2b5e2288accaab67160e6c841546b52b",
+    "sharedRulesUrl": "https://github.com/BrandonChurch93/studio-workflow"
+  },
+  "host": {
+    "whileBuilding": null,
+    "public": null
+  },
+  "quality": {
+    "aim": 9,
+    "minimum": 7,
+    "hours": 36,
+    "pickedOn": "2026-12-04",
+    "clipSeconds": 8
+  },
+  "work": {
+    "tries": 3,
+    "overrunFactor": 2,
+    "agentWaitMinutes": 45,
+    "heartbeatMinutes": 20,
+    "retries": 2,
+    "statusMaxGapMinutes": 30,
+    "statusMinGapMinutes": 10,
+    "agentsAtOnce": 10,
+    "renderProcessesPerMachine": 1,
+    "stepMinutes": 10,
+    "freeDiskGb": 10,
+    "statusScreenshots": {
+      "count": 4,
+      "longestEdgePx": 1200
+    },
+    "sharePsnrDb": 40,
+    "gauntletPasses": 3,
+    "takesPerAsset": 4
+  },
+  "review": {
+    "stops": []
+  },
+  "units": [
+    {
+      "id": "rainbow",
+      "group": "showcase",
+      "builtIn": "Phase 3",
+      "covers": "Now at the moment. It holds most of what the project shares: glass, vapour, rain, rings on the water, the sea, the sky at dusk, the bow, the platforms, the ring, the type over it",
+      "keys": [
+        "showcase-rainbow",
+        "desktop-01",
+        "ipad-01",
+        "iphone-01"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/rainbow/",
+      "sheet": "kit/sheets/rainbow.md",
+      "stills": [
+        {
+          "shows": "Desktop Now at the moment",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now at the moment",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now at the moment",
+          "frame": null
+        },
+        {
+          "shows": "A close-up a hand's width from the glass",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, `bow.shoot`, then one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "sunny",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind sunny at the kind's test hour (kinds.sunny.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-sunny"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/sunny/",
+      "sheet": "kit/sheets/sunny.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind sunny",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind sunny",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind sunny",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "partly_cloudy",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind partly_cloudy at the kind's test hour (kinds.partly_cloudy.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-partly_cloudy"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/partly_cloudy/",
+      "sheet": "kit/sheets/partly_cloudy.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind partly_cloudy",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind partly_cloudy",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind partly_cloudy",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "cloudy",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind cloudy at the kind's test hour (kinds.cloudy.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-cloudy"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/cloudy/",
+      "sheet": "kit/sheets/cloudy.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind cloudy",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind cloudy",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind cloudy",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "rain",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind rain at the kind's test hour (kinds.rain.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-rain"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/rain/",
+      "sheet": "kit/sheets/rain.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind rain",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind rain",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind rain",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "showers",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind showers at the kind's test hour (kinds.showers.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-showers"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/showers/",
+      "sheet": "kit/sheets/showers.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind showers",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind showers",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind showers",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "heavy_rain",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind heavy_rain at the kind's test hour (kinds.heavy_rain.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-heavy_rain"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/heavy_rain/",
+      "sheet": "kit/sheets/heavy_rain.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind heavy_rain",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind heavy_rain",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind heavy_rain",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "thunderstorm",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind thunderstorm at the kind's test hour (kinds.thunderstorm.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-thunderstorm"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/thunderstorm/",
+      "sheet": "kit/sheets/thunderstorm.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind thunderstorm",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind thunderstorm",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind thunderstorm",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "snow",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind snow at the kind's test hour (kinds.snow.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-snow"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/snow/",
+      "sheet": "kit/sheets/snow.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind snow",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind snow",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind snow",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "blizzard",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind blizzard at the kind's test hour (kinds.blizzard.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-blizzard"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/blizzard/",
+      "sheet": "kit/sheets/blizzard.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind blizzard",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind blizzard",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind blizzard",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "ice",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind ice at the kind's test hour (kinds.ice.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-ice"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/ice/",
+      "sheet": "kit/sheets/ice.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind ice",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind ice",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind ice",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "fog",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind fog at the kind's test hour (kinds.fog.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-fog"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/fog/",
+      "sheet": "kit/sheets/fog.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind fog",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind fog",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind fog",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "haze",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind haze at the kind's test hour (kinds.haze.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-haze"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/haze/",
+      "sheet": "kit/sheets/haze.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind haze",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind haze",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind haze",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "smoke",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind smoke at the kind's test hour (kinds.smoke.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-smoke"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/smoke/",
+      "sheet": "kit/sheets/smoke.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind smoke",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind smoke",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind smoke",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "dust",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind dust at the kind's test hour (kinds.dust.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-dust"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/dust/",
+      "sheet": "kit/sheets/dust.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind dust",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind dust",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind dust",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "windy",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind windy at the kind's test hour (kinds.windy.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-windy"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/windy/",
+      "sheet": "kit/sheets/windy.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind windy",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind windy",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind windy",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "hot",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind hot at the kind's test hour (kinds.hot.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-hot"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/hot/",
+      "sheet": "kit/sheets/hot.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind hot",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind hot",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind hot",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "cold",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind cold at the kind's test hour (kinds.cold.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-cold"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/cold/",
+      "sheet": "kit/sheets/cold.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind cold",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind cold",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind cold",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "tornado",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind tornado at the kind's test hour (kinds.tornado.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-tornado"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/tornado/",
+      "sheet": "kit/sheets/tornado.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind tornado",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind tornado",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind tornado",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "hurricane",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind hurricane at the kind's test hour (kinds.hurricane.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-hurricane"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/hurricane/",
+      "sheet": "kit/sheets/hurricane.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind hurricane",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind hurricane",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind hurricane",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "clear_night",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind clear_night at the kind's test hour (kinds.clear_night.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-clear_night"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/clear_night/",
+      "sheet": "kit/sheets/clear_night.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind clear_night",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind clear_night",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind clear_night",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "stars",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind stars at the kind's test hour (kinds.stars.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-stars"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/stars/",
+      "sheet": "kit/sheets/stars.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind stars",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind stars",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind stars",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "partly_cloudy_night",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind partly_cloudy_night at the kind's test hour (kinds.partly_cloudy_night.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-partly_cloudy_night"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/partly_cloudy_night/",
+      "sheet": "kit/sheets/partly_cloudy_night.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind partly_cloudy_night",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind partly_cloudy_night",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind partly_cloudy_night",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "full_moon",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind full_moon at the kind's test hour (kinds.full_moon.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-full_moon"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/full_moon/",
+      "sheet": "kit/sheets/full_moon.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind full_moon",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind full_moon",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind full_moon",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "northern_lights",
+      "group": "showcase",
+      "builtIn": "Phase 4",
+      "covers": "Now in the kind northern_lights at the kind's test hour (kinds.northern_lights.testTime): the sculpture, its weather, its sky, its water",
+      "keys": [
+        "showcase-northern_lights"
+      ],
+      "lookTargets": [
+        "ipad-01",
+        "iphone-01"
+      ],
+      "overviews": [],
+      "folder": "src/scenes/northern_lights/",
+      "sheet": "kit/sheets/northern_lights.md",
+      "stills": [
+        {
+          "shows": "Desktop Now in the kind northern_lights",
+          "frame": null
+        },
+        {
+          "shows": "iPad Now in the kind northern_lights",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Now in the kind northern_lights",
+          "frame": null
+        },
+        {
+          "shows": "A close-up",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "tonight",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 2",
+      "keys": [
+        "desktop-02",
+        "ipad-02",
+        "iphone-02"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/tonight/",
+      "sheet": "kit/sheets/tonight.md",
+      "stills": [
+        {
+          "shows": "Tonight on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Tonight on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Tonight on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the ribbon",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop with the ribbon scrubbed"
+      },
+      "owner": null
+    },
+    {
+      "id": "week",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 3",
+      "keys": [
+        "desktop-03",
+        "ipad-03",
+        "iphone-03"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/week/",
+      "sheet": "kit/sheets/week.md",
+      "stills": [
+        {
+          "shows": "This week on desktop",
+          "frame": null
+        },
+        {
+          "shows": "This week on iPad",
+          "frame": null
+        },
+        {
+          "shows": "This week on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the pillars",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, the pillars rising, then one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "wind",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 4",
+      "keys": [
+        "desktop-04",
+        "ipad-04",
+        "iphone-04"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/wind/",
+      "sheet": "kit/sheets/wind.md",
+      "stills": [
+        {
+          "shows": "Wind on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Wind on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Wind on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the instrument",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "humidity",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 5",
+      "keys": [
+        "desktop-05",
+        "ipad-05",
+        "iphone-05"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/humidity/",
+      "sheet": "kit/sheets/humidity.md",
+      "stills": [
+        {
+          "shows": "Humidity on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Humidity on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Humidity on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the instrument",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "pressure",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 6",
+      "keys": [
+        "desktop-06",
+        "ipad-06",
+        "iphone-06"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/pressure/",
+      "sheet": "kit/sheets/pressure.md",
+      "stills": [
+        {
+          "shows": "Pressure on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Pressure on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Pressure on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the instrument",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "sun",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 7",
+      "keys": [
+        "desktop-07",
+        "ipad-07",
+        "iphone-07"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/sun/",
+      "sheet": "kit/sheets/sun.md",
+      "stills": [
+        {
+          "shows": "Sun on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Sun on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Sun on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the instrument",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "moon",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screen 8",
+      "keys": [
+        "desktop-08",
+        "ipad-08",
+        "iphone-08"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/moon/",
+      "sheet": "kit/sheets/moon.md",
+      "stills": [
+        {
+          "shows": "Moon on desktop",
+          "frame": null
+        },
+        {
+          "shows": "Moon on iPad",
+          "frame": null
+        },
+        {
+          "shows": "Moon on iPhone",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the instrument",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "map",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screens 9 to 12: one live map, four layers",
+      "keys": [
+        "desktop-09",
+        "desktop-10",
+        "desktop-11",
+        "desktop-12",
+        "ipad-09",
+        "ipad-10",
+        "ipad-11",
+        "ipad-12",
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/map/",
+      "sheet": "kit/sheets/map.md",
+      "stills": [
+        {
+          "shows": "Desktop on rain",
+          "frame": null
+        },
+        {
+          "shows": "iPad on temperature",
+          "frame": null
+        },
+        {
+          "shows": "iPhone on wind",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the cloud layer over the storm",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, the four layers in turn, then the time bar"
+      },
+      "owner": null
+    },
+    {
+      "id": "storm",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screens 13 and 14: the storm and its warning sheet",
+      "keys": [
+        "desktop-13",
+        "desktop-14",
+        "ipad-13",
+        "ipad-14",
+        "iphone-13",
+        "iphone-14"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/storm/",
+      "sheet": "kit/sheets/storm.md",
+      "stills": [
+        {
+          "shows": "Desktop Storm",
+          "frame": null
+        },
+        {
+          "shows": "iPad Storm",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Warning",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of the sculpture at a strike",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop with a strike"
+      },
+      "owner": null
+    },
+    {
+      "id": "places",
+      "group": "screen",
+      "builtIn": "Phase 4",
+      "covers": "Screens 15 and 16: Places and Search",
+      "keys": [
+        "desktop-15",
+        "desktop-16",
+        "ipad-15",
+        "ipad-16",
+        "iphone-15",
+        "iphone-16"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/places/",
+      "sheet": "kit/sheets/places.md",
+      "stills": [
+        {
+          "shows": "Desktop Places",
+          "frame": null
+        },
+        {
+          "shows": "iPad Search",
+          "frame": null
+        },
+        {
+          "shows": "iPhone Places",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of one dome",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "Desktop, one loop, then a place chosen"
+      },
+      "owner": null
+    },
+    {
+      "id": "icons",
+      "group": "family",
+      "builtIn": "Phase 4",
+      "covers": "The 39 weather icons, I01 to I39, on platforms (medium) and cut free (small)",
+      "keys": [
+        "icon-I01",
+        "icon-I02",
+        "icon-I03",
+        "icon-I04",
+        "icon-I05",
+        "icon-I06",
+        "icon-I07",
+        "icon-I08",
+        "icon-I09",
+        "icon-I10",
+        "icon-I11",
+        "icon-I12",
+        "icon-I13",
+        "icon-I14",
+        "icon-I15",
+        "icon-I16",
+        "icon-I17",
+        "icon-I18",
+        "icon-I19",
+        "icon-I20",
+        "icon-I21",
+        "icon-I22",
+        "icon-I23",
+        "icon-I24",
+        "icon-I25",
+        "icon-I26",
+        "icon-I27",
+        "icon-I28",
+        "icon-I29",
+        "icon-I30",
+        "icon-I31",
+        "icon-I32",
+        "icon-I33",
+        "icon-I34",
+        "icon-I35",
+        "icon-I36",
+        "icon-I37",
+        "icon-I38",
+        "icon-I39",
+        "free-sun",
+        "free-mostly-sunny",
+        "free-partly-cloudy",
+        "free-mostly-cloudy",
+        "free-cloud",
+        "free-clear-night",
+        "free-stars",
+        "free-mostly-clear-night",
+        "free-cloudy-night",
+        "free-mostly-cloudy-night",
+        "free-drizzle",
+        "free-rain",
+        "free-heavy-rain",
+        "free-sun-shower",
+        "free-showers-night",
+        "free-rain-rainbow",
+        "free-thunderstorm",
+        "free-thunder-sun",
+        "free-thunder-night",
+        "free-snow",
+        "free-blizzard",
+        "free-rain-snow",
+        "free-sleet",
+        "free-freezing-rain",
+        "free-wind",
+        "free-wind-cloud",
+        "free-fog",
+        "free-haze",
+        "free-smoke",
+        "free-dust",
+        "free-hot",
+        "free-cold",
+        "free-tornado",
+        "free-hurricane",
+        "free-tropical-storm",
+        "free-aurora",
+        "free-half-moon",
+        "free-gibbous-moon",
+        "free-full-moon"
+      ],
+      "lookTargets": [],
+      "overviews": [
+        "sheet-icons"
+      ],
+      "folder": "src/scenes/icons/",
+      "sheet": "kit/sheets/icons.md",
+      "stills": [
+        {
+          "shows": "All 39 on platforms in one frame",
+          "frame": null
+        },
+        {
+          "shows": "All 39 cut free at list size, shown at four times size",
+          "frame": null
+        },
+        {
+          "shows": "Six in place on iPhone Now",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of I17 at a strike",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "The 39 on platforms, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "glyphs",
+      "group": "family",
+      "builtIn": "Phase 4",
+      "covers": "The 22 glyphs",
+      "keys": [
+        "free-compass",
+        "free-drop",
+        "free-gauge",
+        "free-thermometer",
+        "free-umbrella",
+        "free-uv",
+        "free-eye",
+        "free-leaf",
+        "free-sunrise",
+        "free-sunset",
+        "free-moonrise",
+        "free-moonset",
+        "free-crystal",
+        "free-hail",
+        "free-bolt",
+        "free-warning",
+        "free-clock",
+        "free-pin",
+        "free-star",
+        "free-layers",
+        "free-search",
+        "free-wind"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/glyphs/",
+      "sheet": "kit/sheets/glyphs.md",
+      "stills": [
+        {
+          "shows": "All 22 at true size, shown at four times size",
+          "frame": null
+        },
+        {
+          "shows": "In place on desktop Now",
+          "frame": null
+        },
+        {
+          "shows": "In place on an iPhone reading page",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of compass",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "All 22, one loop"
+      },
+      "owner": null
+    },
+    {
+      "id": "interface",
+      "group": "family",
+      "builtIn": "Phase 4",
+      "covers": "Glass panels, type, the tab pill, the Back pill, the search field, the time bar, hover, pressed and focus, the moves between screens and sizes, the review menu, the installed app",
+      "keys": [
+        "desktop-01",
+        "desktop-02",
+        "desktop-03",
+        "desktop-04",
+        "desktop-05",
+        "desktop-06",
+        "desktop-07",
+        "desktop-08",
+        "desktop-09",
+        "desktop-10",
+        "desktop-11",
+        "desktop-12",
+        "desktop-13",
+        "desktop-14",
+        "desktop-15",
+        "desktop-16",
+        "ipad-01",
+        "ipad-02",
+        "ipad-03",
+        "ipad-04",
+        "ipad-05",
+        "ipad-06",
+        "ipad-07",
+        "ipad-08",
+        "ipad-09",
+        "ipad-10",
+        "ipad-11",
+        "ipad-12",
+        "ipad-13",
+        "ipad-14",
+        "ipad-15",
+        "ipad-16",
+        "iphone-01",
+        "iphone-02",
+        "iphone-03",
+        "iphone-04",
+        "iphone-05",
+        "iphone-06",
+        "iphone-07",
+        "iphone-08",
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12",
+        "iphone-13",
+        "iphone-14",
+        "iphone-15",
+        "iphone-16"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/scenes/interface/",
+      "sheet": "kit/sheets/interface.md",
+      "stills": [
+        {
+          "shows": "Desktop Now with a hover",
+          "frame": null
+        },
+        {
+          "shows": "iPad with keyboard focus on the ring",
+          "frame": null
+        },
+        {
+          "shows": "iPhone with the tab pill pressed",
+          "frame": null
+        },
+        {
+          "shows": "A close-up of type over the brightest sky (fog at noon)",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "A tab change and a size change"
+      },
+      "owner": null
+    },
+    {
+      "id": "street",
+      "group": "film",
+      "builtIn": "Phase 4",
+      "covers": "Film only: the walk, the phone raised, the return",
+      "keys": [],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/film/street/",
+      "sheet": "kit/sheets/street.md",
+      "stills": [
+        {
+          "shows": "The walk",
+          "frame": null
+        },
+        {
+          "shows": "The phone raised with the home screen",
+          "frame": null
+        },
+        {
+          "shows": "The tap",
+          "frame": null
+        },
+        {
+          "shows": "The bow over the street",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "The phone raised, from the cue `home:phone` to the cue `home:tap`"
+      },
+      "owner": null
+    },
+    {
+      "id": "stage",
+      "group": "film",
+      "builtIn": "Phase 4",
+      "covers": "Film only: the typing screen, the home screen, the pane that changes size",
+      "keys": [],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/film/stage/",
+      "sheet": "kit/sheets/stage.md",
+      "stills": [
+        {
+          "shows": "The typed prompt",
+          "frame": null
+        },
+        {
+          "shows": "The home screen alone",
+          "frame": null
+        },
+        {
+          "shows": "The pane at iPad size",
+          "frame": null
+        },
+        {
+          "shows": "The pane at full frame",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "The pane widening, from the cue `sizes:phone` to the cue `sizes:desktop`"
+      },
+      "owner": null
+    },
+    {
+      "id": "desk",
+      "group": "film",
+      "builtIn": "Phase 4",
+      "covers": "Film only: the three devices on a desk",
+      "keys": [
+        "film-desk"
+      ],
+      "lookTargets": [],
+      "overviews": [],
+      "folder": "src/film/desk/",
+      "sheet": "kit/sheets/desk.md",
+      "stills": [
+        {
+          "shows": "The room dark",
+          "frame": null
+        },
+        {
+          "shows": "The room lit by lightning",
+          "frame": null
+        },
+        {
+          "shows": "The push toward the monitor",
+          "frame": null
+        },
+        {
+          "shows": "The monitor's edge close",
+          "frame": null
+        }
+      ],
+      "clip": {
+        "shows": "The dark room through the strike, from the cue `desk:dark` to the cue `desk:glow`"
+      },
+      "owner": null
+    }
+  ],
+  "keys": [
+    {
+      "id": "desktop-01",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 01 Now - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4511496,
+      "sha256": "b450d4c7ef15916163b3fb469840047a200d9f56be254b82e1615a4f7048ed8e",
+      "set": "screen",
+      "shows": "Screen 1 of 16, Now, in the desktop layout (Desktop 1 on the review page). How it is reached: Where the app opens.",
+      "approved": "B7",
+      "screen": 1,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-02",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 02 Tonight - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3775174,
+      "sha256": "b473ea533d55787d12323e1af9befecfb45aba5ece344caf6f91b1cc322ffae5",
+      "set": "screen",
+      "shows": "Screen 2 of 16, Tonight, in the desktop layout (Desktop 2 on the review page). How it is reached: Tap the hours on Now.",
+      "approved": "B7",
+      "screen": 2,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-03",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 03 This Week - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4138712,
+      "sha256": "939ef0a1055dafd941b98b46fbf7a66d7c0b361bcb1bfc717227070233873862",
+      "set": "screen",
+      "shows": "Screen 3 of 16, This Week, in the desktop layout (Desktop 3 on the review page). How it is reached: Tap the week on Now.",
+      "approved": "B7",
+      "screen": 3,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-04",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 04 Wind - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3985273,
+      "sha256": "114c9e66a7f9944edcab7285b25e2b53633e275b3fdb5657d2e743115a2cfa79",
+      "set": "screen",
+      "shows": "Screen 4 of 16, Wind, in the desktop layout (Desktop 4 on the review page). How it is reached: Tap the wind reading.",
+      "approved": "B7",
+      "screen": 4,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-05",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 05 Humidity - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3295338,
+      "sha256": "7f43afb0c37fa598f1ec2036a78f67d2231586c9385ba1663b772dfa6c3f9d8f",
+      "set": "screen",
+      "shows": "Screen 5 of 16, Humidity, in the desktop layout (Desktop 5 on the review page). How it is reached: Tap the humidity reading.",
+      "approved": "B7",
+      "screen": 5,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-06",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 06 Pressure - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3787698,
+      "sha256": "e1567e1090e5ad38a9efbad33368383a6412da5a3b56289c136524e2ebc78e95",
+      "set": "screen",
+      "shows": "Screen 6 of 16, Pressure, in the desktop layout (Desktop 6 on the review page). How it is reached: Tap the pressure reading.",
+      "approved": "B7",
+      "screen": 6,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-07",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 07 Sun - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3854042,
+      "sha256": "f293a61d345e652bc082cf1e34076abb1470c7439a53dde67d8103ae56beea5f",
+      "set": "screen",
+      "shows": "Screen 7 of 16, Sun, in the desktop layout (Desktop 7 on the review page). How it is reached: Tap the sunset reading.",
+      "approved": "B7",
+      "screen": 7,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-08",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 08 Moon - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3670827,
+      "sha256": "e20e68eebe597c67771e6697547a943f7c8ad7d486c9b640c09a55c361ebd981",
+      "set": "screen",
+      "shows": "Screen 8 of 16, Moon, in the desktop layout (Desktop 8 on the review page). How it is reached: Tap Moon in the bottom row of a reading page.",
+      "approved": "B7",
+      "screen": 8,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-09",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 09 Map Rain - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4412922,
+      "sha256": "39c21b6410b3f37a054d50f3f23fa07db8af510aa2fb3c8b604d2387ca033d86",
+      "set": "screen",
+      "shows": "Screen 9 of 16, Map Rain, in the desktop layout (Desktop 9 on the review page). How it is reached: Tap Map.",
+      "approved": "B7",
+      "screen": 9,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-10",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 10 Map Temperature - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4166404,
+      "sha256": "87821a4c94411ca47189da17360b3b6cb3d932962a6b84a88bdb18ca8b79b6e9",
+      "set": "screen",
+      "shows": "Screen 10 of 16, Map Temperature, in the desktop layout (Desktop 10 on the review page). How it is reached: Tap Temperature on the map.",
+      "approved": "B7",
+      "screen": 10,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-11",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 11 Map Wind - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4374294,
+      "sha256": "94f4d4f46bec6a02259efdbbe65e39c74fef99fa4ba4fb1df96b89e67624f16d",
+      "set": "screen",
+      "shows": "Screen 11 of 16, Map Wind, in the desktop layout (Desktop 11 on the review page). How it is reached: Tap Wind on the map.",
+      "approved": "B7",
+      "screen": 11,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-12",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 12 Map Cloud - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4443745,
+      "sha256": "2f2a9cd7c7f9ecc95b5d1900f971940a51449dc60f1583eecacbd5169a79ec8f",
+      "set": "screen",
+      "shows": "Screen 12 of 16, Map Cloud, in the desktop layout (Desktop 12 on the review page). How it is reached: Tap Cloud on the map.",
+      "approved": "B7",
+      "screen": 12,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-13",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 13 Storm - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4446911,
+      "sha256": "e116665b9c4642924dc97aa1b142102f5cea5be0cdb8c2cd0e6f0011eabd97b2",
+      "set": "screen",
+      "shows": "Screen 13 of 16, Storm, in the desktop layout (Desktop 13 on the review page). How it is reached: Tap a storm on the map.",
+      "approved": "B7",
+      "screen": 13,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-14",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 14 Warning - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3604942,
+      "sha256": "6aa1390706bc57b3a8571b89f525e8353fde5b7d06d96fd07b23875bc73ee20b",
+      "set": "screen",
+      "shows": "Screen 14 of 16, Warning, in the desktop layout (Desktop 14 on the review page). How it is reached: Tap the warning line on the storm page.",
+      "approved": "B7",
+      "screen": 14,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-15",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 15 Search - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3820593,
+      "sha256": "4176e63b7356e65340bb34aa43e5755fd26f234acea6426c9a8bfd2ca9f03df7",
+      "set": "screen",
+      "shows": "Screen 15 of 16, Search, in the desktop layout (Desktop 15 on the review page). How it is reached: Tap the search field and type.",
+      "approved": "B7",
+      "screen": 15,
+      "layout": "desktop"
+    },
+    {
+      "id": "desktop-16",
+      "file": "references/approved/screens/desktop/Weather App - Desktop 16 Places - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4137283,
+      "sha256": "975b612a99b80cdc1945cc7d183950f1b4724392de18e0511fb5394245253472",
+      "set": "screen",
+      "shows": "Screen 16 of 16, Places, in the desktop layout (Desktop 16 on the review page). How it is reached: Tap Places.",
+      "approved": "B7",
+      "screen": 16,
+      "layout": "desktop"
+    },
+    {
+      "id": "ipad-01",
+      "file": "references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 4067980,
+      "sha256": "fdc60287cb93640235512db514a09e44df65a0f8a41b47bf32b42bbc0e67dcca",
+      "set": "screen",
+      "shows": "Screen 1 of 16, Now, in the iPad layout (iPad 1 on the review page). How it is reached: Where the app opens.",
+      "approved": "B7",
+      "screen": 1,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-02",
+      "file": "references/approved/screens/ipad/Weather App - iPad 02 Tonight - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3245842,
+      "sha256": "b6068142838ccc8441642f35a5a11c4c74259bba4cfe27b9c12f60e9fb211e87",
+      "set": "screen",
+      "shows": "Screen 2 of 16, Tonight, in the iPad layout (iPad 2 on the review page). How it is reached: Tap the hours on Now.",
+      "approved": "B7",
+      "screen": 2,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-03",
+      "file": "references/approved/screens/ipad/Weather App - iPad 03 This Week - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3794393,
+      "sha256": "f08964fdbfe549bbbc8f6ae624a2a5dd3f47b486b73d8a6f388f1e1e3950e28b",
+      "set": "screen",
+      "shows": "Screen 3 of 16, This Week, in the iPad layout (iPad 3 on the review page). How it is reached: Tap the week on Now.",
+      "approved": "B7",
+      "screen": 3,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-04",
+      "file": "references/approved/screens/ipad/Weather App - iPad 04 Wind - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3832115,
+      "sha256": "0bf66575b8303fffd5d419d63718ca9f9ae01c3e2113ec99073ccb1c2ef216b2",
+      "set": "screen",
+      "shows": "Screen 4 of 16, Wind, in the iPad layout (iPad 4 on the review page). How it is reached: Tap the wind reading.",
+      "approved": "B7",
+      "screen": 4,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-05",
+      "file": "references/approved/screens/ipad/Weather App - iPad 05 Humidity - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3152401,
+      "sha256": "9a7cd88f166a6d5fa879a1e6c6d0fc61b4790a8c03b98e364d8a7a14a4a1c535",
+      "set": "screen",
+      "shows": "Screen 5 of 16, Humidity, in the iPad layout (iPad 5 on the review page). How it is reached: Tap the humidity reading.",
+      "approved": "B7",
+      "screen": 5,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-06",
+      "file": "references/approved/screens/ipad/Weather App - iPad 06 Pressure - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3655513,
+      "sha256": "dce611b1c6df56f8999528a1ac64d309a05abf07a6b2972628be006e93697fb5",
+      "set": "screen",
+      "shows": "Screen 6 of 16, Pressure, in the iPad layout (iPad 6 on the review page). How it is reached: Tap the pressure reading.",
+      "approved": "B7",
+      "screen": 6,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-07",
+      "file": "references/approved/screens/ipad/Weather App - iPad 07 Sun - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3597259,
+      "sha256": "cd850cef9ee9327fef63b0d39a248d58495ace68435a56da313eca700a682307",
+      "set": "screen",
+      "shows": "Screen 7 of 16, Sun, in the iPad layout (iPad 7 on the review page). How it is reached: Tap the sunset reading.",
+      "approved": "B7",
+      "screen": 7,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-08",
+      "file": "references/approved/screens/ipad/Weather App - iPad 08 Moon - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3468934,
+      "sha256": "f05ccfc7dcefdf5a3e0c67131bd6f73535de50c4cd7670a3741c4b92d350157a",
+      "set": "screen",
+      "shows": "Screen 8 of 16, Moon, in the iPad layout (iPad 8 on the review page). How it is reached: Tap Moon in the bottom row of a reading page.",
+      "approved": "B7",
+      "screen": 8,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-09",
+      "file": "references/approved/screens/ipad/Weather App - iPad 09 Map Rain - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3996835,
+      "sha256": "a0925e1d221a063cd720957336471500627ef88f85861ea743160057dec3bcfc",
+      "set": "screen",
+      "shows": "Screen 9 of 16, Map Rain, in the iPad layout (iPad 9 on the review page). How it is reached: Tap Map.",
+      "approved": "B7",
+      "screen": 9,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-10",
+      "file": "references/approved/screens/ipad/Weather App - iPad 10 Map Temperature - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3723442,
+      "sha256": "c16044171dfb3fcf26a3d463f86cbf280984a5a63ebc8374316e7d097572aab7",
+      "set": "screen",
+      "shows": "Screen 10 of 16, Map Temperature, in the iPad layout (iPad 10 on the review page). How it is reached: Tap Temperature on the map.",
+      "approved": "B7",
+      "screen": 10,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-11",
+      "file": "references/approved/screens/ipad/Weather App - iPad 11 Map Wind - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3928009,
+      "sha256": "1adb91b500240a64f999aac1d1c33c24c3cd5b80a9d8b2d2834571bc6058837c",
+      "set": "screen",
+      "shows": "Screen 11 of 16, Map Wind, in the iPad layout (iPad 11 on the review page). How it is reached: Tap Wind on the map.",
+      "approved": "B7",
+      "screen": 11,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-12",
+      "file": "references/approved/screens/ipad/Weather App - iPad 12 Map Cloud - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3781610,
+      "sha256": "d8525d70cbc6ed853dbb8ad6676f6e4376327c8890800988520b03e126197ef0",
+      "set": "screen",
+      "shows": "Screen 12 of 16, Map Cloud, in the iPad layout (iPad 12 on the review page). How it is reached: Tap Cloud on the map.",
+      "approved": "B7",
+      "screen": 12,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-13",
+      "file": "references/approved/screens/ipad/Weather App - iPad 13 Storm - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3481650,
+      "sha256": "57a12996ac47edfb4e719e886b762dba0e8246e428b61bc34aa16d678f1e97aa",
+      "set": "screen",
+      "shows": "Screen 13 of 16, Storm, in the iPad layout (iPad 13 on the review page). How it is reached: Tap a storm on the map.",
+      "approved": "B7",
+      "screen": 13,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-14",
+      "file": "references/approved/screens/ipad/Weather App - iPad 14 Warning - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 2753076,
+      "sha256": "5560342c2f3a3c20c0d613afa9470ff09c2ec9634f47cd2945cb66efc30a0a62",
+      "set": "screen",
+      "shows": "Screen 14 of 16, Warning, in the iPad layout (iPad 14 on the review page). How it is reached: Tap the warning line on the storm page.",
+      "approved": "B7",
+      "screen": 14,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-15",
+      "file": "references/approved/screens/ipad/Weather App - iPad 15 Search - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3566891,
+      "sha256": "4d9b4b09e817f2028eb296b3d5755b36642a743de7ce59af5b11b27ecdbd40b7",
+      "set": "screen",
+      "shows": "Screen 15 of 16, Search, in the iPad layout (iPad 15 on the review page). How it is reached: Tap the search field and type.",
+      "approved": "B7",
+      "screen": 15,
+      "layout": "ipad"
+    },
+    {
+      "id": "ipad-16",
+      "file": "references/approved/screens/ipad/Weather App - iPad 16 Places - 2388x1668.png",
+      "width": 2388,
+      "height": 1668,
+      "bytes": 3334777,
+      "sha256": "0d56a2cb53d95d0a30981f63a78d4e7e9f96e4544608f6d53c89ef05613ea576",
+      "set": "screen",
+      "shows": "Screen 16 of 16, Places, in the iPad layout (iPad 16 on the review page). How it is reached: Tap Places.",
+      "approved": "B7",
+      "screen": 16,
+      "layout": "ipad"
+    },
+    {
+      "id": "iphone-01",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2463907,
+      "sha256": "3e5aaef4141486403349b9eda6b3641aece4109c17ccd845672ac68dbbef6f68",
+      "set": "screen",
+      "shows": "Screen 1 of 16, Now, in the iPhone layout (iPhone 1 on the review page). How it is reached: Where the app opens.",
+      "approved": "B7",
+      "screen": 1,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-02",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 02 Tonight - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2377100,
+      "sha256": "0ec5968116cdf302e58924135257381dff51aecef3039afd6b1b5bfacf5704f4",
+      "set": "screen",
+      "shows": "Screen 2 of 16, Tonight, in the iPhone layout (iPhone 2 on the review page). How it is reached: Tap the hours on Now.",
+      "approved": "B7",
+      "screen": 2,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-03",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 03 This Week - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2605159,
+      "sha256": "11fda6051c04d7271670bbcb4a45550e2873dd575b751d79c3dec0c3fbc34d67",
+      "set": "screen",
+      "shows": "Screen 3 of 16, This Week, in the iPhone layout (iPhone 3 on the review page). How it is reached: Tap the week on Now.",
+      "approved": "B7",
+      "screen": 3,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-04",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 04 Wind - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2503363,
+      "sha256": "d78059fe5c63d2277705a7d840e900486fbd8d8baeb17bff1a2e46cdd6e86cd6",
+      "set": "screen",
+      "shows": "Screen 4 of 16, Wind, in the iPhone layout (iPhone 4 on the review page). How it is reached: Tap the wind reading.",
+      "approved": "B7",
+      "screen": 4,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-05",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 05 Humidity - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 1980080,
+      "sha256": "53f2373fd5325b0f530760e3189f7fdbbe36e99acdadd5da099bbae9f8180870",
+      "set": "screen",
+      "shows": "Screen 5 of 16, Humidity, in the iPhone layout (iPhone 5 on the review page). How it is reached: Tap the humidity reading.",
+      "approved": "B7",
+      "screen": 5,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-06",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 06 Pressure - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2338298,
+      "sha256": "53a6b60c013ae61fcb3d8fa0207741a5c547b70adbcfb08bac4e32e392ff2f30",
+      "set": "screen",
+      "shows": "Screen 6 of 16, Pressure, in the iPhone layout (iPhone 6 on the review page). How it is reached: Tap the pressure reading.",
+      "approved": "B7",
+      "screen": 6,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-07",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 07 Sun - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2588844,
+      "sha256": "ddaf27f7304852512c17b475aa1fcdf18ec5efed357b77d2c24fcb43e93a62f6",
+      "set": "screen",
+      "shows": "Screen 7 of 16, Sun, in the iPhone layout (iPhone 7 on the review page). How it is reached: Tap the sunset reading.",
+      "approved": "B7",
+      "screen": 7,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-08",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 08 Moon - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2330834,
+      "sha256": "e171347b19379653fab1e09ca3caad2e8e0ac0429f802457f97066ea9b2a436c",
+      "set": "screen",
+      "shows": "Screen 8 of 16, Moon, in the iPhone layout (iPhone 8 on the review page). How it is reached: Tap Moon in the bottom row of a reading page.",
+      "approved": "B7",
+      "screen": 8,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-09",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 09 Map Rain - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 3121769,
+      "sha256": "f640dfe2b8f5bbc03e88cc74c9020767b76f029966abe917003cde11f38ce4c8",
+      "set": "screen",
+      "shows": "Screen 9 of 16, Map Rain, in the iPhone layout (iPhone 9 on the review page). How it is reached: Tap Map.",
+      "approved": "B7",
+      "screen": 9,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-10",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 10 Map Temperature - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 3256397,
+      "sha256": "3789825714c36dddb5df264c32dc89f49b52683dcd7ae5dd36530f8d57c8d309",
+      "set": "screen",
+      "shows": "Screen 10 of 16, Map Temperature, in the iPhone layout (iPhone 10 on the review page). How it is reached: Tap Temperature on the map.",
+      "approved": "B7",
+      "screen": 10,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-11",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 11 Map Wind - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 3039497,
+      "sha256": "9f051523bdf70ec036e140e8c79f276c09c147f9142e14b1e9c491db43736daa",
+      "set": "screen",
+      "shows": "Screen 11 of 16, Map Wind, in the iPhone layout (iPhone 11 on the review page). How it is reached: Tap Wind on the map.",
+      "approved": "B7",
+      "screen": 11,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-12",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 12 Map Cloud - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2990888,
+      "sha256": "240f0517bd539bcbbca5c42f5fabc78c38b766d4617b0497ff17fca78260972d",
+      "set": "screen",
+      "shows": "Screen 12 of 16, Map Cloud, in the iPhone layout (iPhone 12 on the review page). How it is reached: Tap Cloud on the map.",
+      "approved": "B7",
+      "screen": 12,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-13",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 13 Storm - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2915892,
+      "sha256": "02cc8a1f172e94a886ff45be238bdeb2791df34a6c74ef0b272e6b7d16a97d69",
+      "set": "screen",
+      "shows": "Screen 13 of 16, Storm, in the iPhone layout (iPhone 13 on the review page). How it is reached: Tap a storm on the map.",
+      "approved": "B7",
+      "screen": 13,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-14",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 14 Warning - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 1334434,
+      "sha256": "5e07b44283b6877b0e0bc485337fd24188eb8ca8d33153777288541998aaa58e",
+      "set": "screen",
+      "shows": "Screen 14 of 16, Warning, in the iPhone layout (iPhone 14 on the review page). How it is reached: Tap the warning line on the storm page.",
+      "approved": "B7",
+      "screen": 14,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-15",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 15 Search - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 486638,
+      "sha256": "d2f6634b71af060f60a5cd8006e693429668c0ba3df9f75e850433fb3583a20a",
+      "set": "screen",
+      "shows": "Screen 15 of 16, Search, in the iPhone layout (iPhone 15 on the review page). How it is reached: Tap the search field and type.",
+      "approved": "B7",
+      "screen": 15,
+      "layout": "iphone"
+    },
+    {
+      "id": "iphone-16",
+      "file": "references/approved/screens/iphone/Weather App - iPhone 16 Places - 1179x2556.png",
+      "width": 1179,
+      "height": 2556,
+      "bytes": 2786202,
+      "sha256": "e53f4325e1dd8793bcfb379fb149aa34acc848bf3641623a5156c764462c2867",
+      "set": "screen",
+      "shows": "Screen 16 of 16, Places, in the iPhone layout (iPhone 16 on the review page). How it is reached: Tap Places.",
+      "approved": "B7",
+      "screen": 16,
+      "layout": "iphone"
+    },
+    {
+      "id": "showcase-sunny",
+      "file": "references/approved/showcases/Weather App - Showcase Sunny - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 420914,
+      "sha256": "0e3524f08d99dc8bbb1d85151c0788b0afa541f0f590c7eeee4677b17ed7a913",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `sunny` (Sunny): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-partly_cloudy",
+      "file": "references/approved/showcases/Weather App - Showcase Partly Cloudy - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 925445,
+      "sha256": "25664a370c7772b7c6a1463ffce80533e00a69a9fe2f1f0f1493885ed0466950",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `partly_cloudy` (Partly cloudy): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-cloudy",
+      "file": "references/approved/showcases/Weather App - Showcase Cloudy - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 394212,
+      "sha256": "794ff166b0fe6d7c1c50a2ce2460f93c94889f76402773e927ae414fae5b1f66",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `cloudy` (Cloudy): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-rain",
+      "file": "references/approved/showcases/Weather App - Showcase Rain - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 425162,
+      "sha256": "afa5d3a51b209a69e37832e576bd2c14d9338821b6c0a21dc556ebb69eaaee46",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `rain` (Rain): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-showers",
+      "file": "references/approved/showcases/Weather App - Showcase Showers - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 455794,
+      "sha256": "5c1037bdff2c6956f8442c06f7fe0c75532494e743b08dfe3f7204ce2500baaa",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `showers` (Showers): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-rainbow",
+      "file": "references/approved/showcases/Weather App - Showcase Rain With a Rainbow - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 412545,
+      "sha256": "2b81e8e8800df23646afcde80ba3b096e38615a2c6fefaa5c63c4ff349097d66",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `rainbow` (Rain with a rainbow): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-heavy_rain",
+      "file": "references/approved/showcases/Weather App - Showcase Heavy Rain - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 468614,
+      "sha256": "709249fb1fb2756bd57a48a9373b22fb83238fbdb2c50cb8707ca7268e4e814b",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `heavy_rain` (Heavy rain): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-thunderstorm",
+      "file": "references/approved/showcases/Weather App - Showcase Thunderstorm - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 316544,
+      "sha256": "e8567ab2b6c9419365d8c97f9384456823a2e219777af997f603680ee6e9f754",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `thunderstorm` (Thunderstorm): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-snow",
+      "file": "references/approved/showcases/Weather App - Showcase Snow - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 336342,
+      "sha256": "0586debf5771ea6a559b074cf5b4e0811b66ec08cbdc9dc26e5c30dcdef7f9eb",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `snow` (Snow): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-blizzard",
+      "file": "references/approved/showcases/Weather App - Showcase Blizzard - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 484508,
+      "sha256": "31eec209f45f434b03a311696d781363089369c5e9457b7b23c51a1b0367dd66",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `blizzard` (Blizzard): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-ice",
+      "file": "references/approved/showcases/Weather App - Showcase Freezing Rain and Sleet - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 365595,
+      "sha256": "c6312d2f11e6b325ae64d7525fe3ec5a47a64530c456a0994e516b557d4d9368",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `ice` (Freezing rain and sleet): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-fog",
+      "file": "references/approved/showcases/Weather App - Showcase Fog - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 1450769,
+      "sha256": "71092f08e37d2e910d662a88e75795b5abad6600ffcface8006a29ef8a0efaad",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `fog` (Fog): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-haze",
+      "file": "references/approved/showcases/Weather App - Showcase Haze - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 238691,
+      "sha256": "7f2afef3a23d620ed3c1c6af07b933fef5026130290b7606264a349846aef140",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `haze` (Haze): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-smoke",
+      "file": "references/approved/showcases/Weather App - Showcase Smoke - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 328863,
+      "sha256": "a32c3b1301bfe1470b8e913c83f8a59daf13bfd488a6d37b90c85312ded36724",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `smoke` (Smoke): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-dust",
+      "file": "references/approved/showcases/Weather App - Showcase Dust - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3243358,
+      "sha256": "cddfbe7569d1041a125eef227813a13247c8117a0cb316e08dcde271c05c9d7a",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `dust` (Dust): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-windy",
+      "file": "references/approved/showcases/Weather App - Showcase Windy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4426969,
+      "sha256": "7b24f32da36073645428953d9c99547c8afc077139eb2a0fbaab9ddcb8f108a4",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `windy` (Windy): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-hot",
+      "file": "references/approved/showcases/Weather App - Showcase Hot - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 449379,
+      "sha256": "5ae1c49f65067d8af78ff344e3dd20df9951821b2fd810637e34f51236c757d8",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `hot` (Hot): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-cold",
+      "file": "references/approved/showcases/Weather App - Showcase Cold - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 537221,
+      "sha256": "056a80bfdc3ba23ab5ac248c8505f6582a1afd28e6f60d016c7236f70cbfa3e5",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `cold` (Cold): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-tornado",
+      "file": "references/approved/showcases/Weather App - Showcase Tornado - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 375486,
+      "sha256": "c02a9b7383a6164470bd62aaf3f80d3d49c94e1a1cfa9eee040e3e1e7237243b",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `tornado` (Tornado): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-hurricane",
+      "file": "references/approved/showcases/Weather App - Showcase Hurricane - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 458924,
+      "sha256": "b981283b8db14456ba31253a36578d31a9275ed4f3994b7625b2191b20144ee4",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `hurricane` (Hurricane): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-clear_night",
+      "file": "references/approved/showcases/Weather App - Showcase Clear Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2408398,
+      "sha256": "597790faf981a82f1d545550261f5e8f9ee56211ed5e7105213c7495520698a9",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `clear_night` (Clear night): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-stars",
+      "file": "references/approved/showcases/Weather App - Showcase Clear Night Moon Down - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 1778572,
+      "sha256": "2d885413d1f422d13d7f041d14543ccadf20caf7992ed77a4ca712ef85a6525b",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `stars` (Clear night, moon down): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-partly_cloudy_night",
+      "file": "references/approved/showcases/Weather App - Showcase Partly Cloudy Night - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 251599,
+      "sha256": "e43f9ac92a945280dc8eb0803ff7915997a87ebb4cc3decdf08101b209123c81",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `partly_cloudy_night` (Partly cloudy night): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-full_moon",
+      "file": "references/approved/showcases/Weather App - Showcase Full Moon - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 1921746,
+      "sha256": "ce780c1c422fa68d5aa122939e76c7b2a836e9e423a6eb1e430ee92e5771de1b",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `full_moon` (Full moon): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "showcase-northern_lights",
+      "file": "references/approved/showcases/Weather App - Showcase Northern Lights - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 424163,
+      "sha256": "284309bb1bf453f10d47e39b2e2c828da5eb61eaaac30b945682020639147d85",
+      "set": "showcase",
+      "shows": "The large showcase for the kind `northern_lights` (Northern lights): the large glass sculpture with its real weather over the water under the sky, with no type and no interface.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I01",
+      "file": "references/approved/icons/platform/Weather App - Icon I01 Sunny - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3689806,
+      "sha256": "1e9185095a53c1fb18a40cb35d03effb85aec9edc62394451a455d12d9a31e15",
+      "set": "icon-platform",
+      "shows": "Small sculpture I01 Sunny (named \"Sunny\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I02",
+      "file": "references/approved/icons/platform/Weather App - Icon I02 Mostly Sunny - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3371262,
+      "sha256": "d964123d284980e946e3a8d2c3d37121d53640a64f678bc1e55be10bb67e3cd2",
+      "set": "icon-platform",
+      "shows": "Small sculpture I02 Mostly Sunny (named \"Mostly sunny\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I03",
+      "file": "references/approved/icons/platform/Weather App - Icon I03 Partly Cloudy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3620698,
+      "sha256": "c7e54dddb6a387f33613fc4beff9f8e6fd3ea08157729833715c710a949f36bf",
+      "set": "icon-platform",
+      "shows": "Small sculpture I03 Partly Cloudy (named \"Partly cloudy\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I04",
+      "file": "references/approved/icons/platform/Weather App - Icon I04 Mostly Cloudy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3686372,
+      "sha256": "4d59f0dfcfb5dbc7c2a0f672cc0ef4488c1eccbaad7b2f89617b25e5d2044e38",
+      "set": "icon-platform",
+      "shows": "Small sculpture I04 Mostly Cloudy (named \"Mostly cloudy\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I05",
+      "file": "references/approved/icons/platform/Weather App - Icon I05 Cloudy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3294702,
+      "sha256": "f4e44ae8462fd72aa494a3c9bc26be030364504231458b4bd8540be4ec4df9fa",
+      "set": "icon-platform",
+      "shows": "Small sculpture I05 Cloudy (named \"Cloudy\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I06",
+      "file": "references/approved/icons/platform/Weather App - Icon I06 Clear Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2967684,
+      "sha256": "471a78502e6780a9395a3019d33e7334d6efd0a9d88ea7b04625195b8e92a36d",
+      "set": "icon-platform",
+      "shows": "Small sculpture I06 Clear Night (named \"Clear night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I07",
+      "file": "references/approved/icons/platform/Weather App - Icon I07 Stars - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3689253,
+      "sha256": "b26ac1f7e43fd193c2026454f57763d0b1cc7020d88d0d430f2a427f6085e039",
+      "set": "icon-platform",
+      "shows": "Small sculpture I07 Stars (named \"Clear night, moon down\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I08",
+      "file": "references/approved/icons/platform/Weather App - Icon I08 Mostly Clear Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2524346,
+      "sha256": "e34c1e903d6557a821e45d3f4e408ae9dee8d8808bdcb8739f3a7d872ec059d8",
+      "set": "icon-platform",
+      "shows": "Small sculpture I08 Mostly Clear Night (named \"Mostly clear night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I09",
+      "file": "references/approved/icons/platform/Weather App - Icon I09 Partly Cloudy Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3342069,
+      "sha256": "adca778429607c1e650a4a97575ab997ca3745aa6a2e9f634bfef4ec2ae9fdf5",
+      "set": "icon-platform",
+      "shows": "Small sculpture I09 Partly Cloudy Night (named \"Partly cloudy night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I10",
+      "file": "references/approved/icons/platform/Weather App - Icon I10 Mostly Cloudy Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3698149,
+      "sha256": "609894b850c97e81b0844c801b7783a431d1de70827035eb9a9fc3666e77d28f",
+      "set": "icon-platform",
+      "shows": "Small sculpture I10 Mostly Cloudy Night (named \"Mostly cloudy night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I11",
+      "file": "references/approved/icons/platform/Weather App - Icon I11 Drizzle - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3557049,
+      "sha256": "f6b8717b2fda171e9097a6a955b21c980ea049a7c56f192c2268008831a5c8c8",
+      "set": "icon-platform",
+      "shows": "Small sculpture I11 Drizzle (named \"Drizzle\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I12",
+      "file": "references/approved/icons/platform/Weather App - Icon I12 Rain - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2995056,
+      "sha256": "f0620b49b66977ab27baf92ce07ae18dbc8a83565bfcb8206b100cc6b7508cae",
+      "set": "icon-platform",
+      "shows": "Small sculpture I12 Rain (named \"Rain\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I13",
+      "file": "references/approved/icons/platform/Weather App - Icon I13 Heavy Rain - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3014819,
+      "sha256": "7630e82dcd8bc58dd4e14dd908d1c58c963f7af8b649465322fb55c1d5dfdb4c",
+      "set": "icon-platform",
+      "shows": "Small sculpture I13 Heavy Rain (named \"Heavy rain\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I14",
+      "file": "references/approved/icons/platform/Weather App - Icon I14 Showers - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3446019,
+      "sha256": "44d821ab184af60608845cb37511c07c4088a2634923f6d4a0236d4898975c77",
+      "set": "icon-platform",
+      "shows": "Small sculpture I14 Showers (named \"Showers\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I15",
+      "file": "references/approved/icons/platform/Weather App - Icon I15 Showers At Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3356505,
+      "sha256": "357fa9900e0baad7ee871be4a2ff3859d1fffe313d3345d0e5f5d0859f0e2d2d",
+      "set": "icon-platform",
+      "shows": "Small sculpture I15 Showers At Night (named \"Showers at night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I16",
+      "file": "references/approved/icons/platform/Weather App - Icon I16 Rainbow - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3712703,
+      "sha256": "726a8ae19e371ea5c47aa13892368acca3be677df6e139a92f6cc032d3ebd8e1",
+      "set": "icon-platform",
+      "shows": "Small sculpture I16 Rainbow (named \"Rain with a rainbow\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I17",
+      "file": "references/approved/icons/platform/Weather App - Icon I17 Thunderstorm - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2981229,
+      "sha256": "228873740216bce908ff9e373241b9c7f8792a248ec7d5488a8fe0d6f83662cd",
+      "set": "icon-platform",
+      "shows": "Small sculpture I17 Thunderstorm (named \"Thunderstorm\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I18",
+      "file": "references/approved/icons/platform/Weather App - Icon I18 Thunderstorm With Sun - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 394637,
+      "sha256": "0c97c081b720ce81ccba6e4b6c294138d8c8e1ab1a55a4172ced1594c68887db",
+      "set": "icon-platform",
+      "shows": "Small sculpture I18 Thunderstorm With Sun (named \"Thunderstorm with sun\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I19",
+      "file": "references/approved/icons/platform/Weather App - Icon I19 Thunderstorm At Night - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3363076,
+      "sha256": "11b340ada4fb31083f783bbb5caa0c6fe99ba56764f074668d025cc94773c94f",
+      "set": "icon-platform",
+      "shows": "Small sculpture I19 Thunderstorm At Night (named \"Thunderstorm at night\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I20",
+      "file": "references/approved/icons/platform/Weather App - Icon I20 Snow - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3163537,
+      "sha256": "b4fe8f0295f9c4f35d99636e168f74cd562dd228a0053f4d128fd96d6bc19e7e",
+      "set": "icon-platform",
+      "shows": "Small sculpture I20 Snow (named \"Snow\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I21",
+      "file": "references/approved/icons/platform/Weather App - Icon I21 Blizzard - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3540933,
+      "sha256": "619370f8782a22693b9b8bbd40b9e4cabe81780e17343646bcd485be5c898a42",
+      "set": "icon-platform",
+      "shows": "Small sculpture I21 Blizzard (named \"Blizzard\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I22",
+      "file": "references/approved/icons/platform/Weather App - Icon I22 Rain And Snow - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3294605,
+      "sha256": "e77a4c3262b18a605accc75c3be06495ac369450234a81da057490fac2035adb",
+      "set": "icon-platform",
+      "shows": "Small sculpture I22 Rain And Snow (named \"Rain and snow\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I23",
+      "file": "references/approved/icons/platform/Weather App - Icon I23 Sleet - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3149048,
+      "sha256": "97e429f0bbd680aa8aa2146a3127ef673a82706613ebcfdb93663b4889568a5f",
+      "set": "icon-platform",
+      "shows": "Small sculpture I23 Sleet (named \"Sleet\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I24",
+      "file": "references/approved/icons/platform/Weather App - Icon I24 Freezing Rain - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3208147,
+      "sha256": "60a3b7397e161efe86f20a079120abfe1dff1b7220e653e20c2e4f37b41f7343",
+      "set": "icon-platform",
+      "shows": "Small sculpture I24 Freezing Rain (named \"Freezing rain\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I25",
+      "file": "references/approved/icons/platform/Weather App - Icon I25 Windy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3167319,
+      "sha256": "652acf18d2e511e3a34a1b0efa68da5568660e270a054fcee8e03de866004de3",
+      "set": "icon-platform",
+      "shows": "Small sculpture I25 Windy (named \"Windy\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I26",
+      "file": "references/approved/icons/platform/Weather App - Icon I26 Windy And Cloudy - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3226932,
+      "sha256": "126fc287c37436667716d7ebb59a501dcfc0026906e8ea667286ca9be8c2d3d9",
+      "set": "icon-platform",
+      "shows": "Small sculpture I26 Windy And Cloudy (named \"Windy and cloudy\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I27",
+      "file": "references/approved/icons/platform/Weather App - Icon I27 Fog - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2982359,
+      "sha256": "a8207cbdf40904de7bd1e4dbc6619c6f4b2aacad830fd961a56c5fb18e46676a",
+      "set": "icon-platform",
+      "shows": "Small sculpture I27 Fog (named \"Fog\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I28",
+      "file": "references/approved/icons/platform/Weather App - Icon I28 Haze - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 393012,
+      "sha256": "96cffb34691cc33076685d0d0dd7f9f181277d6f70e3d17a21544f85c76d9098",
+      "set": "icon-platform",
+      "shows": "Small sculpture I28 Haze (named \"Haze\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I29",
+      "file": "references/approved/icons/platform/Weather App - Icon I29 Smoke - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 412820,
+      "sha256": "e2a2ad1d143f2e7ddf85b54a82c8a1465dbf4c1db91e2698f13e36ce207bb884",
+      "set": "icon-platform",
+      "shows": "Small sculpture I29 Smoke (named \"Smoke\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I30",
+      "file": "references/approved/icons/platform/Weather App - Icon I30 Dust - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3387750,
+      "sha256": "e359b0c6ebc725ac31d41ff9f1ce059b33b120d152de6d1f2a7fbc7fc346fa69",
+      "set": "icon-platform",
+      "shows": "Small sculpture I30 Dust (named \"Dust\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I31",
+      "file": "references/approved/icons/platform/Weather App - Icon I31 Hot - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 4283847,
+      "sha256": "97e2e195ec59579d5fdf1f1cea190364d17f487b3950f96f1451c44a78a8a4f7",
+      "set": "icon-platform",
+      "shows": "Small sculpture I31 Hot (named \"Hot\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I32",
+      "file": "references/approved/icons/platform/Weather App - Icon I32 Cold - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3766410,
+      "sha256": "2e270c177efab8bd5d208a87c9aa7f02a7d9f4719eaea301c10ea8f5e512bc02",
+      "set": "icon-platform",
+      "shows": "Small sculpture I32 Cold (named \"Cold\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I33",
+      "file": "references/approved/icons/platform/Weather App - Icon I33 Tornado - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3353393,
+      "sha256": "78424375c1fc1a3abcb179faa6c88fde7aafea71d4f66a1fa627dd82fa41fe69",
+      "set": "icon-platform",
+      "shows": "Small sculpture I33 Tornado (named \"Tornado\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I34",
+      "file": "references/approved/icons/platform/Weather App - Icon I34 Hurricane - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 3033775,
+      "sha256": "6ec25b04ddcaf0c6dc33b9cc743a29067a597a2ae625abcacac6d3373f4967e3",
+      "set": "icon-platform",
+      "shows": "Small sculpture I34 Hurricane (named \"Hurricane\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I35",
+      "file": "references/approved/icons/platform/Weather App - Icon I35 Tropical Storm - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 2778215,
+      "sha256": "e581a077273f460708008326305acb02732d15d0efdffa11230befe089db3f2d",
+      "set": "icon-platform",
+      "shows": "Small sculpture I35 Tropical Storm (named \"Tropical storm\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I36",
+      "file": "references/approved/icons/platform/Weather App - Icon I36 Northern Lights - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 378853,
+      "sha256": "fa8d1f72d5338f452d72f339f79c3d31d1d30acc6c14946009ffbf23ee24490c",
+      "set": "icon-platform",
+      "shows": "Small sculpture I36 Northern Lights (named \"Northern lights\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I37",
+      "file": "references/approved/icons/platform/Weather App - Icon I37 Half Moon - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 322732,
+      "sha256": "119789d158eddf5e79f90d548f2b34b2ef1f1b31ba4a0ae79aa61beafdfc94c6",
+      "set": "icon-platform",
+      "shows": "Small sculpture I37 Half Moon (named \"Half moon\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I38",
+      "file": "references/approved/icons/platform/Weather App - Icon I38 Gibbous Moon - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 338262,
+      "sha256": "40c7bddc18360c0754ba428e9e36f4383a5422e870fbe115cac1731c8d6f784b",
+      "set": "icon-platform",
+      "shows": "Small sculpture I38 Gibbous Moon (named \"Gibbous moon\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "icon-I39",
+      "file": "references/approved/icons/platform/Weather App - Icon I39 Full Moon - 2816x1584.jpg",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 296480,
+      "sha256": "2b02091b657bd90e2ef84f7ffe78df575383d36263f9e5b281f0fe0d0e795e15",
+      "set": "icon-platform",
+      "shows": "Small sculpture I39 Full Moon (named \"Full moon\" on the icon sheet) standing on its round glass platform on the water.",
+      "approved": "B6"
+    },
+    {
+      "id": "free-sun",
+      "file": "references/approved/icons/free/Weather App - Free sun - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 266477,
+      "sha256": "5b0d91e8554e4b78d5a39315eb9fc30671f7664348ef0b2edfcbe2e997058f8a",
+      "set": "icon-free",
+      "shows": "Cut-free piece `sun`: the sculpture of I01 Sunny without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I01"
+    },
+    {
+      "id": "free-mostly-sunny",
+      "file": "references/approved/icons/free/Weather App - Free mostly-sunny - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 261211,
+      "sha256": "874fdcfad3465d878d8f4e29dd8bb26047acc6513b3cc0153d8b62f1c70bb16f",
+      "set": "icon-free",
+      "shows": "Cut-free piece `mostly-sunny`: the sculpture of I02 Mostly Sunny without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I02"
+    },
+    {
+      "id": "free-partly-cloudy",
+      "file": "references/approved/icons/free/Weather App - Free partly-cloudy - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 212936,
+      "sha256": "7c3dc2d4cf6a8c466f1e976d793d7ff3e7005f90a5f348b24cf542cdda281c78",
+      "set": "icon-free",
+      "shows": "Cut-free piece `partly-cloudy`: the sculpture of I03 Partly Cloudy without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I03"
+    },
+    {
+      "id": "free-mostly-cloudy",
+      "file": "references/approved/icons/free/Weather App - Free mostly-cloudy - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 228505,
+      "sha256": "be02838b54885ade22ac065a52b5abb56084d74c8bd44954b0b4952496e42bde",
+      "set": "icon-free",
+      "shows": "Cut-free piece `mostly-cloudy`: the sculpture of I04 Mostly Cloudy without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I04"
+    },
+    {
+      "id": "free-cloud",
+      "file": "references/approved/icons/free/Weather App - Free cloud - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 149044,
+      "sha256": "5fa543e827fcde4c51fc9de3209c9c2139884291f506f73ea4d61d5501b039f0",
+      "set": "icon-free",
+      "shows": "Cut-free piece `cloud`: the sculpture of I05 Cloudy without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I05"
+    },
+    {
+      "id": "free-clear-night",
+      "file": "references/approved/icons/free/Weather App - Free clear-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 164410,
+      "sha256": "ee5c9b5a3b4a84e5d1eca1a1a465812128bd46a8e1ca4880a0c2b7ac667006d0",
+      "set": "icon-free",
+      "shows": "Cut-free piece `clear-night`: the sculpture of I06 Clear Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I06"
+    },
+    {
+      "id": "free-stars",
+      "file": "references/approved/icons/free/Weather App - Free stars - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 163393,
+      "sha256": "472b6eea20f5a34bb1c6f8d5ef264702fd602432388651a12318fded80831130",
+      "set": "icon-free",
+      "shows": "Cut-free piece `stars`: the sculpture of I07 Stars without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I07"
+    },
+    {
+      "id": "free-mostly-clear-night",
+      "file": "references/approved/icons/free/Weather App - Free mostly-clear-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 209913,
+      "sha256": "89b573f29aeaf60e98453c05956e86a3697ef3574ee07fafdbb40f42bac7028c",
+      "set": "icon-free",
+      "shows": "Cut-free piece `mostly-clear-night`: the sculpture of I08 Mostly Clear Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I08"
+    },
+    {
+      "id": "free-cloudy-night",
+      "file": "references/approved/icons/free/Weather App - Free cloudy-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 199796,
+      "sha256": "5128495c64793b280bbf86a1bac4e1bb986ed219e1e496bcf5c8ef1a101cebb3",
+      "set": "icon-free",
+      "shows": "Cut-free piece `cloudy-night`: the sculpture of I09 Partly Cloudy Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I09"
+    },
+    {
+      "id": "free-mostly-cloudy-night",
+      "file": "references/approved/icons/free/Weather App - Free mostly-cloudy-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 188442,
+      "sha256": "d501bfaefeb3c0d96c8dfc86ec5377f2adeb3eb9b88c92b5766061b5e6f742a4",
+      "set": "icon-free",
+      "shows": "Cut-free piece `mostly-cloudy-night`: the sculpture of I10 Mostly Cloudy Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I10"
+    },
+    {
+      "id": "free-drizzle",
+      "file": "references/approved/icons/free/Weather App - Free drizzle - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 179241,
+      "sha256": "856167feef73004231937615907438cdac9ed02df0f229e0ad77b4e6ac2926d0",
+      "set": "icon-free",
+      "shows": "Cut-free piece `drizzle`: the sculpture of I11 Drizzle without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I11"
+    },
+    {
+      "id": "free-rain",
+      "file": "references/approved/icons/free/Weather App - Free rain - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 195697,
+      "sha256": "e93c1220ba8209aca5dd74405340247e21c7add06b9cf2a44f2c9d9307701660",
+      "set": "icon-free",
+      "shows": "Cut-free piece `rain`: the sculpture of I12 Rain without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I12"
+    },
+    {
+      "id": "free-heavy-rain",
+      "file": "references/approved/icons/free/Weather App - Free heavy-rain - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 235127,
+      "sha256": "d0771f200acf8dede754e0c0332503cc07c09ad9201e6cd558f4aab18658ef3e",
+      "set": "icon-free",
+      "shows": "Cut-free piece `heavy-rain`: the sculpture of I13 Heavy Rain without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I13"
+    },
+    {
+      "id": "free-sun-shower",
+      "file": "references/approved/icons/free/Weather App - Free sun-shower - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 239181,
+      "sha256": "93c29300a9d9236fa527b2ba9e5b4d6fd7b89fd63b21581786534c0a4de2f475",
+      "set": "icon-free",
+      "shows": "Cut-free piece `sun-shower`: the sculpture of I14 Showers without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I14"
+    },
+    {
+      "id": "free-showers-night",
+      "file": "references/approved/icons/free/Weather App - Free showers-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 203340,
+      "sha256": "bbf2612036cc78a6abc168ec896bb78c5da607f0fa4d0258abf5aa357169c226",
+      "set": "icon-free",
+      "shows": "Cut-free piece `showers-night`: the sculpture of I15 Showers At Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I15"
+    },
+    {
+      "id": "free-rain-rainbow",
+      "file": "references/approved/icons/free/Weather App - Free rain-rainbow - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 174666,
+      "sha256": "181d1acdceaf76ac20cce5f18643e6c5051c359de8b125e318d4de4221d78784",
+      "set": "icon-free",
+      "shows": "Cut-free piece `rain-rainbow`: the sculpture of I16 Rainbow without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I16"
+    },
+    {
+      "id": "free-thunderstorm",
+      "file": "references/approved/icons/free/Weather App - Free thunderstorm - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 173418,
+      "sha256": "59e8414afcc9144f61b66b4e71dfca26053613719dc5547fd590f5c7afad032e",
+      "set": "icon-free",
+      "shows": "Cut-free piece `thunderstorm`: the sculpture of I17 Thunderstorm without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I17"
+    },
+    {
+      "id": "free-thunder-sun",
+      "file": "references/approved/icons/free/Weather App - Free thunder-sun - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 198995,
+      "sha256": "7a29efe71781c87f458b0e44fa3c0d9442ae55a19124ca3b22821defe7e95a6e",
+      "set": "icon-free",
+      "shows": "Cut-free piece `thunder-sun`: the sculpture of I18 Thunderstorm With Sun without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I18"
+    },
+    {
+      "id": "free-thunder-night",
+      "file": "references/approved/icons/free/Weather App - Free thunder-night - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 165017,
+      "sha256": "dbf4ebf256f5646d96e621d40365aa86395481ce9117c0a7ed7c003a9106a6e2",
+      "set": "icon-free",
+      "shows": "Cut-free piece `thunder-night`: the sculpture of I19 Thunderstorm At Night without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I19"
+    },
+    {
+      "id": "free-snow",
+      "file": "references/approved/icons/free/Weather App - Free snow - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 209948,
+      "sha256": "e38d4070baf0253e631810ed770ca5f498f8d11454ccc73becbd60177bb75a31",
+      "set": "icon-free",
+      "shows": "Cut-free piece `snow`: the sculpture of I20 Snow without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I20"
+    },
+    {
+      "id": "free-blizzard",
+      "file": "references/approved/icons/free/Weather App - Free blizzard - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 219565,
+      "sha256": "575faa08aaedc203ad89b7b207165492208b1ec73f71487038a78b1891ce4b23",
+      "set": "icon-free",
+      "shows": "Cut-free piece `blizzard`: the sculpture of I21 Blizzard without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I21"
+    },
+    {
+      "id": "free-rain-snow",
+      "file": "references/approved/icons/free/Weather App - Free rain-snow - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 211474,
+      "sha256": "5d1f79b11abaf90e2a3d878587283dc7559d1b9c3eda14d20ee7c564e2b85dc6",
+      "set": "icon-free",
+      "shows": "Cut-free piece `rain-snow`: the sculpture of I22 Rain And Snow without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I22"
+    },
+    {
+      "id": "free-sleet",
+      "file": "references/approved/icons/free/Weather App - Free sleet - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 181346,
+      "sha256": "fef47a21f2046bd0a88877ffb56965b8c0f734e1f5b3b4cabfb2148c7ac6f871",
+      "set": "icon-free",
+      "shows": "Cut-free piece `sleet`: the sculpture of I23 Sleet without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I23"
+    },
+    {
+      "id": "free-freezing-rain",
+      "file": "references/approved/icons/free/Weather App - Free freezing-rain - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 220703,
+      "sha256": "9b70c7a25aec691065ed5264d3cc42dbd01507a8d85c17829346e950df1afc55",
+      "set": "icon-free",
+      "shows": "Cut-free piece `freezing-rain`: the sculpture of I24 Freezing Rain without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I24"
+    },
+    {
+      "id": "free-wind",
+      "file": "references/approved/icons/free/Weather App - Free wind - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 197523,
+      "sha256": "0499c53958ea3210f27c0f1da0437a315bf7bd27475c03054c20ed94c57b7528",
+      "set": "icon-free",
+      "shows": "Cut-free piece `wind`: the sculpture of I25 Windy without its platform, on a see-through background. The same file is the Wind glyph on the icon sheet.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I25",
+      "alsoGlyph": "Wind"
+    },
+    {
+      "id": "free-wind-cloud",
+      "file": "references/approved/icons/free/Weather App - Free wind-cloud - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 176619,
+      "sha256": "d84648ae48d8164648b843f2876b47dad609b86743a7caf0b584154393e69de1",
+      "set": "icon-free",
+      "shows": "Cut-free piece `wind-cloud`: the sculpture of I26 Windy And Cloudy without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I26"
+    },
+    {
+      "id": "free-fog",
+      "file": "references/approved/icons/free/Weather App - Free fog - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 218402,
+      "sha256": "8eb4315776fdfb301212f20adf0ee16bbf4caa5c20f269c47dde21ac04f5c6e9",
+      "set": "icon-free",
+      "shows": "Cut-free piece `fog`: the sculpture of I27 Fog without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I27"
+    },
+    {
+      "id": "free-haze",
+      "file": "references/approved/icons/free/Weather App - Free haze - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 226137,
+      "sha256": "853c47776eb9a9db58cdd85ad6692cd9e89443581c6576a69a6e038f4ada2508",
+      "set": "icon-free",
+      "shows": "Cut-free piece `haze`: the sculpture of I28 Haze without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I28"
+    },
+    {
+      "id": "free-smoke",
+      "file": "references/approved/icons/free/Weather App - Free smoke - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 186706,
+      "sha256": "84eea8b181ba667167be530c6ef290ce12fb68de94ea33ab6c7483f02a5ac4dd",
+      "set": "icon-free",
+      "shows": "Cut-free piece `smoke`: the sculpture of I29 Smoke without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I29"
+    },
+    {
+      "id": "free-dust",
+      "file": "references/approved/icons/free/Weather App - Free dust - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 220112,
+      "sha256": "bdaaa675d30b643db5a0ae04f58b6b7d02817857eec1142f36bd7c0b077367fe",
+      "set": "icon-free",
+      "shows": "Cut-free piece `dust`: the sculpture of I30 Dust without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I30"
+    },
+    {
+      "id": "free-hot",
+      "file": "references/approved/icons/free/Weather App - Free hot - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 257896,
+      "sha256": "dbed856a5f318b089297fa6609dbf00443943b9b0ddb620dbdb53204f1570406",
+      "set": "icon-free",
+      "shows": "Cut-free piece `hot`: the sculpture of I31 Hot without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I31"
+    },
+    {
+      "id": "free-cold",
+      "file": "references/approved/icons/free/Weather App - Free cold - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 235965,
+      "sha256": "066497e70e8d4ca67c2525e73e711808d432d71cbd5469e742f23cbbae31ef6e",
+      "set": "icon-free",
+      "shows": "Cut-free piece `cold`: the sculpture of I32 Cold without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I32"
+    },
+    {
+      "id": "free-tornado",
+      "file": "references/approved/icons/free/Weather App - Free tornado - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 160587,
+      "sha256": "d5180b7b4348e371d5cd8381f0c6f7dc287d8bfa41823ca14c8911eefb3a5bbf",
+      "set": "icon-free",
+      "shows": "Cut-free piece `tornado`: the sculpture of I33 Tornado without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I33"
+    },
+    {
+      "id": "free-hurricane",
+      "file": "references/approved/icons/free/Weather App - Free hurricane - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 205685,
+      "sha256": "60d010c825211010cd04869a97ff4cb814f9f4c515d10ecce3a13f3e6e94ab72",
+      "set": "icon-free",
+      "shows": "Cut-free piece `hurricane`: the sculpture of I34 Hurricane without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I34"
+    },
+    {
+      "id": "free-tropical-storm",
+      "file": "references/approved/icons/free/Weather App - Free tropical-storm - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 201466,
+      "sha256": "ea934c5aa0d8c5c708f198e033e5a7405efa71c6bf94027a4f432462fba902cb",
+      "set": "icon-free",
+      "shows": "Cut-free piece `tropical-storm`: the sculpture of I35 Tropical Storm without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I35"
+    },
+    {
+      "id": "free-aurora",
+      "file": "references/approved/icons/free/Weather App - Free aurora - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 307398,
+      "sha256": "bcca40f284c70fe63d2ed7176332b2b9ca41ed622966a00abae425480a01c2fd",
+      "set": "icon-free",
+      "shows": "Cut-free piece `aurora`: the sculpture of I36 Northern Lights without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I36"
+    },
+    {
+      "id": "free-half-moon",
+      "file": "references/approved/icons/free/Weather App - Free half-moon - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 203437,
+      "sha256": "a16101e4f2c4283e17d84eec86fc4ebc147af752638fe80e45473815e333365a",
+      "set": "icon-free",
+      "shows": "Cut-free piece `half-moon`: the sculpture of I37 Half Moon without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I37"
+    },
+    {
+      "id": "free-gibbous-moon",
+      "file": "references/approved/icons/free/Weather App - Free gibbous-moon - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 171247,
+      "sha256": "e7f6458c61dc139745e08fb9d5731c83410932561762557445ad3cade7777fc7",
+      "set": "icon-free",
+      "shows": "Cut-free piece `gibbous-moon`: the sculpture of I38 Gibbous Moon without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I38"
+    },
+    {
+      "id": "free-full-moon",
+      "file": "references/approved/icons/free/Weather App - Free full-moon - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 174277,
+      "sha256": "c06b0775ab1bd73801323c48f3c0e3a850b08e5cf09f0416d0345246f8fd5556",
+      "set": "icon-free",
+      "shows": "Cut-free piece `full-moon`: the sculpture of I39 Full Moon without its platform, on a see-through background.",
+      "approved": "B6",
+      "family": "weather",
+      "icon": "I39"
+    },
+    {
+      "id": "free-compass",
+      "file": "references/approved/icons/free/Weather App - Free compass - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 288839,
+      "sha256": "1b2d7d12d7c224278ba34b9aee04b66b8a5fe636aa686a4b74fe4e1ba9ed8dd2",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `compass`: the glass mark for Wind direction, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-drop",
+      "file": "references/approved/icons/free/Weather App - Free drop - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 176556,
+      "sha256": "433effd05238fb3c26b73188a69574073aefc4ed841082c0d597d3e346ff3dad",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `drop`: the glass mark for Humidity, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-gauge",
+      "file": "references/approved/icons/free/Weather App - Free gauge - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 222662,
+      "sha256": "863ec831e4631f7e3dc9e3da1ad16540f4c472d590b5e695991a1248cf7fe69d",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `gauge`: the glass mark for Pressure, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-thermometer",
+      "file": "references/approved/icons/free/Weather App - Free thermometer - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 144245,
+      "sha256": "e653746f77434364a564fdbbf25ba3c59ef642d3a396e983d21dda1602d32f8c",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `thermometer`: the glass mark for Feels like, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-umbrella",
+      "file": "references/approved/icons/free/Weather App - Free umbrella - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 189613,
+      "sha256": "aadbc22e1b02c92e6e813ee60170b61137741207ca671a3ef6d44cb97def8cdb",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `umbrella`: the glass mark for Chance of rain, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-uv",
+      "file": "references/approved/icons/free/Weather App - Free uv - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 288668,
+      "sha256": "8713f5c3be7251b7f4061c7e4d1c7b616871f108da55ba035bb3d7a3673ccbab",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `uv`: the glass mark for UV index, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-eye",
+      "file": "references/approved/icons/free/Weather App - Free eye - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 205370,
+      "sha256": "e2213b13d3d0299f35992def5382b47f07d0882856d5045988f2b3aab3a74a9e",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `eye`: the glass mark for Visibility, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-leaf",
+      "file": "references/approved/icons/free/Weather App - Free leaf - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 277672,
+      "sha256": "43fc2ae9cb2e3fb8c1353c09517afcf5c153352baf6e244a4b755194ed465150",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `leaf`: the glass mark for Air quality, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-sunrise",
+      "file": "references/approved/icons/free/Weather App - Free sunrise - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 198094,
+      "sha256": "1d082394a1ace5e4523b196d47c86d7b3cf040a33df1532010f01da181cd8d97",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `sunrise`: the glass mark for Sunrise, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-sunset",
+      "file": "references/approved/icons/free/Weather App - Free sunset - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 196503,
+      "sha256": "6b09f7fa732330e503fc96fd53bf6ffa67714009a7c6f4c9728dd81dff714a57",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `sunset`: the glass mark for Sunset, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-moonrise",
+      "file": "references/approved/icons/free/Weather App - Free moonrise - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 251268,
+      "sha256": "f8107d1bc1990386a2d79a42a0b90b50765f1abc74eabc925fc96e14537fa8e0",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `moonrise`: the glass mark for Moonrise, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-moonset",
+      "file": "references/approved/icons/free/Weather App - Free moonset - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 250482,
+      "sha256": "f31a11d724bd022a825ee06f3702db40b1f5f07b5f1ffa48804c4dff0bca96b7",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `moonset`: the glass mark for Moonset, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-crystal",
+      "file": "references/approved/icons/free/Weather App - Free crystal - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 230349,
+      "sha256": "1e486ed826ed0840194e871c8e3d9338416100375976482679a14adc501f3ea7",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `crystal`: the glass mark for Snowfall, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-hail",
+      "file": "references/approved/icons/free/Weather App - Free hail - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 208509,
+      "sha256": "4c6b92fee903b279af1964ab032c952719aeaa3e50c74fdc7b3f3a53143f5f88",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `hail`: the glass mark for Hail, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-bolt",
+      "file": "references/approved/icons/free/Weather App - Free bolt - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 149166,
+      "sha256": "766cff6d334d2e8126d3c6af9b7d632fa281a8fefd5416e79cd80f785ebc4f89",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `bolt`: the glass mark for Lightning, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-warning",
+      "file": "references/approved/icons/free/Weather App - Free warning - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 263163,
+      "sha256": "b4e7a08a6b8c73f5f6fe2c8ab213c20eedf875913528c9fce3a9b8d3d5b073df",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `warning`: the glass mark for Warning, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-clock",
+      "file": "references/approved/icons/free/Weather App - Free clock - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 290035,
+      "sha256": "3e2341bc7ac9cef1dfe0e97b4d7339e742eb648d42ef94442cf6fde37d243b23",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `clock`: the glass mark for Time, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-pin",
+      "file": "references/approved/icons/free/Weather App - Free pin - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 212937,
+      "sha256": "12ac21e6abd665b73f7fd0dd6001dc94160f9ef41ca5c233e3b8aa6fc4fd2836",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `pin`: the glass mark for Place, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-star",
+      "file": "references/approved/icons/free/Weather App - Free star - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 231368,
+      "sha256": "1216102f05628fa6aa4b6e31b62a7bab95639dd485a9623a538560e29e6f4001",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `star`: the glass mark for Saved place, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-layers",
+      "file": "references/approved/icons/free/Weather App - Free layers - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 235964,
+      "sha256": "b5d441cffafd8d710ba5bf16378b51e8dbb304cf1ec452ad7aa793d70a86d426",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `layers`: the glass mark for Map layers, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "free-search",
+      "file": "references/approved/icons/free/Weather App - Free search - 512x512.png",
+      "width": 512,
+      "height": 512,
+      "bytes": 211576,
+      "sha256": "0d26ae02d232c2a9e90392d01f53b3f300f02d323043e663c5a32fca71bbb47a",
+      "set": "icon-free",
+      "shows": "Cut-free glyph `search`: the glass mark for Search, on a see-through background.",
+      "approved": "B6",
+      "family": "glyph"
+    },
+    {
+      "id": "sheet-desktop",
+      "file": "references/approved/sheets/Weather App - Every Screen Desktop - 5444x4468.jpg",
+      "width": 5444,
+      "height": 4468,
+      "bytes": 5095454,
+      "sha256": "35737b15cfe78f37fe80a507915f0b70516a731ec647d0355f9d741cc18bbd68",
+      "set": "sheet",
+      "shows": "All 16 desktop screens in journey order on one sheet, each with its number and name.",
+      "approved": "B7"
+    },
+    {
+      "id": "sheet-ipad",
+      "file": "references/approved/sheets/Weather App - Every Screen iPad - 5444x5176.jpg",
+      "width": 5444,
+      "height": 5176,
+      "bytes": 5935708,
+      "sha256": "58e87a06749fcd8da613826ca108f133ffdb16108d1724f01e5a17627f0bbd31",
+      "set": "sheet",
+      "shows": "All 16 iPad screens in journey order on one sheet, each with its number and name.",
+      "approved": "B7"
+    },
+    {
+      "id": "sheet-iphone",
+      "file": "references/approved/sheets/Weather App - Every Screen iPhone - 5441x3584.jpg",
+      "width": 5441,
+      "height": 3584,
+      "bytes": 4291417,
+      "sha256": "14d1e0f039dd272d4b11a9d7fc96e7b82e36d35100592ba6577a8b3e0f922ce4",
+      "set": "sheet",
+      "shows": "All 16 iPhone screens in journey order on one sheet, each with its number and name.",
+      "approved": "B7"
+    },
+    {
+      "id": "sheet-showcases",
+      "file": "references/approved/sheets/Weather App - Every Weather Showcase - 4604x3634.jpg",
+      "width": 4604,
+      "height": 3634,
+      "bytes": 3363514,
+      "sha256": "8aa056c6fef222a8aa53ef7c4b5cd99e5acf14384f35ac99dc5984cdb2473d3f",
+      "set": "sheet",
+      "shows": "All 25 large showcases on one sheet, five to a row, each cut to one framing, with its name and the forecast codes it answers to.",
+      "approved": "B6"
+    },
+    {
+      "id": "sheet-icons",
+      "file": "references/approved/sheets/Weather App - The Icon Family - 5296x7507.jpg",
+      "width": 5296,
+      "height": 7507,
+      "bytes": 8493596,
+      "sha256": "9b295b573b626d5259316983d94aae780f45cb7fde4831e3292996173a37954a",
+      "set": "sheet",
+      "shows": "The icon family on one sheet: the 39 small sculptures on their platforms with names and forecast codes, the same 39 cut free at three sizes, and the 22 glyphs.",
+      "approved": "B6"
+    },
+    {
+      "id": "film-desk",
+      "file": "references/approved/film/Weather App - Desk Scene - 2816x1584.png",
+      "width": 2816,
+      "height": 1584,
+      "bytes": 1565379,
+      "sha256": "6c088e0105fc9b3d785ebf7713bd58280eb8e0dea80ce15b28e69c6e1af8820f",
+      "set": "film",
+      "shows": "The desk scene for the film: a monitor in the middle, an iPad to its left and an iPhone to its right, standing on a dark desk in a dark room, each showing the Now screen in its own layout.",
+      "approved": "B7"
+    }
+  ],
+  "settled": [
+    {
+      "id": "SP1",
+      "says": "One map; a city is at one point on every layer.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 1",
+      "keys": [
+        "desktop-09",
+        "desktop-10",
+        "desktop-11",
+        "desktop-12",
+        "ipad-09",
+        "ipad-10",
+        "ipad-11",
+        "ipad-12",
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12"
+      ]
+    },
+    {
+      "id": "SP2",
+      "says": "The weather service's own words, in the seven parts of screen 14.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 2",
+      "keys": [
+        "desktop-14",
+        "ipad-14",
+        "iphone-14"
+      ]
+    },
+    {
+      "id": "SP3",
+      "says": "Stays so: the phone Now has no sentence.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 3",
+      "keys": [
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP4",
+      "says": "Cloud comes from the data; the showcase data says the same.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 4",
+      "keys": [
+        "desktop-12",
+        "ipad-12",
+        "iphone-12"
+      ]
+    },
+    {
+      "id": "SP5",
+      "says": "The view is live; chips follow R24; the storm is reached by a storm pointer or by panning.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 5",
+      "keys": [
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12"
+      ]
+    },
+    {
+      "id": "SP6",
+      "says": "Results are in order of population.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 6",
+      "keys": [
+        "desktop-15"
+      ]
+    },
+    {
+      "id": "SP7",
+      "says": "Page 1 on iPhone is the first four in saved order: Denver, Nampa, Seattle, Atlanta.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 7",
+      "keys": [
+        "iphone-16"
+      ]
+    },
+    {
+      "id": "SP8",
+      "says": "The first column is \"NOW\" and equals the reading.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 8",
+      "keys": [
+        "desktop-04",
+        "desktop-05",
+        "desktop-06",
+        "ipad-04",
+        "ipad-05",
+        "ipad-06",
+        "iphone-04",
+        "iphone-05",
+        "iphone-06"
+      ]
+    },
+    {
+      "id": "SP9",
+      "says": "One canonical form and one short form, each in named places.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 9",
+      "keys": [
+        "desktop-03",
+        "desktop-09",
+        "desktop-13",
+        "desktop-14",
+        "desktop-16",
+        "ipad-03",
+        "ipad-09",
+        "ipad-13",
+        "ipad-14",
+        "ipad-16",
+        "iphone-03",
+        "iphone-09",
+        "iphone-13",
+        "iphone-14",
+        "iphone-16"
+      ]
+    },
+    {
+      "id": "SP10",
+      "says": "Not built: the unit list has no hPa.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 10",
+      "keys": [
+        "desktop-06",
+        "ipad-06",
+        "iphone-06"
+      ]
+    },
+    {
+      "id": "SP11",
+      "says": "Correct by the collision rule (R24); they return when there is room.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 11",
+      "keys": [
+        "ipad-09",
+        "ipad-10",
+        "ipad-11",
+        "ipad-12"
+      ]
+    },
+    {
+      "id": "SP12",
+      "says": "The sheet scrolls through all seven parts.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 12",
+      "keys": [
+        "iphone-14"
+      ]
+    },
+    {
+      "id": "SP13",
+      "says": "The device draws them; the app draws them only with chrome=1.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 13",
+      "keys": [
+        "iphone-01",
+        "iphone-02",
+        "iphone-03",
+        "iphone-04",
+        "iphone-05",
+        "iphone-06",
+        "iphone-07",
+        "iphone-08",
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12",
+        "iphone-13",
+        "iphone-14",
+        "iphone-15",
+        "iphone-16"
+      ]
+    },
+    {
+      "id": "SP14",
+      "says": "The four readings are one control.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 14",
+      "keys": [
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP15",
+      "says": "Notes follow one rule at every size.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 15",
+      "keys": [
+        "desktop-11",
+        "ipad-11",
+        "iphone-10",
+        "iphone-12"
+      ]
+    },
+    {
+      "id": "SP16",
+      "says": "Both stand: the label names the next sun event, the page keeps its name.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 16",
+      "keys": [
+        "desktop-01",
+        "desktop-15",
+        "ipad-01",
+        "ipad-15",
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP17",
+      "says": "Stays so; Moon is reached from the bottom row.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 17",
+      "keys": [
+        "desktop-01",
+        "desktop-15",
+        "ipad-01",
+        "ipad-15",
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP18",
+      "says": "Stays so; chance of rain by day is on This week.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 18",
+      "keys": [
+        "desktop-01",
+        "desktop-15",
+        "ipad-01",
+        "ipad-15",
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP19",
+      "says": "The values on the pictures stand (8:30 PM and 70%); the showcase data is corrected to match. No picture differs.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 19",
+      "keys": []
+    },
+    {
+      "id": "SP20",
+      "says": "Laws M1 to M11 of kit/spec/MOTION.md; sections 4 and 9 of kit/spec/SCREENS.md.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 20",
+      "keys": []
+    },
+    {
+      "id": "SP21",
+      "says": "Built from kit/spec/SCREENS.md and proven by its tests. There is no picture to compare with.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 21",
+      "keys": []
+    },
+    {
+      "id": "SP22",
+      "says": "The showcase day is written by hand; on Now's date line it carries the word Showcase, except in `capture` frames. The film, the loop, every unit still and every unit clip are `capture` frames.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 22",
+      "keys": [
+        "desktop-01",
+        "desktop-15",
+        "ipad-01",
+        "ipad-15",
+        "iphone-01",
+        "iphone-15"
+      ]
+    },
+    {
+      "id": "SP23",
+      "says": "The computed values stand: \"21%\", \"10:45 AM\", \"9:03 PM\".",
+      "owner": "kit/spec/SCREENS.md, section 12, row 23",
+      "keys": [
+        "desktop-07",
+        "desktop-08",
+        "ipad-07",
+        "ipad-08",
+        "iphone-07",
+        "iphone-08"
+      ]
+    },
+    {
+      "id": "SP24",
+      "says": "A true circle of radius 183 px.",
+      "owner": "kit/spec/SCREENS.md, section 12, row 24",
+      "keys": [
+        "ipad-01",
+        "ipad-15"
+      ]
+    },
+    {
+      "id": "SP25",
+      "says": "Built from kit/spec/SCREENS.md (R51 and The Sources page).",
+      "owner": "kit/spec/SCREENS.md, section 12, row 25",
+      "keys": [
+        "desktop-16",
+        "ipad-16",
+        "iphone-16"
+      ]
+    },
+    {
+      "id": "SP26",
+      "says": "The bow and the halo are the sculpture's own and stand where the rule puts them; the real sun and moon stand where they truly are.",
+      "owner": "kit/spec/MOTION.md, 3.6",
+      "keys": [
+        "desktop-01",
+        "desktop-15",
+        "ipad-01",
+        "ipad-15",
+        "iphone-01",
+        "iphone-15",
+        "showcase-rainbow",
+        "showcase-cold"
+      ]
+    },
+    {
+      "id": "SP27",
+      "says": "Round glass is true circles.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": []
+    },
+    {
+      "id": "SP28",
+      "says": "The five reading pages share one camera on each layout; iPhone Humidity's horizon is 519.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": [
+        "iphone-05"
+      ]
+    },
+    {
+      "id": "SP29",
+      "says": "Two makes of the arch: wide on desktop and iPad, narrow on iPhone.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": [
+        "desktop-07",
+        "ipad-07",
+        "iphone-07"
+      ]
+    },
+    {
+      "id": "SP30",
+      "says": "The iPhone pillars follow the picture's heights and the group's box, not its widths.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": [
+        "iphone-03"
+      ]
+    },
+    {
+      "id": "SP31",
+      "says": "The ribbon hovers 0.11 m on iPhone and 0.02 m on desktop and iPad; the glass is the same.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": [
+        "desktop-02",
+        "ipad-02",
+        "iphone-02"
+      ]
+    },
+    {
+      "id": "SP32",
+      "says": "The near row as pictured; the far row in true perspective.",
+      "owner": "kit/spec/MOTION.md, 12.6",
+      "keys": [
+        "iphone-16"
+      ]
+    },
+    {
+      "id": "SP33",
+      "says": "A narrower make of the same storm on iPhone.",
+      "owner": "kit/spec/MOTION.md, 12.8",
+      "keys": [
+        "iphone-13",
+        "iphone-14"
+      ]
+    },
+    {
+      "id": "SP34",
+      "says": "One camera for the four layers; it follows the rain layer's picture.",
+      "owner": "kit/spec/MOTION.md, 12.7",
+      "keys": [
+        "desktop-09",
+        "desktop-10",
+        "desktop-11",
+        "desktop-12",
+        "ipad-09",
+        "ipad-10",
+        "ipad-11",
+        "ipad-12",
+        "iphone-09",
+        "iphone-10",
+        "iphone-11",
+        "iphone-12"
+      ]
+    },
+    {
+      "id": "SP35",
+      "says": "The plates change size between layouts, and only inside a move between layouts; all other glass is rigid.",
+      "owner": "kit/spec/MOTION.md, 12.3",
+      "keys": [
+        "desktop-01",
+        "ipad-01",
+        "iphone-01"
+      ]
+    }
+  ],
+  "settledAll": [
+    "SP20",
+    "SP27"
+  ],
+  "sizes": {
+    "desktop": {
+      "width": 1408,
+      "height": 792,
+      "pixelRatio": 2,
+      "picture": {
+        "width": 2816,
+        "height": 1584
+      },
+      "marginPx": 50,
+      "insets": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    },
+    "ipad": {
+      "width": 1194,
+      "height": 834,
+      "pixelRatio": 2,
+      "picture": {
+        "width": 2388,
+        "height": 1668
+      },
+      "marginPx": 44,
+      "insets": {
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      }
+    },
+    "iphone": {
+      "width": 393,
+      "height": 852,
+      "pixelRatio": 3,
+      "picture": {
+        "width": 1179,
+        "height": 2556
+      },
+      "marginPx": 20,
+      "insets": {
+        "top": 54,
+        "right": 0,
+        "bottom": 22,
+        "left": 0
+      }
+    }
+  },
+  "kinds": {
+    "sunny": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 6,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 359
+    },
+    "partly_cloudy": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 7,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 359
+    },
+    "cloudy": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 8,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 0
+    },
+    "rain": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 8,
+      "gustMph": null,
+      "rateMmH": 7.5,
+      "headingDeg": 0
+    },
+    "showers": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 8,
+      "gustMph": null,
+      "rateMmH": 2.5,
+      "headingDeg": 0
+    },
+    "rainbow": {
+      "testTime": "2026-06-19T01:42:00Z",
+      "windFromDeg": 270,
+      "windMph": 9,
+      "gustMph": 17,
+      "rateMmH": 1.5,
+      "headingDeg": 332
+    },
+    "heavy_rain": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 9,
+      "gustMph": null,
+      "rateMmH": 25,
+      "headingDeg": 0
+    },
+    "thunderstorm": {
+      "testTime": "2026-06-19T04:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 9,
+      "gustMph": null,
+      "rateMmH": 15,
+      "headingDeg": 0
+    },
+    "snow": {
+      "testTime": "2026-01-15T14:10:00Z",
+      "windFromDeg": 65,
+      "windMph": 6,
+      "gustMph": null,
+      "snowWord": "moderate",
+      "headingDeg": 155
+    },
+    "blizzard": {
+      "testTime": "2026-01-15T20:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 38,
+      "gustMph": null,
+      "snowWord": "moderate",
+      "headingDeg": 0
+    },
+    "ice": {
+      "testTime": "2026-01-15T14:10:00Z",
+      "windFromDeg": 65,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": 2.5,
+      "headingDeg": 155
+    },
+    "fog": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 4,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 0
+    },
+    "haze": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 359
+    },
+    "smoke": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 7,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 359
+    },
+    "dust": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 30,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 0
+    },
+    "windy": {
+      "testTime": "2026-06-18T19:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 28,
+      "gustMph": 41,
+      "rateMmH": null,
+      "headingDeg": 0
+    },
+    "hot": {
+      "testTime": "2026-07-16T01:15:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 108
+    },
+    "cold": {
+      "testTime": "2026-01-15T20:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 13
+    },
+    "tornado": {
+      "testTime": "2026-06-18T23:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 9,
+      "gustMph": null,
+      "rateMmH": 15,
+      "headingDeg": 0
+    },
+    "hurricane": {
+      "testTime": "2026-09-10T17:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 81,
+      "gustMph": null,
+      "rateMmH": 50,
+      "headingDeg": 0
+    },
+    "clear_night": {
+      "testTime": "2026-06-19T04:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 92
+    },
+    "stars": {
+      "testTime": "2026-06-19T07:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 4,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 180
+    },
+    "partly_cloudy_night": {
+      "testTime": "2026-06-19T04:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 92
+    },
+    "full_moon": {
+      "testTime": "2026-06-30T05:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 5,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 329
+    },
+    "northern_lights": {
+      "testTime": "2026-01-19T05:00:00Z",
+      "windFromDeg": 270,
+      "windMph": 4,
+      "gustMph": null,
+      "rateMmH": null,
+      "headingDeg": 0
+    }
+  },
+  "showcase": {
+    "moment": "2026-06-19T01:42:00Z"
+  },
+  "motion": {
+    "liveBeatSeconds": 1,
+    "hourHoldBars": 8
+  },
+  "framing": {
+    "horizonPx": 2,
+    "boxPx": 8,
+    "boxShare": 0.02,
+    "closeup": {
+      "minFill": 0.55,
+      "maxFill": 0.9
+    }
+  },
+  "world": {
+    "sculptureWidthM": 0.6,
+    "sculptureLowM": 0.23,
+    "scale": 1
+  },
+  "camera": {
+    "focalPx": {
+      "desktop": 1046,
+      "ipad": 1433,
+      "iphone": 890
+    },
+    "farSoftPx": {
+      "desktop": 4,
+      "ipad": 4,
+      "iphone": 3
+    },
+    "now": {
+      "desktop": {
+        "box": {
+          "x0": 449,
+          "x1": 895,
+          "y0": 122,
+          "y1": 394
+        },
+        "horizonY": 492,
+        "axisX": 672,
+        "heightM": 0.098,
+        "distanceM": 1.41
+      },
+      "ipad": {
+        "box": {
+          "x0": 452,
+          "x1": 739,
+          "y0": 246,
+          "y1": 426
+        },
+        "horizonY": 471,
+        "axisX": 595.5,
+        "heightM": 0.136,
+        "distanceM": 3.0
+      },
+      "iphone": {
+        "box": {
+          "x0": 100,
+          "x1": 292,
+          "y0": 377,
+          "y1": 497
+        },
+        "horizonY": 498,
+        "axisX": 196,
+        "heightM": 0.227,
+        "distanceM": 2.78
+      }
+    },
+    "ring": {
+      "radiusM": 0.22,
+      "desktop": {
+        "seen": null
+      },
+      "ipad": {
+        "seen": {
+          "x": 598,
+          "y": 370,
+          "radiusPx": 183
+        }
+      },
+      "iphone": {
+        "seen": {
+          "x": 195,
+          "y": 456,
+          "radiusPx": 120
+        }
+      }
+    },
+    "plates": {
+      "desktop": {
+        "distanceM": 0.68,
+        "widthM": 0.086,
+        "pitchM": 0.107
+      },
+      "ipad": {
+        "distanceM": 0.8,
+        "widthM": 0.062,
+        "pitchM": 0.076
+      },
+      "iphone": {
+        "distanceM": 1.01,
+        "widthM": 0.056,
+        "pitchM": 0.061
+      }
+    },
+    "heading": {
+      "rainbowOffsetDeg": 38,
+      "edgeMarginDeg": 4,
+      "calmMph": 3,
+      "guardDeg": 10,
+      "turnOverDeg": 20,
+      "turnBars": 2,
+      "byKind": {
+        "sunny": "clear",
+        "partly_cloudy": "clear",
+        "cloudy": "wind",
+        "rain": "wind",
+        "showers": "wind",
+        "rainbow": "rainbow",
+        "heavy_rain": "wind",
+        "thunderstorm": "wind",
+        "snow": "wind",
+        "blizzard": "wind",
+        "ice": "wind",
+        "fog": "wind",
+        "haze": "clear",
+        "smoke": "clear",
+        "dust": "wind",
+        "windy": "wind",
+        "hot": "clear",
+        "cold": "clear",
+        "tornado": "wind",
+        "hurricane": "wind",
+        "clear_night": "clear",
+        "stars": "fixed",
+        "partly_cloudy_night": "clear",
+        "full_moon": "clear",
+        "northern_lights": "fixed"
+      }
+    },
+    "minDrawPx": 1,
+    "heroes": {
+      "hourSculpture": {
+        "widthM": 0.16
+      },
+      "ribbon": {
+        "tubeM": 0.04,
+        "hoverM": {
+          "desktop": 0.02,
+          "ipad": 0.02,
+          "iphone": 0.11
+        }
+      },
+      "pillars": {
+        "widthM": 0.1,
+        "tallestM": 0.41
+      },
+      "instrumentRing": {
+        "widthM": 0.66,
+        "heightM": 0.7,
+        "hoverM": 0.03
+      },
+      "drop": {
+        "widthM": 0.4,
+        "heightM": 0.74,
+        "hoverM": {
+          "desktop": 0.06,
+          "ipad": 0.06,
+          "iphone": 0.02
+        }
+      },
+      "archWide": {
+        "widthM": 1.68,
+        "heightM": 0.95,
+        "layouts": [
+          "desktop",
+          "ipad"
+        ]
+      },
+      "archNarrow": {
+        "widthM": 0.95,
+        "heightM": 0.74,
+        "layouts": [
+          "iphone"
+        ]
+      },
+      "ball": {
+        "widthM": 0.66,
+        "hoverM": 0.07
+      },
+      "domes": {
+        "widthM": 0.84,
+        "plateWidthM": 1.0
+      },
+      "storm": {
+        "widthM": {
+          "desktop": 0.6,
+          "ipad": 0.6,
+          "iphone": 0.44
+        },
+        "heightM": 0.45,
+        "hoverM": 0.036
+      },
+      "rod": {
+        "heightM": 0.48
+      }
+    },
+    "screens": {
+      "tonight": {
+        "desktop": {
+          "horizonY": 516,
+          "box": {
+            "x0": 0,
+            "x1": 1408,
+            "y0": 372,
+            "y1": 580
+          },
+          "contactY": 580,
+          "distanceM": 1.31,
+          "heightM": 0.1
+        },
+        "ipad": {
+          "horizonY": 498,
+          "box": {
+            "x0": 0,
+            "x1": 1194,
+            "y0": 374,
+            "y1": 556
+          },
+          "contactY": 556,
+          "distanceM": 2.12,
+          "heightM": 0.106
+        },
+        "iphone": {
+          "horizonY": 600,
+          "box": {
+            "x0": 0,
+            "x1": 393,
+            "y0": 458,
+            "y1": 576
+          },
+          "contactY": 576,
+          "distanceM": 2.01,
+          "heightM": 0.056
+        }
+      },
+      "week": {
+        "desktop": {
+          "horizonY": 490,
+          "box": {
+            "x0": 200,
+            "x1": 1209,
+            "y0": 336,
+            "y1": 627
+          },
+          "contactY": 626,
+          "distanceM": 1.46,
+          "heightM": 0.19
+        },
+        "ipad": {
+          "horizonY": 500,
+          "box": {
+            "x0": 150,
+            "x1": 1043,
+            "y0": 363,
+            "y1": 622
+          },
+          "contactY": [
+            620,
+            623
+          ],
+          "distanceM": 2.27,
+          "heightM": 0.193
+        },
+        "iphone": {
+          "horizonY": 496,
+          "box": {
+            "x0": 25,
+            "x1": 368,
+            "y0": 447,
+            "y1": 618
+          },
+          "contactY": 618,
+          "distanceM": 2.13,
+          "heightM": 0.293
+        }
+      },
+      "wind": {
+        "desktop": {
+          "horizonY": 552,
+          "box": {
+            "x0": 603,
+            "x1": 1091,
+            "y0": 183,
+            "y1": 700
+          },
+          "boxWithPoints": {
+            "x0": 585,
+            "x1": 1116,
+            "y0": 156,
+            "y1": 727
+          },
+          "contactY": 727,
+          "distanceM": 1.41,
+          "heightM": 0.267
+        },
+        "ipad": {
+          "horizonY": 565,
+          "box": {
+            "x0": 587,
+            "x1": 1077,
+            "y0": 189,
+            "y1": 717
+          },
+          "boxWithPoints": {
+            "x0": 566,
+            "x1": 1102,
+            "y0": 161,
+            "y1": 741
+          },
+          "contactY": 741,
+          "distanceM": 1.93,
+          "heightM": 0.267
+        },
+        "iphone": {
+          "horizonY": 519,
+          "box": {
+            "x0": 89,
+            "x1": 301,
+            "y0": 369,
+            "y1": 586
+          },
+          "boxWithPoints": {
+            "x0": 72,
+            "x1": 318,
+            "y0": 353,
+            "y1": 602
+          },
+          "contactY": 602,
+          "distanceM": 2.77,
+          "heightM": 0.288
+        }
+      },
+      "humidity": {
+        "desktop": {
+          "horizonY": 552,
+          "box": {
+            "x0": 688,
+            "x1": 986,
+            "y0": 164,
+            "y1": 709
+          },
+          "contactY": 709,
+          "distanceM": 1.4,
+          "heightM": 0.267
+        },
+        "ipad": {
+          "horizonY": 565,
+          "box": {
+            "x0": 667,
+            "x1": 970,
+            "y0": 170,
+            "y1": 723
+          },
+          "contactY": 723,
+          "distanceM": 1.89,
+          "heightM": 0.267
+        },
+        "iphone": {
+          "horizonY": 519,
+          "box": {
+            "x0": 113,
+            "x1": 275,
+            "y0": 321,
+            "y1": 628
+          },
+          "contactY": 628,
+          "distanceM": 2.2,
+          "heightM": 0.288
+        }
+      },
+      "pressure": {
+        "desktop": {
+          "horizonY": 552,
+          "box": {
+            "x0": 603,
+            "x1": 1091,
+            "y0": 183,
+            "y1": 700
+          },
+          "boxWithPoints": {
+            "x0": 585,
+            "x1": 1116,
+            "y0": 156,
+            "y1": 727
+          },
+          "contactY": 727,
+          "distanceM": 1.41,
+          "heightM": 0.267
+        },
+        "ipad": {
+          "horizonY": 565,
+          "box": {
+            "x0": 587,
+            "x1": 1077,
+            "y0": 189,
+            "y1": 717
+          },
+          "boxWithPoints": {
+            "x0": 566,
+            "x1": 1102,
+            "y0": 161,
+            "y1": 741
+          },
+          "contactY": 741,
+          "distanceM": 1.93,
+          "heightM": 0.267
+        },
+        "iphone": {
+          "horizonY": 519,
+          "box": {
+            "x0": 89,
+            "x1": 301,
+            "y0": 369,
+            "y1": 586
+          },
+          "boxWithPoints": {
+            "x0": 72,
+            "x1": 318,
+            "y0": 353,
+            "y1": 602
+          },
+          "contactY": 602,
+          "distanceM": 2.77,
+          "heightM": 0.288
+        }
+      },
+      "sun": {
+        "desktop": {
+          "horizonY": 552,
+          "box": {
+            "x0": 497,
+            "x1": 1214,
+            "y0": 264,
+            "y1": 668
+          },
+          "contactY": [
+            664,
+            668
+          ],
+          "distanceM": 2.45,
+          "heightM": 0.267
+        },
+        "ipad": {
+          "horizonY": 565,
+          "box": {
+            "x0": 420,
+            "x1": 1146,
+            "y0": 272,
+            "y1": 681
+          },
+          "contactY": [
+            676,
+            681
+          ],
+          "distanceM": 3.32,
+          "heightM": 0.267
+        },
+        "iphone": {
+          "horizonY": 519,
+          "box": {
+            "x0": 53,
+            "x1": 337,
+            "y0": 384,
+            "y1": 606
+          },
+          "contactY": 605,
+          "distanceM": 2.98,
+          "heightM": 0.288
+        }
+      },
+      "moon": {
+        "desktop": {
+          "horizonY": 552,
+          "box": {
+            "x0": 608,
+            "x1": 1095,
+            "y0": 190,
+            "y1": 696
+          },
+          "contactY": 696,
+          "distanceM": 1.42,
+          "heightM": 0.267
+        },
+        "ipad": {
+          "horizonY": 565,
+          "box": {
+            "x0": 587,
+            "x1": 1082,
+            "y0": 195,
+            "y1": 710
+          },
+          "contactY": 710,
+          "distanceM": 1.91,
+          "heightM": 0.267
+        },
+        "iphone": {
+          "horizonY": 519,
+          "box": {
+            "x0": 86,
+            "x1": 304,
+            "y0": 370,
+            "y1": 589
+          },
+          "contactY": 589,
+          "distanceM": 2.69,
+          "heightM": 0.288
+        }
+      },
+      "map": {
+        "desktop": {
+          "horizonY": null,
+          "box": {
+            "x0": 176,
+            "x1": 1188,
+            "y0": 241,
+            "y1": 676
+          },
+          "contactY": [
+            672,
+            676
+          ],
+          "distanceM": null,
+          "heightM": null
+        },
+        "ipad": {
+          "horizonY": null,
+          "box": {
+            "x0": 97,
+            "x1": 1102,
+            "y0": 272,
+            "y1": 711
+          },
+          "contactY": null,
+          "distanceM": null,
+          "heightM": null
+        },
+        "iphone": {
+          "horizonY": null,
+          "box": null,
+          "contactY": 549,
+          "distanceM": null,
+          "heightM": null
+        }
+      },
+      "storm": {
+        "desktop": {
+          "horizonY": 395,
+          "box": {
+            "x0": 571,
+            "x1": 1163,
+            "y0": 133,
+            "y1": 577
+          },
+          "rodBox": {
+            "x0": 1186,
+            "x1": 1213,
+            "y0": 138,
+            "y1": 612
+          },
+          "contactY": 612,
+          "distanceM": 1.06,
+          "heightM": 0.22
+        },
+        "ipad": {
+          "horizonY": 400,
+          "box": {
+            "x0": 505,
+            "x1": 1027,
+            "y0": 159,
+            "y1": 549
+          },
+          "rodBox": {
+            "x0": 1049,
+            "x1": 1073,
+            "y0": 161,
+            "y1": 580
+          },
+          "contactY": 580,
+          "distanceM": 1.64,
+          "heightM": 0.206
+        },
+        "iphone": {
+          "horizonY": [
+            421,
+            427
+          ],
+          "box": {
+            "x0": 22,
+            "x1": 290,
+            "y0": 234,
+            "y1": 509
+          },
+          "rodBox": {
+            "x0": 298,
+            "x1": 306,
+            "y0": 241,
+            "y1": 533
+          },
+          "contactY": 533,
+          "distanceM": 1.46,
+          "heightM": 0.179
+        }
+      },
+      "warning": {
+        "desktop": {
+          "sameAs": "storm"
+        },
+        "ipad": {
+          "sameAs": "storm"
+        },
+        "iphone": {
+          "sameAs": "storm"
+        }
+      },
+      "search": {
+        "desktop": {
+          "sameAs": "underneath"
+        },
+        "ipad": {
+          "sameAs": "underneath"
+        },
+        "iphone": {
+          "sameAs": "underneath"
+        }
+      },
+      "places": {
+        "desktop": {
+          "horizonY": 492,
+          "box": {
+            "x0": 12,
+            "x1": 1392,
+            "y0": 287,
+            "y1": 642
+          },
+          "contactY": 641,
+          "distanceM": 4.05,
+          "heightM": 0.578
+        },
+        "ipad": {
+          "horizonY": 557,
+          "box": {
+            "x0": 16,
+            "x1": 1180,
+            "y0": 354,
+            "y1": 677
+          },
+          "contactY": 677,
+          "distanceM": 6.7,
+          "heightM": 0.561
+        },
+        "iphone": {
+          "horizonY": 333,
+          "box": {
+            "x0": 21,
+            "x1": 372,
+            "y0": 287,
+            "y1": 673
+          },
+          "contactY": 673,
+          "distanceM": 5.39,
+          "heightM": 2.06
+        }
+      }
+    },
+    "map": {
+      "pitchDeg": 45,
+      "slabWidthM": 3.0,
+      "desktop": {
+        "sightM": 3.06
+      },
+      "ipad": {
+        "sightM": 4.26
+      },
+      "iphone": {
+        "sightM": 2.23
+      }
+    },
+    "turn": {
+      "maxArcDeg": 15,
+      "maxRiseDeg": 8,
+      "minHeightM": 0.04,
+      "degPerPx": 0.05
+    },
+    "breathe": {
+      "sideMm": 2,
+      "heightMm": 1
+    },
+    "answer": {
+      "sideMm": 4,
+      "heightMm": 2
+    },
+    "maxDriftPx": 5
+  },
+  "formats": {
+    "preview": {
+      "width": 960,
+      "height": 540,
+      "codec": "H.264",
+      "container": "MP4"
+    }
+  },
+  "tiers": {
+    "final": {
+      "samples": 1
+    },
+    "floorFps": {
+      "high": 50,
+      "medium": 40,
+      "low": 30
+    },
+    "probeFrames": 90,
+    "budgets": {
+      "desktop": {
+        "high": {
+          "maxTriangles": 900000,
+          "maxDrawCalls": 220,
+          "maxMemoryMb": 384,
+          "pixelRatioCap": 2
+        },
+        "medium": {
+          "maxTriangles": 600000,
+          "maxDrawCalls": 180,
+          "maxMemoryMb": 256,
+          "pixelRatioCap": 1.5
+        },
+        "low": {
+          "maxTriangles": 350000,
+          "maxDrawCalls": 140,
+          "maxMemoryMb": 160,
+          "pixelRatioCap": 1
+        }
+      },
+      "ipad": {
+        "high": {
+          "maxTriangles": 600000,
+          "maxDrawCalls": 180,
+          "maxMemoryMb": 256,
+          "pixelRatioCap": 1.5
+        },
+        "medium": {
+          "maxTriangles": 400000,
+          "maxDrawCalls": 150,
+          "maxMemoryMb": 192,
+          "pixelRatioCap": 1.25
+        },
+        "low": {
+          "maxTriangles": 250000,
+          "maxDrawCalls": 120,
+          "maxMemoryMb": 128,
+          "pixelRatioCap": 1
+        }
+      },
+      "iphone": {
+        "high": {
+          "maxTriangles": 350000,
+          "maxDrawCalls": 140,
+          "maxMemoryMb": 160,
+          "pixelRatioCap": 2
+        },
+        "medium": {
+          "maxTriangles": 250000,
+          "maxDrawCalls": 110,
+          "maxMemoryMb": 128,
+          "pixelRatioCap": 1.5
+        },
+        "low": {
+          "maxTriangles": 150000,
+          "maxDrawCalls": 90,
+          "maxMemoryMb": 96,
+          "pixelRatioCap": 1
+        }
+      }
+    }
+  },
+  "film": {
+    "finalResolution": "Ask before final render",
+    "promptText": "Perplexity……… please make me my own weather app",
+    "parts": [
+      "prompt",
+      "street",
+      "home",
+      "opens",
+      "hand",
+      "sizes",
+      "tour",
+      "desk",
+      "closeups",
+      "return"
+    ],
+    "street": {
+      "maxClips": 3
+    },
+    "fps": 60,
+    "previewFps": 30,
+    "hookSeconds": 3,
+    "previewMaxGapHours": 6,
+    "minShotBeats": 2,
+    "shutterDegrees": 360,
+    "bodySeconds": 110,
+    "maxShots": 23,
+    "realDataLine": "Real data from the National Weather Service API and NOAA",
+    "realDataShot": "tour:map",
+    "realDataDay": null
+  },
+  "loop": {
+    "kinds": [
+      "rainbow",
+      "thunderstorm",
+      "snow",
+      "northern_lights"
+    ],
+    "interface": true,
+    "barSeconds": 1,
+    "seconds": 8,
+    "fps": 30,
+    "width": 1600,
+    "maxMb": 4,
+    "minSeconds": 6,
+    "maxSeconds": 9
+  },
+  "export": {
+    "files": {
+      "withPrompt": "Weather App - With Prompt - <resolution>",
+      "withoutPrompt": "Weather App - Without Prompt - <resolution>",
+      "loop": "Weather App - Portfolio Looping Video - 1600x800",
+      "loopStill": "Weather App - Portfolio Screenshot - 1600x800",
+      "preview": "Weather App - Preview NN - <what> - 960x540"
+    }
+  },
+  "music": {
+    "file": "audio/private/Weather App - Track - 1m50s.wav",
+    "sha256": "a3720e1ed92cf27b709d1676287670cd960a4c57e69121d786028416c5e58306",
+    "arrangement": "The whole take, bars 1 to 46 and the ring-out, with no rearrangement"
+  },
+  "audio": {
+    "sampleRate": 48000,
+    "loudnessLufs": -14,
+    "truePeakDb": -1.0
+  },
+  "elevenlabs": {
+    "cap": 0
+  },
+  "perf": {
+    "codeKb": 600,
+    "firstPaintMb": 2.5,
+    "loadedMb": {
+      "desktop": 40,
+      "ipad": 30,
+      "iphone": 20
+    }
+  },
+  "look": {
+    "toneCurve": "agx",
+    "whiteClipMaxShare": 0.015,
+    "blackMaxShare": 0.025,
+    "midToleranceLevels": 25,
+    "bloom": {
+      "threshold": 1.0,
+      "strength": 0.15,
+      "radiusShare": 0.04,
+      "maxVeil": 0.03
+    },
+    "grain": {
+      "sd": 0.5
+    },
+    "dither": {
+      "steps": 1
+    },
+    "bandMaxRunPx": 24
+  }
+}

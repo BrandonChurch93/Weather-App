@@ -1,0 +1,160 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Weather App - Moon v3</title>
+<meta name="viewport" content="width=1194"><style>
+@font-face { font-family: "Inter"; src: url("../fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; font-style: normal; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1408px; height: 792px; overflow: hidden; background: #070b1f; }
+body { font-family: "Inter", sans-serif; color: #fff; font-optical-sizing: auto;
+       font-feature-settings: "tnum" 1, "calt" 1, "case" 0; -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.frame { position: relative; width: 1408px; height: 792px; overflow: hidden; }
+.plate { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; }
+.plate.mirror { transform: scaleX(-1); }
+.scrim { position: absolute; inset: 0; pointer-events: none; }
+
+/* ---------- type: four sizes ---------- */
+.t-hero  { font-size: var(--hero); font-weight: 200; letter-spacing: -0.05em; line-height: 0.82; }
+.t-title { font-size: var(--title); font-weight: 560; letter-spacing: -0.012em; line-height: 1.15; }
+.t-body  { font-size: var(--body); font-weight: 450; letter-spacing: -0.003em; line-height: 1.38; }
+.t-label { font-size: var(--label); font-weight: 600; letter-spacing: 0.085em; line-height: 1.2; text-transform: uppercase; font-feature-settings: "tnum" 1, "case" 1; }
+.ink2 { color: rgba(255,255,255,0.76); }
+.rain { color: #9ad6ff; }
+
+/* ---------- glass ---------- */
+.glass { position: absolute; border-radius: 30px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.13) 0%, rgba(255,255,255,0.045) 42%, rgba(255,255,255,0.07) 100%),
+    rgba(9,14,38,0.36);
+  -webkit-backdrop-filter: blur(30px) saturate(165%); backdrop-filter: blur(30px) saturate(165%);
+  box-shadow:
+    inset 0 1.2px 0 rgba(255,255,255,0.62),
+    inset 0 0 0 1px rgba(255,255,255,0.13),
+    inset 0 -1.2px 0 rgba(255,255,255,0.16),
+    inset 0 22px 34px -22px rgba(255,255,255,0.24),
+    inset 0 -26px 38px -30px rgba(140,170,255,0.20),
+    0 34px 70px -26px rgba(1,4,20,0.72),
+    0 3px 10px rgba(1,4,20,0.28); }
+.pill { border-radius: 999px; }
+.hair { position: absolute; background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.22) 30%, rgba(255,255,255,0.22) 70%, rgba(255,255,255,0) 100%); width: 1px; }
+
+/* ---------- top line: three small pieces ---------- */
+.place { position: absolute; left: var(--m); top: calc(var(--m) - 4px); }
+.place .t-body { margin-top: 3px; }
+.nav { left: 50%; top: var(--m); height: 44px; transform: translateX(-50%); display: flex; align-items: center; padding: 4px; gap: 2px; }
+.nav span { height: 36px; padding: 0 20px; display: flex; align-items: center; border-radius: 999px; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.nav .on { background: linear-gradient(180deg, rgba(255,255,255,0.30), rgba(255,255,255,0.14));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 0 0 1px rgba(255,255,255,0.30), 0 6px 14px -6px rgba(0,0,0,0.5); }
+.search { right: var(--m); top: var(--m); width: 236px; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 18px; }
+.search svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- hero block ---------- */
+.hero { position: absolute; left: var(--m); }
+.hero .t-hero { margin-left: calc(var(--hero) * -0.069); }
+.hero .cond { margin-top: 8px; }
+.stats { display: flex; gap: 0; margin-top: 22px; }
+.stat { padding-right: 26px; margin-right: 26px; position: relative; }
+.stat:not(:last-child)::after { content: ""; position: absolute; right: 0; top: 2px; bottom: 2px; width: 1px; background: rgba(255,255,255,0.26); }
+.stat:last-child { padding-right: 0; margin-right: 0; }
+.stat .t-title { margin-top: 5px; }
+.line { margin-top: 24px; display: flex; align-items: flex-start; gap: 12px; max-width: 330px; }
+.spectrum { flex: none; width: 3px; height: 40px; border-radius: 2px; margin-top: 1px;
+  background: linear-gradient(180deg, #ff5f6d, #ffb347 22%, #ffe66d 40%, #6ee7a8 58%, #5ac8fa 76%, #a78bfa); box-shadow: 0 0 12px rgba(255,255,255,0.35); }
+
+.frost { position: absolute; background: rgba(8,12,34,0.34); -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06), inset 0 18px 30px -22px rgba(255,255,255,0.16); }
+
+/* ---------- pieces placed by the generator ---------- */
+.abs { position: absolute; }
+.c { text-align: center; }
+.r { text-align: right; }
+.icon { position: absolute; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,12,0.45)); }
+.track { position: absolute; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.14); box-shadow: inset 0 1px 1px rgba(0,0,0,0.35); }
+.fill { position: absolute; top: 0; height: 6px; border-radius: 3px; box-shadow: 0 0 10px rgba(255,255,255,0.22), inset 0 1px 0 rgba(255,255,255,0.55); }
+.dot { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px rgba(8,12,34,0.85), 0 0 10px rgba(255,255,255,0.8); }
+.rowline { position: absolute; height: 1px; background: rgba(255,255,255,0.10); }
+
+:root { --hero:164px; --title:22px; --body:15px; --label:11px; --m:44px; }
+html, body, .frame { width:1194px; height:834px; }</style><style>
+:root { --cond:28px; --val:17px; --sec:13px; --lab:12px; }
+.hero .cond { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; margin-top: 12px; }
+.t-val { font-size: var(--val); font-weight: 600; line-height: 22px; letter-spacing: -0.006em; white-space: nowrap; }
+.t-sec { font-size: var(--sec); font-weight: 500; line-height: 18px; color: rgba(255,255,255,0.74); white-space: nowrap; }
+.t-lab { font-size: var(--lab); font-weight: 600; line-height: 16px; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,255,255,0.85);
+         white-space: nowrap; font-feature-settings: "tnum" 1, "case" 1; }
+.t-lab.on { color: #fff; }
+.t-unit { font-size: 13px; font-weight: 500; color: rgba(255,255,255,0.74); margin-left: 3px; letter-spacing: 0; }
+.t-unit.pct { margin-left: 1px; }
+.t-line { font-size: 15px; font-weight: 500; line-height: 20px; color: rgba(255,255,255,0.88); white-space: nowrap; }
+.t-sent { font-size: 16px; font-weight: 500; line-height: 22px; letter-spacing: -0.004em; }
+.line .spectrum { height: 40px; margin-top: 2px; }
+.t-sec.pop, .pop { color: #9ad6ff; font-weight: 600; }
+.float { text-shadow: 0 1px 14px rgba(4,6,22,0.6); }
+.smoke { position: absolute; filter: blur(9px); }
+.hairv { position: absolute; width: 1px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.2) 25%, rgba(255,255,255,0.2) 75%, rgba(255,255,255,0)); }
+.hairh { position: absolute; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.18) 12%, rgba(255,255,255,0.18) 88%, rgba(255,255,255,0)); }
+.nowdot { position: absolute; width: 12px; height: 12px; border-radius: 50%; background: #fff;
+          box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+.irow { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.irow img { flex: none; filter: drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.icell { position: absolute; white-space: nowrap; }
+.icell .t-lab { display: block; } .icell .t-val { display: block; margin-top: 2px; }
+</style></head><body>
+<div class="frame">
+<img src="../plates/ipad-08.jpg" style="position:absolute;left:-79.6px;top:-62.4px;width:1470.6px;height:967.4px;">
+<div class="scrim" style="background:linear-gradient(180deg, rgba(4,6,22,0.520) 0px, rgba(4,6,22,0.398) 24px, rgba(4,6,22,0.292) 48px, rgba(4,6,22,0.203) 71px, rgba(4,6,22,0.130) 95px, rgba(4,6,22,0.073) 119px, rgba(4,6,22,0.033) 142px, rgba(4,6,22,0.008) 166px, rgba(4,6,22,0.000) 190px),radial-gradient(46% 52% at 0% 34%, rgba(5,8,28,0.500) 0%, rgba(5,8,28,0.383) 12%, rgba(5,8,28,0.281) 25%, rgba(5,8,28,0.195) 38%, rgba(5,8,28,0.125) 50%, rgba(5,8,28,0.070) 62%, rgba(5,8,28,0.031) 75%, rgba(5,8,28,0.008) 88%, rgba(5,8,28,0.000) 100%),radial-gradient(50% 34% at 0% 100%, rgba(5,8,28,0.680) 0%, rgba(5,8,28,0.521) 12%, rgba(5,8,28,0.383) 25%, rgba(5,8,28,0.266) 38%, rgba(5,8,28,0.170) 50%, rgba(5,8,28,0.096) 62%, rgba(5,8,28,0.043) 75%, rgba(5,8,28,0.011) 88%, rgba(5,8,28,0.000) 100%)"></div>
+<style>
+.m2-title { font-size: var(--cond); font-weight: 560; letter-spacing: -0.018em; line-height: 1.12; white-space: nowrap; }
+.m2-back { display: flex; align-items: center; gap: 3px; white-space: nowrap; font-size: var(--body); font-weight: 560; letter-spacing: -0.003em; }
+.m2-warn { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #c9b8ff; box-shadow: 0 0 8px #b79cff; margin-right: 8px; vertical-align: 1px; }
+.m2-tick { position: absolute; height: 1px; background: rgba(255,255,255,0.78); }
+.m2-facts { display: flex; align-items: flex-start; }
+.m2-facts > div { flex: none; }
+.t-sec .t-unit { margin-left: 3px; }
+</style>
+<style>
+.i3-read { font-weight: 300; letter-spacing: -0.035em; white-space: nowrap; font-variant-numeric: proportional-nums; font-feature-settings: "tnum" 0, "pnum" 1, "case" 1; }
+.i3-read .un { font-weight: 420; letter-spacing: -0.005em; color: rgba(255,255,255,0.74); }
+.i3-lab { display: flex; align-items: center; }
+.i3-lab img { flex: none; filter: brightness(1.3) drop-shadow(0 2px 4px rgba(0,0,12,0.45)); }
+.i3-facts { display: flex; align-items: flex-start; }
+.i3-facts > div { flex: none; }
+.i3-v { font-weight: 600; color: rgba(255,255,255,0.86); }
+.i3-v.on { color: #fff; }
+.i3-mark { letter-spacing: 0; }
+</style>
+<style>
+.cdot { position:absolute; width:6px; height:6px; border-radius:50%; background:#fff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 8px rgba(255,255,255,0.9); }
+.cdot.sel { width:10px; height:10px; box-shadow:0 0 0 3px rgba(255,255,255,0.25), 0 0 14px rgba(255,220,170,0.95); }
+.cdot.storm { background:#e3d9ff; box-shadow:0 0 0 2px rgba(8,12,34,0.55), 0 0 10px #b79cff; }
+.cchip { position:absolute; height:24px; padding:0 9px; border-radius:12px; display:flex; align-items:center; gap:6px; white-space:nowrap;
+  font-size:13px; line-height:24px; letter-spacing:0; background:rgba(7,10,30,0.70);
+  -webkit-backdrop-filter:blur(14px) saturate(140%); backdrop-filter:blur(14px) saturate(140%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14), inset 0 1px 0 rgba(255,255,255,0.20), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip.sel { background:rgba(7,10,30,0.78); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.46), 0 6px 14px -6px rgba(1,4,20,0.75); }
+.cchip .n { font-weight:500; color:rgba(255,255,255,0.88); }
+.cchip .v { font-weight:600; color:#fff; font-feature-settings:"tnum" 1; }
+.cchip .u { font-weight:500; color:rgba(255,255,255,0.76); margin-left:-3px; }
+.cchip .x { font-weight:500; color:rgba(255,255,255,0.76); }
+.leader { position:absolute; height:1px; background:rgba(255,255,255,0.72); }
+.ltabs { position:absolute; display:flex; gap:24px; white-space:nowrap; }
+.ltabs span { position:relative; font-size:15px; font-weight:500; line-height:20px; padding-bottom:7px; color:rgba(255,255,255,0.82); text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.ltabs .on { color:#fff; font-weight:600; }
+.ltabs .on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:1px; background:#fff; }
+.legend .barl { height:4px; border-radius:2px; box-shadow:0 0 0 1px rgba(255,255,255,0.10), 0 1px 6px rgba(4,6,22,0.5); }
+.legend .ticks { display:flex; justify-content:space-between; margin-top:6px; }
+.head28 { font-size:28px; font-weight:560; letter-spacing:-0.018em; line-height:32px; white-space:nowrap; }
+.pcell { position:absolute; white-space:nowrap; text-shadow:0 1px 14px rgba(4,6,22,0.6); }
+.prow { display:flex; justify-content:space-between; align-items:baseline; }
+.pname { font-size:var(--title); font-weight:560; letter-spacing:-0.012em; line-height:28px; }
+.ptemp { font-size:var(--title); font-weight:400; letter-spacing:-0.02em; line-height:28px; font-feature-settings:"tnum" 1; }
+.phi { font-size:var(--sec); font-weight:600; line-height:18px; color:#fff; }
+.plo { margin-left:7px; }
+</style>
+<style>
+.hdot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: #fff;
+        box-shadow: 0 0 0 2px rgba(255,255,255,0.20), 0 0 10px 2px rgba(255,214,150,0.55); }
+.hdot.on { width: 10px; height: 10px; box-shadow: 0 0 0 3px rgba(255,255,255,0.22), 0 0 14px 3px rgba(255,214,150,0.9), 0 0 30px 8px rgba(255,190,120,0.45); }
+</style>
+<div class="glass pill m2-back" style="left:44px;top:44px;height:44px;padding:0 18px 0 12px"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.2 5.2 8 10 12.8"/></svg><span>Now</span></div><div class="glass pill nav"><span class="on">Now</span><span>Map</span><span>Places</span></div>
+<div class="glass pill search"><svg viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.6 3.6"/></svg><span class="t-body ink2">Search a city</span></div>
+<div class="abs float" style="left:44px;top:118px"><div class="t-lab on i3-lab" style="height:20px"><img src="../../../approved/icons/free/Weather App - Free clear-night - 512x512.png" style="width:20px;height:20px;margin-left:-2.8px;margin-right:4.1px;transform:scaleX(-1)">Moon</div><div class="i3-read" style="margin-top:10px;height:64px;font-size:60px;line-height:64px;margin-left:-1.8px">16<span class="un" style="font-size:28px;margin-left:3.6px">%</span></div><div class="t-line" style="margin-top:6px;height:20px">Waxing crescent</div><div class="t-sent" style="margin-top:16px;height:22px;white-space:nowrap">Sets before midnight. Stars after.</div><div class="i3-facts" style="margin-top:24px"><div style="width:130px"><div class="t-lab">Moonset</div><div class="t-val">11:46<span class="t-unit">PM</span></div></div><div style="width:130px"><div class="t-lab">Moonrise</div><div class="t-val">8:54<span class="t-unit">AM</span></div></div><div style="width:130px"><div class="t-lab">Full moon</div><div class="t-val">June 29</div></div></div></div>
+<div class="ltabs" style="left:44.0px;top:763.0px"><span>Wind</span><span>Humidity</span><span>Pressure</span><span>Sun</span><span class=on>Moon</span></div>
+</div></body></html>
