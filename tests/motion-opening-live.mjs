@@ -9,10 +9,12 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { steps as limited } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
-const failures = [];
-const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+/** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
+const LIMIT_MINUTES = 8;
+const { failures, check } = limited(LIMIT_MINUTES);
 const BEAT_MS = config.motion.liveBeatSeconds * 1000;
 const VIEWPORT = { width: 704, height: 396 };
 const BLUE = [0x0b, 0x1f, 0x4a];

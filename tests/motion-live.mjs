@@ -1,10 +1,12 @@
-// node tests/motion-live.mjs
+// node tests/motion-live.mjs [--size desktop]
 // The live path in a browser, with the browser's own time stepped by hand
 // (Playwright's page.clock), so a live run is a run of numbered steps:
 // the hours dragged on Now, let go, back to NOW by a tap and by waiting
 // (kit/spec/MOTION.md, 9.5), and the Map's time bar played (8.2). Each run is
 // made twice on two fresh pages and gives the same pixels step for step.
-// Saves five instants of the drag under out/looks/motion/.
+// A small frame unless `--size desktop` is given: a frame of the world costs seconds at full size in software
+// drawing, and the run has about 500 of them. At `--size desktop` it saves five instants of the drag under out/looks/motion/.
+// The limit is 20 minutes (90 at desktop); the time is printed by step.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,13 +14,28 @@ import { formatFor, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 
 const config = readJson('config/showcase.json');
-const format = formatFor(config, 'desktop');
+const arg = (name, fallback) => {
+  const at = process.argv.indexOf(`--${name}`);
+  return at > 0 ? process.argv[at + 1] : fallback;
+};
+/** The frame of the run: small by default. */
+const SMALL = '704x396';
+const size = arg('size', SMALL);
+const format = formatFor(config, size);
+/** The address word for the size: only the full run names one. */
+const SIZE = size === 'desktop' ? '&size=desktop' : '';
+const LIMIT_MINUTES = size === SMALL ? 20 : 90;
+const began = Date.now();
+const sinceS = () => ((Date.now() - began) / 1000).toFixed(1);
+const limit = setTimeout(() => { console.log(`NOT DONE: over the limit of ${LIMIT_MINUTES} minutes; ${failures.length} failed so far`); process.exit(3); }, LIMIT_MINUTES * 60 * 1000);
+/** The most beats a page is stepped to get past its opening (MOTION 9.3: 8 beats on a first launch). */
+const OPENING_MOST_BEATS = 12;
 const folder = 'out/looks/motion';
 const work = 'out/work/motion';
 mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
 const failures = [];
-const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text} [${sinceS()} s]`); };
 
 const BEAT_MS = config.motion.liveBeatSeconds * 1000;
 const BAR_MS = BEAT_MS * 4;
@@ -47,13 +64,17 @@ async function openLive(browser, origin, address) {
       return { bars: info.motionTime, worldMinutes: info.worldTimeMinutes, worldTime: info.worldTime, hours: window.drawn.hours.read(), bar: window.drawn.timeBar.read(), hash: await window.drawn.pixelHash() };
     });
   };
+  // Past the opening (9.3), which every fresh page begins with: the runs below are of the screen arrived.
+  let opened = 0;
+  while (opened < OPENING_MOST_BEATS && (await page.evaluate(() => window.drawn.info().opening !== null))) { await page.clock.fastForward(BEAT_MS); opened += 1; }
+  console.log(`     [${sinceS()} s] ${address}: a fresh page, past its opening after ${opened} beats`);
   return { page, errors, step, close: () => context.close() };
 }
 const hoursOf = (iso) => Date.parse(iso) / 3600000;
 
 /** The hours on Now: returns every step's read, and saves the five instants when `save` is given. */
 async function hoursRun(browser, origin, save) {
-  const app = await openLive(browser, origin, '/now?kind=rainbow&size=desktop');
+  const app = await openLive(browser, origin, `/now?kind=rainbow${SIZE}`);
   const steps = [];
   const shots = [];
   const take = async (name) => { if (save) { const file = join(work, `live-${name}.png`); await app.page.screenshot({ path: file }); shots.push(file); } };
@@ -84,14 +105,14 @@ async function hoursRun(browser, origin, save) {
 
 /** A kind changed on a live page, with the finger on the hours or without: the beats the change takes, and every step's hash. */
 async function kindRun(browser, origin, underFinger) {
-  const app = await openLive(browser, origin, '/now?kind=rainbow&size=desktop');
+  const app = await openLive(browser, origin, `/now?kind=rainbow${SIZE}`);
   for (let i = 0; i < 4; i += 1) await app.step();
   if (underFinger) {
     const nowHour = await app.page.evaluate(() => window.drawn.hours.nowHour());
     await app.page.evaluate(([finger, last]) => window.drawn.hours.drag(finger, last), [nowHour + 1, nowHour + 24]);
     for (let i = 0; i < 4; i += 1) await app.step();
   }
-  await app.page.evaluate(() => { window.location.hash = '#/now?kind=thunderstorm&size=desktop'; });
+  await app.page.evaluate((to) => { window.location.hash = to; }, `#/now?kind=thunderstorm${SIZE}`);
   const moves = [];
   const hashes = [];
   for (let i = 0; i < 24; i += 1) {
@@ -106,7 +127,7 @@ async function kindRun(browser, origin, underFinger) {
 }
 
 async function mapRun(browser, origin) {
-  const app = await openLive(browser, origin, '/map?kind=rainbow&size=desktop');
+  const app = await openLive(browser, origin, `/map?kind=rainbow${SIZE}`);
   const steps = [];
   const run = async (count, label, ms = STEP_MS) => { for (let i = 0; i < count; i += 1) steps.push({ label, ...(await app.step(ms)) }); };
   await run(4, 'rest');
@@ -119,7 +140,7 @@ async function mapRun(browser, origin) {
 
 await withApp(async ({ browser, origin }) => {
   const started = Date.now();
-  const first = await hoursRun(browser, origin, true);
+  const first = await hoursRun(browser, origin, size === 'desktop');
   const second = await hoursRun(browser, origin, false);
   const { steps } = first;
   // World time less the browser's own passing: the hours the hand adds.
@@ -187,7 +208,9 @@ await withApp(async ({ browser, origin }) => {
   console.log(`timing: ${drawnSteps} live steps with their hashes in ${seconds.toFixed(1)} s, ${((seconds * 1000) / drawnSteps).toFixed(0)} ms each (software GL, seven page loads included)`);
   writeFileSync(join(work, 'live.json'), JSON.stringify({ hours: steps, map: map.steps }, null, 2));
   const look = join(folder, 'Weather App - Hours dragged and back to NOW - five instants - desktop 1200.jpg');
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...first.shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${first.shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', look]);
-  console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
+  if (size === 'desktop') execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...first.shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${first.shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', look]);
+  if (size === 'desktop') console.log(`${look}: ${Math.round(statSync(look).size / 1000)} kB`);
 });
-if (failures.length > 0) { console.error(`${failures.length} failed`); process.exit(1); }
+clearTimeout(limit);
+console.log(`${failures.length === 0 ? 'PASS' : `FAIL (${failures.length})`} at ${size} in ${sinceS()} s`);
+if (failures.length > 0) process.exit(1);

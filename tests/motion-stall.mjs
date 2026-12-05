@@ -4,9 +4,13 @@
 // and a lost graphics context counted from inside. Prints each step as it ends.
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const format = formatFor(config, process.argv[2] ?? 'desktop');
+/** The limit of this script in minutes (tests/motion-steps.mjs); each step prints its time. */
+const LIMIT_MINUTES = 8;
+steps(LIMIT_MINUTES);
 const began = Date.now();
 const say = (text) => console.log(`${((Date.now() - began) / 1000).toFixed(1).padStart(7)} s  ${text}`);
 
