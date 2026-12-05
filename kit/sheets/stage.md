@@ -417,18 +417,20 @@ Each point names both places. This sheet resolves none of them.
 
 ## 11. The screens' scenes: what SCREENS section 4 asks and is not staged
 
-This section is the stager's (`src/scenes/`, branch `agent/stage`), kept here by the lead's word of 2:11 AM MT, Dec 5, 2026. Each line becomes a part for the builder named when that builder starts. What is staged today is in `src/scenes/<screen>/index.ts`; every object named below is absent from the frame, not drawn as a stand-in.
+This section is the stager's (`src/scenes/`, branch `agent/stage`), kept here by the lead's word of 2:11 AM MT, Dec 5, 2026. By the lead's word of 2:51 AM MT every object below but the last is now in the frame as a named stand-in: a part of its own in `parts/PARTS.json` (state `stand-in`, drawn by the stand-in drawer as a flat shape), with the values a builder needs in `values`. Each line becomes that part's work when the builder named starts. Tests: `tests/stage.test.ts`, "the objects of SCREENS section 4".
 
-| Screen | Asked by `kit/spec/SCREENS.md` section 4 | Staged today (MEASURED by reading the scene's file) | Builder |
-|---|---|---|---|
-| Tonight | "a warm glow that stands on the ribbon at the time of sunrise" | the ribbon and the hour sculptures only | plates |
-| Sun | "a glass sun" on the arch, at the share of the day that has passed | `sun.arch.top` (part `arch`) only | instruments |
-| Wind | "an arrow that points where the wind is going"; wind moving through the ring | `wind.ring` (part `instrument-ring`) only | instruments |
-| Pressure | "tick marks and a needle" (R20) | `pressure.ring` (part `instrument-ring`) only | instruments |
-| Moon | "glass stars beside it" | `moon.ball` (part `moon-ball`) only | instruments |
-| Map | storm cells, "one over each warned storm, with a violet glow" | `map.slab` and one cloud, `map.cloud.denver` | plates |
-| Places | the weather inside each dome | empty domes on their plates (`values.kind` null) | icons |
-| Now | a mark at the hour a pointer or the film touches on the ring | the point is given (`ringHourPoint` in `src/scenes/ring.ts`); no object marks it | ring |
+| Screen | Asked by `kit/spec/SCREENS.md` section 4 | Staged as a stand-in (MEASURED by test) | What the stand-in does not know | Builder |
+|---|---|---|---|---|
+| Tonight | "a warm glow that stands on the ribbon at the time of sunrise" | `tonight.sunrise`, part `sunrise-glow`: on the tube at the sunrise ahead (`sun.rise`, moved on by whole days); `values.hoursAhead`, `held` | the next sunrise's own minute (it uses today's, a day on); at the showcase moment the sunrise is later than the hours shown, so it is held at the ribbon's end, off the frame's right edge (`held` true) | plates |
+| Sun | "a glass sun" on the arch, at the share of the day that has passed | `sun.arch.sun`, part `arch-sun`: on a half ellipse inside the arch's box at `values.share` (`sun.rise`, `sun.set`) | the true curve of the arch (the arch itself is three boxes) | instruments |
+| Wind | "an arrow that points where the wind is going"; wind moving through the ring | `wind.arrow`, part `wind-arrow`: a bar through the ring's middle turned to `values.towardDeg` (`wind.deg` and half a turn), north up | the arrow's head and size; the wind through the ring is the world's vapour and is not staged | instruments |
+| Pressure | "tick marks and a needle" (R20) | `pressure.needle`, part `pressure-needle`, at R20's angle (`values.deg`, `inHg`); `pressure.tick.<n>`, part `pressure-ticks`, eleven, one each 0.25 in | the ticks' true count and lengths (none is ruled) | instruments |
+| Moon | "glass stars beside it" | `moon.star.<n>`, part `moon-stars`, three, where `MOON_STARS` puts them | their places and number on the pictures (not measured) | instruments |
+| Map | storm cells, "one over each warned storm, with a violet glow" | `map.cell.<n>`, part `storm-cells`: one for each id of `values.ids('storm')` (one when there are no values), `values.storm`, `placed` false | where a storm is: no value gives a storm's point on the ground, and the slab has no projection from a place to its top face; they stand in a row east of Denver's cloud | plates |
+| Places | the weather inside each dome | `places.dome.<n>.weather`, part `dome-weather`: a box on the plate inside the glass, `values.kind` null | each saved place's kind: a scene has the values of the place in view only | icons |
+| Now | a mark at the hour a pointer or the film touches on the ring | not staged. The point is given (`ringHourPoint` in `src/scenes/ring.ts`); a scene is not told which hour is touched (`SceneInput` has no such field), and the ring's objects are staged in `src/scenes/now/`, the kinds' stager's | the touched hour, from the runtime | ring |
+
+The Map's slab against the states' outline. The slab is one box (`map.slab`, `SLAB_DEPTH_SHARE` 0.47, `SLAB_TURN_DEG` -4) and the pictures show the country's own outline with a bevelled wall; the miss measured in section 11's offsets (desktop -91.8, +168.9, +10.2, +18.1 CSS px; iPad -64.7, +101.9, -3.2, -19.6) is the box's own shape, not the camera: a rectangle that covers Maine and Florida overruns the west coast and the Gulf. It closes when the country's builder (not started) gives (a) the outline as a mesh in slab space, west coast to east as `slabWidthM`, (b) the projection from latitude and longitude to the slab's top face, which also places Denver, the cities' clouds and the storm cells, and (c) the seen box measured on the outline, not on the picture's glow. Until then the box stays and the offsets stand as written.
 
 Settled on Dec 5, 2026, and no longer open: Search (screen 15) shows the screen underneath on Desktop and iPad and no object of any screen on iPhone; the world's own objects stay in the frame there while `NO_SCENE_KEEPS_WORLD` holds, so a plain dark screen is the interface's to lay over them (`sceneAddress`, `hasScene` in `src/scenes/index.ts`; test in `tests/stage.test.ts`).
 

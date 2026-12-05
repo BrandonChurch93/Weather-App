@@ -26,3 +26,15 @@ export const DENVER_SEEN_X: Readonly<Record<Layout, number | null>> = { desktop:
 export const CLOUD_OVER_SLAB_M = 0.12;
 export const CLOUD_HEIGHT_SHARE = 0.45;
 export const CLOUD_DEPTH_SHARE = 0.5;
+
+/**
+ * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. No value gives a storm's point on the ground and the slab
+ * has no projection yet (the country's builder's), so each stands in a row east of Denver's cloud, this share of the slab's width apart, as wide
+ * as this share of the cloud, and this share of the cloud's width higher than it. With no values one cell stands, so the frame is never without
+ * one for the builder. Starting numbers, none measured.
+ */
+export const CELL_STEP_SHARE = 0.12;
+export const CELL_WIDTH_SHARE = 0.6;
+export const CELL_HEIGHT_SHARE = 0.9;
+export const CELL_OVER_CLOUD_SHARE = 0.1;
+export const CELLS_WITH_NO_VALUES = 1;

@@ -49,6 +49,10 @@ export interface Store {
   address(): Address;
   /** The app takes the ask for the device's position here (the value source answers it). */
   onAskLocation(asked: () => void): void;
+  /** R31: the ids of the places the visitor last put in view, newest first, six at most. A place loaded with the page, or reached by the browser's Back, is not one. */
+  opened(): readonly string[];
+  /** The list as the device kept it, handed in once when the app starts. */
+  seedOpened(ids: readonly string[]): void;
   subscribe(changed: () => void): () => void;
   nav: Navigation;
   /** The tab lit. */
@@ -81,6 +85,9 @@ function onlyItsOwn(address: Address): Address {
   return next;
 }
 
+/** R31: "with an empty field the list shows the last six places opened". */
+export const OPENED_MOST = 6;
+
 export function createStore(config: AppConfig, host: StoreHost, form: WriteForm, basePath: string): Store {
   let address = parseAddress(host.href(), config);
   let writeForm = form;
@@ -88,6 +95,8 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
   let underSearch: Address | null = null;
   let askedLocation: (() => void) | null = null;
+  // R31: the places the visitor last opened, newest first.
+  let opened: string[] = [];
   const listeners = new Set<() => void>();
   let stopListening: (() => void) | null = null;
 
@@ -102,6 +111,8 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
 
   const commit = (next: Address, how: 'push' | 'replace') => {
     if (same(next, address)) return;
+    // A place the visitor put in view is the newest of the places opened (R31): once in the list, six at most.
+    if (next.place !== address.place) opened = [next.place, ...opened.filter((id) => id !== next.place)].slice(0, OPENED_MOST);
     address = next;
     remember();
     if (how === 'push') host.push(write(next));
@@ -179,6 +190,10 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     onAskLocation(asked) {
       askedLocation = asked;
+    },
+    opened: () => opened,
+    seedOpened(ids) {
+      opened = [...new Set(ids)].slice(0, OPENED_MOST);
     },
     escape() {
       if (address.route === 'warning') nav.go('storm', { storm: address.storm });

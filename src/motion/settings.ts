@@ -119,3 +119,21 @@ export const MOVE_MEMORY_BARS = 8;
 export const KIND_SHORT_BEATS = 2;
 /** Millimetres in a metre, for the camera's drift (`camera.breathe` is in mm, the camera in m). */
 export const MM_PER_M = 1000;
+
+// --- The written forms of events (kit/spec/MOTION.md 2.4, 3.1 to 3.25). The numbers the kit gives sit in the table of src/motion/eventLines.ts; these are the ones it leaves open. ---
+/** `funnel.touch` (3.19): the kit gives the 3 beats of the lowering; the beat of the spray ring bursting out after the touch is this file's own number. */
+export const FUNNEL_BURST_BEATS = 1;
+/** `frost.grow` (3.9): "in the bar after the sculpture arrives": one bar of beats. */
+export const FROST_GROW_BEATS = 4;
+/** `lightning.glow` and `lightning.strike` (3.8): the strokes, then an afterglow fading over 1 beat. The beat the strokes stand in is this file's own number. */
+export const LIGHTNING_EVENT_BEATS = 2;
+/** `ring` and `crown`, cue only (2.2, 3.4): the kit names no length in beats; these are this file's own numbers. */
+export const RING_EVENT_BEATS = 2;
+export const CROWN_EVENT_BEATS = 1;
+
+/** With no data, nothing is said for 4 beats. kit/spec/SCREENS.md, section 5, the state `first-open`. */
+export const FIRST_OPEN_SILENT_BEATS = 4;
+/** When data comes to a cloud that stayed a cloud, it turns into the showcase over 2 beats. kit/spec/SCREENS.md, section 11, after R47. */
+export const FIRST_OPEN_TURN_BEATS = 2;
+/** The icon's deep blue, the working ground colour until kit/04-LOOK.md names the sky's. kit/spec/SCREENS.md, R46. Red, green, blue as bytes. */
+export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;
