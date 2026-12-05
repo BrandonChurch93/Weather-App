@@ -1,7 +1,7 @@
 // Screen 16, Places (kit/spec/SCREENS.md 4): the headline block, a cell of
 // type under each dome, the page dots and the word "Sources" on the foot
 // line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
-import { useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
 import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { Press } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
@@ -11,6 +11,7 @@ import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 import { moved } from './shared/move';
 import { whiteAt } from '../type';
+import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -20,13 +21,13 @@ type Size = 'desktop' | 'ipad' | 'iphone';
  * MOTION 12.6 stand, R33's "two under the fallback"); its upper row is not drawn.
  */
 const CELLS: Record<Size, { y: number; edges: readonly (readonly [number, number])[] }> = {
-  desktop: { y: 670, edges: [[50, 237], [329, 512.5], [607, 794], [886, 1071.5], [1166, 1358]] },
+  desktop: { y: 670, edges: [[50, 236.6], [329, 512.1], [607.3, 793.9], [885.6, 1071.7], [1165.9, 1358]] },
   ipad: { y: 718, edges: [[44, 205], [285, 438.5], [517, 674.5], [753.5, 908.5], [990, 1150]] },
   iphone: { y: 685, edges: [[20, 186], [207, 373]] },
 };
 /** Tops inside a cell, reference px: the time, the name and temperature, the third line; and the cell's height. */
 const ROWS: Record<Size, { time: number; name: number; third: number; height: number }> = {
-  desktop: { time: 1.5, name: 24, third: 58.5, height: 76 },
+  desktop: { time: 1.5, name: 24.5, third: 59, height: 76 },
   ipad: { time: 1.5, name: 25.5, third: 58.5, height: 76 },
   iphone: { time: 1.5, name: 19.5, third: 49, height: 64 },
 };
@@ -263,17 +264,26 @@ function Arrow({ size }: { size: number }) {
   );
 }
 
-/** "H 84° L 57°" with the high set in white and heavy, as the cells draw it: the written line cut at its two values. */
+/** The room after a letter and after the high in "H 84° L 57°", in the line's own size: 3 and 9 px at 13 px, as Desktop 16 sets them. */
+export const HIGH_LOW_GAP_EM = { letter: 3 / 13, pair: 9 / 13 };
+
+/** A space of the written line, held to a width the font does not decide. */
+function Gap({ em }: { em: number }) {
+  return <span style={{ display: 'inline-block', width: `${em}em`, whiteSpace: 'pre' }}> </span>;
+}
+
+/** "H 84° L 57°" with the high set in white and heavy, as the cells draw it: the written line cut at its spaces. */
 function HighLow({ high, low }: { high: Value; low: Value }) {
-  const line = copy.highLow.short(high.text, low.text);
-  const at = line.indexOf(high.text);
-  const end = at + high.text.length;
+  const words = copy.highLow.short(high.text, low.text).split(' ');
+  const lit = words.indexOf(high.text);
   return (
     <T role="secondLine" style={{ whiteSpace: 'pre' }}>
-      {line.slice(0, at)}
-      <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{line.slice(at, end)}</span>
-      {' '}
-      {line.slice(end)}
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <Gap em={words[i - 1]!.length === 1 ? HIGH_LOW_GAP_EM.letter : HIGH_LOW_GAP_EM.pair} /> : null}
+          {i === lit ? <span data-high="" className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{word}</span> : word}
+        </Fragment>
+      ))}
     </T>
   );
 }
@@ -295,13 +305,13 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
       {time ? (
         <Put frame={frame} y={rows.time}>
           <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
-            <T role="label" lit>{time.text}</T>
+            <T role="label">{time.text}</T>
             {current ? <Arrow size={frame.px(9)} /> : null}
           </span>
         </Put>
       ) : null}
       <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
-      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400 }}>{temp.text}</T></Put> : null}
+      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400, letterSpacing: `${PLACES_TEMP_TRACKING_EM}em` }}>{temp.text}</T></Put> : null}
       {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
       {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
     </Box>

@@ -64,9 +64,25 @@ describe('the authored low glow', () => {
   it('falls smoothly up and to both sides from one foot, with no flat top and no step (D158)', () => {
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     const shape = body.slice(0, body.indexOf('float bend ='));
-    expect(shape).not.toContain('smoothstep');
     expect(shape).toContain('float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));');
-    expect(shape).toContain('float r = length(vec2(az / max(reach, 1e-2), el / max(uLowGlow.z, 1e-2)));');
+    expect(shape).toContain('float ra = abs(az) / max(reach, 1e-2);');
+    expect(shape).toContain('float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));');
+    // D190: the short right side has no end one can point at. Past endFrom of its reach the distance counts by its
+    // root; the measure is unbroken, never falls, and is the plain one where the layout has no longer left side.
+    expect(shape).toContain('step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(');
+    const sstep = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const tail = (ra: number) => ra + (Math.sqrt(ra) - ra) * sstep(LOW_GLOW.endFrom[0], LOW_GLOW.endFrom[1], ra);
+    expect(tail(0)).toBe(0);
+    expect(tail(LOW_GLOW.endFrom[0])).toBe(LOW_GLOW.endFrom[0]);
+    let before = 0;
+    for (let ra = 0.02; ra <= 6; ra += 0.02) {
+      const v = tail(ra);
+      expect(v).toBeGreaterThan(before);
+      expect(v - before).toBeLessThan(0.03);
+      expect(v).toBeLessThanOrEqual(Math.max(ra, 1) + 1e-9);
+      before = v;
+    }
+    expect(tail(4)).toBe(2);
     const fall = (r: number) => Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall));
     let last = fall(0);
     expect(last).toBe(1);
@@ -109,6 +125,16 @@ describe('the authored low glow', () => {
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
     expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');
     expect(body).not.toContain('uLoop');
+    // D190: the bars are broken along the horizon and thin wisps lie between them; both are steady fields read from
+    // the one noise, both only take, and a wisp takes less than a bar.
+    expect(body).toContain('bars *= smoothstep(');
+    expect(body).toContain('bars = max(bars, wisps * ');
+    expect(LOW_GLOW.streakBreak[0]).toBeLessThan(LOW_GLOW.streakBreak[1]);
+    expect(LOW_GLOW.wisp[0]).toBeLessThan(LOW_GLOW.wisp[1]);
+    expect(LOW_GLOW.wispShare).toBeGreaterThan(0);
+    expect(LOW_GLOW.wispShare).toBeLessThan(1);
+    expect(LOW_GLOW.streakBreakDeg).toBeGreaterThan(0);
+    expect(LOW_GLOW.wispLongDeg).toBeGreaterThan(LOW_GLOW.wispTallDeg);
     // The bars in plain numbers, unbent: shut at streakAtDeg and one spacing higher, open half way between, none below.
     const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const bars = (el: number) => {
