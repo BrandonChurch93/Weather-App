@@ -6,7 +6,7 @@
 // under Search.
 
 import type { AppConfig } from '../core/config';
-import { parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
+import { formatQuery, parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
 
 export type Tab = 'now' | 'map' | 'places';
 export type AddressChange = Partial<Pick<Address, 'place' | 'layer' | 'view' | 'step' | 'storm' | 'q' | 'page'>>;
@@ -96,6 +96,17 @@ function onlyItsOwn(address: Address): Address {
   if (next.route !== 'search') next.q = '';
   if (next.route !== 'places') Object.assign(next, { page: 1, editing: false });
   return next;
+}
+
+/** The queries only one route reads, by their names in an address (the Addresses table). */
+const ROUTE_QUERIES = ['layer', 'view', 'step', 'storm', 'q', 'page', 'edit'] as const;
+
+/** True when `href` names a query of another route than the address's: one the address, written, would not hold. */
+function staleQueries(href: string, address: Address): boolean {
+  const url = new URL(href, 'http://app.invalid/');
+  const inHash = new URLSearchParams(url.hash.includes('?') ? url.hash.slice(url.hash.indexOf('?') + 1) : '');
+  const written = new URLSearchParams(formatQuery(address));
+  return ROUTE_QUERIES.some((name) => (url.searchParams.has(name) || inHash.has(name)) && !written.has(name));
 }
 
 /** R31: "with an empty field the list shows the last six places opened". */
@@ -195,7 +206,11 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     subscribe(changed) {
       listeners.add(changed);
       const stop = listeners.size === 1 ? host.listen(() => {
-        address = { ...parseAddress(host.href(), config), mode: address.mode };
+        address = onlyItsOwn({ ...parseAddress(host.href(), config), mode: address.mode });
+        // An address set from outside (a script's `location.hash`, a link typed by hand) may carry a query of the
+        // route it left, which the hash form writes before the `#`: the bar is set right, so that going back to
+        // that route does not find it (`edit=1` after Places, a `q` after Search).
+        if (staleQueries(host.href(), address)) host.replace(write(address));
         if (address.route !== 'search') underSearch = null;
         remember();
         tell();
