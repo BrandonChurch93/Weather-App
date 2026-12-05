@@ -154,6 +154,14 @@
       "says": "Behind Search on Desktop and iPad the dim is one flat layer over the whole frame, the interface underneath and the picture alike, until the canvas takes panels from the interface; on iPhone it is a flat dark ground."
     },
     {
+      "name": "interface-panels",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/world/panels/index.ts",
+      "sha256": "cc418a5675f5420416c178e2b14265fee50e25e1ff804d187b101d53bb5da8e5",
+      "says": "The canvas draws each panel the interface hands it as glass, in its own pass over the scene and under the small icons: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; the dim behind Search is one dark layer of the same pass. It is drawn only in the view diag=panels of capture, because the page still lays its flat fill everywhere else. Not yet: its numbers are fitted to the approved Desktop Now alone, no look round has judged it, it has not been looked at on iPad, iPhone, Search or at another hour, hover and pressed are first numbers, and the rim bends the blurred picture and not the sharp one."
+    },
+    {
       "name": "sky",
       "unit": "rainbow",
       "state": "stand-in",
@@ -934,7 +942,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "82d7d47b3f1a64b9e8a62c797c6ec9dca0dce64338721040ac69e8a9fbc2fd86",
+      "sha256": "5b5cd25a32fe719afc1ac298fb3bd1bbabf96d522726ddf1ac4beac17e963d31",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {

@@ -14,7 +14,8 @@ import { BACK_TREE, type Tab } from '../../app/store';
 import { CONTROL, controlPlaces } from '../controls/places';
 import { copy } from '../copy';
 import type { FrameLayout } from '../layout/layout';
-import { SEARCH_DIM_BRIGHTNESS } from './settings';
+import { STAND_IN_CONTROLS } from '../controls/standIn';
+import { PANELS_BY, PANELS_VIEW, SEARCH_DIM_BRIGHTNESS } from './settings';
 
 export interface PanelRect {
   x: number;
@@ -200,4 +201,18 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
   }
   controlsOf(address.route, '', address.route === 'search' ? null : TAB_OF[address.route] ?? null, lit);
   return out;
+}
+
+/**
+ * Whether the canvas draws the panels' glass for this page (kit/03-METHOD.md part 15), so the page lays no fill of
+ * its own: by `PANELS_BY`, never where the stand-in drawer draws the picture (it has no pass for them), and, while
+ * the controls are flagged a stand-in, only in the view `diag=panels` of capture.
+ */
+export function canvasDrawsGlass(diag: string | null, drawer: 'pipeline' | 'standins', by: 'canvas' | 'page' = PANELS_BY, standIn: boolean = STAND_IN_CONTROLS): boolean {
+  return by === 'canvas' && drawer === 'pipeline' && (!standIn || diag === PANELS_VIEW);
+}
+
+/** The panels handed to the canvas: all of them where it draws their glass, none where the page's own fill is the one in force. */
+export function panelsForCanvas<T>(panels: readonly T[], canvasGlass: boolean): readonly T[] {
+  return canvasGlass ? panels : [];
 }

@@ -1,0 +1,200 @@
+// The canvas's glass panels, checked on the built app in a browser (kit/03-METHOD.md part 15; kit/04-LOOK.md,
+// Glass panels; the lead's bars of D214). Run alone with
+//   node tests/panel-checks.mjs            (uses dist/; add --build to build first)
+// Desktop Now in capture with `diag=panels`, where the canvas draws the glass and the page lays no fill:
+//   - panel-register: at device scale 1 and 2 the glass the canvas drew (its lit line, found in the picture) stands
+//     on the control the page drew (its own box) to 1 device px, on the four sides of the tab pill and the search
+//     field, and the lit tab's glass on the panel the interface gave;
+//   - the colours, at scale 2, read at the same places of the approved Desktop 01 Now and of ours: the field's
+//     upper third, the pill beside its lit tab, the lit tab beside its word, each channel within 10;
+//   - the field's upper edge is one bright line about 1 CSS px;
+//   - a panel is never a flat box: the field's upper third is lighter than its middle;
+//   - without the view the canvas is handed no panel and the page lays its own fill (the stand-in still in force).
+// The record goes to out/work/panel-checks/panel-checks.json with the two stills.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { ROOT, readJson } from '../tools/lib/facts.mjs';
+
+if (process.argv.includes('--build')) {
+  const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+const config = readJson('config/showcase.json');
+const OUT = join(ROOT, 'out', 'work', 'panel-checks');
+mkdirSync(OUT, { recursive: true });
+const APPROVED = join(ROOT, 'references', 'approved', 'screens', 'desktop', 'Weather App - Desktop 01 Now - 2816x1584.png');
+/** MEASURED on the approved picture, device px at scale 2: the boxes of the three panels (left, top, right and bottom, the last two outside). */
+const APPROVED_BOXES = { field: [2116, 100, 2716, 188], pill: [1165, 100, 1652, 188], lit: [1174, 110, 1315, 178] };
+/** A channel of ours may stand this far from the approved picture's at the same place (the lead's bar, D214). */
+const COLOUR_WITHIN = 10;
+/** The glass and the control's own box agree to this many device px. */
+const REGISTER_WITHIN = 1;
+const failures = [];
+const record = { register: {}, colours: {}, line: {}, fallback: {} };
+
+/** In the page: a PNG's pixels, then the readings asked of them. Boxes are device px. */
+const readPicture = (page, png, asks) =>
+  page.evaluate(async ({ data, asks }) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    const W = bitmap.width, H = bitmap.height;
+    const at = (x, y) => { const i = (Math.max(0, Math.min(H - 1, Math.round(y))) * W + Math.max(0, Math.min(W - 1, Math.round(x)))) * 4; return [pixels[i], pixels[i + 1], pixels[i + 2]]; };
+    const sum = (x, y) => { const c = at(x, y); return c[0] + c[1] + c[2]; };
+    const mean = (x0, y0, x1, y1) => {
+      const total = [0, 0, 0]; let n = 0;
+      for (let y = Math.round(y0); y < Math.round(y1); y += 1) for (let x = Math.round(x0); x < Math.round(x1); x += 1) { const c = at(x, y); total[0] += c[0]; total[1] += c[1]; total[2] += c[2]; n += 1; }
+      return total.map((value) => Math.round((value / Math.max(1, n)) * 10) / 10);
+    };
+    // The first pixel along a walk from outside a box inward that is lit over the ground the walk began on.
+    const edge = (x, y, dx, dy, reach, over) => {
+      const ground = sum(x, y);
+      for (let step = 1; step <= reach; step += 1) if (sum(x + dx * step, y + dy * step) > ground + over) return { x: x + dx * step, y: y + dy * step };
+      return null;
+    };
+    const out = {};
+    for (const ask of asks) {
+      const [l, t, r, b] = ask.box;
+      const k = ask.scale, back = Math.round((ask.back ?? 3) * k) + 1, reach = back * 3 + 2;
+      if (ask.what === 'edges') {
+        const across = l + (r - l) * ask.acrossAt, down = (t + b) / 2;
+        const top = edge(across, Math.round(t) - back, 0, 1, reach, ask.over), bottom = edge(across, Math.round(b) - 1 + back, 0, -1, reach, ask.over);
+        const left = edge(Math.round(l) - back, down, 1, 0, reach, ask.over), right = edge(Math.round(r) - 1 + back, down, -1, 0, reach, ask.over);
+        out[ask.name] = { left: left && left.x, top: top && top.y, right: right && right.x + 1, bottom: bottom && bottom.y + 1 };
+      } else if (ask.what === 'mean') {
+        const [fx0, fy0, fx1, fy1] = ask.share, inset = Math.round(1.5 * k);
+        out[ask.name] = mean(l + (r - l) * fx0, t + inset + (b - t - 2 * inset) * fy0, l + (r - l) * fx1, t + inset + (b - t - 2 * inset) * fy1);
+      } else if (ask.what === 'line') {
+        // Down one column through the upper edge: the rows lit over half the way from the ground to the brightest.
+        const x = l + (r - l) * ask.acrossAt, rows = [];
+        for (let y = Math.round(t) - back; y < Math.round(t) + back * 2; y += 1) rows.push({ y, rgb: at(x, y), sum: sum(x, y) });
+        const ground = rows[0].sum, peak = rows.reduce((best, row) => (row.sum > best.sum ? row : best), rows[0]);
+        const lit = rows.filter((row) => row.sum > ground + (peak.sum - ground) / 2);
+        const linear = (v) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+        out[ask.name] = { rows: lit.length, cssPx: lit.length / k, peak: peak.rgb, luminance: Math.round((0.2126 * linear(peak.rgb[0]) + 0.7152 * linear(peak.rgb[1]) + 0.0722 * linear(peak.rgb[2])) * 1000) / 1000 };
+      }
+    }
+    return out;
+  }, { data: png.toString('base64'), asks });
+
+/** The readings of colour, the same of the approved picture and of ours: a share of the box inside its lines. */
+const colourAsks = (boxes, scale) => [
+  { name: 'fieldUpperThird', what: 'mean', scale, box: boxes.field, share: [0.7, 0, 0.9, 1 / 3] },
+  { name: 'fieldMiddle', what: 'mean', scale, box: boxes.field, share: [0.7, 0.4, 0.9, 0.6] },
+  // Between the lit tab and the next word: the same share of the pill's width in both pictures, clear of both pictures' letters.
+  { name: 'pillBesideLit', what: 'mean', scale, box: boxes.pill, share: [0.343, 0, 0.357, 1] },
+  { name: 'litBesideWord', what: 'mean', scale, box: boxes.lit, share: [0.08, 0, 0.2, 1] },
+];
+
+await withApp(async ({ browser, origin }) => {
+  const desktop = formatFor(config, 'desktop');
+  for (const scale of [2, 1]) {
+    const app = await openCapture(browser, origin, { ...desktop, scale }, 'data=showcase&diag=panels', '');
+    const problems = [];
+    app.page.on('console', (message) => { if (message.type() === 'error') problems.push(message.text().slice(0, 300)); });
+    const page = await app.page.evaluate(async () => {
+      await window.drawn.frame(0);
+      const box = (el) => { const rect = el.getBoundingClientRect(); return [rect.left, rect.top, rect.right, rect.bottom]; };
+      const panels = {};
+      for (const one of window.drawn.interfacePanels().panels) panels[one.id] = { box: [one.rect.x, one.rect.y, one.rect.x + one.rect.width, one.rect.y + one.rect.height], radius: one.radius, state: one.state };
+      const root = document.querySelector('[data-interface]');
+      const pill = document.querySelector('[data-part="tab-pill"]');
+      return {
+        by: root.getAttribute('data-panels'),
+        ratio: window.devicePixelRatio,
+        pill: box(pill),
+        field: box(document.querySelector('[data-control="search-field"]')),
+        pillFill: getComputedStyle(pill.querySelector('nav')).backgroundColor,
+        panels,
+        drawn: window.drawn.info().world.pipeline,
+      };
+    });
+    const png = await app.page.screenshot({ type: 'png' });
+    writeFileSync(join(OUT, `desktop-now-panels-scale-${scale}.png`), png);
+    const k = page.ratio;
+    const device = (css) => css.map((value) => value * k);
+    const lit = page.panels['tab-pill:now'];
+    const boxes = { pill: device(page.pill), field: device(page.field), lit: lit ? device(lit.box) : null };
+    const asks = [
+      { name: 'pill', what: 'edges', scale: k, box: boxes.pill, acrossAt: 0.8, over: 120 },
+      { name: 'field', what: 'edges', scale: k, box: boxes.field, acrossAt: 0.8, over: 120 },
+      // The lit tab lies in the pill, 4 CSS px inside its line: the walk begins nearer, on the pill's own glass, and at the tab's middle, clear of its round ends.
+      ...(boxes.lit ? [{ name: 'lit', what: 'edges', scale: k, box: boxes.lit, acrossAt: 0.5, over: 70, back: 1 }] : []),
+      { name: 'fieldLine', what: 'line', scale: k, box: boxes.field, acrossAt: 0.8 },
+      ...(scale === 2 && boxes.lit ? colourAsks(boxes, k) : []),
+    ];
+    const seen = await readPicture(app.page, png, asks);
+    const mine = { by: page.by, pillFill: page.pillFill, boxes, glass: {}, worstPx: 0 };
+    if (page.by !== 'canvas') failures.push(`scale ${scale}: in the view panels the interface says its glass is the ${page.by}'s`);
+    if (!/rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push(`scale ${scale}: in the view panels the page still fills the tab pill (${page.pillFill})`);
+    if (!lit) failures.push(`scale ${scale}: the interface gave no panel tab-pill:now`);
+    // The page's control and the panel the interface gave the canvas are one box.
+    for (const [name, id] of [['pill', 'tab-pill'], ['field', 'search-field']]) {
+      const given = page.panels[id];
+      if (!given) { failures.push(`scale ${scale}: the interface gave no panel ${id}`); continue; }
+      const off = Math.max(...given.box.map((value, i) => Math.abs(value - page[name][i])));
+      if (off > 0.5) failures.push(`scale ${scale}: the panel ${id} (${given.box.join(', ')}) is not the control's own box (${page[name].join(', ')})`);
+    }
+    for (const name of ['pill', 'field', 'lit']) {
+      if (!boxes[name]) continue;
+      const found = seen[name], want = { left: boxes[name][0], top: boxes[name][1], right: boxes[name][2], bottom: boxes[name][3] };
+      mine.glass[name] = { found, want };
+      for (const side of ['left', 'top', 'right', 'bottom']) {
+        if (found[side] === null) { failures.push(`panel-register, scale ${scale}: no glass found on the ${side} of the ${name}`); continue; }
+        const off = Math.abs(found[side] - want[side]);
+        mine.worstPx = Math.max(mine.worstPx, off);
+        if (off > REGISTER_WITHIN) failures.push(`panel-register, scale ${scale}: the ${name}'s glass stands ${off.toFixed(2)} device px off its control on the ${side} (${found[side]} against ${want[side]})`);
+      }
+    }
+    record.register[`scale${scale}`] = mine;
+    record.line[`scale${scale}`] = seen.fieldLine;
+    if (seen.fieldLine.cssPx < 0.5 || seen.fieldLine.cssPx > 2) failures.push(`scale ${scale}: the field's upper line is ${seen.fieldLine.cssPx} CSS px, wanted about 1`);
+    if (scale === 2) {
+      if (seen.fieldLine.luminance < 0.35) failures.push(`the field's upper line has a relative luminance of ${seen.fieldLine.luminance}, wanted about 0.5`);
+      const approved = await readPicture(app.page, readFileSync(APPROVED), [...colourAsks(APPROVED_BOXES, 2), { name: 'fieldLine', what: 'line', scale: 2, box: APPROVED_BOXES.field, acrossAt: 0.8 }]);
+      record.line.approved = approved.fieldLine;
+      for (const name of ['fieldUpperThird', 'fieldMiddle', 'pillBesideLit', 'litBesideWord']) {
+        const ours = seen[name], theirs = approved[name];
+        if (!ours) continue;
+        const off = Math.max(...ours.map((value, i) => Math.abs(value - theirs[i])));
+        record.colours[name] = { ours, approved: theirs, worstChannel: Math.round(off * 10) / 10 };
+        if (off > COLOUR_WITHIN) failures.push(`${name}: ours ${ours.join(', ')} against the approved ${theirs.join(', ')}, ${off.toFixed(1)} off in a channel (wanted within ${COLOUR_WITHIN})`);
+      }
+      // Never a flat box: the upper third is lighter than the middle.
+      if (seen.fieldUpperThird && seen.fieldMiddle && seen.fieldUpperThird[1] - seen.fieldMiddle[1] < 8) failures.push(`the field is a flat fill: upper third ${seen.fieldUpperThird.join(', ')}, middle ${seen.fieldMiddle.join(', ')}`);
+    }
+    for (const problem of [...problems, ...app.errors]) failures.push(`scale ${scale}: the page said ${problem}`);
+    await app.close();
+  }
+
+  // Without the view, while the controls are a stand-in: the page fills, and the canvas is handed no panel.
+  {
+    const app = await openCapture(browser, origin, { ...desktop, scale: 1 }, 'data=showcase', '');
+    const page = await app.page.evaluate(() => ({
+      by: document.querySelector('[data-interface]').getAttribute('data-panels'),
+      pillFill: getComputedStyle(document.querySelector('[data-part="tab-pill"] nav')).backgroundColor,
+      standIns: window.drawn.info().standInNames.filter((name) => name === 'controls-flat' || name === 'interface-panels'),
+    }));
+    record.fallback = page;
+    const flagged = page.standIns.includes('controls-flat');
+    if (flagged && page.by !== 'page') failures.push(`without the view, the controls a stand-in: the interface says its glass is the ${page.by}'s`);
+    if (flagged && /rgba\(0, 0, 0, 0\)|transparent/.test(page.pillFill)) failures.push('without the view, the controls a stand-in: the page lays no fill under the tab pill');
+    if (!flagged && page.by !== 'canvas') failures.push(`the controls are built and the interface says its glass is the ${page.by}'s`);
+    await app.close();
+  }
+});
+
+record.failures = failures;
+writeFileSync(join(OUT, 'panel-checks.json'), `${JSON.stringify(record, null, 2)}\n`);
+if (failures.length > 0) {
+  console.error(`panel-checks: ${failures.length} failures`);
+  for (const failure of failures) console.error(`  ${failure}`);
+  process.exit(1);
+}
+const colours = Object.entries(record.colours).map(([name, one]) => `${name} ${one.ours.join(', ')} against ${one.approved.join(', ')}`).join('; ');
+console.log(`panel-checks: glass on its control to ${record.register.scale2.worstPx} device px at scale 2 and ${record.register.scale1.worstPx} at scale 1; ${colours}; the field's upper line ${record.line.scale2.cssPx} CSS px, relative luminance ${record.line.scale2.luminance} (approved ${record.line.approved.luminance})`);

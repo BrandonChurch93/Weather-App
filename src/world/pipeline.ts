@@ -665,6 +665,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     call('glass-back', rtBack, true);
     call('glass', rtScene, false);
     call('front', rtScene, false);
+    call('over', rtScene, false);
     // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
     postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
     drawGlow(r);

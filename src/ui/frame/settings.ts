@@ -49,3 +49,12 @@ export const PRESSED_WHITE = 0.8;
 export const LIT_PILL_BEATS = 1;
 /** The share of the lit pill's own beat (of the fade, under reduced motion) at which the lit word, white and heavier, turns from the old word to the new (D214). */
 export const LIT_WORD_TURNS_AT = 0.5;
+
+/**
+ * Who draws a panel's glass (kit/03-METHOD.md part 15). `canvas`: the world's own drawer (src/world/panels/), the page
+ * drawing type, hairlines and touch areas alone. `page`: the named fallback, the page's own fill, and the canvas is
+ * handed no panel. Where the stand-in drawer draws the picture (no pipeline), the page fills whatever this says.
+ */
+export const PANELS_BY: 'canvas' | 'page' = 'canvas';
+/** In capture, `diag=panels` shows the canvas's glass while the controls are still flagged a stand-in. To the world it is a view with no name of its own: the stage, drawn whole. */
+export const PANELS_VIEW = 'panels';
