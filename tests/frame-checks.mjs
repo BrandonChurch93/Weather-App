@@ -77,6 +77,7 @@ const read = () => {
     layout: face.dataset.layout,
     route: face.dataset.route,
     state: face.dataset.state ?? null,
+    back: face.querySelector(':scope > [data-part="back-pill"]') !== null,
     controls: controls.map((el) => ({ of: el.dataset.control || el.dataset.reviewSetting || el.tagName, name: nameOf(el), stop: el.tabIndex >= 0, rank: rank(el) })),
     titles: face.querySelectorAll(':scope > [data-title]').length,
     title: face.querySelector(':scope > [data-title] h1')?.textContent ?? null,
@@ -168,6 +169,8 @@ await withApp(async ({ browser, origin }) => {
         if (!Array.isArray(wanted) && !(seen.note ?? '').startsWith(wanted.note)) (OWN_SCREENS.has(address) ? screenFindings : failures).push(`${label}: the data note is ${JSON.stringify(seen.note)}, wanted one that starts ${JSON.stringify(wanted.note)}`);
         if (seen.text.includes('!')) failures.push(`${label}: an exclamation mark`);
         if (state === 'no-storm' && (route === 'storm' || route === 'warning') && seen.title !== 'Map') failures.push(`${label}: draws ${seen.title}, wanted the Map`);
+        // The fall-back is whole: the Map's own controls, so no Back pill over the Map's title (the lead's line of 12:41 PM MT, Dec 5).
+        if (state === 'no-storm' && (route === 'storm' || route === 'warning') && (seen.route !== 'map' || seen.back)) failures.push(`${label}: the frame stands on ${seen.route}${seen.back ? ' with a Back pill' : ''}, wanted the Map's controls and no Back pill`);
         if ((state === 'offline' && route === '') || (state === 'no-match' && route === 'search')) {
           await page.evaluate(() => window.drawn.frame(0));
           await still(page, `${size}-state-${state}`);
