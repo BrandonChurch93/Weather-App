@@ -34,6 +34,8 @@ export interface FieldFamily {
   runMs: number | null;
   pres: FieldFile[];
   wind: FieldFile[];
+  temp: FieldFile[];
+  cloud: FieldFile[];
 }
 export interface FieldsIndex {
   /** The `pres` files of the `now` family and of the `forecast` family, with the meta file of each and the time each family was made. */
@@ -59,6 +61,8 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
     if (!isObject(found) || typeof found.meta !== 'string' || !Array.isArray(found.files)) return null;
     const pres: FieldFile[] = [];
     const wind: FieldFile[] = [];
+    const temp: FieldFile[] = [];
+    const cloud: FieldFile[] = [];
     for (const entry of found.files) {
       if (!isObject(entry)) continue;
       const validMs = timeOf(entry.valid);
@@ -69,8 +73,12 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
       const windPath = pathOf('wind');
       if (presPath !== undefined) pres.push({ path: presPath, validMs });
       if (windPath !== undefined) wind.push({ path: windPath, validMs });
+      const tempPath = pathOf('temp');
+      const cloudPath = pathOf('cloud');
+      if (tempPath !== undefined) temp.push({ path: tempPath, validMs });
+      if (cloudPath !== undefined) cloud.push({ path: cloudPath, validMs });
     }
-    return { meta: found.meta, generatedMs: timeOf(found.generated), runMs: runOf(found.run), pres, wind };
+    return { meta: found.meta, generatedMs: timeOf(found.generated), runMs: runOf(found.run), pres, wind, temp, cloud };
   };
   return { now: family('now'), forecast: family('forecast') };
 }
@@ -386,6 +394,55 @@ export function windOf(east: number, north: number, gust: number | null): WindAt
   return { mph, fromDeg: east === 0 && north === 0 ? null : Math.round(from) % 360, gustMph: gust === null ? null : Math.round(gust) };
 }
 
+export type MapLayer = 'wind' | 'temp' | 'cloud';
+export interface LayerRead {
+  meta: FieldsMeta;
+  picture: Picture;
+}
+
+/**
+ * One map layer at step 0, read whole (6.5): the `now` family while its valid
+ * hour is within 2 hours of the instant; else the `forecast` step for the
+ * current hour, from a run under 30 hours old. Null with no field to read.
+ */
+export async function readLayerNow(layer: MapLayer, instantMs: number, readJson: ReadFieldJson, readBytes: ReadFieldBytes): Promise<LayerRead | null> {
+  let index: FieldsIndex;
+  try {
+    const raw = await readJson('index.json');
+    if (raw === null || raw === undefined) return null;
+    index = parseFieldsIndex(raw);
+  } catch {
+    return null;
+  }
+  const hour = Math.floor(instantMs / HOUR_MS) * HOUR_MS;
+  const candidates: { meta: string; file: FieldFile }[] = [];
+  const now = index.now?.[layer].filter((f) => Math.abs(f.validMs - instantMs) <= NOW_VALID_WITHIN_H * HOUR_MS).sort((a, b) => Math.abs(a.validMs - instantMs) - Math.abs(b.validMs - instantMs))[0];
+  if (index.now && now) candidates.push({ meta: index.now.meta, file: now });
+  const run = index.forecast?.runMs ?? index.forecast?.generatedMs ?? null;
+  const step = index.forecast?.[layer].find((f) => f.validMs === hour) ?? index.forecast?.[layer].find((f) => f.validMs === hour + HOUR_MS);
+  if (index.forecast && step && (run === null || instantMs - run <= FORECAST_RUN_MAX_AGE_H * HOUR_MS)) candidates.push({ meta: index.forecast.meta, file: step });
+  for (const { meta: metaPath, file } of candidates) {
+    try {
+      const [rawMeta, bytes] = await Promise.all([readJson(metaPath), readBytes(file.path)]);
+      if (rawMeta === null || rawMeta === undefined || bytes === null) continue;
+      const meta = parseFieldsMeta(rawMeta);
+      if (!meta.layers[layer]) continue;
+      return { meta, picture: await decodePng(bytes) };
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** The wind of a read `wind` layer at a point; null outside the grid. */
+export function windOfLayer(read: LayerRead, latitude: number, longitude: number): WindAt | null {
+  const east = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_EAST);
+  const north = valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_NORTH);
+  if (east === null || north === null) return null;
+  return windOf(east, north, valueAt(read.meta, 'wind', read.picture, latitude, longitude, WIND_GUST));
+}
+
 /**
  * The wind at each point, by its id (3.9): the `wind` layer of the `now`
  * family while its valid hour is within 2 hours of the instant; else the
@@ -400,38 +457,28 @@ export async function windsAt(
 ): Promise<Record<string, WindAt>> {
   const out: Record<string, WindAt> = {};
   if (points.length === 0) return out;
-  let index: FieldsIndex;
-  try {
-    const raw = await readJson('index.json');
-    if (raw === null || raw === undefined) return out;
-    index = parseFieldsIndex(raw);
-  } catch {
-    return out;
-  }
-  const hour = Math.floor(instantMs / HOUR_MS) * HOUR_MS;
-  const candidates: { meta: string; file: FieldFile }[] = [];
-  const now = index.now?.wind.filter((f) => Math.abs(f.validMs - instantMs) <= NOW_VALID_WITHIN_H * HOUR_MS).sort((a, b) => Math.abs(a.validMs - instantMs) - Math.abs(b.validMs - instantMs))[0];
-  if (index.now && now) candidates.push({ meta: index.now.meta, file: now });
-  const run = index.forecast?.runMs ?? index.forecast?.generatedMs ?? null;
-  const step = index.forecast?.wind.find((f) => f.validMs === hour) ?? index.forecast?.wind.find((f) => f.validMs === hour + HOUR_MS);
-  if (index.forecast && step && (run === null || instantMs - run <= FORECAST_RUN_MAX_AGE_H * HOUR_MS)) candidates.push({ meta: index.forecast.meta, file: step });
-  for (const { meta: metaPath, file } of candidates) {
-    try {
-      const [rawMeta, bytes] = await Promise.all([readJson(metaPath), readBytes(file.path)]);
-      if (rawMeta === null || rawMeta === undefined || bytes === null) continue;
-      const meta = parseFieldsMeta(rawMeta);
-      if (!meta.layers.wind) continue;
-      const picture = await decodePng(bytes);
-      for (const point of points) {
-        const east = valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_EAST);
-        const north = valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_NORTH);
-        if (east === null || north === null) continue;
-        out[point.id] = windOf(east, north, valueAt(meta, 'wind', picture, point.latitude, point.longitude, WIND_GUST));
-      }
-      return out;
-    } catch {
-      continue;
-    }
+  const read = await readLayerNow('wind', instantMs, readJson, readBytes);
+  if (read === null) return out;
+  for (const point of points) {
+    const wind = windOfLayer(read, point.latitude, point.longitude);
+    if (wind !== null) out[point.id] = wind;
   }
   return out;
+}
+
+/** The latitude and longitude of a grid position: `gridPosition` read the other way. */
+export function gridLatLon(grid: FieldGrid, x: number, y: number): { latitude: number; longitude: number } {
+  const n = Math.sin(grid.standardParallel * RAD);
+  const f = (Math.cos(grid.standardParallel * RAD) * Math.tan(Math.PI / 4 + (grid.standardParallel * RAD) / 2) ** n) / n;
+  const rho = (lat: number) => (grid.earthRadiusMetres * f) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
+  const theta0 = n * (((grid.firstLongitude - grid.centralLongitude + 540) % 360) - 180) * RAD;
+  const east = rho(grid.firstLatitude) * Math.sin(theta0) + x * grid.cellMetres;
+  const south = rho(grid.firstLatitude) * Math.cos(theta0) - y * grid.cellMetres;
+  const reach = Math.hypot(east, south);
+  return { latitude: (2 * Math.atan(((grid.earthRadiusMetres * f) / reach) ** (1 / n)) - Math.PI / 2) / RAD, longitude: grid.centralLongitude + Math.atan2(east, south) / n / RAD };
+}
+
+/** How many cells a layer has each way, and the centre of a cell as a latitude and longitude. */
+export function cellCentre(meta: FieldsMeta, layer: FieldLayer, column: number, rowNorth: number): { latitude: number; longitude: number } {
+  return gridLatLon(meta.grid, layer.centreOfFirstCell + layer.stride * column, layer.centreOfFirstCell + layer.stride * rowNorth);
 }

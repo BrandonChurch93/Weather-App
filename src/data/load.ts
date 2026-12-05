@@ -9,11 +9,13 @@ import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
+import { isRainKind } from './codes';
+import { COOLER_BY_F, mapFieldWords, type MapRead } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
-import { LADDER_STATIONS, THUNDERSTORM_WARNING, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -116,6 +118,8 @@ export interface SetOptions {
   pressureSteps?: Record<string, readonly (number | null)[]> | null;
   /** FIELDS: the wind at each storm's place, by storm id (3.9). Left out or with no entry for a storm: its wind is absent and its rain falls with no lean. */
   stormWinds?: Record<string, WindAt> | null;
+  /** FIELDS at step 0 at the headline cities, with the regions judged on the cells: the map's words on the temperature, wind and cloud layers (3.11). */
+  mapRead?: MapRead | null;
   /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
   gazetteer?: Places | null;
 }
@@ -247,6 +251,21 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const mapWords: SetValues['mapWords'] = {};
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);
   if (rain !== null) mapWords.rain = rain;
+  if (options.mapRead) {
+    const here = places.find((p) => p.id === currentPlace) ?? null;
+    const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
+    const temp = here?.values['now.temp']?.raw;
+    const high = here?.values['day[0].high']?.raw;
+    const warnings = sortStorms(alerts, instantMs, savedPlaces);
+    Object.assign(
+      mapWords,
+      mapFieldWords(options.mapRead, {
+        current: here !== null && hereName !== null ? { name: hereName, coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
+        storm: first === null ? null : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+        underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
+      }),
+    );
+  }
   return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), mapWords };
 }
 
