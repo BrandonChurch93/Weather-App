@@ -26,10 +26,12 @@ export function glassFrag(route: number, split: boolean): string { return /* gls
 ${GUARD}${ENV}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
-uniform float uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform float uWallM, uWall, uIor, uReach, uSplit, uVSteps, uGlint, uGlintTight, uCore, uCoreTight, uInner, uMirror, uNormalStep, uRimGuide; uniform mat4 uModel; uniform vec3 uAbsorb;
 // The low sun as a light with a shape: a wide warm glow round its place, seen only in the glass.
 // The glow is wide; the core is the sun's own small bright image, the highlight of cast glass.
 vec3 sunGlow(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * (uGlint * safePow(mu, uGlintTight) + uCore * safePow(mu, uCoreTight)); }
+// The sun's own small image alone, for a ray that has crossed the wall and left it: the broad glow is the mirror's.
+vec3 sunDisc(vec3 d){ float mu = max(dot(d, uSunDir), 0.0); return uSunCol * uCore * safePow(mu, uCoreTight); }
 // The shell's own surface, lobe by lobe, so a seam between two lobes is as sharp as the shape and not as the mesh.
 float lobeSdf(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w, uLobeK); } return d; }
 vec3 lobeNormal(vec3 p){
@@ -46,7 +48,7 @@ void main(){
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   vec3 refl = env(rd) * uMirror + sunGlow(rd);
-  float R = max(vR, 0.02); float w = uWall * R; float Ri = R - w;
+  float R = max(vR, 0.02); float w = min(uWall * R, uWallM); float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
   float b = R * dot(N, dg);
@@ -62,7 +64,14 @@ void main(){
     vec3 dor = refract(dr, -N3r, uIor);
     if(dot(dor, dor) < 0.5) dor = reflect(dr, -N3r);
     // STAND-IN for the light carried round inside the wall and let out at the rim (edge-lit glass): a share of the sun's glow, not a traced path.
-    trans = env(dor) * uMirror + sunGlow(dor) + sunGlow(dg) * uRimGuide;
+    // Where that ray leaves toward the far side it shows the picture behind, bent, as the rest of the glass does;
+    // where it is thrown back toward the eye's side it shows the sky or the sea there.
+    vec3 seen = env(dor);
+#if ROUTE != 1
+    vec2 uvr = proj(P3r + dor * uReach);
+    if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+#endif
+    trans = seen + sunDisc(dor) + sunGlow(dg) * uRimGuide;
     path += t1;
   } else {
 #if ROUTE == 1
@@ -105,7 +114,10 @@ void main(){
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
     float ci2 = max(dot(-dg, N2), 0.0);
-    F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ci2, 5.0));
+    // Seen from inside the glass the inner wall turns to a full mirror at the angle where the ray can no longer leave,
+    // not at grazing: the mirror strength is read by the angle the ray would leave at, in the hollow.
+    float ct2 = sqrt(max(1.0 - uIor * uIor * (1.0 - ci2 * ci2), 0.0));
+    F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
     vec3 ri = reflect(V, N2);
     refl2 = env(ri) * uMirror + sunGlow(ri);
   }
