@@ -2,7 +2,7 @@
 // from the visibility by Koschmieder's rule, falls with wavelength, thins with height; the sun is redder the hazier
 // the air and the lower it stands, and less red where it meets the sky's cloud than at the eye.
 import { describe, expect, it } from 'vitest';
-import { AIR, DECK } from '../src/world/sky/constants';
+import { AIR, DECK, NEAR_SUN } from '../src/world/sky/constants';
 import { SKY } from '../src/world/sky/shaders';
 import { airMass, depths, hazeDepth, hazeMass, sunAfterAir, sunDirect, sunHazeDepth, visibilityKmOf } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
@@ -40,7 +40,7 @@ describe('sky-haze', () => {
     // D78: in an air kind the reading is the far air; in the others the kind's clear-air number moved by the reading.
     setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0, visibilityMiles: 9, kind: 'haze' });
     const km = visibilityKmOf(9);
-    expect(u.uSunCol.value).toEqual(sunDirect(7.5, HEIGHT_M, km));
+    expect(u.uSunCol.value).toEqual((NEAR_SUN.afterAir ? sunAfterAir : sunDirect)(7.5, HEIGHT_M, km)); // D212: which sun the bodies take
     expect(u.uSunBand.value).toEqual(sunDirect(7.5, HEIGHT_M, km, DECK.baseKm));
     expect(u.uHaze.value).toEqual(hazeDepth(km));
   });

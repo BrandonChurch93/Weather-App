@@ -332,10 +332,9 @@ export const FAR_AIR = {
 export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
 
 /**
- * A trial for the lead's ruling (D205, the lead's mail of 10:59), OFF: which sun the near bodies take. OFF, every body
- * that reads the sun through light() takes sunDirect, the sun after the air and after the fitted extra low air
- * (AIR.lowSunAir) that belongs to the far bank's light. ON, they take sunAfterAir, what the air above the eye leaves;
- * the sky's own cloud and the low glow keep sunDirect at the cloud's base (uSunBand) either way. In this trial the
- * sun's disc and the sea's glitter go with the near bodies, since both read the same uniform.
+ * Which sun the near bodies take (D205, D212), ON. ON, every body that reads the sun through light() takes
+ * sunAfterAir, what the air above the eye leaves of it. OFF, they take sunDirect, the sun after the air and after the
+ * fitted extra low air (AIR.lowSunAir) that belongs to the far bank's light. The sky's own cloud and the low glow keep
+ * sunDirect at the cloud's base (uSunBand) either way. The sun's disc reads the same uniform and goes with the bodies.
  */
-export const NEAR_SUN = { afterAir: false };
+export const NEAR_SUN = { afterAir: true };

@@ -1,5 +1,6 @@
-// The trial of which sun the near bodies take (the lead's mail of 10:59, D205): OFF by default, so every body takes
-// the sun it took before. ON, the bodies take what the air above the eye leaves and the sky's cloud keeps its own.
+// Which sun the near bodies take (D205, D212): ON on this head, so the bodies take what the air above the eye leaves
+// of the sun, and the sky's cloud and its low glow keep the sun after the fitted low air. OFF, every body takes that
+// second sun, as before.
 import { describe, expect, it } from 'vitest';
 import { NEAR_SUN } from '../src/world/sky/constants';
 import { farVisibilityKm, setSky, skyUniforms, sunAfterAir, sunDirect } from '../src/world/sky';
@@ -14,20 +15,24 @@ const visibilityKm = farVisibilityKm(state.kind, undefined);
 const three = (v: unknown): number[] => Array.from(v as number[]);
 
 describe('the near bodies sun, a trial behind one setting', () => {
-  it('is off: the bodies take the sun after the fitted low air, as before', () => {
-    expect(NEAR_SUN.afterAir).toBe(false);
+  it('is on: the bodies take what the air above the eye leaves of the sun', () => {
+    expect(NEAR_SUN.afterAir).toBe(true);
     const u = skyUniforms();
     setSky(u, state);
-    const direct = sunDirect(sun.altitudeDeg, SHOWCASE_PLACE.heightM, visibilityKm);
-    three(u.uSunCol.value).forEach((v, i) => expect(v).toBeCloseTo(direct[i]!, 5));
+    const after = sunAfterAir(sun.altitudeDeg, SHOWCASE_PLACE.heightM, visibilityKm);
+    three(u.uSunCol.value).forEach((v, i) => expect(v).toBeCloseTo(after[i]!, 5));
   });
 
-  it('on, hands the bodies what the air above the eye leaves and leaves the cloud its own sun', () => {
+  it('off, hands the bodies the sun after the fitted low air; on or off, the cloud keeps its own sun', () => {
+    const was = NEAR_SUN.afterAir;
     const off = skyUniforms();
-    setSky(off, state);
     const on = skyUniforms();
-    NEAR_SUN.afterAir = true;
-    try { setSky(on, state); } finally { NEAR_SUN.afterAir = false; }
+    try {
+      NEAR_SUN.afterAir = false; setSky(off, state);
+      NEAR_SUN.afterAir = true; setSky(on, state);
+    } finally { NEAR_SUN.afterAir = was; }
+    const direct = sunDirect(sun.altitudeDeg, SHOWCASE_PLACE.heightM, visibilityKm);
+    three(off.uSunCol.value).forEach((v, i) => expect(v).toBeCloseTo(direct[i]!, 5));
     const after = sunAfterAir(sun.altitudeDeg, SHOWCASE_PLACE.heightM, visibilityKm);
     three(on.uSunCol.value).forEach((v, i) => expect(v).toBeCloseTo(after[i]!, 5));
     expect(three(on.uSunBand.value)).toEqual(three(off.uSunBand.value));
