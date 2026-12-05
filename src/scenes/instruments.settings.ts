@@ -6,6 +6,8 @@ export const RING_DEPTH_SHARE = 0.08;
 /** The arch's legs and its beam, as shares of the arch's width, and its depth. */
 export const ARCH_LEG_SHARE = 0.05;
 export const ARCH_DEPTH_SHARE = 0.05;
+/** The straight pieces the stand-in arch's half ellipse is made of. */
+export const ARCH_PIECES = 24;
 
 // The objects of kit/spec/SCREENS.md section 4 staged as named stand-ins (kit/sheets/stage.md section 11). Starting numbers, none measured,
 // but the three of R20, which are the ruling's own.
