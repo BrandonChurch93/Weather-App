@@ -76,3 +76,23 @@ export function buildVapourNoiseData(seed: number, size: number = VAPOUR.noise.s
   }
   return data;
 }
+
+/** The blue-noise tile each ray's first step is offset by: size x size bytes, every level as often as every other,
+ *  with no low waves (neighbours differ, so the march's grain is fine and even and no clump of pixels starts at one
+ *  depth). Made by placing the levels one by one, each in the emptiest place left (the void part of void and cluster).
+ *  The same bytes for the same seed, on any machine. */
+export function buildBlueTile(seed: number, size: number = VAPOUR.blueTile): Uint8Array {
+  const rnd = stream(seed, 'vapour-blue');
+  const n = size * size, energy = new Float64Array(n), placed = new Uint8Array(n), out = new Uint8Array(n);
+  const R = 7, sigma = 1.9, kernel = new Float64Array((2 * R + 1) * (2 * R + 1));
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) kernel[(dy + R) * (2 * R + 1) + dx + R] = Math.exp(-(dx * dx + dy * dy) / (2 * sigma * sigma));
+  let at = Math.floor(rnd() * n) % n;
+  for (let k = 0; k < n; k++) {
+    placed[at] = 1; out[at] = Math.floor((k * 256) / n);
+    const x = at % size, y = (at - x) / size;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) energy[wrap(y + dy, size) * size + wrap(x + dx, size)] += kernel[(dy + R) * (2 * R + 1) + dx + R];
+    let best = Infinity; at = -1;
+    for (let i = 0; i < n; i++) if (!placed[i] && energy[i] < best) { best = energy[i]; at = i; }
+  }
+  return out;
+}

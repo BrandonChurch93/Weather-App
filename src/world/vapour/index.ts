@@ -2,10 +2,10 @@
 // uniforms. The drawer spreads them into its material beside its own (the lobes, the model, the light, uLoop, uVSteps).
 import * as THREE from 'three';
 import { VAPOUR, kindOf } from './settings';
-import { buildVapourNoiseData } from './noise';
+import { buildVapourNoiseData, buildBlueTile } from './noise';
 
 export { VAPOUR, kindOf } from './settings';
-export { buildVapourNoiseData } from './noise';
+export { buildVapourNoiseData, buildBlueTile } from './noise';
 export { VAPOUR as VAPOUR_GLSL, VAPOUR_FRAG } from '../glass/vapour';
 
 export interface VapourContext {
@@ -27,13 +27,22 @@ export function buildVapourNoise(seed: number): THREE.Data3DTexture {
   return tex;
 }
 
+/** The blue-noise tile as a texture: one channel, read pixel for pixel, repeating. */
+export function buildBlueTexture(seed: number): THREE.DataTexture {
+  const size = VAPOUR.blueTile;
+  const tex = new THREE.DataTexture(buildBlueTile(seed, size), size, size, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.minFilter = THREE.NearestFilter; tex.magFilter = THREE.NearestFilter;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.unpackAlignment = 1; tex.needsUpdate = true;
+  return tex;
+}
+
 const kindVec = (name: string | undefined, into: THREE.Vector4): THREE.Vector4 => { const k = kindOf(name); return into.set(k.dense, k.darkBase, k.fill, k.bright); };
 
 /** Every uniform the vapour's GLSL declares for itself. Built once; the noise is made here from the seed. */
 export function vapourUniforms(ctx: VapourContext): VapourUniforms {
   const { widthM: W, lowM, heightM: H } = ctx;
   return {
-    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
+    uVapourNoise: { value: buildVapourNoise(ctx.seed) }, uVBlue: { value: buildBlueTexture(ctx.seed) }, uVOwn: { value: 1 }, uVLoopSec: { value: VAPOUR.loopSeconds }, uVKind: { value: kindVec(ctx.kind, new THREE.Vector4()) },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM }, uVShrink: { value: VAPOUR.shrink },
     uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade },
     uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) },
