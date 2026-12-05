@@ -7,7 +7,7 @@
 import { defineScene } from '../contract';
 import { SHOWCASE_KIND } from '../settings';
 import { stageNow } from '../now/stage';
-import { RAIN_DEPTH_SHARE, RAIN_WIDTH_SHARE } from './settings';
+import { RAIN_DEPTH_SHARE, RAIN_WIDTH_SHARE, SCULPTURE_HEIGHT_SHARE } from './settings';
 import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'rainbow';
@@ -18,6 +18,7 @@ export default defineScene({
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
+      sculptureHeightShare: SCULPTURE_HEIGHT_SHARE,
       // Until a kind has a scene of its own this scene stages it, and its air is that kind's.
       kindOf: ({ address }) => address.kind ?? SHOWCASE_KIND,
       own({ sculpture, air, place }) {
