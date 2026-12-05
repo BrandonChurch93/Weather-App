@@ -88,6 +88,10 @@ const failures = [];
 const screenFindings = [];
 // What the rule before Dec 5, 2026 told (any part that is no control less than 8 px from another part): kept as a count, so the two can be read side by side.
 let toldByTheOldRule = 0;
+// Pairs that cross by design, allowed by name (ruled by the lead, Dec 5, 2026, 4:59 AM MT): the hour dots' line
+// (`own:trace`) runs through the dots of the hours list's rows, so it lies over each `hour:N` and over `own:hours`.
+const MEANT_TO_CROSS = [{ one: /^own:trace$/, other: /^(hour:\d+|own:hours)$/, why: "the hour dots' line runs through the rows' dots by design" }];
+const meantToCross = (a, b) => MEANT_TO_CROSS.some((pair) => (pair.one.test(a) && pair.other.test(b)) || (pair.one.test(b) && pair.other.test(a)));
 const ofScreen = (part) => !part.pressed;
 const record = { sizes: {}, stills: 0 };
 const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
@@ -334,10 +338,10 @@ await withApp(async ({ browser, origin }) => {
             if (!ofScreen(a) && !ofScreen(b)) {
               if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
             } else if (ofScreen(a) && ofScreen(b)) {
-              if (crossed) screenFindings.push(`${label}: ${a.of} and ${b.of} overlap`);
+              if (crossed && !meantToCross(a.of, b.of)) screenFindings.push(`${label}: ${a.of} and ${b.of} overlap`);
             } else {
               const [control, part] = ofScreen(a) ? [b, a] : [a, b];
-              if (!apart && !holds(control, part)) screenFindings.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+              if (!apart && !holds(control, part) && !meantToCross(a.of, b.of)) screenFindings.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
             }
           }
         }
