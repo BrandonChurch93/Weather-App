@@ -1,0 +1,56 @@
+/* The type specimen: every role, for the three layouts, over a bright flat ground and a dark one. A proof sheet, not a screen. */
+
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(3, max-content);
+  width: max-content;
+}
+
+.panel {
+  box-sizing: border-box;
+  width: 680px;
+  padding: 28px 32px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bright {
+  background: rgb(127 178 229);
+}
+
+.dark {
+  background: rgb(11 22 38);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+.name {
+  font: 500 10px/1.2 'Inter', system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.9);
+  white-space: nowrap;
+}
+
+.bright .name {
+  color: rgb(8 16 30 / 0.9);
+}
+
+.sample {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  min-width: 0;
+}
+
+.pair {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
