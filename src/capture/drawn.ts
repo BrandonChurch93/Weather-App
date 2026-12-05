@@ -9,7 +9,7 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame } from '../core/frame';
+import type { WorldFrame, WorldObject } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
@@ -19,7 +19,7 @@ import {
 } from '../motion';
 import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
-  type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
+  type Breath, type OpeningCloud, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -30,7 +30,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB, PROOF_PIXEL } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB, OPENING_CLOUD_ID, OPENING_CLOUD_PART, OPENING_CLOUD_VALUES, OPENING_SCULPTURE_ID, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -258,6 +258,18 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 /** Resolves when the browser has shown the drawn frame. It changes no pixel. */
 function shown(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+}
+
+/**
+ * The opening's glass cloud until the stage gives it (`openingCloud(input)` of `src/scenes/`, agreed and not yet
+ * written): the screen's own sculpture's place and box, staged as glass. Where that sculpture is the glass cloud
+ * itself the cloud becomes it; where the screen stages no sculpture (every route but Now) there is no cloud.
+ */
+export function openingCloudStandIn<T extends WorldObject>(objects: readonly T[]): OpeningCloud<T> | null {
+  const sculpture = objects.find((one) => one.id === OPENING_SCULPTURE_ID);
+  if (!sculpture) return null;
+  const same = sculpture.part === OPENING_CLOUD_PART;
+  return { cloud: { ...sculpture, id: OPENING_CLOUD_ID, part: OPENING_CLOUD_PART, values: same ? sculpture.values : OPENING_CLOUD_VALUES }, becomes: same ? sculpture.id : null };
 }
 
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -529,6 +541,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     read: () => scrollAt(scroll, motionBars, mover.reducedMotion),
   };
+  /** The objects of the frame drawn last, as handed to the world: what a page proof reads beside the pixels. */
+  let objectsDrawn: readonly WorldObject[] = [];
   /**
    * The frame as drawn: the staged frame with the camera's own life on it
    * (breathing, 12.10, and a turned view, 12.9) and the events of the frame
@@ -537,7 +551,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[] } => {
     const staged = frameNow();
     const opening = openingRead();
-    const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening) } : staged;
+    const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening, openingCloudStandIn(staged.objects)) } : staged;
     // Hover and pressed (9.6): a touched object rises or sinks as a rigid whole and carries `touch` for its drawer.
     const frame = touched.size === 0 ? opened : { ...opened, objects: opened.objects.map((object) => (touched.has(object.id) ? objectTouched(object, touchedAt(touched.get(object.id)!, motionBars)) : object)) };
     tellEventsOfMoves();
@@ -553,6 +567,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
+    objectsDrawn = frame.objects;
     return { ...frame, camera, events: eventsDrawn };
   };
   /**
@@ -896,10 +911,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
         case 'view':
           return viewHand.read();
+        case 'objects':
+          // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
+          return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);
