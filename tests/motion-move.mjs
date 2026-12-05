@@ -108,6 +108,23 @@ await withApp(async ({ browser, origin }) => {
     film[one.name] = { move: one.move, at, hashes: firstPass };
     console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
   }
+  // The portfolio loop (kit/01-BRIEF.md, The card) through the runtime's `loopFrame`: a ring.
+  const loopOf = (n) => app.page.evaluate(async (frame) => {
+    const at = await window.drawn.loopFrame(frame);
+    return { at, hash: await window.drawn.pixelHash(), move: window.drawn.info().move };
+  }, n);
+  const loopStart = await loopOf(0);
+  const ringFrames = loopStart.at.frames;
+  const quarter = Math.round(ringFrames / 4);
+  const inMove = await loopOf(quarter - Math.round(ringFrames / 32));
+  const held = await loopOf(quarter + Math.round(ringFrames / 32));
+  const round = await loopOf(ringFrames);
+  const inMoveAgain = await loopOf(quarter - Math.round(ringFrames / 32));
+  console.log(`loop: ${ringFrames} frames; frame 0 ${loopStart.hash.slice(0, 16)}, frame ${inMove.at.frame} ${inMove.hash.slice(0, 16)} (${inMove.at.move.from} to ${inMove.at.move.to}), frame ${held.at.frame} ${held.hash.slice(0, 16)}`);
+  check(round.hash === loopStart.hash, `the loop is a ring: frame ${ringFrames} is frame 0, pixel for pixel`);
+  check(inMoveAgain.hash === inMove.hash, 'a frame of the loop drawn again, after others, gives the same pixels');
+  check(new Set([loopStart.hash, inMove.hash, held.hash]).size === 3, 'the loop moves: a held frame, a frame in a kind change and a frame of the next kind are three pictures');
+  check(inMove.move !== null && inMove.move.name === 'kind-to-kind' && !inMove.at.holding && held.at.holding, 'the frame in the change is in a kind to kind move, and the held frame is held');
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
