@@ -122,3 +122,9 @@ export const PROMPT = {
 /** The cuts (kit/spec/FILM.md, The opening of both cuts). */
 export const CUTS = ['With Prompt', 'Without Prompt'] as const;
 export type CutName = (typeof CUTS)[number];
+
+/**
+ * The film's six moves run through the app's own `setMove` when the app carries it (the lead's ruling 3, Dec 5, 2026).
+ * False: the film draws as before it existed, whatever the app carries.
+ */
+export const MOVES_THROUGH_THE_APP = true;

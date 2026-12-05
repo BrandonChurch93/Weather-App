@@ -10,7 +10,7 @@ import type { Drawn, DrawnInfo } from '../capture/drawn';
 import { loadConfig } from '../core/config';
 import { filmBlock, realDataDay, recordedDays } from './config';
 import { createLayer } from './layer';
-import { APP_PIXELS_CAP, CUTS, FILM_PAGE, REAL_DATA_SCREEN } from './settings';
+import { APP_PIXELS_CAP, CUTS, FILM_PAGE, MOVES_THROUGH_THE_APP, REAL_DATA_SCREEN } from './settings';
 import { promptClock, promptState, shotState, type PromptState, type ShotState } from './shots';
 import { CUTLIST, CUTLIST_SCHEMA, FILM_FPS, FILM_FRAMES, timelineAt, type TimelineAt } from './timeline';
 
@@ -76,6 +76,16 @@ function describe(): FilmDescription {
   };
 }
 
+/** The size an address names, as written (`iphone`, `1215x830`), or null. */
+const sizeOf = (address: string): string | null => /[?&]size=([^&]*)/.exec(address)?.[1] ?? null;
+/** The address at a size in CSS px. */
+const withSize = (address: string, width: number, height: number): string =>
+  sizeOf(address) === null ? `${address}${address.includes('?') ? '&' : '?'}size=${width}x${height}` : address.replace(/([?&]size=)[^&]*/, `$1${width}x${height}`);
+
+type AppDrawn = typeof window.drawn & {
+  setMove?: (move: { from: string; to: string; startedAtBars: number; lengthBeats: number | null }, worldTime: string | null, motionTime: number) => Promise<void>;
+};
+
 async function start(): Promise<void> {
   const stage = document.getElementById('film')!;
   const under = document.getElementById('film-under')!;
@@ -113,13 +123,15 @@ async function start(): Promise<void> {
   const ready = appReady.then(() => {
     const app = window.drawn;
 
+    // True once the app's `drawn` carries `setMove` (in main after the runtime keeper's merge); until then the film
+    // draws as before: `setAddress` on a change of address, `frame(n)` on every frame, the size steps resized by the film.
+    const throughTheApp = MOVES_THROUGH_THE_APP && typeof (app as AppDrawn).setMove === 'function';
     const showApp = async (state: ShotState, n: number) => {
       if (state.address === null || state.appFrame === null || state.camera.pane === null) {
         appBox.style.visibility = 'hidden';
         return;
       }
-      const pane = state.camera.pane;
-      const k = pane.height / state.appFrame.height;
+      const k = state.camera.pane.height / state.appFrame.height;
       // The app is drawn at the size it is shown, never enlarged, up to the cap of the close-up stand-in.
       const ratio = Math.round(window.devicePixelRatio * Math.min(k, (APP_PIXELS_CAP * FILM_PAGE.width) / state.appFrame.width) * 1000) / 1000;
       if (ratio !== ratioNow) {
@@ -127,14 +139,49 @@ async function start(): Promise<void> {
         ratioNow = ratio;
         addressNow = null;
       }
-      if (state.address !== addressNow) {
-        await app.setAddress(state.address, null, 0);
-        addressNow = state.address;
+      let pane = state.camera.pane;
+      let size = state.appFrame;
+      if (throughTheApp) {
+        // The runtime draws any instant of a move (agreed with its keeper, Dec 5, 2026): a frame inside or after a
+        // move is `setMove` at the film's bars, any other frame is `setAddress` at the film's bars. The film does
+        // not resize the app through a size step: the app's frame follows the move and the film reads it back.
+        const move = moveAt(n);
+        const bars = motionBars(n);
+        if (move) {
+          const asked = { from: move.from, to: move.to, startedAtBars: move.startedAtBars, lengthBeats: move.lengthBeats };
+          const setMove = (app as AppDrawn).setMove!;
+          // The app's own frame and its interface follow `setAddress` alone (src/app/main.tsx, measured Dec 5, 2026:
+          // through a size move the frame kept the size of the last address and cut the canvas off). So that a frame
+          // stays a function of its number, the film first gives the app the address of this instant (in a size move,
+          // at the size the move itself gives), then asks for the move. The first two calls go when the app's
+          // `setMove` carries its frame and interface with it.
+          let address = state.address;
+          if (sizeOf(move.from) !== sizeOf(move.to)) {
+            await setMove(asked, null, bars);
+            const now = app.info().format as { width: number; height: number };
+            address = withSize(state.address, now.width, now.height);
+          }
+          await app.setAddress(address, null, bars);
+          await setMove(asked, null, bars);
+        } else await app.setAddress(state.address, null, bars);
+        addressNow = null;
+        const format = app.info().format as { width: number; height: number };
+        if (format.width !== size.width || format.height !== size.height) {
+          // The pane keeps its centre and its height on the film frame and takes the shape of the app's own frame.
+          const width = (pane.height * format.width) / format.height;
+          pane = { x: pane.x + (pane.width - width) / 2, y: pane.y, width, height: pane.height };
+          size = { width: format.width, height: format.height };
+        }
+      } else {
+        if (state.address !== addressNow) {
+          await app.setAddress(state.address, null, 0);
+          addressNow = state.address;
+        }
+        await app.frame(n);
       }
-      await app.frame(n);
-      appBox.style.width = `${state.appFrame.width}px`;
-      appBox.style.height = `${state.appFrame.height}px`;
-      appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${k})`;
+      appBox.style.width = `${size.width}px`;
+      appBox.style.height = `${size.height}px`;
+      appBox.style.transform = `translate(${pane.x}px,${pane.y}px) scale(${pane.height / size.height})`;
       appBox.dataset.interface = state.interface ? 'on' : 'off';
       appBox.style.visibility = 'visible';
     };
@@ -146,7 +193,7 @@ async function start(): Promise<void> {
       filmState: (frame) => ({ ...shotState(frame), timeline: timelineAt(frame), move: moveAt(frame), motionBars: motionBars(frame) }),
       promptState: (frame) => promptState(frame),
       filmTexts: () => layer.textsOnPage(),
-      info: () => ({ ...app.info(), street, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
+      info: () => ({ ...app.info(), street, movesThroughTheApp: throughTheApp, film: { frame: filmFrame, part: filmFrame === null ? null : timelineAt(filmFrame).part.id, shot: filmFrame === null ? null : timelineAt(filmFrame).shot.shot, promptFrame: promptFrameNow } }),
       usePanes(base, frames) {
         panesFrom = { base, frames };
       },
