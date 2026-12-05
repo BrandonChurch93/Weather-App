@@ -75,6 +75,13 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
  */
 const ADD = { gap: 12, height: 28, pad: 12, holdBeats: 2, beatsPerBar: 4, most: 12 };
 
+/** The id of the current location among the places (ruling D123): first in `ids('place')` when location is on, and not one of the twelve. */
+export const HERE_ID = 'here';
+/** True when twelve places are saved (R34): the current location stands in the list and is not counted. */
+export function savedFull(ids: readonly string[]): boolean {
+  return ids.filter((id) => id !== HERE_ID).length >= ADD.most;
+}
+
 /** The last tap on "Add": which place, at what motion time, and whether it was refused. Kept beside the pill, so the answer stands however the pill is drawn again. */
 interface AddTap {
   place: string;
@@ -152,7 +159,7 @@ export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'sh
               <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(ADD.gap) }}>
                 <T role="title" heading>{place}</T>
                 {address.place && !state.bare ? (
-                  <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={values.count('place') >= ADD.most} bars={props.time.motionBars} save={props.nav.savePlace} />
+                  <AddPill s={frame.s} place={address.place} offer={!values.ids('place').includes(address.place) && values.get('place.is_current')?.raw !== true} full={savedFull(values.ids('place'))} bars={props.time.motionBars} save={props.nav.savePlace} />
                 ) : null}
               </span>
             </Put>
