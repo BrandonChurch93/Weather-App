@@ -20,6 +20,23 @@ uniform float uVSunStep, uVShade; uniform vec3 uVMassC, uVMassR;
 // The vapour's own noise and its kind, set by vapourUniforms(). Where the drawer has not joined them (uVOwn is 0) the
 // shared noise stands in and the kind is the default one.
 uniform sampler3D uVapourNoise; uniform sampler2D uVBlue; uniform float uVOwn, uVLoopSec; uniform vec4 uVKind;
+// The object's arrival (kit/spec/MOTION.md, 9.1 form and unform): x how far the glass is clear, y how far the vapour
+// stands, z the object's opacity (the drawer's; not read here). All 1 at rest: then every line below is the old one.
+uniform vec3 uVArrival;
+// How far the glass is gone, 0 at rest to 1 with no glass left, and how far the vapour is thinned away, 0 to 1.
+float vGone(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.x, 0.0, 1.0) : 0.0; }
+float vThin(){ return uVOwn > 0.5 ? 1.0 - clamp(uVArrival.y, 0.0, 1.0) : 0.0; }
+// The fade toward the hollow's wall. At rest the glass's wall is the vapour's edge (wallSoftM). As the glass goes the
+// fade widens inward, so a mass free of its glass has no cut edge: it falls to nothing well inside the silhouette, most
+// at the lobes' middles, and it stands looser. As the vapour thins away its fade deepens further and its whole depth thins at once: it does not shrink to a ball.
+float vWall(float d){
+  float gone = vGone(), thin = vThin();
+  if(gone > 0.0 || thin > 0.0){
+    float keep = 1.0 - thin;
+    return smoothstep(${f(V.formRimM)} * gone, ${f(V.wallSoftM)} + ${f(V.formSoftM)} * gone + ${f(V.formThinM)} * thin, -d) * keep * (1.0 - ${f(V.formLoose)} * gone);
+  }
+  return smoothstep(0.0, -${f(V.wallSoftM)}, d);
+}
 float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
@@ -79,6 +96,9 @@ float vapourDensityL(vec3 pl){
   float turn = uLoop * ${f(V.phaseTurns)};
   float f0 = fract(turn + ${f(V.phaseSpread)} * n0);
   float dn = 0.0;
+  // The glass clouds over (MOTION 9.1): as it goes the gaps, the threads and the creases even out to one milk, each to
+  // its own mean, so the milk is as dense and as shaded as the threaded mass was.
+  float even = ${f(V.formEven)} * vGone();
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
     vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
@@ -103,13 +123,15 @@ float vapourDensityL(vec3 pl){
     vec4 f4 = vNoise(qf * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59));
     float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
     fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
+    if(even > 0.0){ eat = mix(eat, ${f(V.formGap)}, even); fil = mix(fil, ${f(V.formMilk)}, even); }
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
     vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r;
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * dn;
+  if(even > 0.0) vCrease = mix(vCrease, ${f(V.formCrease)}, even);
+  return vWall(d) * dn;
 }
 float vapourDensity(vec3 p){ return vapourDensityL((uInvModel * vec4(p, 1.0)).xyz); }
 // The same body without its carried reads, for the six steps toward the light.
@@ -117,7 +139,7 @@ float vapourCoarseL(vec3 pl){
   float d = vHollow(pl);
   if(d > 0.0) return 0.0;
   vec3 pc = pl + vCarry; float body = vBody((pc - uVMassC) / uVMassR, vStill(pc), vKind().z);
-  return smoothstep(0.0, -${f(V.wallSoftM)}, d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
+  return vWall(d) * vRamp(body) * (1.0 - ${f(V.gapDepth * V.coarseErode)} * (1.0 - ${f(V.coreKeep)} * body)) * ${f(V.haze + V.filGain * V.fineMean)};
 }
 float vapourCoarse(vec3 p){ return vapourCoarseL((uInvModel * vec4(p, 1.0)).xyz); }
 float hgPhase(float mu, float g){ return (1.0 - g * g) / (12.566 * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)); }
@@ -175,6 +197,9 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
   float tau6 = 0.0, tauL = 0.0, held = 1e3; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
+  // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
+  // its light is held down by a share as the glass goes.
+  float dim = 1.0 - ${f(V.formDim)} * vGone();
   for(int i = 0; i < 128; i++){
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
@@ -225,6 +250,7 @@ ${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's 
       vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
       // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
+      if(dim < 1.0) L *= dim;
       float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);
       // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
       // of the ray already covered.

@@ -283,7 +283,9 @@ const framing = (config as unknown as { framing: { boxPx: number; boxShare: numb
  * disagree by more than the tolerance; the figures are not tuned here.
  */
 const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<Record<Layout, string>> }[] = [
-  { route: 'tonight', unit: 'tonight', hero: ['ribbon', 'hour-sculptures'] },
+  // The box of MOTION 12.6 is the ribbon's ("ribbon 0 to 1408 by 372 to 580"): the hour objects stand under their labels, which rise over it
+  // on the right as the approved pictures 02 have them (the floor round R4 blockout, fault 10).
+  { route: 'tonight', unit: 'tonight', hero: ['ribbon'] },
   { route: 'week', unit: 'week', hero: ['pillars'] },
   { route: 'wind', unit: 'wind', hero: ['instrument-ring'], logged: { iphone: 'the ring of camera.heroes.instrumentRing is 8 px taller than the picture\'s' } },
   { route: 'pressure', unit: 'pressure', hero: ['instrument-ring'], logged: { iphone: 'as wind' } },
