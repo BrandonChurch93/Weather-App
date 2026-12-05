@@ -57,6 +57,8 @@ export interface Source {
   load(address: Readonly<Address>, worldMs?: number): Promise<void>;
   /** The values of the address at the instant, at once: empty and `loading` until they arrive. */
   values(address: Readonly<Address>, worldMs: number): SourceValues;
+  /** The same values for a scene, or null until they have arrived: a scene then stages from the config's own figures. */
+  scene(address: Readonly<Address>, worldMs: number): SceneValues | null;
   /** Calls back each time values arrive or change. Gives the call that ends it. */
   onChange(listener: () => void): () => void;
   /** What was ignored or refused, in plain lines (1.3: ignored parameters are logged). */
@@ -94,8 +96,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     said.add(line);
     lines.push(line);
   };
-  const tell = () => listeners.forEach((listener) => listener());
+  const tell = () => {
+    cache = null;
+    listeners.forEach((listener) => listener());
+  };
   void config;
+  /** Live: true after a round in which every call failed; the instant of the last round asked. */
+  let offline = false;
+  let asked: number | null = null;
+  let cache: { key: string; values: SourceValues } | null = null;
 
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
@@ -144,10 +153,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const places = options.livePlaces ?? [];
     if (outside === null || options.wait === undefined || places.length === 0) {
       log('Live has no reader or no place: nothing is called.');
+      asked = worldMs;
       return;
     }
     const raw = await liveSet(places, outside, options.wait);
     refuseAuthored(raw);
+    asked = worldMs;
+    // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
+    offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
+    if (offline) return;
     held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', { instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null }), fetchedMs: worldMs });
   }
 
@@ -156,7 +170,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const found = held.get(key);
     if (found && 'failed' in found && key.startsWith('recorded:')) return load(withoutRecorded(address), worldMs);
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
-    const fresh = isHeld(found) && (found.way !== 'live' || worldMs === undefined || found.fetchedMs === null || worldMs - found.fetchedMs < LIVE_REFRESH_MS);
+    const fresh = key === 'live' ? asked !== null && (worldMs === undefined || worldMs - asked < LIVE_REFRESH_MS) : isHeld(found);
     if (fresh) return Promise.resolve();
     const running = loading.get(key);
     if (running) return running;
@@ -181,12 +195,21 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   }
 
   function values(address: Readonly<Address>, worldMs: number): SourceValues {
-    void worldMs;
     const key = keyOf(address);
-    const found = held.get(key);
     const live = key === 'live';
+    // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
+    if (live && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
+    const cacheKey = `${key}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    if (cache !== null && cache.key === cacheKey) return cache.values;
+    const made = make(address, key, live);
+    cache = { key: cacheKey, values: made };
+    return made;
+  }
+
+  function make(address: Readonly<Address>, key: string, live: boolean): SourceValues {
+    const found = held.get(key);
     if (!isHeld(found)) {
-      const failed = found !== undefined;
+      const failed = found !== undefined || (live && (offline || outside === null));
       return {
         get: () => undefined,
         count: () => 0,
@@ -208,7 +231,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
-      state: address.state ?? slot.state,
+      state: address.state ?? (live && offline ? 'offline' : slot.state),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
       down: place?.down[0] ?? null,
       locationOn: live ? options.locationOn === true : set.currentPlace !== null,
@@ -223,6 +246,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   return {
     load,
     values,
+    scene: (address, worldMs) => {
+      const now = values(address, worldMs);
+      return now.instantMs === null ? null : now;
+    },
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
