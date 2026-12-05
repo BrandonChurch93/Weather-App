@@ -74,6 +74,17 @@ export interface DrawnInfo {
   world: object;
 }
 
+/**
+ * The hours' hand (MOTION 9.5), live. Hours are on one line: `fingerHour`
+ * and `lastHour` (the last hour the ring carries) count from the local
+ * midnight of the time now, so an hour of tomorrow is over 24. `drag`
+ * follows the finger; `letGo` settles; `toNow` is the tap on the word NOW.
+ * `read` is null while the hand rests on now and was not touched.
+ */
+export interface HoursHand { drag(fingerHour: number, lastHour: number): void; letGo(): void; toNow(): void; read(): HandRead | null; nowHour(): number }
+/** The Map's time bar (MOTION 8.2), live: `play` starts one play on the next beat. */
+export interface TimeBar { play(): void; read(): TimeBarRead }
+
 /** One move, as capture is told it: two addresses as `setAddress` takes them, and the bar the move starts on. */
 export interface DrawnMove {
   from: string;
@@ -105,6 +116,9 @@ export interface Drawn {
    * size the page has. Resolves with that instant.
    */
   loopFrame(n: number): Promise<LoopFrame>;
+  /** Live: the hours' hand and the Map's time bar, for the interface's ring and bar. A jump in capture clears both. */
+  hours: HoursHand;
+  timeBar: TimeBar;
   /** The numbers the motion tests need, by name, at a motion time in bars. */
   readout(name: string, motionTime: number): unknown;
   setFormat(format: { width: number; height: number; pixelRatio?: number }): Promise<void>;
@@ -142,16 +156,9 @@ export interface Runtime {
   setReducedMotion(reducedMotion: boolean): void;
   /** The move the last frame drawn was in, for the interface's own parts. Null when none runs. */
   moveNow(): MoveNow | null;
-  /**
-   * The hours' hand (MOTION 9.5), live. Hours are on one line: `fingerHour`
-   * and `lastHour` (the last hour the ring carries) count from the local
-   * midnight of the time now, so an hour of tomorrow is over 24. `drag`
-   * follows the finger; `letGo` settles; `toNow` is the tap on the word NOW.
-   * `read` is null while the hand rests on now and was not touched.
-   */
-  hours: { drag(fingerHour: number, lastHour: number): void; letGo(): void; toNow(): void; read(): HandRead | null; nowHour(): number };
-  /** The Map's time bar (MOTION 8.2), live: `play` starts one play on the next beat. */
-  timeBar: { play(): void; read(): TimeBarRead };
+  /** The hours' hand and the Map's time bar: the same two objects as on `drawn`. */
+  hours: HoursHand;
+  timeBar: TimeBar;
   resize(width: number, height: number, devicePixelRatio: number): void;
   renderer: CoreRenderer;
 }
@@ -376,7 +383,29 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     world: worldInfo(),
   });
 
+  const hours: HoursHand = {
+    drag(fingerHour, lastHour) {
+      hand = handDrag(hand ?? handAt(nowHour(), lastHour, motionBars, mover.reducedMotion), fingerHour, motionBars);
+    },
+    letGo() {
+      if (hand) hand = handLetGo(hand, motionBars);
+    },
+    toNow() {
+      if (hand) hand = handToNow(hand, motionBars);
+    },
+    read: () => (hand ? handRead(hand, motionBars) : null),
+    nowHour,
+  };
+  const timeBar: TimeBar = {
+    play() {
+      timeBarPlayedAt = timeBarPlay(motionBars);
+    },
+    read: () => timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion }),
+  };
+
   const drawn: Drawn = {
+    hours,
+    timeBar,
     ready: Promise.resolve(),
     info,
     async frame(n) {
@@ -436,9 +465,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       draw();
       await shown();
     },
-    async loopFrame(n) {
+    // Called on the page's own object, so that the page's `setMove` (the one that carries the frame and the interface) is the one used.
+    async loopFrame(this: Drawn, n) {
       const at = loopAt(n, address.size.name ?? `${css.width}x${css.height}`);
-      await drawn.setMove(at.move, null, at.motionBars);
+      await this.setMove(at.move, null, at.motionBars);
       frameNumber = at.frame;
       return at;
     },
@@ -516,25 +546,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       mover = moverReducedMotion(mover, reducedMotion);
     },
     moveNow: () => moveNow(mover, motionBars),
-    hours: {
-      drag(fingerHour, lastHour) {
-        hand = handDrag(hand ?? handAt(nowHour(), lastHour, motionBars, mover.reducedMotion), fingerHour, motionBars);
-      },
-      letGo() {
-        if (hand) hand = handLetGo(hand, motionBars);
-      },
-      toNow() {
-        if (hand) hand = handToNow(hand, motionBars);
-      },
-      read: () => (hand ? handRead(hand, motionBars) : null),
-      nowHour,
-    },
-    timeBar: {
-      play() {
-        timeBarPlayedAt = timeBarPlay(motionBars);
-      },
-      read: () => timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion }),
-    },
+    hours,
+    timeBar,
     resize(width, height, ratio) {
       // The window keeps the layout it had until it is past the give (R04), as the interface's frame does.
       before = frameLayoutOf(width, height, before ?? frameLayoutOf(css.width, css.height));
