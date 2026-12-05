@@ -19,6 +19,11 @@ export const GLASS = {
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
+  // The small bodies' glass (lead's ruling D80; kept by the family's builder, src/world/family). Each is a default that
+  // leaves every large body as it was: floorM, the least radius a face is bent by (a dress may name a smaller one, so a
+  // ray, a drop or a small ball bends by its true radius); slabReachM, how far behind a slab's far face the picture is
+  // read (what lies right under a plate is seen, shifted a little); smallReachM, the same for a small solid's ball.
+  floorM: 0.02, slabReachM: 0.0, smallReachM: 2.5,
   singleReachM: 0.6, // starting number, single-surface route
   // The glass's bright lines (lead's ruling D63). Every one is the ONE body of light() (the sun, or the moon): its
   // direction, its colour and its strength of the instant, dimmed by the sky's cover over it; each is exactly zero when
