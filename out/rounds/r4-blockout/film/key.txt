@@ -1,0 +1,16 @@
+One frame every half second. The time under each frame is the time in the film. Frames are scaled down from 960x540.
+r4-f01.jpg | Part 1 | frames from 0:00.0 to 0:09.0 | the part runs 0:00.0 to 0:09.2
+r4-f02.jpg | Part 2 | frames from 0:09.5 to 0:18.0 | the part runs 0:09.2 to 0:18.3
+r4-f03.jpg | Part 3 | frames from 0:18.5 to 0:25.0 | the part runs 0:18.3 to 0:25.1
+r4-f04.jpg | Part 4 | frames from 0:25.5 to 0:34.0 | the part runs 0:25.1 to 0:34.3
+r4-f05.jpg | Part 5 | frames from 0:34.5 to 0:41.0 | the part runs 0:34.3 to 0:41.1
+r4-f06.jpg | Part 6 | frames from 0:41.5 to 0:54.5 | the part runs 0:41.1 to 0:54.8
+r4-f07.jpg | Part 7, sheet 1 of 2 | frames from 0:55.0 to 1:04.0 | the part runs 0:54.9 to 1:13.2
+r4-f08.jpg | Part 7, sheet 2 of 2 | frames from 1:04.5 to 1:13.0 | the part runs 0:54.9 to 1:13.2
+r4-f09.jpg | Part 8, sheet 1 of 2 | frames from 1:13.5 to 1:28.0 | the part runs 1:13.2 to 1:42.9
+r4-f10.jpg | Part 8, sheet 2 of 2 | frames from 1:28.5 to 1:42.5 | the part runs 1:13.2 to 1:42.9
+r4-f11.jpg | Part 9 | frames from 1:43.0 to 1:49.5 | the part runs 1:42.8 to 1:50.0
+r4-g1.jpg | Part 6, third shot | one whole frame at 0:50.5, 960x540, not scaled
+r4-g2.jpg | Part 6, third shot | one whole frame at 0:52.5, 960x540, not scaled
+r4-g3.jpg | Part 6, third shot | one whole frame at 0:54.5, 960x540, not scaled
+r4-p1.jpg | Part 0, before the music | six frames in time order, left to right: the start, then 1.5 s, 3.0 s, 4.5 s, 6.0 s and the last frame (about 7.4 s) of a part 7.45 s long at 60 frames a second
