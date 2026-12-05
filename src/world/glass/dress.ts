@@ -44,6 +44,10 @@ export interface GlassDressOptions {
   slabMirror?: number;
   /** A solid only: the share of the sky's dome a slab's flat face scatters to the eye (its beads and film); GLASS.slabDew where none is given. */
   slabDew?: number;
+  /** A solid slab only: the light the slab leads out by its edge: the share of the sky's dome a face that looks sideways shows, and the share of that at the slab's foot. None where not given. */
+  slabEdge?: { share: number; footShare: number };
+  /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
+  slabRipple?: { slope: number; waveM: number; reachM: number };
   /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
   reachM?: number;
   // A small solid with a body (the lead's ruling of 3:48 AM, Dec 5). Where none of these four is given the solid is clear.
@@ -116,6 +120,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
     own.uSlabMirror = { value: opts.slabMirror ?? GLASS.slabMirror };
     own.uSlabDew = { value: opts.slabDew ?? GLASS.slabDew };
+    own.uSlabEdge = { value: new THREE.Vector2(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1) };
+    own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
   }
   const inverse = new THREE.Matrix4();
   if (bodied) {
