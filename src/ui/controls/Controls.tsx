@@ -26,12 +26,29 @@ export interface TabPillProps<T extends string> {
   dimmed: boolean;
   onTab: (id: T) => void;
   spoken?: string;
+  /**
+   * The lit inner pill on its way between two words (D197): its fills, each `x` px from the pill's left edge, `width`
+   * px wide and `shown` of it there (0 to 1). Given, the lit word wears no fill of its own. Left out or null: the
+   * fill is the lit word's own box.
+   */
+  fills?: readonly { x: number; width: number; shown: number }[] | null;
 }
 
-export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken }: TabPillProps<T>) {
+export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
+  const pill = CONTROL.pillHeight * s;
   return (
-    <nav className={styles.pill} style={{ ...glass(s, CONTROL.pillHeight * s), padding: `0 ${CONTROL.pillInset * s}px` }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav className={styles.pill} style={{ ...glass(s, pill), padding: `0 ${CONTROL.pillInset * s}px`, position: fills ? 'relative' : undefined }} data-dimmed={dimmed ? '' : undefined} aria-label={spoken} onKeyDown={arrowKeys}>
+      {fills
+        ? fills.map((fill, i) => (
+            <span
+              key={`fill:${i}`}
+              data-lit-pill=""
+              aria-hidden="true"
+              style={{ position: 'absolute', left: fill.x, top: (pill - inner) / 2, width: fill.width, height: inner, borderRadius: inner / 2, background: FLAT.glassLit, opacity: fill.shown < 1 ? fill.shown : undefined, pointerEvents: 'none' }}
+            />
+          ))
+        : null}
       {tabs.map((tab) => (
         <Press
           key={tab.id}
@@ -44,7 +61,7 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
-            background: tab.id === lit ? FLAT.glassLit : 'none',
+            background: tab.id === lit && !fills ? FLAT.glassLit : 'none',
           }}
         >
           <span className={typeClass('rowWord', { lit: tab.id === lit })}>{tab.word}</span>

@@ -20,11 +20,11 @@ const made = (read: () => ReturnType<MapHand['read']> = () => null) => {
 const last = (calls: Call[]) => calls[calls.length - 1];
 
 describe('the Map\'s fingers', () => {
-  it('tells a one pointer drag as travel since the press, scale 1, and lets go when it lifts', () => {
+  it('tells a one pointer drag as travel since the press, scale 1, about the pointer, and lets go when it lifts', () => {
     const { calls, fingers } = made();
     fingers.down(1, 100, 100);
     fingers.move(1, 130, 90);
-    expect(last(calls)).toEqual(['drag', 30, -10, 1, null]);
+    expect(last(calls)).toEqual(['drag', 30, -10, 1, { x: 130, y: 90 }]);
     expect(fingers.held()).toBe(true);
     fingers.up(1);
     expect(last(calls)).toEqual(['letGo']);
@@ -46,16 +46,16 @@ describe('the Map\'s fingers', () => {
     fingers.move(1, 60, 100);
     fingers.move(2, 460, 100);
     expect(last(calls)).toEqual(['drag', 60, 0, 2, { x: 260, y: 100 }]);
-    // One lifts: nothing jumps, the scale stays where the pinch left it, about the pinch's last middle.
+    // One lifts: the travel and the scale do not jump, the scale stays where the pinch left it; about the finger left.
     fingers.up(2);
-    expect(last(calls)).toEqual(['drag', 60, 0, 2, { x: 260, y: 100 }]);
+    expect(last(calls)).toEqual(['drag', 60, 0, 2, { x: 60, y: 100 }]);
     fingers.move(1, 70, 110);
-    expect(last(calls)).toEqual(['drag', 70, 10, 2, { x: 260, y: 100 }]);
+    expect(last(calls)).toEqual(['drag', 70, 10, 2, { x: 70, y: 110 }]);
     fingers.up(1);
     expect(last(calls)).toEqual(['letGo']);
     // A new press starts from nothing.
     fingers.down(3, 10, 10);
-    expect(last(calls)).toEqual(['drag', 0, 0, 1, null]);
+    expect(last(calls)).toEqual(['drag', 0, 0, 1, { x: 10, y: 10 }]);
   });
 
   it('ignores a pointer it never saw go down', () => {
@@ -138,7 +138,7 @@ describe('a press on the Map\'s scene', () => {
     hand.down(at(300, 240));
     expect(hand.pressed()).toBe(true);
     hand.move(at(330, 250));
-    expect(last(map)).toEqual(['drag', 30, 10, 1, null]);
+    expect(last(map)).toEqual(['drag', 30, 10, 1, { x: 230, y: 210 }]);
     hand.down(at(500, 250, { pointerId: 2 }));
     expect(last(map)).toEqual(['drag', 30, 10, 1, { x: 315, y: 210 }]);
     hand.up({ pointerId: 2 });
