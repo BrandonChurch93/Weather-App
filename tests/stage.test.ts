@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
-import { stageFrame, stagedUnits, sceneOf, stagingOf } from '../src/scenes';
+import { stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
+import { filesUnder } from './helpers';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import type { CameraConfig } from '../src/scenes/camera';
 import { standInMove, daylightShare } from '../src/world/standin';
 import { LOOP_BARS } from '../src/world/standin/settings';
@@ -113,6 +116,27 @@ describe('the stage', () => {
     expect(stagingOf('ipad', 1000, 800, config)).toBe('ipad');
     expect(stagingOf('short', 900, 400, config)).toBe('desktop');
     expect(stagingOf('glance', 200, 300, config)).toBe('iphone');
+  });
+});
+
+describe('the scenes are found by folder', () => {
+  it('every folder under src/scenes/ is a scene of its own name, and the reverse', () => {
+    const root = join(process.cwd(), 'src', 'scenes');
+    const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory()).sort();
+    for (const folder of folders) expect(existsSync(join(root, folder, 'index.ts')), folder).toBe(true);
+    expect(stagedUnits()).toEqual(folders);
+    expect(filesUnder(root).length).toBeGreaterThan(0);
+  });
+
+  it('Now shows the kind\'s unit; every other route shows its screen\'s, or the world behind it', () => {
+    const unit = (address: string) => unitOf({ address: parseAddress(address, config) });
+    expect(unit('/now')).toBe('rainbow');
+    expect(unit('/now?kind=snow')).toBe('snow');
+    expect(unit('/search?kind=snow')).toBe('snow');
+    for (const route of ['tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'map', 'storm', 'places']) expect(unit(`/${route}?kind=snow`)).toBe(route);
+    expect(unit('/warning')).toBe('storm');
+    expect(unit('/sources')).toBe('places');
+    expect(parseAddress('/tonight?kind=snow', config).kind).toBe('snow');
   });
 });
 
