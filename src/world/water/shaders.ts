@@ -99,13 +99,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
     // A plate's tight image is no wider than the plate (LOOK): own is one where the water lies under a plate's
     // width, seen along the view, and falls to nothing beside it.
-    float under = 0.0; float own = 0.0;
+    float under = 0.0; float own = 0.0; float ownSoft = 0.0;
     vec2 across = safeNormalize2(uCamWorld[0].xz);
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
       under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
+      ownSoft = max(ownSoft, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnUnderWide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnUnderWide[1].toFixed(4)}, off)));
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
@@ -159,7 +160,11 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
         plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
       }
     }
-    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), 1.0 - plate * own);
+    // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
+    // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
+    // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
+    float nearPlate = ownSoft * (1.0 - behind) * (1.0 - smoothstep(${WATER.columnUnderReach[0].toFixed(4)}, ${WATER.columnUnderReach[1].toFixed(4)}, share));
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own);
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the

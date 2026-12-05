@@ -1,0 +1,74 @@
+picture: references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png
+ours:    out/work/stills/q10-iphone.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.199   0.110    0.55
+nearLeft band contrast               0.388   0.442    1.14
+nearLeft band height px                  4       2    0.50
+nearLeft band length px                 22      18    0.82
+nearLeft edge (95th row step)        0.610   1.039    1.70
+nearRight mean brightness            0.107   0.082    0.77
+nearRight band contrast              0.331   0.282    0.85
+nearRight band height px                 4       4    1.00
+nearRight band length px                24      18    0.75
+nearRight edge (95th row step)       0.502   0.649    1.29
+farLeft mean brightness              0.226   0.162    0.71
+farLeft band contrast                0.398   0.716    1.80
+farLeft band height px                   4       4    1.00
+farLeft band length px                  16       4    0.25
+farLeft edge (95th row step)         0.449   1.031    2.29
+farRight mean brightness             0.151   0.146    0.97
+farRight band contrast               0.765   0.622    0.81
+farRight band height px                  6       4    0.67
+farRight band length px                  4       4    1.00
+farRight edge (95th row step)        0.445   0.540    1.21
+farLeft mean r                       0.192   0.143    0.75
+farLeft sky above, mean r            0.675   0.666    0.99
+farLeft water / sky above, r         0.284   0.214    0.76
+farLeft mean g                       0.226   0.157    0.70
+farLeft sky above, mean g            0.391   0.417    1.07
+farLeft water / sky above, g         0.578   0.378    0.65
+farLeft mean b                       0.336   0.257    0.77
+farLeft sky above, mean b            0.481   0.481    1.00
+farLeft water / sky above, b         0.697   0.534    0.77
+farRight mean r                      0.094   0.111    1.18
+farRight sky above, mean r           0.429   0.347    0.81
+farRight water / sky above, r        0.219   0.321    1.47
+farRight mean g                      0.157   0.146    0.93
+farRight sky above, mean g           0.291   0.294    1.01
+farRight water / sky above, g        0.540   0.495    0.92
+farRight mean b                      0.256   0.256    1.00
+farRight sky above, mean b           0.402   0.400    1.00
+farRight water / sky above, b        0.638   0.640    1.00
+nearLeft bright streaks per 1000 px2    9.40   10.89    1.16
+nearLeft streak length px (median)    3.33    2.67    0.80
+nearLeft streak height px (median)    0.67    0.67    1.00
+nearLeft bright share of window     0.0636  0.1177    1.85
+nearRight bright streaks per 1000 px2    7.50    8.33    1.11
+nearRight streak length px (median)    1.67    1.00    0.60
+nearRight streak height px (median)    0.67    0.33    0.50
+nearRight bright share of window    0.0314  0.0496    1.58
+farLeft bright streaks per 1000 px2    3.91    9.31    2.38
+farLeft streak length px (median)     3.67    6.67    1.82
+farLeft streak height px (median)     1.00    1.67    1.67
+farLeft bright share of window      0.0297  0.1203    4.05
+farRight bright streaks per 1000 px2    3.56    7.61    2.14
+farRight streak length px (median)    1.00    1.00    1.00
+farRight streak height px (median)    1.00    0.33    0.33
+farRight bright share of window     0.0328  0.0576    1.76
+nearRight streak length px (90th percentile)    8.67   18.67    2.15
+nearRight share of streak pixels in streaks over 100 px   0.388   0.402    1.04
+nearRight longest streak px           50.3    94.7    1.88
+under FRI red less beside            0.141   0.118    0.84
+under FRI light / beside              1.50    1.57    1.04
+plate FRI rim light                  0.064   0.070    1.10
+under TUE red less beside            0.074   0.023    0.31
+under TUE light / beside              1.44    1.35    0.94
+plate TUE rim light                  0.145   0.083    0.58
+lower foot light (x 12-381, y 810-  0.1288  0.1233    0.96
+lower foot blue / red                 1.78    1.78    1.00
+lower underCloud light (x 150-245,  0.2050  0.1662    0.81
+lower underCloud blue / red           2.04    1.51    0.74
+lower farLeft light (x 8-60, y 615  0.1737  0.0955    0.55
+lower farLeft blue / red              2.12    2.63    1.24
+column: underCloud / farLeft          1.18    1.74    1.48
+lower windows: {"foot":{"x0":12,"x1":381,"y0":810,"y1":848},"underCloud":{"x0":150,"x1":245,"y0":615,"y1":632},"farLeft":{"x0":8,"x1":60,"y0":615,"y1":632}}

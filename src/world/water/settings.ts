@@ -278,6 +278,16 @@ export const WATER = {
   // the plate's width tall under FRI where approved Desktop 01 Now has 0.22. FITTED to that picture
   // (tests/water-measure.mjs, mirror FRI and TUE).
   plateShareLeast: 0.25,
+  // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
+  // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
+  // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was
+  // gone. Approved Desktop 01 Now has a soft warm light there: 6 to 16 px under FRI's plate its red stands 0.045
+  // over the water beside it. FITTED to that.
+  // `columnUnderWide`: across the view the light is whole within the first share of the plate's radius from its
+  // middle and gone at the second (with the plate's own width it stood as a box with hard upright edges).
+  // `columnUnderReach`: toward the eye it is whole to the first share of the way from the plate and gone at the
+  // second (without it the light ran as a wedge to the frame's foot).
+  columnUnderPlate: 0.26, columnUnderWide: [0.1, 1.0], columnUnderReach: [0.12, 0.35],
   // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
   // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
   // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so
