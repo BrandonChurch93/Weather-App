@@ -5,8 +5,6 @@
 export const STAND_IN_SHOWCASE_CODES: readonly string[] = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
 /** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the family draws its full motion. */
 export const STAND_IN_REDUCED_MOTION = false;
-/** STAND-IN, flagged: the glass dress takes no moving positions, so each drop of a rain icon is one draw (over the table's 2 draws an object). */
-export const STAND_IN_DROP_DRAWS = true;
 
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
