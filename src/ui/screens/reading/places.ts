@@ -45,6 +45,13 @@ export interface ReadingPlaces {
   } | null;
 }
 
+
+/**
+ * A value over a column of the hour chart: the second line's size, heavier and lighter than the role, as the pictures
+ * have it (SCREENS 4 names the value and no role for it). MEASURED on Desktop 04, 05 and 06: 13 px, weight 600, 86%
+ * white, the first column full white; at the second line's own 500 and 74% the numbers carried a fifth less ink.
+ */
+export const CHART_VALUE = { weight: 600, white: 0.86 } as const;
 /** Columns of an hour chart: NOW and the seven whole hours after the nearest one. */
 export const CHART_COLUMNS = 8;
 /** The band a chart's dots move in: 25 px (SCREENS 4), and what the approved pictures leave of it on iPad and iPhone. */
