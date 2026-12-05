@@ -17,14 +17,25 @@ export const GLASS = {
   // count as a seam and not as the outline (from, to; starting numbers).
   seamM: 0.005, seamBehindM: [0.01, 0.04],
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
-  absorbPerM: [4.0, 2.0, 1.3], // starting number: deeper tint on a longer path in glass
+  absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
   singleReachM: 0.6, // starting number, single-surface route
-  sunCore: 0.0, sunCoreTight: 120, // off since the true sky is wired: the sky carries the sun's own disc, a second one here would be a lamp (lead's ruling D51)
-  rimGuide: 0.0, // starting number, a stand-in: the share of the sun's glow let out at the rim by the wall
-  innerMirror: 1.0, mirrorGain: 1.0, // mirrorGain is 1 since the true sky is wired: the mirror shows the sky as it is
-  // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
-  sunGlint: 0.0, sunGlintTight: 5, // off since the true sky is wired: the sky carries the sun's glow; this was a lamp (lead's ruling D51)
+  // The glass's bright lines (lead's ruling D63). Every one is the ONE body of light() (the sun, or the moon): its
+  // direction, its colour and its strength of the instant, dimmed by the sky's cover over it; each is exactly zero when
+  // that light is zero. Three named terms of one part, starting numbers set against approved Desktop 01:
+  // sunLine: the light the wall carries round and lets out at the outline, in closed form (not traced): by the wall's
+  //   path along the ray, times a forward lobe about the sun's direction. gain; tight, the lobe's power; turn, how far
+  //   the wall turns the ray outward for that lobe (a share of the face's own direction beside the view ray's), so
+  //   the side of the body toward the sun is the bright side; sharp, how fast the first line falls inward from the outline.
+  // sunLineSecond: the same light where the path just reaches the hollow, the second line one wall inside the first:
+  //   its share of the first, and its width as a share of the wall.
+  // sunGlint: the sun's own mirror image on the outer face, sharp: gain, and the power that sets its size on the face.
+  // sheen: the sky's mirror image, at the true Fresnel share times this (1 is the plain figure).
+  sunLine: { gain: 10.0, tight: 4.0, turn: 1.0, sharp: 8.0 },
+  sunLineSecond: { gain: 2.4, width: 0.006 },
+  sunGlint: { gain: 40.0, tight: 400.0 },
+  sheen: 1.0,
+  innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
   smoothK: 0.012, // starting number: how round a seam between lobes is
