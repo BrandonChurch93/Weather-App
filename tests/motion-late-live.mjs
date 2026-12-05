@@ -32,6 +32,10 @@ const MISSING_STEPS = 2;
 const TO_THE_END_BEATS = 9;
 /** A frame about the beat may move this many times what the frames before the beat moved, and no more. Not a kit number: this test's own measure of "does not step". */
 const STEP_TIMES = 2;
+/** How far over one frame of 60 Hz a stepped frame of the page may fall behind the beat, as a share of a frame: the browser's stepped clock draws on its own 16 ms grid. Not a kit number. */
+const FRAME_SLACK = 0.25;
+/** The most frames stepped one by one for the frame that takes the values up (three are due before the beat; the screen's frames need not divide the beat). */
+const FRAMES_TO_THE_BEAT = 8;
 /** The most seconds of the machine's own time the page is waited on for values let through. */
 const DATA_WAIT_SECONDS = 30;
 
@@ -153,12 +157,13 @@ async function run(browser, origin, { way, reduced, plan = null }) {
     const takenAtBars = met.late.takenAtBars;
     if (takenAtBars !== null) {
       const toBeatMs = (takenAtBars - met.bars) * BEATS_PER_BAR * BEAT_MS;
-      // To three frames before the beat, then frame by frame to three frames after it.
+      // To three frames before the beat, then frame by frame until a frame has taken them up, and three frames more. The page
+      // draws on the screen's own frames, so no frame need stand on the beat itself: the first at or after it takes them up.
       const lead = toBeatMs - 3 * FRAME_MS;
       if (lead > FRAME_MS) await next('to the beat', lead);
-      const frames = Math.round((takenAtBars - out[out.length - 1].bars) * BEATS_PER_BAR * BEAT_MS / FRAME_MS);
-      for (let i = frames - 1; i >= 0; i -= 1) await next(i === 0 ? 'beat' : `beat -${i}`, FRAME_MS);
-      for (let i = 1; i <= 3; i += 1) await next(`beat +${i}`, FRAME_MS);
+      let one = out[out.length - 1];
+      for (let i = 0; i < FRAMES_TO_THE_BEAT && !one.late.taken; i += 1) one = await next('about', FRAME_MS);
+      for (let i = 1; i <= 3; i += 1) await next('about', FRAME_MS);
     }
     // On to the end by quarter beats, landing on a whole beat.
     const end = out.find((one) => one.label === 'go +0').bars - STEP_MS / BEAT_MS / BEATS_PER_BAR + TO_THE_END_BEATS / BEATS_PER_BAR;
@@ -193,31 +198,43 @@ async function prove(browser, origin, reduced) {
   const ran = missing.filter((one) => one.label !== 'go +0');
   check(missing.every((one) => !one.onHand && one.late.late && !one.late.taken) && ran.every((one) => one.move && one.move.name === moveName && one.move.share > 0), `${tag}: the move does not wait: ${ran.map((one) => `${one.move ? `${one.move.name} ${one.move.share.toFixed(3)}` : 'no move'}`).join(', ')} with the values missing (${late.asked} asks on the wire)`);
   const met = named(late.steps, 'met');
-  const beat = named(late.steps, 'beat');
+  // The frame that takes them up: the first that says taken.
+  const beat = late.steps.slice(met ? late.steps.indexOf(met) : 0).find((one) => one.late.taken);
   check(met && met.onHand && met.late.late && met.late.takenAtBars !== null, `${tag}: the frame that meets the values names their beat: bar ${met?.late.takenAtBars}`);
   if (!met || met.late.takenAtBars === null || !beat) return;
   const taken = met.late.takenAtBars;
-  check(Math.abs(taken * BEATS_PER_BAR - Math.round(taken * BEATS_PER_BAR)) < 1e-9 && taken >= met.bars && taken - met.bars <= 1 / BEATS_PER_BAR + 1e-9, `${tag}: it is a whole beat of the page's clock, the next after they came (beat ${(taken * BEATS_PER_BAR).toFixed(6)}; they came on bar ${met.bars.toFixed(4)}, ${((taken - met.bars) * BEATS_PER_BAR).toFixed(3)} beats before it)`);
-  check(Math.abs(beat.bars - taken) < 1e-9, `${tag}: a frame is read on the beat itself (bar ${beat.bars.toFixed(6)})`);
+  const BEAT_BARS = 1 / BEATS_PER_BAR;
+  const FRAME_BARS = FRAME_MS / BEAT_MS / BEATS_PER_BAR;
+  const whole = Math.abs(taken * BEATS_PER_BAR - Math.round(taken * BEATS_PER_BAR)) < 1e-9;
+  if (!reduced) {
+    check(whole && taken >= met.bars && taken - met.bars <= BEAT_BARS + 1e-9, `${tag}: it is a whole beat of the page's clock, the next after they came (beat ${(taken * BEATS_PER_BAR).toFixed(6)}; they came on bar ${met.bars.toFixed(4)}, ${((taken - met.bars) * BEATS_PER_BAR).toFixed(3)} beats before it)`);
+  } else {
+    // Reduced motion: the fade under way is let end first (one fade at a time); the beat is the next at or after its end.
+    const fading = late.steps.filter((one) => one.move && one.move.name === 'reduced-fade');
+    const fadeLast = fading[fading.length - 1];
+    check(whole && taken >= met.bars && fadeLast && fadeLast.bars < taken + 1e-9 && taken - Math.max(met.bars, fadeLast.bars) <= BEAT_BARS + 1e-9, `${tag}: it is a whole beat of the page's clock, the next after they came and after the fade under way has ended (beat ${(taken * BEATS_PER_BAR).toFixed(6)}; they came on bar ${met.bars.toFixed(4)}; the fade's last frame is on bar ${fadeLast?.bars.toFixed(4)})`);
+  }
+  const to = late.steps.indexOf(beat);
+  const last = late.steps[to - 1];
+  check(beat.bars >= taken - 1e-9 && beat.bars - taken < FRAME_BARS * (1 + FRAME_SLACK) && last.bars < taken && !last.late.taken, `${tag}: the first frame at or after the beat takes them up, the frame before it does not (bars ${last.bars.toFixed(6)} and ${beat.bars.toFixed(6)}, the beat ${taken}; ${((beat.bars - taken) / FRAME_BARS).toFixed(2)} of a frame after it)`);
 
   // Before the beat: nothing of the values is drawn.
   const from = late.steps.indexOf(met);
-  const to = late.steps.indexOf(beat);
   const before = late.steps.slice(from, to);
   const unlike = before.filter((one) => one.hash !== never.steps[late.steps.indexOf(one)].hash);
   check(before.length > 0 && unlike.length === 0 && before.every((one) => !one.late.taken), `${tag}: on the ${before.length} frames between their coming and the beat nothing of them is drawn: each is the frame of the page whose values never come, byte for byte${unlike.length > 0 ? `; unlike at ${unlike.map((one) => one.label).join(', ')}` : ''}`);
-  const beatTwin = never.steps[to];
-  console.log(`     ${tag}: on the beat itself ${beat.hash === beatTwin.hash ? 'the frame is still the twin\'s' : 'the frame differs from the twin\'s'} (${beat.hash.slice(0, 12)}, twin ${beatTwin.hash.slice(0, 12)})`);
 
   // About the beat: no frame steps.
   const lead = late.steps.slice(Math.max(from + 1, to - 2), to).filter((one) => Math.abs(one.ms - FRAME_MS) < 1e-6);
   const about = late.steps.slice(to, to + 4);
   const calm = Math.max(...lead.map((one) => one.moved));
   const worst = about.reduce((a, b) => (b.moved > a.moved ? b : a));
-  const twinWorst = Math.max(...never.steps.slice(to, to + 4).map((one) => one.moved));
-  check(lead.length > 0 && about.every((one) => one.late.taken) && worst.moved <= STEP_TIMES * Math.max(calm, twinWorst), `${tag}: about the beat no frame steps: the frames before it move ${lead.map((one) => one.moved.toFixed(3)).join(', ')} of 255 a pixel, the beat and the three after it ${about.map((one) => one.moved.toFixed(3)).join(', ')} (${about.map((one) => one.changed).join(', ')} of ${beat.pixels} px changed); the twin with no values, the same frames, ${never.steps.slice(to, to + 4).map((one) => one.moved.toFixed(3)).join(', ')}; allowed ${STEP_TIMES} times the calmer`);
+  const twinAbout = never.steps.slice(to, to + 4);
+  const twinWorst = Math.max(...twinAbout.map((one) => one.moved));
+  check(lead.length > 0 && about.length === 4 && about.every((one) => one.late.taken && Math.abs(one.ms - FRAME_MS) < 1e-6) && worst.moved <= STEP_TIMES * Math.max(calm, twinWorst), `${tag}: about the beat no frame steps: the frames before it move ${lead.map((one) => one.moved.toFixed(3)).join(', ')} of 255 a pixel, the frame that takes them up and the three after it ${about.map((one) => one.moved.toFixed(3)).join(', ')} (${about.map((one) => one.changed).join(', ')} of ${beat.pixels} px changed); the twin with no values, the same frames, ${twinAbout.map((one) => one.moved.toFixed(3)).join(', ')}; allowed ${STEP_TIMES} times the calmer`);
   const shares = about.map((one) => one.late.share);
-  check(shares[0] === 0 && shares.every((share, i) => i === 0 || share > shares[i - 1]), `${tag}: the numbers' share rises from 0 on the beat: ${shares.map((n) => n.toFixed(3)).join(', ')}`);
+  const frameShare = FRAME_BARS / BEAT_BARS;
+  check(shares[0] < frameShare * (1 + FRAME_SLACK) && shares.every((share, i) => i === 0 || share > shares[i - 1]), `${tag}: the numbers' share starts within one frame of 0 and rises: ${shares.map((n) => n.toFixed(3)).join(', ')} (one frame is ${frameShare.toFixed(3)} of the numbers' beat)`);
 
   // The arrival seen: the page leaves its twin, and ends as the page that had its values in time.
   const after = late.steps.slice(to + 1).filter((one) => one.hash !== never.steps[late.steps.indexOf(one)].hash).length;
