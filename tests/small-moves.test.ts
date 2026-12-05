@@ -7,7 +7,7 @@ import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
 import { boxInView, boxesOf, piecesOf, type Moment } from '../src/world/small';
-import { arrowSink, crossing, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf } from '../src/world/small/motion';
+import { arrowSink, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
 import { BOX_FILL, DRAWN_CODES, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
@@ -78,5 +78,17 @@ describe('the small things: motion', () => {
     expect(boxesOf(lab).map((box) => box.code)).toEqual(LAB_BOXES.map((box) => box.code));
     const given: WorldFrame = { ...lab, icons: [{ id: 'now.hour.1.icon', rect: { x: 1120, y: 152, width: 30, height: 30 }, code: 'I12', state: 'rest', phase: 1 }, { id: 'search:glyph', rect: { x: 0, y: 0, width: 18, height: 18 }, code: 'search', state: 'rest', phase: 1 }] };
     expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon']);
+  });
+
+  it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {
+    for (let k = 0; k < 400; k++) {
+      const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop));
+      expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
+      for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+    }
+    for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1).fall).toBeCloseTo(tearAt(lane, 0).fall, 9); expect(tearAt(lane, 1).size).toBeCloseTo(tearAt(lane, 0).size, 9); }
+    // A drop only falls: within one cycle its fall never turns back.
+    let last = -1;
+    for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
   });
 });

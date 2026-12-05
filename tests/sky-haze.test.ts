@@ -3,7 +3,8 @@
 // the air and the lower it stands, and less red where it meets the sky's cloud than at the eye.
 import { describe, expect, it } from 'vitest';
 import { AIR, DECK } from '../src/world/sky/constants';
-import { hazeDepth, sunAfterAir, sunDirect, visibilityKmOf } from '../src/world/sky/air';
+import { SKY } from '../src/world/sky/shaders';
+import { airMass, depths, hazeDepth, hazeMass, sunAfterAir, sunDirect, sunHazeDepth, visibilityKmOf } from '../src/world/sky/air';
 import { setSky, skyUniforms } from '../src/world/sky';
 
 const HEIGHT_M = 1609;
@@ -42,5 +43,42 @@ describe('sky-haze', () => {
     expect(u.uSunCol.value).toEqual(sunDirect(7.5, HEIGHT_M, km));
     expect(u.uSunBand.value).toEqual(sunDirect(7.5, HEIGHT_M, km, DECK.baseKm));
     expect(u.uHaze.value).toEqual(hazeDepth(km));
+  });
+
+  // D158: the haze over the scene lies in a shallow layer; the sun's own way keeps the haze it had.
+  describe('the shallow layer and the held sun (D158)', () => {
+    const RAD = Math.PI / 180;
+    const perKm = (km: number) => AIR.koschmieder / km - AIR.rayleighDepthSeaLevel[1] / (AIR.scaleHeightM / 1000);
+
+    it('holds the direct sun of light() on a haze 1.5 km deep at every sun height, the depth the bodies were fitted on', () => {
+      expect(AIR.hazeLayerKm + AIR.sunFarHazeKm).toBeCloseTo(1.5, 9);
+      expect(sunHazeDepth(85)[1]).toBeCloseTo(perKm(85) * 1.5, 9);
+      expect(sunHazeDepth(85, 1.5)[1]).toBeCloseTo((perKm(85) * 1.5) / Math.E, 9);
+      for (const altitude of [2, 7.54, 20, 45, 60]) {
+        const m = airMass(Math.sin(altitude * RAD));
+        const d = depths(1000, 85), h = sunHazeDepth(85);
+        const want = [0, 1, 2].map((i) => AIR.sunAboveAir * Math.exp(-(d.rayleigh[i] + h[i] + d.ozone[i]) * m));
+        const got = sunAfterAir(altitude, 1000, 85);
+        for (let i = 0; i < 3; i++) expect(got[i] / want[i]).toBeCloseTo(1, 9);
+      }
+    });
+
+    it('lays less haze over the scene than on the way of the sun, by the share of the two depths', () => {
+      const over = hazeDepth(85), sunWay = sunHazeDepth(85);
+      for (let i = 0; i < 3; i++) expect(sunWay[i] / over[i]).toBeCloseTo((AIR.hazeLayerKm + AIR.sunFarHazeKm) / AIR.hazeLayerKm, 9);
+    });
+
+    it('crosses the shallow haze once overhead and many more times at the horizon than the deep air', () => {
+      expect(hazeMass(1)).toBeCloseTo(1, 6);
+      expect(hazeMass(0)).toBeGreaterThan(airMass(0) * 2);
+      let last = hazeMass(0);
+      for (const y of [0.01, 0.05, 0.2, 0.6, 1]) { const m = hazeMass(y); expect(m).toBeLessThan(last); last = m; }
+    });
+
+    it('is one formula: the shader crosses the haze by its own layer and lights it with the held sun', () => {
+      expect(SKY).toContain('float skyHazeMass(float y)');
+      expect(SKY).toContain('vec3 slab = exp(-(SKY_RAYLEIGH + uHaze * SKY_SUN_HAZE) * ms)');
+      expect(SKY).toContain('return exp(-(SKY_RAYLEIGH + uHaze * SKY_SUN_HAZE) * skyAirMass(uSunDir.y)');
+    });
   });
 });
