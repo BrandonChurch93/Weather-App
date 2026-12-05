@@ -7,9 +7,12 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { parseStormsIndex, type Places } from './places';
-import { placesSummary, sortStorms, stormValuesWith } from './storm';
-import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { PRESSURE_STEPS } from './fields';
+import { copy } from '../ui/copy';
+import type { Warning } from './parse';
+import { milesBetween, parseStormsIndex, type Places } from './places';
+import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
+import { LADDER_STATIONS, THUNDERSTORM_WARNING, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -42,7 +45,9 @@ export const POINT_DECIMALS = 4;
 /** A failed call is tried again after these waits, in order (2.4). */
 export const RETRY_WAITS_MS: readonly number[] = [5000, 30000];
 /** The hosts the data module may call, by way in (1.4): none in Showcase mode and on a recorded day. */
-export const ALLOWED_HOSTS: Record<Way, readonly string[]> = { showcase: [], recorded: [], live: ['api.weather.gov'] };
+/** The data repo's published address (6.6): the job's output, read in Live mode only. */
+export const DATA_REPO = 'https://brandonchurch93.github.io/Weather-App-Data/';
+export const ALLOWED_HOSTS: Record<Way, readonly string[]> = { showcase: [], recorded: [], live: ['api.weather.gov', new URL(DATA_REPO).host] };
 
 export const path = {
   manifest: 'manifest.json',
@@ -124,6 +129,8 @@ export interface SetValues {
   storms: { id: string; values: Record<string, Written> }[];
   /** `places.headline` and `places.line` (3.11). */
   summary: Record<string, Written>;
+  /** `map.headline` and `map.line` by layer (3.8, 3.11). A layer with no rule that fits has no entry: both are hidden. */
+  mapWords: Record<string, Record<string, Written>>;
 }
 
 /** A reply of the wrong shape counts as a reply that did not come (12.2). */
@@ -165,6 +172,30 @@ export function refuseAuthored(set: RawSet): void {
 }
 
 /** The values of every place of a set. Pure: the same set and options give the same values. */
+/**
+ * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
+ * {city}." and "{Kind word} until {end time, short form}." The city is the set's city nearest the first storm
+ * of 8.2 (a city inside its polygon first). The view is not known here: the set's cities stand for it.
+ */
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly SetPlace[], places: readonly PlaceValues[]): Record<string, Written> | null {
+  const id = w.stormId ?? w.id ?? null;
+  const position = stormPosition(w);
+  const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
+  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
+  const city = (inside ?? near ?? null)?.name ?? null;
+  if (city === null) return null;
+  const words: Record<string, Written> = {};
+  const headline = `${copy.thunderstorms.short} over ${city}.`;
+  words['map.headline'] = { text: headline, spoken: headline, raw: city };
+  const until = storm['storm.untilTime'];
+  if (until?.short) {
+    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
+    const line = `${kind} ${copy.until.short(until.short)}.`;
+    words['map.line'] = { text: line, spoken: `${kind} ${copy.until.short(until.spoken)}.`, raw: until.raw };
+  }
+  return words;
+}
+
 export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetValues {
   if (way !== 'showcase') refuseAuthored(set);
   const manifest = parseManifest(set.manifest, set.files);
@@ -180,7 +211,11 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }) }));
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null) };
+  const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
+  const mapWords: SetValues['mapWords'] = {};
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);
+  if (rain !== null) mapWords.rain = rain;
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), mapWords };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -228,14 +263,101 @@ export interface LivePlace extends SetPlace {
 /** Waits the given milliseconds. Injected, so this module holds no timer. */
 export type Wait = (ms: number) => Promise<void>;
 
-/** One request at a time per address, and the two retries of 2.4. No header is added to a call. */
-export function courteous(readJson: ReadJson, wait: Wait): ReadJson {
+// ---- the ceiling on calls to one host (D55) ----
+
+/** The window the ceiling counts in, and how long a host is left alone once the ceiling is met. */
+export const CEILING_WINDOW_MS = 60 * 1000;
+/** The ceiling is the most a lawful minute can ask, times this. */
+export const CEILING_TIMES = 2;
+/** A call and the two retries of 2.4 (5 s, 30 s) can all fall inside one minute. */
+export const TRIES_A_CALL = 1 + RETRY_WAITS_MS.length;
+/** What one place asks of the weather service in a round: POINT, STATIONS, GRID, HOURLY, FORECAST, and OBS and OBSLIST of each station of the ladder. */
+export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
+/** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
+export const ALERTS_A_MINUTE = 2;
+/** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
+export const REPO_CALLS_A_MINUTE = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+export const NWS_HOST = new URL(NWS).host;
+export const DATA_REPO_HOST = new URL(DATA_REPO).host;
+
+/** The most a lawful minute can ask of a host across the saved places, every call failing and tried again. */
+export function lawfulMinute(host: string, places: number): number {
+  if (host === NWS_HOST) return (CALLS_A_PLACE * Math.max(1, places) + ALERTS_A_MINUTE) * TRIES_A_CALL;
+  if (host === DATA_REPO_HOST) return REPO_CALLS_A_MINUTE * TRIES_A_CALL;
+  return 0;
+}
+export const ceilingOf = (host: string, places: number): number => CEILING_TIMES * lawfulMinute(host, places);
+
+export interface CallGuard {
+  /** Counts a call about to be made. False: the ceiling is met and the call is not to be made. */
+  allow(address: string): boolean;
+  /** True while a host is left alone. */
+  stopped(host: string): boolean;
+}
+
+/**
+ * No more calls to one host in any 60 seconds than its ceiling. Once met, nothing more is asked of that host
+ * for 60 seconds. The time is the app's own clock, handed in: a loop inside one turn sees one instant and is
+ * stopped all the same.
+ */
+export function callGuard(ceiling: (host: string) => number, nowMs: () => number): CallGuard {
+  const made = new Map<string, number[]>();
+  const until = new Map<string, number>();
+  const stopped = (host: string): boolean => {
+    const end = until.get(host);
+    return end !== undefined && nowMs() < end;
+  };
+  return {
+    stopped,
+    allow(address) {
+      const host = new URL(address).host;
+      if (stopped(host)) return false;
+      const now = nowMs();
+      const times = (made.get(host) ?? []).filter((at) => now - at < CEILING_WINDOW_MS && at <= now);
+      if (times.length >= ceiling(host)) {
+        until.set(host, now + CEILING_WINDOW_MS);
+        made.set(host, []);
+        return false;
+      }
+      times.push(now);
+      made.set(host, times);
+      return true;
+    },
+  };
+}
+
+/** A reading waits this long for the stations before a lower step of the ladder, or the grid, shows in its place (D55). */
+export const STATION_HOLD_MS = 2000;
+/** The names that wait: every value a station's reading feeds. The forecast's hours and days do not wait. */
+export const WAITS_FOR_STATION = /^(now|hour\[0\]|wind|hum|pres|air)\./;
+
+/** True while a call for a station's reading of the place has not answered yet (a call that failed has answered). */
+export function stationsInFlight(set: RawSet, placeId: string): boolean {
+  const there = (file: string): boolean => file in set.files;
+  if (!there(path.point(placeId))) return true;
+  if (read(set.files, path.point(placeId), parsePoint) === null) return false;
+  if (!there(path.stations(placeId))) return true;
+  const ladder = (read(set.files, path.stations(placeId), parseStations) ?? []).slice(0, LADDER_STATIONS);
+  return ladder.some((station) => !there(path.obs(station.id)) || !there(path.obsList(station.id)));
+}
+
+/** The set with the readings of the given places left out: they wait for their stations. */
+export function withheld(set: SetValues, waiting: readonly string[]): SetValues {
+  if (waiting.length === 0) return set;
+  return {
+    ...set,
+    places: set.places.map((place) => (waiting.includes(place.id) ? { ...place, values: Object.fromEntries(Object.entries(place.values).filter(([name]) => !WAITS_FOR_STATION.test(name))) } : place)),
+  };
+}
+
+/** One request at a time per address, and the two retries of 2.4. No header is added to a call. A host that is left alone (the ceiling) is not tried again. */
+export function courteous(readJson: ReadJson, wait: Wait, leftAlone?: (address: string) => boolean): ReadJson {
   const running = new Map<string, Promise<unknown | null>>();
   const once = async (address: string): Promise<unknown | null> => {
     if (!ALLOWED_HOSTS.live.includes(new URL(address).host)) return null;
     let reply = await readJson(address).catch(() => null);
     for (const ms of RETRY_WAITS_MS) {
-      if (reply !== null) break;
+      if (reply !== null || leftAlone?.(address)) break;
       await wait(ms);
       reply = await readJson(address).catch(() => null);
     }
@@ -256,32 +378,100 @@ export const pointAddress = (latitude: number, longitude: number): string => `${
 export const obsAddress = (station: string): string => `${NWS}/stations/${station}/observations/latest`;
 export const obsListAddress = (station: string): string => `${NWS}/stations/${station}/observations?limit=${OBSLIST_LIMIT}`;
 
+/** What the device keeps between visits (2.4, 9): a small store of text by key. The app hands in the browser's own; a test hands in a map. */
+export interface Kept {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+}
+/** POINT and STATIONS are kept on the device for 7 days per place (2.4, 3.1). */
+export const POINT_KEPT_MS = 7 * 24 * 3600 * 1000;
+const KEPT_REPLY = 'reply:';
+export const KEPT_PLACES = 'places';
+
+/** The saved places of the device, in their order; empty when none is kept or the text is not a list. */
+export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+  try {
+    const list: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
+    if (!Array.isArray(list)) return [];
+    return list.filter((p): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number');
+  } catch {
+    return [];
+  }
+}
+/** The most places the device keeps (9.4). */
+export const SAVED_PLACES_MOST = 12;
+/** The saved list with a place added at its end. A place already saved, or a thirteenth, changes nothing. */
+export function withSavedPlace(places: readonly LivePlace[], place: LivePlace): LivePlace[] {
+  return places.some((p) => p.id === place.id) || places.length >= SAVED_PLACES_MOST ? [...places] : [...places, place];
+}
+export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
+  kept.set(KEPT_PLACES, JSON.stringify(places.map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }))));
+}
+
+export interface LiveOptions {
+  /** Called with the set so far each time a reply lands, so a value shows when its reply arrives and not after the whole round. */
+  onReply?: (set: RawSet) => void;
+  /** True: STORMS and the aurora grid are read from the data repo (6.6). */
+  dataRepo?: boolean;
+  /** True for an address whose host is left alone (the ceiling): it is not tried again. */
+  leftAlone?: (address: string) => boolean;
+  /** The device's store and the instant: POINT and STATIONS of a place are then asked once in 7 days. */
+  kept?: Kept | null;
+  nowMs?: number;
+}
+
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
-export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait): Promise<RawSet> {
-  const ask = courteous(readJson, wait);
+export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
+  const ask = courteous(readJson, wait, options.leftAlone);
   const files: Record<string, unknown> = {};
-  await Promise.all(
-    places.map(async (place) => {
-      files[path.point(place.id)] = await ask(pointAddress(place.latitude, place.longitude));
+  const set: RawSet = { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  const take = async (file: string, address: string): Promise<void> => {
+    files[file] = await ask(address);
+    options.onReply?.(set);
+  };
+  /** A reply the device keeps for 7 days: asked only when none is kept or the kept one is older. */
+  const takeKept = async (file: string, address: string): Promise<void> => {
+    const kept = options.kept ?? null;
+    const now = options.nowMs ?? null;
+    if (kept !== null && now !== null) {
+      try {
+        const held: unknown = JSON.parse(kept.get(KEPT_REPLY + address) ?? 'null');
+        if (isObject(held) && typeof held.atMs === 'number' && now - held.atMs >= 0 && now - held.atMs < POINT_KEPT_MS && held.reply !== null && held.reply !== undefined) {
+          files[file] = held.reply;
+          options.onReply?.(set);
+          return;
+        }
+      } catch {
+        // Text that does not read as a kept reply is asked again.
+      }
+    }
+    await take(file, address);
+    if (kept !== null && now !== null && files[file] !== null && files[file] !== undefined) {
+      try {
+        kept.set(KEPT_REPLY + address, JSON.stringify({ atMs: now, reply: files[file] }));
+      } catch {
+        // A full store keeps nothing; the reply is asked again next time.
+      }
+    }
+  };
+  await Promise.all([
+    take(path.alerts, ALERTS_ADDRESS),
+    ...(options.dataRepo ? [take(path.aurora, `${DATA_REPO}sky/aurora.json`), take(path.storms, `${DATA_REPO}storms/index.json`)] : []),
+    ...places.map(async (place) => {
+      await takeKept(path.point(place.id), pointAddress(place.latitude, place.longitude));
       const point = read(files, path.point(place.id), parsePoint);
       if (point === null) return;
       const grid = `${NWS}/gridpoints/${point.office}/${point.gridX},${point.gridY}`;
-      const [stations, hourly, forecast, raw] = await Promise.all([ask(point.stationsUrl ?? `${grid}/stations`), ask(point.hourlyUrl ?? `${grid}/forecast/hourly`), ask(point.forecastUrl ?? `${grid}/forecast`), ask(point.gridUrl ?? grid)]);
-      files[path.stations(place.id)] = stations;
-      files[path.hourly(place.id)] = hourly;
-      files[path.forecast(place.id)] = forecast;
-      files[path.grid(place.id)] = raw;
-      const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
-      await Promise.all(
-        ladder.map(async (station) => {
-          files[path.obs(station.id)] = await ask(obsAddress(station.id));
-          files[path.obsList(station.id)] = await ask(obsListAddress(station.id));
-        }),
-      );
+      // The stations and their records do not wait on the forecast: a failing forecast call holds back nothing but itself.
+      const readings = (async () => {
+        await takeKept(path.stations(place.id), point.stationsUrl ?? `${grid}/stations`);
+        const ladder = (read(files, path.stations(place.id), parseStations) ?? []).slice(0, LADDER_STATIONS);
+        await Promise.all(ladder.flatMap((station) => [take(path.obs(station.id), obsAddress(station.id)), take(path.obsList(station.id), obsListAddress(station.id))]));
+      })();
+      await Promise.all([readings, take(path.hourly(place.id), point.hourlyUrl ?? `${grid}/forecast/hourly`), take(path.forecast(place.id), point.forecastUrl ?? `${grid}/forecast`), take(path.grid(place.id), point.gridUrl ?? grid)]);
     }),
-  );
-  files[path.alerts] = await ask(ALERTS_ADDRESS);
-  return { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  ]);
+  return set;
 }
 
 // ---- The slot the screens read through ----
@@ -295,10 +485,11 @@ export interface ScreenValues {
   state: string | null;
 }
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
-const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', sky: 'now.condition', condition: 'now.condition' };
+const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', cloud: 'air.cover', sky: 'now.condition', condition: 'now.condition' };
+const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
-export function screenValues(set: SetValues, placeId: string, stormId?: string): ScreenValues {
+export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
@@ -312,7 +503,13 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string):
       }
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
-      return pick(place?.values[name]);
+      if (name.startsWith('map.')) return pick(set.mapWords[layer ?? '']?.[name]);
+      const own = place?.values[name];
+      if (own) return pick(own);
+      // `now.condition_short` ("Storms"): the short form of a value that has one, under the name with `_short`.
+      const long = SHORT_NAME.exec(name);
+      const short = long ? place?.values[long[1]!] : undefined;
+      return short?.short ? { text: short.short, spoken: short.spoken, raw: short.raw } : undefined;
     },
     count(of) {
       if (of === 'hour') return place?.hourCount ?? 0;
@@ -321,7 +518,10 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string):
       return set.saved.length;
     },
     ids(of) {
-      return of === 'storm' ? set.storms.map((s) => s.id) : [...set.saved];
+      if (of === 'storm') return set.storms.map((s) => s.id);
+      // The saved places as Places shows them: the current place first (R33), the rest in saved order.
+      const current = set.currentPlace;
+      return of === 'place' && current !== null && set.saved.includes(current) ? [current, ...set.saved.filter((id) => id !== current)] : [...set.saved];
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,

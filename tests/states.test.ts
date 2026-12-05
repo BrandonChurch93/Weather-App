@@ -9,7 +9,7 @@ import type { Value, Values } from '../src/ui/screens/contract';
 
 const value = (text: string): Value => ({ text, spoken: text, raw: text });
 const values = (state: string | null, more: Partial<Values> = {}, stored = false): Values => ({
-  get: (name) => (stored && name === 'now.temp' ? value('64°') : stored && name === 'storm.until' ? value('11:00 PM EDT') : undefined),
+  get: (name) => (stored && name === 'now.temp' ? value('64°') : stored && name === 'storm.untilTime' ? value('11:00 PM EDT') : undefined),
   count: () => 0,
   ids: () => [],
   mode: 'showcase',

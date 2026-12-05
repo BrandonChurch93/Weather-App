@@ -57,6 +57,41 @@ export function parseFieldsIndex(raw: unknown): FieldsIndex {
   return { now: family('now'), forecast: family('forecast') };
 }
 
+/** `rain` older than this is not drawn: the NOW step falls to the `forecast` rain for the hour (6.5). */
+export const RAIN_OLD_MS = 60 * 60 * 1000;
+
+/**
+ * Which note the Map owes (12.1, D49), read off the list of the data repo: `radar` when the list did not come or
+ * fails its shape, so no layer has a file; `rain-map` when the rain layer alone has nothing to draw (`rain` over
+ * 60 minutes old or missing, and no `forecast` rain for the hour); null when the map can be drawn.
+ */
+export function mapNote(raw: unknown | null, instantMs: number): 'radar' | 'rain-map' | null {
+  if (raw === null || raw === undefined) return 'radar';
+  try {
+    parseFieldsIndex(raw);
+  } catch {
+    return 'radar';
+  }
+  const families = (raw as { families: Record<string, unknown> }).families;
+  const entries = (name: string): Record<string, unknown>[] => {
+    const family = families[name];
+    return isObject(family) && Array.isArray(family.files) ? family.files.filter(isObject) : [];
+  };
+  const isRain = (path: unknown): boolean => typeof path === 'string' && /(^|\/)rain(-[^/]*)?\.png$/.test(path);
+  const fresh = entries('rain').some((entry) => {
+    const validMs = timeOf(entry.valid);
+    return typeof entry.path === 'string' && validMs !== null && instantMs - validMs <= RAIN_OLD_MS && validMs <= instantMs + HOUR_MS;
+  });
+  if (fresh) return null;
+  const hour = Math.floor(instantMs / HOUR_MS);
+  const forecast = entries('forecast').some((entry) => {
+    const validMs = timeOf(entry.valid);
+    const paths = Array.isArray(entry.files) ? entry.files : [entry.path];
+    return validMs !== null && Math.floor(validMs / HOUR_MS) === hour && paths.some(isRain);
+  });
+  return forecast ? null : 'rain-map';
+}
+
 // ---- the grid and a layer's scale ----
 
 export interface FieldGrid {
