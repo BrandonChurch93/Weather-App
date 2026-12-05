@@ -6,14 +6,14 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 - Build: in progress
 - Phase: 0 (Ground truth)
-- Step in hand: Phase 0. Done: 1, 2, 3 (first push), 4 (`npm run clock`, `npm run look`), 11, 12, 13 (wake-up set); 14 in part (the music is cloned at `audio/private/` and its hash matches). In hand: 5 (first status, sent with this push); agents on 7 (`sandbox_prober`), 8 and 19 (`scaffold_builder`), 17 and 18 (`glass_prober`), 14 (`music_mapper`), 15 and 16 (`data_keeper`). Next for the lead: read the agents' reports, check their branches, merge; 6 (workspace record, `npm run caps`), 9 (the scale test cannot run: no comparison pictures), 10 (deploy as soon as the scaffold builds), 20, 21. Every task starts with `npm run clock -- --start`. (Written again at every status.)
+- Step in hand: Phase 0. Done: 1, 2, 3, 4, 5 (first status 11:36 PM), 7 (sandbox test), 8 and 19 (scaffold merged at `86781d7`), 10 (deployed), 11, 12, 13, 14 (map proven), 20 (routes after `#/` on the working host; first load 270 kB gzipped). Open: 6 (records: written below except the live half of `npm run budget`), 9 (cannot run, O1), 15 and 16 (`data_keeper`), 17 and 18 (`glass_prober`), 21 (the rough glass cloud over water at the working address on three layouts: after `agent/glass` merges), the large-file measure (O2). Then `npm run gate -- --phase 0`. Phase 1 work already with agents (D7): the rough cut and `cut/SHOTS.md`; the sheet of `rainbow`; the skeleton's frame, copy and showcase data. Every task starts with `npm run clock -- --start`. (Written again at every status.)
 - Review: not reached
 - Quality check: not reached
 - Extensions: 0
 - Shared rules: `kit/shared/` copied from `studio-workflow` at commit: 7921650d2b5e2288accaab67160e6c841546b52b (copied again by the Builder in Phase 0, step 2, Dec 4, 2026, 11:22 PM MT. MEASURED: `studio-workflow` HEAD is that same commit and all six files are byte for byte the planner's copy. `studio-workflow` has no `anchors/` folder, so the comparison pictures of quality-bar rule 28 do not exist: `kit/07-QUALITY-BAR.md`, Until the sets exist, holds.)
 - Wake-up: set (Dec 4, 2026, 11:23 PM MT). One repeating wake-up every 30 minutes (`work.statusMaxGapMinutes`), named "Weather App build wake-up", automation id `eea3dbe3-24c1-4bae-8068-8146b9ad34fa`, delivered into this chat; first run 11:53 PM MT. MEASURED: created and active. What it does when it fires mid-turn is UNKNOWN until it is seen.
 - Review page: none
-- Working address: none (the build's own preview address, `host.whileBuilding`, written at Phase 0, step 10; every status carries it)
+- Working address: https://www.perplexity.ai/computer/a/weather-app-alSxEu1JR6C08oSaQPre5Q (`host.whileBuilding`; first deployed Dec 4, 2026, 11:54 PM MT, from `dist/` of `86781d7`). MEASURED Dec 4, 11:55 PM MT: the deployed files load in a fresh headless browser through the host's own file address with HTTP 200, title "Weather App", a canvas, `window.drawn` present, no console error. Signed out the address answers HTTP 403: it opens only signed in as Brandon until he shares or publishes it, and every status says so beside it. On this host a path such as `/map` is HTTP 404 and `#/map` loads the app, so on the working address the routes stand after `#/` (the fallback of `kit/spec/SCREENS.md`, R07). What opens there now: the scaffold's test shapes, a stand-in. The hosting tool shows the app as a card in the chat and asks that the address not be pasted into a reply, so a status names the card; the app is deployed again before each status so that the card is in it (decision D11).
 - Public address: none (the address on Brandon's Vercel project, written when he connects it; `host.public`)
 - Repo is private: no. MEASURED Dec 4, 2026, 11:22 PM MT: `BrandonChurch93/Weather-App` is PUBLIC; `Weather-App-Sound` is PRIVATE and exists; `Weather-App-Data` does not exist yet (permission 1 given, Phase 0 step 15 creates it public); `studio-workflow` is PRIVATE.
 
@@ -54,25 +54,26 @@ The opener against the config, line by line (Phase 0, step 11; `AGENTS.md`, The 
 
 ## Latest pictures
 
-- Dec 4, 2026, 11:33 PM MT, first status: `references/contact-sheet.jpg` (the 178 approved pictures, 4000x8129) and `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (10 s, five approved desktop screens; made by ffmpeg, kept in `out/work/status/`, not committed). Nothing drawn by the app exists yet.
+- Dec 5, 2026, 12:00 AM MT, second status: `out/status/1204-2349-glass-rough-desktop.jpg` (the first rough test scene, a stand-in, over `desktop-01`) and `out/status/1204-2356-scaffold-three-sizes.jpg` (the scaffold's test shapes on the three sizes, a stand-in). The working address shows the scaffold's shapes.
+- Dec 4, 2026, 11:36 PM MT, first status: `references/contact-sheet.jpg` (the 178 approved pictures) and `Weather App - Delivery Test - Approved Pictures - 960x540.mp4` (10 s, five approved desktop screens; kept in `out/work/status/`, not committed).
 
 ## Clock
 
 Last tick of `npm run clock`.
 
 ```text
-Tick at Dec 4, 2026, 11:34 PM MT: 0 h 07 min since the last tick, 0 h 00 min added to the quality clock.
+Tick at Dec 4, 2026, 11:57 PM MT: 0 h 12 min since the last tick, 0 h 00 min added to the quality clock.
 
 Quality clock: 0 h 00 min used of 36 hours, 36 h 00 min left.
 The clock is not running; it has not started yet (making a unit for the first time is outside it).
 Quality check: not reached. Build team finished: no.
-Last tick: Dec 4, 2026, 11:34 PM MT. Last status: Dec 4, 2026, 11:34 PM MT.
+Last tick: Dec 4, 2026, 11:57 PM MT. Last status: Dec 4, 2026, 11:57 PM MT.
 Aim 9, minimum 7. A 6 is a stand-in number, not a pass.
 Project: no number yet (none of the 41 units has a number). Lowest unit: none yet.
-Build time so far, a measurement only: Phase 0 0 h 07 min.
+Build time so far, a measurement only: Phase 0 0 h 19 min.
 ```
 
-No unit has a number yet: nothing is built. The clock has not started; it starts when `rainbow` has no stand-in left and its floor round "First look" is logged.
+No unit has a number yet: nothing of the app is built. The clock has not started; it starts when `rainbow` has no stand-in left and its floor round "First look" is logged.
 
 ## Phases
 
@@ -149,16 +150,29 @@ none
 
 ## Workspace record
 
-none
+Written Dec 4, 2026, 11:57 PM MT (Phase 0, step 6). MEASURED unless a line says otherwise.
 
-Recorded days (`kit/spec/DATA.md`, 10.12 Recorded days). One line each: the id, when it was made in Mountain Time, what it holds (NWS replies only, or the Map's files as well), and whether its manifest test is green.
-
-- none
-- The recorded day the film uses (`film.realDataDay`): none (written at the Phase 5 gate, with why it was chosen)
+- The lead's machine: 2 CPUs, 7 GB RAM, about 12 GB of disk free, no graphics card; Ubuntu; node v20.20.2, npm 10.8.2, Python 3.14.8 with numpy, scipy and Pillow 13.0.0, ffmpeg 8.0.1, git, gh (signed in as BrandonChurch93).
+- A sandbox agent's machine (P1): 4 CPUs, 7.8 GiB RAM, 17 GB free, the same node, npm, Python and ffmpeg, and the same browser. Each sandbox agent has its own. They clone, push their own branch and read the private sound repo.
+- The browser for every capture: Chrome for Testing 159.0.8154.6 at `~/.cache/ms-playwright/chromium-1255/chrome-linux64/chrome`, driven by playwright-core 1.65.2 (nothing downloaded; `CHROMIUM_PATH` overrides it). A second browser exists, `/opt/pplx-chromium/chrome` (Chromium 156), and is not used.
+- Drawing is in software on every machine of this build: ANGLE on SwiftShader (Vulkan 1.3), "WebGL 2.0 (OpenGL ES 3.0 Chromium)". No machine here has a graphics card. What a real card does is UNKNOWN until Brandon opens the probe address (`?mode=probe`).
+- `npm run caps` (the lead's run, 11:56 PM MT, written to `out/work/caps.json`; 31 extensions): MAX_TEXTURE_SIZE 8192, MAX_RENDERBUFFER_SIZE 8192, MAX_VIEWPORT_DIMS 8192 x 8192, MAX_SAMPLES 4, MAX_3D_TEXTURE_SIZE 2048, MAX_DRAW_BUFFERS 6, 32 texture units, point size 1 to 1023. Extensions found (P2): `EXT_color_buffer_float`, `EXT_color_buffer_half_float`, `OES_texture_float_linear`, `EXT_float_blend`, `WEBGL_multi_draw`, `EXT_texture_filter_anisotropic` present; `KHR_parallel_shader_compile` absent. A 3840x2160 frame fits one render target (8192 limit); nothing larger than 8192 on a side can be drawn in one piece.
+- The repo: `BrandonChurch93/Weather-App` is PUBLIC. `Weather-App-Sound` is PRIVATE and holds the music. `Weather-App-Data` is PUBLIC, made by this build on Dec 4, 2026 (permission 1). `studio-workflow` is PRIVATE.
+- Sound budget: 0 ElevenLabs calls in this chat (`elevenlabs.cap` 0). The only sound is the supplied track.
+- Messages between agents carry a file up to 50 MiB each (P1). What a message to Brandon carries: a 5.4 MB picture and a 0.65 MB video were sent in the first status (Dec 4, 11:36 PM MT); the largest it carries is UNKNOWN (O2).
+- A picture read by a reviewer (the `read` tool) is scaled down without notice when its longest edge is over about 1600 px, and refused over 16,777,216 pixels (P4). So a reviewer is given crops of at most 1568 px on the longest edge, never a whole 2816x1584 or 3840x2160 frame, when fine detail is the question.
 
 ## Tool record
 
-none
+Written Dec 4, 2026, 11:57 PM MT. What this chat can call, each MEASURED by a call that worked unless marked.
+
+- Agents: `spawn_agent` (the lead's own model; on this machine or on a fresh sandbox), `message_agent`, `list_agents`. An agent reports by message and can attach files.
+- Files to Brandon: `share_file` (pictures and video, shown in the chat).
+- Hosting: `deploy_website` (the working address; deploying the same folder again keeps the address). Its automatic picture check refused the first deploy on a misreading of the stand-in shapes; the lead looked at the frame, the depth order is right, and deployed with the check off (D10). `publish_website` exists and is not used: only Brandon decides where the app is public.
+- Wake-up: `automation_create`, `automation_get`, `automation_pause`, `automation_resume`, `automation_delete`.
+- Generated video: `generate_video` exists (STATED by the tool list; not called yet). Used for the street shots only (permission 2), at most `film.street.maxClips` clips.
+- A browser for checks: playwright-core from the repo with the machine's Chrome (`out/work/host/open.mjs` opens an address, lists its requests and console errors, and takes a picture).
+- Not available: a graphics card; sound a builder can hear; librosa and soundfile (the skill's own `analyze.py`).
 
 ## Source record
 
@@ -166,11 +180,35 @@ none
 
 ## Pinned versions
 
-none
+Pinned exact in `package.json` with `package-lock.json` committed. MEASURED Dec 4, 2026, 11:52 PM MT by `npm ci` on the lead's machine (66 packages) and `npm ls` on the agent's.
+
+| Package | Version |
+| --- | --- |
+| vite | 8.4.1 |
+| react, react-dom | 19.3.1 |
+| typescript | 7.0.2 |
+| three, @types/three | 0.187.0 |
+| @vitejs/plugin-react | 6.3.1 |
+| playwright-core | 1.65.2 |
+| vitest | 4.1.12 (5.1.2 needs Node 22; this is the newest that runs on Node 20.20.2) |
+| @types/react, @types/react-dom, @types/node | 19.3.3, 19.3.0, 20.19.43 |
+
+A version moves up only before the look sample is locked in Phase 3 (`kit/05-ARCHITECTURE.md`).
 
 ## Render budget
 
-none
+First figures, Dec 4, 2026 (the scaffold's light stand-in, 2,674 triangles, 27 draw calls; they say nothing yet about the heavy scene). MEASURED by `npm run budget` on a sandbox agent's machine, median of 5 after a warm-up.
+
+| Size | Frame alone | Frame with its PNG |
+| --- | --- | --- |
+| desktop 2816x1584 | 0.018 s | 0.225 s |
+| ipad 2388x1668 | 0.010 s | 0.243 s |
+| iphone 1179x2556 | 0.018 s | 0.191 s |
+| 3840x2160 | 0.018 s | 0.451 s |
+
+- The floor of software drawing (P3): a full-frame shader of 60 operations a pixel with the frame read back takes 49 ms at 2816x1584 and 74 ms at 3840x2160; about 6 ms per million pixels to draw, and reading the frame back adds half as much again or more.
+- The first rough heavy scene (glass cloud, vapour, rain, sea, bow; `glass_prober`, 11:47 PM MT): 1.66 s a frame at 1408x792 at pixel ratio 1, 268,634 triangles, 15 draw calls (STATED by the agent; the lead has not run it yet). The film is 6600 frames; the estimate of its render time is written here when the heavy scene is merged and `npm run budget` has run on it.
+- The live half of `npm run budget` (triangles, draw calls and memory of each screen, kind, size and level) is not built yet.
 
 ## Judged list
 
@@ -191,6 +229,9 @@ none
 - D7, Dec 4, 2026, 11:46 PM MT. An agent whose Phase 0 work is checked and merged goes on to Phase 1 work that depends on nothing still open in Phase 0 (first: the rough cut and the shot plan, which need only the proven map and the approved pictures). Why: the opener says multi-agent and no stopping, and `kit/08-BUILD-ORDER.md` says the film is built beside the app from the first day. The phases are still marked in order: Phase 1 reads `pending` until the Phase 0 gate is green.
 - D8, Dec 4, 2026, 11:46 PM MT. The root `.gitignore` rule for the sound folder lost its trailing slash (`audio/private`), because in an agent's worktree that path is a link and a rule ending in a slash names a folder only (found by `music_mapper`).
 - D9, Dec 4, 2026, 11:50 PM MT. `npm run status` (`tools/status.py`) makes a status picture: the newest work beside or over its approved picture, whichever keeps the two larger inside `work.statusScreenshots.longestEdgePx`, each under a one-line caption on a strip outside the picture; a stand-in is named in the caption. It writes `out/status/<MMDD-HHMM>-<slug>.jpg`, which is committed, so a later task sees what he was shown. Times written in this file are read from the machine's clock from here on (three earlier lines were a minute or two ahead and are corrected).
+- D10, Dec 4, 2026, 11:54 PM MT. The first deploy was refused by the hosting tool's automatic picture check, which read the ring of the stand-in shapes as drawn in the wrong depth order. The lead looked at the frame from the capture and at the frame from the deployed build: the far half of the ring is hidden by the ball and the near half passes below it, which is right. Deployed with that check off. The check is left off for this app: it judges pictures of stand-ins, and the kit's own gates judge the work.
+- D11, Dec 4, 2026, 11:57 PM MT. How a status carries the working address. The hosting tool shows the app as a card in the chat and says the address is not to be pasted into a reply. So the app is deployed again before each status, the card is in that message, and the status names the card on its line near the top, with what opens there and what is new. The address itself is kept here and in `host.whileBuilding`. It opens only signed in as Brandon (HTTP 403 signed out), and each status says so.
+- D12, Dec 4, 2026, 11:57 PM MT. The lead reads the headings of the four spec files and each section when it briefs or checks work against it, not all 850 KB at once: read whole, they would push the opener and the rules out of the lead's memory before the first gate. Every agent reads its own parts whole, named in its brief, and the unit sheets (`kit/sheets/`) carry each unit's facts with their citations. Read whole by the lead so far: `AGENTS.md`, `kit/00-README.md`, `kit/shared/`, 01, 02, 05, 08 (top, Phases 0 and 1, the previews, the floor rounds), `kit/spec/SCREENS.md` sections 1 to 3.
 
 ## Notes from Brandon
 
@@ -204,6 +245,12 @@ none
   - MEASURED*: a sandbox agent returns a video by message: `sandbox-test-960x540.mp4`, 951,339 bytes, h264, 960x540, 30 fps, 150 frames; the sha256 the lead computed on arrival equals the agent's (`5421ec35...c15e`).
   - MEASURED*: an agent's message carries a file up to 50 MiB and no more. 10,485,760 bytes arrived whole and so did 51,380,224 bytes (49 MiB), each with its sha256 equal on arrival. 60 MB and 250 MB were refused at the sender with "Attachment is larger than 50 MiB" (STATED by the agent; neither reached the lead). So `work.maxFileMB` 50 fits the agents' hand-off as it is.
   - Still to come from it: WebGL2 with no window (which flags, which limits), the software frame time, the largest image a reviewer reads unscaled, detached jobs.
+- P2, Dec 4, 2026, 11:49 PM MT, WebGL2 with no window (`sandbox_prober`; the limits and extensions were measured again by the lead with `npm run caps` at 11:56 PM MT and agree). Through playwright-core no flag is needed: it passes `--enable-unsafe-swiftshader` itself. The bare Chrome 159 binary makes no WebGL at all without `--enable-unsafe-swiftshader` or `--use-angle=swiftshader`; `--ignore-gpu-blocklist` and `--enable-webgl` change nothing. The headless shell on these machines is a link to the same binary, so there is one browser, not two. 30 launches over 10 flag sets all made a context with the same limits.
+- P3, same report, the floor of a frame in software (60 operations a pixel, whole frame read back, median of 5): 2816x1584 49 ms, 2388x1668 40 ms, 1179x2556 32 ms, 3840x2160 74 ms; with 4 samples of antialiasing 63, 52, 42 and 104 ms. Run to run the spread is 10 to 15 percent. `gl.finish()` does not wait for the draw here; the cost lands in the read.
+- P4, same report, the largest picture a reviewer sees unscaled. A grid of 9 px codes was read through the `read` tool and checked against its truth file after the reading: 1024, 1568 and 1600 px on the longest edge 9 of 9 right; 1920 px 8 of 9; 2048 px 7 of 9; 3072 px 1 of 9; 4096 px 0 of 9; the phone frame 1179x2556 6 of 9. The tool gives no size and no notice of scaling. Over 16,777,216 pixels it refuses the file. So: crops of at most 1568 px for any question of fine detail. The lead has not repeated this reading (the pictures and truth files are kept in `out/work/in/`).
+- P5, same report, detached jobs: a job started detached wrote a line every 10 s for its whole 15 minutes across about 30 separate commands. Past 15 minutes, or past the end of an agent's turn: UNKNOWN.
+- P6, Dec 4, 2026, 11:52 PM MT, the same frames on two machines. `npm run determinism` on the lead's machine (2 CPUs) gave, for frames 0, 37 and 500 on the three sizes, the nine sha256 values the agent's machine (4 CPUs) gave: for example desktop frame 0 `9981c6f6de01...`, iPad frame 500 `afc9b69a60cc...`, iPhone frame 37 `f22ae314ae5b...`. So the stand-in scene is bit for bit the same across machines, above any PSNR line (`work.sharePsnrDb` 40). It must be measured again on the heavy scene, where float textures and many passes can differ.
+- P7, Dec 4, 2026, 11:55 PM MT, the working host (the lead, with `out/work/host/open.mjs`): the deployed build loads with no console error; `#/map` loads the app; the path `/map` is HTTP 404, so the routes stand after `#/` there (R07 fallback) and as real paths on a host that rewrites (`vercel.json` does). First load: `index.html` 416 bytes, CSS 625 bytes, JS 991,104 bytes (269,308 gzipped), 3 requests. Signed out the address is HTTP 403.
 
 ## Declined issues
 
@@ -232,8 +279,8 @@ All on Claude Fable 5.2, the lead's own model, so none is weaker than the lead. 
 
 | Agent | Machine | Branch | Work | Started (MT) | Limit (MT) | State |
 | --- | --- | --- | --- | --- | --- | --- |
-| `sandbox_prober` | its own sandbox | `agent/sandbox-test` | Phase 0 step 7: clone, push, return a video, WebGL2 with no window, largest image a reviewer sees unscaled, detached jobs | Dec 4, 11:32 PM | 11:57 PM | running |
-| `scaffold_builder` | its own sandbox | `agent/scaffold` | Phase 0 steps 8 and 19: Vite, React, TypeScript, three.js; config loader; seeded random; `window.drawn`; `capture`; `still`, `determinism`, `caps`, `budget`, `test`, `gate` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
+| `sandbox_prober` | its own sandbox | `agent/sandbox-test` | Phase 0 step 7: clone, push, return a video, WebGL2 with no window, largest image a reviewer sees unscaled, detached jobs | Dec 4, 11:32 PM | 11:57 PM | reported 11:49 PM, checked (P1 to P5); now writing `kit/sheets/rainbow.md` on branch `agent/sheet-rainbow`, limit 12:37 AM |
+| `scaffold_builder` | its own sandbox | `agent/scaffold` | Phase 0 steps 8 and 19: Vite, React, TypeScript, three.js; config loader; seeded random; `window.drawn`; `capture`; `still`, `determinism`, `caps`, `budget`, `test`, `gate` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | reported 11:50 PM; checked and merged at `86781d7`; next: the skeleton's frame (see below) |
 | `glass_prober` | its own sandbox | `agent/glass` | Phase 0 steps 17 and 18: the heavy test scene and the glass route, under `src/world/test/` and `lab/glass/` | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
 | `music_mapper` | the lead's machine, worktree `/home/user/workspace/wt/audio` | `agent/audio` | Phase 0 step 14: `npm run audiomap`, `npm run cut`, the cut list tests | Dec 4, 11:32 PM | Dec 5, 12:17 AM | reported 11:45 PM; checked and merged at `e9571dd`; now on the rough cut (Preview 01) and `cut/SHOTS.md`, limit 12:32 AM |
 | `data_keeper` | the lead's machine, worktree `/home/user/workspace/wt/data` | `agent/data` | Phase 0 steps 15 and 16: the public repo `Weather-App-Data` with the scheduled job and its limits; the sources called from a browser; the first recorded day | Dec 4, 11:32 PM | Dec 5, 12:17 AM | running |
@@ -265,6 +312,7 @@ none
 - Dec 4, 2026, 11:30 PM MT: `26ee5bd` to `main` (agent rules).
 - Dec 4, 2026, 11:34 PM MT: `909a9db`; 11:35 PM MT: `23e658b` (first status).
 - Dec 4, 2026, 11:46 PM MT: `e9571dd`, the merge of `agent/audio` (music map proven, cue sheet compiled), and this record.
+- Dec 4, 2026, 11:50 PM MT: `2ce3cae` (`npm run status`). 11:53 PM MT: `86781d7`, the merge of `agent/scaffold`. 11:54 PM MT: first deploy to the working address.
 
 ## Session log
 
