@@ -32,8 +32,8 @@ export function clearDress(scale: Scale, acrossM?: number): GlassDressOptions {
   const clear: GlassDressOptions = { body: 'solid', grade: GRADE[scale], floorM: SMALL_GLASS.floorM, edgeCoverPx: EDGE_PX, reachM: SMALL_GLASS.fingerReachM, blur: CLEAR.blur, rim: CLEAR.rim, rimThin: CLEAR.rimThin };
   return acrossM === undefined ? clear : { ...clear, milk: milky(acrossM * FROST.massTimes, FROST) };
 }
-const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun });
-type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number };
+const milky = (massM: number, look: { depthAcross: number; bright: number; cover: number; sun: number; fill?: readonly [number, number, number] }, at: readonly Point[] = [[0, 0]]) => ({ lobes: at.map((p) => [p[0], p[1], 0, massM] as const), sigmaPerM: look.depthAcross / (ROOT_PI * massM), tileM: massM, noise: 0, bright: look.bright, cover: look.cover, sun: look.sun, ...(look.fill ? { fill: look.fill } : {}) });
+type PearlLook = { massTimes: number; depthAcross: number; bright: number; cover: number; sun: number; blur: number; rim: number; rimThin: number; fill?: readonly [number, number, number] };
 export function pearlDress(scale: Scale, acrossM: number, look: PearlLook = PEARL, at?: readonly Point[]): GlassDressOptions {
   return { ...clearDress(scale), blur: look.blur, rim: look.rim, rimThin: look.rimThin, milk: milky(acrossM * look.massTimes, look, at) };
 }
