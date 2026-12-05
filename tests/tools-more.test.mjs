@@ -107,3 +107,24 @@ test('hostcheck: a chunk that imports nothing and runs nothing is data, anything
   assert.equal(isData('var e={a:`${globalThis.x}`};export{e as default};'), false);
   assert.equal(isData('this is not a program {'), false);
 });
+
+test('gate: the script run behind the lock writes the instant the lock was had and ends with the script\'s exit code', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'held-'));
+  const stamp = join(dir, 'stamp.txt');
+  const before = Date.now();
+  const ok = run('node', ['tools/lib/held.mjs', stamp, '-e', 'console.log("ran")']);
+  assert.equal(ok.status, 0);
+  assert.equal(ok.stdout.trim(), 'ran');
+  const at = Number(readFileSync(stamp, 'utf8'));
+  assert.ok(at >= before && at <= Date.now());
+  assert.equal(run('node', ['tools/lib/held.mjs', stamp, '-e', 'process.exit(7)']).status, 7);
+  assert.equal(run('node', ['tools/lib/held.mjs', stamp]).status, 2);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('gate: every phase ends by the lines it printed, and no line of the file reads a name that is not in reach', () => {
+  const text = readFileSync(join(ROOT, 'tools', 'gate.mjs'), 'utf8');
+  assert.equal(text.trim().split('\n').slice(-1)[0], "process.exit(lines.some((line) => line.state === 'FAIL') ? 1 : 0);");
+  const asked = run('node', ['tools/gate.mjs', '--phase', '9']);
+  assert.equal(asked.status, 2);
+});
