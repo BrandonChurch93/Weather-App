@@ -3,11 +3,12 @@
 // their places and the parts of the screen the address names, and answers
 // the Escape and "/" keys.
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
 import type { Route } from '../../app/address';
 import { READING_PAGES, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
+import { nearestControl } from '../controls/Press';
 import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
@@ -54,13 +55,29 @@ export function statusClock(worldMinutes: number): string {
 
 function ScreenHost({ definition, props }: { definition: ScreenDefinition; props: ScreenProps }) {
   const parts = definition.parts(props);
+  // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
+  const first = new Map<string, string>();
+  for (const part of parts) if (part.group && part.press && !first.has(part.group)) first.set(part.group, part.name);
   return (
     <>
       {parts.map((part) => (
-        <PartView key={part.name} part={part} frame={props.frame} />
+        <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} />
       ))}
     </>
   );
+}
+
+/** Arrow keys inside a group of parts move the focus along it, in the order the screen lists them. */
+function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
+  const keys: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  const step = keys[event.key];
+  const from = event.target instanceof HTMLElement ? event.target.closest<HTMLElement>('[data-group]') : null;
+  if (!step || !from || !(event.target instanceof HTMLButtonElement)) return;
+  const group = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(`[data-group="${from.dataset.group}"] button`));
+  const next = group[group.indexOf(event.target) + step];
+  if (!next) return;
+  next.focus();
+  event.preventDefault();
 }
 
 export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion }: FrameProps) {
@@ -100,12 +117,29 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // When a screen opens, focus goes to its title (SCREENS.md 9). Search keeps the field.
   const opened = useRef<Route | null>(null);
   useEffect(() => {
-    if (opened.current !== null && opened.current !== route && route !== 'search') {
+    const inRow = document.activeElement instanceof HTMLElement && document.activeElement.closest('[data-part="bottom-row"]') !== null;
+    if (opened.current !== null && opened.current !== route && route !== 'search' && !inRow) {
       if (field.current && document.activeElement === field.current) field.current.blur();
       root.current?.querySelector<HTMLElement>('[data-title]')?.focus({ preventScroll: true });
     }
     opened.current = route;
   }, [route]);
+
+  // Where two touch targets overlap, the tap goes to the control whose drawn centre is nearest.
+  const onClickCapture = (event: ReactMouseEvent<HTMLDivElement>) => {
+    if (event.detail === 0 || !root.current) return; // A key press, or a tap already passed on.
+    const candidates = Array.from(root.current.querySelectorAll<HTMLElement>('button > [data-target]')).map((target) => ({
+      control: target.parentElement as HTMLElement,
+      drawn: (target.parentElement as HTMLElement).getBoundingClientRect(),
+      target: target.getBoundingClientRect(),
+    }));
+    const nearest = nearestControl(event.clientX, event.clientY, candidates);
+    const hit = (event.target as HTMLElement).closest('button');
+    if (nearest === null || hit === null || nearest === hit) return;
+    event.stopPropagation();
+    event.preventDefault();
+    nearest.click();
+  };
 
   const screenProps: ScreenProps = {
     frame,
@@ -115,12 +149,13 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     time: { motionBars, worldMinutes },
     reducedMotion,
   };
-  const registered = SCREENS[route];
-  const definition = registered.not?.includes(frame.layout) ? standInScreen(route, registered.title) : registered;
+  // Glance: the showcase, the temperature and the condition, nothing else: Now's parts, whatever the route.
+  const registered = SCREENS[frame.layout === 'glance' ? 'now' : route];
+  const definition = registered.not?.includes(frame.layout) ? standInScreen(registered.route, registered.title) : registered;
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
 
   return (
-    <div ref={root} className={styles.interface} style={{ fontFamily: FLAT.type }} data-interface="" data-layout={frame.layout} data-route={route} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={styles.interface} onClickCapture={onClickCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type }} data-interface="" data-layout={frame.layout} data-route={route} data-scale={frame.s.toFixed(4)}>
       {places.backPill && backTo ? (
         <div key="back-pill" className={styles.part} style={boxStyle(places.backPill)} data-part="back-pill">
           <BackPill s={frame.s} word={copy.backTo(copy.tab[backTo as Tab])} onBack={store.nav.back} />
@@ -149,7 +184,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           <SearchButton s={frame.s} words={copy.searchField} onOpen={store.nav.openSearch} />
         </div>
       ) : null}
-      {frame.layout === 'glance' ? null : <ScreenHost key={route} definition={definition} props={screenProps} />}
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={boxStyle(places.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

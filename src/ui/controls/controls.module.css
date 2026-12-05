@@ -73,3 +73,13 @@
   display: block;
   flex: none;
 }
+/* The same target for a field: it lies under the field's own parts, so typing and selecting still work. */
+.targetUnder {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, 44px);
+  height: max(100%, 44px);
+  transform: translate(-50%, -50%);
+  z-index: -1;
+}

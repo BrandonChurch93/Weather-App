@@ -162,7 +162,7 @@ await withApp(async ({ browser, origin }) => {
         }
       } else if (seen.bottomRow) fail('a bottom row where none belongs');
       // Every control at least 44 x 44 px; nothing cut by the frame.
-      for (const target of [...seen.targets, ...seen.fields]) {
+      for (const target of seen.targets) {
         if (target.width < 43.99 || target.height < 43.99) fail(`target of ${target.of} is ${target.width} x ${target.height}`);
       }
       for (const drawn of seen.drawn) {
@@ -249,10 +249,84 @@ await withApp(async ({ browser, origin }) => {
     steps.push(await where());
     await page.goBack();
     steps.push(await where());
-    const want = ['search /index.html#/search', 'den', 'wind /index.html#/wind', 'moon /index.html#/moon', 'now /index.html#/', 'map /index.html#/map', 'now /index.html#/'];
+    // R09: with the bottom row in focus, Right moves one page along it and the focus stays in the row.
+    await page.goto(`${origin}/index.html?mode=capture&size=desktop#/wind`);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
+    await page.focus('[data-control="page:wind"]');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    steps.push(await where());
+    steps.push(await page.evaluate(() => document.activeElement?.dataset.control ?? null));
+    await page.keyboard.press('ArrowLeft');
+    steps.push(await where());
+    const want = [
+      'search /index.html#/search', 'den', 'wind /index.html#/wind', 'moon /index.html#/moon', 'now /index.html#/', 'map /index.html#/map', 'now /index.html#/',
+      'pressure /index.html#/pressure', 'page:pressure', 'humidity /index.html#/humidity',
+    ];
     if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`keys and journey: ${JSON.stringify(steps)}`);
     for (const problem of problems) failures.push(`keys and journey: ${problem}`);
     record.journey = steps;
+    await context.close();
+  }
+  // The frame list of section 2: on a reading page (which has every shared control) nothing is cut by the frame,
+  // no two controls overlap and every control is at least 44 x 44 px.
+  {
+    const list = ['360x640', '375x667', '393x852', '430x932', '834x1194', '1024x768', '1194x834', '1366x650', '1408x792', '1920x1080', '2560x1440', '3440x1440', '5120x1440', '704x396'];
+    record.frameList = {};
+    for (const size of list) {
+      const [W, H] = size.split('x').map(Number);
+      for (const route of ['wind', '']) {
+        const { page, context, problems } = await openAt('desktop', `/index.html?mode=capture&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
+        const seen = await page.evaluate(readPage);
+        const label = `${size} /${route}`;
+        record.frameList[label] = { layout: seen.layout, scale: seen.scale, targets: seen.targets.length };
+        for (const problem of problems) failures.push(`${label}: ${problem}`);
+        if (seen.targets.length < 4) failures.push(`${label}: only ${seen.targets.length} controls`);
+        for (const target of seen.targets) {
+          if (target.width < 43.99 || target.height < 43.99) failures.push(`${label}: target of ${target.of} is ${target.width} x ${target.height}`);
+        }
+        const controls = seen.drawn.filter((part) => part.of !== 'title');
+        for (const part of controls) {
+          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) failures.push(`${label}: ${part.of} is cut by the frame`);
+        }
+        for (let i = 0; i < controls.length; i += 1) {
+          for (let j = i + 1; j < controls.length; j += 1) {
+            const a = controls[i];
+            const b = controls[j];
+            const apart = a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y;
+            if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+          }
+        }
+        await context.close();
+      }
+    }
+  }
+  // A visitor's frame is the whole window, and the layout follows it with 24 px of give (R04), in the live app.
+  {
+    const context = await browser.newContext({ viewport: { width: 1194, height: 792 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(message.text());
+    });
+    page.on('pageerror', (error) => problems.push(String(error)));
+    await page.goto(`${origin}/index.html#/map`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
+    await page.evaluate(() => window.drawn.ready);
+    const layoutAt = async (width, height) => {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction((w) => window.innerWidth === w, width);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      return page.evaluate(() => `${document.querySelector('[data-interface]').dataset.layout} ${document.querySelector('[data-interface]').dataset.route}`);
+    };
+    const steps = [await layoutAt(1194, 792), await layoutAt(1310, 792), await layoutAt(1324, 792), await layoutAt(1290, 792), await layoutAt(1276, 792), await layoutAt(393, 852), await layoutAt(704, 396), await layoutAt(300, 300)];
+    const want = ['ipad map', 'ipad map', 'desktop map', 'desktop map', 'ipad map', 'iphone map', 'short map', 'glance map'];
+    if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`whole window: ${JSON.stringify(steps)}`);
+    const glance = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part]').length);
+    if (glance !== 1) failures.push(`Glance holds ${glance} parts; it has no controls`);
+    for (const problem of problems) failures.push(`whole window: ${problem}`);
+    record.wholeWindow = steps;
     await context.close();
   }
   // setAddress moves the interface with the picture.

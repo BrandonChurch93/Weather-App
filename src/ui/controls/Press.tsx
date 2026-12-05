@@ -48,3 +48,28 @@ export function arrowKeys(event: KeyboardEvent<HTMLElement>): void {
   next.focus();
   event.preventDefault();
 }
+
+export interface Candidate<T> {
+  control: T;
+  /** The drawn part's box and its touch target's box, in the same px. */
+  drawn: { left: number; top: number; width: number; height: number };
+  target: { left: number; top: number; width: number; height: number };
+}
+
+/**
+ * Where two targets overlap, the tap goes to the control whose drawn centre
+ * is nearest (SCREENS.md 9, Touch and pointer). Null when no target holds the point.
+ */
+export function nearestControl<T>(x: number, y: number, candidates: readonly Candidate<T>[]): T | null {
+  let best: T | null = null;
+  let least = Infinity;
+  for (const { control, drawn, target } of candidates) {
+    if (x < target.left || x > target.left + target.width || y < target.top || y > target.top + target.height) continue;
+    const distance = Math.hypot(x - (drawn.left + drawn.width / 2), y - (drawn.top + drawn.height / 2));
+    if (distance < least) {
+      least = distance;
+      best = control;
+    }
+  }
+  return best;
+}

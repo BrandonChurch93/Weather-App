@@ -1,6 +1,7 @@
 // The shared controls in their true places (kit/spec/SCREENS.md 3).
 import { describe, expect, it } from 'vitest';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
+import { nearestControl } from '../src/ui/controls/Press';
 import { statusClock } from '../src/ui/frame/Frame';
 import { frameLayout } from '../src/ui/layout/layout';
 import { placeStyle } from '../src/ui/frame/PartView';
@@ -101,5 +102,23 @@ describe('R01, the status bar clock under chrome=1', () => {
     expect(statusClock(19 * 60 + 42)).toBe('7:42');
     expect(statusClock(5)).toBe('12:05');
     expect(statusClock(12 * 60)).toBe('12:00');
+  });
+});
+
+describe('where two targets overlap', () => {
+  const word = (control: string, left: number, width: number) => ({
+    control,
+    drawn: { left, top: 10, width, height: 16 },
+    target: { left: left + width / 2 - 22, top: -4, width: 44, height: 44 },
+  });
+  const row = [word('sun', 100, 20), word('moon', 136, 30)];
+  it('the tap goes to the control whose drawn centre is nearest', () => {
+    expect(nearestControl(128, 18, row)).toBe('sun');
+    expect(nearestControl(132, 18, row)).toBe('moon');
+    expect(nearestControl(110, 18, row)).toBe('sun');
+  });
+  it('a tap outside every target goes to none', () => {
+    expect(nearestControl(300, 18, row)).toBeNull();
+    expect(nearestControl(110, 80, row)).toBeNull();
   });
 });

@@ -24,12 +24,12 @@ export function placeStyle(at: Place, frame: FrameLayout): CSSProperties {
   };
 }
 
-export function PartView({ part, frame }: { part: ScreenPart; frame: FrameLayout }) {
+export function PartView({ part, frame, stop = true }: { part: ScreenPart; frame: FrameLayout; stop?: boolean }) {
   const style = placeStyle(part.at, frame);
   if (part.press) {
     return (
       <div className={styles.part} style={style} data-part={part.name} data-group={part.group}>
-        <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
+        <Press onPress={part.press} spoken={part.spoken} role={part.role} part={part.name} stop={stop} style={{ width: '100%', height: '100%', display: 'block', textAlign: 'inherit' }}>
           {part.content}
         </Press>
       </div>

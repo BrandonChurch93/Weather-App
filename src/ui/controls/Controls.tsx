@@ -88,7 +88,7 @@ export interface SearchFieldProps {
 export function SearchField({ s, words, value, inUse, onOpen, onType, field }: SearchFieldProps) {
   const height = CONTROL.pillHeight * s;
   return (
-    <label className={styles.pill} style={{ ...glass(s, height), width: '100%', padding: `0 ${16 * s}px`, gap: 10 * s, fontSize: 15 * s }} data-control="search-field">
+    <label className={styles.pill} style={{ ...glass(s, height), position: 'relative', width: '100%', padding: `0 ${16 * s}px`, gap: 10 * s, fontSize: 15 * s }} data-control="search-field">
       <SearchGlyph size={18 * s} />
       <input
         ref={field}
@@ -103,6 +103,7 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, field }: S
         onFocus={onOpen}
         onChange={(event) => onType(event.target.value)}
       />
+      <span className={styles.targetUnder} data-target="" />
     </label>
   );
 }
@@ -129,7 +130,20 @@ export function BottomRow<T extends string>({ s, phone, pages, lit, onPage, spok
   const size = (phone ? CONTROL.rowTypePhone : CONTROL.rowType) * s;
   const gap = (phone ? CONTROL.rowGapPhone : CONTROL.rowGap) * s;
   return (
-    <nav className={styles.row} style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4 }} aria-label={spoken} onKeyDown={arrowKeys}>
+    <nav
+      className={styles.row}
+      style={{ gap, fontFamily: FLAT.type, fontSize: size, lineHeight: 1.4 }}
+      aria-label={spoken}
+      onKeyDown={(event) => {
+        // R09: Left and Right move one page along the row, and the focus goes with the lit word.
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        const at = pages.findIndex((page) => page.id === lit) + (event.key === 'ArrowRight' ? 1 : -1);
+        event.preventDefault();
+        if (at < 0 || at >= pages.length) return;
+        event.currentTarget.querySelectorAll<HTMLElement>('button')[at]?.focus();
+        onPage(pages[at].id);
+      }}
+    >
       {pages.map((page) => (
         <Press
           key={page.id}
