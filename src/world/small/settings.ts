@@ -34,17 +34,18 @@ export const LAB_VIEW = 'small-lab';
 /** The view asked for with `diag=small-off` in capture: both drawers of this folder draw nothing, for measuring what they add to a frame. */
 export const OFF_VIEW = 'small-off';
 /** MEASURED on the approved Desktop 01 Now at 2 px to a CSS px, with SCREENS 4 (hours list: icon 30 px at x 1120, rows 36 px apart, first row's middle at y 167; readings two by two at x 1058 and 1208, y 394 and 460, a 30 px glyph each). */
+/** The ids and places are those the screens' builder gives (its mail of Dec 5, 2026, 7:16 AM MT, by D133): `hour:<k>:icon` at x 1120, y 153 + 36 i, and `reading:<name>:glyph` at (1058 or 1208, 395 or 461), each box 30 px. */
 export const LAB_BOXES: readonly { id: string; code: string; x: number; y: number; size: number }[] = [
-  { id: 'lab.hour.1', code: 'I12', x: 1120, y: 152, size: 30 },
-  { id: 'lab.hour.2', code: 'I09', x: 1120, y: 188, size: 30 },
-  { id: 'lab.hour.3', code: 'I06', x: 1120, y: 224, size: 30 },
-  { id: 'lab.hour.4', code: 'I06', x: 1120, y: 260, size: 30 },
-  { id: 'lab.hour.5', code: 'I07', x: 1120, y: 296, size: 30 },
-  { id: 'lab.hour.6', code: 'I07', x: 1120, y: 332, size: 30 },
-  { id: 'lab.reading.wind', code: 'wind', x: 1058, y: 394, size: 30 },
-  { id: 'lab.reading.humidity', code: 'drop', x: 1208, y: 394, size: 30 },
-  { id: 'lab.reading.pressure', code: 'gauge', x: 1058, y: 460, size: 30 },
-  { id: 'lab.reading.sunset', code: 'sunset', x: 1208, y: 460, size: 30 },
+  { id: 'hour:1:icon', code: 'I12', x: 1120, y: 153, size: 30 },
+  { id: 'hour:2:icon', code: 'I09', x: 1120, y: 189, size: 30 },
+  { id: 'hour:3:icon', code: 'I06', x: 1120, y: 225, size: 30 },
+  { id: 'hour:4:icon', code: 'I06', x: 1120, y: 261, size: 30 },
+  { id: 'hour:5:icon', code: 'I07', x: 1120, y: 297, size: 30 },
+  { id: 'hour:6:icon', code: 'I07', x: 1120, y: 333, size: 30 },
+  { id: 'reading:wind:glyph', code: 'wind', x: 1058, y: 395, size: 30 },
+  { id: 'reading:humidity:glyph', code: 'drop', x: 1208, y: 395, size: 30 },
+  { id: 'reading:pressure:glyph', code: 'gauge', x: 1058, y: 461, size: 30 },
+  { id: 'reading:sun:glyph', code: 'sunset', x: 1208, y: 461, size: 30 },
 ];
 
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
@@ -53,9 +54,9 @@ export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wi
 /** The clear small solid: what the one glass is told (the small bodies' glass, D80). */
 export const CLEAR = { blur: 0.5, rim: 8, rimThin: 3 } as const;
 /** The pale body a clear small solid carries, so it reads as bright glass on the dark of the frame as the cut-free pictures do (MEASURED on a lab still, Dec 5, 2026: with no body the light glass reads near black on the dusk sky). A starting number. */
-export const FROST = { massTimes: 3, depthAcross: 1.6, bright: 1.5, cover: 0.55, sun: 0.5 } as const;
+export const FROST = { massTimes: 0.9, depthAcross: 1.6, bright: 3.2, cover: 0.5, sun: 0.5 } as const;
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
-export const PEARL = { massTimes: 3, depthAcross: 2, noise: 0, bright: 1.5, cover: 0.5, sun: 0.5, blur: 0.8, rim: 10, rimThin: 3 } as const;
+export const PEARL = { massTimes: 1, depthAcross: 2, noise: 0, bright: 1.5, cover: 0.12, sun: 0.5, blur: 0.8, rim: 14, rimThin: 4 } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
 export const BEAD = { depthAcross: 6, bright: 4, cover: 0.95, sun: 0.3, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
 
