@@ -48,7 +48,7 @@ export const CROWN = {
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
-  sun: 2.5, sunAll: 0.3, sky: 8.0,
+  sun: 3.5, sunAll: 0.3, sky: 8.0,
   // The sun's glint on a blob or a bead (the picture's crowns are pale broken water with small warm glints, not flat
   // white): `wide`: the glint's radius as a share of the part's own; `at`: where it stands from the part's middle,
   // toward the sun's side and up, as shares of the part's radius. Outside it the part shows `sunAll` of the sun.
@@ -82,13 +82,13 @@ export const CROWN = {
     parts: 10, blobs: 3, outMS: [0.07, 0.4], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
     sizeM: [0.0006, 0.0012], tilt: 0.5, dim: 0.65, most: 0.9,
     fine: { cellMS: 0.07, share: 0.3, outMS: 0.15, sizeM: [0.0004, 0.0008], cover: [0.04, 0.15], stray: 0.5, warm: 0.4 },
-    blobWide: [0.4, 0.8], blobTall: [2.0, 3.5], blobOutMS: 0.12, blobUp: [0.15, 0.45], blobApart: 1.8, uneven: 0.35, blobFade: 0.5,
+    blobWide: [0.4, 0.8], blobTall: [2.0, 3.5], blobOutMS: 0.07, blobUp: [0.18, 0.5], blobApart: 1.8, uneven: 0.35, blobFade: 0.5,
   },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
   // drop in fifteen) four.
-  fromMm: 1.4,
+  fromMm: 1.3,
 };
 
 export const WATER = {

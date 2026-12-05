@@ -104,7 +104,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -133,7 +133,9 @@ void main(){
   // stays so the string reads as one line at the app's size. No clock: the string rides with its drop.
   float lenFloors = max(asp - hb, 1e-3) * vLead.z;
   float nParts = clamp(floor(lenFloors / uBreak.x + 0.5), 1.0, uBreak.y);
-  float cellAt = (1.0 - down) * nParts; float cellId = min(floor(cellAt), nParts - 1.0); float fr = cellAt - cellId;
+  // The cells are of uneven length (D155: uneven dashes): the way up the string is bent by the streak's own seed,
+  // so its parts are longer at one end and shorter at the other.
+  float cellAt = safePow(1.0 - down, mix(uPartBend.x, uPartBend.y, fract(vInfo.z * 3.71 + 0.19))) * nParts; float cellId = min(floor(cellAt), nParts - 1.0); float fr = cellAt - cellId;
   float n0 = fract((cellId + 1.0) * 0.1031 + vInfo.z * 7.31); n0 = fract(n0 * (n0 + 33.33) * 17.0);
   float n1 = fract(n0 * 61.7 + 0.37); float n2 = fract(n0 * 113.3 + 0.71);
   float soft = uBreak.w * nParts / lenFloors; float share = mix(uPart.x, uPart.y, n1);
@@ -179,7 +181,7 @@ void main(){
 // gives it the unit ring of faces; it is drawn at the far end of the depth range as the marks are, never over glass.
 export const VEIL_VERT = /* glsl */ `
 ${GUARD}
-uniform vec4 uVeil; uniform vec2 uAreaMid, uVeilOval; uniform float uBehindAll;
+uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval; uniform float uBehindAll;
 varying vec3 vWp;
 void main(){
   vec3 wp = vec3(uAreaMid.x + position.x * uVeilOval.x, (position.y + 0.5) * uVeil.y, uAreaMid.y + position.z * uVeilOval.y);
@@ -189,13 +191,13 @@ void main(){
 
 export const VEIL_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec4 uVeil; uniform vec2 uAreaMid, uVeilOval;
+uniform vec4 uVeil; uniform vec2 uAreaMid; uniform vec3 uVeilOval;
 varying vec3 vWp;
 void main(){
   // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
   // sea and the belly.
   vec3 d = safeNormalize(vWp - cameraPosition);
-  vec2 o = (cameraPosition.xz - uAreaMid) / uVeilOval; vec2 e = d.xz / uVeilOval;
+  vec2 o = (cameraPosition.xz - uAreaMid) / uVeilOval.xy; vec2 e = d.xz / uVeilOval.xy;
   float qa = max(dot(e, e), 1e-9), qb = dot(o, e), qc = dot(o, o) - 1.0; float disc = qb * qb - qa * qc;
   float root = sqrt(max(disc, 0.0)); float t0 = (-qb - root) / qa, t1 = (-qb + root) / qa;
   float dy = abs(d.y) > 1e-6 ? d.y : 1e-6;
@@ -204,6 +206,7 @@ void main(){
   float path = max(t1 - t0, 0.0) * step(0.0, disc);
   float cover = min(1.0 - exp(-uVeil.x * path), uVeil.w);
   Light veilLight = light(vWp, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
-  vec3 col = 0.5 * (veilLight.zenith + veilLight.horizon) * uVeil.z;
+  // The veil is small drops under the open sky: it shows more of the zenith's fill than of the horizon's.
+  vec3 col = mix(veilLight.horizon, veilLight.zenith, uVeilOval.z) * uVeil.z;
   gl_FragColor = vec4(col * cover, cover);
 }`;
