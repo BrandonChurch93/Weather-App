@@ -41,21 +41,27 @@ export function makeVapourModel(scene: ModelScene) {
     return d;
   };
   const fr = (x: number) => x - Math.floor(x);
-  /** The flow, metres a second in x and y, at a place of the sculpture's own box (-1 to 1). No divergence. */
+  /** The flow, metres a second in x and y, at a place of the sculpture's own box (-1 to 1): the sum of the rolls. No divergence. */
   const vel = (u: Vec3): [number, number] => {
-    const px = Math.PI * u[0], py = 0.5 * Math.PI * u[1], k = R[0] / R[1];
-    const a = VAPOUR.eddyWaves[0] * Math.PI * u[0] + 0.9 + VAPOUR.eddyDepth * u[2], b = VAPOUR.eddyWaves[1] * Math.PI * u[1] + 0.4;
-    return [
-      VAPOUR.rollMps * 0.5 * k * Math.sin(px) * Math.sin(py) + VAPOUR.eddyMps * k * (VAPOUR.eddyWaves[1] / VAPOUR.eddyWaves[0]) * Math.sin(a) * Math.cos(b),
-      VAPOUR.rollMps * Math.cos(px) * Math.cos(py) - VAPOUR.eddyMps * Math.cos(a) * Math.sin(b),
-    ];
+    const mx = u[0] * R[0], my = u[1] * R[1]; let vx = 0, vy = 0;
+    for (const [cx, cy, r, mps] of VAPOUR.rolls) {
+      const dx = mx - cx * R[0], dy = my - cy * R[1], rc = r * R[0];
+      const w = (mps / rc) * Math.exp(0.5 - (dx * dx + dy * dy) / (2 * rc * rc));
+      vx -= w * dy; vy += w * dx;
+    }
+    return [vx, vy];
   };
   const unit = (p: Vec3): Vec3 => [(p[0] - C[0]) / R[0], (p[1] - C[1]) / R[1], (p[2] - C[2]) / R[2]];
-  /** Where the flow brought this place from, tau seconds ago. */
-  const back = (p: Vec3, tau: number): Vec3 => {
-    const q: Vec3 = [p[0], p[1], p[2]], h = tau / VAPOUR.backSteps;
-    for (let s = 0; s < VAPOUR.backSteps; s++) { const v = vel(unit(q)); q[0] -= v[0] * h; q[1] -= v[1] * h; }
-    return q;
+  /** Where the flow brought this place from, T seconds ago: back through each roll in turn. */
+  const back = (p: Vec3, T: number): Vec3 => {
+    let mx = p[0] - C[0], my = p[1] - C[1];
+    for (const [cx, cy, r, mps] of VAPOUR.rolls) {
+      const ox = cx * R[0], oy = cy * R[1], rc = r * R[0], dx = mx - ox, dy = my - oy;
+      const th = -(mps / rc) * Math.exp(0.5 - (dx * dx + dy * dy) / (2 * rc * rc)) * T;
+      const sn = Math.sin(th), cs = Math.cos(th);
+      mx = ox + cs * dx - sn * dy; my = oy + sn * dx + cs * dy;
+    }
+    return [mx + C[0], my + C[1], p[2]];
   };
   const ramp = (dn: number) => { const x = Math.min(Math.max(dn / VAPOUR.soft, 0), 1); return x * x; };
   const still = (p: Vec3): number => { const s = VAPOUR.baseScale / VAPOUR.tileM; return noise(p[0] * s + 0.13, p[1] * s + 0.41, p[2] * s + 0.77, 0); };
@@ -64,25 +70,28 @@ export function makeVapourModel(scene: ModelScene) {
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
     const veil = VAPOUR.veil * (1 - smoothstep(level, VAPOUR.veilTop, u[1]));
-    return Math.min(Math.max(Math.max(b * VAPOUR.bodyMax, veil) * kind.fill, 0), 1);
+    return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill, 0), 1);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
+  let fold = 0; // the eaten share at the last place read
   function density(p: Vec3, loop: number, loopSeconds: number = VAPOUR.loopSeconds): number {
     const d = hollow(p);
+    fold = 0;
     if (d > 0) return 0;
     const n0 = still(p);
-    const b = body(unit(p), n0);
-    if (b <= 0) return 0;
-    const part = (x: number, y: number, z: number) => VAPOUR.erodeWisp * noise(x, y, z, 1) + VAPOUR.erodeThread * (1 - Math.abs(2 * noise(x, y, z, 0) - 1));
-    const rs = VAPOUR.rollScale / VAPOUR.tileM, cs = VAPOUR.carryScale / VAPOUR.tileM;
-    let eat = VAPOUR.stillShare * part(p[0] * rs + 0.61, p[1] * rs + 0.27, p[2] * rs + 0.05);
+    const cs = VAPOUR.carryScale / VAPOUR.tileM;
     const f0 = fr(loop * VAPOUR.phaseTurns + VAPOUR.phaseSpread * n0);
+    let dn = 0;
     for (let k = 0; k < 2; k++) {
       const fk = fr(f0 + 0.5 * k);
-      const q = back(p, (fk - 0.5) * loopSeconds);
-      eat += (1 - VAPOUR.stillShare) * (1 - Math.abs(2 * fk - 1)) * part(q[0] * cs, q[1] * cs, q[2] * cs);
+      const q = back(p, VAPOUR.windSeconds + (fk - 0.5) * loopSeconds);
+      const bc = VAPOUR.bodyCarry; const b = body(unit([p[0] + (q[0] - p[0]) * bc, p[1] + (q[1] - p[1]) * bc, p[2]]), n0);
+      const thread = noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 2);
+      const eat = smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, VAPOUR.erodeWisp * noise(q[0] * cs, q[1] * cs, q[2] * cs / VAPOUR.depthStretch, 1) + VAPOUR.erodeThread * (1 - thread));
+      fold += (1 - Math.abs(2 * fk - 1)) * eat * (1 - VAPOUR.threadLift * smoothstep(VAPOUR.threadLow, VAPOUR.threadHigh, thread));
+      dn += (1 - Math.abs(2 * fk - 1)) * (b - VAPOUR.erode * eat * (1 - VAPOUR.coreKeep * b));
     }
-    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(b - VAPOUR.erode * smoothstep(VAPOUR.eatLow, VAPOUR.eatHigh, eat) * (1 - b));
+    return smoothstep(0, -VAPOUR.wallSoftM, d) * ramp(dn);
   }
   /** The body alone, as the six steps toward the light read it. */
   function coarse(p: Vec3): number {
@@ -104,14 +113,14 @@ export function makeVapourModel(scene: ModelScene) {
       if (i >= steps || T < 0.02) break;
       const t = ds * (i + jitter);
       const p: Vec3 = [ro[0] + rd[0] * t, ro[1] + rd[1] * t, ro[2] + rd[2] * t];
-      const dn = density(p, loop);
+      const dn = density(p, loop); const foldHere = fold;
       if (dn > 0.002) {
         let tau = 0; const sl = VAPOUR.sunStepM;
         for (let j = 0; j < VAPOUR.lightSteps; j++) {
           const r = sl * (j + 0.5) * (1 + 0.5 * j);
           tau += coarse([p[0] + ld[0] * r, p[1] + ld[1] * r, p[2] + ld[2] * r]) * sl * (1 + j);
         }
-        tau *= sigma;
+        tau = tau * sigma * VAPOUR.shadeDepth + VAPOUR.foldShade * foldHere;
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);
