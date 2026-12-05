@@ -1,20 +1,37 @@
 // The rain's own set-up: every uniform of the rain's material that is the rain's alone, behind one call, so that a
 // new named setting of the rain never needs a line of the pipeline.
 import * as THREE from 'three';
+import { rainLean, type LeanAir } from './lean';
 import { RAIN } from './settings';
 
-/** What the pipeline hands the rain: the shutter in shown seconds, the floor in CSS px, and the lens in px. */
-export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number }
+/**
+ * What the pipeline hands the rain: the shutter in shown seconds, the floor in CSS px, the lens in px, and the
+ * holder of the lean that the slots of the rain, the rings and the crowns all read (`uLeanK`).
+ */
+export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: number; lean?: { value: THREE.Vector2 } }
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
   return {
     uShutter: { value: o.shutterS }, uMinPx: { value: o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
-    uThread: { value: new THREE.Vector2(...RAIN.thread) }, uThreadShare: { value: new THREE.Vector3(...RAIN.threadShare) },
-    uHead: { value: new THREE.Vector2(...RAIN.head) }, uDash: { value: new THREE.Vector4(...RAIN.dash) },
-    uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uGain: { value: new THREE.Vector2(RAIN.gain, RAIN.skyShare) },
+    uHair: { value: new THREE.Vector4(RAIN.hair.widthShare, RAIN.hair.backS, RAIN.hair.low, RAIN.hair.fade) },
+    uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
+    uBead: { value: new THREE.Vector4(RAIN.bead.fromMm, RAIN.bead.draw, RAIN.bead.dark, RAIN.bead.cover) },
+    uHead: { value: new THREE.Vector2(RAIN.head, RAIN.bead.shutterShare) },
+    uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
-    uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) }, uBreakFrom: { value: new THREE.Vector2(RAIN.breakFrom, RAIN.threadFade) },
+    uTail: { value: new THREE.Vector2(RAIN.hair.tail, RAIN.hair.tailShutter) },
+    uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
+    uLeanK: o.lean ?? { value: new THREE.Vector2() },
   };
+}
+
+/** The frame's air, as the rain reads it each frame. No clock: the same frame gives the same numbers. */
+export interface RainAir extends LeanAir { visibilityM?: number | null }
+
+/** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
+export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
+  const lean = rainLean(air);
+  u.uLeanK.value.set(lean[0], lean[1]);
 }

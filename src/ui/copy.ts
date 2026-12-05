@@ -390,6 +390,13 @@ export const copy = {
     stars: 'Stars: HYG Database v4.4 by David Nash, astronexus. Licensed CC BY-SA 4.0. Cut down to the stars of magnitude 6.5 and brighter.',
     /** Ruling D17. `kit/06-ASSETS.md`, Third-party files, The moon's surface: the credit, shown only while NASA's file is the one used. */
     moon: "NASA's Scientific Visualization Studio",
+    /**
+     * The lead's ruling of Dec 5, 2026: the outer lines of the 48 states and
+     * the District that the Map's region words are decided with
+     * (`pipeline/showcase/states.json`, the Census Bureau's cartographic
+     * boundary file of 2023 at 1 : 20,000,000).
+     */
+    stateLines: 'State lines: U.S. Census Bureau.',
   },
 
   /**
@@ -736,6 +743,11 @@ export const copy = {
      */
     clear: 'Clear',
     close: 'Close',
+    /**
+     * Decision D66: the page dots of Places are one control, read aloud by
+     * the page in view and the count of pages: "Page 1 of 2".
+     */
+    pageOf: (page: number, count: number): string => `Page ${page} of ${count}`,
   },
 } as const;
 

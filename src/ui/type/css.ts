@@ -14,18 +14,28 @@ import {
   HERO_FLOOR_IPHONE_PX,
   LINE_HEIGHT_DEFAULT,
   LINE_HEIGHT_NUMERAL,
+  LOOK_VARIABLE,
+  LOOK_WHITE_VARIABLE,
   READING_TRACKING_EM,
   READING_UNIT_GAP_PX,
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
   TYPE_SHADOW,
+  TYPE_WHITE_VARIABLE,
   UNIT_GAP_PERCENT_PX,
   UNIT_GAP_PX,
 } from './settings';
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-const white = (share: number): string => (share === 1 ? 'rgb(255 255 255)' : `rgb(255 255 255 / ${share})`);
+/** The share of white of a class, as its property (decision D74). */
+const share = (white: number): string => `  ${TYPE_WHITE_VARIABLE}: ${white};`;
+/**
+ * The colour every share of white is read by: the class's own share, moved
+ * toward the look's share by how far the look has gone. With no look set it
+ * is the class's own share and nothing else.
+ */
+export const WHITE_COLOUR = `rgb(255 255 255 / calc(var(${TYPE_WHITE_VARIABLE}) + (var(${LOOK_WHITE_VARIABLE}, var(${TYPE_WHITE_VARIABLE})) - var(${TYPE_WHITE_VARIABLE})) * var(${LOOK_VARIABLE}, 0)))`;
 const sizeVariable = (name: TypeRoleName): string => `--type-${kebab(name)}`;
 
 function layoutBlock(layout: TypeLayout): string {
@@ -52,7 +62,9 @@ function roleBlock(name: TypeRoleName): string {
   if (role.lineHeight) lines.push(`  line-height: calc(var(${sizeVariable(name)}-line) * 1px * ${scale});`);
   else lines.push(`  line-height: ${role.fixedAtTextSize ? LINE_HEIGHT_NUMERAL : LINE_HEIGHT_DEFAULT};`);
   lines.push(`  font-weight: ${role.weight};`);
-  lines.push(`  color: ${role.colour ?? white(role.white)};`);
+  // The one colour that is not a share of white keeps its own rule; a look never eases it.
+  if (role.colour !== undefined) lines.push(`  color: ${role.colour};`);
+  else lines.push(share(role.white), `  color: ${WHITE_COLOUR};`);
   if (role.tracking !== undefined) lines.push(`  letter-spacing: ${role.tracking}em;`);
   if (name === 'reading') lines.push('  letter-spacing: calc(var(--type-reading-tracking) * 1em);', '  font-variant-numeric: proportional-nums;');
   if (role.capitals) lines.push('  text-transform: uppercase;');
@@ -63,7 +75,7 @@ function roleBlock(name: TypeRoleName): string {
   if (role.litWeight !== undefined || role.litWhite !== undefined) {
     const lit: string[] = [];
     if (role.litWeight !== undefined) lit.push(`  font-weight: ${role.litWeight};`);
-    if (role.litWhite !== undefined) lit.push(`  color: ${white(role.litWhite)};`);
+    if (role.litWhite !== undefined) lit.push(share(role.litWhite));
     blocks.push(`.${name}.lit {\n${lit.join('\n')}\n}`);
   }
   if (role.unitSize) {
@@ -73,7 +85,8 @@ function roleBlock(name: TypeRoleName): string {
         `  font-size: calc(var(${sizeVariable(name)}-unit) * 1px * ${scale});`,
         `  line-height: ${LINE_HEIGHT_NUMERAL};`,
         `  font-weight: ${role.weight};`,
-        `  color: ${white(role.unitWhite ?? role.white)};`,
+        share(role.unitWhite ?? role.white),
+        `  color: ${WHITE_COLOUR};`,
         `  margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(${sizeVariable(name)})) * 1px * var(--type-s));`,
         '}',
       ].join('\n'),
