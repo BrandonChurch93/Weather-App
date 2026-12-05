@@ -1,5 +1,9 @@
 // From forecast codes to icons, kinds and words (kit/spec/DATA.md section 4).
 // The code is read out of the icon address; the picture is never loaded.
+// The condition words are the closed list of the copy table (row 60).
+import { copy } from '../ui/copy';
+
+const word = copy.conditionWord;
 
 export type Intensity = 'light' | 'moderate' | 'heavy';
 export type Kind =
@@ -66,80 +70,80 @@ export function moonRule(moon: MoonInput | null): { icon: string; kind: Kind } {
   return { icon: 'I39', kind: 'full_moon' };
 }
 
-const STORMS = 'Storms';
-const look = (icon: string, kind: Kind, words: string, short = words): Look => ({ icon, kind, words, short });
+const STORMS: string = copy.thunderstorms.short;
+const look = (icon: string, kind: Kind, words: string, short: string = words): Look => ({ icon, kind, words, short });
 export const SKY_CODES = ['skc', 'few', 'sct', 'bkn', 'ovc'];
 /** The 34 codes of 4.3. An unknown code gives null: no icon and no words. */
 export function lookOf(code: string, day: boolean, intensity: Intensity, moon: MoonInput | null): Look | null {
   switch (code) {
     case 'skc': {
-      if (day) return look('I01', 'sunny', 'Sunny');
+      if (day) return look('I01', 'sunny', word.sunny);
       const m = moonRule(moon);
-      return look(m.icon, m.kind, 'Clear');
+      return look(m.icon, m.kind, word.clear);
     }
     case 'few':
-      return day ? look('I02', 'sunny', 'Mostly sunny') : look('I08', 'clear_night', 'Mostly clear');
+      return day ? look('I02', 'sunny', word.mostlySunny) : look('I08', 'clear_night', word.mostlyClear);
     case 'sct':
-      return day ? look('I03', 'partly_cloudy', 'Partly cloudy') : look('I09', 'partly_cloudy_night', 'Partly cloudy');
+      return day ? look('I03', 'partly_cloudy', word.partlyCloudy) : look('I09', 'partly_cloudy_night', word.partlyCloudy);
     case 'bkn':
-      return day ? look('I04', 'partly_cloudy', 'Mostly cloudy') : look('I10', 'partly_cloudy_night', 'Mostly cloudy');
+      return day ? look('I04', 'partly_cloudy', word.mostlyCloudy) : look('I10', 'partly_cloudy_night', word.mostlyCloudy);
     case 'ovc':
-      return look('I05', 'cloudy', 'Cloudy');
+      return look('I05', 'cloudy', word.cloudy);
     case 'wind_skc':
     case 'wind_few':
-      return look('I25', 'windy', 'Windy');
+      return look('I25', 'windy', word.windy);
     case 'wind_sct':
     case 'wind_bkn':
     case 'wind_ovc':
-      return look('I26', 'windy', 'Windy');
+      return look('I26', 'windy', word.windy);
     case 'rain':
-      if (intensity === 'heavy') return look('I13', 'heavy_rain', 'Heavy rain');
-      return intensity === 'light' ? look('I11', 'rain', 'Light rain') : look('I12', 'rain', 'Rain');
+      if (intensity === 'heavy') return look('I13', 'heavy_rain', word.heavyRain);
+      return intensity === 'light' ? look('I11', 'rain', word.lightRain) : look('I12', 'rain', word.rain);
     case 'rain_showers':
-      if (intensity === 'heavy') return look('I13', 'heavy_rain', 'Heavy rain');
-      return look(day ? 'I14' : 'I15', 'showers', 'Showers');
+      if (intensity === 'heavy') return look('I13', 'heavy_rain', word.heavyRain);
+      return look(day ? 'I14' : 'I15', 'showers', word.showers);
     case 'rain_showers_hi':
-      return look(day ? 'I14' : 'I15', 'showers', intensity === 'light' ? 'Light rain' : 'Showers');
+      return look(day ? 'I14' : 'I15', 'showers', intensity === 'light' ? word.lightRain : word.showers);
     case 'tsra':
-      return look('I17', 'thunderstorm', 'Thunderstorms', STORMS);
+      return look('I17', 'thunderstorm', word.thunderstorms, STORMS);
     case 'tsra_sct':
     case 'tsra_hi':
-      return look(day ? 'I18' : 'I19', 'thunderstorm', 'Thunderstorms', STORMS);
+      return look(day ? 'I18' : 'I19', 'thunderstorm', word.thunderstorms, STORMS);
     case 'snow':
-      return look('I20', 'snow', intensity === 'light' ? 'Light snow' : intensity === 'heavy' ? 'Heavy snow' : 'Snow');
+      return look('I20', 'snow', intensity === 'light' ? word.lightSnow : intensity === 'heavy' ? word.heavySnow : word.snow);
     case 'blizzard':
-      return look('I21', 'blizzard', 'Blizzard');
+      return look('I21', 'blizzard', word.blizzard);
     case 'rain_snow':
-      return look('I22', 'ice', 'Rain and snow');
+      return look('I22', 'ice', word.rainAndSnow);
     case 'sleet':
     case 'rain_sleet':
     case 'snow_sleet':
-      return look('I23', 'ice', 'Sleet');
+      return look('I23', 'ice', word.sleet);
     case 'fzra':
     case 'rain_fzra':
     case 'snow_fzra':
-      return look('I24', 'ice', 'Freezing rain');
+      return look('I24', 'ice', word.freezingRain);
     case 'fog':
-      return look('I27', 'fog', 'Fog');
+      return look('I27', 'fog', word.fog);
     case 'haze':
-      return look('I28', 'haze', 'Haze');
+      return look('I28', 'haze', word.haze);
     case 'smoke':
-      return look('I29', 'smoke', 'Smoke');
+      return look('I29', 'smoke', word.smoke);
     case 'dust':
-      return look('I30', 'dust', 'Dust');
+      return look('I30', 'dust', word.dust);
     case 'hot': {
-      if (day) return look('I31', 'hot', 'Hot');
+      if (day) return look('I31', 'hot', word.hot);
       const m = moonRule(moon);
-      return look(m.icon, m.kind, 'Hot');
+      return look(m.icon, m.kind, word.hot);
     }
     case 'cold':
-      return look('I32', 'cold', 'Cold');
+      return look('I32', 'cold', word.cold);
     case 'tornado':
-      return look('I33', 'tornado', 'Tornado');
+      return look('I33', 'tornado', word.tornado);
     case 'hurricane':
-      return look('I34', 'hurricane', 'Hurricane');
+      return look('I34', 'hurricane', word.hurricane);
     case 'tropical_storm':
-      return look('I35', 'hurricane', 'Tropical storm');
+      return look('I35', 'hurricane', word.tropicalStorm);
     default:
       return null;
   }
@@ -213,8 +217,8 @@ export interface KindInputs {
 /** The look of "now", or of an hour that is turned to on Now (4.5 and 4.8): the table, then every rule in order. */
 export function kindOf(input: KindInputs): Look | null {
   const base = lookOf(input.code, input.day, input.intensity, input.moon);
-  if (input.inTornadoWarning) return look('I33', 'tornado', 'Tornado');
-  if (input.inThunderstormWarning) return look('I17', 'thunderstorm', 'Thunderstorms', STORMS);
+  if (input.inTornadoWarning) return look('I33', 'tornado', word.tornado);
+  if (input.inThunderstormWarning) return look('I17', 'thunderstorm', word.thunderstorms, STORMS);
   if (!base) return null;
   const sun = input.sunAltitudeDeg;
   if (['I11', 'I12', 'I14'].includes(base.icon) && sun !== null && sun > 0 && sun <= RAINBOW_SUN_MOST_DEG && ((input.skyCoverPercent !== null && input.skyCoverPercent <= RAINBOW_SKY_COVER_MOST) || input.code === 'rain_showers_hi')) {
@@ -225,20 +229,20 @@ export function kindOf(input: KindInputs): Look | null {
     return { ...base, icon: 'I36', kind: 'northern_lights' };
   }
   if ((input.windMph !== null && input.windMph >= WINDY_SPEED_FROM_MPH) || (input.gustMph !== null && input.gustMph >= WINDY_GUST_FROM_MPH)) {
-    return look(['skc', 'few'].includes(input.code) ? 'I25' : 'I26', 'windy', 'Windy');
+    return look(['skc', 'few'].includes(input.code) ? 'I25' : 'I26', 'windy', word.windy);
   }
-  return hotOrCold(base, input) ?? base;
+  return hotOrCold(input) ?? base;
 }
-function hotOrCold(base: Look, input: Pick<KindInputs, 'code' | 'day' | 'tempF' | 'feelsF'>): Look | null {
+function hotOrCold(input: Pick<KindInputs, 'code' | 'day' | 'tempF' | 'feelsF'>): Look | null {
   if (!SKY_CODES.includes(input.code)) return null;
   const { tempF, feelsF } = input;
-  if (input.day && ['skc', 'few', 'sct'].includes(input.code) && ((tempF !== null && tempF >= HOT_FROM_F) || (feelsF !== null && feelsF >= HOT_FROM_F))) return look('I31', 'hot', 'Hot');
-  if ((tempF !== null && tempF <= COLD_TEMP_MOST_F) || (feelsF !== null && feelsF <= COLD_FEELS_MOST_F)) return look('I32', 'cold', 'Cold');
-  return base === null ? null : null;
+  if (input.day && ['skc', 'few', 'sct'].includes(input.code) && ((tempF !== null && tempF >= HOT_FROM_F) || (feelsF !== null && feelsF >= HOT_FROM_F))) return look('I31', 'hot', word.hot);
+  if ((tempF !== null && tempF <= COLD_TEMP_MOST_F) || (feelsF !== null && feelsF <= COLD_FEELS_MOST_F)) return look('I32', 'cold', word.cold);
+  return null;
 }
 /** The small icon of an hour or a day (4.5): the table, then rules 6 and 7 and the moon rule only. */
 export function hourLookOf(input: Pick<KindInputs, 'code' | 'day' | 'intensity' | 'moon' | 'tempF' | 'feelsF'>): Look | null {
   const base = lookOf(input.code, input.day, input.intensity, input.moon);
   if (!base) return null;
-  return hotOrCold(base, input) ?? base;
+  return hotOrCold(input) ?? base;
 }

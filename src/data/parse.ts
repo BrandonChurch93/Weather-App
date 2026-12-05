@@ -180,6 +180,8 @@ export interface Period {
 }
 export interface Periods {
   updateTime: number | null;
+  /** The height of the ground at the grid cell, in metres (5.2, D16). */
+  elevationM: number | null;
   periods: Period[];
 }
 const TEMPERATURE_UNITS: Record<string, string> = { F: 'wmoUnit:degF', C: 'wmoUnit:degC' };
@@ -210,7 +212,8 @@ function periods(reply: unknown, shape: string): Periods {
       shortForecast: text(row.shortForecast),
     });
   }
-  return { updateTime: instant(p.updateTime), periods: out.sort((a, b) => a.start - b.start) };
+  const elevation = quantity(p.elevation);
+  return { updateTime: instant(p.updateTime), elevationM: elevation && elevation.unit === 'wmoUnit:m' ? elevation.value : null, periods: out.sort((a, b) => a.start - b.start) };
 }
 export const parseHourly = (reply: unknown): Periods => periods(reply, 'HOURLY');
 export const parseForecast = (reply: unknown): Periods => periods(reply, 'FORECAST');
@@ -308,6 +311,14 @@ export interface Warning {
   instruction: string | null;
   areaDesc: string | null;
   senderName: string | null;
+  /** The tracking code, `parameters.VTEC[0]`, with its parts (8.1). */
+  vtec: string | null;
+  /** The office, kind and number of the tracking code in lower case: `kffc-sv-0142`. */
+  stormId: string | null;
+  /** The action of the tracking code: NEW, CON, CAN, EXP and the like. */
+  action: string | null;
+  /** `tornadoDamageThreat[0]` or `thunderstormDamageThreat[0]`. */
+  damageThreat: string | null;
   /** Rings of [longitude, latitude] pairs; empty when the warning has no polygon (12.3). */
   polygons: [number, number][][];
 }
@@ -336,6 +347,8 @@ export function parseAlerts(reply: unknown): Alerts {
     if (!p || event === null) continue;
     const parameters = isObject(p.parameters) ? p.parameters : {};
     const endsIso = text(p.ends) ?? firstOf(parameters.eventEndingTime) ?? text(p.expires);
+    const vtec = firstOf(parameters.VTEC);
+    const code = vtec?.match(/^\/\w\.(\w+)\.(\w{4})\.(\w{2})\.\w\.(\d{4})\./) ?? null;
     warnings.push({
       id: text(p.id) ?? text(feature.id),
       event,
@@ -351,6 +364,10 @@ export function parseAlerts(reply: unknown): Alerts {
       instruction: text(p.instruction),
       areaDesc: text(p.areaDesc),
       senderName: text(p.senderName),
+      vtec,
+      stormId: code ? `${code[2]}-${code[3]}-${code[4]}`.toLowerCase() : null,
+      action: code ? code[1] : null,
+      damageThreat: firstOf(parameters.tornadoDamageThreat) ?? firstOf(parameters.thunderstormDamageThreat),
       polygons: rings(feature.geometry),
     });
   }

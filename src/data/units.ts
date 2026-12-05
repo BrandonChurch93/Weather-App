@@ -1,7 +1,11 @@
 // The units module: every conversion, every rounding and every written form
 // of a number, done once (kit/spec/DATA.md section 11; kit/spec/SCREENS.md
 // section 6, rows 40 to 53). No screen, sentence rule or sculpture formats a
-// number itself: what is written comes from here.
+// number itself: what is written comes from here. The words and signs are
+// those of the one copy table (src/ui/copy.ts); none is typed again here.
+import { copy } from '../ui/copy';
+
+const unit = copy.unit;
 
 // ---- 11.1 conversions (full precision in, full precision out) ----
 
@@ -137,54 +141,57 @@ export const cutToMinute = (ms: number): number => Math.floor(ms / MS_PER_MINUTE
 
 // ---- rows 40 to 47: written numbers ----
 
-export const DEGREE = '°';
-export const SEPARATOR = ' · ';
-export const CALM = 'Calm';
+export const DEGREE: string = unit.degree;
+export const SEPARATOR: string = unit.separator;
+export const CALM: string = copy.calm;
 export const CALM_UNDER_MPH = 1;
 
 /** Row 40: "64°", "-4°". Takes unrounded °F. */
-export const writeTemp = (f: number): string => `${roundTemp(f)}${DEGREE}`;
+export function writeTemp(f: number): string {
+  const shown = roundTemp(f);
+  return `${shown < 0 ? unit.minus : ''}${Math.abs(shown)}${DEGREE}`;
+}
 /** Whether a speed reads "Calm": its whole mph is under 1 (11.2: under 0.5 mph before rounding). */
 export const isCalm = (mph: number): boolean => roundMph(mph) < CALM_UNDER_MPH;
 /** Row 41: "9 mph"; "Calm". Takes unrounded mph. */
-export const writeSpeed = (mph: number): string => (isCalm(mph) ? CALM : `${roundMph(mph)} mph`);
+export const writeSpeed = (mph: number): string => (isCalm(mph) ? CALM : `${roundMph(mph)} ${unit.speed}`);
 /** The bare number of a speed, for a chart column or a short form ("9", "Gusts 17"). */
 export const writeSpeedNumber = (mph: number): string => `${roundMph(mph)}`;
 /** Row 43: "71%"; null when the value as sent is under 0 or over 100. */
 export function writePercent(p: number): string | null {
   const r = roundPercent(p);
-  return r === null ? null : `${r}%`;
+  return r === null ? null : `${r}${unit.percent}`;
 }
-export const writeMoonLit = (percent: number): string => `${roundMoonLit(percent)}%`;
+export const writeMoonLit = (percent: number): string => `${roundMoonLit(percent)}${unit.percent}`;
 const fixed2 = (count: number): string => {
   const whole = Math.floor(Math.abs(count) / 100);
   const rest = Math.abs(count) % 100;
   return `${whole}.${rest < 10 ? '0' : ''}${rest}`;
 };
 /** Row 44: "29.92 in". Takes unrounded inHg. */
-export const writePressure = (inHg: number): string => `${fixed2(hundredths(inHg))} in`;
+export const writePressure = (inHg: number): string => `${fixed2(hundredths(inHg))} ${unit.inches}`;
 export const writePressureNumber = (inHg: number): string => fixed2(hundredths(inHg));
 /** Row 44: a change always carries its sign; zero is "0.00 in". Takes the unrounded change. */
 export function writePressureChange(inHg: number): string {
   const count = hundredths(inHg);
-  return `${count > 0 ? '+' : count < 0 ? '-' : ''}${fixed2(count)} in`;
+  return `${count > 0 ? unit.plus : count < 0 ? unit.minus : ''}${fixed2(count)} ${unit.inches}`;
 }
 /** The change between two pressures as shown (11.3, trap 6): the difference of the two rounded columns. */
 export const shownPressureChange = (fromInHg: number, toInHg: number): number => (hundredths(toInHg) - hundredths(fromInHg)) / 100;
 /** Row 45: "9 mi"; "Under 1 mi"; "10 mi" is the most shown. Takes unrounded miles. */
 export function writeDistance(miles: number): string {
-  if (miles < 1) return 'Under 1 mi';
-  return `${Math.min(VISIBILITY_MOST_MILES, roundHalfUp(miles))} mi`;
+  if (miles < 1) return unit.underOneMile;
+  return `${Math.min(VISIBILITY_MOST_MILES, roundHalfUp(miles))} ${unit.miles}`;
 }
 /** Row 46: "1.00 in". */
-export const writeHail = (inches: number): string => `${fixed2(hundredths(inches))} in`;
+export const writeHail = (inches: number): string => `${fixed2(hundredths(inches))} ${unit.inches}`;
 const withComma = (n: number): string => `${n}`.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 /** Row 47: "50,000 ft". Takes unrounded feet. */
-export const writeHeight = (ft: number): string => `${withComma(roundCloudTopFt(ft))} ft`;
+export const writeHeight = (ft: number): string => `${withComma(roundCloudTopFt(ft))} ${unit.feet}`;
 /** Row 47: "40,000" on the lower rod marks. */
 export const writeHeightNumber = (ft: number): string => withComma(roundCloudTopFt(ft));
 /** Storm speed: knots in, mph to the nearest 5 out ("25 mph"). */
-export const writeStormSpeed = (mph: number): string => `${roundStormMph(mph)} mph`;
+export const writeStormSpeed = (mph: number): string => `${roundStormMph(mph)} ${unit.speed}`;
 /** Map rain rate for sentences: inches per hour to two decimals. */
 export const writeRainRate = (inPerHour: number): string => fixed2(hundredths(inPerHour));
 
@@ -201,7 +208,7 @@ export function pointOf(deg: number): Point {
 }
 export const pointWord = (point: Point): string => POINT_WORDS[point];
 /** "From the west". */
-export const writeFromDirection = (deg: number): string => `From the ${pointWord(pointOf(deg))}`;
+export const writeFromDirection = (deg: number): string => copy.windFrom.canonical(pointWord(pointOf(deg)));
 /** "W 270°": the Wind fact. */
 export const writeDirectionFact = (deg: number): string => `${pointOf(deg)} ${roundDegrees(deg)}${DEGREE}`;
 export const writeDegrees = (deg: number): string => `${roundDegrees(deg)}${DEGREE}`;
@@ -210,43 +217,32 @@ export const goingTo = (fromDeg: number): number => (fromDeg + 180) % 360;
 
 // ---- words that are values (rows 62 to 65, 67), chosen from rounded numbers ----
 
-const BEAUFORT: [number, string][] = [
-  [73, 'Hurricane force'],
-  [64, 'Violent storm'],
-  [55, 'Storm'],
-  [47, 'Severe gale'],
-  [39, 'Gale'],
-  [32, 'Near gale'],
-  [25, 'Strong breeze'],
-  [19, 'Fresh breeze'],
-  [13, 'Moderate breeze'],
-  [8, 'Gentle breeze'],
-  [4, 'Light breeze'],
-  [1, 'Light air'],
-  [0, CALM],
-];
+/** The least whole mph of each step of row 63, in the order of `copy.windScale`. */
+const BEAUFORT_FROM = [0, 1, 4, 8, 13, 19, 25, 32, 39, 47, 55, 64, 73];
 /** Row 63, by the speed as shown. */
 export function windScale(mph: number): string {
   const shown = roundMph(mph);
-  return BEAUFORT.find(([from]) => shown >= from)![1];
+  let step = 0;
+  for (let i = 0; i < BEAUFORT_FROM.length; i += 1) if (shown >= BEAUFORT_FROM[i]) step = i;
+  return copy.windScale[step];
 }
 const COMFORT: [number, string][] = [
-  [70, 'Oppressive'],
-  [65, 'Muggy'],
-  [55, 'Humid'],
-  [30, 'Comfortable'],
+  [70, copy.comfort.oppressive],
+  [65, copy.comfort.muggy],
+  [55, copy.comfort.humid],
+  [30, copy.comfort.comfortable],
 ];
 /** Row 64, by the dew point as shown. */
 export function comfortWord(dewF: number): string {
   const shown = roundTemp(dewF);
-  return COMFORT.find(([from]) => shown >= from)?.[1] ?? 'Dry';
+  return COMFORT.find(([from]) => shown >= from)?.[1] ?? copy.comfort.dry;
 }
 const SKY: [number, string][] = [
-  [88, 'Overcast'],
-  [63, 'Mostly cloudy'],
-  [38, 'Partly cloudy'],
-  [13, 'Mostly clear'],
-  [0, 'Clear'],
+  [88, copy.sky.overcast],
+  [63, copy.sky.mostlyCloudy],
+  [38, copy.sky.partlyCloudy],
+  [13, copy.sky.mostlyClear],
+  [0, copy.sky.clear],
 ];
 /** Row 62, by the cloud cover as shown; null when the cover is absent. */
 export function skyWord(cloudPercent: number): string | null {
@@ -261,30 +257,30 @@ export function skyCode(cloudPercent: number): 'skc' | 'few' | 'sct' | 'bkn' | '
 }
 export const TREND_STEP_INHG = 0.02;
 /** Row 65 (R20, D7): the change is rounded to two decimals before the word is chosen. */
-export function trendWord(changeInHg: number): 'Rising' | 'Steady' | 'Falling' {
+export function trendWord(changeInHg: number): string {
   const count = hundredths(changeInHg);
   const step = hundredths(TREND_STEP_INHG);
-  return count >= step ? 'Rising' : count <= -step ? 'Falling' : 'Steady';
+  return count >= step ? copy.trend.rising : count <= -step ? copy.trend.falling : copy.trend.steady;
 }
 const HAIL_NAMES: [number, string][] = [
-  [4.5, 'Grapefruit'],
-  [4.0, 'Softball'],
-  [3.0, 'Tea cup'],
-  [2.75, 'Baseball'],
-  [2.5, 'Tennis ball'],
-  [2.0, 'Hen egg'],
-  [1.75, 'Golf ball'],
-  [1.5, 'Ping pong ball'],
-  [1.25, 'Half dollar'],
-  [1.0, 'Quarter'],
-  [0.88, 'Nickel'],
-  [0.75, 'Penny'],
-  [0.5, 'Marble'],
+  [4.5, copy.hailName.grapefruit],
+  [4.0, copy.hailName.softball],
+  [3.0, copy.hailName.teaCup],
+  [2.75, copy.hailName.baseball],
+  [2.5, copy.hailName.tennisBall],
+  [2.0, copy.hailName.henEgg],
+  [1.75, copy.hailName.golfBall],
+  [1.5, copy.hailName.pingPongBall],
+  [1.25, copy.hailName.halfDollar],
+  [1.0, copy.hailName.quarter],
+  [0.88, copy.hailName.nickel],
+  [0.75, copy.hailName.penny],
+  [0.5, copy.hailName.marble],
 ];
-/** Row 67: the largest name at or under the size, then " size". */
+/** Row 67: the largest name at or under the size ("Quarter size"). */
 export function hailName(inches: number): string {
   const shown = hundredths(inches) / 100;
-  return `${HAIL_NAMES.find(([from]) => shown >= from)?.[1] ?? 'Pea'} size`;
+  return HAIL_NAMES.find(([from]) => shown >= from)?.[1] ?? copy.hailName.pea;
 }
 
 // ---- text that carries a number (11.3, traps 8 and 9) ----
@@ -361,7 +357,7 @@ export function instantOfLocal(year: number, month: number, day: number, hour: n
   return Math.min(first, second) === second || zoneOffsetMinutes(second, zone) === zoneOffsetMinutes(first, zone) ? second : first;
 }
 const hour12 = (hour: number): number => (hour % 12 === 0 ? 12 : hour % 12);
-const half = (hour: number): string => (hour < 12 ? 'AM' : 'PM');
+const half = (hour: number): string => (hour < 12 ? unit.am : unit.pm);
 const two = (n: number): string => (n < 10 ? `0${n}` : `${n}`);
 
 /** Row 48: "7:42 PM". The seconds are cut off; round an event with nearestMinute first. */
@@ -390,11 +386,12 @@ export function writeMonthDay(ms: number, zone: string): string {
   return `${p.monthName} ${p.day}`;
 }
 /** Row 7: "Thursday, June 18 · 7:42 PM". */
-export const writeDateTime = (ms: number, zone: string): string => `${writeDate(ms, zone)}${SEPARATOR}${writeClock(ms, zone)}`;
+export const writeDateTime = (ms: number, zone: string): string => copy.dateLine.canonical(writeDate(ms, zone), writeClock(ms, zone));
 /** Row 10: "FRI"; sentences spell the day out ("Friday"). */
 export const writeWeekday = (ms: number, zone: string): string => zoneParts(ms, zone).weekday;
-export const writeWeekdayShort = (ms: number, zone: string): string => zoneParts(ms, zone).weekday.slice(0, 3).toUpperCase();
-export const TODAY = 'TODAY';
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+export const writeWeekdayShort = (ms: number, zone: string): string => copy.weekday[WEEKDAYS.indexOf(zoneParts(ms, zone).weekday)];
+export const TODAY: string = copy.todayLabel;
 /** The local date as one sortable number, YYYYMMDD. */
 export function localDateKey(ms: number, zone: string): number {
   const p = zoneParts(ms, zone);
@@ -451,12 +448,53 @@ const MINUTES_PER_HOUR = 60;
 /** Row 51: "14 h 58 min"; "48 min" under one hour. */
 export function writeLength(minutes: number): string {
   const whole = Math.max(0, Math.round(minutes));
-  if (whole < MINUTES_PER_HOUR) return `${whole} min`;
-  return `${Math.floor(whole / MINUTES_PER_HOUR)} h ${whole % MINUTES_PER_HOUR} min`;
+  if (whole < MINUTES_PER_HOUR) return `${whole} ${unit.min}`;
+  return `${Math.floor(whole / MINUTES_PER_HOUR)} ${unit.hours} ${whole % MINUTES_PER_HOUR} ${unit.min}`;
 }
 /** Rows 16 and 17: "In 48 minutes"; short "In 48 min"; from one hour up "In 2 h 5 min" in both forms. */
 export function writeUntil(minutes: number, form: 'long' | 'short' = 'long'): string {
   const whole = Math.max(0, Math.round(minutes));
-  if (whole >= MINUTES_PER_HOUR || form === 'short') return `In ${writeLength(whole)}`;
-  return `In ${whole} ${whole === 1 ? 'minute' : 'minutes'}`;
+  if (whole >= MINUTES_PER_HOUR || form === 'short') return copy.inTime(writeLength(whole));
+  return copy.inTime(`${whole} ${unit.minutes}`);
+}
+
+// ---- the names read aloud (SCREENS.md section 9): whole words, never the short forms ----
+
+export const speakTemp = (f: number): string => `${roundTemp(f)} degrees`;
+export const speakSpeed = (mph: number): string => (isCalm(mph) ? CALM : `${roundMph(mph)} miles per hour`);
+export const speakStormSpeed = (mph: number): string => `${roundStormMph(mph)} miles per hour`;
+export function speakPercent(p: number): string | null {
+  const r = roundPercent(p);
+  return r === null ? null : `${r} percent`;
+}
+export const speakMoonLit = (percent: number): string => `${roundMoonLit(percent)} percent`;
+export const speakPressure = (inHg: number): string => `${fixed2(hundredths(inHg))} inches of mercury`;
+export function speakPressureChange(inHg: number): string {
+  const count = hundredths(inHg);
+  return `${count > 0 ? 'up ' : count < 0 ? 'down ' : ''}${fixed2(count)} inches of mercury`;
+}
+export function speakDistance(miles: number): string {
+  if (miles < 1) return 'under 1 mile';
+  const shown = Math.min(VISIBILITY_MOST_MILES, roundHalfUp(miles));
+  return `${shown} ${shown === 1 ? 'mile' : 'miles'}`;
+}
+export const speakHail = (inches: number): string => `${fixed2(hundredths(inches))} inches`;
+export const speakHeight = (ft: number): string => `${withComma(roundCloudTopFt(ft))} feet`;
+export const speakDegrees = (deg: number): string => `${roundDegrees(deg)} degrees`;
+const ZONE_WORDS: Record<string, string> = { E: 'Eastern', C: 'Central', M: 'Mountain', P: 'Pacific', AK: 'Alaska', H: 'Hawaii', A: 'Atlantic', Ch: 'Chamorro' };
+/** "11 PM Eastern": the time with its zone, read aloud. */
+export function speakZonedClock(iso: string, zone?: string | null): string | null {
+  const written = writeZonedClock(iso, 'short', zone);
+  if (written === null) return null;
+  return written.replace(/ ([A-Za-z]+)$/, (_all, letters: string) => {
+    const word = ZONE_WORDS[letters.replace(/[SD]?T$/, '')];
+    return word ? ` ${word}` : ` ${letters}`;
+  });
+}
+export function speakLength(minutes: number): string {
+  const whole = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(whole / MINUTES_PER_HOUR);
+  const rest = whole % MINUTES_PER_HOUR;
+  const m = `${rest} ${rest === 1 ? 'minute' : 'minutes'}`;
+  return hours === 0 ? m : `${hours} ${hours === 1 ? 'hour' : 'hours'} ${m}`;
 }
