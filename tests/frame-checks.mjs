@@ -10,7 +10,8 @@
 //   - SCREENS.md 10: the review menu, every setting as an address query, on the three layouts; never in capture;
 //   - Addresses: the frame's time is what the interface reads in capture.
 //   - SCREENS "Moving the map": the Map's fingers tell the runtime's hand, and the rested view is written by replace.
-//   - D197: the tab pill's lit inner pill travels over 1 beat between tabs, page and canvas alike; it fades under reduced motion.
+//   - D197, D214: the tab pill's lit inner pill travels over 1 beat between tabs, page and canvas alike, the lit word
+//     turning at the half of it; it fades under reduced motion.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -897,8 +898,10 @@ await withApp(async ({ browser, origin }) => {
   // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
   // `litFills`), Map to Places on Desktop. In capture, where the move holds its beat: at 0, 0.25, 0.5 and 1 of the
   // beat the page's one fill stands 0, 7/16, 3/4 and the whole way between the two words' boxes, its width with it,
-  // and the canvas's own panel is on it. Under reduced motion, on a live page stepped by hand, it does not travel:
-  // two fills on the two words go with the 1-beat fade.
+  // and the canvas's own panel is on it. The lit word, white and heavier, turns with the pill at the half of its
+  // beat (D214), while the tab told as current stays the standing screen's. Under reduced motion, on a live page
+  // stepped by hand, it does not travel: two fills on the two words go with the 1-beat fade, the lit word turning
+  // at its half.
   {
     // A bar is four beats; the move starts on bar 8 and the pill travels through its first beat.
     const STARTS = 8;
@@ -920,9 +923,13 @@ await withApp(async ({ browser, origin }) => {
           };
           const tabs = {};
           const filled = [];
+          const heavy = [];
+          const current = [];
           for (const tab of ['now', 'map', 'places']) {
             const el = document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
             tabs[tab] = box(el);
+            if (Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight) >= 600) heavy.push(tab);
+            if (el.getAttribute('aria-current') !== null) current.push(tab);
             if (!['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor)) filled.push(tab);
           }
           const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
@@ -932,6 +939,8 @@ await withApp(async ({ browser, origin }) => {
             route: document.querySelector('[data-interface]').dataset.route,
             tabs,
             filled,
+            heavy,
+            current,
             fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ ...box(el), opacity: Number(getComputedStyle(el).opacity) })),
             own: chosen(window.drawn.interfacePanels()),
             staged: chosen(window.drawn.readout('face')),
@@ -939,16 +948,22 @@ await withApp(async ({ browser, origin }) => {
         }, { bars, starts: STARTS });
       const off = (a, b) => Math.max(...['x', 'y', 'width', 'height'].map((key) => Math.abs(a[key] - b[key])));
       const rest = await at(null);
-      const mine = { rest, travel: [] };
+      const over = await at(STARTS + 40 * BEAT);
+      const mine = { rest, over, travel: [] };
       record.litPill[size] = mine;
       if (rest.fills.length !== 0 || rest.filled.join() !== 'map') failures.push(`lit pill, ${size}: at rest on the Map the fill is not the Map word's own (${rest.fills.length} travelling fills, the words filled: ${rest.filled.join(', ') || 'none'})`);
           for (const share of [0, 0.25, 0.5, 1]) {
         const seen = await at(STARTS + share * BEAT);
         const way = settle(share);
-        const want = Object.fromEntries(['x', 'y', 'width', 'height'].map((key) => [key, seen.tabs.map[key] + (seen.tabs.places[key] - seen.tabs.map[key]) * way]));
+        // From the Map word's box as drawn with "Map" lit to the Places word's as drawn with "Places" lit: the lit word turns on the way (D214).
+        const want = Object.fromEntries(['x', 'y', 'width', 'height'].map((key) => [key, rest.tabs.map[key] + (over.tabs.places[key] - rest.tabs.map[key]) * way]));
+        const word = share < 0.5 ? 'map' : 'places';
         mine.travel.push({ at: share, way, want, fills: seen.fills, own: seen.own, staged: seen.staged, moveShare: seen.share, route: seen.route });
         const name = `lit pill, ${size}: Map to Places at ${share} of the beat`;
         if (seen.share === null || seen.route !== 'map') failures.push(`${name}: the page is not in the move's first half on the Map (share ${seen.share}, route ${seen.route})`);
+        if (seen.heavy.join() !== word) failures.push(`${name}: the white, heavier word is ${seen.heavy.join(', ') || 'none'}, wanted ${word}: the lit word turns at the half of the pill's beat`);
+        if (seen.current.join() !== 'map') failures.push(`${name}: the tab told as current is ${seen.current.join(', ') || 'none'}, wanted the Map's while the screen shown is the Map`);
+        if (seen.fills.length === 1 && off(seen.fills[0], seen.tabs[word]) > (share === 0 || share === 1 ? 0.5 : Infinity)) failures.push(`${name}: the fill (${JSON.stringify(seen.fills[0])}) is not on the ${word} word as drawn (${JSON.stringify(seen.tabs[word])})`);
         if (seen.fills.length !== 1 || seen.filled.length !== 0) failures.push(`${name}: ${seen.fills.length} fills on the page and ${seen.filled.length} words with a fill of their own, wanted one travelling fill`);
         else {
           worst = Math.max(worst, off(seen.fills[0], want));
@@ -969,9 +984,8 @@ await withApp(async ({ browser, origin }) => {
       if (first.fills.length === 1 && last.fills.length === 1 && !(last.fills[0].x > first.fills[0].x + 20)) failures.push(`lit pill, ${size}: in a beat the fill went from x ${first.fills[0].x} to ${last.fills[0].x}: it did not travel`);
       // From the half of the move the interface stands on Places with the pill on its word; the move over, the fill is the word's own again.
       const late = await at(STARTS + 2.5 * BEAT);
-      const over = await at(STARTS + 40 * BEAT);
       mine.late = late;
-      mine.over = over;
+      if (rest.heavy.join() !== 'map' || late.heavy.join() !== 'places' || over.heavy.join() !== 'places') failures.push(`lit pill, ${size}: the white, heavier word is ${rest.heavy.join() || 'none'} at rest on the Map, ${late.heavy.join() || 'none'} past the half of the move and ${over.heavy.join() || 'none'} after it`);
       if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
       if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
       for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
@@ -1008,6 +1022,7 @@ await withApp(async ({ browser, origin }) => {
           share: face.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare),
           route: face.dataset.route,
           words: { map: left(word('map')), places: left(word('places')) },
+          heavy: ['now', 'map', 'places'].filter((tab) => Number(getComputedStyle(word(tab).querySelector('span') ?? word(tab)).fontWeight) >= 600),
           tap: { x: to.left + to.width / 2, y: to.top + to.height / 2 },
           fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ x: left(el), opacity: Number(getComputedStyle(el).opacity) })),
         };
@@ -1031,12 +1046,14 @@ await withApp(async ({ browser, origin }) => {
     // The words' boxes shift by the weight of the lit word when the interface turns at the half: each fill is held to the word as that instant draws it.
     const strayed = faded.filter((one) => one.move !== 'reduced-fade' || one.fills.length !== 2 || Math.abs(one.fills[0].x - one.words.map) > 0.5 || Math.abs(one.fills[1].x - one.words.places) > 0.5 || Math.abs(one.fills[0].opacity + one.fills[1].opacity - 1) > 0.01 || Math.abs(one.fills[1].opacity - one.share) > 0.01);
     for (const one of strayed.slice(0, 3)) failures.push(`lit pill, reduced motion: an instant of the move drew ${JSON.stringify(one)}, wanted the fade with two fills, on the Map word and on the Places word, the new one there by the fade's share and the two one whole between them`);
+    // The lit word turns at the fade's half (D214).
+    for (const one of faded.filter((one) => one.heavy.join() !== (one.share < 0.5 ? 'map' : 'places')).slice(0, 3)) failures.push(`lit pill, reduced motion: at ${one.share} of the fade the white, heavier word is ${one.heavy.join(', ') || 'none'}`);
     const comes = faded.map((one) => one.fills[1]?.opacity ?? 0);
     if (comes.some((value, i) => i > 0 && value < comes[i - 1])) failures.push(`lit pill, reduced motion: the new fill does not only come (${comes.join(', ')})`);
     if (comes.length > 0 && !(comes[comes.length - 1] > 0.5)) failures.push(`lit pill, reduced motion: the new fill never came past half (${comes.join(', ')})`);
     for (const problem of stillProblems) failures.push(`lit pill, reduced motion: ${problem}`);
     await calm.close();
-    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; on the Places word from the half; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the new one there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
+    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; the white, heavier word turns to Places at the half of the beat while the Map stays the current one; on the Places word from the half of the move; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the lit word turning at the fade's half, the new fill there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
   }
 
   // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the

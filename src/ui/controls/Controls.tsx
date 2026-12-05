@@ -32,9 +32,15 @@ export interface TabPillProps<T extends string> {
    * fill is the lit word's own box.
    */
   fills?: readonly { x: number; width: number; shown: number }[] | null;
+  /**
+   * The word that looks lit, white and heavier, where that is not `lit` (D214): in a move between two tabs the look
+   * turns with the lit pill, at the half of its travel, while `lit` (the tab the screen shown belongs to, the one
+   * a reader is told is current) turns with the screen. Left out: `lit`.
+   */
+  litWord?: T;
 }
 
-export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null }: TabPillProps<T>) {
+export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken, fills = null, litWord = lit }: TabPillProps<T>) {
   const inner = CONTROL.innerPillHeight * s;
   const pill = CONTROL.pillHeight * s;
   return (
@@ -61,10 +67,10 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken,
             height: inner,
             padding: `0 ${CONTROL.innerPillPadding * s}px`,
             borderRadius: inner / 2,
-            background: tab.id === lit && !fills ? FLAT.glassLit : 'none',
+            background: tab.id === litWord && !fills ? FLAT.glassLit : 'none',
           }}
         >
-          <span className={typeClass('rowWord', { lit: tab.id === lit })}>{tab.word}</span>
+          <span className={typeClass('rowWord', { lit: tab.id === litWord })}>{tab.word}</span>
         </Press>
       ))}
     </nav>

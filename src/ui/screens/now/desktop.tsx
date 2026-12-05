@@ -8,6 +8,7 @@ import { DayColumn } from '../shared/DayColumn';
 import { hourShown, type HourShown } from './ring';
 import { Box, Noted, Put, StateWords, T, Unseen, WithUnit } from '../shared/Type';
 import { bare, numberOf, present, sentences, shortMinutes } from '../shared/words';
+import { FEELS_LINE_INK, inkStyle } from '../../type';
 
 export type ReadingName = 'wind' | 'humidity' | 'pressure' | 'sun';
 
@@ -230,7 +231,7 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
           {/* In an opening the temperature stands from the first frame; what follows it in the hero comes up with the condition (R47). The box is always there. */}
           <div data-arriving={arrived < 1 ? Math.floor(arrived * 1000 + 0.5) / 1000 : undefined} style={arrived < 1 ? { opacity: arrived } : undefined}>
             {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
-            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
+            {feelsLine !== '' && rows.feels !== undefined && (said.length < 2) ? <Put frame={frame} y={rows.feels}><T role="body" style={inkStyle(FEELS_LINE_INK)}>{feelsLine}</T></Put> : null}
             {lines.length > 0 && rows.note !== undefined ? (
               <>
                 <Put frame={frame} y={rows.note}>

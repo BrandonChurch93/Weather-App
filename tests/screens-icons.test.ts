@@ -3,14 +3,19 @@
 // each reading page on every layout, and Search's row icons and `pin`. Each box is held to the part it stands
 // in, as the screen itself places that part, so the icon and the type beside it cannot part.
 import { readFileSync } from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import { screenValues, setValues } from '../src/data/load';
 import { createSource } from '../src/data/source';
 import { placeStyle } from '../src/ui/frame/PartView';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { OpeningView, ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { screenIcons } from '../src/ui/screens/icons';
+import { screenIcons, screenPanels } from '../src/ui/screens/icons';
+import { LIST_GLASS, PAGE_DRAWS_GLASS } from '../src/ui/screens/search';
+import { STAND_IN_CONTROLS } from '../src/ui/controls/standIn';
+import { moveNow, moverOfMove } from '../src/motion';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactElement } from 'react';
 import { SCREENS } from '../src/ui/screens/registry';
 import { diskSet, RECORDED, SHOWCASE } from './dataSet';
 
@@ -211,6 +216,95 @@ describe('the small icons of a screen', () => {
         expect(icons[0]!.rect.x).toBe(box.x + (layout === 'desktop' ? 12 : 0));
       }
       expect(screenIcons(propsOf('#/search', 'desktop', results(true, true))).some((icon) => icon.code === 'pin')).toBe(false);
+    });
+
+    it('Desktop 15 and iPad 15: the list\'s glass is the canvas\'s, one panel `search-list` in the list\'s own box with a 22 px corner, and the first row\'s plate `search-row-lit` over it', () => {
+      for (const layout of ['desktop', 'ipad'] as const) {
+        const props = propsOf('#/search?q=Sea', layout, results(true));
+        const panels = screenPanels(props);
+        const s = props.frame.s;
+        expect(panels.map((panel) => [panel.id, panel.kind, panel.state, panel.brightness, panel.phase, panel.radius]), layout).toEqual([
+          ['search-list', 'glass', 'rest', 1, 1, 22 * s],
+          ['search-row-lit', 'glass', 'chosen', 1, 1, 14 * s],
+        ]);
+        const parts = partsOf(props);
+        // The panel is the `title` part's box: the list as the page places it.
+        expect(panels[0]!.rect, layout).toEqual(boxOf(parts.get('title')!, props));
+        // Six rows make the panel 282 px tall (approved Desktop 15 and iPad 15).
+        expect(panels[0]!.rect.height / s, layout).toBeCloseTo(282, 6);
+        // The plate is the first row's box and 3 px over and under it.
+        const row = boxOf(parts.get('own:row:0')!, props);
+        expect(panels[1]!.rect.x, layout).toBe(row.x);
+        expect(panels[1]!.rect.width, layout).toBe(row.width);
+        expect(panels[1]!.rect.y, layout).toBeCloseTo(row.y - 3 * s, 6);
+        expect(panels[1]!.rect.height, layout).toBeCloseTo(row.height + 6 * s, 6);
+        // The plate lies inside the list, and every row icon inside the list: the canvas draws panels before icons.
+        const inside = (a: { x: number; y: number; width: number; height: number }, b: typeof a) => a.x >= b.x && a.y >= b.y && a.x + a.width <= b.x + b.width && a.y + a.height <= b.y + b.height;
+        expect(inside(panels[1]!.rect, panels[0]!.rect), layout).toBe(true);
+        for (const icon of screenIcons(props)) expect(inside(icon.rect, panels[0]!.rect), `${layout} ${icon.id}`).toBe(true);
+        expect(screenPanels(props)).toEqual(panels);
+      }
+    });
+
+    it('no panel on iPhone, Short and Glance, on a screen that is not Search, or when nothing stands in the list', () => {
+      for (const layout of ['iphone', 'short', 'glance'] as const) expect(screenPanels(propsOf('#/search?q=Sea', layout, results(true))), layout).toEqual([]);
+      for (const hash of ['#/', '#/tonight', '#/map?layer=rain', '#/places', '#/wind']) expect(screenPanels(propsOf(hash, 'desktop', showcase)), hash).toEqual([]);
+      const none = { get: () => undefined, count: () => 0, ids: () => [], of: never, recent: false, locationOn: true, mode: 'showcase' } as unknown as Values;
+      const props = propsOf('#/search?q=Zz', 'desktop', none);
+      expect(boxOf(partsOf(props).get('title')!, props).height).toBe(0);
+      expect(screenPanels(props)).toEqual([]);
+      // With only the location row (R31) the list stands, and no row is lit.
+      expect(screenPanels(propsOf('#/search', 'desktop', { ...none, locationOn: false } as unknown as Values)).map((panel) => panel.id)).toEqual(['search-list']);
+    });
+
+    it('the glass comes and goes with the words: its phase is the share the move gives the list\'s parts', () => {
+      const end = (hash: string) => ({ address: parseAddress(hash, CONFIG), layout: 'desktop' as const });
+      const BEAT = 0.25; // of a bar
+      const shares: number[] = [];
+      for (const beats of [0.25, 0.5, 1.5]) {
+        const move = moveNow(moverOfMove(end('#/search?q=Sea'), end('#/'), 8, { reducedMotion: false }), 8 + beats * BEAT);
+        const props = { ...propsOf('#/search?q=Sea', 'desktop', results(true)), address: parseAddress('#/search?q=Sea', CONFIG), move } as unknown as ScreenProps;
+        const icons = screenIcons(props);
+        const panels = screenPanels(props);
+        expect(panels).toHaveLength(2);
+        for (const panel of panels) expect(panel.phase, String(beats)).toBe(icons[0]!.phase);
+        shares.push(panels[0]!.phase);
+      }
+      expect(Math.abs(shares[0]! - 0.75)).toBeLessThan(1e-6);
+      expect(Math.abs(shares[1]! - 0.5)).toBeLessThan(1e-6);
+      expect(shares[2]).toBe(0);
+    });
+
+    it('the page draws the list\'s fill and the plate itself only while the controls\' stand-in switch holds (the named fallback)', () => {
+      expect(PAGE_DRAWS_GLASS).toBe(STAND_IN_CONTROLS);
+      expect(LIST_GLASS.fill).toBe('rgb(12 16 40 / 0.62)');
+      const props = propsOf('#/search?q=Sea', 'desktop', results(true));
+      const parts = partsOf(props);
+      const html = (name: string) => renderToStaticMarkup(parts.get(name)!.content as ReactElement);
+      expect(html('title').includes('data-panel')).toBe(PAGE_DRAWS_GLASS);
+      expect(html('own:row:0').includes('data-lit')).toBe(PAGE_DRAWS_GLASS);
+      expect(html('own:row:1')).not.toContain('data-lit');
+    });
+
+    it('with the switch off the page draws type, hairlines and touch areas only: no fill of the list and no plate, and the panels are the same', async () => {
+      vi.resetModules();
+      vi.doMock('../src/ui/controls/standIn', async (original) => ({ ...(await original<typeof import('../src/ui/controls/standIn')>()), STAND_IN_CONTROLS: false }));
+      try {
+        const off = await import('../src/ui/screens/search');
+        const icons = await import('../src/ui/screens/icons');
+        expect(off.PAGE_DRAWS_GLASS).toBe(false);
+        const props = propsOf('#/search?q=Sea', 'desktop', results(true));
+        const parts = new Map<string, ScreenPart>(off.default.parts(props).map((part) => [part.name, part]));
+        const html = (name: string) => renderToStaticMarkup(parts.get(name)!.content as ReactElement);
+        expect(html('title')).not.toContain('data-panel');
+        expect(html('own:row:0')).not.toContain('data-lit');
+        expect(html('own:row:0')).toContain('Sea');
+        expect(parts.get('own:row:0')!.press).toBeTypeOf('function');
+        expect(icons.screenPanels(props)).toEqual(screenPanels(props));
+      } finally {
+        vi.doUnmock('../src/ui/controls/standIn');
+        vi.resetModules();
+      }
     });
   });
 
