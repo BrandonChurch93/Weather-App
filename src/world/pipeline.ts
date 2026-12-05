@@ -373,6 +373,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
+  // The bow stands behind the sculpture, and the glass shows only a named share of it (GLASS.bowThrough): that share
+  // is drawn into the picture the glass reads, the rest is laid on the frame after the copy, where the glass then
+  // covers it. Its light only adds, so beside the glass the two draws sum to the whole bow. `bowWhole` keeps the
+  // frame's own strength and head (set by `state`); the mirror draws the whole.
+  const bowWhole = new THREE.Vector2(BOW.strength, 0);
+  const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
+  let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
 
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
@@ -445,6 +452,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     bowU.uBow.value.set(0, cy, bowR, -BOW.planeBehindM);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, hasRing ? 1 : 0);
     bowU.uBowState.value.set(lit, bars < 0 || alt <= 0 ? 0 : BOW.strength * boost * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), beats < 1 && bars >= 0 ? 1 : Math.max(0, 1 - (beats - 1) * 4), sunDir.x < 0 ? 1 : -1);
+    bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
   }
 
@@ -483,11 +491,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pass(rtScene, sPhys, cam, true);
     } else {
       // 3. Everything that is not glass, then the inside of the hollow thing.
-      pass(rtBehind, sBg, cam, true); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
+      pass(rtBehind, sBg, cam, true); bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
       // The full route reads its own vapour inside the glass pass, so it is left out of the picture behind.
       if (route !== 'light' && route !== 'full') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
       // 4. The picture so far is copied; the glass reads it at the bent place.
       copyMat.uniforms.uTex.value = rtBehind.texture; pass(rtScene, sCopy, cam, true);
+      bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1); // the rest of the bow, which the glass covers
       if (route === 'full') { cloudMesh.material = backMat; pass(rtBack, sCloud, cam, true); }
       if (route !== 'none') { drawVapourHalf(r, cam); cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); } // 'none': the lab's baseline, the scene with the glass left out
     }
@@ -556,7 +565,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       const into = r.getRenderTarget(); r.setRenderTarget(rtSea); r.render(sSea, c); r.setRenderTarget(into);
       r.render(sBg, c);
     }
-    if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') r.render(sBow, c);
+    if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {
+      const behind = pass.name === 'behind';
+      if (behind) { bowAt(GLASS.bowThrough); bowBehind = true; }
+      r.render(sBow, c);
+      if (behind) bowAt(1);
+    }
     if (part === 'rain' && sculptureHere) r.render(sRain, c);
     if (part === 'water' && sculptureHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'glass' && pass.objects.length > 0) {
@@ -613,8 +627,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));
     const standIns = behind.filter((d) => d.standIn);
     const rest = behind.filter((d) => !d.standIn && !BEFORE_STAND_INS.includes(d.part ?? ''));
+    bowBehind = false;
     call('behind', rtBehind, true, [...first, ...standIns, ...rest]);
     copyMat.uniforms.uTex.value = rtBehind.texture; r.setRenderTarget(rtScene); r.clear(true, true, false); r.render(sCopy, cam);
+    if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); } // the rest of the bow, which the glass covers
     call('glass-back', rtBack, true);
     call('glass', rtScene, false);
     call('front', rtScene, false);

@@ -9,7 +9,7 @@ export const GLASS = {
   // 26 px wide on the left, top and right lobes, whose radii are about 110, 175 and 120 px (0.24, 0.16 and 0.22 of the
   // radius). The width is the same on a small lobe and a large one, so the wall is one thickness, as blown glass has:
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
-  wallM: 0.013,
+  wallM: 0.010,
   wallShare: 0.24,
   // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
@@ -82,10 +82,10 @@ export const GLASS = {
   // blue, where the low sky's pinks made the lines lilac; the brightness stays that of the sky the wall looks to).
   sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 5, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8, farFill: 0.02, farReach: 0.4, farFillTight: 12.0, band: 0.8, bandTo: 0.86, bandSoft: 0.12 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 5.0, lift: 0.05, domeLift: 0.6, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.12, to: 0.45, toSoft: 0.3, floor: 0.03 },
+  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.05, to: 0.45, toSoft: 0.3, floor: 0.03 },
   lineWall: [0.53, 0.63, 0.76, 0.88],
-  linePeak: { to: 0.64, soft: 0.16, plateau: 0.5 },
-  lineSecond: { at: 1.22, width: 0.06 },
+  linePeak: { to: 0.64, soft: 0.16, plateau: 0.2 },
+  lineSecond: { at: 1.22, width: 0.08 },
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
@@ -112,8 +112,8 @@ export const GLASS = {
   faceSun: { gain: 1.7, tight: 12, wall: 1.6, rim: 5 },
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
-  faceBand: { gain: 2.6, to: 1.3, soft: 4.0, side: 0.4 },
-  faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0, under: 0.2, seam: 0.0 },
+  faceBand: { gain: 3.5, to: 1.7, soft: 0.8, side: 0.4 },
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
@@ -137,6 +137,9 @@ export const GLASS = {
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
   // from and to the wall's places over which it comes in (the wall's own lines keep each lobe's bend). Starting numbers.
   lens: { roundM: 0.15, share: 1, from: 1.0, to: 1.6 },
+  // The share of the bow's light the glass shows of the bow behind it (the picture's bow stands below and behind the
+  // cloud and is not drawn through its body). A starting number, by eye against the approved picture.
+  bowThrough: 0.25,
   // The vapour's half-size route keeps each start's distance from the eye less (the middle's distance less this share
   // of the sculpture's width), so a start reads about this share of the width and a place with no start, 0, reads far.
   vapourKey: { backShare: 1 },

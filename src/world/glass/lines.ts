@@ -81,7 +81,8 @@ export function skyFace(up: number): number {
 export function skyShare(place: number, face = 1, down = 0): number {
   const k = wallShapes(place), at = GLASS.lineSecond.at, f = GLASS.lineFirst, s = GLASS.skyLine;
   const first = k.first + (k.first * firstCrisp(place) - k.first) * down, floor = f.floor + (s.underFloor - f.floor) * down;
-  return ((first + floor) * (place <= 1 ? 1 : 0) + (s.wall * k.wall + s.second * k.second) * (1 - down)) * face + s.inside * smooth(at, at + GLASS.lineSecond.width, place);
+  // The floor does not stop short where the hollow begins: it runs on and fades into the second line.
+  return (first * (place <= 1 ? 1 : 0) + floor * (1 - smooth(1, at, place)) + (s.wall * k.wall + s.second * k.second) * (1 - down)) * face + s.inside * smooth(at, at + GLASS.lineSecond.width, place);
 }
 
 const LUMA: V3 = [0.2126, 0.7152, 0.0722]; // Rec. 709's weights of a colour's brightness

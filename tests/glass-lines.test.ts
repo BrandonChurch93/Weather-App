@@ -116,6 +116,11 @@ describe('the glass\'s bright lines', () => {
       expect(worst).toBeLessThan(0.7 * Math.max(share(EDGE), share(BAND), share(SECOND)));
     }
     expect(skyShare(3)).toBeCloseTo(GLASS.skyLine.inside, 9);
+    // The wall's floor of sky light has no hard end where the hollow begins (it stood as a hard dark band before the
+    // second line): from there it fades into the second line, with no step.
+    const eps = 1e-6;
+    expect(Math.abs(skyShare(1 + eps) - skyShare(1 - eps))).toBeLessThan(1e-3);
+    expect(glassFrag(0, true)).toContain('mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place))');
     expect(lineShare(3)).toBeLessThan(1e-9);
   });
 
