@@ -3,7 +3,7 @@
 import { hashName } from '../shared/seed';
 import { MOTION } from '../shared/motion';
 import { DROPS } from '../family/settings';
-import { BOLT_GLOW, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BOLT_GLOW, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, STARS, SUNSET, TEAR, WIND } from './settings';
 
 const TURN = 2 * Math.PI;
 export const fract = (x: number): number => x - Math.floor(x);
@@ -25,6 +25,9 @@ export function ribbonPasses(windMph: number | null): number {
   if (windMph === null) return WIND.noWindPasses;
   return WIND.passes.find((step) => windMph <= step.upToMph)!.passes;
 }
+
+/** A fog bar's slide, share of the span: each bar opposite to its neighbour, once a loop (MOTION 4.4 `bars`). */
+export const barSlide = (index: number, loop: number): number => (index % 2 ? -1 : 1) * FOG.slide * Math.sin(TURN * loop);
 
 /** A star's size against its rest: each a fifth of a loop after the last (MOTION 4.4 `stars`). */
 export const starSwell = (index: number, loop: number): number => 1 + STARS.swell * Math.sin(TURN * (loop - index * STARS.apart));

@@ -51,7 +51,7 @@ export const LAB_BOXES: readonly { id: string; code: string; x: number; y: numbe
 /** The codes and glyph names this piece draws. Any other is left undrawn and named in the readout. */
 /** The state the screens' builder gives Moon's glyph (its mail of Dec 5, 2026, 7:16 AM MT): the thing is drawn as in a mirror. */
 export const MIRRORED = 'mirrored';
-export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
+export const DRAWN_CODES = ['I01', 'I03', 'I06', 'I07', 'I09', 'I12', 'I17', 'I27', 'wind', 'I25', 'drop', 'gauge', 'sunset', 'clear-night'] as const;
 
 /** At the small scale a falling drop is the family's plain tear (`dropMesh`): its height as a share of the span (MEASURED by eye on Desktop 01's 8 PM icon: about 6 px of 26). */
 export const TEAR = {
@@ -68,10 +68,11 @@ export const THIN_EDGE_PX = 1;
 /** `tube`, `star` and `sparkle` are piece 8's (D194): the ring's tube takes the zenith's blue with a little of the horizon; the list's star and the ring's sparkle are fitted to the means of the pictures' stars (Desktop 01: 120, 127, 141; iPad 01: 127, 131, 148; iPhone 01: 165, 160, 175). */
 export const SILVER = { cloud: [8, 20, 0], thin: [0, 13, 0], moon: [0, 6, 0], tube: [60, 3, 0], star: [25, 17, 0], sparkle: [0, 19, 0] } as const;
 /** The Moon page's title glyph (the mirrored `clear-night`, Desktop 08 Moon). MEASURED Dec 5, 2026, 10:55 AM MT on the picture: its ink is 24 by 34 device px, mean (112, 118, 127), a silver white, 99 to 129 across where its box (`src/ui`'s, 40 px) runs 100 to 140, 15 px clear of the "M"; the list's moon of the same box came 28 by 36 at the box's right, 2 px from the "M". So it is drawn at the share `share` of its box, moved left inside the box by the share `left` of it, with the stars' silver fill, this share of the sun and this cover (a clear glass, not a pearl). */
-export const TITLE_GLYPH = { share: 0.97, left: 0.3, fill: SILVER.star, sun: 2.5, cover: 0.8 } as const;
+export const TITLE_GLYPH = { share: 0.97, left: 0.3 } as const;
 /** The small things' lit rim all round (D215 items 1 and 2). The glass's own lines stand only on the side that looks to the sun or the sky, and at the outline, where the dress's fade ends; the picture's small glass has a pale rim all round and a clear, darker middle. So the rim is the body's own milk: small soft masses standing in a row just inside the outline, each lit from its own middle (so evenly, whatever side the sun stands on), and none in the middle. `inset`: how far inside the outline the row stands; `mass`: a mass's soft radius; on the moon both are shares of the crescent's half width at its middle and `outer`, `inner` count the masses along the two outlines; on a body read from its mesh (`bins` masses round it) they are shares of its width. The cloud is a filled body instead (D232: a dark middle read as a face): `body` sets its masses in an even field `step` of the width apart, none nearer the outline than `inset`, lit evenly (`sunEven`) and the brighter where the body is thin (`thinBright`), so the middle is pale and the rim brighter; `lean` is the direction the masses grow smaller toward and by how much across the width (paler upper left, a soft darker band low). */
 export const RIM_LIGHT = {
   moon: { inset: 0.72, mass: 0.2, outer: 72, inner: 54, depthAcross: 1, bright: 0.3, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
+  title: { inset: 0.6, mass: 0.34, outer: 48, inner: 36, depthAcross: 1.1, bright: 0.3, cover: 0.9, sun: 1.5, fill: [14, 17, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   pearl: { inset: 0.7, mass: 0.3, outer: 44, inner: 32, depthAcross: 1.1, bright: 0.27, cover: 0.9, sun: 6, fill: [4, 16, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   cloud: { bins: 30, inset: 0.055, mass: 0.055, body: { step: 0.08, thinBright: 20, sunEven: 1, lean: [-0.6, 0.8, 0.35] }, depthAcross: 2.3, bright: 0.102, cover: 0.9, sun: 0.3, fill: [6, 17, 0], blur: 0.3, rim: 0.3, rimThin: 1 },
   drop: { bins: 14, inset: 0.12, mass: 0.16, depthAcross: 1.5, bright: 0.6, cover: 0.9, sun: 0.5, fill: [20, 17, 0], blur: 0.2, rim: 0.3, rimThin: 1 },
@@ -84,7 +85,7 @@ export const DROP_LIGHT = { at: [0.12, -0.28] as const, massTimes: 0.3, depthAcr
 /** The pearl body of a moon and a star: one soft white mass through the whole body. */
 export const PEARL = { massTimes: 1, depthAcross: 4, noise: 0, bright: 0.4, cover: 0.85, sun: 0.4, fill: SILVER.star, facet: 0.6, blur: 0.6, rim: 0.7, rimThin: 1.5 } as const;
 /** How the moon leans and how full it is, by where it is drawn. MEASURED on the pictures, the line from horn to horn against upright: Desktop 01's list 16 degrees, iPad 01's ring 26, iPhone 01's ring 28. `skew` over 1 puts the thickest place below the middle and draws the upper horn longer and thinner (iPad 01); `size` is the moon's share of its span (iPad 01's moon is 92 px tall where a whole span drew 101: MEASURED). */
-export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.1, skew: 1, size: 1.08, halfDeg: 96 }, ringMedium: { tiltDeg: 26, thick: 0.2, skew: 1.3, size: 0.92 }, ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 1 } } as const;
+export const MOON_SHAPES = { box: { tiltDeg: 16, thick: 0.1, skew: 1, size: 1.08, halfDeg: 96 }, /** The Moon page's title glyph: a fuller crescent than the list's (MEASURED Dec 5, 2026 on Desktop 08 Moon: 14 px across its middle of 36 high, 0.39; the list's shape drew 9, 0.25). */ title: { tiltDeg: 16, thick: 0.155, skew: 1, size: 1.08, halfDeg: 96 }, ringMedium: { tiltDeg: 26, thick: 0.2, skew: 1.3, size: 0.92 }, ringSmall: { tiltDeg: 28, thick: 0.17, skew: 1, size: 1 } } as const;
 /** The bead of light (the stand-in for a gleam): brighter than every body it crosses. */
 export const BEAD = { depthAcross: 6, bright: 0.3, cover: 0.6, sun: 10, blur: 1, rim: 2, steps: 8, rings: 4, leastPx: FINEST_PX } as const;
 
@@ -99,16 +100,21 @@ export const STARS = {
   /** The list's star (Desktop 01's hours list): eight points, four long and four a little shorter, cut like a gem. */
   list: { points: 8, long: 0.167, short: 0.135, waist: 0.055, depth: 0.07, taper: { at: 0.4, wide: 0.06, power: 0.6, sides: 4, steps: 4 } },
   /** The ring's sparkle (iPad 01 and iPhone 01): a gem of eight points (the lead's eye, D154): the upright pair the longest, the level pair about two thirds of them (MEASURED by eye about 1.5 to 1), four short ones between, and a round bead at the heart; five to an hour, spread wider than the list's. */
-  ring: { points: 8, long: 0.34, short: 0.25, waist: 0.045, depth: 0.07, reach: [0.34, 0.13, 0.25, 0.13, 0.34, 0.13, 0.25, 0.13] as const, heart: 0.045, taper: { at: 0.33, wide: 0.04, power: 0.9, sides: 6, steps: 8 } },
+  ring: { points: 8, long: 0.34, short: 0.25, waist: 0.045, depth: 0.07, reach: [0.34, 0.17, 0.25, 0.17, 0.34, 0.17, 0.25, 0.17] as const, heart: 0.045, taper: { at: 0.33, wide: 0.04, power: 0.9, sides: 6, steps: 8 } },
   ringAt: [[-0.3, 0.22], [0.12, 0.34], [0.36, 0.02], [-0.1, -0.08], [0.16, -0.36]] as const,
   long: 0.15, short: 0.115, waist: 0.05, depthShare: 0.5, bevel: 1.2,
   /** MOTION 4.4 `stars`: each core rises and falls by 15% (start), a fifth of a loop apart. */
   /** Over how many pixels a star's outline fades into what is behind it (the round star, D206 item 1: the picture's ring star goes from 10% to 90% in 1.5 px). */
   edgePx: 1.5,
-  swell: 0.15, apart: 1 / 5, coreShare: 0.05,
+  swell: 0.15, apart: 1 / 5, coreShare: 0.035, coreOut: 1.2,
+  /** The bead at a star's heart (the picture's: a bright white point, no sun's cream): its own light, none of the sun's. */
+  core: { depthAcross: 6, bright: 0.75, cover: 0.9, sun: 0, fill: SILVER.sparkle, blur: 1, rim: 2 },
 } as const;
 /** The cloud with the moon behind (I09): the cloud low and left in front, the crescent high and right behind. */
 export const NIGHT_CLOUD = { cloudAt: [-0.1, -0.2, 0.08] as const, moonAt: [0.31, 0.16, 0.12] as const, cloudSpan: 1.09, slide: 0.3, passes: 1, gleamShare: 0.08 } as const;
+
+/** Fog (I27). MEASURED by eye on Free fog (512 px): the cloud above (0.82 of the square wide, its middle 0.16 over the square's), three round-ended bars under it: where each one's middle stands, half its length, and a bar's radius, shares of the span; `slide`: how far a bar slides each way (MOTION 4.4 `bars`: 0.03 m of the metre-wide showcase), each opposite to its neighbour. */
+export const FOG = { cloudSpan: 0.95, cloudAt: [0, 0.17, 0.08] as const, bars: [{ x: -0.057, y: -0.164, half: 0.268 }, { x: -0.025, y: -0.27, half: 0.378 }, { x: -0.062, y: -0.354, half: 0.135 }] as const, tube: 0.037, sides: 6, slide: 0.03 } as const;
 
 /** The thunder cloud's bolt at list size (I17): its glow swells and falls once per 2 beats, no strike (MOTION 4.4 `bolt`). The bead's share of the span, its least size and how much it swells. */
 export const BOLT_GLOW = { share: 0.07, rest: 0.6, swell: 0.4, beatsPerSwell: 2 } as const;

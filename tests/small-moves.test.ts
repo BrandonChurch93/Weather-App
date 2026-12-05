@@ -7,8 +7,8 @@ import type { WorldFrame } from '../src/core/frame';
 import { MOTION } from '../src/world/shared/motion';
 import { builtParts, cameraOf } from '../src/world';
 import { boxInView, boxesOf, piecesOf, type Moment } from '../src/world/small';
-import { arrowSink, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
-import { BOX_FILL, DRAWN_CODES, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { arrowSink, barSlide, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, FOG, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
 import { staged } from './camera-shared';
 
 const SPAN = 0.02;
@@ -45,6 +45,24 @@ describe('the small things: motion', () => {
   });
   it('the stars take turns: a fifth of a loop apart, by 15%', () => {
     for (let i = 0; i < STARS.at.length; i++) expect(starSwell(i, 0.25 + i * STARS.apart)).toBeCloseTo(1 + STARS.swell);
+  });
+  it('the stars are one size and only the bead at each heart swells (MOTION 4.4, D232 item 3)', () => {
+    for (const where of ['box', 'ring'] as const) {
+      const pieces = piecesOf('I07', SPAN, where === 'box' ? 'small' : 'medium', where === 'box' ? 30 : 96, where)!;
+      const body = pieces.filter((piece) => piece.key === 'star'), beads = pieces.filter((piece) => piece.key === 'beadstar');
+      expect(body.length).toBe(1);
+      expect(beads.length).toBe(STARS.at.length);
+      for (const loop of [0, 0.3, 0.7]) {
+        expect(body[0].pose({ loop, px: 30, windMph: 9 } as Moment)!.size).toBe(1);
+        beads.forEach((bead, i) => expect(bead.pose({ loop, px: 30, windMph: 9 } as Moment)!.size).toBeCloseTo(starSwell(i, loop)));
+      }
+    }
+  });
+  it('the fog\'s bars slide opposite to their neighbours, once a loop (MOTION 4.4 bars)', () => {
+    expect(barSlide(0, 0.25)).toBeCloseTo(FOG.slide);
+    expect(barSlide(1, 0.25)).toBeCloseTo(-FOG.slide);
+    expect(barSlide(2, 1.25)).toBeCloseTo(barSlide(2, 0.25));
+    expect(piecesOf('I27', SPAN, 'small', 30)!.map((piece) => piece.key)).toEqual(['cloud', 'bar0', 'bar1', 'bar2']);
   });
   it('the gauge needle and the sunset arrow travel at least 1.5 CSS px and no more than 8% of the glyph, at 20, 24 and 30 px', () => {
     for (const px of [20, 24, 30]) {
