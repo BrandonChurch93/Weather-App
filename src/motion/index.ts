@@ -11,6 +11,7 @@
 // readout.ts  `readout(name, motionBars)`
 // stageMove.ts a move in the staging: two stagings and a move's state give one (M11)
 // mover.ts    what the live app holds between frames: the state shown, the moves running
+// hand.ts     the hours' hand between frames (9.5), the Map's time bar playing (8.2), the portfolio loop as a ring
 // settings.ts every number the kit gives no config key, with its place in the kit
 
 export * from './clock';
@@ -21,4 +22,5 @@ export * from './view';
 export * from './readout';
 export * from './stageMove';
 export * from './mover';
+export * from './hand';
 export * as motionSettings from './settings';

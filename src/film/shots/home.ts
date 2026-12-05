@@ -1,16 +1,18 @@
-// Part 2, `home`: frames 549 to 1096. The phone comes up, the home screen
+// Part 2, `home`: frames 549 to 1096. The phone, one step nearer on the cut
+// and held by nothing; its screen lights through bar 5, the home screen
 // wakes, a glint crosses the icon labelled `app.shortName`, the thumb presses
 // it and it swells until its blue fills the pane (a join, not a cut).
 
 import { cueFrame, shotAt } from '../timeline';
-import { APP_FRAMES, FILM_PAGE, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN, PHONE_RISE_BEATS } from '../settings';
+import { APP_FRAMES, HOME_DISTANCE_M, HOME_LENS_MM, HOME_SCREEN } from '../settings';
 import { BEAT_FRAMES, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, state, swell, type Rect, type ShotState } from './common';
 import { streetFrame } from './street';
+import { walkAt } from '../street';
 
 /** The pane of shot 2 on a frame: 0.55 m away, with the slow push from the press. */
 export function homePane(frame: number): Rect {
-  const rise = 1 - swell(share(frame, cueFrame('home:phone'), cueFrame('home:phone') + PHONE_RISE_BEATS * BEAT_FRAMES));
-  return phonePane(paneHeightAt(HOME_LENS_MM, HOME_DISTANCE_M) * drift(frame, cueFrame('home:tap')), rise * FILM_PAGE.height);
+  // The fallback: no hand brings the phone up. It is there on the cut, one step nearer, and keeps the walk's movement.
+  return phonePane(paneHeightAt(HOME_LENS_MM, HOME_DISTANCE_M) * drift(frame, cueFrame('home:tap')), walkAt(frame));
 }
 
 /** The app's icon at rest on a pane, in film px. */
@@ -49,8 +51,8 @@ export function shotState(frame: number): ShotState {
           swell: grow,
         };
   layer.touch = frame >= cueFrame('home:tap') ? { kind: 'tap', share: share(frame, cueFrame('home:tap'), cueFrame('opens:arrive')) } : null;
-  layer.standIns = ['street card', 'phone box', 'home screen'];
-  const moving = frame < cueFrame('home:phone') + PHONE_RISE_BEATS * BEAT_FRAMES;
+  layer.standIns = [...layer.street.standIns, 'home screen'];
+  const moving = false;
   return state(frame, 'home', shotAt(frame).shot, {
     camera: {
       move: moving ? 'rise' : frame < cueFrame('home:tap') ? 'hold' : 'drift',

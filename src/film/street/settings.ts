@@ -1,0 +1,64 @@
+// The street's named fallback (kit/spec/FILM.md, The street: fallback and
+// proof shot; the lead's ruling 1, Dec 5, 2026): no generated video, no walker,
+// no hand. The phone alone against the build's own still plate. Every number
+// here is a starting number, to be judged on a frame.
+
+export const STREET = {
+  /** The kept still of the street without the walker (assets-src/street/RECIPE.md, The fallback's plate). It fills the frame (cover). */
+  plate: 'assets-src/street/Weather App - Street Plate Empty - 1672x941.png',
+  /** Stands in for the plate until it is in main: the plate of the walk, with the walker in it. */
+  plateUntilMerged: 'assets-src/street/Weather App - Street Plate The Walk - 1672x941.png',
+  plateSize: { width: 1672, height: 941 },
+  /** cut/SHOTS.md, Shot 1, Fallback: 35 mm, the phone upright 0.80 m away, its centre at 0.38 of the width and half the height. */
+  lensMm: 35,
+  distanceM: 0.8,
+  centre: { x: 0.38, y: 0.5 },
+  /** The walk's movement: a rise and fall of 0.4% of the frame's height on every beat (kit/spec/MOTION.md, 10, The phone). */
+  walkShare: 0.004,
+  /** The walk eases to rest over the bar of this cue. */
+  walkRestsOverBarOf: 'home:glint',
+  /** Chosen: the still plate takes the film's slow push, 1% a bar, so no frame of a held still is the frame before it. */
+  platePushPerBar: 0.01,
+  /** The blur of the plate where the street is soft behind the phone, film px, and its dimming. */
+  softBlurPx: 14,
+  softBrightness: 0.8,
+  /** `street:pocket` with no pocket: the phone begins to rise toward the eye, so the cut on 5.1 is one step nearer. */
+  rise: { toDistanceM: 0.68, toCentre: { x: 0.44, y: 0.48 } },
+} as const;
+
+/** The drops on the glass: a stand-in of flat beads, placed without chance from their own numbers. */
+export const DROPS = {
+  /** These land on the frame of `street:drops`. */
+  onTheCue: 3,
+  /** Then one more every this many beats until `street:rain`. */
+  everyBeatsAtFirst: 0.5,
+  /** From `street:rain` the rain is steady: one every this many beats. */
+  everyBeatsSteady: 0.125,
+  /** A drop's ring spreads for this many frames after it lands. */
+  ringFrames: 14,
+  /** Radius of a bead, as a share of the pane's width: from, to. */
+  radius: [0.012, 0.03],
+  /** From `street:rain` a bead slides down the glass this share of the pane's height each beat. */
+  slidePerBeat: 0.004,
+} as const;
+
+/** The plate's light sliding on the wet phone from `street:rain`: one pass of a soft band every this many bars. */
+export const SHEEN = { everyBars: 1, width: 0.5, strength: 0.22 } as const;
+
+/** The screen lighting through bar 5: a glow on the dark glass from `home:phone`, whole on `home:wake`. Stand-in. */
+export const SCREEN_LIGHT = { fromCue: 'home:phone', toCue: 'home:wake', colour: '#1d2a44' } as const;
+
+/** The bow over the plate, a stand-in of flat arcs: drawn from `return:hand`, whole on `return:bow`. */
+export const BOW = {
+  fromCue: 'return:hand',
+  toCue: 'return:bow',
+  /** Centre and radius as shares of the frame's width and height: the far end of the street, in the sky ahead. */
+  centre: { x: 0.62, y: 0.62 },
+  radius: 0.34,
+  bandPx: 7,
+  colours: ['#e0584f', '#eb9a4a', '#efd866', '#73c479', '#5a9be0', '#7b6fd0'],
+  strength: 0.8,
+} as const;
+
+/** A touch with no hand: a ripple of light on the glass. Radius as a share of the pane's width, from and to. */
+export const RIPPLE = { radius: [0.06, 0.34], strength: 0.75 } as const;
