@@ -20,7 +20,7 @@ describe('one-light', () => {
       expect(count(glsl, 'struct Light')).toBe(1);
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
-      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHorizonLight', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunShare', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunShare', 'uZenithLight']);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });
@@ -28,14 +28,15 @@ describe('one-light', () => {
 
   it('setSky writes every colour of the light, so one write changes every reader', () => {
     const u = skyUniforms();
-    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunShare', 'uZenithLight']);
+    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunShare', 'uZenithLight']);
     setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];
       expect(v.length).toBe(3);
       expect(v.every((x) => Number.isFinite(x))).toBe(true);
-      // The colours are all above zero; the break's centre is a direction and may point any way.
-      if (name !== 'uBreakDir') expect(v.every((x) => x > 0)).toBe(true);
+      // The colours are all above zero; the break's centre is a direction and may point any way, and the authored
+      // low glow is a place and a gain, off where no layout is given.
+      if (name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain') expect(v.every((x) => x > 0)).toBe(true);
     }
   });
 
