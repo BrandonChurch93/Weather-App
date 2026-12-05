@@ -12,12 +12,12 @@ describe('the bank: where the cover from the data is gathered (D90)', () => {
   });
 
   it('for the rainbow kind lies low toward the side of the sun', () => {
-    for (const r of [14, 20, 30]) for (const beta of [0, 10, 20]) expect(bankAt(...at(r, beta))).toBeGreaterThan(0.9);
+    for (const r of [12, 16, 22, 30]) for (const beta of [0, 8, 16]) expect(bankAt(...at(r, beta))).toBeGreaterThan(0.9);
   });
 
   it('leaves the top and the side away from the sun clear', () => {
     expect(bankAt(0, 0)).toBeLessThan(0.05);
-    for (const r of [6, 12, 20, 30]) for (const beta of [50, 60, 73]) expect(bankAt(...at(r, beta))).toBeLessThan(0.05);
+    for (const r of [5, 12, 22, 30]) for (const beta of [34, 50, 60, 70]) expect(bankAt(...at(r, beta))).toBeLessThan(0.05);
   });
 
   it('keeps the mean: the masses hold their share of the cover from the data', () => {

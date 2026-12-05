@@ -42,6 +42,13 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // FITTED and differing from the physics (D90, the picture wins over the physics here): the extra low air the
+  // sun's direct light is taken to cross, as a multiple of its true slant way through the molecules and the haze,
+  // while the sun stands under lowSunDeg[0]; it falls to nothing by lowSunDeg[1], so the day's sun stays white. It
+  // sits in the one direct light of light(), so the sky's cloud, the glass, the rain, the vapour and the water all
+  // take it. Fitted on two readings of Desktop 01 together: the lit undersides of the bank at the left and the halo
+  // of the two flares on the glass.
+  lowSunAir: 0.6, lowSunDeg: [9, 12],
   // The sun's half width, 0.2666 degrees, as cosines of the disc's edge and of its soft rim. STATED: MOTION 2.3 (0.5 degrees wide).
   discCos: [0.999985, 0.99999],
   // The disc's brightness over the direct light: kept from the stand-in the glass's glints were tuned against.
@@ -86,6 +93,9 @@ export const DECK = {
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
   throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
+  // A thin band clear of the shower's cloud has no thick layer over it: it takes only this share of the light
+  // under a thick layer, and stands in the sun's own light and the sky's. FITTED.
+  bandUnder: 0.3,
   // The bands past the shower's front stand under open sky, not under the deck: this share of the open sky's light
   // from overhead fills their undersides and sides (the blue that turns a sun-reddened cloud rose). A starting number.
   bandSkyShare: 0.9,
@@ -111,12 +121,8 @@ export const DECK = {
   // lit face sends on (massLit); and, against a thin band, the share of the many times scattered light (massUnder)
   // and of the open sky's light (massSky) on a body's shaded side. The two reads toward the sun, km (probeKm).
   // All FITTED by eye and by the form and colour measures of out/looks/sky/rows.py against the three approved pictures.
-  massShare: 0.7, massCoverCap: 0.5, massAcrossKm: 24, massAlongKm: 36, massRagged: 0.45, massEdgeSoft: 0.06,
-  massDepth: 4, massDepthPerKm: 6, massShut: 0.5, massLit: 0.15, massUnder: 0.5, massSky: 0.5, probeKm: [1, 3.5],
-  // FITTED and differing from the physics (D90, the picture wins): the extra low air the cloud's sunlit light is
-  // taken to cross, as a multiple of its true slant way under the layer's base, while the sun stands under
-  // lowSunDeg[0]; it falls to nothing by lowSunDeg[1]. Fitted to the lit undersides at the left of Desktop 01.
-  cloudRedden: 5, lowSunDeg: [9, 12],
+  massShare: 0.7, massCoverCap: 0.5, massAcrossKm: 10, massAlongKm: 18, massRagged: 0.45, massEdgeSoft: 0.06,
+  massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -154,14 +160,14 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
  * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of
  * three long waves (waveKm, a hundred km and over; turnDeg from the sun's bearing), steady in time, gathers the
  * masses where it stands over edge[1] and leaves the sky clear under edge[0]. Each wave's phase is the kind's seed
- * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 16963 lays the bank low toward the
+ * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 21940 lays the bank low toward the
  * sun's side and leaves the top and the side away from the sun clear, as the three approved pictures show.
  * Only `rainbow` has a deck yet; another kind wants its own seed and the seed handed to the shader.
  */
 export const BANK = {
-  seed: { rainbow: 16963 },
+  seed: { rainbow: 21940 },
   seedSteps: [0.6180339887, 0.7548776662, 0.569840291],
-  waveKm: [110, 140, 180], turnDeg: [0, 60, 120], edge: [0.44, 0.54],
+  waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.117, 0.131],
 } as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
