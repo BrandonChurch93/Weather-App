@@ -67,7 +67,7 @@ export const LOOKS: Readonly<Record<string, PanelLook>> = {
   rest: REST,
   hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.1 },
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
-  chosen: { keep: 0.9, tint: [0.04, 0.049, 0.095], sheen: [0.1, 0.1, 0.107], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0 },
+  chosen: { keep: 0.9, tint: [0.04, 0.049, 0.095], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0 },
 };
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';

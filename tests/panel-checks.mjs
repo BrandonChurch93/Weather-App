@@ -6,7 +6,8 @@
 //     on the control the page drew (its own box) to 1 device px, on the four sides of the tab pill and the search
 //     field, and the lit tab's glass on the panel the interface gave;
 //   - the colours, at scale 2, read at the same places of the approved Desktop 01 Now and of ours: the field's
-//     upper third, the pill beside its lit tab, the lit tab beside its word, each channel within 10;
+//     upper third, the pill beside its lit tab, the lit tab beside its word, and the lit tab's gradient at four
+//     rows from under its upper line to its foot, each channel within 10;
 //   - the field's upper edge is one bright line about 1 CSS px;
 //   - a panel is never a flat box: the field's upper third is lighter than its middle;
 //   - without the view the canvas is handed no panel and the page lays its own fill (the stand-in still in force).
@@ -27,6 +28,12 @@ const OUT = join(ROOT, 'out', 'work', 'panel-checks');
 mkdirSync(OUT, { recursive: true });
 const APPROVED = join(ROOT, 'references', 'approved', 'screens', 'desktop', 'Weather App - Desktop 01 Now - 2816x1584.png');
 /** MEASURED on the approved picture, device px at scale 2: the boxes of the three panels (left, top, right and bottom, the last two outside). */
+// The lit tab's gradient (the lead's reading of the approved picture, 1:08 PM MT Dec 5): the columns 1188 to 1208 of
+// the approved, left of the word, at the rows 112, 124, 136 and 160: from about 126, 133, 151 under the upper line
+// to about 65, 76, 105 at the foot. Read in both pictures from the lit tab's own left and upper sides, lines
+// included (the approved tab's: 1173.5 and 108), so the widths of the words do not move the reading.
+const APPROVED_LIT_WHOLE = [1173.5, 108, 1316, 180];
+const LIT_ROWS = [112, 124, 136, 160].map((row) => ({ name: `litRow${row}`, what: 'row', from: (1188 - 1173.5) / 2, to: (1208 - 1173.5) / 2, down: (row - 108) / 2 }));
 const APPROVED_BOXES = { field: [2116, 100, 2716, 188], pill: [1165, 100, 1652, 188], lit: [1174, 110, 1315, 178] };
 /** A channel of ours may stand this far from the approved picture's at the same place (the lead's bar, D214). */
 const COLOUR_WITHIN = 10;
@@ -69,6 +76,10 @@ const readPicture = (page, png, asks) =>
       } else if (ask.what === 'mean') {
         const [fx0, fy0, fx1, fy1] = ask.share, inset = Math.round(1.5 * k);
         out[ask.name] = mean(l + (r - l) * fx0, t + inset + (b - t - 2 * inset) * fy0, l + (r - l) * fx1, t + inset + (b - t - 2 * inset) * fy1);
+      } else if (ask.what === 'row') {
+        // One row of the box, a run of columns counted from the box's own left and upper sides (CSS px).
+        const y = Math.round(t + ask.down * k);
+        out[ask.name] = mean(l + ask.from * k, y, l + ask.to * k, y + 1);
       } else if (ask.what === 'line') {
         // Down one column through the upper edge: the rows lit over half the way from the ground to the brightest.
         const x = l + (r - l) * ask.acrossAt, rows = [];
@@ -126,7 +137,7 @@ await withApp(async ({ browser, origin }) => {
       // The lit tab lies in the pill, 4 CSS px inside its line: the walk begins nearer, on the pill's own glass, and at the tab's middle, clear of its round ends.
       ...(boxes.lit ? [{ name: 'lit', what: 'edges', scale: k, box: boxes.lit, acrossAt: 0.5, over: 70, back: 1 }] : []),
       { name: 'fieldLine', what: 'line', scale: k, box: boxes.field, acrossAt: 0.8 },
-      ...(scale === 2 && boxes.lit ? colourAsks(boxes, k) : []),
+      ...(scale === 2 && boxes.lit ? [...colourAsks(boxes, k), ...LIT_ROWS.map((ask) => ({ ...ask, scale: k, box: boxes.lit }))] : []),
     ];
     const seen = await readPicture(app.page, png, asks);
     const mine = { by: page.by, pillFill: page.pillFill, boxes, glass: {}, worstPx: 0 };
@@ -156,9 +167,9 @@ await withApp(async ({ browser, origin }) => {
     if (seen.fieldLine.cssPx < 0.5 || seen.fieldLine.cssPx > 2) failures.push(`scale ${scale}: the field's upper line is ${seen.fieldLine.cssPx} CSS px, wanted about 1`);
     if (scale === 2) {
       if (seen.fieldLine.luminance < 0.35) failures.push(`the field's upper line has a relative luminance of ${seen.fieldLine.luminance}, wanted about 0.5`);
-      const approved = await readPicture(app.page, readFileSync(APPROVED), [...colourAsks(APPROVED_BOXES, 2), { name: 'fieldLine', what: 'line', scale: 2, box: APPROVED_BOXES.field, acrossAt: 0.8 }]);
+      const approved = await readPicture(app.page, readFileSync(APPROVED), [...colourAsks(APPROVED_BOXES, 2), ...LIT_ROWS.map((ask) => ({ ...ask, scale: 2, box: APPROVED_LIT_WHOLE })), { name: 'fieldLine', what: 'line', scale: 2, box: APPROVED_BOXES.field, acrossAt: 0.8 }]);
       record.line.approved = approved.fieldLine;
-      for (const name of ['fieldUpperThird', 'fieldMiddle', 'pillBesideLit', 'litBesideWord']) {
+      for (const name of ['fieldUpperThird', 'fieldMiddle', 'pillBesideLit', 'litBesideWord', ...LIT_ROWS.map((ask) => ask.name)]) {
         const ours = seen[name], theirs = approved[name];
         if (!ours) continue;
         const off = Math.max(...ours.map((value, i) => Math.abs(value - theirs[i])));
