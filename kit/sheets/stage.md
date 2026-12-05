@@ -545,3 +545,22 @@ The ring the frame names (O13; D152, D153). `WorldFormat.ring` (`src/core/frame.
 MEASURED, the staged camera's own projection of the twelve hours, within 0.001 px. Tests: `tests/ring-format.test.ts`.
 
 The frame's reduced-motion word (the lead's order of Dec 5, 2026, 1:19 PM MT; law M10, MOTION 2.5). `WorldFrame.reducedMotion` (`src/core/frame.ts`, required) is true when the device asks for reduced motion and false in capture unless the page was told (`window.drawn.setReducedMotion(true)`). `stageFrame` carries `SceneInput.reducedMotion` to it, false when absent; no staging reads it. The runtime hands the mover's word into both frames it gives the world (`drawnFrame()` and `heldFrameOfOne()` in `src/capture/drawn.ts`). The world says what it received in `window.drawn.info().world.last.reducedMotion` (`src/world/index.ts`). A drawer reads `pass.frame.reducedMotion`; none does yet, so with the word false no picture moves. Tests: `tests/reduced-motion.test.ts` (the stage's half, in the gate) and `tests/reduced-motion.mjs` (the runtime's half, by hand on the built app).
+
+## 13. The floor round R4 blockout, critic A's faults (Dec 5, 2026, 3:21 PM MT)
+
+The kind a place shows (fault 4). An address that names no kind shows the kind its place's values give: `kindShown` in `src/scenes/index.ts` reads the address's kind, else the value `now.kind` (`KIND_VALUE` in `src/scenes/settings.ts`) where the config and a scene have it, and `stageFrame` writes it into the address every scene reads (and into the screen under Search). Before this the scene read `address.kind` alone and fell to the showcase moment's `rainbow` for every place. MEASURED through the source on the showcase day: Denver `rainbow`, Nampa `sunny`, Seattle `fog`, Atlanta `thunderstorm`, New York `clear_night`. Tests: `tests/kind-shown.test.ts`.
+
+iPhone Places (fault 3) is not changed: SCREENS screen 16 asks four in two rows only if both far cells pass, and names the fallback "one row of two domes at the near row's size ... a page then holds two places on iPhone, and the page dots count pages of two" (R33: "iPhone four (two under the fallback of the far row)"); the lead's D79 ruled that the fallback stands. Five places in pages of two are three pages, so three dots.
+
+Where the stand-ins stand, measured against the approved pictures with a grid (reference px):
+
+| Fault | What stands where now | Named settings |
+|---|---|---|
+| 10, Tonight | Each hour object on its label's column, its top a set drop under the label's top; the tube runs one drop under the objects' feet with its lowest point at the hover, and levels off toward the frame's edges; the sunrise glow stands between the two labelled hours its time falls between. A named hold, `HOURS_HELD_IN_RULED_BOX`, keeps the last hour's top inside the camera's framing test, 38 to 50 px lower than the pictures have it; it comes out when `tests/camera-shared.ts` reads the ribbon alone as Tonight's hero | `HOUR_POINTS`, `TOP_UNDER_LABEL_PX`, `END_SLOPE_SHARE`, `HOURS_AHEAD`, `HOURS_HELD_IN_RULED_BOX`, `HOURS_HELD_UNDER_TOP_PX` in `src/scenes/tonight/settings.ts` |
+| 11, Moon | The three stars inside the disc, drawn along the camera's line so the stand-in ball does not hide them, at one real size on every layout | `MOON_STARS`, `MOON_STARS_NEARER_SHARE` in `src/scenes/instruments.settings.ts` |
+| 12, Map | The storm cell over the storm's point (Atlanta's, from `STORM_POINTS_DEG`) and on the Rain layer alone | `CELL_LAYERS` in `src/scenes/map/settings.ts` |
+| 15, Sun | The sun on a half ellipse inside the arch, twice the width it had | `ARCH_SUN_SHARE`, `ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE` in `src/scenes/instruments.settings.ts` |
+| 16, This week | The icons at one real size on every layout (SP35), the largest the iPhone pitch leaves room for, so smaller than Desktop 03's; the pillars' heights as Desktop 03 has them | `ICON_SIDE_SHARE`, `ICON_GAP_SHARE`, `HEIGHT_SHARES` in `src/scenes/week/settings.ts` |
+| 18, Places | The weather inside each dome in the upper middle of the glass | `DOME_WEATHER_MIDDLE_SHARE`, `DOME_WEATHER_HEIGHT_SHARE` in `src/scenes/places/settings.ts` |
+
+Not changed, and why: the Map's slab is still a plain box wider than the country (the outline is the country's builder's; section 11); the iPhone pillars' width is the one real size of the glass (SP30); the instruments' and the storm's heights come from the camera's rows in `config/showcase.json`.

@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
 import { arg, flag } from './lib/record.mjs';
+import { roundLine } from './lib/rounds.mjs';
 
 const phase = Number(arg('phase', '0'));
 const lines = [];
@@ -343,10 +344,11 @@ async function phaseTwo() {
     }
   }
 
-  // 5. The floor round "R4 blockout" logged: a line of the log must name it; what it says is read by a person.
+  // 5. The floor round "R4 blockout" logged: the round's record, a line under the heading `## Rounds` of the log
+  // that begins `- R4 blockout`, not the first line that holds the name; what it says is read by a person.
   {
-    const named = progress.split('\n').find((line) => line.includes('R4 blockout'));
-    say(named ? 'BY HAND' : 'FAIL', 'the floor round "R4 blockout" is logged', named ? `kit/PROGRESS.md names it; read that it is the round's record: ${named.trim().slice(0, 160)}` : 'kit/PROGRESS.md does not name "R4 blockout"');
+    const named = roundLine(progress, 'R4 blockout');
+    say(named ? 'BY HAND' : 'FAIL', 'the floor round "R4 blockout" is logged', named ? `kit/PROGRESS.md, Rounds, holds its record; read it: ${named.trim().slice(0, 160)}` : 'kit/PROGRESS.md holds no line beginning "- R4 blockout" under the heading "## Rounds"');
   }
 
   // 6. The blockout plays from the deployed address: only a person, signed in, can see that.

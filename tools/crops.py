@@ -15,7 +15,7 @@ Writes out/work/crops/<name>/<region>-ours.png and <region>-approved.png, with <
 import argparse, os, sys
 sys.dont_write_bytecode = True  # these scripts import one another; no __pycache__ is left in tools/
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
-from pictures import READ_EDGE, ROOT, WORK, load, rel, save_png, source, unit_pair, unit_record, write_record
+from pictures import drawable, READ_EDGE, ROOT, WORK, load, rel, save_png, source, unit_pair, unit_record, write_record
 
 
 def grid_regions(size, edge=READ_EDGE):
@@ -70,7 +70,7 @@ def main():
     a = ap.parse_args()
     given = [parse_region(word) for word in a.region]
     if a.unit:
-        for row in unit_record(a.unit)['stills']:
+        for row in drawable(unit_record(a.unit)['stills']):
             if a.still and row['id'] != a.still:
                 continue
             ours, approved, _ = unit_pair(a.unit, row['id'])
