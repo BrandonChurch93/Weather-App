@@ -6,6 +6,7 @@ import type { ScreenDefinition } from './contract';
 import { markParts, type MarkLayout } from './reading/marks';
 import { readingParts } from './reading/parts';
 import { WIND_MARKS } from './reading/places';
+import { moved } from './shared/move';
 
 const SIDES = ['north', 'east', 'south', 'west'] as const;
 
@@ -50,4 +51,4 @@ const wind: ScreenDefinition = {
   },
 };
 
-export default wind;
+export default moved(wind);
