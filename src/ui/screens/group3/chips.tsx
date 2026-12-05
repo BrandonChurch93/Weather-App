@@ -31,6 +31,12 @@ export const CHIP_DOT = { plain: 6, selected: 10, ring: 2, selectedRing: 1.5, ha
 export const CHIP_FROM_DOT = { plain: 11, selected: 15.5, storm: 28 } as const;
 /** R24: a chip keeps this far from a chip already placed, a text block, the legend, the layer row, the time bar, the tab pill and the margin. */
 export const CHIP_CLEAR = 8;
+/**
+ * Ruling D159: on iPhone the selected chip with its note may stand this near the margin line, for approved
+ * iPhone 11 shows "Denver 9 mph Gusts 17" 4.4 px from it and the 8 px would take away a value the picture and
+ * section 4 both show. Every other chip, and the selected chip against everything but the margin, keeps `CHIP_CLEAR`.
+ */
+export const CHIP_CLEAR_SELECTED_NOTE_IPHONE = 4;
 /** The most chips a layout shows (kit/spec/DATA.md 7.6). */
 export const CHIP_CAP: Record<Group3Layout, number> = { desktop: 12, ipad: 11, iphone: 5 };
 
@@ -244,9 +250,11 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
   const cap = input.cap ?? CHIP_CAP[input.layout];
   const placed: PlacedChip[] = [];
   const points = new Map<string, ChipPoint>();
-  const inside = (body: Box): boolean =>
-    body.x >= input.within.x + clear && body.y >= input.within.y + clear && body.x + body.width <= input.within.x + input.within.width - clear && body.y + body.height <= input.within.y + input.within.height - clear;
-  const free = (body: Box): boolean => inside(body) && input.keepOut.every((box) => boxGap(body, box) >= clear);
+  const inside = (body: Box, edge: number): boolean =>
+    body.x >= input.within.x + edge && body.y >= input.within.y + edge && body.x + body.width <= input.within.x + input.within.width - edge && body.y + body.height <= input.within.y + input.within.height - edge;
+  /** How near the margin line this chip may stand (D159). */
+  const edgeOf = (chip: PlacedChip): number => (input.layout === 'iphone' && chip.kind === 'selected' && chip.note !== undefined ? CHIP_CLEAR_SELECTED_NOTE_IPHONE * input.scale : clear);
+  const free = (chip: PlacedChip): boolean => inside(chip.body, edgeOf(chip)) && input.keepOut.every((box) => boxGap(chip.body, box) >= clear);
   const apart = (a: Box, b: Box): boolean => boxGap(a, b) >= clear;
 
   for (const point of input.points) {
@@ -260,7 +268,7 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
     for (const side of SIDES) {
       for (const note of forms) {
         const chip = shape(input, point, kind, side, words, note);
-        if (free(chip.body) && placed.every((other) => apart(chip.body, other.body))) { found = chip; break; }
+        if (free(chip) && placed.every((other) => apart(chip.body, other.body))) { found = chip; break; }
       }
       if (found) break;
     }
@@ -268,7 +276,7 @@ export function placeChips(input: ChipsInput): PlacedChip[] {
       // The chip with no note, where only the notes of chips already placed stand in its way.
       for (const side of SIDES) {
         const chip = shape(input, point, kind, side, words, undefined);
-        if (!free(chip.body)) continue;
+        if (!free(chip)) continue;
         const shorter = new Map<PlacedChip, PlacedChip>();
         const gaveWay = placed.every((other) => {
           if (apart(chip.body, other.body)) return true;

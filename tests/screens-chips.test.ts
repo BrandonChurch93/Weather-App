@@ -7,7 +7,7 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { Value, Values } from '../src/ui/screens/contract';
-import { boxGap, CHIP_CLEAR, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type PlacedChip } from '../src/ui/screens/group3/chips';
+import { boxGap, CHIP_CLEAR, CHIP_CLEAR_SELECTED_NOTE_IPHONE, CHIP_FROM_DOT, chipParts, chipWords, labelWidth, placeChips, stormCity, type ChipKind, type ChipPoint, type PlacedChip } from '../src/ui/screens/group3/chips';
 import { chipRoom } from '../src/ui/screens/group3/chipRoom';
 import type { Layer } from '../src/ui/screens/group3/mapPlaces';
 import { typeWidth } from '../src/ui/type/width';
@@ -142,10 +142,35 @@ describe('the placing of the chips (R24)', () => {
 
   it('iPhone 09 and 11: the chips of the Mountain West view', () => {
     expect(shown(place('iphone', 'rain', IPHONE_09))).toEqual(['Denver 64° Light rain', 'Albuquerque 85°', 'El Paso 96°']);
-    // The picture's Denver label with "Gusts 17" ends 4.4 px from the margin, and the file's 8 px wins on numbers (SCREENS, line 9):
-    // at the picture's dot the note is dropped, and it stands as soon as the dot is 4 px further left.
-    expect(shown(place('iphone', 'wind', IPHONE_11))).toEqual(['Denver 9 mph', 'Albuquerque 12 mph', 'Boise 8 mph', 'El Paso 11 mph']);
-    expect(shown(place('iphone', 'wind', [['denver-co', 193, 437.1], ...IPHONE_11.slice(1)]))[0]).toBe('Denver 9 mph Gusts 17');
+    // D159: the picture's Denver label with "Gusts 17" ends 4.4 px from the margin line, and on iPhone the selected chip's
+    // note may stand to 4 px of it: at the picture's dot the note stands, and it is dropped once the label would pass the 4 px.
+    expect(shown(place('iphone', 'wind', IPHONE_11))).toEqual(['Denver 9 mph Gusts 17', 'Albuquerque 12 mph', 'Boise 8 mph', 'El Paso 11 mph']);
+    const denver = place('iphone', 'wind', IPHONE_11)[0]!;
+    expect(393 - 20 - (denver.label.x + denver.label.width)).toBeGreaterThanOrEqual(CHIP_CLEAR_SELECTED_NOTE_IPHONE);
+    expect(393 - 20 - (denver.label.x + denver.label.width)).toBeLessThan(CHIP_CLEAR);
+    expect(shown(place('iphone', 'wind', [['denver-co', 198.5, 437.1], ...IPHONE_11.slice(1)]))[0]).toBe('Denver 9 mph');
+  });
+
+  it('D159 is the selected chip\'s note on iPhone alone: another chip, and the selected chip on iPad, keep 8 px from the margin', () => {
+    // A plain chip whose label would end 6 px from the margin line goes to the left of its dot.
+    const values = valuesOf(['denver-co', 'albuquerque-nm']);
+    const frame = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
+    const room = chipRoom(frame, { ...BLOCKS.iphone.wind, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
+    const plain = chipWords('wind', 'albuquerque-nm', values, 'plain', false)!;
+    const x = 393 - 20 - 6 - labelWidth('iphone', plain, undefined) - CHIP_FROM_DOT.plain;
+    const chips = placeChips({ layout: 'iphone', scale: 1, points: [{ id: 'albuquerque-nm', x, y: 437.1, inFrame: true }], words: () => plain, kind: () => 'plain', ...room });
+    expect(chips.map((chip) => chip.side)).toEqual(['left']);
+    // The selected chip with no note keeps 8 px too: 6 px from the line it goes to the left.
+    const bare = { ...chipWords('wind', 'denver-co', values, 'selected', false)!, notes: [] };
+    const bareX = 393 - 20 - 6 - labelWidth('iphone', bare, undefined) - CHIP_FROM_DOT.selected;
+    expect(placeChips({ layout: 'iphone', scale: 1, points: [{ id: 'denver-co', x: bareX, y: 437.1, inFrame: true }], words: () => bare, kind: () => 'selected', ...room }).map((chip) => chip.side)).toEqual(['left']);
+    // iPad: the selected chip's note 6 px from the margin line is dropped.
+    const pad = frameLayout(1194, 834);
+    const padRoom = chipRoom(pad, { ...BLOCKS.ipad.wind, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
+    const noted = chipWords('wind', 'denver-co', values, 'selected', false)!;
+    const padX = 1194 - 44 - 6 - labelWidth('ipad', noted, noted.notes[0]) - CHIP_FROM_DOT.selected;
+    const onPad = placeChips({ layout: 'ipad', scale: 1, points: [{ id: 'denver-co', x: padX, y: 400, inFrame: true }], words: () => noted, kind: () => 'selected', ...padRoom });
+    expect(onPad.map((chip) => [chip.side, chip.note])).toEqual([['right', undefined]]);
   });
 
   it('keeps every chip 8 px from every other, from the blocks and from the margin, and no more chips than the cap', () => {
@@ -158,7 +183,8 @@ describe('the placing of the chips (R24)', () => {
         for (const other of chips) if (other !== chip) expect(boxGap(chip.body, other.body), `${chip.id} and ${other.id}`).toBeGreaterThanOrEqual(CHIP_CLEAR);
         for (const box of room.keepOut) expect(boxGap(chip.body, box), `${chip.id} and a block`).toBeGreaterThanOrEqual(CHIP_CLEAR);
         expect(chip.body.x).toBeGreaterThanOrEqual(room.within.x + CHIP_CLEAR);
-        expect(chip.body.x + chip.body.width).toBeLessThanOrEqual(room.within.x + room.within.width - CHIP_CLEAR);
+        const edge = layout === 'iphone' && chip.kind === 'selected' && chip.note !== undefined ? CHIP_CLEAR_SELECTED_NOTE_IPHONE : CHIP_CLEAR;
+        expect(chip.body.x + chip.body.width).toBeLessThanOrEqual(room.within.x + room.within.width - edge);
       }
     }
     const crowd: ChipPoint[] = Object.keys(CITIES).map((id, at) => ({ id, x: 300 + (at % 4) * 220, y: 240 + Math.floor(at / 4) * 60, inFrame: true }));

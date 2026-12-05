@@ -130,23 +130,20 @@ const map: ScreenDefinition = {
     // where it stands clear. A state that bares the screen shows none.
     if (!state.bare) {
       const title = mapTitle(address.view, phone, values.get('place.state'));
-      const warned = step === 0 ? stormCity(values) : null;
+      const points = mapCityPoints({ config: loadConfig(), format: { layout: frame.layout, width: frame.W, height: frame.H }, address, values });
+      // The warned cities are the ones the stage anchors on their storm's point; a stage that names none leaves it to the storm's gust among the cities' values.
+      const anchored = points.filter((point) => 'storm' in point && point.storm === true).map((point) => point.id);
+      const fallback = anchored.length === 0 ? stormCity(values) : null;
+      const warned = (id: string): boolean => step === 0 && (anchored.includes(id) || id === fallback);
       // The violet dot and its leader stand on Rain, where the chip speaks of the storm's end; on Wind the chip keeps a city's look and carries the storm's gust.
-      const kind = (id: string): ChipKind => (id === address.place ? 'selected' : id === warned && layer === 'rain' ? 'storm' : 'plain');
+      const kind = (id: string): ChipKind => (id === address.place ? 'selected' : warned(id) && layer === 'rain' ? 'storm' : 'plain');
       const words = (id: string): ChipWords | undefined => {
-        const now = chipWords(layer, id, values, kind(id), id === warned);
+        const now = chipWords(layer, id, values, kind(id), warned(id));
         // Away from step 0 a chip shows its forecast value for that step or no value: the source gives a city no value by the step, so the name stands alone.
         return now === undefined || step === 0 ? now : { name: now.name, notes: [], spoken: now.name, opensStorm: false };
       };
       const scale = phone ? Math.max(1, frame.s) : frame.s;
-      const chips = placeChips({
-        layout,
-        scale,
-        points: mapCityPoints({ config: loadConfig(), format: { layout: frame.layout, width: frame.W, height: frame.H }, address, values }),
-        words,
-        kind,
-        ...chipRoom(frame, { title, date, stamp, headline, line }),
-      });
+      const chips = placeChips({ layout, scale, points, words, kind, ...chipRoom(frame, { title, date, stamp, headline, line }) });
       const storms = values.ids('storm');
       parts.push(
         ...chipParts(chips, layout, scale, frame.layout === 'desktop', (chip) => {
