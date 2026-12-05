@@ -62,4 +62,15 @@ describe('film-tool', () => {
     expect(filters[0]).toContain('frameCtx.filter');
     expect(draw.indexOf('for (const ring of street.rings)')).toBeLessThan(draw.indexOf('frameCtx.filter = `blur'));
   });
+
+  it('the world-time guard holds the address\'s own instant: the hours the hand turns the sky on are taken off first', () => {
+    // Measured Dec 5, 2026, on main 4a332a9: the app adds `ahead=` to the address's instant, so through the drag of
+    // shot 3 world time moves by the cue sheet's hours. The guard read it as time moving with the frame number.
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toContain('window.drawn.hours.read()');
+    expect(tool).toContain('at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);');
+    expect(tool).toContain('new Date(Date.parse(shown) - Math.round(hoursTurned * 3600000)).toISOString()');
+    // The guard still compares the instant after the hours are off, never the hours themselves.
+    expect(tool.indexOf('at.worldTime = instantUnderTheHand')).toBeLessThan(tool.indexOf('first.worldTime !== at.worldTime'));
+  });
 });
