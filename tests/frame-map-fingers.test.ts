@@ -1,6 +1,10 @@
 // The Map's fingers: what the frame tells the runtime's hand for the Map's view (the shape agreed with the keeper).
 import { describe, expect, it } from 'vitest';
 import { createMapFingers, type MapHand } from '../src/app/mapFingers';
+import { createPointerHand, type PointerLike } from '../src/app/pointer';
+import { createStore, type StoreHost } from '../src/app/store';
+import type { AppConfig } from '../src/core/config';
+import { readJson } from './helpers';
 
 type Call = ['drag', number, number, number, { x: number; y: number } | null] | ['letGo'] | ['nudge', number, number, number, { x: number; y: number } | null];
 const made = (read: () => ReturnType<MapHand['read']> = () => null) => {
@@ -107,5 +111,96 @@ describe('the Map\'s fingers', () => {
     expect(fingers.key('+')).toBe(true);
     expect(fingers.rested()).toBeNull();
     expect(fingers.unwritten()).toBeNull();
+  });
+});
+
+// The pointer hand hands the Map's drags to the fingers, and the store writes a view not yet written on the way off the Map.
+
+describe('a press on the Map\'s scene', () => {
+  const SCENE = { scene: true };
+  const setUp = (on: boolean) => {
+    const calls: string[] = [];
+    const told = made();
+    const hand = createPointerHand({
+      view: () => ({ drag: (across, down) => void calls.push(`view.drag ${across} ${down}`), release: () => void calls.push('view.release') }),
+      onScene: (target) => target === SCENE,
+      frame: () => ({ left: 100, top: 40 }),
+      opening: () => false,
+      endOpening: () => undefined,
+      map: { on: () => on, fingers: told.fingers },
+    });
+    return { hand, calls, map: told.calls };
+  };
+  const at = (x: number, y: number, more: Partial<PointerLike> = {}): PointerLike => ({ pointerId: 1, pointerType: 'touch', clientX: x, clientY: y, target: SCENE, button: 0, ...more });
+
+  it('is the map\'s while the Map is on: it pans in the frame\'s CSS px and the view is not turned', () => {
+    const { hand, calls, map } = setUp(true);
+    hand.down(at(300, 240));
+    expect(hand.pressed()).toBe(true);
+    hand.move(at(330, 250));
+    expect(last(map)).toEqual(['drag', 30, 10, 1, null]);
+    hand.down(at(500, 250, { pointerId: 2 }));
+    expect(last(map)).toEqual(['drag', 30, 10, 1, { x: 315, y: 210 }]);
+    hand.up({ pointerId: 2 });
+    hand.up({ pointerId: 1 });
+    expect(last(map)).toEqual(['letGo']);
+    expect(hand.pressed()).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('turns the view as before while the Map is not on, and tells the map nothing', () => {
+    const { hand, calls, map } = setUp(false);
+    hand.down(at(300, 240));
+    hand.move(at(330, 250));
+    hand.up({ pointerId: 1 });
+    expect(calls).toEqual(['view.drag 30 10', 'view.release']);
+    expect(map).toEqual([]);
+  });
+
+  it('leaves a press on a control alone', () => {
+    const { hand, map } = setUp(true);
+    hand.down(at(300, 240, { target: {} }));
+    hand.move(at(330, 250, { target: {} }));
+    expect(map).toEqual([]);
+  });
+});
+
+describe('the Map\'s view on the way off the Map', () => {
+  const config = readJson<AppConfig>('config/showcase.json');
+  const hosted = (start: string) => {
+    const history = [start];
+    const host: StoreHost = {
+      href: () => new URL(history[history.length - 1], 'http://host.test').href,
+      push: (url) => void history.push(url),
+      replace: (url) => { history[history.length - 1] = url; },
+      listen: () => () => undefined,
+    };
+    return { host, history };
+  };
+
+  it('is written into the Map\'s own entry first, and the Map reopens on it', () => {
+    const { host, history } = hosted('/#/map?layer=wind');
+    const store = createStore(config, host, 'hash', '/');
+    let held: string | null = '41.5,-98,20';
+    store.onMapView(() => held);
+    store.nav.go('places');
+    expect(history.length).toBe(2);
+    expect(history[0]).toContain('view=41.5');
+    expect(store.address().route).toBe('places');
+    held = null;
+    store.nav.go('map');
+    expect(store.address().view).toBe('41.5,-98,20');
+    expect(store.address().layer).toBe('wind');
+  });
+
+  it('changes nothing with no view held, with the address\'s own view, or with a word that is no view', () => {
+    for (const held of [null, '39,-100,30', 'not a view']) {
+      const { host, history } = hosted('/#/map?view=39,-100,30');
+      const store = createStore(config, host, 'hash', '/');
+      const before = history[0];
+      store.onMapView(() => held);
+      store.nav.go('places');
+      expect(history[0]).toBe(before);
+    }
   });
 });

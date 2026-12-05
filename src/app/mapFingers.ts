@@ -9,7 +9,9 @@
 //     keys (one step, about the frame's middle), the arrow keys (one step of pan).
 //   rest: after a frame, the view to write by `replace`: the hand's, once no gesture holds it and it has stood
 //     still MAP_REST_BEATS.
-// PARTLY BUILT: the events of the page are not yet wired to this (src/app/main.tsx); the runtime has no hand yet.
+// The page's events reach this through src/app/pointer.ts (the pointers) and src/app/main.tsx (the wheel, a double
+// tap, the keys, the rest); a view not yet written goes into the Map's own address on the way off the Map
+// (src/app/store.ts, `onMapView`). Until the runtime has the hand (`Runtime.map`), nothing here is called.
 
 import { MAP_REST_BEATS, MAP_WHEEL_PX_PER_STEP } from './settings';
 

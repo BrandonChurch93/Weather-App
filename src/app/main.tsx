@@ -21,7 +21,7 @@ import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -31,6 +31,7 @@ import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
+import { createMapFingers, type MapHand } from './mapFingers';
 import { mapViewOf, type MapView } from './mapView';
 import { openingView } from '../ui/frame/opening';
 
@@ -71,6 +72,9 @@ const kept = {
     }
   },
 };
+
+/** What is not the scene: a part of the interface (a control, a panel, the dim behind Search, the review menu). */
+const SCENE_NOT = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
 
 /** The device's position, or null when it is refused, absent, or not given in 10 s. */
 const devicePosition = (): Promise<{ latitude: number; longitude: number } | null> =>
@@ -513,6 +517,8 @@ function start(): void {
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
     let pointerFrame: () => void = () => undefined;
+    /** After a frame: the Map's view goes into the address once it has rested (src/app/mapFingers.ts). */
+    let mapRested: () => void = () => undefined;
 
     // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
     // `drawn` as they stand: `view.drag` and `view.release` are on main; `view.point`, `view.pointAway` and
@@ -521,13 +527,26 @@ function start(): void {
       const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
       const touch: TouchCalls = live.drawn.touch;
       const frameElement = canvas.parentElement ?? canvas;
+      // The Map's view (O16): the fingers are the frame's, the hand and its motion the runtime's (`Runtime.map`,
+      // also `window.drawn.map`; read at each call, so nothing happens until the runtime has it).
+      const mapHand = (): MapHand | null => (live as { map?: MapHand }).map ?? (live.drawn as { map?: MapHand }).map ?? null;
+      const mapFingers = createMapFingers(mapHand);
+      const onScene = (target: unknown): boolean => target instanceof Element && target.closest(SCENE_NOT) === null;
+      // The Map is the screen shown, no move runs and the runtime has the hand.
+      const mapOn = (): boolean => shownAddress().route === 'map' && live.moveNow() === null && mapHand() !== null;
+      store.onMapView(() => mapFingers.unwritten());
+      mapRested = () => {
+        const view = mapFingers.rested();
+        if (view !== null && store.address().route === 'map' && view !== store.address().view) store.nav.set({ view }, 'replace');
+      };
       const hand = createPointerHand({
+        map: { on: mapOn, fingers: mapFingers },
         view: () => {
           const view = calls.view;
           return view && view.drag && view.release ? (view as ViewCalls) : null;
         },
         // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
-        onScene: (target) => target instanceof Element && target.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null,
+        onScene,
         frame: () => frameElement.getBoundingClientRect(),
         opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
         endOpening: () => calls.endOpening?.(),
@@ -546,6 +565,34 @@ function start(): void {
       window.addEventListener('pointerup', hand.up);
       window.addEventListener('pointercancel', hand.up);
       window.addEventListener('keydown', hand.key, true);
+      // The wheel and a double tap on the Map's scene zoom about the point; the page does nothing else with them.
+      const at = (event: MouseEvent) => {
+        const box = frameElement.getBoundingClientRect();
+        return { x: event.clientX - box.left, y: event.clientY - box.top };
+      };
+      frameElement.addEventListener('wheel', (event) => {
+        if (!mapOn() || !onScene(event.target)) return;
+        event.preventDefault();
+        const point = at(event);
+        // Lines and pages (`deltaMode` 1 and 2) as the wheel's own notches.
+        mapFingers.wheel(event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * MAP_WHEEL_PX_PER_STEP, point.x, point.y);
+      }, { passive: false });
+      frameElement.addEventListener('dblclick', (event) => {
+        if (!mapOn() || !onScene(event.target)) return;
+        event.preventDefault();
+        const point = at(event);
+        mapFingers.doubleTap(point.x, point.y);
+      });
+      // The + and - keys zoom on the Map wherever the focus is, outside a field that takes text; the arrow keys pan
+      // when the map itself has the focus (the element marked `data-map-focus`, the screen's to give).
+      window.addEventListener('keydown', (event) => {
+        if (!mapOn() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target !== null && target.closest('input, textarea, select, [contenteditable]') !== null) return;
+        const arrow = event.key.startsWith('Arrow');
+        if (arrow && (target === null || target.closest('[data-map-focus]') === null)) return;
+        if (mapFingers.key(event.key)) event.preventDefault();
+      });
     }
 
     if (!sized) {
@@ -590,6 +637,7 @@ function start(): void {
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
+      mapRested();
       if (takeTime(live)) flushSync(render);
       gate.drew();
       requestAnimationFrame(tick);
