@@ -23,6 +23,8 @@ export interface HeadingWords {
   /** "Until 11:00 PM EDT", or the state's words in the end line ("Ended 11:00 PM EDT"). */
   end: string | undefined;
   ended: boolean;
+  /** The slot of the state whose words stand as the end line, or undefined when the line is the storm's own. */
+  said?: string;
   /** The data note of R49, which follows the end line. */
   note: string | null;
 }
@@ -37,6 +39,7 @@ export function headingWords({ values, state }: Pick<ScreenProps, 'values' | 'st
     place: place === undefined ? undefined : where === undefined ? place.text : `${place.text}, ${where.text}`,
     end: stateLine ?? values.get('storm.until')?.text,
     ended: state.name === 'storm-ended',
+    said: stateLine === undefined ? undefined : 'end-line',
     note: state.note,
   };
 }
@@ -57,7 +60,7 @@ export function Heading({ words, layout, px }: { words: HeadingWords; layout: Gr
       ) : null}
       {words.end !== undefined || words.note !== null ? (
         <span className={`${styles.row} ${typeClass('line')}`} style={{ marginTop: px(at.until), ...ONE }} data-heading-end="">
-          {words.end}
+          {words.said !== undefined ? <span data-state-words={words.said}>{words.end}</span> : words.end}
           {words.note !== null ? <StateNote note={words.note} after={words.end !== undefined} /> : null}
         </span>
       ) : null}
