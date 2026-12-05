@@ -78,7 +78,7 @@ export const RAIN = {
   // and the share of its light a parted cell keeps.
     // `sky`: how many times a speck's share of the sky it gathers; `cover`: how much of what is behind it it covers,
   // against a speck (a rod of water as wide as the floor hides its ground; a speck is a fraction of the floor).
-  lead: { fromMm: 1.0, fullMm: 1.25, wide: 1.0, sun: 0.35, sky: 1.6, cover: 1.05, top: [0.5, 0.7], parts: [2.6, 0.48, 0.12] },
+  lead: { fromMm: 1.0, fullMm: 1.25, wide: 1.25, sun: 0.35, sky: 1.6, cover: 0.95, top: [0.5, 0.7], parts: [2.6, 0.48, 0.12] },
   // A bead on the belly is seen from this share of its hang on: it swells into sight just before it lets go, so few
   // hang there at once (the picture shows 0 to 2 in the middle window, and streaks leaving the rim).
   hangSeen: 0.6,
