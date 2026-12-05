@@ -63,7 +63,7 @@ export const PLATE = {
    */
   topMirror: 0.8,
   /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
-  topDew: 2.3,
+  topDew: 0.0,
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -77,7 +77,7 @@ export const PLATE = {
    * - `ripple`: a soft ring of ripples in the top's mirror about the middle: the most slope, the wavelength and the
    *   reach as shares of the plate's width. Starting numbers, by eye against the same two pictures.
    */
-  edgeLight: 0.45, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 10, rimThin: 7,
+  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 8, rimThin: 7,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
@@ -231,7 +231,7 @@ export const CLOUD = {
    *   of light() on the side that looks to it (grey with rose, never cream). Starting numbers, set by eye and by the
    *   means of icons/platform I12 and I17.
    */
-  milk: { rimShare: 0.09, softShare: 1.0, leastShare: 0.105, drawIn: 0.72, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.4, noise: 0.7, bright: 1.1, smokeBright: 0.09, sun: 0.5 },
+  milk: { rimShare: 0.09, softShare: 1.0, leastShare: 0.105, drawIn: 0.72, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.4, noise: 0.7, bright: 0.06, smokeBright: 0.01, sun: 0.5 },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
