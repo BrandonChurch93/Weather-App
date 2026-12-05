@@ -8,8 +8,11 @@
 
 import type { WebGLRenderer } from 'three';
 import { minutesOfLocalDay, parseInstant } from '../../core/time';
-import { PLACE_UTC_OFFSET_MINUTES } from '../../app/settings';
+import { utcOffsetMinutes } from '../../data/zones';
 import { createPipeline, type PipelineConfig } from '../pipeline';
+
+/** The place in whose day the test world's moment is read (the showcase's own place). */
+const TEST_WORLD_PLACE = 'denver-co';
 
 /** The flag every stand-in carries in code. */
 export const STAND_IN = true;
@@ -49,7 +52,10 @@ export function createTestWorld(options: TestWorldOptions): TestWorld {
   // round the day. No state is kept between frames.
   const momentMs = parseInstant((options.config as KindsConfig).kinds.rainbow.testTime);
   const momentMinutes = momentMs / 60000;
-  const momentOfDay = minutesOfLocalDay(momentMs, PLACE_UTC_OFFSET_MINUTES);
+  // The place's own clock at the moment, from the zones' table (D102, D112): no offset is written here.
+  const offsetMinutes = utcOffsetMinutes(TEST_WORLD_PLACE, momentMs);
+  if (offsetMinutes === null) throw new Error(`test world: no zone for the place ${TEST_WORLD_PLACE}`);
+  const momentOfDay = minutesOfLocalDay(momentMs, offsetMinutes);
   return {
     render(motionTimeBars, worldTimeMinutes) {
       let moved = worldTimeMinutes - momentOfDay;
