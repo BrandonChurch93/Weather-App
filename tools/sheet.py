@@ -20,7 +20,7 @@ import argparse, json, os, sys
 sys.dont_write_bytecode = True  # these scripts import one another; no __pycache__ is left in tools/
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
 from PIL import Image, ImageDraw
-from pictures import BG, INK, READ_EDGE, ROOT, WORK, config, fit, font, load, rel, save_jpg, source, unit_pair, unit_record, write_record
+from pictures import drawable, BG, INK, READ_EDGE, ROOT, WORK, config, fit, font, load, rel, save_jpg, source, unit_pair, unit_record, write_record
 
 PAIRS_A_SHEET = 8   # AGENTS.md, Showing the work: at most 8 pairs to a sheet
 GAP = 6
@@ -112,6 +112,10 @@ def unit_motion(unit, name, out, across=4, records=None):
         raise SystemExit(f'The rows of {unit} give no clip.')
     files = []
     for at, part in enumerate(clip['parts']):
+        # A part the page cannot draw (its own words, or the clip's) has no sheet; the pack says so.
+        if part.get('notDrawable') or clip.get('notDrawable'):
+            print(f'  clip part {part["name"]}: NOT DRAWABLE, no sheet: {part.get("notDrawable") or clip.get("notDrawable")}')
+            continue
         wanted = [n for n in clip['sheetFrameList'] if part['firstFrame'] <= n < part['firstFrame'] + part['frames']]
         frames = [(n, os.path.join(ROOT, clip['folder'], f'f{n:05d}.png')) for n in wanted]
         missing = [n for n, p in frames if not os.path.exists(p)]
@@ -142,7 +146,7 @@ def main():
     if a.form == 'pairs':
         found = []
         if a.unit:
-            for row in unit_record(a.unit)['stills']:
+            for row in drawable(unit_record(a.unit)['stills']):
                 if row.get('key'):
                     ours, approved, _ = unit_pair(a.unit, row['id'])
                     how = 'camera match' if row['compare'] == 'camera' else 'look comparison, not a camera match'

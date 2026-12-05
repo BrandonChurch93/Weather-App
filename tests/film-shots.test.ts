@@ -12,7 +12,8 @@ const hand = (days: string[] = recorded) => Object.assign(globalThis, { __FILM_B
 hand();
 import { parseAddress, ROUTES } from '../src/app/address';
 import type { AppConfig } from '../src/core/config';
-import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE } from '../src/film/settings';
+import { APP_FRAMES, FILM_PAGE, REAL_DATA_LINE, REAL_DATA_SCREEN } from '../src/film/settings';
+import { layerTexts } from '../src/film/texts';
 import { SHOT_STATES, shotState, streetFrame } from '../src/film/shots';
 import { CUTLIST, cueFrame, FILM_FRAMES, partAt, shotAt } from '../src/film/timeline';
 
@@ -81,15 +82,28 @@ describe('film-shots', () => {
     }
   });
 
-  it('the street is the fallback, its stand-ins named on the frame, and the app is not in the picture there', () => {
+  it('the street is the fallback, its stand-ins named in the state with no word of them on the frame, and the app is not in the picture there', () => {
     for (let frame = 0; frame < cueFrame('home:phone'); frame += 1) {
       const state = shotState(frame);
       expect(state.address).toBeNull();
       expect(state.layer.street).toEqual(streetFrame(frame));
       expect(state.layer.street!.fallback).toBe(true);
       expect(state.layer.street!.label).toContain('Stand-ins: phone box');
+      expect(layerTexts(state, { shortName: config.app.shortName })).toEqual([]);
       expect(state.layer.phone!.screen).toBe('asleep');
     }
+  });
+
+  it('the shot `tour:map` is the Map on the recorded day, and the real-data line stands in the band between the header and the country', () => {
+    expect(REAL_DATA_SCREEN).toBe('map');
+    for (const frame of [cueFrame('tour:map'), cueFrame('tour:dataline'), cueFrame('tour:play') + 40, cueFrame('desk:dark') - 1]) {
+      expect(shotState(frame).address).toMatch(/^\/map\?(step=\d+&)?recorded=\d{8}T\d{4}Z&size=desktop$/);
+    }
+    // Measured on the Map at 1920 by 1080 (Dec 5, 2026): the layer names end at y 181, the country's far edge is at y 286 or lower.
+    const half = (REAL_DATA_LINE.sizePx * 1.25) / 2;
+    expect(REAL_DATA_LINE.centre.y * FILM_PAGE.height - half).toBeGreaterThanOrEqual(181 + 8);
+    expect(REAL_DATA_LINE.centre.y * FILM_PAGE.height + half).toBeLessThanOrEqual(286 - 8);
+    expect(REAL_DATA_LINE.centre.x).toBe(0.5);
   });
 
   it('the icon on the home screen carries the app\'s short name and swells until it fills the pane', () => {

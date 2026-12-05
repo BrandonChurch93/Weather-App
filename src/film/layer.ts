@@ -53,11 +53,10 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
       const expected = layerTexts(state, names, Object.keys(panes));
 
       if (layer.street) {
-        // The plate (and the bow over it) under everything; the names of the stand-ins small on the frame, so none passes unnamed.
+        // The plate (and the bow over it) under everything. The names of its stand-ins are in the frame's state
+        // (`layer.street.label`, `layer.street.cue`) and in the record, never on the picture: no words stand on the
+        // film but the real-data line and Part 0's (the lead's ruling on round R4's fault 24, Dec 5, 2026).
         drawPlate(under, layer.street);
-        const note = box(over, { x: 40, y: 1010, width: 1400, height: 40 }, 'display:flex;gap:16px;align-items:center;', 'street-note');
-        words(note, layer.street.label, LABEL);
-        words(note, layer.street.cue, LABEL);
       }
       if (layer.room) box(under, WHOLE, `background:${DESK.room};`, 'room');
       if (layer.stage) box(under, WHOLE, `background:${STAGE.frost};`, 'frosted-stage');
