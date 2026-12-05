@@ -1,0 +1,99 @@
+// The street on the film page: the plate (and the bow over it) on one canvas
+// under the app, and what lies on the phone's glass (the screen's light, the
+// drops, the light sliding on the wet glass) over it. Drawn whole from
+// `streetFrame`'s answer; nothing is kept between frames but the loaded plate.
+
+import { FILM_PAGE } from '../settings';
+import type { StreetFrame, StreetRect } from './index';
+import { BOW, SCREEN_LIGHT, SHEEN, STREET } from './settings';
+
+const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
+let plate: HTMLImageElement | null = null;
+let plateFile: string | null = null;
+
+/** Loads the plate once, before the first frame. If the kept plate is not in the clone yet, the plate of the walk stands in and is named. */
+export async function loadStreet(): Promise<{ file: string; standsInForThePlate: boolean }> {
+  const urlOf = (file: string) => Object.entries(found).find(([path]) => path.endsWith(file.slice(file.lastIndexOf('/') + 1)))?.[1] ?? null;
+  const file = urlOf(STREET.plate) ? STREET.plate : STREET.plateUntilMerged;
+  const url = urlOf(file);
+  if (!url) throw new Error(`The street has no plate: neither ${STREET.plate} nor ${STREET.plateUntilMerged} is in the clone.`);
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  plate = image;
+  plateFile = file;
+  return { file, standsInForThePlate: file !== STREET.plate };
+}
+
+export const streetPlate = () => (plateFile === null ? null : { file: plateFile, standsInForThePlate: plateFile !== STREET.plate });
+
+/** The plate, covering the frame, pushed in by `scale`; then the bow's arcs over it. */
+export function drawPlate(parent: HTMLElement, street: StreetFrame): void {
+  if (!plate) throw new Error('The street was asked for before its plate was loaded.');
+  const canvas = document.createElement('canvas');
+  canvas.dataset.film = 'street';
+  canvas.width = FILM_PAGE.width;
+  canvas.height = FILM_PAGE.height;
+  canvas.style.cssText = 'position:absolute;left:0;top:0;';
+  const ctx = canvas.getContext('2d')!;
+  // A soft plate is drawn a little over the frame so the blur never shows the frame's edge.
+  const over = street.plate.soft ? 1 + (4 * STREET.softBlurPx) / FILM_PAGE.height : 1;
+  const k = Math.max(FILM_PAGE.width / plate.naturalWidth, FILM_PAGE.height / plate.naturalHeight) * street.plate.scale * over;
+  const width = plate.naturalWidth * k;
+  const height = plate.naturalHeight * k;
+  ctx.filter = street.plate.soft ? `blur(${STREET.softBlurPx}px) brightness(${STREET.softBrightness})` : 'none';
+  ctx.drawImage(plate, (FILM_PAGE.width - width) / 2, (FILM_PAGE.height - height) / 2, width, height);
+  ctx.filter = 'none';
+  if (street.bow && street.bow.drawn > 0) {
+    const cx = BOW.centre.x * FILM_PAGE.width;
+    const cy = BOW.centre.y * FILM_PAGE.height;
+    ctx.globalAlpha = BOW.strength;
+    ctx.lineWidth = BOW.bandPx;
+    BOW.colours.forEach((colour, i) => {
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.arc(cx, cy, BOW.radius * FILM_PAGE.width - i * BOW.bandPx, Math.PI, Math.PI * (1 + street.bow!.drawn));
+      ctx.stroke();
+    });
+    ctx.globalAlpha = 1;
+  }
+  parent.appendChild(canvas);
+}
+
+/** What lies on the phone's glass: the screen's light through bar 5, the drops, the plate's light on the wet glass. */
+export function drawGlass(parent: HTMLElement, street: StreetFrame, pane: StreetRect): void {
+  const lit = street.screenLight > 0 && street.screenLight < 1;
+  if (!lit && street.drops.length === 0 && street.sheen === null) return;
+  const glass = document.createElement('div');
+  glass.dataset.film = 'street-glass';
+  glass.style.cssText = `position:absolute;left:${pane.x}px;top:${pane.y}px;width:${pane.width}px;height:${pane.height}px;overflow:hidden;`;
+  if (lit) {
+    const light = document.createElement('div');
+    light.dataset.film = 'screen-light';
+    light.style.cssText = `position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,${SCREEN_LIGHT.colour},transparent 85%);opacity:${street.screenLight};`;
+    glass.appendChild(light);
+  }
+  if (street.sheen !== null) {
+    const band = document.createElement('div');
+    band.dataset.film = 'sheen';
+    const at = street.sheen * 100;
+    band.style.cssText = `position:absolute;inset:0;background:linear-gradient(100deg,transparent ${at - SHEEN.width * 50}%,rgba(255,214,150,${SHEEN.strength}) ${at}%,transparent ${at + SHEEN.width * 50}%);`;
+    glass.appendChild(band);
+  }
+  for (const drop of street.drops) {
+    const r = drop.r * pane.width;
+    const bead = document.createElement('div');
+    bead.dataset.film = 'drop';
+    bead.style.cssText = `position:absolute;left:${drop.x * pane.width - r}px;top:${drop.y * pane.height - r}px;width:${2 * r}px;height:${2 * r}px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.75),rgba(190,205,225,0.28) 55%,rgba(255,255,255,0.1));box-shadow:0 0 0 1px rgba(255,255,255,0.25);`;
+    glass.appendChild(bead);
+    if (drop.ring < 1) {
+      const ringR = r * (1 + 2.5 * drop.ring);
+      const ring = document.createElement('div');
+      ring.dataset.film = 'drop-ring';
+      ring.style.cssText = `position:absolute;left:${drop.x * pane.width - ringR}px;top:${drop.y * pane.height - ringR}px;width:${2 * ringR}px;height:${2 * ringR}px;border-radius:50%;border:1.5px solid rgba(255,255,255,${0.7 * (1 - drop.ring)});box-sizing:border-box;`;
+      glass.appendChild(ring);
+    }
+  }
+  parent.appendChild(glass);
+}
