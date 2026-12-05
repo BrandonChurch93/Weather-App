@@ -9,7 +9,7 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame, WorldIcon, WorldObject, WorldPanel } from '../core/frame';
+import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
@@ -234,6 +234,14 @@ export interface RuntimeOptions {
    * Agreed with the frame's builder, Dec 5, 2026.
    */
   face?: ((address: Address, size: FaceSize, at: FaceInstant) => Face) | null;
+  /**
+   * The interface's own hour ring on one frame (O13, D153; the seam's `WorldFormat.ring`): its middle and the radius of its centre
+   * line, CSS px of the frame, from the layout's own arithmetic, which alone knows the window's insets. Asked for every state staged,
+   * in capture and live, at rest and in a move, with the CSS px the frame is drawn at and the layout that state is staged in; null
+   * where that layout has no ring (Desktop). Pure: the same size gives the same answer. Left out or null: the format carries no ring
+   * and the stage takes the config's `camera.ring.<layout>.seen`, as before.
+   */
+  ring?: ((size: FaceSize) => WorldRing | null) | null;
   /**
    * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
    * null for a place it cannot place yet (`here` before it is located). Left out or null: the place list's own zones answer.
@@ -547,7 +555,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }) } : {}) },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
