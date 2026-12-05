@@ -12,13 +12,15 @@ export interface DayColumnProps {
   lit: boolean;
   /** Width of the column, reference px. */
   width: number;
+  /** The chance of rain, on a fourth row; a day without one leaves the row empty so the rows line up. */
+  pop?: Value;
   /** `line`: high and low on one line. `stack`: high over low. */
   form: 'line' | 'stack';
-  /** Tops of the rows inside the column, reference px: label, high, low (low is used by `stack`). */
-  rows: readonly [number, number, number];
+  /** Tops of the rows inside the column, reference px: label, high, low (low is used by `stack`), and the chance of rain. */
+  rows: readonly [number, number, number, number?];
 }
 
-export function DayColumn({ frame, name, high, low, lit, width, form, rows }: DayColumnProps) {
+export function DayColumn({ frame, name, high, low, pop, lit, width, form, rows }: DayColumnProps) {
   const mid = width / 2;
   return (
     <Box fill>
@@ -36,6 +38,7 @@ export function DayColumn({ frame, name, high, low, lit, width, form, rows }: Da
           {low ? <Put frame={frame} x={mid} y={rows[2]} align="centre"><T role="secondLine">{low.text}</T></Put> : null}
         </>
       )}
+      {pop && rows[3] !== undefined ? <Put frame={frame} x={mid} y={rows[3]} align="centre"><T role="chanceOfRain">{pop.text}</T></Put> : null}
     </Box>
   );
 }

@@ -22,24 +22,24 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/now.tsx",
-      "sha256": "8de51552fb75a0af3e4b3d7128b568df694439dc4f2d1cb80fd4eb58e3347b3e",
+      "sha256": "061b1c71449ee5ddd4434896d96d5d98acabb1a333fdfb5e1e0507d638ab4284",
       "says": "Screen 1, Now: the place block, the hero block, the next hours, the four readings and the week labels, each read from the value map by name."
     },
     {
       "name": "screen-tonight",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/tonight.tsx",
-      "sha256": "cc76363df6fc048b07b719b91be44c68521f449877365dd7e5e8ff6bc309fb3a",
-      "says": "The flat stand-in of the route /tonight: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "e019d687c29557b34d8665cf3ff1497db9c55c57be90cba0330506e5560625c3",
+      "says": "Screen 2, Tonight: the title, the summary and the hours of the night, each read from the value map by name."
     },
     {
       "name": "screen-week",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/week.tsx",
-      "sha256": "0b72eb608202e29a629fdd15441caba63bc9f8b490da8480c71966ae670dc4cb",
-      "says": "The flat stand-in of the route /week: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "8ad545f684d8debe441b77bc3113d95057348d183673a0e1234f9ae710019234",
+      "says": "Screen 3, This week: the title, the summary and the seven days, each read from the value map by name."
     },
     {
       "name": "screen-wind",

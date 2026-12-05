@@ -1,6 +1,7 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
+import type { CSSProperties } from 'react';
 import { copy, joined } from '../../copy';
-import type { ScreenPart, ScreenProps, Value, ValueName } from '../contract';
+import type { Place, ScreenPart, ScreenProps, Value, ValueName } from '../contract';
 import { DayColumn } from '../shared/DayColumn';
 import { Box, Put, T, WithUnit } from '../shared/Type';
 import { bare, numberOf, sentences, shortMinutes } from '../shared/words';
@@ -31,7 +32,7 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
       value: speed,
       before: dir?.text,
       third: gust ? copy.gusts.short(numberOf(gust.text)) : undefined,
-      spoken: dir && gust ? copy.readAloud.windReading(numberOf(speed.text), dir.spoken, numberOf(gust.text)) : copy.readAloud.reading(copy.page.wind, speed.spoken),
+      spoken: copy.readAloud.reading(copy.page.wind, [speed.spoken, dir?.spoken].filter(Boolean).join(' ') + (gust ? `, ${copy.gusts.short(numberOf(gust.text)).toLowerCase()}` : '')),
     });
   }
   const hum = get('hum.value');
@@ -59,7 +60,7 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
 }
 
 /** The place block: the place over the date line. It carries the screen's title. */
-export function placePart(props: ScreenProps, at: { x: number; y: number }, form: 'canonical' | 'short'): ScreenPart[] {
+export function placePart(props: ScreenProps, at: Place, form: 'canonical' | 'short', lineY: number): ScreenPart[] {
   const { frame, values, address } = props;
   const name = values.get('place.name');
   if (!name) return [];
@@ -77,7 +78,7 @@ export function placePart(props: ScreenProps, at: { x: number; y: number }, form
       content: (
         <Box>
           <Put frame={frame} y={0}><T role="title">{place}</T></Put>
-          {line !== '' ? <Put frame={frame} y={form === 'canonical' ? 29 : 27}><T role="body">{line}</T></Put> : null}
+          {line !== '' ? <Put frame={frame} y={lineY}><T role="body">{line}</T></Put> : null}
         </Box>
       ),
     },
@@ -88,12 +89,16 @@ export interface HeroRows {
   /** Tops inside the part, reference px: numeral, condition, feels line, note. */
   numeral: number;
   condition: number;
-  feels: number;
+  feels?: number;
   note?: number;
+  /** How far the numeral's box stands left of the block's edge, so the figure's own edge is on it. */
+  inset?: number;
+  /** The numeral's size over the role's, on a short phone. */
+  fit?: number;
 }
 
 /** The hero block: the temperature, the condition, the feels line and, where the layout has it, the note with its bar. */
-export function heroPart(props: ScreenProps, at: { x: number; y: number }, rows: HeroRows, feelsForm: 'canonical' | 'short' = 'canonical'): ScreenPart[] {
+export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsForm: 'canonical' | 'short' = 'canonical', title = false): ScreenPart[] {
   const { frame, values } = props;
   const temp = values.get('now.temp');
   if (!temp) return [];
@@ -108,12 +113,13 @@ export function heroPart(props: ScreenProps, at: { x: number; y: number }, rows:
     {
       name: 'hero',
       at,
+      title: title || undefined,
       spoken: condition && feels && high && low ? copy.readAloud.hero(bare(temp.text), condition.text, bare(feels.text), bare(high.text), bare(low.text)) : undefined,
       content: (
         <Box>
-          <Put frame={frame} x={-9} y={rows.numeral}><T role="heroNumeral">{temp.text}</T></Put>
+          <Put frame={frame} x={-(rows.inset ?? 0)} y={rows.numeral}><T role="heroNumeral" style={rows.fit ? ({ '--hero-fit': rows.fit } as CSSProperties) : undefined}>{temp.text}</T></Put>
           {condition ? <Put frame={frame} y={rows.condition}><T role="condition">{condition.text}</T></Put> : null}
-          {feelsLine !== '' ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
+          {feelsLine !== '' && rows.feels !== undefined ? <Put frame={frame} y={rows.feels}><T role="body">{feelsLine}</T></Put> : null}
           {lines.length > 0 && rows.note !== undefined ? (
             <>
               <Put frame={frame} y={rows.note}>
@@ -206,7 +212,8 @@ export interface WeekRow {
   height: number;
   form: 'line' | 'stack';
   rows: readonly [number, number, number];
-  space?: 'reference' | 'frame';
+  /** True when first, step, y, width and height are already px of the frame (the phone's bands). */
+  inFrame?: boolean;
 }
 
 /** The week's labels: one control a day, each opening This week. */
@@ -222,10 +229,10 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
     out.push({
       name: `day:${d}`,
       group: 'days',
-      at: { x: row.first + d * row.step - row.width / 2, y: row.y, width: row.width, height: row.height },
+      at: { x: row.first + d * row.step - row.width / 2, y: row.y, width: row.width, height: row.height, space: row.inFrame ? 'frame' : 'reference' },
       press: () => nav.go('week'),
       spoken: high && low && icon ? `${copy.readAloud.day(name.spoken, icon.spoken, bare(high.text), bare(low.text))}. ${copy.readAloud.opens(copy.screen.thisWeek)}` : `${name.spoken}. ${copy.readAloud.opens(copy.screen.thisWeek)}`,
-      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.width} form={row.form} rows={row.rows} />,
+      content: <DayColumn frame={frame} name={name} high={high} low={low} lit={d === 0} width={row.inFrame ? row.width / frame.s : row.width} form={row.form} rows={row.rows} />,
     });
   }
   return out;
@@ -233,8 +240,8 @@ export function weekRow(props: ScreenProps, row: WeekRow): ScreenPart[] {
 
 export function desktopParts(props: ScreenProps): ScreenPart[] {
   return [
-    ...placePart(props, { x: 50, y: 47 }, 'canonical'),
-    ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251 }),
+    ...placePart(props, { x: 50, y: 47 }, 'canonical', 31),
+    ...heroPart(props, { x: 50, y: 150 }, { numeral: -17, condition: 168, feels: 208, note: 251, inset: 13 }),
     ...hoursList(props),
     ...readingsGrid(props),
     ...weekRow(props, { first: 212, step: 163.9, y: 696, width: 120, height: 48, form: 'line', rows: [6, 24.5, 0] }),

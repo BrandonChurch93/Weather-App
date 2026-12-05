@@ -24,3 +24,18 @@ export const sentences = (text: string): string[] => text.split(/(?<=\.)\s+/).fi
 
 /** A temperature without its sign of degrees, for a spoken sentence that says the word: "64°" gives "64". */
 export const bare = (text: string): string => text.replace(copy.unit.degree, '');
+
+/** A written sentence block on two lines: the last sentence alone on the second, as SCREENS.md 4 sets each one. */
+export function twoLines(text: string): string[] {
+  const all = sentences(text);
+  return all.length < 2 ? all : [all.slice(0, -1).join(' '), all[all.length - 1]!];
+}
+
+/** The hour of the day a written hour names, 0 to 23: "8 PM" gives 20, "12 AM" gives 0. Null when it is not an hour. */
+export function hourOfDay(text: string): number | null {
+  const found = /^(\d{1,2})(?::\d{2})?\s/.exec(text);
+  if (!found) return null;
+  const late = text.endsWith(copy.unit.pm);
+  if (!late && !text.endsWith(copy.unit.am)) return null;
+  return (Number(found[1]) % 12) + (late ? 12 : 0);
+}

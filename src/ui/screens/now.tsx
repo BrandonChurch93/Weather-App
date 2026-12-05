@@ -5,9 +5,23 @@
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { desktopParts } from './now/desktop';
+import { ipadParts } from './now/ipad';
+import { phoneParts } from './now/phone';
+import { glanceParts, shortParts } from './now/small';
 
 function parts(props: ScreenProps): ScreenPart[] {
-  return desktopParts(props);
+  switch (props.frame.layout) {
+    case 'ipad':
+      return ipadParts(props);
+    case 'iphone':
+      return phoneParts(props);
+    case 'short':
+      return shortParts(props);
+    case 'glance':
+      return glanceParts(props);
+    default:
+      return desktopParts(props);
+  }
 }
 
 const now: ScreenDefinition = {
