@@ -117,6 +117,16 @@ export function moverFollow(mover: Mover, next: Shown, nowBars: MotionBars, opti
   return startLeg(settled, next, nowBars, options.underFinger);
 }
 
+/** Every state the mover holds, restated (the Map's view, folded into its address as the Map is left). No move starts or ends by it. */
+export function moverRestated(mover: Mover, restate: (shown: Shown) => Shown): Mover {
+  return {
+    ...mover,
+    shown: restate(mover.shown),
+    legs: mover.legs.map((leg) => ({ ...leg, from: restate(leg.from), to: restate(leg.to) })),
+    queued: mover.queued ? restate(mover.queued) : null,
+  };
+}
+
 /** Capture and the film: one move, exactly as long as written, on the bar it is told. A pure function of what it is handed. */
 export function moverOfMove(from: Shown, to: Shown, startedAtBars: MotionBars, options: { lengthBeats?: Beats; reducedMotion?: boolean } = {}): Mover {
   const move = moveBetween(from, to, options.lengthBeats);

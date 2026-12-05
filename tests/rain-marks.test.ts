@@ -88,6 +88,24 @@ describe('the rain\'s marks', () => {
     expect(VEIL_FRAG).toContain('light('); // no lamp of its own
   });
 
+  it('draws thin broken threads with a bright core and uneven specks (D193, D198)', () => {
+    expect(RAIN.streak.speckSize[0]).toBeLessThan(RAIN.streak.speckSize[1]); // uneven in size by seed
+    expect(RAIN.streak.speckSize[1]).toBeLessThanOrEqual(1); // never over the floor's width
+    expect(RAIN.streak.speckLight[1]).toBeGreaterThan(2 * RAIN.streak.speckLight[0]); // a few bright, most faint
+    expect(RAIN.streak.speckSkew).toBeGreaterThan(1);
+    expect(RAIN.streak.speckDark.share).toBeLessThan(0.5); // some with a dark side, not all
+    expect(RAIN.lead.core.soft).toBeLessThan(0.5); // most of the light at the axis is the core's
+    expect(RAIN.lead.core.narrow).toBeGreaterThan(1);
+    expect(RAIN.lead.parts.shape.tip).toBeLessThan(1); // a part thins upward: no square ends
+    expect(RAIN.lead.parts.gapLight).toBeGreaterThan(0); // the thread runs on between its parts
+    expect(RAIN.lead.foot.rim).toBeGreaterThan(0); // the bead at the foot has a dark rim
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    expect(u.uCore.value.z).toBe(RAIN.lead.foot.rim);
+    expect(u.uSpeck.value.w).toBe(RAIN.streak.speckLight[1]);
+    expect(RAIN_FRAG).toContain('uPartShape');
+    expect(RAIN_FRAG).not.toContain('Math.random');
+  });
+
   it('gives the veil no edge (D193): it thins to nothing at the rim, toward the sea and toward the belly', () => {
     expect(RAIN.veil.soft.side).toBeGreaterThanOrEqual(1); // no step at the oval's rim
     expect(RAIN.veil.soft.foot).toBeGreaterThan(0.2); // a long fade toward the sea

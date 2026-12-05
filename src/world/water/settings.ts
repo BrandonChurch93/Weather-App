@@ -101,10 +101,10 @@ export const CROWN = {
   // the middle of its place, as a share of the place; `warm`: the most of the sun's glint a bead of the plume shows
   // (the plume is pale, with a warm bead here and there: all glint, it read as a cloud of orange dots).
   burst: {
-    parts: 8, blobs: 3, outMS: [0.05, 0.25], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
+    parts: 8, blobs: 3, outMS: [0.04, 0.15], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
     sizeM: [0.0006, 0.0012], tilt: 0.5, dim: 0.22, most: 0.75,
-    fine: { cellMS: 0.07, share: 0.35, outMS: 0.3, sizeM: [0.0004, 0.0008], cover: [0.01, 0.06], stray: 0.5, warm: 0.4 },
-    blobWide: [0.5, 0.9], blobTall: [1.2, 2.0], blobOutMS: 0.07, blobUp: [0.05, 0.25], blobApart: 0.7, uneven: 0.35, blobFade: 0.5,
+    fine: { cellMS: 0.07, share: 0.28, outMS: 0.18, sizeM: [0.0004, 0.0008], cover: [0.01, 0.06], stray: 0.5, warm: 0.4 },
+    blobWide: [0.5, 0.9], blobTall: [1.2, 2.0], blobOutMS: 0.045, blobUp: [0.05, 0.25], blobApart: 0.45, uneven: 0.35, blobFade: 0.5,
   },
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows

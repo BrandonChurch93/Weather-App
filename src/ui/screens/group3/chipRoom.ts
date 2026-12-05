@@ -54,6 +54,43 @@ export function linesIn(text: string, size: number, weight: MeasuredWeight, widt
 }
 
 /**
+ * A run of words broken into the fewest lines that fit `width` px, the breaks set so that the longest line is as
+ * short as it can be (the first of two equal ways): the iPhone pictures 09 to 12 break their headlines so
+ * ("Heat in the" over "Southwest.", "Wind across" over "the Plains."). By the type's own widths, so the same
+ * words break the same way in every browser.
+ */
+export function balancedLines(text: string, size: number, weight: MeasuredWeight, width: number): string[] {
+  const words = text.split(' ').filter((word) => word.length > 0);
+  const count = linesIn(text, size, weight, width);
+  if (count <= 1 || words.length <= count) return count <= 1 ? [words.join(' ')] : words;
+  const wide = (from: number, to: number): number => typeWidth(words.slice(from, to).join(' '), size, weight);
+  // best[k][i]: the least longest line when the words from i on stand in k lines, and where the first of them ends.
+  const best: { longest: number; end: number }[][] = [];
+  for (let k = 1; k <= count; k += 1) {
+    best[k] = [];
+    for (let i = words.length - k; i >= 0; i -= 1) {
+      if (k === 1) {
+        best[k]![i] = { longest: wide(i, words.length), end: words.length };
+        continue;
+      }
+      let found = { longest: Infinity, end: i + 1 };
+      for (let end = i + 1; end <= words.length - (k - 1); end += 1) {
+        const longest = Math.max(wide(i, end), best[k - 1]![end]!.longest);
+        if (longest < found.longest) found = { longest, end };
+      }
+      best[k]![i] = found;
+    }
+  }
+  const lines: string[] = [];
+  for (let k = count, i = 0; k >= 1; k -= 1) {
+    const end = best[k]![i]!.end;
+    lines.push(words.slice(i, end).join(' '));
+    i = end;
+  }
+  return lines;
+}
+
+/**
  * The places of the Map's blocks. Short: the same blocks in the frame's own px (two columns, the text in the
  * left one). On a phone the legend stands under the line: the pictures' line is one line (iPhone 09 to 12),
  * and a line that takes more moves the legend down by its further lines.

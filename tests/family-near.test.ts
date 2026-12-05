@@ -1,0 +1,54 @@
+// The family's suns as the scene's small lights (the lead's D127 item 6, D165 item 4, D199 item 5): each sun's ball is
+// handed to light() where it stands, with its own radius and no colour number of its own, and the cloud's mass takes it
+// by a named share; nothing changes where the share is not named.
+import { describe, expect, it } from 'vitest';
+import type { WorldFrame } from '../src/core/frame';
+import { dressOf, iconPieces, sunLights } from '../src/world/family';
+import { glassFrag } from '../src/world/glass/shaders';
+import { nearUniforms, setNear } from '../src/world/light/bodies';
+import { NEAR } from '../src/world/light/settings';
+import { CLOUD, ICON, PLACES, STAND_IN_CLOUD_BESIDE_SUN, SUN } from '../src/world/family/settings';
+
+const W = 0.12, T = 0.012;
+const object = (id: string, part: string, x: number, values: Record<string, unknown>, box: [number, number, number]) => ({ id, part, at: { position: [x, 0.02, -1], scale: [1, 1, 1] }, box, values });
+const frame = (codes: readonly string[]): WorldFrame => ({
+  motionBars: 0, air: { windFromDeg: 0, windMph: 0 }, camera: { position: [0, 0.3, 1], focalPx: 2000, headingDeg: 0 },
+  objects: codes.flatMap((code, index) => [object(`now.plate.${index}`, 'platforms', index * 0.2, { index }, [W, T, W]), object(`now.plate.${index}.icon`, 'small-icons', index * 0.2, { index, code }, [W * ICON.spanShare, W * ICON.spanShare, W * ICON.spanShare])]),
+}) as unknown as WorldFrame;
+
+describe('the family: the suns as the small lights of light()', () => {
+  it('one light a sun, at the ball, of the ball\'s radius, in the frame\'s order; none for an icon with no sun', () => {
+    const lights = sunLights(frame(['I12', 'I01', 'I03', 'I17']));
+    expect(lights.length).toBe(2);
+    const span = W * ICON.spanShare, ball = iconPieces('I01', span, 'medium').find((piece) => piece.place === 'sun')!;
+    expect(lights[0].radiusM).toBeCloseTo(ball.acrossM! / 2, 9);
+    expect(lights[0].centreM[0]).toBeCloseTo(0.2 + PLACES.I01.sun[0] * span, 9);
+    expect(lights[1].centreM[0]).toBeCloseTo(0.4 + PLACES.I03.sun[0] * span, 9);
+    expect(lights[1].radiusM).toBeLessThan(lights[0].radiusM);
+    for (const light of lights) { expect(light.centreM[1]).toBeGreaterThan(0.02); expect(light.radiusM).toBeGreaterThan(0); }
+  });
+  it('the colour is the inner light through the amber, no number of its own; red most, blue least', () => {
+    const [light] = sunLights(frame(['I01']));
+    expect(light.colour).toEqual(SUN.amberAcross.map((across) => SUN.glow * Math.exp((-across * SUN.climb) / 2)));
+    expect(light.colour[0]).toBeGreaterThan(light.colour[1]); expect(light.colour[1]).toBeGreaterThan(light.colour[2]);
+    expect(Math.max(...light.colour)).toBeLessThanOrEqual(SUN.glow);
+  });
+  it('the same frame gives the same lights, and they fit what light() holds', () => {
+    const week = frame(['I01', 'I03', 'I01', 'I12', 'I17', 'I12', 'I03']);
+    expect(sunLights(week)).toEqual(sunLights(week));
+    expect(sunLights(week).length).toBeLessThanOrEqual(NEAR.count);
+    const u = nearUniforms(); setNear(u, sunLights(week));
+    expect(u.uGlowAt.value[3]).toBeCloseTo(sunLights(week)[0].radiusM, 9);
+  });
+  it('the mass takes light()\'s nearby by a named share; only the cloud before a sun of its own', () => {
+    const span = 0.05, cloud = (code: 'I03' | 'I12' | 'I17') => dressOf(iconPieces(code, span, 'medium').find((piece) => piece.name === 'cloud')!, 'medium');
+    expect(cloud('I03').milk!.near).toBe(CLOUD.milk.near); expect(CLOUD.milk.near).toBeGreaterThan(0);
+    // Only the cloud that stands before a sun of its own: a neighbour's sun warmed the rain cloud's lower right and took its upper left over lower right from 1.55 to 1.12 (MEASURED, Desktop row), away from the picture's 2.18.
+    expect(cloud('I12').milk!.near).toBeUndefined(); expect(cloud('I17').milk!.near).toBeUndefined();
+    // The stand-in's own share of the sun is off now the ball is a light of light().
+    expect(STAND_IN_CLOUD_BESIDE_SUN).toBe(false);
+    expect(cloud('I03').milk!.sun).toBe(CLOUD.milk.sun); expect(cloud('I03').milk!.sunEven).toBeUndefined();
+    const small = glassFrag(0, false, 'solid', false, { small: true, body: 3 });
+    expect(small).toContain('if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby) * uMilkNear;');
+  });
+});

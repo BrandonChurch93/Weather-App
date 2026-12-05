@@ -30,6 +30,35 @@ describe('the far bands: a low sight line averages the bands shorter than its ru
     }
   });
 
+  it('gives the eye less of a far band\'s even light, and none of the field\'s edge as a circle (D205)', () => {
+    expect(SKY).toContain('* (1.0 - farRun * ');
+    expect(DECK.farLitShut).toBeGreaterThan(0);
+    expect(DECK.farLitShut).toBeLessThanOrEqual(1);
+    // The edge's distance changes with the bearing and lies farther on the side away from the sun; the measure stays
+    // over nought whatever the field reads (the noise is 0 to 1).
+    expect(SKY).toContain('float rim = dist * (1.0 + ');
+    expect(SKY).toContain(', rim), 1.0, w);');
+    expect(DECK.fieldEdgeRag).toBeGreaterThan(0);
+    expect(DECK.fieldEdgeRag).toBeLessThan(1);
+    expect(DECK.fieldEdgeAwayTimes).toBeGreaterThanOrEqual(1);
+    expect(DECK.fieldEdgeSunCos[0]).toBeLessThan(DECK.fieldEdgeSunCos[1]);
+  });
+
+  it('lights the sheet toward its rim from the open horizon and sky, none of it overhead (D205)', () => {
+    expect(SKY).toContain('vec3 underEdge = (uHorizonLight * ');
+    expect(SKY).toContain('+ underEdge + zen');
+    const step = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const share = (km: number) => step(DECK.underEdgeKm[0], DECK.underEdgeKm[1], km);
+    // Overhead to 60 degrees up the layer's base is under 1 km out; two thirds down the frames it is 9 to 13 km out.
+    expect(share(DECK.baseKm / Math.tan((60 * Math.PI) / 180))).toBe(0);
+    expect(share(DECK.underEdgeKm[0])).toBe(0);
+    expect(share(9)).toBeGreaterThan(0.5);
+    expect(share(13)).toBe(1);
+    expect(DECK.underEdgeShare).toBeGreaterThan(0);
+    expect(DECK.underEdgeSky).toBeGreaterThan(0);
+    expect(DECK.underEdgeSunCos[0]).toBeLessThan(DECK.underEdgeSunCos[1]);
+  });
+
   it('puts a far streak about a degree apart a few degrees up, where the near bands were a few px', () => {
     // The height of the layer's middle over the slope gives the distance; one tile across at that distance, in degrees.
     const mid = (DECK.topKm + DECK.baseKm) / 2;

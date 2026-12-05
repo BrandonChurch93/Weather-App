@@ -29,7 +29,7 @@ float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpeckShut; uniform vec4 uSpeck; uniform vec3 uSpeckSkew; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
@@ -52,6 +52,11 @@ void main(){
   // The floor (MOTION, Planner's ruling Dec 4): the seen width, where the soft edge is half gone, is never under
   // the floor; the card is wider than the seen width by the soft edge's share.
   float seen = max(D, minW * mix(uFine.z, 1.0, bead));
+  // The specks are of uneven size (the lead's order, D193: few, small, bright points of uneven size): a mark with no
+  // streak is drawn at a seeded share of the floor, most of them small and a few large, by the drop's own seed.
+  // A mark of middle length has the same small head: its water is in its line, not in a wedge at its foot.
+  float speckOnly = (1.0 - lead) * (1.0 - bead);
+  seen *= mix(1.0, mix(uSpeck.x, uSpeck.y, safePow(fract(aSlot2.z * 11.3 + 0.27), uSpeckSkew.x)), speckOnly);
   // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
   // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
   float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(aSlot.w * 0.001 / lineW, 1.0);
@@ -106,7 +111,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck, uBeadB; uniform vec3 uFleckB;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -125,7 +130,9 @@ void main(){
   float k0 = 1.0 - clamp(up / max(tap, 1e-3), 0.0, 1.0);
   // The head narrows fast above its round end. A bead closes as a ball does, round above as below.
   float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
-  float r = rs * mix(k0 * k0, sqrt(max(1.0 - upK * upK, 0.0)), ball);
+  // A fat drop is a teardrop (D217): round below, and above the ball its outline is drawn out thin to a point where
+  // its thread begins. A speck closes as an egg does.
+  float r = rs * mix(k0 * k0, safePow(max(1.0 - upK * upK, 0.0), mix(0.5, uBeadB.y, vKind.x)), ball);
   float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * mix(k0, 1.0, ball) * step(up, tap);
   // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
   // the card's width read as a bead on every one. The streak ends as a line does.
@@ -149,19 +156,36 @@ void main(){
   float soft = uBreak.w * nParts / lenFloors; float share = mix(uPart.x, uPart.y, n1);
   float whole = smoothstep(share + soft, share - soft, fr) * mix(1.0, smoothstep(0.0, 2.0 * soft, fr), step(0.5, cellId));
   float partWide = mix(1.0, mix(uPart.z, uPart.w, n2), vLead.x);
+  // A part is a drop of the thread, not a dash with square ends (the lead's eye, D198): round at its low end,
+  // thinning upward to this share of its width at its top, where the thread runs on thin to the next part, and each
+  // part of its own light by its seed.
+  float partUp = clamp(fr / max(share, 1e-3), 0.0, 1.0);
+  partWide *= mix(1.0, mix(uPartShape.y, 1.0, smoothstep(0.0, uPartShape.x, partUp) * (1.0 - smoothstep(0.45, 1.0, partUp))), vLead.x);
+  float partLight = mix(uPartShape.z, 1.0, fract(n0 * 29.3 + 0.13));
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
-  float across = px / max(vHead.y * partWide * mix(1.0, mix(uLeadLight.y, 1.0, down), vLead.x), 1e-3);
+  // The foot (D217): where a streak ends in a drop, the thread widens into it over its last share, so the drop is
+  // the thread's own swelling and not a dot set on a line's end.
+  float footOn = step(fract(vInfo.z * 5.9 + 0.43), uFoot.x) * step(0.999, vLead.x) * (1.0 - vKind.x);
+  float footK = mix(uFoot.y, uFoot.z, fract(vInfo.z * 9.7 + 0.11));
+  float swell = smoothstep(1.0 - uFleckB.z, 1.0, down); swell *= swell * footOn;
+  float across = px / max(vHead.y * partWide * mix(1.0, mix(uLeadLight.y, 1.0, down), vLead.x) * mix(1.0, footK, swell), 1e-3);
   // The line's soft edge dies before the card's own edge, so a wide part is never cut square.
-  float hair = exp(-across * across) * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, hb, h), vLead.x) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
-  hair *= mix(1.0, mix(uBreak.z, 1.0, whole), smoothstep(0.0, 0.3, vLead.x));
+  // A streak is a hair-thin line with a brighter core (the lead's order, D193): a narrow bright core of water inside
+  // a soft pale line, not one blunt bar of even light. The core is this share of the line's light at its axis.
+  float line = exp(-across * across); line = mix(line, uCore.x * line + (1.0 - uCore.x) * exp(-across * across * uCore.y), leadL);
+  float hair = line * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, hb, h), vLead.x) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
+  hair *= mix(1.0, mix(uBreak.z, partLight, whole), smoothstep(0.0, 0.3, vLead.x));
   // A speck that has let go of the belly keeps this share of its tail's light: with none it is a round dot.
   hair *= mix(1.0, mix(1.0, uSpeckRound.y, smoothstep(0.0, 0.35, vHead.w)), speck);
   // The foot (the lead's order, piece 8): a share of the long streaks end in a round bead of the streak's own light,
   // by the streak's seed, of uneven size, a little wider than the line; the rest end as a line does.
-  float footOn = step(fract(vInfo.z * 5.9 + 0.43), uFoot.x) * step(0.999, vLead.x) * (1.0 - vKind.x);
-  float footR = vHead.y * mix(uFoot.y, uFoot.z, fract(vInfo.z * 9.7 + 0.11));
-  float foot = smoothstep(1.25 * footR, 0.6 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
+  float footR = vHead.y * footK;
+  float foot = smoothstep(1.4 * footR, 0.4 * footR, length(vec2(px, h - 1.25 * footR))) * footOn * vHead.z;
   hair = max(hair, foot);
+  // The bead at the foot has a dark rim (D193): a ball of water bends the light of what stands behind it away at its
+  // edge, so a thin ring about it, strongest under it, hides this share of the ground and adds no light.
+  float footD = length(vec2(px, h - 1.25 * footR));
+  float footRim = smoothstep(0.85 * footR, 1.1 * footR, footD) * smoothstep(1.45 * footR, 1.15 * footR, footD) * smoothstep(0.5, 0.4, abs(px)) * footOn * vLead.y * uCore.z;
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);
   float lit = mix(uShade.w, 1.0, vInfo.w);
@@ -178,19 +202,38 @@ void main(){
   // The bead at a streak's foot is the streak's own water gathered: it is white as its streak for this share, and
   // shows the world upside down for the rest.
   beadCol = mix(beadCol, fineCol * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide)), uLeadSky.z);
+  // A fat drop is bright over most of its body, brightest low on the sun's side (D217): its light is the lens's,
+  // gathered by a ball many times a thread's width.
+  float beadLit = smoothstep(-0.7, 0.7, (1.0 - uBeadB.z) * sunSide + uBeadB.z * ny);
+  beadCol *= uBeadB.x * mix(uBead.z, 1.0, beadLit);
   vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
+  // The specks are uneven by seed (D193): the larger a speck the brighter, most of them faint and a few bright, and
+  // a share of them show a dark side, away from the sun, as a ball of water does.
+  float speckOnly = (1.0 - leadL) * (1.0 - vKind.x); float speckBy = safePow(fract(vInfo.z * 11.3 + 0.27), uSpeckSkew.x);
+  col *= mix(1.0, mix(uSpeckSkew.z, 1.0, smoothstep(-0.5, 0.5, sunSide)), speckOnly * step(fract(vInfo.z * 17.9 + 0.61), uSpeckSkew.y));
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
+  // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge, vKind.x * step(hair, body));
+  col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge + uBeadB.w * beadLit, vKind.x * step(hair, body));
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
   // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
   float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
   float aHair = hair * uGain.z * mix(1.0, uLeadSky.y, leadL);
   // The specks are the quieter voice: they keep this share of their light beside the long streaks.
-  float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(leadL, vKind.x)) * vLead.y;
+  float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(leadL, vKind.x)) * vLead.y
+    * mix(1.0, mix(uSpeck.z, uSpeck.w, speckBy), speckOnly);
   // A mark of rain is a lens: it adds the light it gathers to what stands behind it and hides little of it (the
   // picture's marks show the same colour of their own on the pink sky and on the blue).
-  gl_FragColor = vec4(col * a, a * uAdd.x);
+  // The dark mark of a fat drop (D177's last item, D217): a ball of glass bends the dark sea into a thin mark along
+  // its edge away from the sun. It is thin and follows the edge, its width wanders by the drop's seed, and it is
+  // never in the ball's middle and never a ring. There it hides a share of the ground and adds no light.
+  vec2 fq = vec2(px * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 0.5) / max(rs, 1e-3);
+  float fAng = atan(fq.y, -fq.x) - uFleck.z - 0.5 * (fract(vInfo.z * 23.1 + 0.57) - 0.5); // 0 on the side away from the sun
+  float rag = 1.0 + uFleckB.y * (2.0 * abs(fract(fAng * 1.7 + vInfo.z * 13.0) - 0.5) - 0.5);
+  float fleck = smoothstep(1.0, 0.5, abs(length(fq) - uFleck.y) / (uFleck.w * rag)) * smoothstep(uFleckB.x, 0.5 * uFleckB.x, abs(fAng))
+    * vKind.x * body * step(hair, body) * min(vInfo.y, 1.0) * vLead.y * uFleck.x;
+  float hid = max(footRim, fleck);
+  gl_FragColor = vec4(col * a * (1.0 - hid), max(a * uAdd.x, hid));
 }`;
 
 // The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline
