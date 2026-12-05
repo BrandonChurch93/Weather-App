@@ -1,0 +1,248 @@
+// 3. The moves (kit/spec/MOTION.md, 9.2 to 9.4). One typed table, and
+// `moveState`, a pure function of the move, the bar it started on and the bar
+// it is now. A move never changes motion time: the weather keeps its own
+// clock through every move (9.2, M11), and `MoveState.weatherBars` hands the
+// caller that same motion time back so a test can prove it.
+
+import type { MotionBars } from '../core/time';
+import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clock';
+import { ease, form, unform, type EaseWord, type GlassState, type MoveWord } from './ease';
+import {
+  ARRIVAL_GAP_BEATS, BOW_LEAD_BEATS, BOW_LONG_MOVE_BEATS, FORM_BEATS, HOUR_MOVE_MIN_BEATS, HOVER_BEATS, KIND_BEATS,
+  OPENING_FILM_SWELL_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, PLACE_BEATS, REDUCED_FADE_BEATS, RELEASE_BEATS,
+  SCREEN_BEATS, SCROLL_STOP_BEATS, SIZE_REFLOW_BEATS, SKY_HOURS_PER_BEAT, TAB_BEATS,
+} from './settings';
+
+export type MoveName =
+  | 'opening-first' | 'opening-later' | 'opening-film' | 'kind-to-kind' | 'place-to-place' | 'screen-to-screen'
+  | 'tab-to-tab' | 'size-to-size' | 'hour-to-hour' | 'hours-settle' | 'hover' | 'pressed' | 'release' | 'scroll-stop' | 'reduced-fade';
+
+/** One thing that travels or arrives inside a move. Beats count from 0 at the move's start: the kit's "beat 1" runs from 0 to 1. */
+export interface Traveller { name: string; word: MoveWord; fromBeat: Beats; toBeat: Beats }
+
+export interface MoveSpec {
+  name: MoveName;
+  from: string;
+  to: string;
+  lengthBeats: Beats;
+  word: EaseWord;
+  cameraMoves: boolean;
+  travels: readonly Traveller[];
+  /** Beat, from 0, from which the old weather stops being born. Null: the weather stays and never stops. */
+  oldWeatherEndsBeat: Beats | null;
+  /** Beat, from 0, on which the new weather starts. Null: the weather stays and never stops. */
+  newWeatherStartsBeat: Beats | null;
+  /** The place in the kit. */
+  source: string;
+}
+
+const t = (name: string, word: MoveWord, fromBeat: Beats, toBeat: Beats): Traveller => ({ name, word, fromBeat, toBeat });
+const S93 = 'kit/spec/MOTION.md, 9.3 The moves';
+const S94 = 'kit/spec/MOTION.md, 9.4 Screen to screen: what travels';
+
+/** The parts of the interface in the order they arrive (kit/spec/SCREENS.md, R47; kit/spec/MOTION.md, 9.3). */
+export const ARRIVAL_ORDER = ['condition', 'readings', 'hours', 'week', 'tab-pill'] as const;
+
+const openingFirstTravels = (shift: Beats): Traveller[] => [
+  t('blue', 'steady', shift, shift + 1),
+  t('sky', 'swell', shift + 1, shift + 4),
+  t('water', 'swell', shift + 1, shift + 4),
+  t('sculpture', 'form', shift + 2, shift + 4),
+  ...ARRIVAL_ORDER.map((name, n) => t(name, 'form', shift + 4 + n * ARRIVAL_GAP_BEATS, shift + 4 + n * ARRIVAL_GAP_BEATS + FORM_BEATS)),
+];
+
+export const MOVES: Readonly<Record<MoveName, MoveSpec>> = {
+  'opening-first': {
+    name: 'opening-first', from: 'icon', to: 'now', lengthBeats: OPENING_FIRST_BEATS, word: 'swell', cameraMoves: false,
+    travels: openingFirstTravels(0), oldWeatherEndsBeat: 0, newWeatherStartsBeat: 4, source: S93,
+  },
+  'opening-later': {
+    name: 'opening-later', from: 'icon', to: 'now', lengthBeats: OPENING_LATER_BEATS, word: 'swell', cameraMoves: false,
+    travels: [t('sky', 'swell', 0, 1), t('water', 'swell', 0, 1), t('sculpture', 'form', 0, 1), t('interface', 'form', 1, 2)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: S93,
+  },
+  'opening-film': {
+    name: 'opening-film', from: 'home', to: 'now', lengthBeats: OPENING_FILM_SWELL_BEATS + OPENING_FIRST_BEATS, word: 'swell', cameraMoves: true,
+    travels: [t('icon', 'swell', 0, OPENING_FILM_SWELL_BEATS), ...openingFirstTravels(OPENING_FILM_SWELL_BEATS)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: OPENING_FILM_SWELL_BEATS + 4, source: S93,
+  },
+  'kind-to-kind': {
+    name: 'kind-to-kind', from: 'kind', to: 'kind', lengthBeats: KIND_BEATS, word: 'swell', cameraMoves: false,
+    travels: [t('old-glass-clouds-over', 'swell', 0, 1), t('vapour-moves', 'swell', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky-light-water', 'swell', 0, 4)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2, source: S93,
+  },
+  'place-to-place': {
+    name: 'place-to-place', from: 'place', to: 'place', lengthBeats: PLACE_BEATS, word: 'settle', cameraMoves: false,
+    travels: [t('old-sculpture-slides-off', 'settle', 0, 1), t('new-sculpture-gathers', 'settle', 1, 2), t('numbers', 'steady', 1, 2), t('new-glass-clears', 'swell', 2, 3), t('sky', 'swell', 0, 4)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 2, source: S93,
+  },
+  'screen-to-screen': {
+    name: 'screen-to-screen', from: 'screen', to: 'screen', lengthBeats: SCREEN_BEATS, word: 'swell', cameraMoves: true,
+    travels: [t('camera', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 3, source: S93,
+  },
+  'tab-to-tab': {
+    name: 'tab-to-tab', from: 'tab', to: 'tab', lengthBeats: TAB_BEATS, word: 'swell', cameraMoves: false,
+    travels: [t('old-clouds-over', 'swell', 0, 1), t('new-clears', 'swell', 1, 2)],
+    oldWeatherEndsBeat: 0, newWeatherStartsBeat: 1, source: S93,
+  },
+  'size-to-size': {
+    name: 'size-to-size', from: 'layout', to: 'layout', lengthBeats: SIZE_REFLOW_BEATS, word: 'swell', cameraMoves: true,
+    travels: [t('camera', 'swell', 0, SIZE_REFLOW_BEATS), t('parts', 'swell', 0, SIZE_REFLOW_BEATS)],
+    oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S93,
+  },
+  'hour-to-hour': {
+    name: 'hour-to-hour', from: 'hour', to: 'hour', lengthBeats: HOUR_MOVE_MIN_BEATS, word: 'swell', cameraMoves: false,
+    travels: [t('sky', 'swell', 0, HOUR_MOVE_MIN_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S93,
+  },
+  'hours-settle': {
+    name: 'hours-settle', from: 'hour', to: 'hour', lengthBeats: 1, word: 'spring', cameraMoves: false,
+    travels: [t('point-of-light', 'spring', 0, 1)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.5 Dragging the hours',
+  },
+  hover: {
+    name: 'hover', from: 'rest', to: 'hover', lengthBeats: HOVER_BEATS, word: 'settle', cameraMoves: false,
+    travels: [t('object', 'settle', 0, HOVER_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+  },
+  pressed: {
+    name: 'pressed', from: 'hover', to: 'pressed', lengthBeats: 0, word: 'settle', cameraMoves: false,
+    travels: [], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+  },
+  release: {
+    name: 'release', from: 'pressed', to: 'rest', lengthBeats: RELEASE_BEATS, word: 'spring', cameraMoves: false,
+    travels: [t('object', 'spring', 0, RELEASE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.6 Hover and pressed',
+  },
+  'scroll-stop': {
+    name: 'scroll-stop', from: 'scroll', to: 'rest', lengthBeats: SCROLL_STOP_BEATS, word: 'settle', cameraMoves: false,
+    travels: [t('panels', 'settle', 0, SCROLL_STOP_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.7 Scroll',
+  },
+  'reduced-fade': {
+    name: 'reduced-fade', from: 'old', to: 'new', lengthBeats: REDUCED_FADE_BEATS, word: 'steady', cameraMoves: false,
+    travels: [t('fade', 'steady', 0, REDUCED_FADE_BEATS)], oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: 'kit/spec/MOTION.md, 9.2 Laws for every move (M11)',
+  },
+};
+
+const INSTRUMENTS = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
+const GLYPH: Record<string, string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
+const screen = (from: string, to: string, travels: Traveller[], source = S94): MoveSpec => ({
+  ...MOVES['screen-to-screen'], from, to, travels: [t('camera', 'swell', 0, 4), ...travels], source,
+});
+const sheet = (from: string, to: string, travels: Traveller[]): MoveSpec => ({
+  ...MOVES['tab-to-tab'], from, to, travels, oldWeatherEndsBeat: null, newWeatherStartsBeat: null, source: S94,
+});
+
+function forward(from: string, to: string): MoveSpec | null {
+  if (to === 'search') return sheet(from, to, [t('search-list', 'form', 0, TAB_BEATS)]);
+  if (from === 'storm' && to === 'warning') return sheet(from, to, [t('warning-sheet', 'settle', 0, TAB_BEATS)]);
+  if (INSTRUMENTS.includes(from) && INSTRUMENTS.includes(to)) return { ...MOVES['tab-to-tab'], from, to, source: S94 };
+  if (from === 'now' && to === 'tonight') return screen(from, to, [t('hour-sculptures', 'swell', 0, 4), t('showcase-to-first-hour', 'swell', 0, 4), t('ribbon', 'form', 2, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to === 'week') return screen(from, to, [t('platform-icons-rise', 'swell', 0, 4), t('pillars-rise', 'swell', 0, 4), t('plates-sink', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to in GLYPH) return screen(from, to, [t(`glyph:${GLYPH[to]}`, 'swell', 0, 4), t('instrument', 'form', 2, 4), t('showcase', 'unform', 0, 2), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'now' && to === 'map') return screen(from, to, [t('slab-rises', 'swell', 0, 4), t('showcase-to-map-cloud', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'map' && to === 'storm') return screen(from, to, [t('storm-cell', 'swell', 0, 4), t('cell-glass-clears', 'swell', 2, 3), t('measuring-rod', 'form', 3, 4), t('slab', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  if (from === 'places' && to === 'now') return screen(from, to, [t('dome-glass-lifts', 'swell', 0, 4), t('old-rest', 'unform', 0, 2), t('new-rest', 'form', 2, 4)]);
+  return null;
+}
+
+/** "Going back: the same move run the other way." */
+export function reverseMove(move: MoveSpec): MoveSpec {
+  const swap = (word: MoveWord): MoveWord => (word === 'form' ? 'unform' : word === 'unform' ? 'form' : word);
+  return {
+    ...move, from: move.to, to: move.from,
+    travels: move.travels.map((one) => ({ name: one.name, word: swap(one.word), fromBeat: move.lengthBeats - one.toBeat, toBeat: move.lengthBeats - one.fromBeat })),
+  };
+}
+
+/** The move between two screens (routes of src/app/address.ts), with what travels (9.4). Where 9.4 names nothing for the pair, the travels are those of 9.3 alone and `source` says so. */
+export function screenMove(from: string, to: string): MoveSpec {
+  const there = forward(from, to);
+  if (there) return there;
+  const back = forward(to, from);
+  if (back) return reverseMove(back);
+  return { ...MOVES['screen-to-screen'], from, to, source: `${S93} (9.4 names nothing that travels from ${from} to ${to})` };
+}
+
+/** Hour to hour: 1 bar, or the hours moved ÷ 4 in beats where that is more. */
+export function hourMove(hoursMoved: number): MoveSpec {
+  const lengthBeats = Math.max(HOUR_MOVE_MIN_BEATS, Math.abs(hoursMoved) / SKY_HOURS_PER_BEAT);
+  return { ...MOVES['hour-to-hour'], lengthBeats, travels: [t('sky', 'swell', 0, lengthBeats)] };
+}
+
+/** Size to size. Live: the 2-beat re-flow. Film: the time between the two cues, never less than 2 beats. */
+export function sizeMove(beatsBetweenCues: Beats = SIZE_REFLOW_BEATS): MoveSpec {
+  const lengthBeats = Math.max(SIZE_REFLOW_BEATS, beatsBetweenCues);
+  return { ...MOVES['size-to-size'], lengthBeats, travels: [t('camera', 'swell', 0, lengthBeats), t('parts', 'swell', 0, lengthBeats)] };
+}
+
+/** Reduced motion (9.2, M10): every move becomes a 1-beat fade from the old to the new. Nothing travels and the camera does not move. The weather keeps falling. */
+export function reducedMove(move: MoveSpec): MoveSpec {
+  return { ...MOVES['reduced-fade'], from: move.from, to: move.to };
+}
+
+const NEAR_A_BEAT = 1e-9;
+/** Live (9.2): the move starts at once and is lengthened by up to 1 beat so that it ends on a beat. A move with no length (pressed, "within one frame") is done as it starts. */
+export function moveEndBars(move: MoveSpec, startedAtBars: MotionBars): MotionBars {
+  if (move.lengthBeats <= 0) return startedAtBars;
+  return barsOfBeats(Math.ceil(beatsOfBars(startedAtBars) + move.lengthBeats - NEAR_A_BEAT));
+}
+
+export interface TravellerState { name: string; share: Share; place: Share; glass: GlassState | null }
+export interface MoveState {
+  running: boolean;
+  done: boolean;
+  /** The share of the move's time that has passed, 0 to 1. */
+  share: Share;
+  /** The share of the way gone, by the move's word. */
+  place: Share;
+  /** Where the move stands in its own written beats, from 0. */
+  beat: Beats;
+  endBars: MotionBars;
+  travels: TravellerState[];
+  oldWeatherBorn: boolean;
+  newWeatherBorn: boolean;
+  eventsHeldOff: boolean;
+  /** Motion time itself, as handed in. A move never changes it: the weather reads this and nothing of the move. */
+  weatherBars: MotionBars;
+}
+export interface MoveOptions {
+  /** In the film a move starts and ends on the beats its cues name, so it is not lengthened. */
+  film?: boolean;
+}
+
+export function moveState(move: MoveSpec, startedAtBars: MotionBars, nowBars: MotionBars, options: MoveOptions = {}): MoveState {
+  const endBars = options.film ? startedAtBars + barsOfBeats(move.lengthBeats) : moveEndBars(move, startedAtBars);
+  const length = endBars - startedAtBars;
+  const since = nowBars - startedAtBars;
+  const share = length <= 0 ? (since >= 0 ? 1 : 0) : clamp01(since / length);
+  const beat = share * move.lengthBeats;
+  const travels = move.travels.map((one): TravellerState => {
+    const span = one.toBeat - one.fromBeat;
+    const local = span <= 0 ? (beat >= one.toBeat ? 1 : 0) : clamp01((beat - one.fromBeat) / span);
+    if (one.word === 'form') return { name: one.name, share: local, place: local, glass: form(local * FORM_BEATS) };
+    if (one.word === 'unform') return { name: one.name, share: local, place: local, glass: unform(since < 0 || beat < one.fromBeat ? -1 : local * FORM_BEATS) };
+    return { name: one.name, share: local, place: ease(one.word, local), glass: null };
+  });
+  const started = since >= 0;
+  return {
+    running: started && share < 1,
+    done: share >= 1,
+    share,
+    place: ease(move.word, share),
+    beat,
+    endBars,
+    travels,
+    oldWeatherBorn: move.oldWeatherEndsBeat === null ? true : !started || beat < move.oldWeatherEndsBeat,
+    newWeatherBorn: move.newWeatherStartsBeat === null ? true : started && beat >= move.newWeatherStartsBeat,
+    eventsHeldOff: started && share < 1,
+    weatherBars: nowBars,
+  };
+}
+
+/** A travelling thing's place between its two ends. */
+export function between(from: number, to: number, place: Share): number {
+  return from + (to - from) * place;
+}
+
+/** `bow.shoot` in a move that ends on `rainbow` (the ruling after 9.7): the beat, from 0, on which it launches. In a move of 4 beats or more, 2 beats before the end; in a shorter move, on the move's last beat. */
+export function bowLaunchBeat(move: MoveSpec): Beats {
+  return move.lengthBeats >= BOW_LONG_MOVE_BEATS ? move.lengthBeats - BOW_LEAD_BEATS : move.lengthBeats - 1;
+}

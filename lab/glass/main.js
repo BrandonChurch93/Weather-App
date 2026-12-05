@@ -1,7 +1,7 @@
 // The lab's small harness page: mounts the test world through its one interface and lets the
 // runner draw a frame, time it and take a still. Timing lives here, never in the world.
 import * as THREE from 'three';
-import { createTestWorld } from '../../src/world/test/heavy.js';
+import { createPipeline } from '../../src/world/pipeline.ts';
 
 const q = new URLSearchParams(location.search);
 const config = await (await fetch('/config/showcase.json')).json();
@@ -15,7 +15,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: fals
 renderer.setPixelRatio(1); renderer.setSize(canvas.width, canvas.height, false);
 const gl = renderer.getContext();
 const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-const world = createTestWorld({ renderer, config, seed: config.seed, width, height, pixelRatio, layout, level: q.get('level') || 'high', glassRoute: q.get('route') || undefined, capture: q.get('capture') === '1' });
+const world = createPipeline({ renderer, config, seed: config.seed, width, height, pixelRatio, layout, level: q.get('level') || 'high', glassRoute: q.get('route') || undefined, capture: q.get('capture') === '1' });
 const worldMin = Date.parse(config.kinds.rainbow.testTime) / 60000;
 const px = new Uint8Array(4);
 window.__lab = {

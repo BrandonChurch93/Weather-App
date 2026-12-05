@@ -1,0 +1,92 @@
+// The eleven states of kit/spec/SCREENS.md 5 (R36), and the data note of R49.
+// One pure function from the address, the values and the copy table to what
+// the screen in view shows. Every word comes from src/ui/copy.ts.
+
+import type { Address, Route } from '../../app/address';
+import { copy } from '../copy';
+import type { StateName, StateSlot, StateView, Values } from '../screens/contract';
+
+export const STATE_NAMES: readonly StateName[] = [
+  'first-open',
+  'loading',
+  'location-off',
+  'outside-us',
+  'offline',
+  'stale',
+  'source-down',
+  'no-storm',
+  'no-places',
+  'no-match',
+  'storm-ended',
+];
+
+/** The routes that carry a data note (R49): not Search, Places or Sources; the Map only for `source-down`. */
+const NOTED: readonly Route[] = ['now', 'tonight', 'week', 'wind', 'humidity', 'pressure', 'sun', 'moon', 'storm', 'warning'];
+const STORM_ROUTES: readonly Route[] = ['storm', 'warning'];
+
+const DOWN_NOTE = {
+  forecast: copy.dataNote.forecastUnavailable,
+  'rain-map': copy.dataNote.rainMapUnavailable,
+  radar: copy.dataNote.radarUnavailable,
+  warnings: copy.dataNote.warningsUnavailable,
+} as const;
+
+export function stateName(state: string | null): StateName | null {
+  return state !== null && (STATE_NAMES as readonly string[]).includes(state) ? (state as StateName) : null;
+}
+
+/** Under `no-storm` a Storm or Warning address draws the Map (section 5). */
+export function routeDrawn(route: Route, state: StateName | null): Route {
+  return state === 'no-storm' && STORM_ROUTES.includes(route) ? 'map' : route;
+}
+
+const NONE: Pick<StateView, 'words' | 'slot' | 'note' | 'bare'> = { words: [], slot: null, note: null, bare: false };
+
+export function stateView(address: Pick<Address, 'route' | 'state'>, values: Values): StateView {
+  const name = stateName(values.state ?? address.state);
+  const route = routeDrawn(address.route, name);
+  const say = (words: readonly string[], slot: StateSlot): Pick<StateView, 'words' | 'slot'> => ({ words, slot });
+  const stored = values.get('now.temp') !== undefined;
+  const noted = NOTED.includes(route);
+  const updated = values.updated?.(STORM_ROUTES.includes(route) ? 'storm' : 'reading')?.text;
+  const updatedWords = updated === undefined ? null : copy.dataNote.updated(updated);
+  const view = (part: Partial<StateView>): StateView => ({ name, ...NONE, ...part });
+
+  switch (name) {
+    case null:
+      return view({});
+    case 'first-open':
+    case 'loading': {
+      const bare = name === 'first-open';
+      if (route === 'now') return view({ ...say([copy.state.reading], 'condition'), bare });
+      if (route === 'map' || route === 'places') return view({ ...say([copy.state.reading], 'headline'), bare });
+      return view({ bare });
+    }
+    case 'location-off':
+      return route === 'search' ? view(say([copy.state.locationOff], 'list')) : view({});
+    case 'outside-us':
+      return route === 'search' ? view(say([copy.state.outsideUs], 'list')) : view({});
+    case 'offline':
+      if (!stored) return route === 'now' ? view({ ...say(copy.state.offline, 'hero'), bare: true }) : view({ bare: true });
+      if (!noted) return view({});
+      return view({ note: updatedWords === null ? copy.dataNote.noConnection : `${copy.dataNote.noConnection} · ${updatedWords}` });
+    case 'stale':
+      if (!stored) return route === 'now' ? view({ ...say(copy.state.noWeather, 'hero'), bare: true }) : view({ bare: true });
+      return noted ? view({ note: updatedWords }) : view({});
+    case 'source-down': {
+      const down = values.down ?? null;
+      return (noted || route === 'map') && down !== null ? view({ note: DOWN_NOTE[down] }) : view({});
+    }
+    case 'no-storm':
+      return route === 'places' ? view(say([copy.state.quietEverywhere], 'headline')) : view({});
+    case 'no-places':
+      if (route !== 'places') return view({});
+      return values.locationOn ? view(say([copy.state.noPlacesLocationOn], 'line')) : view(say(copy.state.noPlacesLocationOff, 'headline'));
+    case 'no-match':
+      return route === 'search' ? view(say(copy.state.noMatch, 'list')) : view({});
+    case 'storm-ended': {
+      const until = values.get('storm.until')?.text;
+      return STORM_ROUTES.includes(route) && until !== undefined ? view(say([copy.state.ended(until)], 'end-line')) : view({});
+    }
+  }
+}

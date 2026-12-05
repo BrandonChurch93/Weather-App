@@ -1,0 +1,35 @@
+{
+    "authored": true,
+    "name": "stars",
+    "instant": "2026-06-19T07:00:00Z",
+    "currentPlace": "denver-co",
+    "savedPlaces": [
+        "denver-co"
+    ],
+    "places": [
+        {
+            "id": "denver-co",
+            "name": "Denver",
+            "state": "CO",
+            "latitude": 39.7392,
+            "longitude": -104.9903,
+            "order": 0,
+            "saved": true
+        }
+    ],
+    "says": "Authored. Not real weather (DATA.md 10.1). POINT and STATIONS are real replies, kept unchanged; the sun and the moon are computed.",
+    "files": [
+        "alerts.json",
+        "fields/index.json",
+        "fields/rain/20260619-065500.png",
+        "fields/rain/meta.json",
+        "fields/sky/aurora.json",
+        "forecast/denver-co.json",
+        "grid/denver-co.json",
+        "hourly/denver-co.json",
+        "obs/KBJC.json",
+        "obslist/KBJC.json",
+        "points/denver-co.json",
+        "stations/denver-co.json"
+    ]
+}

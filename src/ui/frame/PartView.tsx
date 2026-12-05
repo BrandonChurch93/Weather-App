@@ -36,7 +36,7 @@ export function PartView({ part, frame, stop = true }: { part: ScreenPart; frame
     );
   }
   return (
-    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} role={part.role} aria-label={part.spoken}>
+    <div className={styles.part} style={style} data-part={part.name} data-group={part.group} role={part.role} aria-label={part.spoken} tabIndex={part.title ? -1 : undefined} data-title={part.title ? '' : undefined}>
       {part.content}
     </div>
   );

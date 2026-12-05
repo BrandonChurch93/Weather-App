@@ -1,0 +1,201 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            },
+            "observationStations": {
+                "@container": "@list",
+                "@type": "@id"
+            }
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/stations/KATL",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -84.42694,
+                    33.64028
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KATL",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 313.0296
+                },
+                "stationIdentifier": "KATL",
+                "name": "Atlanta, Hartsfield - Jackson Atlanta International Airport",
+                "timeZone": "America/New_York",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 13469.049387859
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 200
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/GAZ055",
+                "county": "https://api.weather.gov/zones/county/GAC063",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/GAZ055"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KFTY",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -84.52461,
+                    33.77764
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KFTY",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 245.0592
+                },
+                "stationIdentifier": "KFTY",
+                "name": "Fulton County Airport-Brown Field",
+                "timeZone": "America/New_York",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 13901.204645716
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 280
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/GAZ033",
+                "county": "https://api.weather.gov/zones/county/GAC121",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/GAZ033"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KPDK",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -84.29806,
+                    33.87833
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KPDK",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 305.1048
+                },
+                "stationIdentifier": "KPDK",
+                "name": "Atlanta, De Kalb-Peachtree Airport",
+                "timeZone": "America/New_York",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 15623.564095825
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 27
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/GAZ045",
+                "county": "https://api.weather.gov/zones/county/GAC089",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/GAZ045"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KMGE",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -84.51667,
+                    33.91667
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KMGE",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 326.136
+                },
+                "stationIdentifier": "KMGE",
+                "name": "Marietta / Dobbins Air Force Base",
+                "timeZone": "America/New_York",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 22217.223602755
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 324
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/GAZ032",
+                "county": "https://api.weather.gov/zones/county/GAC067",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/GAZ032"
+            }
+        }
+    ],
+    "observationStations": [
+        "https://api.weather.gov/stations/KATL",
+        "https://api.weather.gov/stations/KFTY",
+        "https://api.weather.gov/stations/KPDK",
+        "https://api.weather.gov/stations/KMGE"
+    ],
+    "pagination": {
+        "next": "https://api.weather.gov/stations?id%5B0%5D=K2J3&id%5B1%5D=K2J5&id%5B2%5D=K3J7&id%5B3%5D=K48A&id%5B4%5D=K49A&id%5B5%5D=K4A9&id%5B6%5D=KABY&id%5B7%5D=KACJ&id%5B8%5D=KAGS&id%5B9%5D=KAHN&id%5B10%5D=KAJR&id%5B11%5D=KAKH&id%5B12%5D=KALX&id%5B13%5D=KAMG&id%5B14%5D=KANB&id%5B15%5D=KAND&id%5B16%5D=KATL&id%5B17%5D=KAUO&id%5B18%5D=KCAE&id%5B19%5D=KCCO&id%5B20%5D=KCHA&id%5B21%5D=KCKF&id%5B22%5D=KCNI&id%5B23%5D=KCPP&id%5B24%5D=KCSG&id%5B25%5D=KCTJ&id%5B26%5D=KCVC&id%5B27%5D=KDBN&id%5B28%5D=KDNL&id%5B29%5D=KDNN&id%5B30%5D=KDZJ&id%5B31%5D=KEHO&id%5B32%5D=KEZM&id%5B33%5D=KFFC&id%5B34%5D=KFTY&id%5B35%5D=KGAD&id%5B36%5D=KGMU&id%5B37%5D=KGSP&id%5B38%5D=KGVL&id%5B39%5D=KHMP&id%5B40%5D=KIIY&id%5B41%5D=KJCA&id%5B42%5D=KJYL&id%5B43%5D=KJZP&id%5B44%5D=KLGC&id%5B45%5D=KLHW&id%5B46%5D=KLSF&id%5B47%5D=KMCN&id%5B48%5D=KMDQ&id%5B49%5D=KMGE&id%5B50%5D=KMGM&id%5B51%5D=KMHP&id%5B52%5D=KMLJ&id%5B53%5D=KOKZ&id%5B54%5D=KOPN&id%5B55%5D=KPDK&id%5B56%5D=KPIM&id%5B57%5D=KPUJ&id%5B58%5D=KPXE&id%5B59%5D=KRHP&id%5B60%5D=KRMG&id%5B61%5D=KRYY&id%5B62%5D=KSAV&id%5B63%5D=KSVN&id%5B64%5D=KTBR&id%5B65%5D=KTOI&id%5B66%5D=KVDI&id%5B67%5D=KVPC&id%5B68%5D=KWDR&id%5B69%5D=KWRB&cursor=eyJzIjo1MDB9"
+    }
+}
