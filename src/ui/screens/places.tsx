@@ -139,6 +139,22 @@ const cellOf = (element: Element | null): { id: string; part: HTMLElement } | nu
 };
 
 /**
+ * The keys of a cell in edit state (R35): Delete removes it, Alt with Left or Right moves it one place. The
+ * first `held` cells (the current place) are neither removed nor moved, and nothing goes before them. Null:
+ * the key is not one of these; 'none': it is, and there is nothing to do.
+ */
+export function editKey(key: string, alt: boolean, id: string, ids: readonly string[], held: number): { act: 'remove' } | { act: 'move'; index: number } | 'none' | null {
+  const at = ids.indexOf(id);
+  if (at < 0 || at < held) return null;
+  if (key === 'Delete') return { act: 'remove' };
+  if (alt && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    const to = at + (key === 'ArrowRight' ? 1 : -1);
+    return to >= held && to < ids.length ? { act: 'move', index: to } : 'none';
+  }
+  return null;
+}
+
+/**
  * The word "Edit", "Done" in edit state (R35). In edit state it also reads the keys and the drags of the cells:
  * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
  * let go, and a tap on a cell opens nothing.
@@ -155,17 +171,14 @@ function EditWord({ view }: { view: EditView }) {
     const movable = (id: string): boolean => latest.current.ids.indexOf(id) >= latest.current.held;
     const key = (event: KeyboardEvent) => {
       const cell = cellOf(page.activeElement);
-      if (!cell || !movable(cell.id)) return;
-      const { props, ids } = latest.current;
-      if (event.key === 'Delete') {
-        props.nav.removePlace(cell.id);
-        event.preventDefault();
-      } else if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        const to = ids.indexOf(cell.id) + (event.key === 'ArrowRight' ? 1 : -1);
-        if (to >= latest.current.held && to < ids.length) props.nav.movePlace(cell.id, to);
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      if (!cell) return;
+      const { props, ids, held } = latest.current;
+      const asked = editKey(event.key, event.altKey, cell.id, ids, held);
+      if (asked === null) return;
+      if (asked !== 'none' && asked.act === 'remove') props.nav.removePlace(cell.id);
+      else if (asked !== 'none') props.nav.movePlace(cell.id, asked.index);
+      event.preventDefault();
+      if (event.key !== 'Delete') event.stopPropagation();
     };
     let drag: { id: string; part: HTMLElement; pointer: number; x: number; moved: boolean } | null = null;
     const down = (event: PointerEvent) => {
