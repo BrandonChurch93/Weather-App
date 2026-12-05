@@ -612,7 +612,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg }, near: nearU }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
     const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name));
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);

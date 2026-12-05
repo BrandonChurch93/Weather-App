@@ -259,5 +259,18 @@ describe('the glass\'s bright lines', () => {
     expect(POST_FRAG).toContain('uBloom');
   });
 
+  it('shows through the glass a named share of the bow and draws the rest before the glass, the two making the whole', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(GLASS.bowThrough).toBeGreaterThan(0);
+    expect(GLASS.bowThrough).toBeLessThan(0.5); // the picture shows the bow below and behind the cloud, not through it
+    // the still's frame: the share into what the glass reads, the rest onto the scene, the whole into the mirror
+    expect(pipeline).toContain('bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false);');
+    expect(pipeline).toContain('bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1);');
+    // the parts' frame: the same two shares
+    expect(pipeline).toContain('if (behind) { bowAt(GLASS.bowThrough); bowBehind = true; }');
+    expect(pipeline).toContain('if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); }');
+    expect(pipeline.split('bowAt(1)').length - 1).toBe(3); // the whole again after each share, so the mirror and the next frame draw it whole
+  });
+
   it.todo('the same on a drawn frame: light at zero, a black sky, the sun on the other side (heavy, for --full)');
 });
