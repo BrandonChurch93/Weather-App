@@ -16,6 +16,8 @@
 // This file holds no listener and no element: the app hands it plain events, so it is tested without a page.
 // In capture the app wires none of it (a frame is its address alone).
 
+import type { MapFingers } from './mapFingers';
+
 /** The runtime's calls this hand makes (`ViewHand` of src/capture/drawn.ts). */
 export interface ViewCalls {
   drag(acrossPx: number, downPx: number, pointer?: 'mouse' | 'touch'): void;
@@ -59,6 +61,12 @@ export interface PointerHandOptions {
   touch?(): TouchCalls | null;
   /** The name of the panel the event's target is in (its `data-part`), or null: none. */
   partOf?(target: unknown): string | null;
+  /**
+   * The Map's fingers (src/app/mapFingers.ts). While `on()` (the Map is the screen shown and the runtime has a hand
+   * for its view) a press on the scene is the map's: it pans or pinches, and the view is not turned (SCREENS R10).
+   * Left out: every drag on the scene turns the view.
+   */
+  map?: { on(): boolean; fingers: Pick<MapFingers, 'down' | 'move' | 'up' | 'held'> };
 }
 
 export interface PointerHand {
@@ -108,6 +116,12 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
           touch.press(thing, x, y);
         }
       }
+      // On the Map the drag is the map's, with one pointer or two; the view is not turned.
+      if (options.map && press === null && (event.button ?? 0) === 0 && options.map.on() && options.onScene(event.target)) {
+        const frame = options.frame();
+        options.map.fingers.down(event.pointerId, event.clientX - frame.left, event.clientY - frame.top);
+        return;
+      }
       // One press at a time: a second finger changes nothing. Only the main button, and only on the scene.
       if (press !== null || (event.button ?? 0) !== 0 || !options.onScene(event.target)) return;
       press = { id: event.pointerId, x: event.clientX, y: event.clientY, kind: pointerKind(event.pointerType) };
@@ -116,6 +130,10 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
       if (pointerKind(event.pointerType) === 'mouse') {
         const frame = options.frame();
         pointed = { x: event.clientX - frame.left, y: event.clientY - frame.top, target: event.target };
+      }
+      if (options.map?.fingers.held()) {
+        const frame = options.frame();
+        options.map.fingers.move(event.pointerId, event.clientX - frame.left, event.clientY - frame.top);
       }
       const view = options.view();
       if (view === null) return;
@@ -130,6 +148,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
         touching = null;
         options.touch?.()?.release();
       }
+      options.map?.fingers.up(event.pointerId);
       if (press === null || event.pointerId !== press.id) return;
       press = null;
       options.view()?.release();
@@ -151,7 +170,7 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
     key() {
       endOpening();
     },
-    pressed: () => press !== null,
+    pressed: () => press !== null || options.map?.fingers.held() === true,
   };
 }
 
