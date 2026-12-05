@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceKeep, faceShare, faceSunShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSunRim, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -204,10 +204,14 @@ describe('the glass\'s bright lines', () => {
     expect(GLASS.lineBreak.share).toBeLessThan(0.5);
     // warm and bright on the faces turned to the sun, the sky alone on those turned away
     const lit = faceSky(SKY, SUN, V, toSun, S, 0.05, 3), far = faceSky(SKY, SUN, V, away, S, 0.05, 3), sky = faceSky(SKY, NONE, V, away, S, 0.05, 3);
-    expect(lit[0]).toBeGreaterThan(1.5 * far[0]); // (2 before piece 11: the pale band now carries the sky's light far into the hollow on every side)
+    expect(lit[0]).toBeGreaterThan(1.4 * far[0]); // (2 before piece 11, 1.5 in it: the pale band carries the sky's light far into the hollow on every side, and since D143 the sun has no share of the band)
     expect(far[2]).toBeCloseTo(sky[2], 3);
     // the middle of a lobe is clear: seen straight on and far inside the second line, the sun adds nothing to the face
-    expect(faceSunShare(1, 12)).toBe(0);
+    expect(faceSunRim(1)).toBe(0);
+    // and the sun has no share of the pale band (D143 item 1: with it a warm sheet stood half across a lobe):
+    // what the sun adds to a face is the same in the band and far inside it
+    const sunAdds = (place: number) => faceSky(SKY, SUN, V, toSun, S, 0.5, place)[0] - faceSky(SKY, NONE, V, toSun, S, 0.5, place)[0];
+    expect(sunAdds(2.5)).toBeGreaterThan(0); expect(sunAdds(2.5)).toBeCloseTo(sunAdds(12), 9);
     expect(faceSky(NONE, SUN, V, toSun, S, 1, 12)).toEqual([0, 0, 0]);
     expect(faceSky(SKY, SUN, V, toSun, S, 1, 12)[2]).toBeCloseTo(SKY[2] * GLASS.faceSky.gain * GLASS.faceSky.middle, 9);
     expect(GLASS.faceSun.rim).toBeGreaterThan(GLASS.faceSky.tight);
@@ -233,7 +237,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
     expect(src).toContain('vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
     expect(src).toContain('vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
-    expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);');
+    expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * safePow(1.0 - ci, uFaceSun.z);');
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
     expect(src).toContain('vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);');
     expect(src).toContain('vec3 thin = vec3(firstCrisp(place), mix(wallPeak(place), smoothstep(uLineWall.x, uLineWall.y, place) * (1.0 - smoothstep(uSunWide.x, uSunWide.x + uSunWide.y, place)), uLinePeak.z), shp.z) * keep;');

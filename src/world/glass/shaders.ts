@@ -256,12 +256,13 @@ vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));
   // Its share over the face: a soft band just inside the second line (the bulb's own pale band, as wide as the wall
   // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
-  // The sun's part keeps to the rim by its own tighter power and has no share in the middle: the middle of a lobe
-  // is clear, the sky's cool light alone, with no warm sheen across it.
+  // The sun's part keeps to the rim by its own tighter power alone: it has no share in the middle and none of the
+  // band (with the band it stood as a warm sheet half across a lobe, cut off where its lobe ended): the face of a
+  // lobe is clear, the sky's cool light alone, with no warm sheen across it.
   // The band is the dome's: whole where the face looks up across the view ray, its named share where it stands
   // upright or looks down (the top of a lobe carries the pale band; its sides stay clear).
   float band = uFaceBand.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
-  return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);
+  return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * safePow(1.0 - ci, uFaceSun.z);
 }
 // The wall is blown, not turned on a lathe: thin at the top of the body, pooled thick low on it, and swelling and
 // thinning slowly over it (two slow waves of the place on the body, a formula and no noise).
