@@ -21,19 +21,22 @@
    ],
    "pixelRatio": 2,
    "vapourSteps": 48,
-   "firstFrameS": 5.031,
-   "secondsPerFrame": 4.929,
+   "firstFrameS": 4.83,
+   "secondsPerFrame": 4.377,
    "times": [
-    5.031,
-    4.929,
-    4.418
+    4.83,
+    4.377,
+    4.501,
+    4.401,
+    4.279,
+    4.319
    ],
    "triangles": 187634,
    "drawCalls": 13,
    "stats": {
     "median": 67,
     "p005": 14,
-    "p99": 157,
+    "p99": 156,
     "magenta": 0
    },
    "errs": [
@@ -53,17 +56,20 @@
    ],
    "pixelRatio": 2,
    "vapourSteps": 48,
-   "firstFrameS": 4.897,
-   "secondsPerFrame": 4.438,
+   "firstFrameS": 5.101,
+   "secondsPerFrame": 4.346,
    "times": [
-    4.897,
-    4.438,
-    4.266
+    5.101,
+    4.346,
+    4.446,
+    4.329,
+    4.36,
+    4.295
    ],
    "triangles": 187634,
    "drawCalls": 13,
    "stats": {
-    "median": 67,
+    "median": 68,
     "p005": 14,
     "p99": 156,
     "magenta": 0
@@ -83,12 +89,15 @@
    ],
    "pixelRatio": 2,
    "vapourSteps": 48,
-   "firstFrameS": 5.006,
-   "secondsPerFrame": 4.622,
+   "firstFrameS": 5.073,
+   "secondsPerFrame": 4.4,
    "times": [
-    5.006,
-    4.622,
-    4.445
+    5.073,
+    4.657,
+    4.4,
+    4.343,
+    4.432,
+    4.379
    ],
    "triangles": 228134,
    "drawCalls": 14,
@@ -113,12 +122,15 @@
    ],
    "pixelRatio": 2,
    "vapourSteps": 48,
-   "firstFrameS": 5.374,
-   "secondsPerFrame": 4.476,
+   "firstFrameS": 5.306,
+   "secondsPerFrame": 4.526,
    "times": [
-    5.374,
-    4.476,
-    4.427
+    5.306,
+    4.526,
+    4.488,
+    4.73,
+    4.686,
+    4.439
    ],
    "triangles": 268634,
    "drawCalls": 15,
@@ -143,12 +155,15 @@
    ],
    "pixelRatio": 2,
    "vapourSteps": 48,
-   "firstFrameS": 6.511,
-   "secondsPerFrame": 5.545,
+   "firstFrameS": 6.581,
+   "secondsPerFrame": 5.465,
    "times": [
-    6.511,
-    5.545,
-    5.317
+    6.581,
+    5.522,
+    5.313,
+    5.466,
+    5.387,
+    5.465
    ],
    "triangles": 226564,
    "drawCalls": 12,

@@ -239,7 +239,9 @@ export function createTestWorld(opts) {
     // 5. Weather in front of the glass (depth tested against it).
     pass(rtScene, sCrown, cam, false); pass(rtScene, sRain, cam, false);
     // 6. Tone curve, grade, grain, dither.
-    r.setRenderTarget(keep.target); r.setViewport(0, 0, Math.round(width * pixelRatio), Math.round(height * pixelRatio)); r.render(sPost, cam);
+    r.setRenderTarget(keep.target);
+    const own = r.getPixelRatio(); // the renderer may carry its own pixel ratio; a viewport is given in its units
+    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(sPost, cam);
     last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
