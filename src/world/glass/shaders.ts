@@ -86,9 +86,21 @@ const SMALL_SOLID = /* glsl */ `
     vec3 so = vWp - modelMatrix[3].xyz;
     trans = mix(trans, skyLight(vec3(0.0, 1.0, 0.0), V) * uSlabEdge.z, uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)));
     // The flat top's mirror carries a soft ring of ripples about the slab's middle: a named slope, wavelength and reach (metres). 0: flat.
-    if(isSlab && N.y > 0.5 && uSlabRipple.x > 0.0){
+    // Drops stand on the flat top by formula (no mesh, no draw): eight round beads on a sunflower's places inside a named ring (uSlabDrops.x, metres),
+    // each a named radius (.y) and the most slope of its dome (.z; 0: none), bending the top's mirror as a bead of glass does and letting the sight through it (.w of the dew gone inside a bead).
+    if(isSlab && N.y > 0.5 && (uSlabRipple.x > 0.0 || uSlabDrops.z > 0.0)){
       float sr = length(so.xz); vec2 sd = so.xz / max(sr, 1e-6);
-      vec3 Nr = safeNormalize(N + vec3(sd.x, 0.0, sd.y) * (uSlabRipple.x * sin(6.2832 * sr / uSlabRipple.y) * exp(-sr / uSlabRipple.z)));
+      vec2 sb = sd * (uSlabRipple.x * sin(6.2832 * sr / uSlabRipple.y) * exp(-sr / uSlabRipple.z));
+      if(uSlabDrops.z > 0.0){
+        float bead = 0.0;
+        for(int i = 0; i < 8; i++){
+          float fi = float(i); float da = 2.39996 * fi + 0.7; vec2 dp = uSlabDrops.x * sqrt((fi + 0.5) / 8.0) * vec2(cos(da), sin(da));
+          vec2 dd = (so.xz - dp) / uSlabDrops.y; float d2 = dot(dd, dd);
+          if(d2 < 1.0){ sb += dd * (uSlabDrops.z / sqrt(max(1.0 - 0.75 * d2, 0.25))); bead = max(bead, 1.0 - smoothstep(0.7, 1.0, d2)); }
+        }
+        skyShare *= 1.0 - uSlabDrops.w * bead;
+      }
+      vec3 Nr = safeNormalize(N + vec3(sb.x, 0.0, sb.y));
       vec3 rdr = reflect(V, Nr);
       refl = env(rdr) * uSheen + sunNow * glintLobe(rdr, L.sunDir);
     }
@@ -146,7 +158,8 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);
       fill -= L.horizon * (uMilkFill.y * (1.0 - ownShade));
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
-      vec3 Lm = fill + L.sun * (uMilkLook.y * ownShade * sunFace);
+      // A body that stands before a sun of its own takes the sun by a named share evenly (uMilkEven; 0: none, as before), not by the side light()'s sun stands on: so it does not swing with its place in the frame.
+      vec3 Lm = fill + L.sun * (uMilkLook.y * mix(ownShade * sunFace, 1.0, uMilkEven));
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
@@ -186,13 +199,22 @@ const fireLight = /* glsl */ `
     trans += mix(led, fire, bodyIn);
     trans += sunNow * (uFireLook.z * bodyIn * safePow(max(dot(dout, L.sunDir), 0.0), uFireLook.w));
     // The dome on the body's upper half: the sky's soft light on the side the face looks to, in the mirror's place where it is the more.
+    // The sky's mirror on the body, times a named share (uFireEdge.z; 1: the glass's own, as before): a body lit from inside shows less of the sky on its face.
+    F *= mix(1.0, uFireEdge.z, bodyIn);
     float dm = uBodyRead.w * bodyIn * smoothstep(0.0, 1.0, N.y);
     refl = mix(skyDome(N), refl, clamp(F / max(dm, 1e-6), 0.0, 1.0)); F = max(F, dm);
     // The ball's own bright line: thinner than a finger's (a named power) and of its own amount.
     if(dot(foc, foc) < 1.02 * fRb * fRb){ sunShare = safePow(sunShare, uFireMore.z) * uFireMore.y; skyShare = safePow(skyShare, uFireMore.z) * uFireMore.y; }
     // Outside the ball the glass is clear (the rays): the body's colour is the body's alone, so nothing is taken along the way.
-    // The lit rim's amount has two shares by the dress (uBodyRim: the sun's line's and the sky's line's; 1 and 1 where none is given).
-    else { sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z * uBodyRim.x; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z * uBodyRim.y; path = 0.0; }
+    // A ray is lit along one edge: its lines are full on the edge the sun of light() stands on, across the sight, and fall on the other by a named share (uFireEdge.x; 0: both edges alike, as before),
+    // where what is seen through it is darkened to a thin dark line by another (uFireEdge.y; 0: none).
+    else {
+      float rayLit = 0.5 + 0.5 * dot(safeNormalize(N - V * dot(N, V)), safeNormalize(L.sunDir - V * dot(L.sunDir, V)));
+      float rayEdge = safePow(sunShare, uBodyThin);
+      trans *= 1.0 - uFireEdge.y * rayEdge * (1.0 - rayLit);
+      // The lit rim's amount has two shares by the dress (uBodyRim: the sun's line's and the sky's line's; 1 and 1 where none is given).
+      sunShare = rayEdge * uBodyRead.z * mix(1.0, rayLit, uFireEdge.x); skyShare = sunShare * uBodyRim.y; sunShare *= uBodyRim.x; path = 0.0;
+    }
   }
 `;
 // A body with a tube (the dress's `tube`; the lead's D145: the cloud is a clear shell with a thick rim, not a solid lens)
@@ -283,7 +305,7 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec2 uBodyRim; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec2 uBodyRim; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec4 uFireEdge;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {

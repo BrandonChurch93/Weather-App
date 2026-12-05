@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, typ
 import { loopBars, loopPhase } from '../../../motion/clock';
 import { copy } from '../../copy';
 import { Press } from '../../controls/Press';
-import { typeClass, unitClass, whiteAt } from '../../type';
+import { typeClass, whiteAt } from '../../type';
 import type { Value } from '../contract';
 import styles from './group3.module.css';
 import {
@@ -16,6 +16,11 @@ import {
 
 const ONE = { lineHeight: 1 } as const;
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1 } as const;
+/**
+ * The unit after the legend's last number ("30 mph" on Desktop 11): the label's own size, weight and share of white,
+ * written as it is, a word space after the number. MEASURED on the picture: 12 px, weight 600, 85% white, 4 px after "30".
+ */
+export const LEGEND_UNIT_GAP = 4;
 const HOUR_MS = 3600000;
 
 export const LAYER_ORDER: readonly Layer[] = ['rain', 'temperature', 'wind', 'cloud'];
@@ -154,7 +159,7 @@ export function Legend({ layer, at, px }: { layer: Layer; at: MapPlaces['legend'
       {legendLabels(layer).map((label) => (
         <span key={label.at} className={`${styles.legendLabel} ${typeClass('label')}`} style={{ top: px(at.labels), ...ONE }} data-legend-label={label.at}>
           {label.text}
-          {label.unit !== undefined ? <span className={unitClass()} style={UNIT_AS_WRITTEN}>{label.unit}</span> : null}
+          {label.unit !== undefined ? <span style={{ ...UNIT_AS_WRITTEN, marginLeft: px(LEGEND_UNIT_GAP) }} data-legend-unit="">{label.unit}</span> : null}
         </span>
       ))}
     </span>

@@ -99,13 +99,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // Close under a plate the plate hides the sky from the water: a dark line where the two meet.
     // A plate's tight image is no wider than the plate (LOOK): own is one where the water lies under a plate's
     // width, seen along the view, and falls to nothing beside it.
-    float under = 0.0; float own = 0.0;
+    float under = 0.0; float own = 0.0; float ownSoft = 0.0;
     vec2 across = safeNormalize2(uCamWorld[0].xz);
     for(int i = 0; i < ${WATER.platesMost}; i++){
       float gap = max(length(p.xz - uPlates[i].xy) - uPlates[i].z, 0.0);
       under = max(under, step(1e-5, uPlates[i].z) * exp(-gap / ${WATER.underReachM.toFixed(5)}));
       float off = abs(dot(p.xz - uPlates[i].xy, across));
       own = max(own, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.tightEdge).toFixed(4)}, off)));
+      ownSoft = max(ownSoft, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnUnderWide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnUnderWide[1].toFixed(4)}, off)));
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
@@ -118,7 +119,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     vec4 m = texture2D(uMirror, muv);
     // The column: a thing that stands over the water has no copy in it. It is read along the up-and-down line with
     // fixed offsets, spread by how high it stands (the same share), and dimmed (see settings; METHOD 3).
-    float tall = share * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
+    float tall = max(share, ${WATER.columnShareLeast.toFixed(4)}) * ${WATER.columnTallRad.toFixed(4)} * uCam.x / uRes.y;
     vec2 cuv = vUv + share * vec2(2.0 * slow.x * (-d.y) * uCam.x / uRes.x, 2.0 * slow.y * uCam.x / uRes.y);
     vec4 soft = vec4(0.0); float sum = 0.0;
     float blur = log2(max(tall * float(textureSize(uMirror, 0).y) / float(TAPS) * ${WATER.columnSoft.toFixed(4)}, 1.0));
@@ -133,21 +134,36 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       soft += wj * keep * textureLod(uMirror, tuv, blur);
       sum += wj;
     }
-    // A thing lower over the water than columnFromM keeps its tight image (a plate's rim); the share at which a thing
-    // of the height h is mirrored is h / (the eye's height + h).
-    // Before the plates the height is told from the plates' near rim, where their images begin.
-    float rim = max(uStand.x - uRow.y, 1e-4);
-    float high = clamp((rim - tz) / rim, 0.0, 1.0);
-    vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
-    // The tight image is a plate's alone (D88). Under a plate's width the mirror may hold a thing that stands
-    // behind the plates (the sculpture, down to the plates' row on iPad): read tight, it stood as a pale box with
-    // hard upright edges as wide as the plate (D162). The mirror's depth at the read's place tells the two apart:
-    // past the plates' far rim, by tightPast of the way to the farthest thing, the water takes the column.
-    float md = texture2D(uMirrorDepth, muv).r;
-    float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
-    float rimFar = uStand.x + uRow.y;
-    float past = smoothstep(${WATER.tightPast[0].toFixed(4)}, ${WATER.tightPast[1].toFixed(4)}, (mz - rimFar) / max(uStand.y - rimFar, 1e-4));
-    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own), past));
+    // The tight image is a plate's alone (D88, D200). The mirror's depth at the read's place and the ray through
+    // that place give where the mirrored thing stands in the world (the mirrored eye's ray, turned back over the
+    // water). It is a plate's own glass when it lies no higher than a plate's top (columnFromM) and inside one of
+    // the plates' discs (soft over plateEdge of the radius). All else, a body on a plate with it, is read as the
+    // column: soft, drawn out and dimmed, never a copy. Where nothing was drawn the depth is the far plane.
+    // The colour is read between four texels of the mirror and the depth from one, so the mark is the least of the
+    // four round the read's place: a body's edge does not bleed into the plate's image. Only under a plate's width.
+    float plate = 0.0;
+    if(own > 0.0){
+      vec4 meye = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0);
+      vec3 mdir = safeNormalize(mat3(uCamWorld) * (meye.xyz / meye.w));
+      float along = max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4);
+      vec2 texel = 0.5 / vec2(textureSize(uMirrorDepth, 0));
+      plate = 1.0;
+      for(int k = 0; k < 4; k++){
+        float md = texture2D(uMirrorDepth, muv + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
+        float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
+        vec3 q = uCamPos + mdir * (mz / along);
+        float inDisc = 0.0;
+        for(int i = 0; i < ${WATER.platesMost}; i++){
+          inDisc = max(inDisc, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.plateEdge).toFixed(4)}, length(q.xz - uPlates[i].xy))));
+        }
+        plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
+      }
+    }
+    // Close before a plate, under its middle, the column keeps no less than columnUnderPlate of its light: the soft
+    // light of the body on the plate, which the fall toward the frame's foot (steep) would put out. It is widest
+    // under the plate's middle and gone at its edge (ownSoft), and gone by columnUnderReach of the way to the eye.
+    float nearPlate = ownSoft * (1.0 - behind) * (1.0 - smoothstep(${WATER.columnUnderReach[0].toFixed(4)}, ${WATER.columnUnderReach[1].toFixed(4)}, share));
+    m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own);
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the

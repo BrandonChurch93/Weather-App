@@ -8,7 +8,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { barLabels, dayRuns, KNOB_SWELL, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
+import { barLabels, dayRuns, KNOB_SWELL, LEGEND_UNIT_GAP, knobSwell, legendLabels, mapSpoken, mapTitle, playStep, rainFile, regionAt, regionOfState, stampWords, stepSpoken, trackPaint, writeHourOfDay } from '../src/ui/screens/group3/map';
 import { MAP_PLACES } from '../src/ui/screens/group3/mapPlaces';
 import map from '../src/ui/screens/map';
 import { loadConfig } from '../src/core/config';
@@ -48,6 +48,20 @@ const named = (parts: ScreenPart[], name: string): ScreenPart | undefined => par
 const words = (values: Values): Values => withValues(values, { 'map.headline': value('Storms over Atlanta.'), 'map.line': value('Thunderstorms until 11 PM EDT.') });
 
 describe('The Map', () => {
+  it('Desktop 11: the unit after the legend\'s last number is the label\'s own type, written as it is, 4 px after "30"', () => {
+    // MEASURED on approved Desktop 11: "mph" at 12 px, weight 600, 85% white, at x 200.4 after "30"; as the unit role (13 px, 500, 74%) it stood 1.8 px left.
+    for (const layout of REFERENCE) {
+      const legend = html(named(map.parts(props(FRAMES[layout], words(day), { layer: 'wind' })), 'own:legend'));
+      const unit = /<span style="([^"]*)" data-legend-unit="">mph<\/span>/.exec(legend);
+      expect(unit, layout).not.toBeNull();
+      expect(unit![1], layout).toContain('text-transform:none');
+      expect(unit![1], layout).toContain('letter-spacing:0');
+      expect(unit![1], layout).toMatch(/margin-left:[\d.]+px/);
+      expect(legend, layout).toMatch(/class="[^"]*label[^"]*"[^>]*data-legend-label="right">30<span/);
+    }
+    expect(LEGEND_UNIT_GAP).toBe(4);
+  });
+
   it('is no longer a stand-in', () => {
     expect(map.standIn).toBe(false);
   });
