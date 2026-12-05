@@ -43,12 +43,21 @@ export interface Navigation {
   href(route: Route, change?: AddressChange): string;
   /** "Use my location" (R31): hands the ask to whoever took it with `onAskLocation`; with nobody there, nothing. */
   askLocation(): void;
+  /** The saved places' three acts (DATA 9.4): each goes to whoever took them with `onSavedPlaces`; with nobody there, nothing. */
+  savePlace(place: string): void;
+  removePlace(place: string): void;
+  movePlace(place: string, index: number): void;
 }
+
+/** One act on the saved places. */
+export type SavedPlacesAct = { act: 'save'; place: string } | { act: 'remove'; place: string } | { act: 'move'; place: string; index: number };
 
 export interface Store {
   address(): Address;
   /** The app takes the ask for the device's position here (the value source answers it). */
   onAskLocation(asked: () => void): void;
+  /** The app takes the saved places' acts here (the value source's store carries them out). */
+  onSavedPlaces(acted: (act: SavedPlacesAct) => void): void;
   /** R31: the ids of the places the visitor last put in view, newest first, six at most. A place loaded with the page, or reached by the browser's Back, is not one. */
   opened(): readonly string[];
   /** The list as the device kept it, handed in once when the app starts. */
@@ -95,6 +104,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
   let underSearch: Address | null = null;
   let askedLocation: (() => void) | null = null;
+  let savedActed: ((act: SavedPlacesAct) => void) | null = null;
+  /** A place id as the address writes one; a move goes to a whole position from 0. Anything else is dropped, not passed on. */
+  const isPlace = (place: string): boolean => /^[a-z0-9-]+$/.test(place);
   // R31: the places the visitor last opened, newest first.
   let opened: string[] = [];
   const listeners = new Set<() => void>();
@@ -153,6 +165,15 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     askLocation() {
       askedLocation?.();
     },
+    savePlace(place) {
+      if (isPlace(place)) savedActed?.({ act: 'save', place });
+    },
+    removePlace(place) {
+      if (isPlace(place)) savedActed?.({ act: 'remove', place });
+    },
+    movePlace(place, index) {
+      if (isPlace(place) && Number.isFinite(index)) savedActed?.({ act: 'move', place, index: Math.max(0, Math.floor(index)) });
+    },
     href(route, change) {
       return write(target(route, change));
     },
@@ -190,6 +211,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     onAskLocation(asked) {
       askedLocation = asked;
+    },
+    onSavedPlaces(acted) {
+      savedActed = acted;
     },
     opened: () => opened,
     seedOpened(ids) {
