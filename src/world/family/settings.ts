@@ -284,8 +284,9 @@ export const CLOUD = {
    * - `sunBeside`, `fillBeside`: the same for the cloud that stands before the sun (I03): warm by the sun of
    *   light(). See STAND_IN_CLOUD_BESIDE_SUN.
    * - `near`: the share the white mass takes of light()'s nearby lights (the suns' balls, each the inner light through
-   *   the amber, falling by the square of the way from the ball): the warm side of the cloud before the sun, and a
-   *   little on a cloud whose neighbour is a sun. A starting number, by the Desktop row (D199 item 5).
+   *   the amber, falling by the square of the way from the ball): the warm side of the cloud before the sun, and of
+   *   that cloud alone: a neighbour's sun on the rain cloud warmed its lower right, away from the picture (MEASURED).
+   *   A starting number, by the Desktop row (D199 item 5).
    *   The lead's D199 (SAT and WED the right way round: one setting cannot, so the sun's side has its own term):
    *   `sunBesideEven` is the share of the sun this cloud takes evenly, whatever side light()'s sun stands on, since
    *   the sun it stands before is its own; at 1 the two days come alike (MEASURED: within 3%, WED still the brighter) but the mass loses its form, so it stands under 1.

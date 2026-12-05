@@ -40,10 +40,11 @@ describe('the family: the suns as the small lights of light()', () => {
     const u = nearUniforms(); setNear(u, sunLights(week));
     expect(u.uGlowAt.value[3]).toBeCloseTo(sunLights(week)[0].radiusM, 9);
   });
-  it('the mass takes light()\'s nearby by a named share; the storm\'s smoke and a body that names none take none', () => {
+  it('the mass takes light()\'s nearby by a named share; only the cloud before a sun of its own', () => {
     const span = 0.05, cloud = (code: 'I03' | 'I12' | 'I17') => dressOf(iconPieces(code, span, 'medium').find((piece) => piece.name === 'cloud')!, 'medium');
-    expect(cloud('I03').milk!.near).toBe(CLOUD.milk.near); expect(cloud('I12').milk!.near).toBe(CLOUD.milk.near);
-    expect(cloud('I17').milk!.near).toBeUndefined();
+    expect(cloud('I03').milk!.near).toBe(CLOUD.milk.near); expect(CLOUD.milk.near).toBeGreaterThan(0);
+    // Only the cloud that stands before a sun of its own: a neighbour's sun warmed the rain cloud's lower right and took its upper left over lower right from 1.55 to 1.12 (MEASURED, Desktop row), away from the picture's 2.18.
+    expect(cloud('I12').milk!.near).toBeUndefined(); expect(cloud('I17').milk!.near).toBeUndefined();
     // The stand-in's own share of the sun is off now the ball is a light of light().
     expect(STAND_IN_CLOUD_BESIDE_SUN).toBe(false);
     expect(cloud('I03').milk!.sun).toBe(CLOUD.milk.sun); expect(cloud('I03').milk!.sunEven).toBeUndefined();
