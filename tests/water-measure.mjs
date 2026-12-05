@@ -49,7 +49,7 @@ export const ROWS_BELOW = [10, 20, 40, 80, 120, 160, 200, 240, 280];
 // water's: when they move, these move). `--plates-ours cx,w,bottom;cx,w,bottom` replaces ours.
 export const PLATES = {
   picture: [{ name: 'FRI', cx: 376, w: 135, bottom: 668 }, { name: 'TUE', cx: 1031, w: 135, bottom: 668 }],
-  ours: [{ name: 'FRI', cx: 338, w: 140, bottom: 660 }, { name: 'TUE', cx: 1003, w: 146, bottom: 660 }],
+  ours: [{ name: 'FRI', cx: 373, w: 133, bottom: 668 }, { name: 'TUE', cx: 1030, w: 133, bottom: 668 }], // read from the still on main fd0befc: the sixteenth join moved the plates
 };
 const LABEL = { top: 698, half: 40 }; // the day's label and temperatures under a plate: rows from `top`, centre +- half
 const MIRROR = { rowsMax: 84, reach: 0.71, differs: 0.2, rowShare: 0.15, lo: 0.02, hi: 0.98, gapRows: 3 };
