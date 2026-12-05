@@ -286,6 +286,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (fresh) return Promise.resolve();
     const running = loading.get(key);
     if (running) return running;
+    // The key is marked before the work starts: a reply kept on the device lands in the same turn, and whoever
+    // is told of it and reads the values must find the round already running, not start a second one.
+    let settle: () => void = () => undefined;
+    loading.set(
+      key,
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      }),
+    );
     const work = (async () => {
       try {
         if (key.startsWith('recorded:')) await readRecorded(key, address.recorded!);
@@ -302,7 +311,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (key.startsWith('recorded:') && after && 'failed' in after) await load(withoutRecorded(address), worldMs);
       tell();
     })();
-    loading.set(key, work);
+    if (loading.has(key)) loading.set(key, work);
+    void work.then(settle, settle);
     return work;
   }
 

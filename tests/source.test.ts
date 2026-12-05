@@ -273,6 +273,15 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await two.load(address, RECORDED_AT + 6 * 24 * 3600 * 1000);
     expect(called.filter(isKept).length).toBe(0);
     expect(called.length).toBeGreaterThan(0);
+    // A kept reply lands in the turn that asks: a page that reads the values when it is told starts no second round.
+    const round = called.length;
+    called.length = 0;
+    const told = createSource(config, address, { outside, wait, kept });
+    told.onChange(() => void told.values(address, RECORDED_AT + 1000));
+    void told.values(address, RECORDED_AT + 1000);
+    await told.load(address, RECORDED_AT + 1000);
+    expect(called.length).toBe(round);
+    expect(new Set(called).size).toBe(called.length);
     called.length = 0;
     const three = createSource(config, address, { outside, wait, kept });
     await three.load(address, RECORDED_AT + 7 * 24 * 3600 * 1000);
