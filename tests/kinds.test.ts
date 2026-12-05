@@ -220,6 +220,10 @@ describe('the kinds on Now', () => {
         expect(scenes.get(kind)!.parts, `${thing.id} ${kind}`).toContain(part);
       }
     }
+    // D48: one id is one thing and one part, whatever the kind.
+    for (const thing of WORLD_THINGS) expect(new Set(Object.values(thing.parts ?? {})).size, thing.id).toBeLessThanOrEqual(1);
+    expect(new Set(Object.values(WORLD_THINGS.find((thing) => thing.id === 'world.rain')!.parts!))).toEqual(new Set(['rain']));
+    expect(new Set(Object.values(WORLD_THINGS.find((thing) => thing.id === 'world.snow')!.parts!))).toEqual(new Set(['snow']));
     expect(worldThingsOf('rain').map((thing) => thing.id)).toContain('world.rain');
     expect(worldThingsOf('rainbow').map((thing) => thing.id)).toContain('world.rain');
     expect(worldThingsOf('sunny').map((thing) => thing.id)).not.toContain('world.rain');
