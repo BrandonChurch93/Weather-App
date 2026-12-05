@@ -13,6 +13,7 @@ export interface RainSetup { shutterS: number; minDrawPx: number; focalPx: numbe
 
 /** The rain's own uniforms. The pipeline adds the light's and the slots' beside them. */
 export function rainUniforms(o: RainSetup) {
+  const lightK = o.layout ? RAIN.layoutLight[o.layout] : 1, zenith = RAIN.streak.zenith + (o.layout ? RAIN.layoutZenith[o.layout] : 0);
   return {
     uShutter: { value: o.shutterS }, uMinPx: { value: o.pixelRatio && o.layout ? Math.min(o.minDrawPx, RAIN.floorDevicePx[o.layout] / o.pixelRatio) : o.minDrawPx }, uFocal: { value: o.focalPx },
     uEdge: { value: RAIN.edgeShare },
@@ -20,14 +21,17 @@ export function rainUniforms(o: RainSetup) {
     uHairLen: { value: new THREE.Vector4(RAIN.hair.lenShare[0], RAIN.hair.lenShare[1], RAIN.hair.lenFullMm, RAIN.hair.lenVary) },
     uBead: { value: new THREE.Vector4(RAIN.bead.fromMm, RAIN.bead.draw, RAIN.bead.dark, RAIN.bead.cover) },
     uHead: { value: new THREE.Vector2(RAIN.head, RAIN.streak.shutterShare) },
-    uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain, RAIN.skyShare, RAIN.hair.light) },
+    uRim: { value: new THREE.Vector2(...RAIN.sunRim) }, uGain: { value: new THREE.Vector3(RAIN.gain * lightK, RAIN.skyShare, RAIN.hair.light) },
     uShade: { value: new THREE.Vector4(RAIN.shade[0] * RAIN.areaM[0] / 2, RAIN.shade[0] * RAIN.areaM[1] / 2, RAIN.shade[1], RAIN.shade[2]) },
     uTail: { value: new THREE.Vector3(RAIN.hair.tail, RAIN.hair.hang, RAIN.hair.share) },
-    uFine: { value: new THREE.Vector3(RAIN.streak.light, RAIN.streak.zenith, RAIN.streak.wide) },
+    uFine: { value: new THREE.Vector3(RAIN.streak.light, zenith, RAIN.streak.wide) },
     uStreak: { value: new THREE.Vector4(RAIN.streak.grow, RAIN.streak.atMm, RAIN.streak.most, RAIN.streak.lenM * (o.layout ? RAIN.streak.layoutLen[o.layout] : 1)) },
-    uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide, 0) },
+    uLead: { value: new THREE.Vector4(RAIN.lead.fromMm, RAIN.lead.fullMm, RAIN.lead.wide * (o.layout ? RAIN.lead.layoutWide[o.layout] : 1), RAIN.lead.card) },
     uLeadLight: { value: new THREE.Vector4(RAIN.lead.sun, RAIN.lead.top[0], RAIN.lead.top[1], RAIN.streak.speck) },
-    uSeen: { value: RAIN.hangSeen }, uLeadSky: { value: new THREE.Vector3(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white) }, uBreak: { value: new THREE.Vector3(...RAIN.lead.parts) },
+    uSeen: { value: RAIN.hangSeen }, uLeadSky: { value: new THREE.Vector4(RAIN.lead.sky, RAIN.lead.cover, RAIN.bead.white, RAIN.bead.round) },
+    uBreak: { value: new THREE.Vector4(RAIN.lead.parts.cellFloors, RAIN.lead.parts.most, RAIN.lead.parts.gapLight, RAIN.lead.parts.softFloors) },
+    uAdd: { value: new THREE.Vector2(RAIN.hide, RAIN.streak.horizon) },
+    uPart: { value: new THREE.Vector4(RAIN.lead.parts.share[0], RAIN.lead.parts.share[1], RAIN.lead.parts.wide[0], RAIN.lead.parts.wide[1]) },
     uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
     uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky, RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector2(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
