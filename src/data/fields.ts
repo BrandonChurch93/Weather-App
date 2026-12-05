@@ -1,0 +1,280 @@
+// FIELDS: the map's fields read at a point (kit/spec/DATA.md 6.3, 7.2). The
+// index names the files, `meta.json` gives the projection and the scale of
+// each layer, and a layer is a picture whose bytes are the values. Here the
+// `pres` layer is read at a place for the hour pressure S(k) of 3.5.
+
+import { ShapeError } from './parse';
+
+/** A field older than this, in hours, is not used for the hour pressure (3.5). */
+export const FIELDS_MAX_AGE_H = 12;
+/** The hour steps read for a place: S(0) to S(7), the eight columns of the chart. */
+export const PRESSURE_STEPS = 8;
+const HOUR_MS = 3600000;
+const RAD = Math.PI / 180;
+
+const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const need = (x: unknown, what: string): number => {
+  const n = num(x);
+  if (n === null) throw new ShapeError('FIELDS', `no ${what}`);
+  return n;
+};
+
+// ---- the index ----
+
+export interface FieldFile {
+  /** Path from the `fields/` folder. */
+  path: string;
+  validMs: number;
+}
+export interface FieldsIndex {
+  /** The `pres` files of the `now` family and of the `forecast` family, with the meta file of each and the time each family was made. */
+  now: { meta: string; generatedMs: number | null; pres: FieldFile[] } | null;
+  forecast: { meta: string; generatedMs: number | null; pres: FieldFile[] } | null;
+}
+
+const timeOf = (x: unknown): number | null => {
+  const ms = typeof x === 'string' ? Date.parse(x) : NaN;
+  return Number.isNaN(ms) ? null : ms;
+};
+
+/** `fields/index.json`: the families of 6.3. A family that is absent is null; only the `pres` files are kept here. */
+export function parseFieldsIndex(raw: unknown): FieldsIndex {
+  if (!isObject(raw) || !isObject(raw.families)) throw new ShapeError('FIELDS', 'no families');
+  const family = (name: string): FieldsIndex['now'] => {
+    const found = raw.families && (raw.families as Record<string, unknown>)[name];
+    if (!isObject(found) || typeof found.meta !== 'string' || !Array.isArray(found.files)) return null;
+    const pres: FieldFile[] = [];
+    for (const entry of found.files) {
+      if (!isObject(entry)) continue;
+      const validMs = timeOf(entry.valid);
+      const paths = Array.isArray(entry.files) ? entry.files : [entry.path];
+      const path = paths.find((p): p is string => typeof p === 'string' && /(^|\/)pres(-[^/]*)?\.png$/.test(p));
+      if (validMs !== null && path !== undefined) pres.push({ path, validMs });
+    }
+    return { meta: found.meta, generatedMs: timeOf(found.generated), pres };
+  };
+  return { now: family('now'), forecast: family('forecast') };
+}
+
+// ---- the grid and a layer's scale ----
+
+export interface FieldGrid {
+  earthRadiusMetres: number;
+  standardParallel: number;
+  referenceLatitude: number;
+  centralLongitude: number;
+  firstLatitude: number;
+  firstLongitude: number;
+  cellMetres: number;
+}
+export interface FieldLayer {
+  columns: number;
+  rows: number;
+  stride: number;
+  centreOfFirstCell: number;
+  offset: number;
+  step: number;
+  /** How many bytes of a cell hold the value, high byte first. */
+  bytes: number;
+  noData: number;
+}
+export interface FieldsMeta {
+  grid: FieldGrid;
+  layers: Record<string, FieldLayer>;
+}
+
+export function parseFieldsMeta(raw: unknown): FieldsMeta {
+  if (!isObject(raw) || !isObject(raw.grid) || !isObject(raw.layers)) throw new ShapeError('FIELDS', 'no grid or no layers');
+  const g = raw.grid;
+  if (g.projection !== 'lambert_conformal' || !isObject(g.firstPoint)) throw new ShapeError('FIELDS', 'a projection that is not read');
+  const grid: FieldGrid = {
+    earthRadiusMetres: need(g.earthRadiusMetres, 'earth radius'),
+    standardParallel: need(g.standardParallel, 'standard parallel'),
+    referenceLatitude: need(g.referenceLatitude, 'reference latitude'),
+    centralLongitude: need(g.centralLongitude, 'central longitude'),
+    firstLatitude: need(g.firstPoint.latitude, 'first point'),
+    firstLongitude: need(g.firstPoint.longitude, 'first point'),
+    cellMetres: need(g.cellMetres, 'cell size'),
+  };
+  const layers: Record<string, FieldLayer> = {};
+  for (const [name, layer] of Object.entries(raw.layers)) {
+    if (!isObject(layer) || !Array.isArray(layer.channels) || !isObject(layer.channels[0])) continue;
+    const channel = layer.channels[0];
+    layers[name] = {
+      columns: need(layer.columns, 'columns'),
+      rows: need(layer.rows, 'rows'),
+      stride: need(layer.stride, 'stride'),
+      centreOfFirstCell: need(layer.centreOfFirstCell, 'centre of the first cell'),
+      offset: need(channel.offset, 'offset'),
+      step: need(channel.step, 'step'),
+      bytes: num(channel.bytes) ?? 1,
+      noData: need(layer.noData, 'no-data mark'),
+    };
+  }
+  return { grid, layers };
+}
+
+/** Where a latitude and longitude fall on the grid: cells east and north of the first point (Lambert conformal, one standard parallel, a sphere). */
+export function gridPosition(grid: FieldGrid, latitude: number, longitude: number): { x: number; y: number } {
+  const n = Math.sin(grid.standardParallel * RAD);
+  const f = (Math.cos(grid.standardParallel * RAD) * Math.tan(Math.PI / 4 + (grid.standardParallel * RAD) / 2) ** n) / n;
+  const rho = (lat: number) => (grid.earthRadiusMetres * f) / Math.tan(Math.PI / 4 + (lat * RAD) / 2) ** n;
+  const at = (lat: number, lon: number) => {
+    const theta = n * (((lon - grid.centralLongitude + 540) % 360) - 180) * RAD;
+    return { x: rho(lat) * Math.sin(theta), y: rho(grid.referenceLatitude) - rho(lat) * Math.cos(theta) };
+  };
+  const first = at(grid.firstLatitude, grid.firstLongitude);
+  const here = at(latitude, longitude);
+  return { x: (here.x - first.x) / grid.cellMetres, y: (here.y - first.y) / grid.cellMetres };
+}
+
+// ---- the picture ----
+
+export interface Picture {
+  width: number;
+  height: number;
+  /** Bytes a cell: 1 grey, 3 colour, 4 colour with alpha. */
+  channels: number;
+  data: Uint8Array;
+}
+
+const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
+const CHANNELS_OF_COLOUR_TYPE: Record<number, number> = { 0: 1, 2: 3, 4: 2, 6: 4 };
+
+/** Reads a PNG of 8 bits a channel, not interlaced: the form the fields are stored in. The browser's own inflate does the unpacking. */
+export async function decodePng(bytes: Uint8Array): Promise<Picture> {
+  if (PNG_SIGNATURE.some((byte, i) => bytes[i] !== byte)) throw new ShapeError('FIELDS', 'not a PNG');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let width = 0;
+  let height = 0;
+  let channels = 0;
+  const packed: Uint8Array[] = [];
+  for (let at = PNG_SIGNATURE.length; at + 8 <= bytes.length; ) {
+    const length = view.getUint32(at);
+    const type = String.fromCharCode(bytes[at + 4]!, bytes[at + 5]!, bytes[at + 6]!, bytes[at + 7]!);
+    const body = bytes.subarray(at + 8, at + 8 + length);
+    if (type === 'IHDR') {
+      width = view.getUint32(at + 8);
+      height = view.getUint32(at + 12);
+      channels = CHANNELS_OF_COLOUR_TYPE[body[9]!] ?? 0;
+      if (body[8] !== 8 || channels === 0 || body[12] !== 0) throw new ShapeError('FIELDS', 'a PNG form that is not read');
+    } else if (type === 'IDAT') packed.push(body);
+    else if (type === 'IEND') break;
+    at += 12 + length;
+  }
+  if (width === 0 || height === 0) throw new ShapeError('FIELDS', 'a PNG with no size');
+  const stream = new Blob(packed as BlobPart[]).stream().pipeThrough(new DecompressionStream('deflate'));
+  const raw = new Uint8Array(await new Response(stream).arrayBuffer());
+  const line = width * channels;
+  if (raw.length < (line + 1) * height) throw new ShapeError('FIELDS', 'a PNG cut short');
+  const data = new Uint8Array(line * height);
+  for (let row = 0; row < height; row += 1) {
+    const filter = raw[row * (line + 1)]!;
+    const from = row * (line + 1) + 1;
+    const to = row * line;
+    for (let i = 0; i < line; i += 1) {
+      const left = i >= channels ? data[to + i - channels]! : 0;
+      const up = row > 0 ? data[to + i - line]! : 0;
+      const corner = row > 0 && i >= channels ? data[to + i - line - channels]! : 0;
+      let add = 0;
+      if (filter === 1) add = left;
+      else if (filter === 2) add = up;
+      else if (filter === 3) add = (left + up) >> 1;
+      else if (filter === 4) {
+        const p = left + up - corner;
+        const dl = Math.abs(p - left);
+        const du = Math.abs(p - up);
+        const dc = Math.abs(p - corner);
+        add = dl <= du && dl <= dc ? left : du <= dc ? up : corner;
+      }
+      data[to + i] = (raw[from + i]! + add) & 255;
+    }
+  }
+  return { width, height, channels, data };
+}
+
+/** The value of one cell, or null where the layer holds its no-data mark or the cell is off the picture. `rowNorth` counts north from the first point; the picture holds the north row first. */
+export function cellValue(layer: FieldLayer, picture: Picture, column: number, rowNorth: number): number | null {
+  if (column < 0 || rowNorth < 0 || column >= layer.columns || rowNorth >= layer.rows || column >= picture.width || rowNorth >= picture.height) return null;
+  const at = ((layer.rows - 1 - rowNorth) * picture.width + column) * picture.channels;
+  let stored = 0;
+  for (let b = 0; b < layer.bytes; b += 1) stored = stored * 256 + picture.data[at + b]!;
+  return stored === layer.noData ? null : layer.offset + layer.step * stored;
+}
+
+/** 7.2: the layer at a latitude and longitude, from the four cells around it, blended by distance. A cell with no data takes no part; with none of the four the value is absent. */
+export function valueAt(meta: FieldsMeta, layerName: string, picture: Picture, latitude: number, longitude: number): number | null {
+  const layer = meta.layers[layerName];
+  if (!layer) return null;
+  const position = gridPosition(meta.grid, latitude, longitude);
+  const c = (position.x - layer.centreOfFirstCell) / layer.stride;
+  const r = (position.y - layer.centreOfFirstCell) / layer.stride;
+  const c0 = Math.floor(c);
+  const r0 = Math.floor(r);
+  let sum = 0;
+  let weight = 0;
+  for (const [dc, dr] of [[0, 0], [1, 0], [0, 1], [1, 1]] as const) {
+    const value = cellValue(layer, picture, c0 + dc, r0 + dr);
+    const w = (dc === 0 ? 1 - (c - c0) : c - c0) * (dr === 0 ? 1 - (r - r0) : r - r0);
+    if (value === null || w <= 0) continue;
+    sum += value * w;
+    weight += w;
+  }
+  return weight > 0 ? sum / weight : null;
+}
+
+// ---- the hour pressure of a set ----
+
+export type ReadFieldJson = (path: string) => Promise<unknown | null>;
+export type ReadFieldBytes = (path: string) => Promise<Uint8Array | null>;
+
+/**
+ * S(0) to S(7) at each place, in hPa: the `pres` field at the whole hour
+ * nearest the instant and the seven hours after it (3.5). The `forecast`
+ * family gives each step; the `now` family may give step 0. A family made
+ * over 12 hours before the instant is not read. Paths are from `fields/`.
+ */
+export async function pressureStepsOf(
+  places: readonly { id: string; latitude: number; longitude: number }[],
+  instantMs: number,
+  readJson: ReadFieldJson,
+  readBytes: ReadFieldBytes,
+): Promise<Record<string, (number | null)[]>> {
+  const out: Record<string, (number | null)[]> = {};
+  let index: FieldsIndex;
+  try {
+    const raw = await readJson('index.json');
+    if (raw === null || raw === undefined) return out;
+    index = parseFieldsIndex(raw);
+  } catch {
+    return out;
+  }
+  const h0 = Math.round(instantMs / HOUR_MS) * HOUR_MS;
+  const young = (family: FieldsIndex['now']) => family !== null && (family.generatedMs === null || instantMs - family.generatedMs <= FIELDS_MAX_AGE_H * HOUR_MS);
+  const metas = new Map<string, Promise<FieldsMeta | null>>();
+  const metaOf = (path: string) => {
+    if (!metas.has(path)) metas.set(path, readJson(path).then((raw) => (raw === null || raw === undefined ? null : parseFieldsMeta(raw))).catch(() => null));
+    return metas.get(path)!;
+  };
+  const step = async (k: number): Promise<{ meta: FieldsMeta; picture: Picture } | null> => {
+    const validMs = h0 + k * HOUR_MS;
+    for (const family of [index.forecast, index.now]) {
+      if (!young(family)) continue;
+      const file = family!.pres.find((f) => f.validMs === validMs);
+      if (!file) continue;
+      try {
+        const [meta, bytes] = await Promise.all([metaOf(family!.meta), readBytes(file.path)]);
+        if (meta === null || bytes === null || !meta.layers.pres) continue;
+        return { meta, picture: await decodePng(bytes) };
+      } catch {
+        continue;
+      }
+    }
+    return null;
+  };
+  const steps = await Promise.all(Array.from({ length: PRESSURE_STEPS }, (_, k) => step(k)));
+  if (steps[0] === null) return out;
+  for (const place of places) out[place.id] = steps.map((s) => (s === null ? null : valueAt(s.meta, 'pres', s.picture, place.latitude, place.longitude)));
+  return out;
+}

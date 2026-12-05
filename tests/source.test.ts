@@ -203,11 +203,11 @@ describe('the source: the browser readers', () => {
     expect(done).toBe(true);
   });
   it('a path the host answers with the app page is absent', async () => {
-    const read = sameOriginReader(async () => ({ ok: true, json: async () => JSON.parse('<!doctype html>') }), 'http://127.0.0.1:1/');
+    const read = sameOriginReader(async () => ({ ok: true, json: async () => JSON.parse('<!doctype html>'), arrayBuffer: async () => new ArrayBuffer(0) }), 'http://127.0.0.1:1/');
     expect(await read('data/recorded/x/manifest.json')).toBeNull();
   });
   it('in capture no outside reader is made', () => {
-    const made = browserOptions({ fetch: async () => ({ ok: false, json: async () => null }), root: 'http://127.0.0.1:1/', clock: null, nextFrame: null });
+    const made = browserOptions({ fetch: async () => ({ ok: false, json: async () => null, arrayBuffer: async () => new ArrayBuffer(0) }), root: 'http://127.0.0.1:1/', clock: null, nextFrame: null });
     expect(made.outside).toBeNull();
   });
 });
