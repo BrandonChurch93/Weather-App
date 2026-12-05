@@ -68,3 +68,6 @@ export function worldThingsOf(kind: string): { id: string; part: string }[] {
 export function worldObjectsOf(objects: readonly WorldObject[]): WorldObject[] {
   return objects.filter((object) => isWorldId(object.id));
 }
+
+/** The falling things: each carries `born` in its values in every kind that holds it (D48). */
+export const WORLD_FALLING: readonly string[] = ['world.rain', 'world.snow', 'world.sleet'];
