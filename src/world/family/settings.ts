@@ -212,7 +212,7 @@ export const CLOUD = {
    *   of light() on the side that looks to it (grey with rose, never cream). Starting numbers, set by eye and by the
    *   means of icons/platform I12 and I17.
    */
-  milk: { rimShare: 0.08, softShare: 0.9, leastShare: 0.115, drawIn: 0.62, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.5, noise: 0.5, bright: 2.2, smokeBright: 0.12, sun: 0.5 },
+  milk: { rimShare: 0.12, softShare: 0.86, leastShare: 0.105, drawIn: 0.58, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.4, noise: 0.7, bright: 1.5, smokeBright: 0.12, sun: 0.5 },
   /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
   smoothShare: 0.09,
   /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
