@@ -11,6 +11,11 @@ export const GLASS = {
   // 27 px, 13.5 CSS px, 18 mm at the picture's 0.74 CSS px to a mm. wallShare is its upper bound on a small lobe.
   wallM: 0.018,
   wallShare: 0.24,
+  // A front lobe's edge where it crosses the body behind it (lead's ruling D51: one cast body). Source: the same picture,
+  // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
+  // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
+  // count as a seam and not as the outline (from, to; starting numbers).
+  seamM: 0.005, seamBehindM: [0.01, 0.04],
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [4.0, 2.0, 1.3], // starting number: deeper tint on a longer path in glass
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
