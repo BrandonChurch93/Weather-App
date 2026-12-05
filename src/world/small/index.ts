@@ -14,7 +14,7 @@ import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, GRADE, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
 import { arrowMesh, ball, dropBodyMesh, crescentMesh, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, boltGlow, crossing, fadeAtFoot, loopOf, needleDeg, ribbonPasses, starSwell, startOf } from './motion';
-import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
+import { BEAD, BOLT_GLOW, BOX_DISTANCE_M, BOX_FILL, CLEAR, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, FROST, GAUGE, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, MIRRORED, OFF_VIEW, MOON, MOON_GLASS, NIGHT_CLOUD, PEARL, RING, RING_PART_NAME, SMALL_PX, STARS, SUNSET, TEAR, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6, ROOT_PI = Math.sqrt(Math.PI);
 const KEPT_DRESSES = 96;
@@ -89,7 +89,11 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   // The glyphs' own bodies are clear glass with the lit rim (piece 2: the pale body made them flat shapes).
   const clear = clearDress(scale), pale = clearDress(scale, spanM);
   if ((BUILT_CODES as readonly string[]).includes(code)) return familyPieces(code as BuiltCode, spanM, scale, px);
-  const moon = (share: number, x: number, y: number, z: number): Piece => ({ key: `moon${share}`, mesh: () => crescentMesh(spanM * share), dress: where === 'ring' ? pearlDress(scale, spanM * share * MOON.outer, RING.moon, RING.moon.along.map((u): Point => { const p = pointOn(crescentMiddle(), u); return [p[0] * spanM * share, p[1] * spanM * share]; })) : clearDress(scale), pose: still(x, y, z) });
+  const moon = (share: number, x: number, y: number, z: number): Piece => {
+    // iPad 01's ring moon is a warm pearl; the small moon (Desktop 01's list, iPhone 01's ring) is clear dark glass with a warm rim.
+    const look = where === 'ring' && scale === 'medium' ? RING.moon : MOON_GLASS, middle = crescentMiddle();
+    return { key: `moon${share}`, mesh: () => crescentMesh(spanM * share), dress: pearlDress(scale, spanM * share * MOON.outer, look, look.along.map((u): Point => { const p = pointOn(middle, u); return [p[0] * spanM * share, p[1] * spanM * share]; })), pose: still(x, y, z) };
+  };
   if (code === 'I06' || code === 'clear-night') {
     const path = crescentMiddle().map((p): Point => [p[0] + MOON.at[0], p[1] + MOON.at[1]]);
     return [moon(1, ...MOON.at), bead('moon', spanM, px, scale, MOON.gleamShare, follow(path, () => MOON.passes, MOON.outer * MOON.depthShare))];
