@@ -21,7 +21,7 @@ import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF, PLACE_UTC_OFFSET_MINUTES } from './settings';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
@@ -158,8 +158,11 @@ function start(): void {
     const now = store.address();
     if (now.time !== null) return now.time;
     const instant = now.data === 'showcase' ? parseInstant(config.showcase.moment) : startedMs;
-    // The place's own clock from the values (D102); a place the list cannot place keeps the first place's.
-    return minutesOfLocalDay(instant, source.utcOffsetMinutes(now.place, instant) ?? PLACE_UTC_OFFSET_MINUTES);
+    // The place's own clock from the values (D102); a place the list cannot place keeps the first place's own
+    // clock at that instant, read from the same list, as the runtime does (src/capture/drawn.ts, D112).
+    const offset = source.utcOffsetMinutes(now.place, instant) ?? source.utcOffsetMinutes(FIRST_PLACE, instant);
+    if (offset === null) throw new Error(`The first place (${FIRST_PLACE}) has no clock in the place list.`);
+    return minutesOfLocalDay(instant, offset);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
   // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
