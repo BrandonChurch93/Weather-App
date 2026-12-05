@@ -9,7 +9,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { steps as limited } from './motion-steps.mjs';
+import { GATE_OFF, steps as limited } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -35,7 +35,7 @@ async function openLive(browser, origin, { reduced = false, visitedMinutesAgo = 
   await page.clock.pauseAt(NOW);
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
-  await page.goto(`${origin}/#${ADDRESS}`, { waitUntil: 'load' });
+  await page.goto(`${origin}/?${GATE_OFF}#${ADDRESS}`, { waitUntil: 'load' });
   await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
   await page.evaluate(() => window.drawn.ready);
   const step = async (beats) => {

@@ -81,7 +81,8 @@ export function skyFace(up: number): number {
 export function skyShare(place: number, face = 1, down = 0): number {
   const k = wallShapes(place), at = GLASS.lineSecond.at, f = GLASS.lineFirst, s = GLASS.skyLine;
   const first = k.first + (k.first * firstCrisp(place) - k.first) * down, floor = f.floor + (s.underFloor - f.floor) * down;
-  return ((first + floor) * (place <= 1 ? 1 : 0) + (s.wall * k.wall + s.second * k.second) * (1 - down)) * face + s.inside * smooth(at, at + GLASS.lineSecond.width, place);
+  // The floor does not stop short where the hollow begins: it runs on and fades into the second line.
+  return (first * (place <= 1 ? 1 : 0) + floor * (1 - smooth(1, at, place)) + (s.wall * k.wall + s.second * k.second) * (1 - down)) * face + s.inside * smooth(at, at + GLASS.lineSecond.width, place);
 }
 
 const LUMA: V3 = [0.2126, 0.7152, 0.0722]; // Rec. 709's weights of a colour's brightness
@@ -167,8 +168,9 @@ export function faceBand(place: number, up = 1): number {
   const b = GLASS.faceBand;
   return b.gain * (b.side + (1 - b.side) * Math.max(up, 0)) * (1 - smooth(b.to, b.to + b.soft, place));
 }
-export function faceSunShare(ci: number, place: number, up = 1): number {
-  return Math.pow(Math.max(1 - ci, 0), GLASS.faceSun.rim) + faceBand(place, up);
+/** The sun's share over a face: the rim's power alone, no share of the pale band (so it takes no place in the wall). */
+export function faceSunRim(ci: number): number {
+  return Math.pow(Math.max(1 - ci, 0), GLASS.faceSun.rim);
 }
 export function faceShare(ci: number, place: number, up = 1): number {
   const f = GLASS.faceSky;
@@ -187,7 +189,7 @@ export function faceWall(place: number): [number, number] {
  */
 export function faceSky(sky: V3, sun: V3, V: V3, N: V3, S: V3, ci: number, place: number): V3 {
   const t = dot(N, V), side = norm([N[0] - V[0] * t, N[1] - V[1] * t, N[2] - V[2] * t]);
-  const d = faceLook(V, N), k = faceShare(ci, place, side[1]), ks = faceSunShare(ci, place, side[1]), [ws, wq] = faceWall(place);
+  const d = faceLook(V, N), k = faceShare(ci, place, side[1]), ks = faceSunRim(ci), [ws, wq] = faceWall(place);
   const g = GLASS.faceSky.gain * ws * k, q = GLASS.faceSun.gain * Math.pow(Math.max(dot(d, S), 0), GLASS.faceSun.tight) * wq * ks;
   return [sky[0] * g + sun[0] * q, sky[1] * g + sun[1] * q, sky[2] * g + sun[2] * q];
 }
