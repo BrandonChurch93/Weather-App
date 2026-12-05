@@ -138,7 +138,19 @@ export const GLASS = {
   curveStepM: 0.003, curveShare: [0.2, 1.5], // starting numbers: the step the face's bend is read over, and the least and most of the lobe's own radius it may come to
   normalStepM: 0.0006, // starting number: the step the surface's slope is read over, well under a seam's width
   fitToleranceM: 0.0004, fitPasses: 3, // starting numbers: the mesh is fitted to the seen box again while it misses by more than this
-  smoothK: 0.012, // starting number: how round a seam between lobes is
+  // ONE SHELL (the lead's piece 15): the large cloud's wall is placed by the whole body's outline on the view ray and
+  // not by each lobe's own turn (shellFace in shaders.ts). wall: the share of that reading (1: all; 0: lobe by lobe,
+  // as before). sheen: the share of the lobe's OWN normal the mirror image of the sky and the sun's glint keep, which
+  // is what still tells one lobe from the next (a thin bright line where a lobe turns away before another).
+  // side: the first share of the shell's turn over which a face takes its side (up, level, down) for the lines that
+  // read one; under it the face looks at the eye and has none.
+  // calm: between two lobes' middles their ways outward cancel; the shell is flat to the eye where the mean way is
+  // shorter than this (as a share of a lobe's radius), so nothing spins about that point.
+  oneShell: { wall: 1, sheen: 1, side: 0.5, calm: 0.25 },
+  // smoothK: how round a crease between lobes is (the mesh, the shader and the vapour's hollow read the one number).
+  // MEASURED on the approved Desktop picture's outline (lab/glass/fillet.py): its creases take a disc of 18 px and
+  // none of 22 px (0.012 to 0.015 m at this size); at 0.012 ours took none over 9 px, at 0.02 the right crease takes 18.
+  smoothK: 0.02,
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
@@ -153,7 +165,8 @@ export const GLASS = {
   // fold: the join between two lobes. reach: over how many of the join's roundness (smoothK) beside a fold the lines'
   // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
-  fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
+  // thin: the crease's line stands where the two nearest lobes' faces are equally far, over this share of smoothK.
+  fold: { reach: 2.5, sky: 0.8, sun: 0.6, thin: 0.21 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam

@@ -404,6 +404,31 @@ float insideLobes(vec3 q, vec3 V){
   return -d;
 }
 uniform float uRadiusBlend;
+// shellFace: the ONE shell (the lead's piece 15). The large cloud is one blown body, not a ball beside a ball: its
+// wall, the lines in it and the bend of the sight through it are placed by the WHOLE body's outline on the view ray,
+// not by each lobe's own turn to the eye (which gave every lobe that stands before another a whole rim inside the
+// body). Returned: the sine of the shell's turn from the eye on this ray, 0 on a lobe's middle and 1 on the body's
+// outline: each lobe's own (the ray's distance from its middle over its radius), the least of them taken by the
+// shape's smooth minimum, so a lobe's outline that lies inside another lobe counts for nothing. across: the way
+// outward to the outline, across the view ray; radius: the radius the wall bends by. Both are means over the lobes
+// by how near each one's own turn is to the least (over the same named distance a face's radius turns by), so the
+// face is a function of the ray alone and runs unbroken from one lobe into the next. The way outward is the mean of
+// the lobes' own ways each at its own length (nothing on a lobe's middle), so it does not spin about a lobe's middle.
+uniform vec4 uOneShell;
+float shellFace(vec3 q, vec3 V, out vec3 across, out float radius){
+  vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  float turn = 1e3; float least = 1e3;
+  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; float ti = length(c - vl * dot(c, vl)) / uLobe[i].w; turn = sminf(turn, ti, uLobeK / uLobe[i].w); least = min(least, ti); }
+  vec3 g = vec3(0.0); float ws = 0.0; float rs = 0.0;
+  for(int i = 0; i < NL; i++){
+    vec3 c = uLobe[i].xyz - ql; vec3 cp = c - vl * dot(c, vl); float len = length(cp);
+    float wt = exp(-(len / uLobe[i].w - least) * uLobe[i].w / max(uRadiusBlend, 1e-5)); g -= cp * (wt / uLobe[i].w); ws += wt; rs += wt * uLobe[i].w;
+  }
+  across = safeNormalize(mat3(uModel) * g); radius = rs / max(ws, 1e-6);
+  // Between two lobes' middles their ways outward cancel and the way spins about that point: there the shell is
+  // flat to the eye, over a named length of the mean.
+  return clamp(turn, 0.0, 1.0) * smoothstep(0.0, uOneShell.w, length(g) / max(ws, 1e-6));
+}
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
 // own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
 // the point stands on (the nearest face). Both are the lobes' own spheres, so a face's blended radius beside a seam
@@ -473,7 +498,7 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
 // its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
 // far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
 // much further off the next lobe's face is (under the join's roundness inside a fold).
-uniform vec3 uFold;
+uniform vec4 uFold;
 vec2 foldAt(vec3 p){
   vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3;
   for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
@@ -505,27 +530,34 @@ void main(){
   // wall, its lines and the ray through it are the shape's and not the mesh's.
   for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }
   vec3 N = lobeNormal(Wp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
+  // The one shell's face in place of the lobe's own, by a named share; the lobe's own is kept for the sheen.
+  vec3 Nown = N; vec3 shellOut; float shellR; float shellTurn = shellFace(Wp, V, shellOut, shellR);
+  N = safeNormalize(mix(N, safeNormalize(shellOut * shellTurn - V * sqrt(1.0 - shellTurn * shellTurn)), uOneShell.x));
+  vec3 Nsheen = safeNormalize(mix(N, Nown, uOneShell.y));
 #else
   vec3 N = safeNormalize(vN);
+  vec3 Nsheen = N;
 #endif
 ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
-  vec3 rd = reflect(V, N);
+  vec3 rd = reflect(V, Nsheen);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
   vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);
 #if OWN_SHAPE == 1
-  float R = lobeRadius(Wp); // a mean of the lobes' own radii, never under the smallest lobe's: the floor is the varying's alone
+  float R = mix(lobeRadius(Wp), shellR, uOneShell.x); // a mean of the lobes' own radii, never under the smallest lobe's: the floor is the varying's alone
 #else
   float R = max(vR, ${glslFloat(own.floorM ?? GLASS.floorM)});
 #endif
   float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
-  float Rc = faceRadius(Wp, V, N, R);
+  float Rc = mix(faceRadius(Wp, V, Nown, R), R, uOneShell.x);
   // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
   // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
   vec2 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
-  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x);
+  // One shell: the crease's line is thin and of one width along the crease (where the two nearest lobes' faces are
+  // equally far), not the whole width of the round between them, which swelled where three lobes meet.
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * mix(1.0, 1.0 - smoothstep(0.0, uLobeK * uFold.w, foldD.y), uOneShell.x);
 #else
   float fold = 0.0;
   float Rc = R;
@@ -536,6 +568,9 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   // The inner lines of a blown wall are not drawn all round: they stand full over a part of the body and break off
   // to a named share over the next, by a slow wave of the place on the body.
   whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));
+  // One shell: a crease between two lobes carries its thin line as the wall's inner lines are carried, full over a
+  // part of its length and at the named share over the next, so no crease reads as a ball's whole outline.
+  fold *= mix(1.0, whole, uOneShell.x);
 #endif
   float seamAt = 0.0;
   float sunFar = 0.0;
@@ -570,6 +605,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
   float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
   seamAt = max(seamAt, bodyBeside);
+  seamAt *= 1.0 - uOneShell.x; // one shell: no lobe's edge inside the body is a wall's edge, so none is a seam of the wall
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
   vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
@@ -603,6 +639,11 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   // Which side of the body the pixel stands on: the face's direction across the view ray (up at the top of the
   // outline, level at its sides, down under it), whatever the face's lean toward the eye.
   vec3 Ns = safeNormalize(N - V * dot(N, V));
+#if OWN_SHAPE == 1
+  // The one shell's middle faces the eye and has no side: the side comes in over a named first share of the turn
+  // (a side at full length there spun about each lobe's middle and showed as a wheel of light and dark).
+  Ns = mix(Ns, shellOut * min(shellTurn / uOneShell.z, 1.0), uOneShell.x);
+#endif
   // Under the body (dn) the wall is no ring: it keeps the first line's crisp part and shows the bright sky behind it
   // at its own named share; the shoulder, the band and the second line fade out as the face turns down.
   float dn = max(-Ns.y, 0.0);
