@@ -113,7 +113,13 @@ await withApp(async ({ browser, origin }) => {
     const at = await window.drawn.loopFrame(frame);
     return { at, hash: await window.drawn.pixelHash(), move: window.drawn.info().move };
   }, n);
+  const barBefore = await app.page.evaluate(() => window.drawn.info().barSeconds);
   const loopStart = await loopOf(0);
+  const barInLoop = await app.page.evaluate(() => window.drawn.info().barSeconds);
+  const loopLast = await loopOf(loopStart.at.frames - 1);
+  console.log(`loop for the recorder: ${loopStart.at.frames} frames at ${loopStart.at.fps} a second; frame 0 at ${loopStart.at.seconds} s, the last at ${loopLast.at.seconds.toFixed(4)} s; a bar is ${barInLoop} s in the loop, ${barBefore} s outside it`);
+  check(loopStart.at.barSeconds === barInLoop && Math.abs(loopLast.at.seconds - (loopStart.at.frames - 1) / loopStart.at.fps) < 1e-9 && loopStart.at.seconds === 0, "the loop's frames carry their real seconds: frame n is n over the frames a second");
+  check(Math.abs(loopStart.at.frames / loopStart.at.fps / barInLoop - Math.round(loopStart.at.frames / loopStart.at.fps / barInLoop)) < 1e-9, "the loop's length is a whole number of its bars in real seconds");
   const ringFrames = loopStart.at.frames;
   const quarter = Math.round(ringFrames / 4);
   const inMove = await loopOf(quarter - Math.round(ringFrames / 32));
@@ -125,6 +131,84 @@ await withApp(async ({ browser, origin }) => {
   check(inMoveAgain.hash === inMove.hash, 'a frame of the loop drawn again, after others, gives the same pixels');
   check(new Set([loopStart.hash, inMove.hash, held.hash]).size === 3, 'the loop moves: a held frame, a frame in a kind change and a frame of the next kind are three pictures');
   check(inMove.move !== null && inMove.move.name === 'kind-to-kind' && !inMove.at.holding && held.at.holding, 'the frame in the change is in a kind to kind move, and the held frame is held');
+  // The camera's own life, the film's hours and the events, each a function of what capture is told.
+  const rainbow = '/now?kind=rainbow&size=desktop';
+  const plain = await alone(rainbow, 12.5);
+  const shots = [];
+  const still = async (name) => { const file = join(work, `drawn-${name}.png`); await app.page.screenshot({ path: file }); shots.push(file); };
+  await still('1-rest');
+  const turnedTo = async (across, down) => app.page.evaluate(async ([a, x, y]) => {
+    window.drawn.view.drag(x, y);
+    await window.drawn.setAddress(a, null, 12.5);
+    return { hash: await window.drawn.pixelHash(), view: window.drawn.readout('view', 12.5) };
+  }, [rainbow, across, down]);
+  const right = await turnedTo(300, 0);
+  await still('2-turned-15-degrees');
+  const left = await turnedTo(-300, 100);
+  await still('3-turned-back-and-raised');
+  const rightAgain = await turnedTo(300, 0);
+  const rested = await turnedTo(0, 0);
+  console.log(`view: rest ${plain.slice(0, 16)}, turned ${right.hash.slice(0, 16)} (${right.view.yawDegrees} deg), turned the other way ${left.hash.slice(0, 16)} (${left.view.yawDegrees} deg, ${left.view.pitchDegrees} deg)`);
+  check(right.hash !== plain && left.hash !== plain && left.hash !== right.hash, 'a turned view is another picture, and each turn its own');
+  check(rightAgain.hash === right.hash, 'the same turn drawn again, after another, gives the same pixels');
+  check(rested.hash === plain, 'the drag taken back, the picture is the rest view again, pixel for pixel');
+  const script = { fromBars: 11.5, landBars: 12.5, hours: 3, backBars: 14 };
+  const handAt = async (bars, set) => app.page.evaluate(async ([a, t, sc]) => {
+    window.drawn.setHand(sc);
+    await window.drawn.setAddress(a, null, t);
+    return { hash: await window.drawn.pixelHash(), worldTime: window.drawn.info().worldTime, hours: window.drawn.hours.read() };
+  }, [rainbow, bars, set]);
+  const landed = await handAt(12.5, script);
+  await still('4-hours-3-on');
+  const midway = await handAt(12, script);
+  const landedAgain = await handAt(12.5, script);
+  const handBack = await handAt(15, script);
+  const noHand = await handAt(12.5, null);
+  const hoursOn = (a, b) => (Date.parse(a.worldTime) - Date.parse(b.worldTime)) / 3600000;
+  console.log(`film's hours: at the cue ${landed.hash.slice(0, 16)}, world time ${hoursOn(landed, noHand)} hours on; midway ${hoursOn(midway, noHand)} hours on; after hand:now ${hoursOn(handBack, noHand)} hours on`);
+  check(hoursOn(landed, noHand) === 3 && landed.hours.shownHour - landed.hours.skyHour === 0, "the film's hours land 3 hours on, on the cue's bar, and the sky is there");
+  check(hoursOn(midway, noHand) > 0 && hoursOn(midway, noHand) < 3, 'midway the sky is between now and the hour');
+  check(landedAgain.hash === landed.hash && landed.hash !== plain, "the film's hours drawn again, after other instants, give the same pixels, and not the picture of now");
+  check(hoursOn(handBack, noHand) === 0 && handBack.hours.atNow, 'after hand:now the time shown is now again');
+  check(noHand.hash === plain, 'with the script taken away the picture is the one of now, pixel for pixel');
+  const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
+    window.drawn.setCues(c);
+    await window.drawn.setAddress(a, null, t);
+    return window.drawn.info().events;
+  }, [rainbow, bars, cues]);
+  const natural = [];
+  for (let beat = 0; beat < 32; beat += 1) for (const one of await eventsAt(beat / 4, null)) if (one.share === 0) natural.push(one.name);
+  const count = (name) => natural.filter((one) => one === name).length;
+  console.log(`events on the rainbow over one schedule, by the page: gust ${count('gust')}, drip ${count('drip')}, sunbreak ${count('sunbreak')}`);
+  check(count('gust') === 2 && count('drip') === 6 && count('sunbreak') === 1, 'on the page the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each on a beat');
+  const cued = await eventsAt(3.5, [{ name: 'gust', atBars: 3.25, lengthBeats: 6 }]);
+  check(cued.length === 1 && cued[0].name === 'gust' && cued[0].by === 'cue' && Math.abs(cued[0].share - 1 / 6) < 1e-9, "the film's cue fires on its bar and the schedule is held off");
+  await eventsAt(0, null);
+  const bowAt = async (bars) => app.page.evaluate(async ([m, t]) => {
+    await window.drawn.setMove(m, null, t);
+    return window.drawn.info().events;
+  }, [{ from: '/now?kind=thunderstorm&size=desktop', to: rainbow, startedAtBars: 3 }, bars]);
+  const before = await bowAt(3.25);
+  const launch = await bowAt(3.5);
+  const landing = await bowAt(3.99);
+  const after = await bowAt(4);
+  await still('5-bow-on-its-way');
+  check(!before.some((one) => one.name === 'bow.shoot') && launch.some((one) => one.name === 'bow.shoot' && one.share === 0) && landing.some((one) => one.name === 'bow.shoot' && one.share > 0.9) && !after.some((one) => one.name === 'bow.shoot'),
+    'in the move that brings the rainbow, bow.shoot launches 2 beats before the end and lands on the end');
+  check([before, launch, landing].every((list) => list.every((one) => one.by === 'move')), 'and inside the move no event of the schedule starts');
+  const timed = await app.page.evaluate(async ([a, sc]) => {
+    const t0 = performance.now();
+    window.drawn.setHand(sc);
+    for (let i = 0; i < 20; i += 1) { window.drawn.view.drag(i * 15, 0); await window.drawn.setAddress(a, null, 11.5 + i / 16); await window.drawn.pixelHash(); }
+    const ms = (performance.now() - t0) / 20;
+    window.drawn.setHand(null);
+    window.drawn.view.drag(0, 0);
+    return ms;
+  }, [rainbow, script]);
+  console.log(`a frame with a turned view, the film's hours and its events (setAddress, with its hash): ${timed.toFixed(1)} ms each over 20`);
+  const drawnLook = join(folder, 'Weather App - Drawn camera and hours - five instants - desktop 1200.jpg');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', drawnLook]);
+  console.log(`${drawnLook}: ${Math.round(statSync(drawnLook).size / 1000)} kB`);
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
