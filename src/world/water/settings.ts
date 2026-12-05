@@ -143,7 +143,18 @@ export const WATER = {
   // Band contrast against the picture's: Desktop left 1.02, right 0.74 (under); iPad near left 0.80, near right 1.30;
   // iPhone 1.11 and 1.04. With Desktop's fine set at 1.4 and three reads of the long set the right stood at 0.85
   // and the left's streaks at 2.99: the two pull against each other, and the streaks' bar was kept.
-  chop: { desktop: [1.5, 2.2], ipad: [2.2, 1.3], iphone: [5.0, 2.4] },
+  // D175: the wavelets. The lead's eye on D162's stills: a smooth pale sheet of long soft bands, where the pictures'
+  // sea is deep navy with small crisp wavelets and dark troughs. The long set's waves (6 to 40 cm) stand 30 to 90
+  // device px tall in Desktop's near water, the picture's wavelets 10 to 15: that size is the fine set's (1 to 7.5 cm),
+  // so the weight goes back to the fine set on Desktop and half way on iPad and iPhone, with the sky's share falling
+  // faster with the face's cosine (`steepFall`, below) so the faces turned to the eye are the water's own navy and
+  // only the faces turned away catch the sky. FITTED to the three pictures on main cbb14d3 (tests/water-measure.mjs,
+  // frame 600; picture then ours): Desktop left bright streaks per 1000 px2 1.61 and 2.32, median length 3.0 and 2.5
+  // CSS px, height 1.0 and 1.0 (0.5 by 0.5 before), mean brightness 1.03 of the picture's (1.28 before), contrast
+  // 1.05; iPad near left 1.13 and 1.88, length 5.0 and 5.0, height 1.0 and 1.0, contrast 0.92; iPhone near right 7.50
+  // and 10.69, length 1.67 and 1.0, height 0.67 and 0.33, contrast 0.96. Not met: Desktop right and low contrast
+  // (0.63, 0.59), iPad near right (1.31), iPhone near right's streak size.
+  chop: { desktop: [1.6, 1.9], ipad: [2.2, 1.2], iphone: [4.8, 2.3] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
@@ -170,7 +181,16 @@ export const WATER = {
   // the sky's soft panorama over this span of height, under a bell (the light's SPAN.taps reads of a texture, where
   // each of the two before worked the whole air out for the ray). The soft copy holds the air and the cloud deck,
   // not the sun's disc and not the bow (the sky's builder, STATED).
-  skySpan: 0.06,
+  // D175: by layout, on main cbb14d3 (the fifteenth join, which brings the light's `skySoft`, one read of the same
+  // blurred copy; a span of 0 here is that read). FITTED to the three pictures by the bright streaks of the near
+  // water (tests/water-measure.mjs; per 1000 px2, median length, median height, CSS px), same chop, the span alone
+  // moved. Desktop left, picture 1.61, 3.0, 1.0: span 0 gives 4.60, 1.0, 0.5; 0.02 gives 3.44, 1.5, 0.5; 0.06 keeps
+  // the streaks few and whole. iPhone near right, picture 7.50, 1.67, 0.67: span 0 gives 9.03, 0.67, 0.33; 0.02
+  // gives 8.89, 1.33, 0.33. iPad near left, picture 1.13, 5.0, 1.0: span 0 gives 1.79, 7.0, 1.0; 0.02 gives 0.85,
+  // 3.0, 0.5. So the one read brings flecks of one device pixel on Desktop and iPhone (the copy's own fall with
+  // height, turned by every small face) and is the nearer on iPad. The wavelets themselves are not the sky read's:
+  // they are carried by the fall of the sky's share with the face's cosine (`steepFall`).
+  skySpan: { desktop: 0.06, ipad: 0, iphone: 0.06 },
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
@@ -258,6 +278,11 @@ export const WATER = {
   // sky's share has fallen the water shows its own colour (`deep`) and not less: with the sky's light dimmed alone
   // the dark side of the sea stood darker (0.038 at 120 rows) than the frame's foot (0.052). FITTED on the join
   // 011a70a: Desktop's left at 40, 80, 120, 160 and 200 rows stands at 0.89, 0.95, 0.87, 1.00 and 0.88 of the picture's.
+  // D175: Desktop's fall halved (0.05 to 0.025) with the chop given to the fine set: steeper small faces raise the
+  // mean of this curve, and with the old fall the left stood at 1.33 of the picture's brightness with pale faces
+  // over 6% of the window (the picture: 1%). With the first cosine lowered instead (0.03) the far water under the
+  // horizon went dark (0.83 of the picture's), so the first cosine stays. iPad with 0.03 for the fall stood worse on
+  // its dark side (contrast 1.81 of the picture's), so iPad's and iPhone's stay.
   steepFall: { desktop: [0.05, 0.025], ipad: [0.08, 0.05], iphone: [0.095, 0.115] }, steepLeast: 0,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
