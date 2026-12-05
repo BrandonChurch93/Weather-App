@@ -52,6 +52,20 @@ export const PLATES = {
   ours: [{ name: 'FRI', cx: 373, w: 133, bottom: 668 }, { name: 'TUE', cx: 1030, w: 133, bottom: 668 }], // read from the still on main fd0befc: the sixteenth join moved the plates
 };
 const LABEL = { top: 698, half: 40 }; // the day's label and temperatures under a plate: rows from `top`, centre +- half
+// D210: the upright grain at the horizon (the sky's builder's measure, D205). At the frame's own pixels, light 0 to
+// 255: the mean of each column over a band of rows, less the mean of the columns within GRAIN.boxPx of it; the
+// grain is the standard deviation of what is left, over the columns GRAIN.x of the width. `sea`: the rows
+// GRAIN.seaPx under the horizon; `sky`: the rows GRAIN.skyPx over it.
+const GRAIN = { boxPx: 25, x: [0.02, 0.42], seaPx: [3, 15], skyPx: [6, 22] };
+export function grain(full, y0, y1) {
+  const xa = Math.round(GRAIN.x[0] * full.w), xb = Math.round(GRAIN.x[1] * full.w), half = Math.floor(GRAIN.boxPx / 2);
+  const col = (x) => { let s = 0; for (let y = y0; y < y1; y++) s += full.lum[y * full.w + Math.min(Math.max(x, 0), full.w - 1)]; return (255 * s) / (y1 - y0); };
+  const means = []; for (let x = xa - half; x < xb + half; x++) means.push(col(x));
+  let sum = 0, sq = 0, n = 0, smooth = [];
+  for (let i = half; i < means.length - half; i++) { let b = 0; for (let j = -half; j <= half; j++) b += means[i + j]; smooth.push(b / (2 * half + 1)); const r = means[i] - b / (2 * half + 1); sum += r; sq += r * r; n++; }
+  const ms = smooth.reduce((a, b) => a + b, 0) / smooth.length;
+  return { fine: Math.sqrt(Math.max(sq / n - (sum / n) ** 2, 0)), broad: Math.sqrt(smooth.reduce((a, b) => a + (b - ms) ** 2, 0) / smooth.length) };
+}
 const UNDER = { rows: [6, 16], half: 0.22, beside: [0.56, 0.75], rim: [4, 14] }; // CSS px below and above a plate's bottom; shares of its width
 const MIRROR = { rowsMax: 84, reach: 0.71, differs: 0.2, rowShare: 0.15, lo: 0.02, hi: 0.98, gapRows: 3 };
 const TREND_HALF_ROWS = 24; // the row trend is the mean of the rows within this many rows
@@ -268,6 +282,15 @@ if (isMain) {
   for (let i = 0; i < p.mirror.length; i++) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);
     line(`mirror ${p.mirror[i].name} width / plate width`, p.mirror[i].wide, o.mirror[i].wide, 2);
+  }
+  {
+    const pg = loadFull(pictureFile), og = loadFull(oursFile), hy = HORIZON_Y * PIXELS;
+    const ps = grain(pg, hy + GRAIN.seaPx[0], hy + GRAIN.seaPx[1]), os = grain(og, hy + GRAIN.seaPx[0], hy + GRAIN.seaPx[1]);
+    const pk = grain(pg, hy - GRAIN.skyPx[1], hy - GRAIN.skyPx[0]), ok = grain(og, hy - GRAIN.skyPx[1], hy - GRAIN.skyPx[0]);
+    line('upright grain, sea under the horizon (fine)', ps.fine, os.fine, 2);
+    line('upright grain, sea under the horizon (broad)', ps.broad, os.broad, 2);
+    line('upright grain, sky over the horizon (fine)', pk.fine, ok.fine, 2);
+    line('upright grain, sky over the horizon (broad)', pk.broad, ok.broad, 2);
   }
   // D200: the soft light under a plate and the plate's own light. Under: rows UNDER.rows below the plate's bottom,
   // the plate's middle (UNDER.half of its width either side), against the water beside it over the same rows

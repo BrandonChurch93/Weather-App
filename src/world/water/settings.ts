@@ -224,7 +224,9 @@ export const WATER = {
   // and sky meet is soft on Desktop. On iPad and iPhone the pictures' sea is navy to a clear horizon, and at the
   // old share a pale lilac band stood along it (the sky's builder MEASURED iPad's right at 4 px under the horizon
   // at 53, 50, 81 against the picture's 10, 34, 60): the share is FITTED down for those two.
-  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] },
+  // `horizonRowUp` (D210): the height the row is read at, in the ray's height (it was a bare 0.004). The row is
+  // read from the sky's soft copy: from the sharp copy one row of the panorama stood as upright ticks, a texel wide.
+  horizonRow: { desktop: [0.01, 0.55], ipad: [0.01, 0.2], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
