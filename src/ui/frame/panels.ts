@@ -75,13 +75,16 @@ export const tabOf = (route: Route): Tab | null => TAB_OF[route] ?? null;
  * The tab pill's lit inner pill between two tabs (D197; MOTION 6's ease, law M11): in a move from a screen of one
  * tab to a screen of another it travels from the old word to the new, its width going with it. `way` is the share
  * of the way gone, 0 to 1. `fade` (reduced motion): it does not travel; the old one goes and the new one comes by
- * `way`, with the 1-beat fade. Formed from the move alone by `litMove` (src/ui/frame/face.ts).
+ * `way`, with the 1-beat fade. `lit` is the word that is lit at this instant, white and heavier (D214): the old word
+ * until the half of the pill's own travel (of the fade), the new one from it, whatever the rest of the interface
+ * stands on (D120). Formed from the move alone by `litMove` (src/ui/frame/face.ts).
  */
 export interface LitMove {
   from: Tab;
   to: Tab;
   way: number;
   fade: boolean;
+  lit: Tab;
 }
 
 /** The tab pill and the inner box of each of its three words, CSS px of the frame, as laid out with `lit` the heavier word. */
@@ -111,19 +114,32 @@ export interface LitFill {
   shown: number;
 }
 
+/** The tab pill at an instant: the word that is lit, the pill laid out with that word the heavier, and the lit fills. */
+export interface LitNow {
+  lit: Tab | null;
+  boxes: TabPillBoxes;
+  fills: LitFill[];
+}
+
 /**
- * Where the lit inner pill stands: on the lit word at rest; in a move between two tabs, `way` of the way from the
- * old word's box to the new word's, both as the pill is laid out in this frame; in a reduced fade the two boxes,
- * the old one going and the new one coming. With no lit word: none.
+ * The tab pill and its lit inner pill at an instant. `standing` is the tab the standing address lights (null: none,
+ * as on Search). At rest the fill is the lit word's box. In a move between two tabs the lit word is the move's
+ * (`LitMove.lit`) and the pill is laid out with it the heavier; the fill stands `way` of the way from the old word's
+ * box, as laid out with the old word lit, to the new word's box, as laid out with the new word lit, so it starts and
+ * stops on a word as drawn and does not jump where the lit word turns. In a reduced fade: the two words' boxes as
+ * laid out at this instant, the old one going and the new one coming.
  */
-export function litFills(boxes: TabPillBoxes, lit: Tab | null, move: LitMove | null): LitFill[] {
-  if (lit === null) return [];
-  if (move === null || move.from === move.to) return [{ rect: boxes.inner[lit], shown: 1 }];
-  const from = boxes.inner[move.from];
-  const to = boxes.inner[move.to];
-  if (move.fade) return [{ rect: from, shown: 1 - move.way }, { rect: to, shown: move.way }];
+export function litNow(place: { x: number; y: number; height: number; centred?: boolean }, s: number, standing: Tab | null, wordWidth: WordWidth, move: LitMove | null): LitNow {
+  if (standing === null || move === null || move.from === move.to) {
+    const boxes = tabPillBoxes(place, s, standing, wordWidth);
+    return { lit: standing, boxes, fills: standing === null ? [] : [{ rect: boxes.inner[standing], shown: 1 }] };
+  }
+  const boxes = tabPillBoxes(place, s, move.lit, wordWidth);
+  if (move.fade) return { lit: move.lit, boxes, fills: [{ rect: boxes.inner[move.from], shown: 1 - move.way }, { rect: boxes.inner[move.to], shown: move.way }] };
+  const from = tabPillBoxes(place, s, move.from, wordWidth).inner[move.from];
+  const to = tabPillBoxes(place, s, move.to, wordWidth).inner[move.to];
   const mix = (a: number, b: number): number => a + (b - a) * move.way;
-  return [{ rect: { x: mix(from.x, to.x), y: mix(from.y, to.y), width: mix(from.width, to.width), height: mix(from.height, to.height) }, shown: 1 }];
+  return { lit: move.lit, boxes, fills: [{ rect: { x: mix(from.x, to.x), y: mix(from.y, to.y), width: mix(from.width, to.width), height: mix(from.height, to.height) }, shown: 1 }] };
 }
 
 /** The search glyph's box, CSS px at scale 1 (Controls.tsx). */
@@ -155,9 +171,11 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     }
     if (places.tabPill) {
       if (wordWidth) {
-        const boxes = tabPillBoxes(places.tabPill, s, lit, wordWidth);
-        glass(`${prefix}tab-pill`, boxes.pill);
-        for (const fill of litFills(boxes, lit, travel !== null && !travel.fade ? travel : null)) glass(`${prefix}tab-pill:${lit}`, fill.rect, 'chosen');
+        const now = litNow(places.tabPill, s, lit, wordWidth, travel);
+        glass(`${prefix}tab-pill`, now.boxes.pill);
+        // In a reduced fade each of the two pictures has the lit pill of its own address, on that word as the pill is laid out at this instant.
+        if (lit !== null && travel !== null && travel.fade) glass(`${prefix}tab-pill:${lit}`, now.boxes.inner[lit], 'chosen');
+        else for (const fill of now.fills) glass(`${prefix}tab-pill:${lit}`, fill.rect, 'chosen');
       } else out.unsized.push(`${prefix}tab-pill`);
     }
     for (const [id, box] of [['search-field', places.searchField], ['search-button', places.searchButton]] as const) {
