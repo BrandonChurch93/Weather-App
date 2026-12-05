@@ -364,6 +364,7 @@ async function record() {
   const outside = [];
   const errors = [];
   const timings = [];
+  const worldTimes = [];
   let promptRecord = null;
   const panesLaid = {};
   let paneCheck = null;
@@ -499,8 +500,22 @@ async function record() {
       }
       const shotStarted = Date.now();
       say(`shot ${shot.shot} ${shot.starts_on}: recording ${missing.length} of ${frames.length} frames (${shot.from_frame} to ${shot.to_frame - 1})`);
+      // World time in the film comes from the cue sheet, never from the frame number (the lead's ruling D50): through a
+      // shot one address is one instant, whichever frame asks for it. Read on every frame; the run stops if it moves.
+      // The frames of a move are left out: there a cue moves it, and it glides from one address's instant to the next.
+      const instants = new Map();
+      let movedByCue = 0;
       for (const f of missing) {
-        await page.evaluate((n) => window.drawn.frame(n), f);
+        const at = await page.evaluate(async (n) => {
+          await window.drawn.frame(n);
+          const info = window.drawn.info();
+          const state = window.drawn.filmState(n);
+          return { address: String(state.address).replace(/([?&])size=[^&]*&?/, '$1'), inMove: state.move !== null, worldTime: info.worldTime, minutes: info.worldTimeMinutes };
+        }, f);
+        const first = at.inMove ? at : instants.get(at.address);
+        if (at.inMove) movedByCue += 1;
+        else if (!first) instants.set(at.address, { frame: f, ...at });
+        else if (first.worldTime !== at.worldTime) throw new Error(`World time moved with the frame number in shot ${shot.shot}: ${at.address} is ${first.worldTime} on frame ${first.frame} and ${at.worldTime} on frame ${f}.`);
         // Written under another name first, so a frame cut off in the writing is never taken for a recorded frame.
         const part = `${frameFile(shot, f)}.part.jpg`;
         await page.screenshot({ path: part, type: 'jpeg', quality: 92 });
@@ -509,6 +524,7 @@ async function record() {
       }
       const seconds = (Date.now() - shotStarted) / 1000;
       timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames: missing.length, seconds, secondsAFrame: seconds / missing.length });
+      worldTimes.push({ shot: shot.shot, frames: missing.length, framesInAMove: movedByCue, first: missing[0], last: missing[missing.length - 1], instants: [...instants.values()].map((one) => ({ address: one.address, worldTime: one.worldTime, minutesOfDay: one.minutes })) });
       progress.shots[shot.shot] = { frames: frames.length, done: true };
       saveProgress();
       say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
@@ -617,6 +633,7 @@ async function record() {
     withPromptCut: withPromptRecord ?? 'not made in this run (add --prompt)',
     panes: flag('panes') ? { how: 'each pane is the app\'s own frame at its own size for the film frame, recorded in its own pass and laid in by frame number', folder: relative(ROOT, PANES), sizes: paneSizes, frames: panesLaid, seenOnThePage: paneCheck } : 'not recorded in this run (add --panes): the iPad and the phone on the desk are labelled boxes',
     timings,
+    worldTime: { rule: 'one address is one instant through a shot, whichever frame asks for it; the run stops if it moves (D50). Frames inside a move are left out: there a cue moves it', readFrom: 'info().worldTime on every frame recorded in this run', shots: worldTimes },
     secondsToMake: (Date.now() - started) / 1000,
     browser: { executablePath, version, flags: LAUNCH_FLAGS },
     outsideCalls: outside,

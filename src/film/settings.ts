@@ -124,12 +124,6 @@ export const CUTS = ['With Prompt', 'Without Prompt'] as const;
 export type CutName = (typeof CUTS)[number];
 
 /**
- * The film's six moves run through the app's own `setMove` when the app carries it (the lead's ruling 3, Dec 5, 2026).
- * False: the film draws as before it existed, whatever the app carries.
- */
-export const MOVES_THROUGH_THE_APP = true;
-
-/**
  * The capture-only address names (`opening`, `ui`, `ahead`, `touch`) are added to the app's address frame by frame
  * (src/film/names.ts). False until src/app/address.ts carries them: an address name the app does not know is the
  * app's to refuse, and the film is not to find that out on a whole run.
