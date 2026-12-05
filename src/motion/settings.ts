@@ -88,3 +88,8 @@ export const VIEW_RETURN_BEATS = 2;
 /** Breathing: 1 cycle per loop. Answering: `settle` over 2 beats. kit/spec/MOTION.md, 12.10. */
 export const BREATHE_CYCLES_PER_LOOP = 1;
 export const ANSWER_BEATS = 2;
+
+/** The most moves the live app runs one inside another. A state asked for beyond that waits and starts when a move ends, so nothing jumps. No place in the kit: kit/spec/MOTION.md, 9.2 is silent on a new address during a move. */
+export const MAX_RUNNING_MOVES = 6;
+/** Minutes in an hour, for the hours an hour move crosses. */
+export const MINUTES_PER_HOUR = 60;

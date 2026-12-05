@@ -76,4 +76,5 @@ A stand-in carries `export const STAND_IN = true`, `standIn: true`, and an entry
 - `title: true` on the one part that holds your screen's title. When the screen opens, the frame puts focus there. You do not set `tabIndex`.
 - `values.updated(of)`, `values.down`, `values.locationOn` are optional members the value map may fill; the frame reads them for `state`, a screen does not need to.
 - `props.time` is the time of the frame being drawn in capture, and follows the app's one clock live.
+- `values.recorded` and `values.instantMs` are optional members the value source fills (asked for by the value map's builder): the id of the recorded day in play, or null, and the world instant the values are for. A screen reads `values.recorded` to write "Recorded" where SCREENS 6 rows 9 and 36 say so; `values.mode` stays `'live' | 'showcase'`.
 - Under `state=no-storm` the frame draws the Map at a Storm or Warning address; your screen is not called.
