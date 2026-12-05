@@ -6,6 +6,15 @@
 
 /** The part's name in parts/PARTS.json and in the registry. */
 export const PANEL_PART = 'interface-panels';
+/**
+ * True while the page still lays its own flat fill under the shared controls (`STAND_IN_CONTROLS`,
+ * src/ui/controls/standIn.ts; the two turn in one head, held together by tests/frame-panels-switch.test.ts): the
+ * panels are then drawn only in the view `PANELS_VIEW` of capture, where the page drops that fill, so no panel is
+ * ever filled twice.
+ */
+export const PAGE_STILL_FILLS = true;
+/** The view of capture (`diag=panels`) that shows the canvas's glass before the page's fill is gone. */
+export const PANELS_VIEW = 'panels';
 /** The pass the panels are drawn in: over the finished scene, before the glow and the last pass. */
 export const PANEL_PASS = 'over';
 

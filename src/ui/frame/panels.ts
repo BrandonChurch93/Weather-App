@@ -212,7 +212,10 @@ export function canvasDrawsGlass(diag: string | null, drawer: 'pipeline' | 'stan
   return by === 'canvas' && drawer === 'pipeline' && (!standIn || diag === PANELS_VIEW);
 }
 
-/** The panels handed to the canvas: all of them where it draws their glass, none where the page's own fill is the one in force. */
-export function panelsForCanvas<T>(panels: readonly T[], canvasGlass: boolean): readonly T[] {
-  return canvasGlass ? panels : [];
+/**
+ * The panels handed to the canvas: all of them, as ever (its readouts and the view of the interface's boxes read
+ * them), or none where the setting names the page's own fill as the one in force.
+ */
+export function panelsForCanvas<T>(panels: readonly T[], by: 'canvas' | 'page' = PANELS_BY): readonly T[] {
+  return by === 'canvas' ? panels : [];
 }

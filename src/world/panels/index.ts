@@ -13,15 +13,19 @@ import { mToMiles } from '../../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { FULLSCREEN_VERT } from '../shared/glsl';
 import { exposureOf, setSky, skyUniforms } from '../sky';
-import { LOOKS, LOOK_DEFAULT, PANEL_PART, PANEL_PASS, RIM, SHADOW, SOFT, type PanelLook } from './settings';
+import { LOOKS, LOOK_DEFAULT, PAGE_STILL_FILLS, PANEL_PART, PANEL_PASS, PANELS_VIEW, RIM, SHADOW, SOFT, type PanelLook } from './settings';
 import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 
 // STAND-IN (`interface-panels` in parts/PARTS.json), flagged: the looks are fitted to the approved Desktop 01 Now
 // alone and judged by no look round; the rim's bend reads the soft copy, not the sharp scene; hover and pressed are
-// first numbers. The drawer draws every panel the frame hands it: while the page still lays its own flat fill
-// (`controls-flat`), the page hands the canvas none, except in the view `diag=panels` of capture
-// (`canvasDrawsGlass`, src/ui/frame/panels.ts).
+// first numbers. While the page still lays its own flat fill (`controls-flat`), the panels are drawn only in the
+// view `diag=panels` of capture, where the page drops that fill (`canvasDrawsGlass`, src/ui/frame/panels.ts).
 export const STAND_IN_PANELS = true;
+
+/** Whether a frame's panels are drawn: always once the page lays no fill of its own; in the view `panels` alone until then. */
+export function panelsDrawn(diagnostic: string | null, pageFills: boolean = PAGE_STILL_FILLS): boolean {
+  return !pageFills || diagnostic === PANELS_VIEW;
+}
 
 
 /** The sizes of the scene's smaller copies for a frame of this CSS size: a half, a quarter, an eighth. */
@@ -101,7 +105,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   return {
     passes: [PANEL_PASS],
     draw(pass: PartPass) {
-      const frame = pass.frame, format = frame.format, panels = drawnPanels(frame);
+      const frame = pass.frame, format = frame.format, panels = panelsDrawn(format.diagnostic) ? drawnPanels(frame) : [];
       // The target the pipeline bound: the scene as it stands. With none bound there is nothing to read.
       const into = renderer.getRenderTarget();
       if (panels.length === 0 || !into) { last = { panels: [], copies: [], taps: 0, sigmaTexels: 0 }; return; }

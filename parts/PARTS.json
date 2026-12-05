@@ -158,7 +158,7 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/world/panels/index.ts",
-      "sha256": "cc418a5675f5420416c178e2b14265fee50e25e1ff804d187b101d53bb5da8e5",
+      "sha256": "1ce8c75eeb501d34c8d15217c83471b80dde9b915b88d1ec82b05e5ef43a17a5",
       "says": "The canvas draws each panel the interface hands it as glass, in its own pass over the scene and under the small icons: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; the dim behind Search is one dark layer of the same pass. It is drawn only in the view diag=panels of capture, because the page still lays its flat fill everywhere else. Not yet: its numbers are fitted to the approved Desktop Now alone, no look round has judged it, it has not been looked at on iPad, iPhone, Search or at another hour, hover and pressed are first numbers, and the rim bends the blurred picture and not the sharp one."
     },
     {

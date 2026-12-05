@@ -330,7 +330,7 @@ function start(): void {
     const frame = frameLayout(size.width, size.height, insets(), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
     const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
-    return { panels: panelsForCanvas(panels, canvasGlass), icons };
+    return { panels: panelsForCanvas(panels), icons };
   };
 
   const render = () => {

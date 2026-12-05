@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { canvasDrawsGlass, panelsForCanvas } from '../src/ui/frame/panels';
 import { PANELS_BY, PANELS_VIEW } from '../src/ui/frame/settings';
 import { STAND_IN_CONTROLS } from '../src/ui/controls/standIn';
-import { STAND_IN_PANELS } from '../src/world/panels';
+import { STAND_IN_PANELS, panelsDrawn } from '../src/world/panels';
+import { PAGE_STILL_FILLS, PANELS_VIEW as WORLD_VIEW } from '../src/world/panels/settings';
 
 describe('the switch between the canvas\'s glass and the page\'s fill', () => {
   it('the setting names the canvas; the page\'s fill is the fallback', () => {
@@ -28,10 +29,19 @@ describe('the switch between the canvas\'s glass and the page\'s fill', () => {
     expect(canvasDrawsGlass(null, 'pipeline', 'page', false)).toBe(false);
   });
 
-  it('the canvas is handed the panels only where it draws them, so a panel is never filled twice', () => {
+  it('the canvas is handed every panel, and none where the setting names the page', () => {
     const panels = [{ id: 'tab-pill' }, { id: 'search-field' }];
-    expect(panelsForCanvas(panels, true)).toBe(panels);
-    expect(panelsForCanvas(panels, false)).toEqual([]);
+    expect(panelsForCanvas(panels)).toBe(panels);
+    expect(panelsForCanvas(panels, 'canvas')).toBe(panels);
+    expect(panelsForCanvas(panels, 'page')).toEqual([]);
+  });
+
+  it('the drawer and the page turn on one view and one flag, so a panel is never filled twice or not at all', () => {
+    expect(WORLD_VIEW).toBe(PANELS_VIEW);
+    expect(PAGE_STILL_FILLS).toBe(STAND_IN_CONTROLS);
+    for (const diag of [null, 'interface', PANELS_VIEW]) {
+      for (const flagged of [true, false]) expect(panelsDrawn(diag, flagged), `${diag} ${flagged}`).toBe(canvasDrawsGlass(diag, 'pipeline', 'canvas', flagged));
+    }
   });
 
   it('the two flags stand together: the page\'s flat fill goes when the canvas\'s panels are no stand-in', () => {
