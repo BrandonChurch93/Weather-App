@@ -26,6 +26,16 @@ export const ringSpentS = (cls: number): number =>
   Math.min(RINGS.lifeS[cls], Math.max(RINGS.growS, (RINGS.reachM[cls] + RINGS.crests[cls] * RINGS.crestGapM - RINGS.frontStartM) / Math.max(RINGS.speedMS, 1e-6)));
 
 /**
+ * The side of the rings' stamp texture, px, for a frame drawn `drawnWidthPx` wide (D183): the layout's own side at
+ * the width its picture has, less in step with a narrower frame, never under the floor nor over the layout's side.
+ */
+export function ringSizePx(layout: keyof typeof RINGS.sizePx, level: string, drawnWidthPx: number): number {
+  const full = Math.round(RINGS.sizePx[layout] * (level === 'low' ? RINGS.lowSize : 1));
+  const follow = Math.round((full * Math.max(drawnWidthPx, 0)) / Math.max(RINGS.sizeAtWidthPx[layout], 1));
+  return Math.min(full, Math.max(Math.min(RINGS.sizeFloorPx, full), follow));
+}
+
+/**
  * The stamp's shape: a flat ring of `RINGS.stampSides` sides, each corner as (cos, sin, 0 on the inner edge and 1 on
  * the outer). The shader puts the inner corners on the ring's tail and the outer ones just outside its front, so the
  * calm disc inside a spread ring is not drawn at all. `out` is how far the outer corners stand out for the sides to

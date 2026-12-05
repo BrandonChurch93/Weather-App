@@ -135,6 +135,9 @@ export function marksIn(image, box, scale = 1) {
       let tall = 0, sl2 = 0, n2 = 0;
       for (let t = from; t < rows.length; t++) if (rows[t] >= 0.5 * (own + most)) { tall++; sl2 += lift[t]; n2 += rows[t]; }
       bead = { wide: most / scale, tall: tall / scale, lift: n2 ? sl2 / n2 : NaN, over: most / Math.max(own, 1) };
+      // The taper (the lead's order, piece 8): the mark's mean width over its lowest third against its top third.
+      const third = Math.max(1, Math.floor(rows.length / 3)); const part = (a, b) => { let sum2 = 0; for (let t = a; t < b; t++) sum2 += rows[t]; return sum2 / Math.max(b - a, 1); };
+      bead.taper = part(rows.length - third, rows.length) / Math.max(part(0, third), 0.5);
     }
     marks.push({ own, across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
   }
@@ -146,7 +149,7 @@ export function marksIn(image, box, scale = 1) {
 const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : NaN);
 function tailOf(marks, px) {
   const beads = marks.map((m) => m.bead).filter((b) => b);
-  return { px, count: marks.length, bright: mean(marks.map((m) => m.bright)), wide: mean(marks.map((m) => m.wide)), warm: mean(marks.map((m) => m.warm)), long: mean(marks.map((m) => m.long)),
+  return { px, taper: three(beads.map((b) => b.taper)).median, longMid: three(marks.map((m) => m.long)).median, wideMid: three(marks.map((m) => m.wide)).median, count: marks.length, bright: mean(marks.map((m) => m.bright)), wide: mean(marks.map((m) => m.wide)), warm: mean(marks.map((m) => m.warm)), long: mean(marks.map((m) => m.long)),
     across: mean(marks.map((m) => m.across).filter(Number.isFinite)), acrossWhite: mean(marks.map((m) => m.acrossWhite).filter(Number.isFinite)), ground: mean(marks.map((m) => m.ground)), beadWide: mean(beads.map((b) => b.wide)), beadTall: mean(beads.map((b) => b.tall)), beadLift: mean(beads.map((b) => b.lift).filter(Number.isFinite)), beadOver: mean(beads.map((b) => b.over)) };
 }
 
@@ -261,7 +264,7 @@ export function rimCrossings(image, layout = 'desktop') {
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
 const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)} | its own light's red over blue ${f(s.ownWarm, 2)}, red over green ${f(s.ownGreen, 2)}`;
 const tailLine = (s) => s.tail.map((t) => `over ${t.px} px: ${String(t.count).padStart(2)}, mean ${f(t.long)} px long, ${f(t.wide, 2)} px wide, ${f(t.bright, 2)} x ground, red over blue ${f(t.warm, 2)}`).join(' | ');
-const lightLine = (s) => `specks under ${MEASURE.speckPx} px: ${String(s.specks).padStart(3)} of ${s.count} | streaks over ${s.tail[0].px} px: light across ${f(s.tail[0].across, 2)} px of lift a px of length (${f(s.tail[0].acrossWhite, 2)} px of white, on ground ${f(s.tail[0].ground, 2)}) | bead at the foot ${f(s.tail[0].beadWide)} px wide (${f(s.tail[0].beadOver, 2)} x its streak), ${f(s.tail[0].beadTall)} px tall, ${f(s.tail[0].beadLift, 2)} x ground`;
+const lightLine = (s) => `specks under ${MEASURE.speckPx} px: ${String(s.specks).padStart(3)} of ${s.count} | streaks over ${s.tail[0].px} px: light across ${f(s.tail[0].across, 2)} px of lift a px of length (${f(s.tail[0].acrossWhite, 2)} px of white, on ground ${f(s.tail[0].ground, 2)}) | bead at the foot ${f(s.tail[0].beadWide)} px wide (${f(s.tail[0].beadOver, 2)} x its streak), ${f(s.tail[0].beadTall)} px tall, ${f(s.tail[0].beadLift, 2)} x ground | long streaks' medians: ${f(s.tail[0].longMid)} px long, ${f(s.tail[0].wideMid, 2)} px wide, foot over top ${f(s.tail[0].taper, 2)} | middle marks (${MEASURE.speckPx} to ${MEASURE.tail[0]} px): ${s.count - s.specks - s.tail[0].count}`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

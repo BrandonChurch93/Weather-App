@@ -132,7 +132,9 @@ await withApp(async ({ browser, origin }) => {
     await app.close();
     return;
   }
-  const use = frames.length > 1 ? frames.slice(1) : frames;
+  // A turn that drew nothing (the page skipped it) is left out of the table.
+  const drew = frames.filter((f) => f.log.length > 0);
+  const use = drew.length > 1 ? drew.slice(1) : drew;
   const draws = use[0].log.map((d, i) => {
     const ms = use.map((f) => (f.log[i] ? f.log[i].ms : 0)).sort((a, b) => a - b);
     return { target: d.target, size: d.w + 'x' + d.h, program: label.get(d.program), ms: ms[Math.floor(ms.length / 2)] };
