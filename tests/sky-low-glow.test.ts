@@ -1,6 +1,7 @@
 // The low glow on the horizon (D148): authored, a painted light of the approved pictures, not physics. A band that
 // only adds, in the colour of the model's own sun through the far air turned by an authored tint (D158), whose place,
-// reach, height, gain and tint are given by layout; one smooth fall with no flat top, behind the bank's cloud. With no layout given it is off, so a caller that does not name one draws the sky as it was.
+// reach, height, gain and tint are given by layout; one smooth fall with no flat top, partly behind the bank's cloud and
+// crossed by the bank's dark streaks where the layout says so (D169). With no layout given it is off, so a caller that does not name one draws the sky as it was.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
@@ -62,8 +63,10 @@ describe('the authored low glow', () => {
 
   it('falls smoothly up and to both sides from one foot, with no flat top and no step (D158)', () => {
     const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
-    expect(body).not.toContain('smoothstep');
-    expect(body).toContain('float r = length(vec2(az / max(uLowGlow.y, 1e-2), el / max(uLowGlow.z, 1e-2)));');
+    const shape = body.slice(0, body.indexOf('float bend ='));
+    expect(shape).not.toContain('smoothstep');
+    expect(shape).toContain('float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));');
+    expect(shape).toContain('float r = length(vec2(az / max(reach, 1e-2), el / max(uLowGlow.z, 1e-2)));');
     const fall = (r: number) => Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall));
     let last = fall(0);
     expect(last).toBe(1);
@@ -80,13 +83,45 @@ describe('the authored low glow', () => {
       setSky(u, stateOf(layout));
       expect(three(u.uLowGlowHide.value)[0]).toBe(g.behindCloud);
     }
-    expect(LOW_GLOW.byLayout.ipad.behindCloud).toBe(1);
+    // On iPad 01 the light shows through the bank (D169): hidden in part, not wholly, or the left edge has none.
+    expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeGreaterThan(0);
+    expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeLessThan(1);
     setSky(u, stateOf());
-    expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 0]);
+    expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
     const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
     expect(blend).toContain('skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a)');
     const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
     expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+  });
+
+  it('is crossed by the dark streaks of the bank where the layout says so: bars that only take, steady in time (D169)', () => {
+    const u = skyUniforms();
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const g = LOW_GLOW.byLayout[layout];
+      expect(g.streaks).toBeGreaterThanOrEqual(0);
+      expect(g.streaks).toBeLessThan(1);
+      expect(g.leftReach).toBeGreaterThanOrEqual(1);
+      setSky(u, stateOf(layout));
+      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.streaks, g.leftReach]);
+    }
+    expect(LOW_GLOW.byLayout.ipad.streaks).toBeGreaterThan(0.3);
+    expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');
+    expect(body).not.toContain('uLoop');
+    // The bars in plain numbers, unbent: shut at streakAtDeg and one spacing higher, open half way between, none below.
+    const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const bars = (el: number) => {
+      const turn = (el - LOW_GLOW.streakAtDeg) / LOW_GLOW.streakEveryDeg;
+      return step(LOW_GLOW.streakEdge[0], LOW_GLOW.streakEdge[1], Math.cos(2 * Math.PI * turn)) * step(-0.5, -0.3, turn);
+    };
+    expect(bars(LOW_GLOW.streakAtDeg)).toBe(1);
+    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg)).toBeCloseTo(1, 6);
+    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg / 2)).toBe(0);
+    expect(bars(LOW_GLOW.streakAtDeg - LOW_GLOW.streakEveryDeg / 2)).toBe(0);
+    expect(bars(0)).toBe(0);
+    // The bend never carries a bar a whole spacing: the field is within a half of its middle.
+    expect(LOW_GLOW.streakBend * 0.5).toBeLessThan(1);
   });
 
   it('is in the panorama too, so the glass and the rain see what the sea sees', () => {

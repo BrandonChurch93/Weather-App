@@ -35,6 +35,7 @@ uniform vec4 uTile;        // one over each set's tile side, then each set's tex
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
+uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
@@ -107,9 +108,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
-    // The sky the water gives back is the mean over the heights its small faces send the ray to (see settings,
-    // skySpan): the light's own read of the sky's soft panorama over that span of height (skySpan in ENV).
-    vec3 sky = skySpan(r, ${WATER.skySpan.toFixed(4)}) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
+    // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
+    vec3 sky = skySpan(r, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -164,7 +165,7 @@ export const RING_VERT = /* glsl */ `
 ${GUARD}
 // One stamp of the list made from the rain's landings (./rings.ts): x, z in metres, age in real seconds, size in mm.
 attribute vec4 aRing;
-uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade;
+uniform vec3 uRingRect; uniform vec3 uReach, uLife, uCrests; uniform vec4 uHeight; uniform vec2 uClassMm; uniform float uRingSpeed, uRingPad, uRingFade, uCrestGap, uRingOut;
 varying vec2 vP, vC; varying vec4 vRing;
 void main(){
   int cls = aRing.w >= uClassMm.y ? 2 : (aRing.w >= uClassMm.x ? 1 : 0);
@@ -173,7 +174,11 @@ void main(){
   // The stamp reaches as far as the ring's front and no farther than its reach: inside the front's circle is all
   // that the ring draws, so a young ring is a small square.
   float cover = min(reach, ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar + uRingPad);
-  vP = position.xy * 2.0 * cover; vC = aRing.xy;
+  // The stamp is a flat ring (./rings.ts, ringStampShape): its inner corners on the train's tail, where the calm
+  // disc begins, its outer corners far enough out for the sides to clear the front's circle.
+  float front = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;
+  float train = uCrests[cls] * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${RINGS.growS.toFixed(4)}, ar));
+  vP = position.xy * mix(max(front - train - uRingPad, 0.0), cover * uRingOut, position.z); vC = aRing.xy;
   // The height by the drop's size (see settings, heightAtM): x at a drop of y mm, to the power z, never over w.
   float tall = min(uHeight.x * safePow(aRing.w / max(uHeight.y, 1e-4), uHeight.z), uHeight.w);
   vRing = vec4(ar, reach, uCrests[cls], tall * exp(-ar / max(uRingFade, 1e-4)) * (1.0 - smoothstep(0.5 * life, life, ar)));
@@ -187,7 +192,7 @@ varying vec2 vP, vC; varying vec4 vRing;
 void main(){
   float r = length(vP); float ar = vRing.x;
   float rf = ${RINGS.frontStartM.toFixed(4)} + uRingSpeed * ar;        // the front
-  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, 0.25, ar));
+  float Lp = vRing.z * uCrestGap * (0.5 + 0.5 * smoothstep(0.0, ${RINGS.growS.toFixed(4)}, ar));
   float u = (rf - r) / Lp;                   // 0 at the front, 1 at the tail: a calm disc inside
   float inside = step(0.0, u) * step(u, 1.0);
   float uu = clamp(u, 0.0, 1.0);
