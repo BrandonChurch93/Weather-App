@@ -2,7 +2,7 @@
 // from disk. Every phrase of the table is in the module character for
 // character, and the module holds no phrase the table (or a file a row of the
 // table names) does not.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './helpers';
@@ -50,7 +50,8 @@ function leaves(value: unknown, into: string[] = []): string[] {
 }
 /** Ruling D17: the groups that hold words section 6 does not list. They are checked in their own block below. */
 const D17_GROUPS = ['title', 'screen', 'mapTitle', 'weekdayLong', 'month', 'compass', 'inOneMinute', 'readAloud'] as const;
-const D17_CREDITS = ['stars', 'moon'] as const;
+// The credits no row of DATA 12.4 holds: the two of ruling D17 and the state lines (the lead's ruling of Dec 5, 2026).
+const D17_CREDITS = ['stars', 'moon', 'stateLines'] as const;
 const ofTable = Object.fromEntries(
   Object.entries(copy)
     .filter(([name]) => !(D17_GROUPS as readonly string[]).includes(name))
@@ -139,7 +140,7 @@ describe('the copy table, kit/spec/SCREENS.md section 6', () => {
     expect(lines.length).toBe(5);
     const held = [copy.credit.weatherService, copy.credit.spaceWeather, copy.credit.census, copy.credit.naturalEarth, copy.credit.astronomyEngine];
     expect(held).toEqual(lines);
-    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine', 'stars', 'moon']);
+    expect(Object.keys(copy.credit)).toEqual(['weatherService', 'spaceWeather', 'census', 'terrainTiles', 'naturalEarth', 'astronomyEngine', 'stars', 'moon', 'stateLines']);
     expect(copy.credit.terrainTiles.length).toBe(11);
   });
 
@@ -353,6 +354,7 @@ describe('the words section 6 does not list (ruling D17)', () => {
     expect(section4).toContain(`"${copy.warningFoot('National Weather Service Peachtree City GA', '9:38 PM EDT')}"`);
     expect(assets).toContain(`"${copy.credit.stars}"`);
     expect(assets).toContain(`credit "${copy.credit.moon}"`);
+    expect(copy.credit.stateLines).toBe('State lines: U.S. Census Bureau.');
     expect(copy.inOneMinute).toBe('In 1 minute');
     expect(copy.inTime(`48 ${copy.unit.minutes}`).replace('48 minutes', '1 minute')).toBe(copy.inOneMinute);
   });
@@ -399,5 +401,59 @@ describe('the words section 6 does not list (ruling D17)', () => {
       expect(phrase).not.toMatch(/perplexity|\bAI\b|\bagent|claude|anthropic|openai|\bGPT|language model|chatbot|built by|made by|made with/i);
     }
     expect(source).not.toMatch(/perplexity|claude|anthropic|openai/i);
+  });
+});
+
+describe('the page dots of Places (decision D66)', () => {
+  it('are read aloud by the page in view and the count of pages', () => {
+    expect(copy.readAloud.pageOf(1, 2)).toBe('Page 1 of 2');
+    expect(copy.readAloud.pageOf(2, 2)).toBe('Page 2 of 2');
+  });
+
+  it('and the two controls with no visible word keep their names (decision D27)', () => {
+    expect(controlName('clear')).toBe('Clear');
+    expect(controlName('close')).toBe('Close');
+  });
+});
+
+describe('no string of the copy file is typed in a second place (SCREENS 7, line 40), in the screens and the type', () => {
+  // The reach is the screens' own ground: `src/ui/screens` and `src/ui/type`. A quoted string there that equals a
+  // unit or sign of the copy file, or a phrase of it (a string with a capital or a space), is a second place.
+  // Names that only look like a word (a part named `north`, a region named `southwest`, a CSS length) are not type.
+  const strings = new Map<string, string>();
+  const walk = (value: unknown, path: string): void => {
+    if (typeof value === 'string') strings.set(value, path);
+    else if (Array.isArray(value)) value.forEach((one, i) => walk(one, `${path}[${i}]`));
+    else if (value !== null && typeof value === 'object') for (const [key, one] of Object.entries(value)) walk(one, `${path}.${key}`);
+  };
+  walk(copy, 'copy');
+  const units = new Set<string>((Object.values(copy.unit) as string[]).filter((one) => one !== copy.unit.minus && one !== copy.unit.plus));
+  const files = (folder: string): string[] =>
+    readdirSync(join(ROOT, folder)).flatMap((name) => {
+      const path = `${folder}/${name}`;
+      return statSync(join(ROOT, path)).isDirectory() ? files(path) : /\.tsx?$/.test(name) ? [path] : [];
+    });
+  const typedAgain = (text: string): string[] => {
+    const found: string[] = [];
+    text.split('\n').forEach((line, i) => {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) return;
+      const code = line.replace(/`[^`]*`/g, '``').replace(/\s\/\/ .*$/, '');
+      for (const match of code.matchAll(/'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)"|>([^<>{}]+)</g)) {
+        const literal = (match[1] ?? match[2] ?? match[3] ?? '').trim();
+        if (literal === '' || !strings.has(literal)) continue;
+        if (units.has(literal) || /[A-Z ]/.test(literal)) found.push(`${i + 1}: "${literal}" is ${strings.get(literal)}`);
+      }
+    });
+    return found;
+  };
+
+  it('finds a unit, a sign and a phrase typed again, and passes over a name and a CSS length', () => {
+    expect(typedAgain(`const a = ['mph', 'PM'];\nconst b = x === '%';\nconst c = <span>Use my location</span>;\nconst d = 'Sources';`)).toHaveLength(5);
+    expect(typedAgain(`const side = 'north';\nconst width = '100%';\n// "PM" in a comment\nconst key = \`\${a} PM\`;`)).toEqual([]);
+  });
+
+  it('holds for every file of the screens and the type', () => {
+    const hits = [...files('src/ui/screens'), ...files('src/ui/type')].flatMap((file) => typedAgain(readFileSync(join(ROOT, file), 'utf8')).map((hit) => `${file}:${hit}`));
+    expect(hits).toEqual([]);
   });
 });

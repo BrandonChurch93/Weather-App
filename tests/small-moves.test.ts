@@ -1,0 +1,94 @@
+// The small things' motion, on numbers (kit/spec/MOTION.md 4.4, 4.5, 4.6 and 5): one clear motion each, a formula of
+// the frame's motion time, the loop closed, each icon from its own seeded start, and the seam: a box given in CSS px
+// is drawn where the frame's camera sees that box.
+import { describe, expect, it } from 'vitest';
+import { Vector3 } from 'three';
+import type { WorldFrame } from '../src/core/frame';
+import { MOTION } from '../src/world/shared/motion';
+import { builtParts, cameraOf } from '../src/world';
+import { boxInView, boxesOf, piecesOf, type Moment } from '../src/world/small';
+import { arrowSink, crossing, fadeAtFoot, loopOf, needleDeg, needleSwingDeg, ribbonPasses, starSwell, startOf, tearAt } from '../src/world/small/motion';
+import { BOX_FILL, DRAWN_CODES, FINEST_PX, GAUGE, GLYPH_TRAVEL_MOST, ICON_BOX_PART, LAB_BOXES, LAB_VIEW, RING_PART_NAME, STARS, SUNSET } from '../src/world/small/settings';
+import { staged } from './camera-shared';
+
+const SPAN = 0.02;
+const near = (v: number) => Math.round(v * 1e9) / 1e9;
+const poses = (code: string, px: number, loop: number, windMph: number | null = 9) => piecesOf(code, SPAN, 'small', px)!.map((piece) => { const p = piece.pose({ loop, px, windMph } as Moment); return p && [near(p.x), near(p.y), near(p.z), near(p.turn), near(p.size)]; });
+
+describe('the small things: motion', () => {
+  it('both drawers are registered, the ring in place of its stand-in', () => {
+    expect(builtParts()).toContain(ICON_BOX_PART);
+    expect(builtParts()).toContain(RING_PART_NAME);
+  });
+  it('nothing is still: every drawn code differs between two instants of the loop', () => {
+    for (const code of DRAWN_CODES) {
+      const first = JSON.stringify(poses(code, 30, 0.1));
+      expect([0.3, 0.7, 1.1, 2.0].some((beats) => JSON.stringify(poses(code, 30, 0.1 + beats / (MOTION.loopBars * MOTION.beatsPerBar))) !== first), code).toBe(true);
+    }
+  });
+  it('the loop closes: an instant and the instant one loop later give the same places', () => {
+    for (const code of DRAWN_CODES) for (const bars of [0, 0.37, 1.2, 5.75]) {
+      const start = startOf(7, `x.${code}`);
+      expect(poses(code, 30, loopOf(bars + MOTION.loopBars, start))).toEqual(poses(code, 30, loopOf(bars, start)));
+    }
+  });
+  it('each icon has its own seeded start, the same every time', () => {
+    const starts = LAB_BOXES.map((box) => startOf(20261204, box.id));
+    expect(new Set(starts.map((s) => s.toFixed(6))).size).toBe(LAB_BOXES.length);
+    expect(LAB_BOXES.map((box) => startOf(20261204, box.id))).toEqual(starts);
+    for (const s of starts) { expect(s).toBeGreaterThanOrEqual(0); expect(s).toBeLessThan(1); }
+  });
+  it('the wind passes step with the wind: 2 up to 7 mph, 4 from 8 to 18, 8 from 19', () => {
+    expect([0, 7, 8, 9, 18, 19, 38].map(ribbonPasses)).toEqual([2, 2, 4, 4, 4, 8, 8]);
+    expect(crossing(0.5, 4).along).toBeCloseTo(0);
+    expect(crossing(0.125, 4).size).toBeCloseTo(1);
+  });
+  it('the stars take turns: a fifth of a loop apart, by 15%', () => {
+    for (let i = 0; i < STARS.at.length; i++) expect(starSwell(i, 0.25 + i * STARS.apart)).toBeCloseTo(1 + STARS.swell);
+  });
+  it('the gauge needle and the sunset arrow travel at least 1.5 CSS px and no more than 8% of the glyph, at 20, 24 and 30 px', () => {
+    for (const px of [20, 24, 30]) {
+      const tip = 2 * GAUGE.needle * px * Math.sin((needleSwingDeg(px) * Math.PI) / 180);
+      expect(tip).toBeGreaterThanOrEqual(FINEST_PX - 1e-9);
+      expect(tip).toBeLessThanOrEqual(Math.max(GLYPH_TRAVEL_MOST * px, FINEST_PX) + 1e-9);
+      let low = 0, high = -Infinity, swing = 0;
+      for (let k = 0; k <= 400; k++) { low = Math.min(low, arrowSink(k / 400, px)); high = Math.max(high, arrowSink(k / 400, px)); swing = Math.max(swing, Math.abs(needleDeg(k / 400, px))); }
+      expect(-low * px).toBeCloseTo(SUNSET.sinkPx, 3);
+      expect(high).toBeLessThanOrEqual(0);
+      expect(swing).toBeCloseTo(needleSwingDeg(px), 2);
+    }
+  });
+  it('a box given in CSS px is drawn where the camera sees that box', () => {
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      const frame = staged('/', layout), camera = cameraOf(frame);
+      for (const rect of [{ x: 1120, y: 152, width: 30, height: 30 }, { x: 40, y: 500, width: 20, height: 20 }]) {
+        const seen = boxInView(frame, rect, 'I12');
+        const p = new Vector3(...seen.view).applyMatrix4(camera.matrixWorld).project(camera);
+        expect(((p.x + 1) / 2) * frame.format.width).toBeCloseTo(rect.x + rect.width / 2, 3);
+        expect(((1 - p.y) / 2) * frame.format.height).toBeCloseTo(rect.y + rect.height / 2, 3);
+        expect(seen.px).toBeCloseTo(rect.width * BOX_FILL.icon, 6);
+        expect((seen.spanM * frame.camera.focalPx) / -seen.view[2]).toBeCloseTo(seen.px, 6);
+      }
+    }
+  });
+  it('the lab view alone gives itself the ten boxes; the app draws only the boxes the interface gives', () => {
+    const frame = staged('/', 'desktop');
+    expect(boxesOf(frame)).toEqual([]);
+    const lab: WorldFrame = { ...frame, format: { ...frame.format, diagnostic: LAB_VIEW } };
+    expect(boxesOf(lab).map((box) => box.code)).toEqual(LAB_BOXES.map((box) => box.code));
+    const given: WorldFrame = { ...lab, icons: [{ id: 'now.hour.1.icon', rect: { x: 1120, y: 152, width: 30, height: 30 }, code: 'I12', state: 'rest', phase: 1 }, { id: 'search:glyph', rect: { x: 0, y: 0, width: 18, height: 18 }, code: 'search', state: 'rest', phase: 1 }] };
+    expect(boxesOf(given).map((box) => box.id)).toEqual(['now.hour.1.icon']);
+  });
+
+  it('the list rain cloud is never bare: of its three drops no more than one is coming in or fading at any moment, and the three stand at three heights (MOTION 4.4 `drops` at the small size)', () => {
+    for (let k = 0; k < 400; k++) {
+      const loop = k / 400, drops = [0, 1, 2].map((lane) => tearAt(lane, loop));
+      expect(drops.filter((drop) => drop.size * fadeAtFoot(drop.fall) >= 0.999).length).toBeGreaterThanOrEqual(2);
+      for (const drop of drops) { expect(drop.fall).toBeGreaterThanOrEqual(0); expect(drop.fall).toBeLessThanOrEqual(1); }
+    }
+    for (const lane of [0, 1, 2]) { expect(tearAt(lane, 1).fall).toBeCloseTo(tearAt(lane, 0).fall, 9); expect(tearAt(lane, 1).size).toBeCloseTo(tearAt(lane, 0).size, 9); }
+    // A drop only falls: within one cycle its fall never turns back.
+    let last = -1;
+    for (let k = 0; k < 100; k++) { const fall = tearAt(0, k / 200).fall; expect(fall).toBeGreaterThanOrEqual(last); last = fall; }
+  });
+});

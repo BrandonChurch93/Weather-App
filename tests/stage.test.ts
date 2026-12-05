@@ -6,8 +6,10 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringHourAt, ringPointAt } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X } from '../src/scenes/now/settings';
+import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
+import { PLATE } from '../src/world/family/settings';
+import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -21,8 +23,23 @@ const config = readJson<AppConfig>('config/showcase.json');
 const camera = config.camera as unknown as CameraConfig;
 const parts = readJson<{ parts: { name: string; state: string }[] }>('parts/PARTS.json').parts;
 const LAYOUTS: Layout[] = ['desktop', 'ipad', 'iphone'];
-/** CSS px: how near its measured middle a plate of a measured row is seen (the picture is read to a third of a px; the config's pitch is given to 1 mm). */
-const PLATE_UNDER_WORD_PX = 1;
+/**
+ * CSS px: how near its measured middle a plate of the row is seen. The staged row is even, at the config's pitch (given to 1 mm), about the
+ * mean of the measured middles. iPhone's picture is even to a third of a px. Desktop's and iPad's are not: the best even row through
+ * Desktop 01's seven middles misses them by up to 3.4 px (pitch 164.1) and through iPad 01's by up to 1.2 px (pitch 137.4, which the
+ * config's 0.0767 m is seen as since the lead's ruling D94; 0.076 m was seen as 136.1, 3.9 px short at the row's ends), so the number
+ * there is the picture's own unevenness, not the staging's miss: the staged row misses by up to 3.9 px on Desktop, 1.6 px on iPad and
+ * 0.4 px on iPhone. The row's mean is held to `PLATE_ROW_MEAN_PX`.
+ */
+const PLATE_UNDER_WORD_PX: Readonly<Record<Layout, number>> = { desktop: 4, ipad: 2, iphone: 1 };
+const PLATE_ROW_MEAN_PX = 0.5;
+/** CSS px: the rows of the plates' top faces as `kit/spec/MOTION.md` 2.5 reads them on the three Now pictures, and how near the config's own solve comes to them. */
+const PLATE_ROWS_SEEN: Readonly<Record<Layout, number>> = { desktop: 643, ipad: 715, iphone: 698 };
+const PLATE_ROW_PX = 2;
+/** CSS px: how near the built plate's width and pitch are seen to the config's own, which the staging must not change. */
+const PLATE_SIZE_PX = 0.01;
+/** CSS px: the least and the most a small sculpture of the ring is seen across on approved iPad 01 and iPhone 01 (read to about 2 px on the ring unwrapped). */
+const RING_HOUR_SEEN_PX: Readonly<Record<'ipad' | 'iphone', readonly [number, number]>> = { ipad: [33, 60], iphone: [19, 33] };
 /** CSS px: the readings of the pictures agree within about 3 px (MOTION 12.2). */
 const WITHIN_PX = 3;
 // D60: the rainbow's one height is 0.3708 m, so its box misses the measured one by the solver's stated 3 px (2.999 at the top);
@@ -94,7 +111,7 @@ describe('the stage', () => {
     expect(frameOf('desktop').objects.some((object) => object.part === 'hour-ring')).toBe(false);
     for (const layout of ['ipad', 'iphone'] as const) {
       const frame = frameOf(layout);
-      const hours = frame.objects.filter((object) => object.part === 'hour-ring');
+      const hours = frame.objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID);
       const seen = camera.ring[layout].seen!;
       const top = onFrame(frame, hours[0].at.position);
       const bottom = onFrame(frame, hours[hours.length / 2].at.position);
@@ -104,23 +121,84 @@ describe('the stage', () => {
     }
   });
 
-  it('the plates lie on the water in a row, seven on every layout: about the axis, or where the row is measured (iPhone) each under its day\'s word', () => {
+  it('each hour of the ring is the box of its small sculpture: upright, one real size, as wide as the pictures show them', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const frame = frameOf(layout);
+      const ring = ringStaged(frame)!;
+      const seen = camera.ring[layout].seen!;
+      expect(ring.radiusM).toBeCloseTo(camera.ring.radiusM, 9);
+      expect(ring.hourIds).toEqual(Array.from({ length: RING_HOURS }, (_, hour) => `now.ring.hour.${hour}`));
+      expect(ring.markId).toBe(RING_MARK_ID);
+      expect(ring.tubeM).toBeCloseTo(camera.ring.radiusM * RING_TUBE_SHARE, 12);
+      expect(ring.tickM).toBeCloseTo(camera.ring.radiusM * RING_TICK_SHARE, 12);
+      expect(ring.ticks % RING_HOURS).toBe(0);
+      // The middle is seen where the config has it.
+      const middle = onFrame(frame, ring.centre);
+      expect(Math.abs(middle.x - seen.x)).toBeLessThan(WITHIN_PX);
+      expect(Math.abs(middle.y - seen.y)).toBeLessThan(WITHIN_PX);
+      const pxPerM = seen.radiusPx / camera.ring.radiusM;
+      for (const id of ring.hourIds) {
+        const hour = frame.objects.find((object) => object.id === id)!;
+        expect(hour.at.rotation).toEqual([0, 0, 0]);
+        expect(hour.box[0]).toBeCloseTo(camera.ring.radiusM * RING_HOUR_BOX[0], 12);
+        expect(hour.box[1]).toBe(hour.box[0]);
+        expect(hour.box[2]).toBeCloseTo(camera.ring.radiusM * RING_HOUR_BOX[2], 12);
+        // On the ring's plane and on its centre line.
+        expect(hour.at.position[2]).toBeCloseTo(ring.centre[2], 12);
+        expect(Math.hypot(hour.at.position[0] - ring.centre[0], hour.at.position[1] - ring.centre[1])).toBeCloseTo(ring.radiusM, 9);
+        // Seen as wide as the pictures' small sculptures: 33 to 60 px on iPad 01, 19 to 33 px on iPhone 01.
+        const side = hour.box[0] * pxPerM;
+        expect(side).toBeGreaterThan(RING_HOUR_SEEN_PX[layout][0]);
+        expect(side).toBeLessThan(RING_HOUR_SEEN_PX[layout][1]);
+      }
+      // Two neighbours never touch: the chord between two hours is wider than a box.
+      expect(2 * ring.radiusM * Math.sin(Math.PI / RING_HOURS)).toBeGreaterThan(camera.ring.radiusM * RING_HOUR_BOX[0]);
+    }
+    expect(ringStaged(frameOf('desktop'))).toBeNull();
+  });
+
+  it('the plates lie on the water in a row, seven on every layout, each under its day\'s word where the approved picture has it', () => {
     for (const layout of LAYOUTS) {
       const frame = frameOf(layout);
       const plates = frame.objects.filter((object) => object.part === 'platforms');
       expect(plates.length).toBe(7);
+      // The seven middles measured on the approved picture, CSS px: the row's mean stands on theirs, and each plate's middle is seen within `PLATE_UNDER_WORD_PX` of its own.
       const measured = PLATES_SEEN_X[layout];
-      if (measured === null) {
-        expect(plates.reduce((sum, plate) => sum + plate.at.position[0], 0)).toBeCloseTo(0, 9);
-      } else {
-        // The seven middles measured on the approved picture, CSS px: each plate's middle is seen within `PLATE_UNDER_WORD_PX` of its own.
-        const seen = plates.map((plate) => seenAt(frame, plate.at.position).x);
-        if (process.env.STAGE_OFFSETS) console.log(`plates ${layout}: staged ${seen.map((x) => x.toFixed(1)).join(', ')} against ${measured.join(', ')}`);
-        expect(seen.length).toBe(measured.length);
-        seen.forEach((x, index) => expect(Math.abs(x - measured[index]), `${layout} plate ${index}`).toBeLessThanOrEqual(PLATE_UNDER_WORD_PX));
-      }
+      const seen = plates.map((plate) => seenAt(frame, plate.at.position).x);
+      if (process.env.STAGE_OFFSETS) console.log(`plates ${layout}: staged ${seen.map((x) => x.toFixed(1)).join(', ')} against ${measured.join(', ')}; top face row ${seenAt(frame, [0, plates[0].box[1], plates[0].at.position[2]]).y.toFixed(1)}, width ${((seenAt(frame, [plates[0].box[0] / 2, plates[0].box[1], plates[0].at.position[2]]).x - seenAt(frame, [-plates[0].box[0] / 2, plates[0].box[1], plates[0].at.position[2]]).x)).toFixed(1)}`);
+      expect(seen.length).toBe(measured.length);
+      const mean = (xs: readonly number[]): number => xs.reduce((sum, x) => sum + x, 0) / xs.length;
+      expect(Math.abs(mean(seen) - mean(measured)), `${layout} row`).toBeLessThanOrEqual(PLATE_ROW_MEAN_PX);
+      seen.forEach((x, index) => expect(Math.abs(x - measured[index]), `${layout} plate ${index}`).toBeLessThanOrEqual(PLATE_UNDER_WORD_PX[layout]));
+      // Each box stands with its foot on the resting water.
       for (const plate of plates) expect(plate.at.position[1] - plate.box[1] / 2).toBeCloseTo(0, 9);
-      expect(plates[1].at.position[0] - plates[0].at.position[0]).toBeCloseTo(camera.plates[layout].pitchM, 9);
+    }
+  });
+
+  it('the built plate\'s top face is seen on the row, as wide and as far apart as the config solves them (the row is the top face\'s, not the water\'s)', () => {
+    // The draught is the plates' builder's number; the staging solves the row from the top face it leaves.
+    expect(PLATE_DRAUGHT_SHARE).toBe(PLATE.draughtShare);
+    for (const layout of LAYOUTS) {
+      const frame = frameOf(layout);
+      const plates = frame.objects.filter((object) => object.part === 'platforms');
+      const set = camera.plates[layout];
+      const focal = frame.camera.focalPx;
+      // What the config's three numbers say of a plate lying in the water's plane: its row, its width and its pitch in px.
+      const row = frame.camera.horizonY! + (focal * frame.camera.position[1]) / set.distanceM;
+      expect(Math.abs(row - PLATE_ROWS_SEEN[layout]), `${layout}: the config's row ${row.toFixed(1)}`).toBeLessThanOrEqual(PLATE_ROW_PX);
+      // The built top face: the staged box's top less the draught.
+      const [x, y, z] = plates[3].at.position;
+      const top = y + plates[3].box[1] / 2 - PLATE_DRAUGHT_SHARE * plates[3].box[1];
+      const left = seenAt(frame, [x - plates[3].box[0] / 2, top, z]);
+      const right = seenAt(frame, [x + plates[3].box[0] / 2, top, z]);
+      const next = seenAt(frame, [plates[4].at.position[0], top, z]);
+      if (process.env.STAGE_OFFSETS) console.log(`plate top ${layout}: row ${left.y.toFixed(2)} (config ${row.toFixed(2)}, MOTION ${PLATE_ROWS_SEEN[layout]}), width ${(right.x - left.x).toFixed(2)} px, pitch ${(next.x - (left.x + right.x) / 2).toFixed(2)} px, box ${plates[3].box[0].toFixed(4)} m of ${set.widthM}`);
+      expect(left.y).toBeCloseTo(row, 6);
+      expect(Math.abs(right.x - left.x - (focal * set.widthM) / set.distanceM)).toBeLessThanOrEqual(PLATE_SIZE_PX);
+      expect(Math.abs(next.x - (left.x + right.x) / 2 - (focal * set.pitchM) / set.distanceM)).toBeLessThanOrEqual(PLATE_SIZE_PX);
+      // The box is a little smaller than the config's width, by the one share the three lengths take.
+      expect(plates[3].box[0]).toBeLessThan(set.widthM);
+      expect((plates[4].at.position[0] - x) / plates[3].box[0]).toBeCloseTo(set.pitchM / set.widthM, 9);
     }
   });
 
@@ -214,7 +292,7 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'moon', unit: 'moon', hero: ['moon-ball'], logged: { desktop: 'the ball is ruled a true circle of camera.heroes.ball.widthM; the picture\'s box is taller than wide', ipad: 'the same' } },
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
-  { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same, and the far row\'s top stands above the horizon in the picture' } },
+  { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same; one row of two (D79), where the picture has two rows' } },
   { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
 ];
 
@@ -366,6 +444,59 @@ describe('the hour mark on the ring (the film\'s `touch=ring`)', () => {
     }
     expect(ringPointAt(config, frameAt('now', 'desktop').format, 12 * 60, 3)).toBeNull();
   });
+
+  it('is staged as the ring\'s mark: at the time now when no hour is touched, at `hourTouched` when one is, and not on Desktop', () => {
+    const at = (layout: Layout, hourTouched?: number | null): WorldFrame => {
+      const frame = frameAt('now', layout);
+      return stageFrame({ address: parseAddress('/now', config), format: frame.format, motionBars: 0, worldMs: frame.worldMs, place: frame.place, values: null, config, hourTouched });
+    };
+    for (const layout of ['ipad', 'iphone'] as const) {
+      // No hour touched (absent or null): the mark stands where `ringHourPoint` puts the time now, 7:42 PM, between seven and eight o'clock.
+      for (const none of [undefined, null]) {
+        const frame = at(layout, none);
+        const marks = frame.objects.filter((object) => object.id === RING_MARK_ID);
+        expect(marks.length).toBe(1);
+        const mark = marks[0];
+        expect(mark.part).toBe('hour-ring');
+        expect(mark.values.touched).toBe(false);
+        expect(mark.values.hourOfDay as number).toBeCloseTo(19.7, 9);
+        const want = ringPointAt(config, frame.format, 19 * 60 + 42, 0)!;
+        const seen = onFrame(frame, mark.at.position);
+        expect(seen.x).toBeCloseTo(want.x, 6);
+        expect(seen.y).toBeCloseTo(want.y, 6);
+        expect(mark.values.clockDeg as number).toBeGreaterThan(210);
+        expect(mark.values.clockDeg as number).toBeLessThan(240);
+        // It is staged after the twelve hours, which keep their places in the list.
+        const ring = frame.objects.filter((object) => object.part === 'hour-ring');
+        expect(ring.length).toBe(13);
+        expect(ring[12].id).toBe(RING_MARK_ID);
+      }
+      // An hour touched: 11 PM stands at eleven o'clock, half past two in the morning between two and three, 24 at the top as 0 does.
+      for (const [hour, deg] of [[23, 330], [2.5, 75], [24, 0], [0, 0], [12, 0]] as const) {
+        const frame = at(layout, hour);
+        const mark = frame.objects.find((object) => object.id === RING_MARK_ID)!;
+        expect(mark.values.touched).toBe(true);
+        expect(mark.values.hourOfDay).toBe(hour);
+        expect(mark.values.clockDeg as number).toBeCloseTo(deg, 9);
+        const want = ringPointAt(config, frame.format, 0, hour)!;
+        const seen = onFrame(frame, mark.at.position);
+        expect(seen.x).toBeCloseTo(want.x, 6);
+        expect(seen.y).toBeCloseTo(want.y, 6);
+      }
+    }
+    expect(at('desktop', 23).objects.some((object) => object.id === RING_MARK_ID)).toBe(false);
+  });
+
+  it('the Map\'s slab carries its box in degrees (D71): west, south, east, north, the lower 48 edge to edge, the same on the three layouts', () => {
+    for (const layout of LAYOUTS) {
+      const slab = frameAt('map', layout).objects.find((object) => object.id === 'map.slab')!;
+      expect(slab.values.box).toEqual([SLAB_BOX_DEG.west, SLAB_BOX_DEG.south, SLAB_BOX_DEG.east, SLAB_BOX_DEG.north]);
+    }
+    // Denver is inside it, about a third of the way east and two fifths of the way south.
+    const { west, south, east, north } = SLAB_BOX_DEG;
+    expect((-104.9903 - west) / (east - west)).toBeCloseTo(0.34, 2);
+    expect((north - 39.7392) / (north - south)).toBeCloseTo(0.39, 2);
+  });
 });
 
 describe('the small icons carry their code (the plates, the pillars and the ring\'s hours)', () => {
@@ -411,15 +542,54 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is 0.68 of the plate\'s width (D77) and its centre stands 0.53 of the width over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
-    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE + ICON_SIDE_SHARE / 2).toBeCloseTo(0.53, 9);
+    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
+    expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
+    expect(ICON_GAP_SHARE).toBe(0.02);
+    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.14, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
-      expect(icon.box[0] / plate.box[0]).toBeCloseTo(0.68, 9);
-      expect(icon.at.position[1] / plate.box[0]).toBeCloseTo(0.53, 9);
+      expect(icon.box[0] / plate.box[0]).toBeCloseTo(ICON_SIDE_SHARES[layout], 9);
+      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.14, 9);
+    }
+  });
+
+  it('each plate and its icon carry the shear that takes the lens\'s lean back (D111): a level disc sheared so is seen within 2% of the planner\'s width, its two ends within 1 px of one row', () => {
+    expect(PLATE_SHEAR_SHARE).toBeGreaterThanOrEqual(0);
+    expect(PLATE_SHEAR_SHARE).toBeLessThanOrEqual(1);
+    const WIDTH_WITHIN = 0.02, ROW_WITHIN_PX = 1, STEPS = 720;
+    for (const layout of LAYOUTS) {
+      const frame = withValues('now', layout, null);
+      const rest = camera.now[layout];
+      const focal = camera.focalPx[layout];
+      const plates = frame.objects.filter((object) => /^now\.plate\.\d+$/.test(object.id));
+      expect(plates.length).toBeGreaterThan(0);
+      for (const plate of plates) {
+        const icon = frame.objects.find((object) => object.id === `${plate.id}.icon`)!;
+        const [x, y, z] = plate.at.position;
+        const shear = plate.values.shear as number;
+        expect(icon.values.shear, icon.id).toBe(shear);
+        expect(shear, plate.id).toBeCloseTo((PLATE_SHEAR_SHARE * x) / (rest.distanceM - z), 12);
+        // The top face's rim, sheared about the plate's middle and seen by a level camera on the axis.
+        const radius = plate.box[0] / 2, top = y + plate.box[1] / 2;
+        let left = { x: Infinity, y: 0 }, right = { x: -Infinity, y: 0 };
+        for (let step = 0; step < STEPS; step += 1) {
+          const angle = (step / STEPS) * 2 * Math.PI;
+          const away = -radius * Math.sin(angle);
+          const depth = rest.distanceM - z + away;
+          const seen = { x: (focal * (x + radius * Math.cos(angle) + shear * away)) / depth, y: (focal * (rest.heightM - top)) / depth };
+          if (seen.x < left.x) left = seen;
+          if (seen.x > right.x) right = seen;
+        }
+        const planned = (focal * plate.box[0]) / (rest.distanceM - z);
+        if (PLATE_SHEAR_SHARE === 1) {
+          expect(Math.abs((right.x - left.x) / planned - 1), `${layout} ${plate.id} width`).toBeLessThan(WIDTH_WITHIN);
+          expect(Math.abs(right.y - left.y), `${layout} ${plate.id} ends`).toBeLessThan(ROW_WITHIN_PX);
+        }
+      }
     }
   });
 
@@ -435,13 +605,13 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 12, k: 13 });
     for (const moment of [at742, at712]) expect(Array.from({ length: 12 }, (_, position) => ringHourAt(moment, -360, position).hoursAhead).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     for (const layout of ['ipad', 'iphone'] as const) {
-      const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring');
+      const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID);
       expect(hours.length).toBe(12);
       for (const hour of hours) {
         const { hoursAhead, k } = ringHourAt(at742, -360, hour.values.hour as number);
         expect(hour.values).toMatchObject({ hoursAhead, k, code: `H${k}` });
       }
-      for (const hour of withValues('now', layout, null).objects.filter((object) => object.part === 'hour-ring')) expect(hour.values.code).toBeNull();
+      for (const hour of withValues('now', layout, null).objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID)) expect(hour.values.code).toBeNull();
     }
     expect(withValues('now', 'desktop', values).objects.some((object) => object.part === 'hour-ring')).toBe(false);
   });
@@ -557,6 +727,55 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
         expect(inside.at.position[0]).toBe(dome.at.position[0]);
       }
     }
+  });
+});
+
+describe('iPhone Places (D79): one row of two domes at the near row\'s size and place, paged sideways', () => {
+  const placesAt = (path: string, layout: Layout, ids: readonly string[] | null) => {
+    const size = config.sizes[layout];
+    return stageFrame({
+      address: parseAddress(path, config),
+      format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: Date.parse(config.showcase.moment),
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values: ids === null ? null : { get: () => undefined, count: () => 0, ids: (of) => (of === 'place' ? ids : []) },
+      config,
+    });
+  };
+  const SAVED = ['denver-co', 'seattle-wa', 'new-york-ny', 'miami-fl', 'chicago-il'];
+
+  it('stages two plates and two domes in one row, the same glass as Desktop (the dome 1.39 m), with no far row', () => {
+    const frame = placesAt('/places', 'iphone', null);
+    const domes = frame.objects.filter((object) => object.part === 'domes');
+    const plates = frame.objects.filter((object) => object.part === 'dome-plates');
+    expect(domes.length).toBe(2);
+    expect(plates.length).toBe(2);
+    for (const object of [...domes, ...plates]) {
+      expect(object.values.row).toBe(0);
+      expect(object.at.position[2]).toBe(0);
+    }
+    const desktop = placesAt('/places', 'desktop', null).objects.find((object) => object.id === 'places.dome.0')!;
+    for (const dome of domes) expect(dome.box).toEqual(desktop.box);
+    expect(domes[0].box[1]).toBeCloseTo(1.39, 2);
+    if (process.env.STAGE_OFFSETS) {
+      for (const plate of plates) {
+        const left = seenAt(frame, [plate.at.position[0] - plate.box[0] / 2, 0, 0]);
+        const right = seenAt(frame, [plate.at.position[0] + plate.box[0] / 2, 0, 0]);
+        console.log(`places iphone ${plate.id}: seen x ${left.x.toFixed(1)} to ${right.x.toFixed(1)}, ${(right.x - left.x).toFixed(1)} wide, on the water at row ${left.y.toFixed(1)}`);
+      }
+    }
+  });
+
+  it('a page holds two places, counted on from the page before: the same list that gives Desktop its five', () => {
+    const slots = (path: string, layout: Layout) => placesAt(path, layout, SAVED).objects.filter((object) => object.part === 'domes').map((object) => [object.values.slot, object.values.place]);
+    expect(slots('/places', 'iphone')).toEqual([[0, 'denver-co'], [1, 'seattle-wa']]);
+    expect(slots('/places?page=2', 'iphone')).toEqual([[2, 'new-york-ny'], [3, 'miami-fl']]);
+    expect(slots('/places?page=3', 'iphone')).toEqual([[4, 'chicago-il'], [5, null]]);
+    expect(slots('/places', 'desktop').map(([, place]) => place)).toEqual(SAVED);
+    // The glass does not move from page to page: the same ids, boxes and places stand, only what they hold changes.
+    const pose = (path: string) => placesAt(path, 'iphone', SAVED).objects.filter((object) => object.part === 'domes').map((object) => [object.id, object.at.position, object.box]);
+    expect(pose('/places?page=2')).toEqual(pose('/places'));
   });
 });
 

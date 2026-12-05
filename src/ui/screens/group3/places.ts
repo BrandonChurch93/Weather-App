@@ -28,11 +28,14 @@ export interface HeadingPlaces {
   height: number;
 }
 
-/** The Storm heading block (section 4: left 50, top 124; left 44, top 118; left 20, top 120). */
+/**
+ * The Storm heading block (section 4: left 50, top 124; left 44, top 118; left 20, top 120). The warning's name
+ * starts 14 px from the block's left on Desktop, iPad and iPhone 13 and 14: the dot's 6 and a gap of 8, by the ink.
+ */
 export const HEADING: Record<Group3Layout, HeadingPlaces> = {
-  desktop: { dot: 6, dotGap: 9, event: 2.4, place: 25.7, until: 63.9, height: 80 },
-  ipad: { dot: 6, dotGap: 9, event: 2.4, place: 25.7, until: 63.9, height: 80 },
-  iphone: { dot: 6, dotGap: 7, event: 1.5, place: 21.7, until: 51.9, height: 65 },
+  desktop: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
+  ipad: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
+  iphone: { dot: 6, dotGap: 8, event: 1.5, place: 21.7, until: 51.9, height: 65 },
 };
 
 export interface StormPlaces {
@@ -47,8 +50,8 @@ export interface StormPlaces {
 
 export const STORM_PLACES: Record<Group3Layout, StormPlaces> = {
   desktop: { left: 50, top: 124, facts: [[50, 235.4], [183, 235.4], [290, 235.4], [425, 235.4]], value: 17.8, third: 39.2 },
-  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.5, 229.4], [44, 301.2], [178.5, 301.2]], value: 17.8, third: 39.2 },
-  iphone: { left: 20, top: 120, facts: [[20, 715.5], [134, 715.5], [206, 715.5], [304, 715.5]], value: 15, third: 36.6 },
+  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.5, 229.4], [44, 301.2], [178.5, 301.2]], value: 17.8, third: 40.4 },
+  iphone: { left: 20, top: 120, facts: [[20, 715.5], [134, 715.5], [206, 715.5], [304, 715.5]], value: 14, third: 36.6 },
 };
 
 /**
@@ -99,7 +102,7 @@ export interface SheetPlaces {
   labelColumn: number;
   /** The space between the sheet's right edge and its text under the rule (Desktop 14: no line runs past x 444). */
   textIn: number;
-  /** The widest the opening text runs, where it is narrower than the rest (iPhone 14: three lines, the longest 266 px). */
+  /** The widest the opening text runs, where it is narrower than the rest (iPhone 14: three lines, the longest 265 px, and the first would take its next word at 278 px). */
   opening?: number;
   /** The space over a part that follows the opening text, over a part that follows another, over a part whose label stands above it, and between that label and its text. */
   afterText: number;
@@ -120,15 +123,12 @@ export interface SheetPlaces {
 export const SHEET: Record<Group3Layout, SheetPlaces> = {
   desktop: { box: { left: 50, top: 108, width: 430, height: 634 }, pad: 28, heading: 28, rows: [133.4, 201.9], second: 214.5, rule: 279.5, text: 302.4, labelColumn: 75.5, textIn: 36, afterText: 22, between: 10.5, beforeStacked: 24, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
   ipad: { box: { left: 44, top: 108, width: 430, height: 682 }, pad: 28, heading: 28, rows: [139.4, 210.9], second: 214.5, rule: 294.5, text: 323.4, labelColumn: 75.5, textIn: 36, afterText: 28, between: 13.5, beforeStacked: 30, underLabel: 9, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28 },
-  iphone: { box: { left: 0, top: 371, width: 393, height: 481 }, pad: 20, heading: 30.5, rows: [124.7, 188.5], second: 196.6, rule: 264.3, text: 292.2, labelColumn: 62, textIn: 20, opening: 268, afterText: 25, between: 13, beforeStacked: 25, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28, grab: { width: 36, height: 5, top: 7 } },
+  iphone: { box: { left: 0, top: 371, width: 393, height: 481 }, pad: 20, heading: 30.5, rows: [124.7, 188.5], second: 196.6, rule: 264.3, text: 292.2, labelColumn: 62, textIn: 20, opening: 272, afterText: 25, between: 13, beforeStacked: 25, underLabel: 7, textSize: 15, pitch: 22, close: 32, closeIn: 20, corner: 28, grab: { width: 36, height: 5, top: 7 } },
 };
 
 /** The sheet's glass and its rule, read from Desktop 14. */
 export const SHEET_GLASS = 'rgb(20 21 42 / 0.8)';
 export const SHEET_EDGE = 'rgb(255 255 255 / 0.14)';
 export const SHEET_RULE = 'rgb(255 255 255 / 0.12)';
-/** R30, iPhone: the sheet rests at top 371 (its box), can be dragged up to this top, and closes when let go under the lower one. */
-export const SHEET_UP_TOP = 104;
-export const SHEET_CLOSE_TOP = 500;
 /** The strip at the head of the iPhone sheet that takes the drag, px of the reference frame. It ends left of the close button. */
 export const SHEET_GRIP = { height: 44, rightIn: 64 };

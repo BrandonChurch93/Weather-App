@@ -30,6 +30,25 @@ export function sameOriginReader(fetchOf: Fetch, root: string): ReadJson {
   };
 }
 
+/** The first bytes of every PNG file. */
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47] as const;
+/**
+ * Reads the bytes of a picture of the app's own origin by its path from the site's root (the map fields of a
+ * recorded day). A path with no picture is absent, even where the host answers it with the app's page.
+ */
+export function sameOriginBytesReader(fetchOf: Fetch, root: string): (address: string) => Promise<Uint8Array | null> {
+  return async (address) => {
+    try {
+      const reply = await fetchOf(new URL(address, root).href);
+      if (!reply.ok) return null;
+      const bytes = new Uint8Array(await reply.arrayBuffer());
+      return PNG_SIGNATURE.every((byte, i) => bytes[i] === byte) ? bytes : null;
+    } catch {
+      return null;
+    }
+  };
+}
+
 /** Reads an address of a source. No header is added and no query is made up (2.4). A reply that is not `ok` or not JSON is a failed call. */
 export function outsideReader(fetchOf: Fetch): ReadJson {
   return async (address) => {
@@ -106,10 +125,11 @@ export interface BrowserParts {
 }
 
 /** The options of `createSource` for a page in a browser. */
-export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
+export function browserOptions(parts: BrowserParts): Pick<SourceOptions, 'sameOrigin' | 'sameOriginBytes' | 'outside' | 'wait' | 'shippedBytes' | 'outsideBytes' | 'kept' | 'answer'> {
   const live = parts.clock !== null && parts.nextFrame !== null;
   return {
     sameOrigin: sameOriginReader(parts.fetch, parts.root),
+    sameOriginBytes: sameOriginBytesReader(parts.fetch, parts.root),
     shippedBytes: shippedBytesReader(parts.fetch, parts.root),
     outside: live ? outsideReader(parts.fetch) : null,
     wait: live ? waitOn(parts.clock!, parts.nextFrame!) : undefined,

@@ -36,6 +36,14 @@ function fakeHost(start: string) {
       at -= 1;
       moved?.();
     },
+    /** A script's `location.hash = ...`: a new entry whose query before the `#` stays as it was. */
+    setHash(hash: string) {
+      const url = new URL(history[at], 'http://host.test');
+      history.splice(at + 1);
+      history.push(`${url.pathname}${url.search}${hash}`);
+      at += 1;
+      moved?.();
+    },
   };
 }
 
@@ -244,6 +252,38 @@ describe('"Use my location" (R31)', () => {
   });
 });
 
+describe('the saved places\' three acts (DATA 9.4)', () => {
+  it('save, remove and move go to whoever took them, as they were asked; with nobody there nothing happens', () => {
+    const { store } = open('/places');
+    expect(() => store.nav.savePlace('seattle-wa')).not.toThrow();
+    const acts: unknown[] = [];
+    store.onSavedPlaces((act) => acts.push(act));
+    store.nav.savePlace('seattle-wa');
+    store.nav.movePlace('seattle-wa', 0);
+    store.nav.removePlace('seattle-wa');
+    expect(acts).toEqual([
+      { act: 'save', place: 'seattle-wa' },
+      { act: 'move', place: 'seattle-wa', index: 0 },
+      { act: 'remove', place: 'seattle-wa' },
+    ]);
+    expect(store.address().route).toBe('places');
+  });
+  it('a move goes to a whole position from 0; an id the address could not write, or a position that is no number, is dropped', () => {
+    const { store } = open('/places');
+    const acts: unknown[] = [];
+    store.onSavedPlaces((act) => acts.push(act));
+    store.nav.movePlace('nampa-id', 2.7);
+    store.nav.movePlace('nampa-id', -3);
+    store.nav.movePlace('nampa-id', Number.NaN);
+    store.nav.savePlace('Not A Place');
+    store.nav.removePlace('');
+    expect(acts).toEqual([
+      { act: 'move', place: 'nampa-id', index: 2 },
+      { act: 'move', place: 'nampa-id', index: 0 },
+    ]);
+  });
+});
+
 describe('the places last opened (R31)', () => {
   it('a place the visitor puts in view is the newest; one already in the list moves to the front; six at most', () => {
     const { store } = open('/');
@@ -269,5 +309,69 @@ describe('the places last opened (R31)', () => {
     expect(store.opened()).toEqual(['a-aa', 'b-bb', 'c-cc', 'd-dd', 'e-ee', 'f-ff']);
     store.nav.go('now', { place: 'c-cc' });
     expect(store.opened()).toEqual(['c-cc', 'a-aa', 'b-bb', 'd-dd', 'e-ee', 'f-ff']);
+  });
+});
+
+describe('D86, the edit state of Places has an address', () => {
+  it('reads /places?edit=1 as editing; absent, or on another route, it is not', () => {
+    expect(parseAddress('/places?edit=1', config).editing).toBe(true);
+    expect(parseAddress('/places', config).editing).toBe(false);
+    expect(parseAddress('/places?edit=0', config).editing).toBe(false);
+    expect(parseAddress('/sources?edit=1', config).editing).toBe(false);
+    expect(parseAddress('/x/index.html#/places?edit=1', config).editing).toBe(true);
+  });
+  it('the setter writes the address with replace, and takes the word away again', () => {
+    const { store, history, now } = open('/places');
+    store.nav.setEditing(true);
+    expect(store.address().editing).toBe(true);
+    expect(now()).toContain('edit=1');
+    expect(history.length).toBe(1);
+    store.nav.setEditing(false);
+    expect(store.address().editing).toBe(false);
+    expect(now()).not.toContain('edit');
+    expect(history.length).toBe(1);
+  });
+  it('leaving Places ends it, and off Places the setter does nothing', () => {
+    const { store, history, now } = open('/places?edit=1');
+    expect(store.address().editing).toBe(true);
+    store.nav.go('sources');
+    expect(store.address().editing).toBe(false);
+    expect(now()).not.toContain('edit');
+    const before = history.length;
+    store.nav.setEditing(true);
+    expect(store.address().editing).toBe(false);
+    expect(history.length).toBe(before);
+  });
+});
+
+describe('an address set from outside (the lead, Dec 5, 2026, 7:07 AM MT)', () => {
+  it('a hash set by a script on Places in its edit state leaves no edit=1 in the bar', () => {
+    const { store, now, setHash } = open('/index.html?edit=1#/places');
+    expect(store.address().editing).toBe(true);
+    setHash('#/');
+    expect(store.address().route).toBe('now');
+    expect(store.address().editing).toBe(false);
+    expect(now()).toBe('/index.html#/');
+    setHash('#/places');
+    expect(store.address().editing).toBe(false);
+    expect(now()).toBe('/index.html#/places');
+  });
+
+  it('keeps the queries of the whole app and the route\'s own', () => {
+    const { store, now, setHash } = open('/index.html?place=nampa&kind=rain&q=Sea#/search');
+    setHash('#/map?layer=wind');
+    expect(store.address().route).toBe('map');
+    expect(store.address().q).toBe('');
+    expect(store.address().layer).toBe('wind');
+    expect(store.address().place).toBe('nampa');
+    expect(store.address().kind).toBe('rain');
+    expect(now()).not.toContain('q=');
+    expect(now()).toContain('place=nampa');
+  });
+
+  it('leaves the bar alone when it names no query of another route', () => {
+    const { now, setHash } = open('/index.html?place=nampa&debug=shaders#/');
+    setHash('#/wind');
+    expect(now()).toBe('/index.html?place=nampa&debug=shaders#/wind');
   });
 });

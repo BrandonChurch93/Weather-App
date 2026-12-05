@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/core/config';
 import { MOTION } from '../src/world/shared/motion';
-import { boltPulse, cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from '../src/world/family/motion';
+import { boltPulse, cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, seaHeightMm, seaShare, upwindSteps } from '../src/world/family/motion';
 import { plateTop } from '../src/world/family/geometry';
 import { DROPS, ICON, PLATE, SUN } from '../src/world/family/settings';
 import { PLATE_COUNT, PLATE_THICK_SHARE } from '../src/scenes/now/settings';
@@ -102,11 +102,35 @@ describe('family-moves: the icons (MOTION 4.5, 7.2)', () => {
     expect(DROPS.lanes.every((lane, n) => n === 0 || lane.start > DROPS.lanes[0].start)).toBe(true);
   });
 
+  it('the three drops all hang whole under the cloud for part of every cycle, as the picture shows them (frame 600 of a still is such a frame)', () => {
+    // Frame 600 of a capture still is motion time 2.5 bars: a quarter of the loop.
+    const at600 = DROPS.lanes.map((_, lane) => dropAt(lane, loopAt(2.5)));
+    for (const state of at600) expect(state).toEqual({ fall: 0, size: 1 });
+    let allHang = 0;
+    const steps = 1000;
+    for (let k = 0; k < steps; k++) if (DROPS.lanes.every((_, lane) => { const st = dropAt(lane, k / steps); return st.fall === 0 && st.size === 1; })) allHang += 1;
+    expect(allHang / steps).toBeGreaterThan(0.25);
+    // And they never fall together: the lanes let go one after the other.
+    for (let k = 0; k < steps; k++) expect(DROPS.lanes.filter((_, lane) => { const st = dropAt(lane, k / steps); return st.fall > 0.01 && st.fall < 0.99; }).length).toBeLessThanOrEqual(2);
+  });
+
   it('the pulse runs down the bolt, top to tip, a whole number of times a loop', () => {
     expect(boltPulse(0)).toBe(0);
     expect(boltPulse(0.2)).toBeGreaterThan(boltPulse(0.1));
   });
 
+  it('the rise and tip follow the sea state (D127 item 5): MOTION 2.5\'s quiet sea with no wind or under 3 mph, 1.65% at the showcase\'s 9 mph, never over 4% and 2 degrees', () => {
+    expect(seaHeightMm(null)).toBe(0); expect(seaShare(3)).toBe(0); expect(seaHeightMm(9)).toBeCloseTo(8.125, 6); expect(seaShare(200)).toBe(1);
+    for (let m = 0; m < 120; m += 0.5) expect(seaHeightMm(m + 0.5)).toBeGreaterThanOrEqual(seaHeightMm(m));
+    const peak = (mph: number | null) => { let lift = 0, tip = 0; for (let k = 0; k < 400; k++) { const m = plateMove(0, k / 400, 1, false, mph); lift = Math.max(lift, Math.abs(m.liftM)); tip = Math.max(tip, Math.abs(m.tipDeg)); } return { lift, tip }; };
+    expect(peak(null).lift).toBeCloseTo(PLATE.riseShare, 4); expect(peak(2).tip).toBeCloseTo(PLATE.tipDeg, 3);
+    expect(peak(9).lift).toBeCloseTo(0.01656, 4); expect(peak(200).lift).toBeCloseTo(0.04, 4); expect(peak(200).tip).toBeCloseTo(2, 3);
+  });
+  it('the icon\'s hover at rest is MOTION 2.4\'s 1% of its height (7.2\'s 3% is the pointer\'s alone)', () => {
+    expect(ICON.hoverShare).toBe(0.01);
+    let most = 0; for (let k = 0; k < 400; k++) most = Math.max(most, Math.abs(hoverLift(0, k / 400, 1, false, false)));
+    expect(most).toBeCloseTo(0.01, 4);
+  });
   it.todo('family-moves on pixels: every icon box changes in any 2 s; waits for a clip of the row cut from stills of a loop');
   it.todo('family-lit on pixels: each object is brighter on its sun side at the authored moment; waits for stills of the row at two hours');
   it.todo('the bolt\'s pulse and TODAY\'s lit rim drawn: wait for the glass dress to take a pulse and a rim amount');

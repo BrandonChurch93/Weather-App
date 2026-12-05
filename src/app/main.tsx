@@ -6,27 +6,40 @@ import { createRoot } from 'react-dom/client';
 import { loadConfig, type AppConfig } from '../core/config';
 import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
-import { createRuntime, type Drawn, type DrawnInfo, type Runtime } from '../capture/drawn';
+import { createRuntime, type Drawn, type DrawnInfo, type Face, type FaceInstant, type FaceSize, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
 import { createSource } from '../data/source';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { NO_INSETS, frameLayout, layoutOf, type Insets, type LayoutName } from '../ui/layout/layout';
-import { interfacePanels, type InterfacePanels } from '../ui/frame/panels';
+import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
+import { faceOf, screenPropsOf, type IconsOf } from '../ui/frame/face';
+import { canvasDrawsGlass, panelsForCanvas, type InterfacePanels } from '../ui/frame/panels';
 import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, FIRST_PLACE, type Address, type Touch } from './address';
-import { PLACE_UTC_OFFSET_MINUTES } from './settings';
-import { createStore, windowHost } from './store';
+import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
+import { createFrameGate } from './frameGate';
+import { writeTextSize } from './textSize';
+import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
+import type { MoveNow } from '../motion';
+import { screenIcons } from '../ui/screens/icons';
+import type { PanelScroll, Values } from '../ui/screens/contract';
+import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { ringTouchPoint } from './touch';
+import { createLocationWatch, type PermissionLike } from './location';
+import { createMapFingers, type MapHand } from './mapFingers';
+import { mapViewOf, type MapView } from './mapView';
+import { openingView } from '../ui/frame/opening';
 
 /**
  * The touch of the address (`touch=<control>,<state>`, capture only), told back with the centre of the
  * touched control in CSS px of the frame, so the film can draw on it. A screen marks the control with
- * `data-touch="ring"` or `data-touch="now"`; while no part is so marked, x and y are null.
+ * `data-touch="ring"` or `data-touch="now"`; with no part so marked, `ring` is the point of light's place on the
+ * ring (the stage's formula; null on a layout with no ring) and any other control's x and y are null.
  */
 export interface TouchAt extends Touch {
   x: number | null;
@@ -35,8 +48,12 @@ export interface TouchAt extends Touch {
 /** What `window.drawn.info()` answers in the app: the runtime's own, and the touch. */
 export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 
+/** A screen's own small icons for the canvas (D126, D135): the screens' `screenIcons(props)`, beside the shared controls'. */
+const SCREEN_ICONS: IconsOf = screenIcons;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
+/** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
+const KEPT_VISITED = 'visited';
 
 /** The device's store, for Live. A browser that refuses it (private mode) keeps nothing. */
 const kept = {
@@ -56,6 +73,9 @@ const kept = {
   },
 };
 
+/** What is not the scene: a part of the interface (a control, a panel, the dim behind Search, the review menu). */
+const SCENE_NOT = '[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label';
+
 /** The device's position, or null when it is refused, absent, or not given in 10 s. */
 const devicePosition = (): Promise<{ latitude: number; longitude: number } | null> =>
   new Promise((done) => {
@@ -70,20 +90,30 @@ const devicePosition = (): Promise<{ latitude: number; longitude: number } | nul
     );
   });
 
+/** The browser's permission for the position, where it can be asked; null where it cannot. Asking it shows the visitor nothing. */
+const positionPermission: (() => Promise<PermissionLike>) | null =
+  typeof navigator !== 'undefined' && 'permissions' in navigator && 'geolocation' in navigator
+    ? () => navigator.permissions.query({ name: 'geolocation' })
+    : null;
+
 declare global {
   interface Window {
     drawn: Drawn;
   }
 }
 
-function touchAt(touch: Touch | null): TouchAt | null {
+function touchAt(touch: Touch | null, ring: () => { x: number; y: number } | null): TouchAt | null {
   if (touch === null) return null;
   const frame = document.querySelector('[data-frame="app"]');
   const control = document.querySelector(`[data-interface] [data-touch="${touch.control}"]`);
-  if (!frame || !control) return { ...touch, x: null, y: null };
-  const outer = frame.getBoundingClientRect();
-  const box = control.getBoundingClientRect();
-  return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  if (frame && control) {
+    const outer = frame.getBoundingClientRect();
+    const box = control.getBoundingClientRect();
+    return { ...touch, x: box.left - outer.left + box.width / 2, y: box.top - outer.top + box.height / 2 };
+  }
+  // The point of light is the picture's, not a part of the interface: its place is the stage's own formula.
+  const point = touch.control === 'ring' ? ring() : null;
+  return { ...touch, x: point?.x ?? null, y: point?.y ?? null };
 }
 
 function start(): void {
@@ -128,9 +158,16 @@ function start(): void {
     const now = store.address();
     if (now.time !== null) return now.time;
     const instant = now.data === 'showcase' ? parseInstant(config.showcase.moment) : startedMs;
-    return minutesOfLocalDay(instant, PLACE_UTC_OFFSET_MINUTES);
+    // The place's own clock from the values (D102); a place the list cannot place keeps the first place's own
+    // clock at that instant, read from the same list, as the runtime does (src/capture/drawn.ts, D112).
+    const offset = source.utcOffsetMinutes(now.place, instant) ?? source.utcOffsetMinutes(FIRST_PLACE, instant);
+    if (offset === null) throw new Error(`The first place (${FIRST_PLACE}) has no clock in the place list.`);
+    return minutesOfLocalDay(instant, offset);
   };
   const startedMs = address.mode === 'capture' || address.mode === 'autopilot' ? parseInstant(config.showcase.moment) : realInstantMs();
+  // The device's text size (R44): read once, and again when the window changes (a zoom, a new setting). Never in capture.
+  writeTextSize(document.documentElement, address.mode === 'capture');
+  if (address.mode !== 'capture') window.addEventListener('resize', () => writeTextSize(document.documentElement, false));
   // The device's reduced motion setting: read once, and again when it changes. Never in capture.
   const reducedQuery = address.mode === 'capture' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
   let reducedMotion = reducedQuery !== null && reducedQuery.matches;
@@ -155,11 +192,31 @@ function start(): void {
     frameTime = next;
     return moved;
   };
+  /**
+   * The address the interface draws (D120): the one the picture drawn last stands on. Live, a move's first half
+   * stands on the address it leaves and its second on the one it arrives at, as capture's `setMove` does, so the
+   * leaving screen is seen leaving; and a newer address waits for its own frame, so page and picture change
+   * together. Null until a frame is drawn, and always in capture, where the store is set to the address drawn.
+   */
+  let shown: Address | null = null;
+  const takeShown = (live: Runtime): void => {
+    const moving = live.moveNow();
+    shown = moving !== null && moving.state.share < MOVE_HALF ? moving.from : store.address();
+  };
+  const shownAddress = (): Readonly<Address> => shown ?? store.address();
   let note: string | null = null;
 
   // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
   // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
   const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  // Whether the device gives its position: Live only. A change draws the interface again; the source lists its places again by itself.
+  let locationChanged = (): void => undefined;
+  const location = liveClock && address.data === 'live' ? createLocationWatch(positionPermission, () => locationChanged()) : null;
+  const askPosition = async (): Promise<{ latitude: number; longitude: number } | null> => {
+    const at = await devicePosition();
+    location?.answered(at !== null);
+    return at;
+  };
   const source = createSource(config, address, {
     ...browserOptions({
       fetch: (at, init) => fetch(at, init),
@@ -170,11 +227,13 @@ function start(): void {
       kept: liveClock ? kept : undefined,
     }),
     // The device's position, asked only when the visitor asks ("Use my location", R31); never in capture.
-    position: liveClock ? devicePosition : undefined,
+    position: liveClock ? askPosition : undefined,
+    // Live: whether the device gives its position, read at each `values()` (src/app/location.ts).
+    locationOn: location ? () => location.on() : undefined,
     // The places last opened, for the empty field of Search (R31); never in capture, where a frame is its address alone.
     opened: liveClock ? () => store.opened() : undefined,
-    // Live asks for the first place until PLACES and the saved places exist.
-    livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
+    // The place a first open shows, known without the place list; it is not a saved place (the saved ones are the device's).
+    firstPlace: { id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg },
   });
   const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
 
@@ -201,6 +260,79 @@ function start(): void {
     void source.locate(worldMs()).then((answer) => (answer === 'here' ? store.nav.go('now', { place: HERE }) : render()));
   });
 
+  // The saved places' three acts (DATA 9.4): the value source's store carries each out and tells through
+  // `onChange`; never in capture. Until the source has the call, an act changes nothing.
+  store.onSavedPlaces((act) => {
+    if (!liveClock) return;
+    const carry = (source as { savedPlaces?: (act: SavedPlacesAct) => boolean }).savedPlaces;
+    if (carry?.call(source, act)) render();
+  });
+
+  /**
+   * The values of the frame, asked with the Map's view (D71): the box in degrees and the layout's name, from the
+   * runtime's `info().mapBox`. The source takes the third argument from its next build; until then it reads two.
+   */
+  const valuesNow = () => {
+    const at = shownAddress();
+    const box = runtime ? (runtime.drawn.info() as { mapBox?: unknown }).mapBox : null;
+    const ask = source.values as (address: Readonly<Address>, worldMs: number, view?: MapView | null) => ReturnType<typeof source.values>;
+    return ask.call(source, at, worldMs(), mapViewOf(at.route, box));
+  };
+
+  /**
+   * The panels' scroll as a screen is handed it (MOTION 9.7): the runtime's own, with the finger's speed turned
+   * from px a second into px a beat by the bar drawn last. Null until the picture exists.
+   */
+  let panelScroll: PanelScroll | null = null;
+
+  // Who draws the panels' glass (METHOD part 15): the canvas, or the page's own fill (the named fallback) where the
+  // stand-in drawer draws the picture, where no picture can be drawn at all, and while the controls are a stand-in.
+  let canvasGlass = canvasDrawsGlass(address.diag, drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
+
+  /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
+  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
+    faceOf(
+      screenPropsOf({
+        frame,
+        address: at,
+        nav: store.nav,
+        values,
+        motionBars,
+        worldMinutes: minutes,
+        reducedMotion,
+        moving,
+        opening: openingView(openingRead),
+        hours: runtime ? runtime.hours : null,
+        timeBar: runtime ? runtime.timeBar : null,
+        touch: runtime ? runtime.drawn.touch : null,
+        scroll: panelScroll,
+      }),
+      under,
+      fontWordWidth(frame.layout),
+      SCREEN_ICONS,
+    );
+  /**
+   * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
+   * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
+   */
+  const faceNow = (): InterfacePanels => {
+    const now = shownAddress();
+    const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
+    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, valuesNow(), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null);
+  };
+  /**
+   * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
+   * so a frame's panels and icons are its address and its time and nothing of the frame before. The screen under
+   * Search is the store's. It asks the values without the Map's view: the view is read off a staged frame, and a
+   * frame cannot wait on itself.
+   */
+  const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
+    const frame = frameLayout(size.width, size.height, insets(), size.layout);
+    const under = at.route === 'search' ? store.underAddress() : null;
+    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
+    return { panels: panelsForCanvas(panels), icons };
+  };
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
@@ -210,14 +342,19 @@ function start(): void {
             H={frameHeight()}
             insets={insets()}
             store={store}
-            values={source.values(store.address(), worldMs())}
+            values={valuesNow()}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
+            canvasGlass={canvasGlass}
             layoutFrom={address.mode === 'capture' && isSized() ? (between?.cameFrom ?? null) : undefined}
             moving={runtime ? runtime.moveNow() : null}
+            shown={shown}
+            opening={runtime ? openingView((runtime.drawn.info() as { opening?: unknown }).opening) : null}
             hours={runtime ? runtime.hours : null}
             timeBar={runtime ? runtime.timeBar : null}
+            touch={runtime ? runtime.drawn.touch : null}
+            scroll={panelScroll}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -225,12 +362,25 @@ function start(): void {
       </Shell>,
     );
   };
+  locationChanged = render;
   // A set that arrives or changes draws the interface again.
   source.onChange(render);
   if (!sized) {
     window.addEventListener('resize', () => {
       device = null;
       render();
+    });
+  }
+
+  // Which launch this is (MOTION 9.3): the instant the app was last open is kept on the device and written again
+  // each time the page is left, so a return within 30 minutes has no opening. Only the app as a visitor has it.
+  const opening = address.mode === 'live' ? openingFor(kept.get(KEPT_VISITED) === null ? null : Number(kept.get(KEPT_VISITED)), realInstantMs()) : null;
+  if (address.mode === 'live') {
+    const visited = () => kept.set(KEPT_VISITED, String(realInstantMs()));
+    visited();
+    window.addEventListener('pagehide', visited);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') visited();
     });
   }
 
@@ -249,30 +399,50 @@ function start(): void {
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
         values: (at, ms) => source.scene(at, ms),
         bars: null,
+        // Which launch this is (never in capture, where the address holds the opening's beat); the screen under Search.
+        opening: capture ? null : opening,
+        under: (at) => (at.route === 'search' ? store.underAddress() : null),
+        // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
+        face: (at, size, instant) => faceFor(at, size, instant),
+        // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
+        utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
+        // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
+        recordedInstant: (id) => source.recordedInstant(id),
+        // `drawer=standins` in a capture address: the stand-in drawer. No other page can ask for it.
+        ...(capture && drawerOf(window.location.href) === 'standins' ? { drawer: 'standins' as const } : {}),
       });
     } catch (error) {
       note = error instanceof NoWebGL2Error ? 'This browser cannot draw the picture.' : String((error as Error).message);
+      canvasGlass = false;
       rejectReady(error);
       render();
       return;
     }
     const live = runtime;
+    panelScroll = {
+      drag: (px, minPx, maxPx) => live.drawn.scroll.drag(px, minPx, maxPx),
+      letGo: (pxPerSecond) => live.drawn.scroll.letGo(pxPerBeat(pxPerSecond, live.drawn.info().barSeconds)),
+      read: () => live.drawn.scroll.read(),
+    };
+    // A broken program is told in capture, where the checks read the console, and at `debug=shaders`. A live
+    // page does not wait on three's read of each program's link status (D114).
+    live.renderer.checkShaders(address.mode === 'capture' || debugShadersOf(window.location.href));
     window.drawn = {
       // The hours' hand and the time bar on the page, for a test and the film; the runtime's own `drawn` gives the same two and wins.
       ...({ hours: live.hours, timeBar: live.timeBar } as object),
       // The shared controls as panels and icons, for the canvas: the frame's own answer for the frame drawn,
       // with the widths of its words from the font. A test compares it with the boxes on the page.
       ...({
-        interfacePanels: (): InterfacePanels => {
-          const now = store.address();
-          const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
-          return interfacePanels(now, frame, now.route === 'search' ? store.underAddress().route : null, fontWordWidth(frame.layout));
-        },
+        interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
-        const told: AppInfo = { ...live.drawn.info(), touch: touchAt(store.address().touch) };
+        const own = live.drawn.info();
+        const told: AppInfo = {
+          ...own,
+          touch: touchAt(store.address().touch, () => ringTouchPoint(config, { format: own.format, nowHour: live.hours.nowHour(), shownHour: live.hours.read()?.shownHour ?? null })),
+        };
         return told;
       },
       // The interface follows the address the film sets, then the picture is drawn.
@@ -295,7 +465,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setMove(move, worldTime, motionTime);
         const moving = live.moveNow();
-        if (moving !== null && moving.state.share < 0.5) store.load(move.from);
+        if (moving !== null && moving.state.share < MOVE_HALF) store.load(move.from);
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
@@ -350,6 +520,94 @@ function start(): void {
     }
 
     if (address.mode === 'capture') return; // Nothing is drawn until asked.
+    let pointerFrame: () => void = () => undefined;
+    /** After a frame: the Map's view goes into the address once it has rested (src/app/mapFingers.ts). */
+    let mapRested: () => void = () => undefined;
+
+    // The pointer on the stage and the opening's end (src/app/pointer.ts): the runtime's calls are read off
+    // `drawn` as they stand: `view.drag` and `view.release` are on main; `view.point`, `view.pointAway` and
+    // `endOpening` are called once the runtime has them (`agent/motion` `7a77ace`).
+    {
+      const calls = live.drawn as unknown as Partial<{ view: Partial<ViewCalls>; endOpening(): void }>;
+      const touch: TouchCalls = live.drawn.touch;
+      const frameElement = canvas.parentElement ?? canvas;
+      // The Map's view (O16): the fingers are the frame's, the hand and its motion the runtime's (`Runtime.map`,
+      // also `window.drawn.map`; read at each call, so nothing happens until the runtime has it). The page's
+      // `window.drawn` is asked first: it holds the runtime's own `drawn.map` once that exists, and a check in a
+      // page can stand its own hand there to read what the fingers tell.
+      const mapHand = (): MapHand | null => (window.drawn as { map?: MapHand }).map ?? (live as { map?: MapHand }).map ?? null;
+      const mapFingers = createMapFingers(mapHand);
+      const onScene = (target: unknown): boolean => target instanceof Element && target.closest(SCENE_NOT) === null;
+      // The Map is the screen shown, no move runs and the runtime has the hand.
+      const mapOn = (): boolean => shownAddress().route === 'map' && live.moveNow() === null && mapHand() !== null;
+      store.onMapView(() => mapFingers.unwritten());
+      let mapTouch = false;
+      mapRested = () => {
+        // While the map takes the fingers the browser takes none of them for its own scroll or zoom on the frame:
+        // set before a touch begins, since a touch reads it where it lands.
+        const takes = shownAddress().route === 'map' && mapHand() !== null;
+        if (takes !== mapTouch) {
+          mapTouch = takes;
+          frameElement.style.touchAction = takes ? 'none' : '';
+        }
+        const view = mapFingers.rested();
+        if (view !== null && store.address().route === 'map' && view !== store.address().view) store.nav.set({ view }, 'replace');
+      };
+      const hand = createPointerHand({
+        map: { on: mapOn, fingers: mapFingers },
+        view: () => {
+          const view = calls.view;
+          return view && view.drag && view.release ? (view as ViewCalls) : null;
+        },
+        // The scene: not a part of the interface (a control, a panel, the dim behind Search, the review menu).
+        onScene,
+        frame: () => frameElement.getBoundingClientRect(),
+        opening: () => ((live.drawn.info() as { opening?: unknown }).opening ?? null) !== null,
+        endOpening: () => calls.endOpening?.(),
+        // Hover and pressed (MOTION 9.6): a panel by its `data-part`, else the staged object in front.
+        touch: () => touch,
+        partOf: (target) => (target instanceof Element ? (target.closest<HTMLElement>('[data-part]')?.dataset.part ?? null) : null),
+      });
+      pointerFrame = hand.frame;
+      frameElement.addEventListener('pointerdown', hand.down);
+      frameElement.addEventListener('pointermove', hand.move);
+      frameElement.addEventListener('pointerleave', hand.leave);
+      // A drag that leaves the frame goes on, and ends wherever the pointer lifts.
+      window.addEventListener('pointermove', (event) => {
+        if (hand.pressed() && !(event.target instanceof Node && frameElement.contains(event.target))) hand.move(event);
+      });
+      window.addEventListener('pointerup', hand.up);
+      window.addEventListener('pointercancel', hand.up);
+      window.addEventListener('keydown', hand.key, true);
+      // The wheel and a double tap on the Map's scene zoom about the point; the page does nothing else with them.
+      const at = (event: MouseEvent) => {
+        const box = frameElement.getBoundingClientRect();
+        return { x: event.clientX - box.left, y: event.clientY - box.top };
+      };
+      frameElement.addEventListener('wheel', (event) => {
+        if (!mapOn() || !onScene(event.target)) return;
+        event.preventDefault();
+        const point = at(event);
+        // Lines and pages (`deltaMode` 1 and 2) as the wheel's own notches.
+        mapFingers.wheel(event.deltaMode === 0 ? event.deltaY : Math.sign(event.deltaY) * MAP_WHEEL_PX_PER_STEP, point.x, point.y);
+      }, { passive: false });
+      frameElement.addEventListener('dblclick', (event) => {
+        if (!mapOn() || !onScene(event.target)) return;
+        event.preventDefault();
+        const point = at(event);
+        mapFingers.doubleTap(point.x, point.y);
+      });
+      // The + and - keys zoom on the Map wherever the focus is, outside a field that takes text; the arrow keys pan
+      // when the map itself has the focus (the element marked `data-map-focus`, the screen's to give).
+      window.addEventListener('keydown', (event) => {
+        if (!mapOn() || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (target !== null && target.closest('input, textarea, select, [contenteditable]') !== null) return;
+        const arrow = event.key.startsWith('Arrow');
+        if (arrow && (target === null || target.closest('[data-map-focus]') === null)) return;
+        if (mapFingers.key(event.key)) event.preventDefault();
+      });
+    }
 
     if (!sized) {
       window.addEventListener('resize', () => live.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio));
@@ -362,11 +620,40 @@ function start(): void {
       });
       return;
     }
+    // The frame gate (src/app/frameGate.ts): the word is read once, where the page was opened.
+    const gl = live.renderer.gl;
+    const gate = createFrameGate<WebGLSync | null>(
+      frameGateOf(window.location.href) ?? FRAME_GATE,
+      FRAME_GATE_SLOW_SECONDS,
+      {
+        set: () => {
+          const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl.flush();
+          return fence;
+        },
+        // A lost context ends no fence: the gate does not hold the page for it.
+        ended: (fence) => fence === null || gl.isContextLost() || gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED,
+        drop: (fence) => gl.deleteSync(fence),
+      },
+      () => liveClock!.seconds(),
+    );
+    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
     const tick = () => {
+      // Held back: nothing is drawn and no time is read; the next tick asks again.
+      if (!gate.mayDraw()) {
+        requestAnimationFrame(tick);
+        return;
+      }
+      pointerFrame();
       if (address.mode === 'autopilot') live.drawAutopilot();
       else live.drawLive();
-      // The store's time follows the injected clock: the interface is drawn again when the frame's times moved.
-      if (takeTime(live)) render();
+      // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
+      // inside the same animation frame as the picture, so the two are shown together. Left to React's own
+      // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
+      takeShown(live);
+      mapRested();
+      if (takeTime(live)) flushSync(render);
+      gate.drew();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

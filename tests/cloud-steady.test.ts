@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
 import { VAPOUR } from '../src/world/vapour/settings';
 import { buildVapourNoiseData } from '../src/world/vapour/noise';
+import { MOTION } from '../src/world/shared/motion';
 import { box, lightOfTheMoment, model, SEED, SOURCES } from './cloud-shared';
 
 describe('cloud-steady', () => {
@@ -31,12 +32,14 @@ describe('cloud-steady', () => {
     }
     expect(seam / count).toBeLessThan(2 * (inside / count) + 2);
   });
-  it('each ray starts at an offset from a pattern that reads the pixel alone, the same on every frame', () => {
-    const ign = GLSL.match(/float ign\(vec2 p\)\{[^}]*\}/)?.[0] ?? '';
+  it('each ray starts at an offset from a pattern of the pixel and the frame\'s share of the loop: the same frame, the same pixels', () => {
+    const ign = GLSL.match(/float ign\(vec2 p\)\{[\s\S]*?\n\}/)?.[0] ?? '';
     expect(ign).not.toBe('');
-    expect(ign).not.toMatch(/uLoop|uTime|uFrame|uSeed/);
+    expect(ign).not.toMatch(/uTime|uFrame|uSeed/);
+    expect(ign).toMatch(/uLoop \* \d+\.0;/); // a whole number of turns a loop, so the loop's last frame meets its first
+    expect(Number.isInteger(VAPOUR.jitterTurns)).toBe(true);
     expect(VAPOUR_FRAG).toMatch(/marchVapour\(vWp, V, uVSteps, ign\(gl_FragCoord\.xy\)\)/);
-    expect(GLSL).toMatch(/float\(i\) \+ jitter/);
+    expect(GLSL).toMatch(/float t = s0 \+ jitter \* len;/); // a step's place: its stretch's start plus the offset's share of its length
   });
   it('the steps are METHOD\'s: 48 desktop, 32 iPad, 20 iPhone, 96 in capture, 6 toward the light', () => {
     expect(VAPOUR.steps).toEqual({ desktop: 48, ipad: 32, iphone: 20, capture: 96 });
@@ -49,6 +52,38 @@ describe('cloud-steady', () => {
       const ro: [number, number, number] = [box.x0 + ((i + 0.5) / 12) * (box.x1 - box.x0), m.middle[1], box.z1];
       expect(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L)).toEqual(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L));
     }
+  });
+  it('the model: the mass holds its place through the loop (MOTION 2.4): at two instants 0.67 bars apart the cover differs by more than 0.1 on at most 45% of the cells where the vapour stands', () => {
+    // Ruling D168: the guard is taken per standing area, not per box, so a fuller glass is not read as a restless one. Of the
+    // cells where the cover is over 0.1 at either instant, at most 45% may differ by more than 0.1; three pairs, each must
+    // pass. The floor stays: the vapour stands on more than a tenth of the box. Both shares are printed.
+    // The cover is the vapour alone in the sculpture's own frame: the density summed along the eye's way through the box. No rain, bow or glass.
+    const m = model(); const nx = 45, ny = 27, steps = 24;
+    const sigma = VAPOUR.sigmaPerM * VAPOUR.kinds.rainbow.dense, ds = VAPOUR.marchLenM / steps;
+    const cover = (loop: number): number[] => {
+      const out: number[] = [];
+      for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        const x = box.x0 + ((i + 0.5) / nx) * (box.x1 - box.x0), y = box.y0 + ((j + 0.5) / ny) * (box.y1 - box.y0);
+        let tau = 0;
+        for (let k = 0; k < steps; k++) tau += m.density([x, y, box.z1 - ds * (k + 0.5)], loop) * sigma * ds;
+        out.push(1 - Math.exp(-tau));
+      }
+      return out;
+    };
+    const shares: string[] = [];
+    for (const first of [0.05, 0.37, 0.7]) { // three pairs round the loop, each must pass
+      const a = cover(first), b = cover(first + 0.67 / MOTION.loopBars);
+      let differ = 0, stands = 0, either = 0, differStanding = 0;
+      for (let i = 0; i < a.length; i++) {
+        const d = Math.abs(a[i] - b[i]) > 0.1;
+        if (d) differ++; if (a[i] > 0.1) stands++;
+        if (a[i] > 0.1 || b[i] > 0.1) { either++; if (d) differStanding++; }
+      }
+      shares.push(`${(100 * differStanding / either).toFixed(1)}% of the standing cells, ${(100 * differ / a.length).toFixed(1)}% of the box (vapour stands on ${(100 * stands / a.length).toFixed(1)}%)`);
+      expect(stands / a.length).toBeGreaterThan(0.1); // there is vapour to hold: its cover is over 0.1 on more than a tenth of the box (ruling D92: a thin body, so not the mean cover)
+      expect(differStanding / either).toBeLessThanOrEqual(0.45); // D168
+    }
+    console.log(`cloud-steady, the model: two instants 0.67 bars apart, the cover differs by more than 0.1 on ${shares.join('; ')} (three pairs)`);
   });
   it('by kind: thunderstorm is three times as dense as the look sample\'s kind and has the darker base; fair weather is thinner and brighter', () => {
     const k = VAPOUR.kinds;

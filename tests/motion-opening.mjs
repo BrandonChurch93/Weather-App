@@ -7,6 +7,7 @@ import { mkdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 const format = formatFor(config, 'desktop');
@@ -14,8 +15,9 @@ const folder = 'out/looks/motion';
 const work = 'out/work/motion';
 mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
-const failures = [];
-const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+/** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
+const LIMIT_MINUTES = 25;
+const { failures, check } = steps(LIMIT_MINUTES);
 /** The bar the frame is drawn on: the opening's beat is in the address, the weather's time here. */
 const BARS = 5;
 const BLUE = [0x0b, 0x1f, 0x4a];

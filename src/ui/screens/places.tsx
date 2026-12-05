@@ -1,23 +1,33 @@
 // Screen 16, Places (kit/spec/SCREENS.md 4): the headline block, a cell of
 // type under each dome, the page dots and the word "Sources" on the foot
-// line. The domes and their platforms are the world's.
+// line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
+import { Fragment, useEffect, useRef } from 'react';
+import { PageDots, usePageSwipe } from '../controls/PageDots';
+import { Press } from '../controls/Press';
+import { FLAT } from '../controls/standIn';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
-import { placeValues, read } from './group4/slot';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { moved } from './shared/move';
+import { whiteAt } from '../type';
+import { PLACES_TEMP_TRACKING_EM } from '../type/settings';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
-/** Each cell's left and right edge and the top of the row, reference px, as the approved pictures draw them. */
-const CELLS: Record<Size, { y: readonly number[]; edges: readonly (readonly [number, number])[] }> = {
-  desktop: { y: [670], edges: [[50, 237], [329, 512.5], [607, 794], [886, 1071.5], [1166, 1358]] },
-  ipad: { y: [718], edges: [[44, 205], [285, 438.5], [517, 674.5], [753.5, 908.5], [990, 1150]] },
-  iphone: { y: [416, 685], edges: [[20, 186], [207, 373], [20, 186], [207, 373]] },
+/**
+ * Each cell's left and right edge and the top of the row, reference px, as the approved pictures draw them.
+ * iPhone holds one row of two cells, the lower row of approved iPhone 16 (ruling D79: SCREENS' fallback and
+ * MOTION 12.6 stand, R33's "two under the fallback"); its upper row is not drawn.
+ */
+const CELLS: Record<Size, { y: number; edges: readonly (readonly [number, number])[] }> = {
+  desktop: { y: 670, edges: [[50, 236.6], [329, 512.1], [607.3, 793.9], [885.6, 1071.7], [1165.9, 1358]] },
+  ipad: { y: 718, edges: [[44, 205], [285, 438.5], [517, 674.5], [753.5, 908.5], [990, 1150]] },
+  iphone: { y: 685, edges: [[20, 186], [207, 373]] },
 };
 /** Tops inside a cell, reference px: the time, the name and temperature, the third line; and the cell's height. */
 const ROWS: Record<Size, { time: number; name: number; third: number; height: number }> = {
-  desktop: { time: 1.5, name: 24, third: 58.5, height: 76 },
+  desktop: { time: 1.5, name: 24.5, third: 59, height: 76 },
   ipad: { time: 1.5, name: 25.5, third: 58.5, height: 76 },
   iphone: { time: 1.5, name: 19.5, third: 49, height: 64 },
 };
@@ -27,28 +37,253 @@ const HEAD: Record<Size, { x: number; y: number; line: number; step: number }> =
   iphone: { x: 20, y: 61.3, line: 26.5, step: 19.3 },
 };
 const FOOT: Record<Size, number> = { desktop: 768, ipad: 812, iphone: 765 };
-const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 4 };
+/** Cells to a page (R33): five on Desktop and iPad, two on iPhone (D79). */
+const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 2 };
+
+/**
+ * How far over the cells' tops a finger's swipe is taken, reference px: the band the near domes stand in.
+ * START: no page of the kit gives the band; on iPhone it reaches up to y 416, where the far row stood before D79.
+ */
+const SWIPE_OVER: Record<Size, number> = { desktop: 190, ipad: 190, iphone: 269 };
+/** The same on the Short layout, px of the frame over the cells' tops. START. */
+const SWIPE_OVER_SHORT = 80;
+
+/**
+ * R35, the word "Edit": its right edge from the headline block's left edge and its middle under the block's top,
+ * reference px. START: SCREENS gives "the right end of the headline block's first line" and no width for the block.
+ */
+const EDIT: Record<Size, { x: number; y: number }> = { desktop: { x: 320, y: 14 }, ipad: { x: 320, y: 14 }, iphone: { x: 293, y: 11 } };
+/** The headline as a control (R34) ends this far before the word's right edge, so the two targets keep 8 px. */
+const EDIT_ROOM = 52;
+/** The remove button of R35: 44 px wide and round, its middle this far inside the cell's right edge and over its top, reference px. START for the place over the top. */
+const REMOVE = { size: 44, in: 22, over: 8 };
+/** How far a pointer may travel on a cell and still not drag it, px. START. */
+const DRAG_SLOP = 8;
+
+/** The pages of Places: the page shown, counted from 0, how many there are, and the call that shows another. */
+interface Turn {
+  s: number;
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+}
+
+/**
+ * A finger's sideways swipe that starts inside this band changes page (R33); a mouse does not swipe. The band
+ * lies under the cells, and a cell is a control whose own target takes the finger first, so the band listens on
+ * the page and takes every touch that starts inside its box, on a cell or between them.
+ */
+function Swipe({ turn, props }: { turn: Turn; props: ScreenProps }) {
+  // In edit state a finger on a cell drags the cell, so the page does not turn under it.
+  const fixed = props.address.editing;
+  const swipe = usePageSwipe(turn.s, turn.page, fixed ? 1 : turn.pages, turn.onPage);
+  const band = useRef<HTMLSpanElement | null>(null);
+  const latest = useRef(swipe);
+  latest.current = swipe;
+  useEffect(() => {
+    const page = band.current?.ownerDocument;
+    if (!page) return undefined;
+    const inside = (x: number, y: number): boolean => {
+      const box = band.current?.getBoundingClientRect();
+      return Boolean(box) && x >= box!.left && x <= box!.right && y >= box!.top && y <= box!.bottom;
+    };
+    // A finger: the touch's own events, which go on to the lift even where the browser takes the move for a scroll.
+    const finger = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      return touch ? { pointerType: 'touch', pointerId: touch.identifier, clientX: touch.clientX, clientY: touch.clientY } : null;
+    };
+    const touchDown = (event: TouchEvent) => {
+      const at = finger(event);
+      if (at && event.touches.length === 1 && inside(at.clientX, at.clientY)) latest.current.onPointerDown(at as never);
+      else latest.current.onPointerCancel();
+    };
+    const touchUp = (event: TouchEvent) => {
+      const at = finger(event);
+      if (at) latest.current.onPointerUp(at as never);
+    };
+    // A pen has no touch events: its pointer events are read.
+    const penDown = (event: PointerEvent) => {
+      if (event.pointerType === 'pen' && inside(event.clientX, event.clientY)) latest.current.onPointerDown(event as never);
+    };
+    const penUp = (event: PointerEvent) => {
+      if (event.pointerType === 'pen') latest.current.onPointerUp(event as never);
+    };
+    const cancel = () => latest.current.onPointerCancel();
+    page.addEventListener('touchstart', touchDown, { passive: true });
+    page.addEventListener('touchend', touchUp);
+    page.addEventListener('touchcancel', cancel);
+    page.addEventListener('pointerdown', penDown);
+    page.addEventListener('pointerup', penUp);
+    return () => {
+      page.removeEventListener('touchstart', touchDown);
+      page.removeEventListener('touchend', touchUp);
+      page.removeEventListener('touchcancel', cancel);
+      page.removeEventListener('pointerdown', penDown);
+      page.removeEventListener('pointerup', penUp);
+    };
+  }, []);
+  return <span ref={band} data-swipe="" style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }} />;
+}
+
+/** What the edit state needs of the screen, read fresh at each key and each drag. */
+interface EditView {
+  props: ScreenProps;
+  /** The saved places in saved order, and how many at the front cannot be moved or removed (the current place, R33). */
+  ids: readonly string[];
+  held: number;
+  /** The index of the first cell shown. */
+  first: number;
+}
+
+const cellOf = (element: Element | null): { id: string; part: HTMLElement } | null => {
+  const part = element?.closest<HTMLElement>('[data-part^="cell:"]') ?? null;
+  return part ? { id: part.dataset.part!.slice('cell:'.length), part } : null;
+};
+
+/**
+ * The keys of a cell in edit state (R35): Delete removes it, Alt with Left or Right moves it one place. The
+ * first `held` cells (the current place) are neither removed nor moved, and nothing goes before them. Null:
+ * the key is not one of these; 'none': it is, and there is nothing to do.
+ */
+export function editKey(key: string, alt: boolean, id: string, ids: readonly string[], held: number): { act: 'remove' } | { act: 'move'; index: number } | 'none' | null {
+  const at = ids.indexOf(id);
+  if (at < 0 || at < held) return null;
+  if (key === 'Delete') return { act: 'remove' };
+  if (alt && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    const to = at + (key === 'ArrowRight' ? 1 : -1);
+    return to >= held && to < ids.length ? { act: 'move', index: to } : 'none';
+  }
+  return null;
+}
+
+/**
+ * The word "Edit", "Done" in edit state (R35). In edit state it also reads the keys and the drags of the cells:
+ * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
+ * let go, and a tap on a cell opens nothing.
+ */
+function EditWord({ view }: { view: EditView }) {
+  const on = view.props.address.editing;
+  const latest = useRef(view);
+  latest.current = view;
+  useEffect(() => {
+    if (!on) return undefined;
+    const page = document;
+    const movable = (id: string): boolean => latest.current.ids.indexOf(id) >= latest.current.held;
+    const key = (event: KeyboardEvent) => {
+      const cell = cellOf(page.activeElement);
+      if (!cell) return;
+      const { props, ids, held } = latest.current;
+      const asked = editKey(event.key, event.altKey, cell.id, ids, held);
+      if (asked === null) return;
+      if (asked !== 'none' && asked.act === 'remove') props.nav.removePlace(cell.id);
+      else if (asked !== 'none') props.nav.movePlace(cell.id, asked.index);
+      event.preventDefault();
+      if (event.key !== 'Delete') event.stopPropagation();
+    };
+    let drag: { id: string; part: HTMLElement; pointer: number; x: number; moved: boolean } | null = null;
+    const down = (event: PointerEvent) => {
+      const cell = event.target instanceof Element ? cellOf(event.target) : null;
+      drag = cell && movable(cell.id) ? { ...cell, pointer: event.pointerId, x: event.clientX, moved: false } : null;
+    };
+    const move = (event: PointerEvent) => {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      const by = event.clientX - drag.x;
+      if (!drag.moved && Math.abs(by) < DRAG_SLOP) return;
+      drag.moved = true;
+      drag.part.style.translate = `${by}px 0`;
+      drag.part.style.zIndex = '1';
+    };
+    const drop = (event: PointerEvent, lifted: boolean) => {
+      if (!drag || drag.pointer !== event.pointerId) return;
+      const { id, part, moved } = drag;
+      drag = null;
+      if (!moved) return;
+      const middle = (box: DOMRect): number => box.left + box.width / 2;
+      const mine = middle(part.getBoundingClientRect());
+      part.style.translate = '';
+      part.style.zIndex = '';
+      if (!lifted) return;
+      // Where it is let go: after every other cell of the page whose middle lies to its left.
+      const others = Array.from(page.querySelectorAll<HTMLElement>('[data-part^="cell:"]')).filter((other) => other !== part);
+      const to = Math.max(latest.current.held, latest.current.first + others.filter((other) => middle(other.getBoundingClientRect()) < mine).length);
+      if (to !== latest.current.ids.indexOf(id)) latest.current.props.nav.movePlace(id, to);
+    };
+    const up = (event: PointerEvent) => drop(event, true);
+    const cancel = (event: PointerEvent) => drop(event, false);
+    // A cell opens nothing while Places is edited: its click ends here, before the control hears it.
+    const click = (event: MouseEvent) => {
+      if (event.target instanceof Element && cellOf(event.target)) {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    };
+    page.addEventListener('keydown', key, true);
+    page.addEventListener('pointerdown', down, true);
+    page.addEventListener('pointermove', move, true);
+    page.addEventListener('pointerup', up, true);
+    page.addEventListener('pointercancel', cancel, true);
+    page.addEventListener('click', click, true);
+    return () => {
+      page.removeEventListener('keydown', key, true);
+      page.removeEventListener('pointerdown', down, true);
+      page.removeEventListener('pointermove', move, true);
+      page.removeEventListener('pointerup', up, true);
+      page.removeEventListener('pointercancel', cancel, true);
+      page.removeEventListener('click', click, true);
+    };
+  }, [on]);
+  return (
+    <>
+      {on ? <style>{'[data-part^="cell:"] { touch-action: none; } [data-part^="cell:"] button { cursor: grab; }'}</style> : null}
+      <Press part="edit" onPress={() => view.props.nav.setEditing(!on)} style={{ display: 'block' }}>
+        <span data-edit={on ? 'on' : 'off'}><T role="rowWord" lit>{on ? copy.action.done : copy.action.edit}</T></span>
+      </Press>
+    </>
+  );
+}
+
+/** The round remove button of a cell, drawn only in edit state (R35). */
+function Remove({ props, id, name, size }: { props: ScreenProps; id: string; name: string; size: number }) {
+  if (!props.address.editing) return null;
+  const stroke = size / 22;
+  return (
+    <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>
+      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+        <path d="M15 22 H29" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </Press>
+  );
+}
 
 /** The small arrow that marks the current place. */
 function Arrow({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="#fff" />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="currentColor" />
     </svg>
   );
 }
 
-/** "H 84° L 57°" with the high set in white and heavy, as the cells draw it: the written line cut at its two values. */
+/** The room after a letter and after the high in "H 84° L 57°", in the line's own size: 3 and 9 px at 13 px, as Desktop 16 sets them. */
+export const HIGH_LOW_GAP_EM = { letter: 3 / 13, pair: 9 / 13 };
+
+/** A space of the written line, held to a width the font does not decide. */
+function Gap({ em }: { em: number }) {
+  return <span style={{ display: 'inline-block', width: `${em}em`, whiteSpace: 'pre' }}> </span>;
+}
+
+/** "H 84° L 57°" with the high set in white and heavy, as the cells draw it: the written line cut at its spaces. */
 function HighLow({ high, low }: { high: Value; low: Value }) {
-  const line = copy.highLow.short(high.text, low.text);
-  const at = line.indexOf(high.text);
-  const end = at + high.text.length;
+  const words = copy.highLow.short(high.text, low.text).split(' ');
+  const lit = words.indexOf(high.text);
   return (
     <T role="secondLine" style={{ whiteSpace: 'pre' }}>
-      {line.slice(0, at)}
-      <span style={{ fontWeight: 600, color: '#fff' }}>{line.slice(at, end)}</span>
-      {' '}
-      {line.slice(end)}
+      {words.map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 ? <Gap em={words[i - 1]!.length === 1 ? HIGH_LOW_GAP_EM.letter : HIGH_LOW_GAP_EM.pair} /> : null}
+          {i === lit ? <span data-high="" className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{word}</span> : word}
+        </Fragment>
+      ))}
     </T>
   );
 }
@@ -59,34 +294,35 @@ function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: n
   if (!name) return null;
   const time = own.get('place.time');
   const temp = own.get('now.temp');
-  const condition = read(own, 'now.condition_short') ?? own.get('now.condition');
+  const condition = own.get('now.condition_short') ?? own.get('now.condition');
   const high = own.get('day[0].high');
   const low = own.get('day[0].low');
   const current = own.get('place.is_current')?.raw === true && props.state.name !== 'location-off' && props.state.name !== 'outside-us';
   const rows = ROWS[size];
   const width = at.width;
+  const type = (
+    <Box fill>
+      {time ? (
+        <Put frame={frame} y={rows.time}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
+            <T role="label">{time.text}</T>
+            {current ? <Arrow size={frame.px(9)} /> : null}
+          </span>
+        </Put>
+      ) : null}
+      <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
+      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400, letterSpacing: `${PLACES_TEMP_TRACKING_EM}em` }}>{temp.text}</T></Put> : null}
+      {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
+      {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
+    </Box>
+  );
   return {
     name: `cell:${id}`,
     group: 'cells',
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
     press: () => nav.go('now', { place: id }),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
-    content: (
-      <Box fill>
-        {time ? (
-          <Put frame={frame} y={rows.time}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
-              <T role="label" lit>{time.text}</T>
-              {current ? <Arrow size={frame.px(9)} /> : null}
-            </span>
-          </Put>
-        ) : null}
-        <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
-        {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400 }}>{temp.text}</T></Put> : null}
-        {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
-        {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
-      </Box>
-    ),
+    content: type,
   };
 }
 
@@ -130,7 +366,7 @@ function parts(props: ScreenProps): ScreenPart[] {
   if (headline && storms.length > 0) {
     out.push({
       name: 'own:storm',
-      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: 280 * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: 320, height: 44 },
+      at: inFrame ? { x: frame.margin, y: frame.top + 56, width: (EDIT.iphone.x - EDIT_ROOM) * s, height: 44 * s, space: 'frame' } : { x: head.x, y: head.y - 10, width: EDIT[size].x - EDIT_ROOM, height: 44 },
       press: () => nav.go('storm', { storm: storms[0] }),
       spoken: `${headline.spoken} ${copy.readAloud.opens(copy.screen.storm)}`,
       content: <Box fill />,
@@ -143,32 +379,59 @@ function parts(props: ScreenProps): ScreenPart[] {
   const pages = Math.max(1, Math.ceil(ids.length / per));
   const page = Math.min(Math.max(1, address.page ?? 1), pages);
   const shown = ids.slice((page - 1) * per, page * per);
+  // A page change stays on Places and leaves no step in the browser's history, as a drag of the map leaves none.
+  const onPage = (to: number) => nav.set({ page: to + 1 }, 'replace');
+  const turn: Turn | null = pages > 1 ? { s, page: page - 1, pages, onPage } : null;
   const grid = CELLS[size];
+  if (turn) {
+    // Under the cells, over the band the domes stand in: a swipe that starts on a dome or on a cell turns the page.
+    out.push({
+      name: 'own:pages',
+      at: inFrame
+        ? { x: frame.area.x, y: frame.H - 100 - SWIPE_OVER_SHORT, width: frame.area.width, height: SWIPE_OVER_SHORT + ROWS[size].height * s, space: 'frame' }
+        : { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
+      content: <Swipe turn={turn} props={props} />,
+    });
+  }
+  const valuesOf = (id: string): Values | undefined => values.of?.(id) ?? (id === address.place || ids.length === 1 ? values : undefined);
+  // The current place is always the first cell and cannot be removed (R33): it is not moved either, and nothing goes before it.
+  const held = ids.length > 0 && valuesOf(ids[0]!)?.get('place.is_current')?.raw === true && state.name !== 'location-off' && state.name !== 'outside-us' ? 1 : 0;
+  if (ids.length > 0) {
+    // R35: the word "Edit" at the right end of the headline block's first line.
+    out.push({
+      name: 'own:edit',
+      at: inFrame ? { x: frame.margin + EDIT.iphone.x * s, y: frame.top + 56 + EDIT.iphone.y * s, space: 'frame', hang: ['right', 'middle'] } : { x: head.x + EDIT[size].x, y: head.y + EDIT[size].y, hang: ['right', 'middle'] },
+      content: <EditWord view={{ props, ids, held, first: (page - 1) * per }} />,
+    });
+  }
   shown.forEach((id, i) => {
-    const own = placeValues(values, id) ?? (id === address.place || ids.length === 1 ? values : undefined);
+    const own = valuesOf(id);
     if (!own) return;
     const edge = grid.edges[i % grid.edges.length]!;
     const at =
       layout === 'short'
         ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
-        : { x: edge[0], y: grid.y[size === 'iphone' ? Math.floor(i / 2) : 0]!, width: edge[1] - edge[0] };
+        : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
     const made = cell(props, id, own, at, size);
-    if (made) out.push(made);
+    if (!made) return;
+    out.push(made);
+    if (ids.indexOf(id) < held) return;
+    // The remove button at the cell's top right, drawn in edit state only (R35).
+    const k = at.space === 'frame' ? s : 1;
+    out.push({
+      name: `own:remove:${id}`,
+      at: { x: at.x + (at.width - REMOVE.in) * k, y: at.y - REMOVE.over * k, space: at.space, hang: ['centre', 'middle'] },
+      content: <Remove props={props} id={id} name={own.get('place.name')?.spoken ?? id} size={REMOVE.size * s} />,
+    });
   });
 
   const footY = layout === 'short' ? frame.H - 20 : frame.y(FOOT[size], 'bottom');
   if (pages > 1) {
-    // The dots show the page. They are not yet a control: no word is written for them to be read aloud by.
+    // The page dots (R33, D66): one control of the frame's, read aloud by the copy's words.
     out.push({
       name: 'own:dots',
       at: { x: frame.area.x + frame.area.width / 2, y: footY, space: 'frame', hang: ['centre', 'middle'] },
-      content: (
-        <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: frame.px(8) }}>
-          {Array.from({ length: pages }, (_, k) => (
-            <span key={k} data-dot={k + 1 === page ? 'lit' : ''} style={{ width: frame.px(6), height: frame.px(6), borderRadius: '50%', background: k + 1 === page ? '#fff' : 'rgb(255 255 255 / 0.4)' }} />
-          ))}
-        </span>
-      ),
+      content: <PageDots s={s} count={pages} page={page - 1} spoken={copy.readAloud.pageOf(page, pages)} onPage={onPage} />,
     });
   }
   out.push({
@@ -189,4 +452,4 @@ const places: ScreenDefinition = {
   parts,
 };
 
-export default places;
+export default moved(places);

@@ -3,8 +3,12 @@
 // A tap on the tab pill and a link to another screen each start a move at the
 // frame they land on; the move is named, its share runs from the start to the
 // end, the interface is told the same move (`data-move`), and when it has ended
-// the picture is the arrived address alone: the same pixels a capture page draws
-// for that address at the same world time and motion time.
+// the picture is the arrived address alone: the same pixels a live page opened
+// at that address draws at the same instant.
+// The twin is a live page, not a capture page: the world draws a live page at its own level and a capture page at
+// `final` (`info().tier`, 48 against 96 steps of vapour on this machine), so those two are never one picture
+// (MEASURED Dec 5, 2026: they differ before any move). The browser's time is stepped by hand on both pages
+// (Playwright's clock), so both stand on one world time and one motion time.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -21,6 +25,9 @@ const OUT = join(ROOT, 'out', 'work', 'live-move');
 mkdirSync(OUT, { recursive: true });
 const W = 1408;
 const H = 792;
+/** The first frames of a hand-stepped live page (see openLive): how many, and one frame of a browser in ms. */
+const FIRST_FRAMES = 2;
+const FIRST_FRAME_MS = 20;
 const failures = [];
 const record = { moves: [] };
 const check = (ok, text) => {
@@ -29,7 +36,8 @@ const check = (ok, text) => {
 };
 
 await withApp(async ({ browser, origin }) => {
-  const open = async (url) => {
+  const START = new Date('2026-12-04T19:00:00Z');
+  const openLive = async (address) => {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
     const problems = [];
@@ -37,78 +45,93 @@ await withApp(async ({ browser, origin }) => {
       if (message.type() === 'error') problems.push(`console: ${message.text()}`);
     });
     page.on('pageerror', (error) => problems.push(`page: ${error}`));
-    await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+    await page.clock.install({ time: START });
+    await page.clock.pauseAt(new Date(START.getTime() + 1000));
+    // `debug=shaders`: this is the one check in which a live page tells a broken program (three's checks are off
+    // on a live page otherwise, src/core/renderer.ts).
+    // `gate=off`: the page's time is stepped here, and every step must draw (src/app/frameGate.ts holds a tick back
+    // while the card is still drawing, which under a stepped clock would lose the step).
+    await page.goto(`${origin}/index.html?debug=shaders&gate=off#${address}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
-    return { page, context, problems };
+    let passed = 0;
+    /** Steps the page's time on and reads the frame drawn at it: the runtime's move and the interface's. */
+    const step = async (ms) => {
+      await page.clock.fastForward(ms);
+      passed += ms;
+      return page.evaluate(async () => {
+        const hash = await window.drawn.pixelHash();
+        const info = window.drawn.info();
+        const face = document.querySelector('[data-interface]');
+        return { hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
+      });
+    };
+    // The live opening counts from the second frame a live page draws (src/capture/settings.ts,
+    // OPENING_COUNTS_AFTER_FRAMES = 1, D197), so that what the page costs before its first picture is no beat of
+    // the opening. A browser draws those two frames 16 ms apart. A page whose time is stepped by hand draws one
+    // frame a step (`fastForward` fires a due timer once), so its first two frames are drawn here, one short step
+    // each, on the live page and on its twin alike; the long steps after them are counted by the opening as they
+    // are in a browser. MEASURED on the eighteenth join's tree, Dec 5, 2026: with no short step, and with one, the
+    // second frame was the long step's, the opening counted from it, and a twin drew the opening's first picture
+    // (the same hash at /map and at /tonight).
+    for (let i = 0; i < FIRST_FRAMES; i += 1) await step(FIRST_FRAME_MS);
+    return { page, context, problems, step, passed: () => passed };
   };
 
-  const live = await open('/index.html#/');
-  const capture = await open(`/index.html?mode=capture&size=${W}x${H}#/`);
-  // Every frame the live page draws is written down: the runtime's move and the interface's.
-  await live.page.evaluate(() => {
-    window.__frames = [];
-    const step = () => {
-      const info = window.drawn.info();
-      const face = document.querySelector('[data-interface]');
-      window.__frames.push({ move: info.move, bars: info.motionTime, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare ?? null });
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-  await live.page.waitForFunction(() => window.__frames.length > 3);
+  const live = await openLive('/');
+  /** One beat of the live page's time, from the page itself (`info().barSeconds`, four beats to a bar). */
+  const beatMs = (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
+  // Past the opening of a first visit (2 bars), so the move is the only thing that plays.
+  let at = await live.step(beatMs * 10);
+  check(!at.opening && at.move === null, `the live page stands past its opening with no move (bar ${at.bars})`);
 
   const play = async (name, start, route) => {
-    const before = await live.page.evaluate(() => window.__frames.length);
+    const from = at.route;
     await start();
-    // The move has been seen, and has ended.
-    await live.page.waitForFunction((from) => {
-      const seen = window.__frames.slice(from);
-      return seen.some((frame) => frame.move !== null) && seen[seen.length - 1].move === null;
-    }, before, { timeout: 120000 }).catch(() => undefined);
-    const frames = await live.page.evaluate((from) => window.__frames.slice(from), before);
+    // Half beats while the move runs, 24 at most.
+    const frames = [];
+    for (let i = 0; i < 24; i += 1) {
+      frames.push(await live.step(beatMs / 2));
+      if (frames.some((frame) => frame.move !== null) && frames[frames.length - 1].move === null) break;
+    }
     const moving = frames.filter((frame) => frame.move !== null);
     const shares = moving.map((frame) => frame.move.share);
     const rising = shares.every((share, i) => i === 0 || share >= shares[i - 1]);
-    check(moving.length > 0, `${name}: a move plays (${moving.length} frames in it${moving[0] ? `, "${moving[0].move.name}"` : ''})`);
+    check(moving.length > 1, `${name}: a move plays (${moving.length} frames in it${moving[0] ? `, "${moving[0].move.name}"` : ''})`);
     check(rising, `${name}: its share only rises (${shares.length ? `${shares[0].toFixed(3)} to ${shares[shares.length - 1].toFixed(3)}` : 'no frames'})`);
-    check(frames.length > 0 && frames[frames.length - 1].move === null, `${name}: the move ends`);
-    check(moving.some((frame) => frame.told === frame.move.name), `${name}: the interface is told the same move while it runs`);
-    // The interface is drawn after the picture, so it hears of the end a frame later.
-    const quiet = await live.page.waitForFunction(() => document.querySelector('[data-interface]')?.dataset.move === undefined, null, { timeout: 5000 }).then(() => true, () => false);
-    check(quiet, `${name}: the interface is told no move once it has ended`);
-    check(frames.length > 0 && frames[frames.length - 1].route === route, `${name}: the interface stands on ${route}`);
-
-    // The picture after the move: one frame, its times and its pixels read together.
-    const arrived = await live.page.evaluate(async () => {
-      for (let tries = 0; tries < 20; tries += 1) {
-        const info = window.drawn.info();
-        const hash = await window.drawn.pixelHash();
-        const after = window.drawn.info();
-        if (after.framesDrawn === info.framesDrawn && info.move === null) return { info, hash };
-      }
-      return null;
-    });
-    check(arrived !== null, `${name}: one arrived frame was read whole`);
-    if (arrived === null) return;
+    check(frames[frames.length - 1].move === null, `${name}: the move ends`);
+    // The interface is drawn in the picture's own frame (D114): every frame of the move tells it the same move at the same share.
+    const together = frames.filter((frame) => frame.told === (frame.move?.name ?? null) && frame.toldShare === (frame.move?.share ?? null) && frame.toldBars === frame.bars);
+    check(together.length === frames.length, `${name}: the interface holds the picture's own move, share and bar in ${together.length} of ${frames.length} frames`);
+    // D120: the interface stands on the address the move leaves until its half, and on the one it arrives at from there.
+    const leaving = moving.filter((frame) => frame.move.share < 0.5);
+    const arriving = moving.filter((frame) => frame.move.share >= 0.5);
+    check(leaving.length > 0 && leaving.every((frame) => frame.route === from), `${name}: the interface stands on ${from} in the move's first half (${leaving.length} frames: ${[...new Set(leaving.map((frame) => frame.route))].join(', ')})`);
+    check(arriving.length > 0 && arriving.every((frame) => frame.route === route), `${name}: the interface stands on ${route} in its second half (${arriving.length} frames: ${[...new Set(arriving.map((frame) => frame.route))].join(', ')})`);
+    const arrived = await live.step(beatMs / 2);
+    at = arrived;
+    check(arrived.told === null && arrived.move === null, `${name}: the interface is told no move once it has ended`);
+    check(arrived.route === route, `${name}: the interface stands on ${route}`);
     await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
-    // The same address alone, in capture, at the same two times.
-    const alone = await capture.page.evaluate(async ([address, world, bars]) => {
-      await window.drawn.setAddress(address, world, bars);
-      return { hash: await window.drawn.pixelHash(), info: window.drawn.info() };
-    }, [`${arrived.info.address}${arrived.info.address.includes('?') ? '&' : '?'}size=${W}x${H}`, arrived.info.worldTime, arrived.info.motionTime]);
-    await capture.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
+    // The same address alone: a live page opened at it, stepped to the same instant.
+    const twin = await openLive(arrived.address);
+    const alone = await twin.step(live.passed() - twin.passed());
+    await twin.page.screenshot({ path: join(OUT, `${name}-alone.png`), type: 'png' });
+    check(alone.bars === arrived.bars && alone.world === arrived.world && alone.tier === arrived.tier, `${name}: the twin stands on the same instant (bar ${alone.bars} and ${arrived.bars}, ${alone.world} and ${arrived.world}, ${alone.tier})`);
     check(alone.hash === arrived.hash, `${name}: after the move the pixels are the address alone (${arrived.hash.slice(0, 12)} live, ${alone.hash.slice(0, 12)} alone)`);
-    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: arrived.info.address, bars: arrived.info.motionTime, live: arrived.hash, alone: alone.hash, liveTier: arrived.info.format?.tier ?? null, aloneTier: alone.info.format?.tier ?? null });
+    record.moves.push({ name, move: moving[0]?.move.name ?? null, framesInMove: moving.length, firstShare: shares[0] ?? null, lastShare: shares[shares.length - 1] ?? null, address: arrived.address, bars: arrived.bars, tier: arrived.tier, live: arrived.hash, alone: alone.hash });
+    for (const problem of twin.problems) check(false, problem);
+    await twin.context.close();
   };
 
-  await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().click(), 'map');
+  // The tap is made without a pointer in the frame: a mouse over the frame moves the camera (the pointer's answer,
+  // MOTION 12.10, `view.point`), and the twin has no pointer.
+  await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
   await play('link-tonight', () => live.page.evaluate(() => {
     window.location.hash = '#/tonight';
   }), 'tonight');
-  for (const problem of [...live.problems, ...capture.problems]) check(false, problem);
+  for (const problem of live.problems) check(false, problem);
   await live.context.close();
-  await capture.context.close();
 });
 
 record.failures = failures;

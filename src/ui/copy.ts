@@ -390,6 +390,13 @@ export const copy = {
     stars: 'Stars: HYG Database v4.4 by David Nash, astronexus. Licensed CC BY-SA 4.0. Cut down to the stars of magnitude 6.5 and brighter.',
     /** Ruling D17. `kit/06-ASSETS.md`, Third-party files, The moon's surface: the credit, shown only while NASA's file is the one used. */
     moon: "NASA's Scientific Visualization Studio",
+    /**
+     * The lead's ruling of Dec 5, 2026: the outer lines of the 48 states and
+     * the District that the Map's region words are decided with
+     * (`pipeline/showcase/states.json`, the Census Bureau's cartographic
+     * boundary file of 2023 at 1 : 20,000,000).
+     */
+    stateLines: 'State lines: U.S. Census Bureau.',
   },
 
   /**
@@ -677,6 +684,8 @@ export const copy = {
     ringAtRest: (clockTime: string): string => `Now, ${clockTime}`,
     /** hour ring, its value, while the hours are turned: "Showing 11 PM". */
     ringTurned: (hour: string): string => `Showing ${hour}`,
+    /** hour ring, its keys, said after what it opens. */
+    ringKeys: 'Left and Right turn the hours',
     /** the word NOW, while the hours are turned, button. */
     returnToNow: 'Now. Returns to the weather now.',
     /** week row or week pillars, list: "This week". */
@@ -721,6 +730,8 @@ export const copy = {
     /** dome and its cell, button: "Denver, current place, 64 degrees, light rain, 7:42 PM. Opens Now." */
     dome: (place: string, current: boolean, temp: string, condition: string, clockTime: string): string =>
       `${place},${current ? ' current place,' : ''} ${temp} degrees, ${condition.toLowerCase()}, ${clockTime}. Opens Now.`,
+    /** the round remove button of a cell in edit state (R35), button: "Remove Nampa". No row of SCREENS names it. */
+    removePlace: (place: string): string => `Remove ${place}`,
     /** the word "Sources" on Places, link. */
     sourcesLink: 'Sources. Opens the sources page.',
     /** A change of the place in view, announced once, politely: "Now showing Atlanta." */
@@ -736,6 +747,11 @@ export const copy = {
      */
     clear: 'Clear',
     close: 'Close',
+    /**
+     * Decision D66: the page dots of Places are one control, read aloud by
+     * the page in view and the count of pages: "Page 1 of 2".
+     */
+    pageOf: (page: number, count: number): string => `Page ${page} of ${count}`,
   },
 } as const;
 

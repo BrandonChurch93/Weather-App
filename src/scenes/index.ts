@@ -3,11 +3,13 @@
 // export is a `defineScene(...)`. There is no list to edit; adding a folder
 // adds the scene.
 
-import type { AppConfig, Layout } from '../core/config';
-import type { WorldFrame } from '../core/frame';
+import type { WorldFrame, WorldObject } from '../core/frame';
 import type { SceneDefinition, SceneInput } from './contract';
 import type { Address } from '../app/address';
-import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, STAGINGS, WORLD_ID_START } from './settings';
+import { stagingOf } from './staging';
+import { FALLBACK_UNIT, NO_SCENE_KEEPS_WORLD, OPENING_CLOUD_ID, OPENING_CLOUD_PART, ROUTE_UNITS, SEARCH_HAS_SCENE, SEARCH_STANDS_OVER, SHOWCASE_KIND, WORLD_ID_START } from './settings';
+import { SCULPTURE_ID } from './plates';
+import { placeOnEarth } from './place';
 
 const found = import.meta.glob<{ default?: SceneDefinition }>('./*/index.ts', { eager: true });
 
@@ -66,29 +68,12 @@ export function unitOf(input: Pick<SceneInput, 'address' | 'under'>): string {
   return behind ?? address.kind ?? SHOWCASE_KIND;
 }
 
-/**
- * The staging of a frame: the layout the interface names when it is one of
- * the three, else the reference frame whose shape is nearest (a short or
- * very small window still gets a whole picture).
- */
-export function stagingOf(layoutName: string, width: number, height: number, config: AppConfig): Layout {
-  const named = STAGINGS.find((layout) => layout === layoutName);
-  if (named) return named;
-  let best = STAGINGS[0];
-  let least = Infinity;
-  for (const layout of STAGINGS) {
-    const size = config.sizes[layout];
-    const off = Math.abs(Math.log(width / height / (size.width / size.height)));
-    if (off < least) {
-      least = off;
-      best = layout;
-    }
-  }
-  return best;
-}
+export { stagingOf };
 
 /** Stages one frame: the unit's scene gives the camera, the air and the objects; the rest is handed through. */
-export function stageFrame(input: SceneInput): WorldFrame {
+export function stageFrame(given: SceneInput): WorldFrame {
+  // The place stands where its own values say (src/scenes/place.ts); the scene and the world are handed the same one.
+  const input: SceneInput = { ...given, place: placeOnEarth(given.place, given.values) };
   const unit = unitOf(input);
   const scene = byUnit.get(unit) ?? byUnit.get(FALLBACK_UNIT)!;
   // Search is staged as the screen underneath, at that screen's own address, so nothing moves when it opens.
@@ -108,5 +93,37 @@ export function stageFrame(input: SceneInput): WorldFrame {
     objects,
     panels: input.panels ?? [],
     icons: input.icons ?? [],
+    reducedMotion: input.reducedMotion ?? false,
   };
 }
+
+/** The opening's glass cloud and the object of the same staging it becomes. */
+export interface OpeningCloud {
+  cloud: WorldObject;
+  /** The id of the object of this input's own staging that is this same glass, or null where the sculpture there is another thing. */
+  becomes: string | null;
+}
+
+/**
+ * The opening's glass cloud as a staged object (kit/spec/MOTION.md 9.3, Opening first launch; kit/spec/SCREENS.md R47 and the
+ * state `first-open`). Agreed with the runtime's keeper, Dec 5, 2026. It needs no values: there are none in `first-open`.
+ *
+ * Where it stands: where the showcase kind's Now hangs its glass cloud on this layout, with that glass's box and values. On
+ * iPhone, the layout an installed app launches on, that is the frame's middle, where the launch picture holds the icon; Desktop
+ * and iPad have no launch picture. Its unit is the unit of the address's own staging, so one drawer draws it and what it becomes.
+ *
+ * `becomes`: when the address's own staging hangs the sculpture as the same part (`OPENING_CLOUD_PART`), the cloud takes that
+ * object's place, box and values, so nothing moves in the turn, and `becomes` is its id. Otherwise null: the cloud leaves and
+ * the screen's own objects arrive.
+ */
+export function openingCloud(input: SceneInput): OpeningCloud {
+  const own = stageFrame(input);
+  const same = own.objects.find((object) => object.id === SCULPTURE_ID && object.part === OPENING_CLOUD_PART) ?? null;
+  const glass = same ?? stageFrame({ ...input, under: null, address: { ...input.address, route: 'now', kind: SHOWCASE_KIND } }).objects.find((object) => object.id === SCULPTURE_ID && object.part === OPENING_CLOUD_PART);
+  if (!glass) throw new Error(`The showcase kind ${SHOWCASE_KIND} stages no ${SCULPTURE_ID} of the part ${OPENING_CLOUD_PART}: the opening has no cloud to stand.`);
+  return {
+    cloud: { id: OPENING_CLOUD_ID, part: OPENING_CLOUD_PART, unit: own.stagedBy, at: glass.at, box: glass.box, values: glass.values },
+    becomes: same ? same.id : null,
+  };
+}
+

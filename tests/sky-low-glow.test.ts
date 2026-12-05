@@ -1,0 +1,173 @@
+// The low glow on the horizon (D148): authored, a painted light of the approved pictures, not physics. A band that
+// only adds, in the colour of the model's own sun through the far air turned by an authored tint (D158), whose place,
+// reach, height, gain and tint are given by layout; one smooth fall with no flat top, partly behind the bank's cloud and
+// crossed by the bank's dark streaks where the layout says so (D169). With no layout given it is off, so a caller that does not name one draws the sky as it was.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { SKY } from '../src/world/sky/shaders';
+import { LOW_GLOW } from '../src/world/sky/constants';
+import { setSky, skyUniforms } from '../src/world/sky';
+import { sunInStage } from '../src/world/light/bodies';
+import { SHOWCASE_PLACE } from '../src/world/light/settings';
+import showcase from '../config/showcase.json';
+
+const DEG = 180 / Math.PI;
+const kind = showcase.kinds.rainbow as { testTime: string; headingDeg: number };
+const sun = sunInStage(Date.parse(kind.testTime), SHOWCASE_PLACE, kind.headingDeg);
+const stateOf = (layout?: string) => ({ sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: 0, kind: 'rainbow', layout });
+const three = (v: unknown): number[] => Array.from(v as number[]);
+
+describe('the authored low glow', () => {
+  it('is off where no layout is given, and off for a layout it does not know', () => {
+    const u = skyUniforms();
+    setSky(u, stateOf());
+    expect(three(u.uLowGlowGain.value)).toEqual([0, 0, 0]);
+    setSky(u, stateOf('watch'));
+    expect(three(u.uLowGlowGain.value)).toEqual([0, 0, 0]);
+  });
+
+  it('hands each layout its own numbers, the gain turned by the layout tint', () => {
+    const u = skyUniforms();
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const g = LOW_GLOW.byLayout[layout];
+      setSky(u, stateOf(layout));
+      expect(three(u.uLowGlow.value)).toEqual([g.atDeg, g.reachDeg, g.heightDeg]);
+      expect(three(u.uLowGlowGain.value)).toEqual(g.tint.map((t) => g.gain * t));
+      expect(g.tint.every((t) => t >= 0)).toBe(true);
+      expect(g.gain).toBeGreaterThan(0);
+      expect(g.reachDeg).toBeGreaterThan(0);
+      expect(g.heightDeg).toBeGreaterThan(0);
+    }
+  });
+
+  it('stands left of the heading, on the side of the sun, at or inside the left edge of its frame', () => {
+    expect(sun.direction[0]).toBeLessThan(0);
+    const sizes = showcase.sizes as Record<string, { width: number }>;
+    const focal = showcase.camera.focalPx as Record<string, number>;
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const half = Math.atan(sizes[layout].width / 2 / focal[layout]) * DEG;
+      const g = LOW_GLOW.byLayout[layout];
+      expect(g.atDeg).toBeLessThan(0);
+      expect(-g.atDeg).toBeLessThan(half + 1);
+    }
+  });
+
+  it('only adds, in the colour of the sun at the low cloud after the low air, and only where the kind has a break', () => {
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    expect(body).toContain('skyBandSun() * exp(-skyLowExt() *');
+    expect(body).toContain('uBreakShape.z');
+    expect(body).not.toMatch(/-\s*skyBandSun|1\.0 - body/);
+    const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
+    expect(blend).toContain('+ skyGlow(up) * (1.0 - ');
+  });
+
+  it('falls smoothly up and to both sides from one foot, with no flat top and no step (D158)', () => {
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    const shape = body.slice(0, body.indexOf('float bend ='));
+    expect(shape).toContain('float reach = uLowGlow.y * mix(1.0, uLowGlowHide.z, step(az, 0.0));');
+    expect(shape).toContain('float ra = abs(az) / max(reach, 1e-2);');
+    expect(shape).toContain('float r = length(vec2(ra, el / max(uLowGlow.z, 1e-2)));');
+    // D190: the short right side has no end one can point at. Past endFrom of its reach the distance counts by its
+    // root; the measure is unbroken, never falls, and is the plain one where the layout has no longer left side.
+    expect(shape).toContain('step(0.0, az) * step(1.001, uLowGlowHide.z) * smoothstep(');
+    const sstep = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+    const tail = (ra: number) => ra + (Math.sqrt(ra) - ra) * sstep(LOW_GLOW.endFrom[0], LOW_GLOW.endFrom[1], ra);
+    expect(tail(0)).toBe(0);
+    expect(tail(LOW_GLOW.endFrom[0])).toBe(LOW_GLOW.endFrom[0]);
+    let before = 0;
+    for (let ra = 0.02; ra <= 6; ra += 0.02) {
+      const v = tail(ra);
+      expect(v).toBeGreaterThan(before);
+      expect(v - before).toBeLessThan(0.03);
+      expect(v).toBeLessThanOrEqual(Math.max(ra, 1) + 1e-9);
+      before = v;
+    }
+    expect(tail(4)).toBe(2);
+    const fall = (r: number) => Math.exp(-0.5 * Math.pow(r, LOW_GLOW.fall));
+    let last = fall(0);
+    expect(last).toBe(1);
+    for (let r = 0.1; r <= 3; r += 0.1) { const v = fall(r); expect(v).toBeLessThan(last); last = v; }
+    expect(last).toBeLessThan(0.001);
+  });
+
+  it('lies behind the bank where the layout says so: the cloud on the line of sight hides it, in the per ray sky and in the panorama', () => {
+    const u = skyUniforms();
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const g = LOW_GLOW.byLayout[layout];
+      expect(g.behindCloud).toBeGreaterThanOrEqual(0);
+      expect(g.behindCloud).toBeLessThanOrEqual(1);
+      setSky(u, stateOf(layout));
+      expect(three(u.uLowGlowHide.value)[0]).toBe(g.behindCloud);
+    }
+    // On iPad 01 the light shows through the bank (D169): hidden in part, not wholly, or the left edge has none.
+    expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeGreaterThan(0);
+    expect(LOW_GLOW.byLayout.ipad.behindCloud).toBeLessThan(1);
+    setSky(u, stateOf());
+    expect(three(u.uLowGlowHide.value)).toEqual([0, 0, 1]);
+    const blend = SKY.slice(SKY.indexOf('vec4 skyBody('));
+    expect(blend).toContain('skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a)');
+    const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+  });
+
+  it('is crossed by the dark streaks of the bank where the layout says so: bars that only take, steady in time (D169)', () => {
+    const u = skyUniforms();
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const g = LOW_GLOW.byLayout[layout];
+      expect(g.streaks).toBeGreaterThanOrEqual(0);
+      expect(g.streaks).toBeLessThan(1);
+      expect(g.leftReach).toBeGreaterThanOrEqual(1);
+      setSky(u, stateOf(layout));
+      expect(three(u.uLowGlowHide.value).slice(1)).toEqual([g.streaks, g.leftReach]);
+    }
+    expect(LOW_GLOW.byLayout.ipad.streaks).toBeGreaterThan(0.3);
+    expect(LOW_GLOW.byLayout.ipad.leftReach).toBeGreaterThan(1);
+    const body = SKY.slice(SKY.indexOf('vec3 skyGlow(vec3 d){'), SKY.indexOf('vec4 skyBody('));
+    expect(body).toContain('body *= 1.0 - uLowGlowHide.y * bars;');
+    expect(body).not.toContain('uLoop');
+    // D190: the bars are broken along the horizon and thin wisps lie between them; both are steady fields read from
+    // the one noise, both only take, and a wisp takes less than a bar.
+    expect(body).toContain('bars *= smoothstep(');
+    expect(body).toContain('bars = max(bars, wisps * ');
+    expect(LOW_GLOW.streakBreak[0]).toBeLessThan(LOW_GLOW.streakBreak[1]);
+    expect(LOW_GLOW.wisp[0]).toBeLessThan(LOW_GLOW.wisp[1]);
+    expect(LOW_GLOW.wispShare).toBeGreaterThan(0);
+    expect(LOW_GLOW.wispShare).toBeLessThan(1);
+    expect(LOW_GLOW.streakBreakDeg).toBeGreaterThan(0);
+    expect(LOW_GLOW.wispLongDeg).toBeGreaterThan(LOW_GLOW.wispTallDeg);
+    // The bars in plain numbers, unbent: shut at streakAtDeg and one spacing higher, open half way between, none below.
+    const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const bars = (el: number) => {
+      const turn = (el - LOW_GLOW.streakAtDeg) / LOW_GLOW.streakEveryDeg;
+      return step(LOW_GLOW.streakEdge[0], LOW_GLOW.streakEdge[1], Math.cos(2 * Math.PI * turn)) * step(-0.5, -0.3, turn);
+    };
+    expect(bars(LOW_GLOW.streakAtDeg)).toBe(1);
+    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg)).toBeCloseTo(1, 6);
+    expect(bars(LOW_GLOW.streakAtDeg + LOW_GLOW.streakEveryDeg / 2)).toBe(0);
+    expect(bars(LOW_GLOW.streakAtDeg - LOW_GLOW.streakEveryDeg / 2)).toBe(0);
+    expect(bars(0)).toBe(0);
+    // The bend never carries a bar a whole spacing: the field is within a half of its middle.
+    expect(LOW_GLOW.streakBend * 0.5).toBeLessThan(1);
+  });
+
+  it('is in the panorama too, so the glass and the rain see what the sea sees', () => {
+    const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    expect(src).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    expect(src).toContain("'uLowGlow', 'uLowGlowGain', 'uLowGlowHide'");
+  });
+
+  it('is one sky (D158): the panorama stores what the per ray sky draws, but for the disc of the sun', () => {
+    const src = readFileSync(new URL('../src/world/sky/panorama.ts', import.meta.url), 'utf8');
+    const frag = src.slice(src.indexOf('const PANO_FRAG'), src.indexOf('const SKY_NAMES'));
+    expect(frag).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
+    expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
+    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('), SKY.indexOf('vec3 skyColor('));
+    expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');
+    expect(blend).toContain('return body.rgb + disc * pass;');
+    const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
+    expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
+    expect(body).not.toContain('uSunCol');
+  });
+
+  it.todo('one band in the azimuth of the world for all three layouts: the approved pictures disagree (iPad 01 wants its peak 14 degrees left of the heading, where Desktop 01 has none)');
+});

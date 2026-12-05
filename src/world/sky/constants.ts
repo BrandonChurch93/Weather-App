@@ -24,10 +24,20 @@ export const AIR = {
   // The set shows 10 miles for 10 or more, so a reading at the cap is only a floor: there the air is taken as this clear, km.
   // A starting number.
   visibilityAtCapKm: 40, visibilityCapMiles: 10,
-  // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
-  hazeForward: 0.76,
-  // The haze lies low: its scale height, km (a boundary layer of 1 to 2 km). Starting number.
-  hazeLayerKm: 1.5,
+  // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8.
+  // FITTED to Desktop 01 at 0.65: 0.76 lays a pale wash at the frame's sunward edge and leaves the middle columns short.
+  hazeForward: 0.65,
+  // The haze over the scene lies low: its scale height, km. FITTED (D158): a shallow layer keeps the long way at the
+  // horizon bright and leaves the air above it clean and dark blue, as the three approved pictures have it; at 1.5 the
+  // haze glowed toward the sun at every height and the sky went grey. A marine boundary layer stands 0.5 to 1 km deep.
+  hazeLayerKm: 0.5,
+  // AUTHORED and named as such (D158): the far low air on the sun's own way. Before it reaches the scene the sun's ray
+  // has crossed a long way of low air far off, and that air carries haze this many km deeper than the air over the
+  // scene. It lies on the sun's way only, never on a line of sight, and it is the same at every hour: the direct sun
+  // of light() stands on a haze of hazeLayerKm + sunFarHazeKm, which is the 1.5 km it stood on before the layer over
+  // the scene was made shallow, so the sun the bodies were fitted to does not move at any sun height.
+  // The sky's own scattering over the scene is lit by that same held sun, at every height.
+  sunFarHazeKm: 1.0,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
@@ -41,6 +51,18 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // FITTED and differing from the physics (D90, the picture wins over the physics here): the extra low air the
+  // sun's direct light is taken to cross, as a multiple of its true slant way through the molecules and the haze,
+  // while the sun stands under lowSunDeg[0]; it falls to nothing by lowSunDeg[1], so the day's sun stays white. It
+  // sits in the one direct light of light(), so the sky's cloud, the glass, the rain, the vapour and the water all
+  // take it. Fitted on two readings of Desktop 01 together: the lit undersides of the bank at the left and the halo
+  // of the two flares on the glass.
+  lowSunAir: 0.6, lowSunDeg: [9, 12],
+  // The same sunlight once scattered takes the same setting where it scatters low (D99): in full in the low air and
+  // in the veil under the shower's cloud, none above this height, because the extra air lies low and light
+  // scattered high up never crossed it. FITTED to the three rose points at the left of Desktop 01 with the top of
+  // the frame held still.
+  lowSunTopKm: 0.5,
   // The sun's half width, 0.2666 degrees, as cosines of the disc's edge and of its soft rim. STATED: MOTION 2.3 (0.5 degrees wide).
   discCos: [0.999985, 0.99999],
   // The disc's brightness over the direct light: kept from the stand-in the glass's glints were tuned against.
@@ -60,11 +82,22 @@ export const DECK = {
   cover: 0.72,
   // The shower's own cloud is thick overhead and thins toward its rim; past the rim only bands stand. km. Starting numbers.
   thickWithinKm: 5, rimKm: 16,
+  // The shower's cloud field ends: past fieldEdgeKm from the eye the sky is open (the west is open at the hour), the
+  // edge closing over fieldEdgeSoftKm. Past it the low air is in the sun again, which is the thin lit band on the
+  // horizon. Starting numbers.
+  // D205: the edge is no circle round the eye (a circle drew a level line across the sky two degrees up). Its distance
+  // changes by fieldEdgeRag either way with the bearing, by a steady field read fieldEdgeRagTurns tiles round the
+  // compass; and it lies fieldEdgeAwayTimes as far on the side away from the sun, where the field is not open (the
+  // cosine of the bearing from the sun between fieldEdgeSunCos). FITTED to iPad 01's right, where the sky 1 to 4
+  // degrees up stood 1.3 to 2.4 times the picture's red; the level line is MEASURED gone (out/looks/sky).
+  fieldEdgeKm: 35, fieldEdgeSoftKm: 15, fieldEdgeRag: 0.5, fieldEdgeRagTurns: 2, fieldEdgeAwayTimes: 1.45, fieldEdgeSunCos: [0.45, 0.8] as readonly [number, number],
   // Bands lie along the wind aloft. The wind is from 270 and the sun stands at 294 at the moment, so the bands' long
-  // axis is 24 degrees from the sun's bearing. Starting number until the frame hands the heading to the sky.
-  bandFromSunDeg: 24,
+  // axis is 24 degrees from the sun's bearing, turned back toward the west (the sign is that turn: with +24 the bands
+  // ran nearly along the camera's heading and showed as an upright shaft at the top of the frame). Starting number
+  // until the frame hands the heading to the sky.
+  bandFromSunDeg: -24,
   // Size of the band pattern across and along its long axis, km a tile of the noise. Starting numbers.
-  tileAcrossKm: 11, tileAlongKm: 48, fineTileKm: 5.5,
+  tileAcrossKm: 4.5, tileAlongKm: 60, fineTileKm: 5.5,
   // How much the fine noise breaks the bands, and how much of it billows inside a loop (MOTION 2.3: billow, no drift).
   fineShare: 0.3, billowShare: 0.5,
   edgeSoft: 0.1,
@@ -78,20 +111,83 @@ export const DECK = {
   depth: 2.6, slantCap: 7,
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
-  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
+  // D205, the sheet toward its rim: the shower's own thick cloud between underEdgeKm from the eye stands in the light
+  // of the open horizon under the field's edge (underEdgeShare of it) and of the open sky past it (underEdgeSky of
+  // the zenith's), on the sun's side (underEdgeSunCos, the cosine of the bearing from the sun). FITTED: the sky two
+  // thirds down the three pictures' centre columns stood 20 to 33 under them and the top of the frame within 5; this
+  // is what governs those columns (the sheet's sun share and its underside's gains do not, MEASURED).
+  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02, underEdgeShare: 0.07, underEdgeSky: 0.9, underEdgeSunCos: [0.2, 0.7] as readonly [number, number], underEdgeKm: [3, 12] as readonly [number, number],
+  // A thin band clear of the shower's cloud has no thick layer over it: it takes only this share of the light
+  // under a thick layer, and stands in the sun's own light and the sky's. FITTED.
+  bandUnder: 0.3,
+  // The bands past the shower's front stand under open sky, not under the deck: this share of the open sky's light
+  // from overhead fills their undersides and sides (the blue that turns a sun-reddened cloud rose). A starting number.
+  bandSkyShare: 0.9,
   // How far the rim is a front on the sun's side (1) and not a ring (0), and the share of the air under the cloud that is in its shade.
   frontShare: 0.7,
   // The front faces this many degrees round from the sun's bearing (the shower stands to the east and north of the eye,
   // open to the west). Fitted to Desktop 01.
   frontFromSunDeg: -16,
-  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, the
-  // further km of shade on the bearing of the hidden sun and the cosines between which it comes in, and the rain's
-  // grey veil per km. Fitted to Desktop 01.
-  shadeFrontKm: 2, shadeSunKm: 8, shadeSunCos: [0.9, 0.985], rainPerKm: 0.02,
+  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, and
+  // the rain's grey veil per km. Fitted to Desktop 01. Past the front the air under the cloud's base is in the bands'
+  // shade by what the layer lets through on the sun's slant way (cover x coverBands x bandDensity x depth), not by a
+  // round shade.
+  shadeFrontKm: 2, rainPerKm: 0.02,
+  // The mean cosine of the angle by which a cloud drop turns visible light, for the layer's two-stream let-through.
+  // STATED: Bohren, Am. J. Phys. 55, 524 (1987), https://doi.org/10.1119/1.15109 (T = 2 / (2 + (1 - g) x depth), g = 0.85).
+  dropAsymmetry: 0.85,
+  // The layer as masses (METHOD part 4), laid once with two more reads toward the sun for depth (no march: level
+  // steps showed as level bars). Of the cover from the data, the share that stands as thick bodies (massShare), gathered
+  // into the bank (BANK below) and held under massCoverCap there; the rest lies as thin bands. The bodies' size
+  // across and along the wind, km a tile of the noise; how much the fine noise tears their edges (massRagged); how
+  // soft the edge is; a body's depth for the eye (massDepth) and for light per km of the sun's way inside
+  // (massDepthPerKm); the share of that which stops the sun's light (massShut); the even share of the sun's light a
+  // lit face sends on (massLit); and, against a thin band, the share of the many times scattered light (massUnder)
+  // and of the open sky's light (massSky) on a body's shaded side. The two reads toward the sun, km (probeKm).
+  // All FITTED by eye and by the form and colour measures of out/looks/sky/rows.py against the three approved pictures.
+  massShare: 0.7, massCoverCap: 0.5, massAcrossKm: 10, massAlongKm: 18, massRagged: 0.45, massEdgeSoft: 0.06,
+  // D220, AUTHORED to the three pictures (a flat dark body stood at iPhone's low left and on Desktop's left where the
+  // pictures have layered cloud): toward the sun's bearing (massSunCos, the cosine of the bearing from the sun) the
+  // bodies thin by massSunOpen.
+  // D220: the low sun under the layer. sunUnder: the share of the sun's light on a level under side that comes back
+  // down to the eye (FITTED to the three pictures' bank on the sun's side); sunUnderCos: the cosine of the bearing
+  // from the sun between which the way in under the layer opens.
+  sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
+  massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
+  massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
+  // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
+  // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
+  // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
+  thrownKeeps: 0.6,
+  // The air below this height, km over the ground, stands in the bands' shade; between the layer's base (1.5) and its
+  // top (4), since the air between the clouds is lit in part. A starting number.
+  shadeTopKm: 2.2,
   // The rain's own light: the underside's colour times rainUnder and this share of the horizon's light. Fitted to Desktop 01.
   rainUnder: 2.3, rainShare: 0.06,
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
-  sunForward: 0.62, sunEven: 0.03, sunPeak: 0.8, shutOut: 5, thickShut: 0.94,
+  // sunPeak, the strength of the forward share, was 0.8; at 0.35 (FITTED to the three pictures) the cloud nearest the
+  // sun's bearing no longer stands pale against the sky.
+  // D99: 0.18 (FITTED: iPhone's left edge and low left and iPad's right calmer, the left of Desktop's glass unmoved).
+  // D108: the cloud between the eye and the low sun throws the sun's direct light on through itself. throwForward is
+  // the width of that forward peak (the asymmetry of a Henyey-Greenstein lobe), throwGain its strength. Both FITTED to
+  // the three rose points at the left of Desktop 01 with the far left column's luma, the top of the frame and the
+  // right columns held within 3 display values. D169: throwGain was 0.8; FITTED down to 0.2 on the shallow air, where
+  // the throw stood as pale tan streaks 6 to 10 degrees up at the left of iPad 01 and Desktop 01 (the pictures are
+  // dark there and lit only low); the low light it gave is now the authored glow's. D190: 0.1, FITTED with the far bands (at 0.2 the far bands' broader
+  // lit streaks stood 24 red over the picture two thirds down the left edge of iPad 01).
+  throwForward: 0.5, throwGain: 0.1,
+  // The run of a sight line through the bank's layer over which its gaps close to the bank's mean. FITTED to the far
+  // left rose point of Desktop 01 (the gap there was too open, D108) with the left edges' spread.
+  runCloseKm: 30,
+  // D190, the far bands. A sight line at slope y runs (topKm - baseKm) / y through the layer; where that run is long
+  // against farBandRunKm the bands' field is read farBandTimes as large across the bands and farBandLongTimes along
+  // them. Starting numbers: farBandRunKm is runCloseKm's; farBandTimes sets a far streak about a degree apart at 3 to
+  // 5 degrees up, where the approved pictures show 5 to 6 streaks across the lowest third of the sky.
+  farBandRunKm: 30, farBandTimes: 10, farBandLongTimes: 2,
+  // D205: sunEven was 0.08 everywhere; a far band is seen edge on through the bands before it, so the eye gets its
+  // even light less by farLitShut of the far reading's share (farRun). FITTED to iPad 01's right 3 to 4 degrees up
+  // (red 2.35 times the picture's; 1.17 with no even light at all). farBandTimes was 6.
+  sunForward: 0.62, sunEven: 0.1, farLitShut: 1, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
   curve: 0.0109,
@@ -111,7 +207,77 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
   [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.3],
 ];
 
+// The low glow on the horizon (D148). AUTHORED, not physics: a painted light of the approved pictures. One scatter
+// of the stage's sun gives about a quarter of it that far from the sun (iPad 01's peak stands 23.6 degrees from the
+// sun and is brighter than the sky nearer the sun), so the picture wins and the glow is laid in as a band that only
+// adds. Its colour is the model's own: the sun where it meets the low cloud, after farKm of the low air. Its four
+// numbers are FITTED per layout to that layout's approved picture, since one band in the world's azimuth cannot meet
+// all three (README, Two approved pictures disagree): atDeg, degrees from the heading along the horizon (left is
+// negative); reachDeg and heightDeg, the two measures of its one smooth fall along the horizon and up from it (the
+// glow is exp(-r^fall / 2) of the distance r from its foot in those measures: no flat top and no end, D158); gain,
+// the share of that sun it adds; tint, AUTHORED by layout (D158): the pictures' glow is rosier than the model's sun,
+// so each channel of the gain is turned by it; behindCloud, the share of the glow that the sky's cloud on the line of
+// sight hides: on Desktop 01 the light lies on the bank itself; on iPad 01 it shows through the bank in part (hidden
+// wholly, the left edge had none of it, D169), and the bank's streaks across it are the bars below. With no layout
+// given the glow is off.
+export const LOW_GLOW = {
+  farKm: 30, fall: 3,
+  // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
+  // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
+  endFrom: [0.5, 1.5] as readonly [number, number],
+  // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
+  // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
+  // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
+  // field (tile streakLongDeg along the horizon, streakTallDeg up) bends them by streakBend of a bar's spacing;
+  // streakEdge: the cosine's values between which a bar closes; a layout's streaks is the share of the glow a bar
+  // takes. leftReach: the fall along the horizon to the left of the foot, in reachDeg (iPad 01's light runs on to
+  // the left edge and ends short on the right).
+  streakAtDeg: 2.04, streakEveryDeg: 1.6, streakLongDeg: 30, streakTallDeg: 12, streakBend: 1, streakEdge: [0.2, 0.8] as readonly [number, number],
+  // D190: the bars are broken into short streaks by a steady field of tile streakBreakDeg along the horizon; a bar
+  // stands where that field is over streakBreak[1] and is open under streakBreak[0].
+  streakBreakDeg: 4, streakBreak: [0.35, 0.6] as readonly [number, number],
+  // The wisps: a steady field of tile wispLongDeg along the horizon and wispTallDeg up; a wisp stands where it is over
+  // wisp[1] and takes wispShare of what a bar takes.
+  wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
+  byLayout: {
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0.6, leftReach: 3.0 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.25, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
+  } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
+};
+
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
+/**
+ * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of
+ * three long waves (waveKm, a hundred km and over; turnDeg from the sun's bearing), steady in time, gathers the
+ * masses where it stands over edge[1] and leaves the sky clear under edge[0]. Each wave's phase is the kind's seed
+ * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 21940 lays the bank low toward the
+ * sun's side and leaves the top and the side away from the sun clear, as the three approved pictures show.
+ * Only `rainbow` has a deck yet; another kind wants its own seed and the seed handed to the shader.
+ */
+export const BANK = {
+  seed: { rainbow: 21940 },
+  seedSteps: [0.6180339887, 0.7548776662, 0.569840291],
+  waveKm: [180, 110, 140], turnDeg: [0, 60, 120], edge: [0.105, 0.143],
+} as const;
+/**
+ * D140. The low veil: thin cloud and haze low toward the sun, past the shower's front, the sun's own glow at the
+ * left of the horizon ("Sun breaking through"). It is a place in the world, not a patch of the frame: a bearing from
+ * the sun, a range, a base and a top over the sea. A sight line meets it rangeKm out, at the height its slope and
+ * the Earth's curve give. It is thin: it does not hide the sky, it ADDS the sun's light thrown once forward
+ * (the sun x the lobe at the angle x (1 - exp(-depth))), and the sky behind is seen through it by exp(-depth).
+ * The low air between the veil and the eye takes its share of both. Only a kind that has a break has it.
+ * depth: the veil's optical depth along the sight line. forward: the g of its Henyey-Greenstein lobe (cloud drops
+ * and wet haze, 0.85: 0.35 per sr at 23 degrees from the sun against the even 0.08). Both D140's numbers.
+ * FITTED to iPad 01 (brightest at x 0.20, its top 1.4 to 1.8 degrees up, gone at x 0.32, weaker at x 0.08, and
+ * nothing of it at iPhone's left edge): fromSunDeg, coreDeg, rightSoftDeg, leftFallDeg, topKm, rangeKm.
+ * Starting numbers: the rest.
+ */
+export const LOW_VEIL = {
+  rangeKm: 30, baseKm: 0.14, baseSoftKm: 0.08, topKm: 0.9, topSoftKm: 0.3, topRagKm: 0.3, ragTileKm: 2.5,
+  fromSunDeg: 23, coreDeg: 0.75, rightSoftDeg: 2.25, leftFallDeg: 12,
+  depth: 0.43, forward: 0.85,
+} as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
  * horizon is the water's own short function), so its rows are twice as fine as a whole sphere's would be.
@@ -129,13 +295,39 @@ export const STAND_IN_NOTES = [
 // The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct
 // sun on the rain, so the cloud opens at the sun: the break's centre in degrees from the sun (to the right along the
 // horizon, and up), the angle from the centre inside which the cloud is fully open, and the further angle over which
-// its edge closes. Placed by eye against Desktop 01's bright warm patch low at screen left (the centre lies under the
-// sun, toward the horizon); starting numbers. A kind that
+// its edge closes. The break stands on the sun itself and is small: at the Showcase the sun is out of the Desktop
+// frame to the left, and a wide break showed only as a pale lamp at the frame's edge; the warm core on the horizon is
+// made by the field's open edge (DECK.fieldEdgeKm), not by the break. Starting numbers. A kind that
 // is not listed has no break. Until the frame hands the kind to the sky, the Showcase's kind is used.
 export const BREAK: Record<string, { rightDeg: number; upDeg: number; openDeg: number; softDeg: number }> = {
-  rainbow: { rightDeg: 0, upDeg: -3.5, openDeg: 2.5, softDeg: 5 },
+  rainbow: { rightDeg: 0, upDeg: 0, openDeg: 1, softDeg: 1.5 },
 };
 export const BREAK_KIND_DEFAULT = 'rainbow';
+
+// D78. The far air (the sun's slant way, the bands, the horizon) takes a clear-air visibility named by kind, not the
+// set's reading: in a kind whose weather falls through the air, the reading is the near veil of that weather at the
+// eye, which the weather's own pass draws. The far air still follows a change of the reading (MOTION 2.3), monotone,
+// round the kind's own number: far = clear x (reading / own) ^ follow, held between the thick end and the thin end.
+// In the kinds whose weather is the air itself the reading is the far air.
+export const FAR_AIR = {
+  // The kind's clear-air visibility, km. rainbow: FITTED (14.5 km, the reading itself, browns the low sun out).
+  // D131: 85, for the pictures' chroma and far contrast. Cells within 15 of the three pictures: 44 at 70 km, 46 at
+  // 85, 48 at 100, 45 at 120; 85 is the clearest that leaves the right column's rows at the horizon within 4
+  // display values of where they stood (clearer air lights them further: at 100 two of them go 6 and 7 farther).
+  clearKm: { rainbow: 85 } as Record<string, number>,
+  // For a kind not listed. A starting number.
+  clearDefaultKm: 70,
+  // The reading at which the kind's far air stands at its own number, miles. rainbow: the Showcase's reading.
+  ownMiles: { rainbow: 9 } as Record<string, number>,
+  // For a kind not listed: the set's cap. A starting number.
+  ownDefaultMiles: 10,
+  // How fast the far air follows the reading (1 would be the reading itself, 0 not at all). A starting number.
+  follow: 0.5,
+  // The two ends, as shares of the kind's number: the thickest and the thinnest the far air goes. Starting numbers.
+  thickEnd: 0.5, thinEnd: 1.25,
+  // The kinds whose weather is the air itself.
+  airKinds: ['haze', 'smoke', 'dust', 'fog'] as readonly string[],
+} as const;
 
 // The far water (the far mirror's read in the sea's pass). The wave trains that are drawn carry only the long waves;
 // the fine wind ripple on them is never drawn one by one, yet it tilts the water, so far water returns the sky from
@@ -146,3 +338,12 @@ export const BREAK_KIND_DEFAULT = 'rainbow';
 // near the eye it stops being seen one by one; a starting number. Neither follows the wind yet: the sea's pass is not
 // handed the wind.
 export const FAR_WATER = { rippleMeanSquare: 0.0008, rippleLengthM: 0.02 };
+
+/**
+ * A trial for the lead's ruling (D205, the lead's mail of 10:59), OFF: which sun the near bodies take. OFF, every body
+ * that reads the sun through light() takes sunDirect, the sun after the air and after the fitted extra low air
+ * (AIR.lowSunAir) that belongs to the far bank's light. ON, they take sunAfterAir, what the air above the eye leaves;
+ * the sky's own cloud and the low glow keep sunDirect at the cloud's base (uSunBand) either way. In this trial the
+ * sun's disc and the sea's glitter go with the near bodies, since both read the same uniform.
+ */
+export const NEAR_SUN = { afterAir: false };

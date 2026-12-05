@@ -7,10 +7,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { controlName, copy } from '../../copy';
 import { Press } from '../../controls/Press';
-import { typeClass } from '../../type';
+import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
-import { SHEET, SHEET_CLOSE_TOP, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, SHEET_UP_TOP, STORM_PLACES, type Group3Layout } from './places';
+import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { spring } from '../../../motion/ease';
+import { BEATS_PER_BAR } from './mapPlaces';
+import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
 import { FactBlock, Heading, headingWords, stormFacts } from './storm';
 
 export interface WarningPart {
@@ -48,16 +51,10 @@ const ISSUED = 'Issued';
 /** The cross of the close button, drawn, so that no glyph of a font decides its weight. */
 function Cross({ size }: { size: number }): ReactNode {
   return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true">
-      <path d="M1 1 L9 9 M9 1 L1 9" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" fill="none" />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" {...whiteAt(1)}>
+      <path d="M1 1 L9 9 M9 1 L1 9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" fill="none" />
     </svg>
   );
-}
-
-/** Where a sheet let go at `at` comes to rest (R30): 'closed' past the closing line, raised when nearer the raised place, else at rest. `up` is under 0. */
-export function sheetRest(at: number, up: number, shut: number): number | 'closed' {
-  if (at > shut) return 'closed';
-  return at < up / 2 ? up : 0;
 }
 
 /** The stop Tab goes to among `count` stops inside the dialog when focus is on stop `on` (-1: on none of them), or null when the browser's own step stays inside. */
@@ -75,8 +72,20 @@ function sheetStops(sheet: HTMLElement | null): HTMLElement[] {
   return Array.from(sheet.querySelectorAll<HTMLElement>('button, a[href], [tabindex]')).filter((el) => el.tabIndex >= 0 && !el.hasAttribute('disabled'));
 }
 
+/** Let go short of the closing line, the sheet springs back to its rest in this many beats (kit/spec/MOTION.md 8.4, Leaves). */
+export const SHEET_BACK_BEATS = 1;
+
+/**
+ * Where the sheet stands `beats` after the finger let it go at `from`, on its way to the rest at `to` (both px
+ * from the resting top): by `spring`, which is fast at first, passes its mark by no more than 5% of the way
+ * and comes back once (MOTION 9.1). A pure function of motion time; the sheet keeps no timer.
+ */
+export function sheetSprung(from: number, to: number, beats: number): number {
+  return from + (to - from) * spring(beats / SHEET_BACK_BEATS);
+}
+
 export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: number) => number }): ReactNode {
-  const { values, state, nav, layout, px } = props;
+  const { values, state, nav, layout, px, frame, time, reducedMotion } = props;
   const at = SHEET[layout];
   const facts = state.bare ? [] : stormFacts(values, false);
   const parts = state.bare ? [] : warningParts(values);
@@ -91,9 +100,24 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
   const [drag, setDrag] = useState(0);
   const held = useRef<{ pointer: number; from: number; start: number } | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
-  const rest = at.box.top;
-  const up = px(SHEET_UP_TOP - rest);
-  const shut = px(SHEET_CLOSE_TOP - rest);
+  // The three tops of R30 are the frame's (`src/ui/frame/sheet.ts`), in px of this frame.
+  const rest = sheetTop(frame, 'rest');
+  const up = sheetTop(frame, 'raised') - rest;
+  const drags = frame.layout === 'iphone' && at.grab !== undefined;
+  // The way back after a let go: from where the finger left the sheet to the rest `drag` already names, since a motion time in bars.
+  const [back, setBack] = useState<{ from: number; since: number } | null>(null);
+  const beats = back === null ? 0 : (time.motionBars - back.since) * BEATS_PER_BAR;
+  const springing = back !== null && beats >= 0 && beats < SHEET_BACK_BEATS;
+  /** Where the sheet is drawn, px from its resting top. */
+  const shown = springing ? sheetSprung(back.from, drag, beats) : drag;
+  useEffect(() => {
+    if (back !== null && !springing) setBack(null);
+  }, [back, springing]);
+  /** The finger lifted with the sheet at `from`: it goes to `to`, at once with reduced motion. */
+  const settle = (from: number, to: number): void => {
+    setDrag(to);
+    setBack(reducedMotion || from === to ? null : { from, since: time.motionBars });
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -119,28 +143,32 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     };
   }, [nav]);
 
-  const grip = at.grab
+  const grip = drags
     ? {
         onPointerDown: (event: ReactPointerEvent<HTMLSpanElement>): void => {
-          held.current = { pointer: event.pointerId, from: event.clientY, start: drag };
+          // A finger that comes down on a sheet still on its way back takes it where it is.
+          held.current = { pointer: event.pointerId, from: event.clientY, start: shown };
+          setBack(null);
+          setDrag(shown);
           event.currentTarget.setPointerCapture?.(event.pointerId);
         },
         onPointerMove: (event: ReactPointerEvent<HTMLSpanElement>): void => {
           const hold = held.current;
           if (hold === null || hold.pointer !== event.pointerId) return;
-          setDrag(Math.max(up, hold.start + event.clientY - hold.from));
+          setDrag(sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top - rest);
         },
         onPointerUp: (event: ReactPointerEvent<HTMLSpanElement>): void => {
           const hold = held.current;
           if (hold === null || hold.pointer !== event.pointerId) return;
           held.current = null;
-          const rests = sheetRest(Math.max(up, hold.start + event.clientY - hold.from), up, shut);
-          if (rests === 'closed') close();
-          else setDrag(rests);
+          const top = sheetDrag(frame, rest + hold.start, event.clientY - hold.from).top;
+          const goes = sheetLetGo(frame, top);
+          if (goes === 'closed') close();
+          else settle(top - rest, goes === 'raised' ? up : 0);
         },
         onPointerCancel: (): void => {
           held.current = null;
-          setDrag(sheetRest(drag, up, shut) === up ? up : 0);
+          settle(drag, sheetLetGo(frame, rest + drag) === 'raised' ? up : 0);
         },
       }
     : null;
@@ -151,7 +179,7 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
     <div
       ref={sheet}
       className={styles.sheet}
-      style={{ top: drag, height: drag === 0 ? undefined : `calc(100% - ${drag}px)`, background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
+      style={{ top: shown, height: shown === 0 ? undefined : `calc(100% - ${shown}px)`, background: SHEET_GLASS, boxShadow: `inset 0 0 0 1px ${SHEET_EDGE}, 0 24px 60px rgb(0 0 0 / 0.35)`, borderRadius: layout === 'iphone' ? `${corner}px ${corner}px 0 0` : corner }}
       data-sheet=""
       data-sheet-at={drag === 0 ? 'rest' : drag === up ? 'up' : 'held'}
     >
@@ -162,7 +190,8 @@ export function Sheet(props: ScreenProps & { layout: Group3Layout; px: (n: numbe
           <span className={styles.closeFace}><Cross size={px(11)} /></span>
         </Press>
       </span>
-      <div className={styles.scroll} data-sheet-scroll="">
+      {/* A stop of its own, so the keys scroll the seven parts (R30) in every browser. */}
+      <div className={styles.scroll} data-sheet-scroll="" tabIndex={0} role="group" aria-label={copy.screen.warning}>
         <div className={styles.top} style={{ height: px(at.rule - lift) }}>
           <span className={styles.at} style={{ left: px(at.pad), top: px(at.heading) }}>
             {/* The heading names the screen; with no warning to show, the screen's own name is there to be read aloud. */}

@@ -45,6 +45,13 @@ export interface ReadingPlaces {
   } | null;
 }
 
+
+/**
+ * A value over a column of the hour chart: the second line's size, heavier and lighter than the role, as the pictures
+ * have it (SCREENS 4 names the value and no role for it). MEASURED on Desktop 04, 05 and 06: 13 px, weight 600, 86%
+ * white, the first column full white; at the second line's own 500 and 74% the numbers carried a fifth less ink.
+ */
+export const CHART_VALUE = { weight: 600, white: 0.86 } as const;
 /** Columns of an hour chart: NOW and the seven whole hours after the nearest one. */
 export const CHART_COLUMNS = 8;
 /** The band a chart's dots move in: 25 px (SCREENS 4), and what the approved pictures leave of it on iPad and iPhone. */
@@ -63,17 +70,29 @@ export const SHORT_TOP = 68;
 /** The least frame height at which the Short layout keeps its hour chart. */
 export const SHORT_CHART_LEAST = 400;
 
+/**
+ * The share of a layout's `hang` the large value takes by its first figure: a figure with less empty space on its
+ * left hangs less. MEASURED on the fifteen pictures 04 to 08: "9", "29.92" and "8:30" hang 2.4 px on Desktop and
+ * iPad and 1.8 px on iPhone (the whole hang); "71" hangs 1.5 and 1.1 px; "16" hangs 1.8 and 1.4 px.
+ */
+export const HANG_SHARE: Readonly<{ [figure: string]: number }> = { '7': 0.625, '1': 0.75 };
+
+/** The hang of a large value that reads `text`, as a share of the layout's `hang`. */
+export function hangShare(text: string): number {
+  return HANG_SHARE[text.charAt(0)] ?? 1;
+}
+
 export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
   desktop: {
-    left: 50, top: 124, glyph: 20, glyphGap: 4, reading: 156, hang: 2.5, line: 225, sentence: 260, facts: 310, fact: 130, factGap: 1.5,
+    left: 50, top: 124, glyph: 20, glyphGap: 4, reading: 156, hang: 2.4, line: 225, sentence: 260, facts: 310, fact: 130, factGap: 1.5,
     chart: { x: 42, step: 52, values: 384, labels: 452, drop: [1, 0], band: 414, bandHeight: DOT_BAND, labelled: ALL, from: 'top' },
   },
   ipad: {
-    left: 44, top: 118, glyph: 20, glyphGap: 4, reading: 150, hang: 2.5, line: 219, sentence: 254, facts: 300, fact: 130, factGap: 1.5,
+    left: 44, top: 118, glyph: 20, glyphGap: 4, reading: 150, hang: 2.4, line: 219, sentence: 254, facts: 300, fact: 130, factGap: 1.5,
     chart: { x: 36, step: 52, values: 364, labels: 420, drop: [1, 0], band: 392, bandHeight: DOT_BAND_IPAD, labelled: ALL, from: 'top' },
   },
   iphone: {
-    left: 20, top: 120, glyph: 18, glyphGap: 4, reading: 146, hang: 2, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
+    left: 20, top: 120, glyph: 18, glyphGap: 4, reading: 146, hang: 1.8, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
     chart: { x: 15, step: 45.6, values: 648, labels: 706, drop: [0, 1], band: 675, bandHeight: DOT_BAND_IPHONE, labelled: EVERY_OTHER, from: 'bottom' },
   },
   short: {
@@ -90,33 +109,36 @@ export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
  * picture of its screen and layout as the ink of the word against the box of
  * `camera.screens.<screen>.<layout>` in the config. `centre` is the middle of
  * that box; a foot is its bottom corner. The ring and the dial stand a little
- * turned on Desktop and iPad, so west sits lower than east there.
+ * turned on Desktop and iPad, so west sits lower than east there. The side
+ * marks were measured again at full size on Desktop, iPad and iPhone 04 and 06
+ * as the ink's near edge: the left marks stood 1.0 to 1.5 px left of the
+ * pictures' and the right marks 0.7 to 0.9 px right, and now stand on them.
  */
 export const WIND_MARKS: Record<MarkLayout, Record<'north' | 'east' | 'south' | 'west', MarkPlace>> = {
   desktop: {
     north: { from: 'centre', dx: -16.5, dy: -302, edge: 'centre' },
-    east: { from: 'centre', dx: 281, dy: -3, edge: 'left' },
+    east: { from: 'centre', dx: 280.1, dy: -3, edge: 'left' },
     south: { from: 'centre', dx: -20, dy: 303, edge: 'centre' },
-    west: { from: 'centre', dx: -272.5, dy: 14, edge: 'right' },
+    west: { from: 'centre', dx: -271.5, dy: 14, edge: 'right' },
   },
   ipad: {
-    north: { from: 'centre', dx: -19, dy: -308, edge: 'centre' },
-    east: { from: 'centre', dx: 283, dy: -5, edge: 'left' },
+    north: { from: 'centre', dx: -19, dy: -307.2, edge: 'centre' },
+    east: { from: 'centre', dx: 282.3, dy: -4.1, edge: 'left' },
     south: { from: 'centre', dx: -22.5, dy: 306, edge: 'centre' },
-    west: { from: 'centre', dx: -279, dy: 13, edge: 'right' },
+    west: { from: 'centre', dx: -277.7, dy: 13, edge: 'right' },
   },
   iphone: {
-    north: { from: 'centre', dx: 1.5, dy: -137, edge: 'centre' },
-    east: { from: 'centre', dx: 132.5, dy: 0.5, edge: 'left' },
+    north: { from: 'centre', dx: 2.2, dy: -137, edge: 'centre' },
+    east: { from: 'centre', dx: 131.7, dy: 0.5, edge: 'left' },
     south: { from: 'centre', dx: 1.5, dy: 137, edge: 'centre' },
-    west: { from: 'centre', dx: -137.5, dy: 0.5, edge: 'right' },
+    west: { from: 'centre', dx: -136.2, dy: 0.5, edge: 'right' },
   },
 };
 
 export const PRESSURE_MARKS: Record<MarkLayout, Record<'low' | 'high', MarkPlace>> = {
-  desktop: { low: { from: 'centre', dx: -273, dy: 10, edge: 'right' }, high: { from: 'centre', dx: 280.5, dy: -3, edge: 'left' } },
-  ipad: { low: { from: 'centre', dx: -279, dy: 8.5, edge: 'right' }, high: { from: 'centre', dx: 282.5, dy: -5, edge: 'left' } },
-  iphone: { low: { from: 'centre', dx: -131, dy: 0, edge: 'right' }, high: { from: 'centre', dx: 132.5, dy: 0, edge: 'left' } },
+  desktop: { low: { from: 'centre', dx: -271.5, dy: 10, edge: 'right' }, high: { from: 'centre', dx: 279.6, dy: -3, edge: 'left' } },
+  ipad: { low: { from: 'centre', dx: -277.7, dy: 8.5, edge: 'right' }, high: { from: 'centre', dx: 281.8, dy: -5, edge: 'left' } },
+  iphone: { low: { from: 'centre', dx: -129.7, dy: 0, edge: 'right' }, high: { from: 'centre', dx: 131.7, dy: 0, edge: 'left' } },
 };
 
 export const SUN_MARKS: Record<MarkLayout, Record<'rise' | 'set', MarkPlace>> = {

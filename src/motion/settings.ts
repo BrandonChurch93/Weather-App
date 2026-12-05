@@ -104,6 +104,16 @@ export const GUST_BEATS = 6;
 export const SUNBREAK_BEATS = 8;
 /** `drip`: the bead swells over 1 beat (kit/spec/MOTION.md, 2.4), then falls; the fall's beat is the runtime's number, the kit gives none. */
 export const DRIP_BEATS = 2;
+/**
+ * The part of a `sunbreak` that stays out of a `burst` on `showers` (kit/spec/MOTION.md, 3.5: "never inside a `burst`"):
+ * its rise and its hold, 2 beats and 2 (2.3). Its easing back of 4 beats may run into a burst's start: two bursts of
+ * 10 beats and two sunbreaks of 8 are 36 beats, and the schedule has 32.
+ */
+export const SUNBREAK_UP_BEATS = 4;
+/** `flare` on `sunny` starts "on the first beat of every other bar" (kit/spec/MOTION.md, 3.1): one bar in this many. */
+export const OTHER_BAR_STEP = 2;
+/** `twinkle` on `clear_night`, "never two in one beat" (kit/spec/MOTION.md, 3.21): a twinkle is 1.5 beats, so two starts stand 2 beats apart or more. */
+export const TWINKLE_APART_BEATS = 2;
 /** The rainbow's natural rates per schedule. kit/spec/MOTION.md, 3.6 Rainbow, Events. */
 export const RAINBOW_GUSTS = 2;
 export const RAINBOW_DRIPS = 6;
@@ -137,3 +147,44 @@ export const FIRST_OPEN_SILENT_BEATS = 4;
 export const FIRST_OPEN_TURN_BEATS = 2;
 /** The icon's deep blue, the working ground colour until kit/04-LOOK.md names the sky's. kit/spec/SCREENS.md, R46. Red, green, blue as bytes. */
 export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;
+
+/** How a staged object's id ends where it is a small thing of 9.6 (a small icon over its plate) and where it is the screen's one large sculpture. kit/spec/MOTION.md, 9.6; the ids are the stage's (D47). */
+export const SMALL_ID_END = '.icon';
+export const LARGE_ID_END = '.sculpture';
+/** What a pointer does not touch as an object of 9.6: the sky, the water and the falling weather (the stage's ids under `world.`) and the Map's slab, which a drag turns instead (12.9). kit/spec/MOTION.md, 9.6; this file's own reading. */
+export const UNTOUCHED_ID_START = 'world.';
+export const UNTOUCHED_IDS: readonly string[] = ['map.slab'];
+/** Degrees in a half turn, for the angles of a staged object and of the camera. */
+export const HALF_TURN_DEG = 180;
+
+/**
+ * The Map's hand (kit/spec/MOTION.md, 8.2: "Panning follows the finger one for one and everything on the slab keeps moving while it
+ * pans"; kit/spec/SCREENS.md, The Map, "Moving the map": drag pans; pinch, the wheel, double tap and the + and - keys zoom; arrow keys
+ * pan). The kit names the gestures and no number for them: each number below is a START, set after 9.7's scroll where it has a like.
+ */
+/** (start) */
+/** Let go: the view glides on and stops with `settle`, as the panels do (9.7: "in up to 2 beats"). */
+export const MAP_GLIDE_BEATS = 2;
+/** A finger slower than this at the lift, CSS px a beat, leaves the view where it is. */
+export const MAP_GLIDE_LEAST_PX_PER_BEAT = 40;
+/** A finger that stood still this many beats before the lift gives no glide. */
+export const MAP_GLIDE_FRESH_BEATS = 0.25;
+/** A nudge (the wheel, a double tap, a key) and a view the address names anew: the view goes there with `settle` in this many beats. */
+export const MAP_NUDGE_BEATS = 1;
+/** One step of zoom: the view's width is divided by this (in) or multiplied by it (out). */
+export const MAP_ZOOM_STEP = 1.5;
+/** One step of pan (an arrow key): this share of the frame's width. */
+export const MAP_PAN_STEP_SHARE = 0.25;
+/** The view as text (`lat,lon,span`, degrees): this many decimals; two views nearer than one step of the last are the same view. */
+export const MAP_VIEW_DECIMALS = 4;
+/** Finding the point of the earth under a point of the frame: Newton's steps at most, the miss allowed in CSS px, the step of a slope as a share of the view's width, and the damping that carries a step along a bound of the view. */
+export const MAP_SOLVE_STEPS = 12;
+export const MAP_SOLVE_WITHIN_PX = 1e-6;
+export const MAP_SOLVE_SLOPE_SHARE = 1e-4;
+export const MAP_SOLVE_DAMP = 1e-9;
+/** A point of the earth is taken as found when it is seen within this many times the miss allowed (the steps may end a hair off it). */
+export const MAP_SOLVE_LOOSE = 1000;
+/** One step of the view travels at most this share of the frame's width; a longer travel is taken in equal parts. */
+export const MAP_STEP_MOST_SHARE = 0.25;
+/** Two widths whose ratio is nearer 1 than this are one width: the middle then travels with the ease itself. */
+export const MAP_SAME_WIDTH_RATIO = 1e-9;

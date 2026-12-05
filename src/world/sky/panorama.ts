@@ -39,13 +39,12 @@ varying vec2 vUv;
 void main(){
   float y = clamp(vUv.y, 0.0, 1.0), r = sqrt(max(1.0 - y * y, 0.0)), a = (vUv.x - 0.5) * 6.28318530718;
   vec3 d = vec3(sin(a) * r, y, cos(a) * r);
-  vec3 air = skyAir(d);
-  vec3 under, shade;
-  vec4 cloud = skyCloud(d, air, 0.0, under, shade);
-  gl_FragColor = vec4(mix(mix(air, under, shade), cloud.rgb, cloud.a), cloud.a);
+  // The one sky of skyBlend but for the sun's disc, which the reader adds where the cloud's cover lets it through.
+  vec3 pass;
+  gl_FragColor = skyBody(d, 0.0, pass);
 }`;
 
-const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uLoop', 'uNoise'] as const;
 
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;

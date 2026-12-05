@@ -20,7 +20,16 @@ export { EVENT_FORMS, KIND_EVENT_LINES, eventForm };
  * sheet says where the event starts: the event is then fitted, start on
  * `startBars` and the instant on `atBars`, and runs its written rest after it.
  */
-export interface FilmCue { name: EventName; atBars: MotionBars; lengthBeats: Beats | null; instant?: EventInstant; startBars?: MotionBars; on?: string }
+export interface FilmCue {
+  name: EventName; atBars: MotionBars; lengthBeats: Beats | null; instant?: EventInstant; startBars?: MotionBars; on?: string;
+  /**
+   * For a `bow.shoot` that is not the first of its list: the motion bar the cue sheet holds the bow off from (the
+   * start of the hold that names `bow.shoot` and ends in this cue). From that bar until the cue's launch the bow is
+   * handed as waiting and the world keeps it dark. Absent: not held, and the bow an earlier cue landed stands until
+   * this cue launches it again. The first `bow.shoot` of a list needs none: it waits from the start of motion time.
+   */
+  heldFromBars?: MotionBars;
+}
 /** A cue with its numbers worked out: where it starts, where its instant stands, where it ends. */
 export interface CueSpan { cue: FilmCue; startBars: MotionBars; atBars: MotionBars; endBars: MotionBars; instantShare: Share }
 
@@ -38,6 +47,7 @@ export function cueFault(cue: FilmCue, kindInView: string | null = null): string
   const instant = cue.instant ?? 'start';
   if (instant !== 'start' && form.instants?.[instant] === undefined) return `${cue.name} at bar ${cue.atBars}: its written form has no instant "${instant}"`;
   if (cue.startBars !== undefined && cue.startBars > cue.atBars) return `${cue.name} at bar ${cue.atBars} starts after its own instant`;
+  if (cue.heldFromBars !== undefined && cue.heldFromBars > cue.atBars) return `${cue.name} at bar ${cue.atBars} is held from after its own instant`;
   return null;
 }
 /** A cue's span on the kind in view. Throws on a cue that cannot be placed: a cue is never dropped in silence. */
@@ -61,10 +71,19 @@ export function cueShare(span: CueSpan, motionBars: MotionBars): Share | null {
 }
 
 /** A move the events are told of: its span, its spec and the kinds at its two ends. */
-export interface EventMove { startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean }
+export interface EventMove {
+  startBars: MotionBars; endBars: MotionBars; spec: MoveSpec; fromKind: string | null; toKind: string | null; reduced: boolean;
+  /** The bar the schedule is held off from, where it is not the move's own start: the opening holds it off from before it began (`FROM_BEFORE`). */
+  heldFromBars?: MotionBars;
+}
+/**
+ * The opening is where the app begins (9.3): no event of the schedule began before it. The schedule repeats, so
+ * without this an event whose start falls before bar 0 would be found running on the first frames.
+ */
+export const FROM_BEFORE: MotionBars = Number.NEGATIVE_INFINITY;
 /** One event running in a frame. */
 export interface RunningEvent extends EventState {
-  /** What the cue was meant for (the cue sheet's `on`), or null. */
+  /** The kind the event is for: the kind of the schedule, the kind a move arrives at, the cue sheet's `on`; null: a cue that names none. A drawer draws it only on that kind (`eventsForDrawers`). */
   on: string | null;
   /** 1, or less where reduced motion asks for less (`sunbreak` at half strength). */
   strength: number;
@@ -72,6 +91,8 @@ export interface RunningEvent extends EventState {
   by: 'schedule' | 'cue' | 'move';
   /** `bow.shoot` under reduced motion is a fade where the bow stands, with no run and no head. */
   fade: boolean;
+  /** True for an event of arrival that a cue holds off: it has not begun (`bow.shoot` before its cue's start; its share is 0). */
+  waiting?: boolean;
 }
 export interface EventsInput {
   seed: number;
@@ -135,22 +156,56 @@ export function movesRemembered(moves: readonly EventMove[], motionBars: MotionB
   return moves.filter((one) => one.endBars + MOVE_MEMORY_BARS > motionBars && one.startBars <= motionBars);
 }
 
+/**
+ * The events a frame's drawers are handed: a drawer draws an event only on the kind it names. An event whose `on`
+ * is a kind the frame does not draw reaches no drawer (a cue of one kind still running when a cut brings another).
+ * `kinds` are the kinds the frame draws: its own, and inside a move the two its air is between. An event with no
+ * `on` (a cue that names none) reaches every kind.
+ */
+export function eventsForDrawers<T extends { on: string | null }>(events: readonly T[], kinds: readonly unknown[]): T[] {
+  return events.filter((one) => one.on === null || kinds.includes(one.on));
+}
+
+/**
+ * The cued `bow.shoot` that waits at `motionBars`, or null (the lead's ruling, Dec 5, 2026, 2:00 PM MT). A bow waits
+ * (a) before the first bow cue of the list, from the start of motion time until that cue's launch; (b) before a later
+ * bow cue only inside a hold, from the cue's `heldFromBars` until its launch. Between a bow that has landed and a
+ * later cue with no hold nothing waits, and the bow stands. (c) The list never holds a waiting bow beside a running
+ * one, nor two waiting: a running one wins, and of two that wait the nearer launch.
+ */
+export function bowWaiting(cues: readonly FilmCue[], kindInView: string | null, motionBars: MotionBars): FilmCue | null {
+  const bows = cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => cueSpan(cue, kindInView));
+  if (bows.some((span) => cueShare(span, motionBars) !== null)) return null;
+  const firstStart = Math.min(...bows.map((span) => span.startBars));
+  let nearest: CueSpan | null = null;
+  for (const span of bows) {
+    if (motionBars >= span.startBars) continue;
+    const first = span.startBars === firstStart;
+    const held = span.cue.heldFromBars !== undefined && motionBars >= span.cue.heldFromBars;
+    if ((first || held) && (nearest === null || span.startBars < nearest.startBars)) nearest = span;
+  }
+  return nearest ? nearest.cue : null;
+}
+
 /** The events running at one motion time, in the order: the schedule or the cues, then what the moves bring. */
 export function eventsOfFrame(input: EventsInput): RunningEvent[] {
   const running: RunningEvent[] = [];
   const cued = new Set<EventName>();
   if (input.cues !== null) {
+    const waits = bowWaiting(input.cues, input.kind, input.motionBars);
     for (const cue of input.cues) {
       cued.add(cue.name);
       const span = cueSpan(cue, input.kind);
       const share = cueShare(span, input.motionBars);
-      if (share !== null) running.push({ name: cue.name, share, startBars: span.startBars, strength: strengthOf(cue.name, input.reducedMotion), by: 'cue', fade: false, on: cue.on ?? null });
+      if (share !== null) running.push({ name: cue.name, share, startBars: span.startBars, strength: strengthOf(cue.name, input.reducedMotion), by: 'cue', fade: input.reducedMotion && cue.name === 'bow.shoot', on: cue.on ?? null });
+      if (cue === waits) running.push({ name: cue.name, share: 0, startBars: span.startBars, strength: 1, by: 'cue', fade: input.reducedMotion, on: cue.on ?? null, waiting: true });
     }
   } else if (input.kind !== null) {
     const lines = linesFor(input.kind, input.reducedMotion);
     if (lines.some((line) => line.timesPerSchedule > 0)) {
       const schedule = eventSchedule(input.seed, `showcase:${input.kind}`, lines);
-      for (const one of eventsAt(schedule, input.motionBars, input.moves)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
+      const heldOff = input.moves.map((move) => ({ startBars: move.heldFromBars ?? move.startBars, endBars: move.endBars }));
+      for (const one of eventsAt(schedule, input.motionBars, heldOff)) running.push({ ...one, strength: strengthOf(one.name, input.reducedMotion), by: 'schedule', fade: false, on: input.kind });
     }
   }
   for (const move of input.moves) {

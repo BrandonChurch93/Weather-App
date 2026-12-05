@@ -9,7 +9,11 @@ import type { Values } from '../src/ui/screens/contract';
 import { sky } from '../src/data/sky';
 import * as u from '../src/data/units';
 import type { PlaceValues } from '../src/data/values';
-import { RECORDED, SHOWCASE, diskSet } from './dataSet';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { createSource, type SourceValues } from '../src/data/source';
+import { copy } from '../src/ui/copy';
+import { RECORDED, SHOWCASE, diskSet, fromDisk } from './dataSet';
 
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
 /** The eight columns of an hour chart: NOW, then the seven hours after the hour NOW stands in for. */
@@ -221,6 +225,21 @@ describe('missing replies (section 12)', () => {
     expect(d.state).toBe('source-down');
     expect(d.down).toContain('forecast');
   });
+  it('the height of a place is not written when no reply holds it; where it stands is still written', () => {
+    const d = without('hourly/denver-co.json');
+    expect(d.values['place.elevation_m']).toBeUndefined();
+    expect([d.values['place.lat']?.raw, d.values['place.lon']?.raw]).toEqual([39.7392, -104.9903]);
+    // With the reply every place of the recorded day has all three, as numbers.
+    for (const p of day.places) for (const name of ['place.lat', 'place.lon', 'place.elevation_m']) expect(Number.isFinite(p.values[name]?.raw), `${p.id} ${name}`).toBe(true);
+  });
+  it('a recorded day keeps the height its own reply gives: a height in a manifest is the showcase fixture\'s alone (5.2, D16)', () => {
+    const own = (raw.files['hourly/denver-co.json'] as { properties: { elevation: { value: number } } }).properties.elevation.value;
+    expect(place('denver-co').values['place.elevation_m']?.raw).toBe(own);
+    expect(own).not.toBe(1609);
+    const manifest = raw.manifest as { places?: unknown[] };
+    const high = { ...manifest, places: [{ id: 'denver-co', name: 'Denver', state: 'CO', latitude: 39.7392, longitude: -104.9903, elevationM: 1609 }] };
+    expect(setValues({ manifest: high, files: raw.files }, 'recorded').places[0]!.values['place.elevation_m']?.raw).toBe(own);
+  });
   it('with no warnings reply the state names the warnings', () => {
     const d = without('alerts.json');
     expect(d.state).toBe('source-down');
@@ -350,8 +369,148 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     expect(text(d, 'moon.next_full')).toBe('December 23');
     for (const p of day.places) expect(text(p, 'moon.phase')).toBe('Waning crescent');
   });
-  it.todo('19: pres.next6 against column 7 of the Pressure chart (needs the FIELDS layer pres, not in a recorded day made before the job)');
-  it.todo('29 to 37: city, storm and warning values (FIELDS, STORMS and the showcase warning)');
+  it('2: the condition on Now, in the chip note on Map rain and in the cell on Places is one value; only its short form may differ', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      const now = p.values['now.condition']!;
+      expect(slot.of(p.id)?.get('now.condition')?.text, p.id).toBe(now.text);
+      expect(slot.get(`city[${p.id}].condition`)?.text, p.id).toBe(now.text);
+      // The short form of row 25 is the one the icon's row gives, and never longer than the long one.
+      expect(slot.of(p.id)?.get('now.condition_short')?.text, p.id).toBe(now.short);
+      expect(now.short!.length).toBeLessThanOrEqual(now.text.length);
+    }
+    expect(day.places.map((p) => text(p, 'now.condition'))).toEqual(['Clear', 'Clear', 'Cloudy', 'Fog', 'Light rain']);
+  });
+  it('3: now.feels is one value, written by the units module from its own number', () => {
+    for (const p of day.places) {
+      const feels = p.values['now.feels']!;
+      expect(feels.text, p.id).toBe(u.writeTemp(feels.raw as number));
+      expect(screenValues(day, p.id).get('now.feels')?.text).toBe(feels.text);
+    }
+    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', '67°', '58°']);
+  });
+  it('5: every day high and low, days 1 to 6, is one value per day, written from its own number', () => {
+    for (const p of day.places) {
+      const slot = screenValues(day, p.id);
+      for (let d = 1; d <= 6; d++) {
+        for (const part of ['high', 'low']) {
+          const value = p.values[`day[${d}].${part}`];
+          // The last day of the reply may end on its daytime period: its low is then absent, never invented.
+          if (!value) continue;
+          expect(value.text, `${p.id} day ${d} ${part}`).toBe(u.writeTemp(value.raw as number));
+          expect(slot.get(`day[${d}].${part}`)?.text).toBe(value.text);
+        }
+        expect(p.values[`day[${d}].high`], `${p.id} day ${d}`).toBeDefined();
+      }
+    }
+  });
+  it('6: an hour has one temperature wherever it shows: each hour of the 25 is named once and written from its own number', () => {
+    for (const p of day.places) {
+      const hours = Array.from({ length: p.hourCount }, (_, k) => k);
+      // No clock hour is listed twice within a day's span, so a label on Now, the ring and Tonight is one hour.
+      const firstDay = hours.slice(1, 25).map((k) => text(p, `hour[${k}].label`));
+      expect(new Set(firstDay).size, p.id).toBe(firstDay.length);
+      for (const k of hours) {
+        const temp = p.values[`hour[${k}].temp`];
+        if (temp) expect(temp.text, `${p.id} hour ${k}`).toBe(u.writeTemp(temp.raw as number));
+      }
+      expect(screenValues(day, p.id).get('hour[3].temp')?.text).toBe(text(p, 'hour[3].temp'));
+    }
+    const d = place('denver-co');
+    expect([1, 2, 3].map((k) => `${text(d, `hour[${k}].label`)} ${text(d, `hour[${k}].temp`)}`)).toEqual(['12 AM 33°', '1 AM 32°', '2 AM 31°']);
+  });
+  it('an extra, not line 7 (SCREENS 7 runs line 7 on the showcase day only): the chance of rain is hidden under 20 and written whole, each from its own reply', () => {
+    // On a recorded day HOURLY gives the hour and FORECAST the day, so the two need not be equal: each is checked
+    // against its own number.
+    for (const p of day.places) {
+      for (const name of ['hour[1].pop', 'day[0].pop']) {
+        const pop = p.values[name];
+        if (!pop) continue;
+        expect(pop.raw as number, `${p.id} ${name}`).toBeGreaterThanOrEqual(20);
+        expect(pop.text).toBe(u.writePercent(pop.raw as number));
+      }
+    }
+    expect(text(place('atlanta-ga'), 'hour[1].pop')).toBe('35%');
+    expect(text(place('atlanta-ga'), 'day[0].pop')).toBe('23%');
+    expect(text(place('denver-co'), 'hour[1].pop')).toBeUndefined();
+  });
+  // SCREENS 7: "A line whose values are not on screen on a recorded day is logged as not run, not as passed."
+  // Each test below skips itself, with the reason in its name, while the day does not hold the values (D133).
+  it('19: column 7 of the Pressure hour chart minus column 1 equals pres.next6 (NOT RUN while the recorded day holds no `pres` field: no column 7)', (context) => {
+    const held = day.places.filter((p) => p.values['hour[7].pres'] !== undefined);
+    if (held.length === 0) {
+      // With no field there is no change either: nothing is shown that the sum could contradict.
+      for (const p of day.places) expect(p.values['pres.next6'], p.id).toBeUndefined();
+      context.skip();
+    }
+    for (const p of held) expect(text(p, 'pres.next6'), p.id).toBe(u.writePressureChange(Number(text(p, 'hour[7].pres')) - Number(text(p, 'hour[0].pres'))));
+  });
+  it('29, 30: a city\'s temperature and wind on the Map are the place\'s own point values (D8), the same as on Places and Now', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      expect(slot.get(`city[${p.id}].temp`)?.text, p.id).toBe(text(p, 'now.temp'));
+      expect(slot.of(p.id)?.get('now.temp')?.text, p.id).toBe(text(p, 'now.temp'));
+      expect(slot.get(`city[${p.id}].wind`)?.text, p.id).toBe(text(p, 'wind.speed'));
+      expect(slot.get(`city[${p.id}].gust`)?.text, p.id).toBe(text(p, 'wind.gust'));
+    }
+    expect(slot.get('city[nampa-id].wind')?.text).toBe('18 mph');
+    expect(slot.get('city[nampa-id].gust')?.text).toBe('25 mph');
+  });
+  it('29, 30: a city that is not a saved place, on its chip and in the Map line (NOT RUN while the recorded day holds no map field: no Map line on temperature or wind)', (context) => {
+    const lines = (['temperature', 'wind'] as const).map((layer) => [layer, day.mapWords[layer]?.['map.line']?.text] as const).filter((entry): entry is readonly ['temperature' | 'wind', string] => entry[1] !== undefined);
+    if (lines.length === 0) {
+      expect(screenValues(day, 'denver-co').get('city[phoenix-az].temp')).toBeUndefined();
+      context.skip();
+    }
+    for (const [layer, line] of lines) {
+      // The city the line names first shows, on its chip, the characters the line holds.
+      const slot = screenValues(day, 'denver-co', undefined, layer);
+      const id = day.cityOrder.named[layer]?.[0];
+      expect(id, layer).toBeDefined();
+      expect(line, layer).toContain(slot.get(`city[${id}].${layer === 'temperature' ? 'temp' : 'wind'}`)!.text);
+      expect(line, layer).toContain(slot.get(`city[${id}].name`)!.text);
+    }
+  });
+  it('31, 33 to 36: the storm\'s gust, hail, top, end time and the order of issued, now and until (NOT RUN while no warning is active at the recorded instant; line 32 runs on the showcase day only)', (context) => {
+    if (day.storms.length === 0) {
+      expect(day.alerts?.warnings).toEqual([]);
+      expect(screenValues(day, 'atlanta-ga').count('storm')).toBe(0);
+      context.skip();
+    }
+    for (const storm of day.storms) {
+      const slot = screenValues(day, 'denver-co', storm.id);
+      const until = slot.get('storm.untilTime');
+      // 35: the two forms of the end time are one instant; 36: issued is not after now, and the end is.
+      expect(slot.get('storm.until')?.raw, storm.id).toBe(until?.raw);
+      expect(slot.get('warning.issued')!.raw as number, storm.id).toBeLessThanOrEqual(day.instantMs);
+      expect(until!.raw as number, storm.id).toBeGreaterThan(day.instantMs);
+      // 31, 33, 34: each is written by the units module from its own number, and the hail has its name.
+      const gust = slot.get('storm.gust');
+      if (gust) expect(gust.text).toBe(u.writeSpeed(gust.raw as number));
+      expect(slot.get('storm.hail_name') !== undefined).toBe(slot.get('storm.hail') !== undefined);
+      const top = slot.get('storm.top');
+      if (top) expect(top.text).toMatch(/^[\d,]+ ft$/);
+    }
+  });
+  it('ids(\'city\') on a day with no map field: the place in view, then the anchors the set knows, each with its name (DATA 7.6)', () => {
+    const slot = screenValues(day, 'denver-co');
+    expect(slot.ids('city')).toEqual(['denver-co', 'atlanta-ga', 'new-york-ny', 'seattle-wa']);
+    expect(slot.count('city')).toBe(4);
+    // A saved place that is no anchor is listed while it is the place in view.
+    expect(screenValues(day, 'nampa-id').ids('city')).toEqual(['nampa-id', 'denver-co', 'atlanta-ga', 'new-york-ny', 'seattle-wa']);
+    expect(slot.ids('city').map((id) => slot.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'New York', 'Seattle']);
+    // The saved places are still the saved places.
+    expect(slot.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+  });
+  it('37: city.sky is the word of row 62 for city.cloud', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      const cloud = slot.get(`city[${p.id}].cloud`)!;
+      expect(cloud.text, p.id).toBe(text(p, 'air.cover'));
+      expect(slot.get(`city[${p.id}].sky`)?.text, p.id).toBe(u.skyWord(cloud.raw as number));
+    }
+    expect(day.places.map((p) => `${slot.get(`city[${p.id}].cloud`)?.text} ${slot.get(`city[${p.id}].sky`)?.text}`)).toEqual(['42% Partly cloudy', '15% Mostly clear', '80% Mostly cloudy', '86% Mostly cloudy', '100% Overcast']);
+  });
 });
 
 describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day: numbers that must agree (SCREENS 7)', () => {
@@ -359,10 +518,20 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
   let d: PlaceValues;
   const at = (id: string): PlaceValues => shown.places.find((p) => p.id === id)!;
   const hourAt = (label: string): number => Array.from({ length: d.hourCount }, (_, k) => k).find((k) => text(d, `hour[${k}].label`) === label)!;
+  /** The same day through the source, with its map fields: the pressure steps, the cities of the Map and the Map's words. */
+  const config = loadConfig();
+  const ROOT = join(__dirname, '..');
+  const SHOWN_AT = Date.parse('2026-06-19T01:42:00Z');
+  const source = createSource(config, parseAddress('/map?mode=capture', config), {
+    shipped: (file) => fromDisk(join(ROOT, file)),
+    shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+  });
+  const through = (address: string): SourceValues => source.values(parseAddress(address, config), SHOWN_AT);
   beforeAll(async () => {
     const set = await diskSet(SHOWCASE);
     shown = setValues(set, 'showcase');
     d = at('denver-co');
+    await source.load(parseAddress('/map?mode=capture', config));
   });
   it('is authored: read in Showcase mode, refused as a recorded day and in Live mode', async () => {
     const set = await diskSet(SHOWCASE);
@@ -373,6 +542,11 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     // The five places held for Search alone carry Now and no forecast (10.3, D33).
     expect(shown.places).toHaveLength(10);
     expect(screenValues(shown, 'denver-co').count('place')).toBe(5);
+    // A cell of Places reads another place of the set through `of`; a place the set does not hold has none.
+    const cells = screenValues(shown, 'denver-co');
+    expect(cells.ids('place').map((id) => cells.of(id)?.get('place.name')?.text)).toEqual(['Denver', 'Nampa', 'Seattle', 'Atlanta', 'New York']);
+    expect(cells.ids('place').every((id) => /^-?\d+°$/.test(cells.of(id)?.get('now.temp')?.text ?? ''))).toBe(true);
+    expect(cells.of('boise-id')).toBeUndefined();
     expect(shown.places[5]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
   });
   it('1, 3, 4: now, feels, high and low', () => {
@@ -380,6 +554,32 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(text(d, 'now.feels')).toBe('62°');
     expect(text(d, 'day[0].high')).toBe('84°');
     expect(text(d, 'day[0].low')).toBe('57°');
+  });
+  it('2: the condition on Now, in the chip note on Map rain and in the cell on Places; only the short form of row 25 may differ', () => {
+    const slot = screenValues(shown, 'denver-co');
+    expect(slot.get('now.condition')?.text).toBe('Light rain');
+    expect(slot.get('city[denver-co].condition')?.text).toBe('Light rain');
+    expect(slot.of('denver-co')?.get('now.condition')?.text).toBe('Light rain');
+    expect(slot.get('now.condition_short')?.text).toBe('Light rain');
+    for (const id of shown.saved) {
+      const now = at(id).values['now.condition']!;
+      expect(slot.get(`city[${id}].condition`)?.text, id).toBe(now.text);
+      expect(slot.of(id)?.get('now.condition')?.text, id).toBe(now.text);
+      expect(slot.of(id)?.get('now.condition_short')?.text, id).toBe(now.short);
+    }
+    // The one place whose short form differs: the cell on Places says "Storms".
+    expect([text(at('atlanta-ga'), 'now.condition'), at('atlanta-ga').values['now.condition']?.short]).toEqual(['Thunderstorms', 'Storms']);
+    expect(through('/map?mode=capture').get('city[denver-co].condition')?.text).toBe('Light rain');
+  });
+  it('5: every day high and low, days 1 to 6', () => {
+    const want = [['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°'], ['TUE', '74°', '54°'], ['WED', '79°', '55°']];
+    const slot = screenValues(shown, 'denver-co');
+    for (let day = 1; day <= 6; day++) {
+      expect([text(d, `day[${day}].name`), text(d, `day[${day}].high`), text(d, `day[${day}].low`)], `day ${day}`).toEqual(want[day - 1]);
+      // Now's week row and This week read the same two names: one value each.
+      expect([slot.get(`day[${day}].high`)?.text, slot.get(`day[${day}].low`)?.text]).toEqual(want[day - 1]!.slice(1));
+      expect(text(d, `day[${day}].high`)).toBe(u.writeTemp(d.values[`day[${day}].high`]!.raw as number));
+    }
   });
   it('6: the hour temperatures', () => {
     const want: [string, string][] = [['9 PM', '61°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°'], ['3 AM', '57°'], ['5 AM', '57°'], ['6 AM', '58°'], ['7 AM', '61°']];
@@ -430,10 +630,63 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(text(d, 'place.date')).toBe('Thursday, June 18');
     expect(shown.places.slice(0, 5).map((p) => text(p, 'place.time'))).toEqual(['7:42 PM', '7:42 PM', '6:42 PM', '9:42 PM', '9:42 PM']);
   });
+  it('19: column 7 of the Pressure hour chart minus column 1 equals pres.next6', () => {
+    const v = through('/pressure?mode=capture');
+    const columns = CHART.map((k) => v.get(`hour[${k}].pres`)?.text);
+    expect(columns).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
+    expect(v.get('pres.next6')?.text).toBe('+0.05 in');
+    expect(u.writePressureChange(Number(columns[6]) - Number(columns[0]))).toBe(v.get('pres.next6')?.text);
+    expect(v.get('pres.value')?.text).toBe(`${columns[0]} in`);
+  });
   it('29: the saved cities', () => {
     expect(text(at('seattle-wa'), 'now.temp')).toBe('63°');
     expect(text(at('atlanta-ga'), 'now.temp')).toBe('79°');
     expect(text(at('new-york-ny'), 'now.temp')).toBe('75°');
+  });
+  it('29: a city\'s temperature is the same on its chip (Map rain and Map temperature), on Places, in Search and in the Map line', async () => {
+    const rain = through('/map?mode=capture');
+    const temperature = through('/map?mode=capture&layer=temperature');
+    for (const [id, temp] of [['denver-co', '64°'], ['seattle-wa', '63°'], ['atlanta-ga', '79°'], ['new-york-ny', '75°'], ['phoenix-az', '103°'], ['el-paso-tx', '96°']] as const) {
+      expect(rain.get(`city[${id}].temp`)?.text, id).toBe(temp);
+      expect(temperature.get(`city[${id}].temp`)?.text, id).toBe(temp);
+    }
+    // Places and Search: the saved places' own values.
+    for (const id of ['seattle-wa', 'atlanta-ga', 'new-york-ny']) expect(rain.of(id)?.get('now.temp')?.text, id).toBe(rain.get(`city[${id}].temp`)?.text);
+    const search = through('/search?mode=capture&q=seattle');
+    const row = search.ids('result').indexOf('seattle-wa');
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(search.get(`result[${row}].temp`)?.text).toBe('63°');
+    // The Map line names the warmest headline city with the chip's own characters.
+    expect(temperature.get('map.line')?.text).toBe(`${temperature.get('city[phoenix-az].temp')?.text} in Phoenix. Cooler behind the rain in Denver.`);
+  });
+  it('30: a city\'s wind on its chip and in the Map line', () => {
+    const wind = through('/map?mode=capture&layer=wind');
+    expect(wind.get('city[omaha-ne].wind')?.text).toBe('21 mph');
+    expect(wind.get('city[albuquerque-nm].wind')?.text).toBe('12 mph');
+    expect(wind.get('map.line')?.text).toBe(`South at ${wind.get('city[omaha-ne].wind')?.text} in Omaha. Gusts to ${wind.get('storm.gust')?.text} near Atlanta.`);
+    // The saved places show their point values (D8): Denver's chip is the reading on Now.
+    expect(wind.get('city[denver-co].wind')?.text).toBe(text(d, 'wind.speed'));
+    expect(wind.get('city[denver-co].gust')?.text).toBe(text(d, 'wind.gust'));
+  });
+  it('31: storm.gust on the storm chip on Map wind, in the Map wind line, on Storm and in the Warning hazard', () => {
+    const wind = through('/map?mode=capture&layer=wind&place=atlanta-ga');
+    expect(wind.get('storm.gust')?.text).toBe('70 mph');
+    expect(wind.get('city[atlanta-ga].gust')?.text).toBe('70 mph');
+    expect(wind.get('map.line')?.text).toContain('Gusts to 70 mph near Atlanta.');
+    expect(wind.get('warning.hazard')?.text).toContain('70 mph wind gusts');
+  });
+  it('37: city.sky is the word of row 62 for city.cloud', () => {
+    const cloud = through('/map?mode=capture&layer=cloud');
+    expect([cloud.get('city[denver-co].cloud')?.text, cloud.get('city[denver-co].sky')?.text]).toEqual(['70%', 'Mostly cloudy']);
+    const cities = ['denver-co', 'atlanta-ga', 'seattle-wa', 'new-york-ny', 'nampa-id', 'phoenix-az', 'chicago-il', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn', 'omaha-ne', 'albuquerque-nm', 'el-paso-tx'];
+    for (const id of cities) {
+      const cover = cloud.get(`city[${id}].cloud`);
+      expect(cover, id).toBeDefined();
+      expect(cloud.get(`city[${id}].sky`)?.text, id).toBe(u.skyWord(cover!.raw as number));
+    }
+    expect(cities.map((id) => cloud.get(`city[${id}].cloud`)?.text)).toEqual(['70%', '96%', '100%', '30%', '30%', '0%', '100%', '10%', '10%', '5%', '35%', '40%', '20%', '10%', '0%']);
+    // Without the fields the saved places still give both, from their own sky cover.
+    expect(screenValues(shown, 'denver-co').get('city[denver-co].sky')?.text).toBe('Mostly cloudy');
   });
   it('31 to 36: the storm over Atlanta', () => {
     const slot = screenValues(shown, 'atlanta-ga');
@@ -449,6 +702,60 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(slot.get('warning.office')?.text).toBe('National Weather Service Peachtree City GA');
     expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
     expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
+  });
+  it('ids(\'city\'): the candidates for a chip in the order of R24 (DATA 7.6): Denver, Atlanta, on wind Omaha, then the other nine anchors, and no other city', () => {
+    const ANCHORS = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'];
+    const rest = ANCHORS.slice(2);
+    expect(through('/map?mode=capture').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect(through('/map?mode=capture&layer=wind').ids('city')).toEqual(['denver-co', 'atlanta-ga', 'omaha-ne', ...rest]);
+    // Temperature names Phoenix and Denver, cloud names anchors alone: the same eleven, the named ones first.
+    expect(through('/map?mode=capture&layer=temperature').ids('city')).toEqual(['denver-co', 'atlanta-ga', ...rest]);
+    expect([...through('/map?mode=capture&layer=cloud').ids('city')].sort()).toEqual([...ANCHORS].sort());
+    expect(through('/map?mode=capture&layer=cloud').ids('city').slice(0, 2)).toEqual(['denver-co', 'atlanta-ga']);
+    // The place in view stands first; a saved place that is no anchor is a candidate only while it is in view.
+    expect(through('/map?mode=capture&place=nampa-id').ids('city')).toEqual(['nampa-id', 'atlanta-ga', 'denver-co', ...rest]);
+    expect(through('/map?mode=capture&layer=wind&place=atlanta-ga').ids('city')).toEqual(['atlanta-ga', 'omaha-ne', 'denver-co', ...rest]);
+    // The count is the list's, every candidate has its name, and the saved places are not this list.
+    const wind = through('/map?mode=capture&layer=wind');
+    expect(wind.count('city')).toBe(12);
+    expect(wind.ids('city').map((id) => wind.get(`city[${id}].name`)?.text)).toEqual(['Denver', 'Atlanta', 'Omaha', 'Phoenix', 'Chicago', 'New York', 'Seattle', 'Miami', 'Dallas', 'Los Angeles', 'San Francisco', 'Minneapolis']);
+    expect(wind.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    // Every chip's value is what the data gives for that city (7.6): a value, or the name alone.
+    for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
+  });
+  it('place.lat, place.lon and place.elevation_m: where each place stands, the very numbers its sun is computed from', () => {
+    // What the data gives on the showcase day. Denver's height is the fixture's own, in its manifest (5.2, D16); the
+    // other four stand at their grid cell's height, from the HOURLY reply of the set.
+    const STANDS: Record<string, [number, number, number]> = {
+      'denver-co': [39.7392, -104.9903, 1609],
+      'nampa-id': [43.5407, -116.5635, 776.0208],
+      'seattle-wa': [47.6062, -122.3321, 73.152],
+      'atlanta-ga': [33.749, -84.388, 305.1048],
+      'new-york-ny': [40.7128, -74.006, 2.1336],
+    };
+    expect(shown.saved).toEqual(Object.keys(STANDS));
+    for (const id of shown.saved) {
+      const slot = through(`/now?mode=capture&place=${id}`);
+      const stands = (['place.lat', 'place.lon', 'place.elevation_m'] as const).map((name) => slot.get(name)?.raw);
+      expect(stands, id).toEqual(STANDS[id]);
+      // The sun of these three numbers is the sun the place's values hold.
+      const times = sky.sunTimes(SHOWN_AT, { latitude: stands[0] as number, longitude: stands[1] as number, elevationM: stands[2] as number });
+      expect(slot.get('sun.rise')?.raw, id).toBe(u.nearestMinute(times.sunriseMs!));
+      expect(slot.get('sun.set')?.raw, id).toBe(u.nearestMinute(times.sunsetMs!));
+    }
+  });
+  it('34, 35, 36: the cloud top, the end time in both forms, and the order of issued, now and until', () => {
+    const slot = screenValues(shown, 'atlanta-ga');
+    expect(slot.get('storm.top')?.text).toBe('50,000 ft');
+    expect(slot.get('storm.untilTime')?.text).toBe('11:00 PM EDT');
+    expect(slot.get('storm.untilTime')?.short).toBe('11 PM EDT');
+    expect([slot.get('storm.until')?.text, slot.get('storm.until')?.short]).toEqual(['Until 11:00 PM EDT', 'until 11 PM EDT']);
+    expect(screenValues(shown, 'atlanta-ga', undefined, 'rain').get('map.line')?.text).toBe(`Thunderstorms ${slot.get('storm.until')?.short}.`);
+    const issued = slot.get('warning.issued')!.raw as number;
+    const until = slot.get('storm.untilTime')!.raw as number;
+    expect(issued).toBeLessThanOrEqual(shown.instantMs);
+    expect(until).toBeGreaterThan(shown.instantMs);
+    expect(at('atlanta-ga').values['place.time']?.text).toBe('9:42 PM');
   });
   it('38: the moon', () => {
     expect(text(d, 'moon.lit')).toBe('21%');
@@ -469,5 +776,68 @@ describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own 
     const shown = setValues(await diskSet(join(KINDS, key)), 'showcase');
     expect(shown.places[0]!.kind).toBe(key);
     expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
+  });
+});
+
+describe('40 (SCREENS 7): no string of the copy file is typed a second time in src/data', () => {
+  // The values module writes with the copy file's own strings. A quoted string in src/data that is, letter for
+  // letter, a string of the copy file is a second place, unless it is a word of the data itself: those are listed
+  // here by file, each with its reason. `src/data/astro/` is not read here: it is the stage's.
+  const DATA_WORDS: Record<string, Record<string, string>> = {
+    'parse.ts': { FORECAST: 'the name of the reply of DATA 3.1, in the reader\'s own message' },
+    'zones.ts': { '-': 'the separator inside a place id' },
+    'regions.ts': {
+      NE: 'the postal code of Nebraska',
+      'Great Lakes': 'a region of DATA 3.11, its own list: not the Map title of R22',
+      California: 'a region of DATA 3.11',
+      Southwest: 'a region of DATA 3.11',
+    },
+    'states.ts': { California: 'the name of the state, in the list of states' },
+    'storm.ts': { HAZARD: 'a marker in the warning\'s own text', SOURCE: 'a marker in the warning\'s own text', IMPACT: 'a marker in the warning\'s own text' },
+    'units.ts': { mph: 'a unit code of the replies', mi: 'a unit code of the replies', percent: 'a unit code of the replies', '-': 'the sign of an offset in an ISO time' },
+    'values.ts': { Cancel: 'the message type of the ALERTS reply', 'Tornado Warning': 'the event name of the ALERTS reply', 'Severe Thunderstorm Warning': 'the event name of the ALERTS reply' },
+  };
+  const phrases = new Set<string>();
+  const gather = (value: unknown): void => {
+    if (typeof value === 'string') phrases.add(value);
+    else if (Array.isArray(value)) value.forEach(gather);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(gather);
+  };
+  gather(copy);
+  const DIR = join(__dirname, '..', 'src', 'data');
+  const filesOf = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? (entry.name === 'astro' ? [] : filesOf(join(dir, entry.name))) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []));
+  /** Every quoted string of a file, comments left out. */
+  const stringsOf = (file: string): string[] => {
+    const code = readFileSync(file, 'utf8').split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+    return [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((found) => (found[1] ?? found[2] ?? found[3] ?? '').replace(/\\'/g, "'"));
+  };
+
+  it('holds the copy file\'s strings to compare with', () => {
+    expect(phrases.size).toBeGreaterThan(250);
+    expect(filesOf(DIR).length).toBeGreaterThan(15);
+  });
+  it('40: a quoted string that is a string of the copy file is a word of the data itself, and nothing else', () => {
+    const second: string[] = [];
+    const used = new Set<string>();
+    for (const file of filesOf(DIR)) {
+      const name = file.slice(DIR.length + 1);
+      for (const text of stringsOf(file)) {
+        if (!phrases.has(text)) continue;
+        if (DATA_WORDS[name]?.[text] !== undefined) used.add(`${name}: ${text}`);
+        else second.push(`${name}: ${text}`);
+      }
+    }
+    expect(second).toEqual([]);
+    // No reason is kept for a word that is no longer there.
+    expect(Object.entries(DATA_WORDS).flatMap(([name, words]) => Object.keys(words).map((text) => `${name}: ${text}`)).filter((entry) => !used.has(entry))).toEqual([]);
+  });
+  it('40: no phrase of two words or more of the copy file stands inside a longer string of src/data', () => {
+    const inside: string[] = [];
+    const long = [...phrases].filter((phrase) => phrase.includes(' ') && phrase.length >= 8);
+    for (const file of filesOf(DIR)) {
+      for (const text of stringsOf(file)) for (const phrase of long) if (text !== phrase && text.includes(phrase)) inside.push(`${file.slice(DIR.length + 1)}: ${phrase}`);
+    }
+    expect(inside).toEqual([]);
   });
 });

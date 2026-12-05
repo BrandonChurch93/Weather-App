@@ -1,20 +1,21 @@
 // The shared Now staging: what every one of the 25 kinds has on Now. It sets
 // the camera at its rest value (kit/spec/MOTION.md 12.2), reads the air from
 // `config.kinds`, and places the sky, the water, the hour ring of iPad and
-// iPhone and the row of platforms with an icon over each (12.3). A kind's own
+// iPhone with its mark, and the row of platforms with an icon over each (12.3). A kind's own
 // folder says what stands on the axis (the sculpture, its weather, the sky's
 // bodies) and hands it in as `own`. This folder has no `index.ts`: it is not
 // a unit's scene, and the scenes are found by folder.
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import { metresPerPx, restCamera } from '../camera';
+import { metresPerPx, restCamera, ringFraming } from '../camera';
 import { iconCodeOf } from '../contract';
-import { ringHourAt } from '../ring';
+import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
+import { closeupAsked, closeupRest } from './closeup';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_COUNT, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, SCULPTURE_DEPTH_SHARE } from './settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
 
 /** The parts every kind's Now places or may place; each keeps the name `rainbow` gave it. */
 export const SHARED_PARTS = ['sky', 'light', 'water', 'hour-ring', 'platforms', 'small-icons'] as const;
@@ -126,6 +127,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const objects: WorldObject[] = [place(WORLD_SKY, 'sky', [0, 0, 0], [0, 0, 0]), place(WORLD_WATER, 'water', [0, 0, 0], [0, 0, 0])];
   objects.push(...spec.own({ ...base, air, place }));
 
+  // The close-up (D126): the same world, the camera nearer, and nothing of what stands under the interface's words.
+  if (closeupAsked(format)) return { camera: restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg), air, objects };
+
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   const seen = camera.ring[layout].seen;
   if (seen) {
@@ -136,27 +140,44 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     for (let hour = 0; hour < RING_HOURS; hour += 1) {
       const turnDeg = (WHOLE_TURN_DEG * hour) / RING_HOURS;
       const position: Vec3 = [centre[0] + radius * Math.sin(turnDeg * RAD), centre[1] + radius * Math.cos(turnDeg * RAD), centre[2]];
+      // The box is the small sculpture's: upright, facing the camera, not turned with the ring (settings.ts, `RING_HOUR_BOX`).
       // The hour that stands at this clock position, and its icon's code from `hour[k].icon` (null with no value).
       const { hoursAhead, k } = ringHourAt(input.worldMs, input.place.utcOffsetMinutes, hour);
-      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(input.values, `hour[${k}].icon`) }, [0, 0, -turnDeg]));
+      objects.push(place(`now.ring.hour.${hour}`, 'hour-ring', position, box, { hour, of: RING_HOURS, hoursAhead, k, code: iconCodeOf(input.values, `hour[${k}].icon`) }));
     }
+    // The mark, the ring's hand: at the clock position of the hour the pointer or the film touches (`hourTouched`, an hour of the
+    // place's local day), or of the time now when none is touched. It is staged after the twelve hours, under the ring's own part.
+    const touched = input.hourTouched ?? null;
+    const hourOfDay = touched === null ? hourOfLocalDay(input.worldMs, input.place.utcOffsetMinutes) : touched;
+    const clockDeg = clockDegOfHour(hourOfDay);
+    const markBox: Vec3 = [radius * RING_MARK_BOX[0], radius * RING_MARK_BOX[1], radius * RING_MARK_BOX[2]];
+    objects.push(place(RING_MARK_ID, 'hour-ring', [centre[0] + radius * Math.sin(clockDeg * RAD), centre[1] + radius * Math.cos(clockDeg * RAD), centre[2]], markBox, { mark: true, touched: touched !== null, hourOfDay, clockDeg }, [0, 0, -clockDeg]));
   }
 
-  // The row of platforms: they lie on the water in front of the sculpture, centred on the axis, with an icon over each (MOTION 12.3).
+  // The row of platforms: they lie on the water in front of the sculpture, each under its day's word, with an icon over each (MOTION 12.3).
   const plates = camera.plates[layout];
   const count = PLATE_COUNT[layout];
-  const thick = plates.widthM * PLATE_THICK_SHARE;
-  const side = plates.widthM * ICON_SIDE_SHARE;
-  const z = rest.distanceM - plates.distanceM;
-  // Where the row's middle is measured it stands there, each plate under its day's word; elsewhere about the axis.
+  // The config's width, pitch and distance are solved as if the plate's seen row lay in the water's plane; the row is the top face's
+  // (settings.ts, `PLATE_DRAUGHT_SHARE`). Carried up the line of sight to the top face, each of the three is this share of itself, and
+  // the plate is seen as wide, as far apart and on the same row as the config's numbers say.
+  const topShare = PLATE_THICK_SHARE * (1 - PLATE_DRAUGHT_SHARE);
+  const nearer = rest.heightM / (rest.heightM + topShare * plates.widthM);
+  const plateWidth = plates.widthM * nearer;
+  const thick = plateWidth * PLATE_THICK_SHARE;
+  const side = plateWidth * ICON_SIDE_SHARES[layout];
+  const z = rest.distanceM - plates.distanceM * nearer;
+  // The row's middle stands on the mean of the seven middles measured on the approved picture.
   const seenX = PLATES_SEEN_X[layout];
-  const middle = seenX ? (seenX.reduce((sum, x) => sum + x, 0) / seenX.length - rest.axisX) * metresPerPx(config, layout, plates.distanceM) : 0;
+  const middle = (seenX.reduce((sum, x) => sum + x, 0) / seenX.length - rest.axisX) * metresPerPx(config, layout, plates.distanceM * nearer);
   for (let index = 0; index < count; index += 1) {
-    const x = middle + (index - (count - 1) / 2) * plates.pitchM;
+    const x = middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
-    objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plates.widthM, thick, plates.widthM], { index, phase }));
-    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plates.widthM * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, code: iconCodeOf(input.values, `day[${index}].icon`) }));
+    // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
+    const shear = (PLATE_SHEAR_SHARE * x) / (rest.distanceM - z);
+    objects.push(place(`now.plate.${index}`, 'platforms', [x, thick / 2, z], [plateWidth, thick, plateWidth], { index, phase, shear }));
+    objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) }));
   }
 
-  return { camera: restCamera(config, format, rest, kind.headingDeg), air, objects };
+  // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
+  return { camera: restCamera(config, format, rest, kind.headingDeg, ringFraming(config, format)), air, objects };
 }

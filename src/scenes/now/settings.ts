@@ -1,6 +1,6 @@
 // Named settings of the shared Now stand-in stage (every kind's Now): the sizes
 // of boxes no config key gives. Starting numbers, chosen by eye on the three Now pictures; none
-// is measured but the icon's two. They go when the built parts bring their own shapes.
+// is measured but the plates' middles and the icon's two. They go when the built parts bring their own shapes.
 
 import type { Layout } from '../../core/config';
 
@@ -9,34 +9,93 @@ export const SCULPTURE_DEPTH_SHARE = 0.5;
 
 /** The hours marked on the ring, one box each, at their clock positions. */
 export const RING_HOURS = 12;
-/** An hour's box: across the ring, along it and through it, as shares of the ring's radius. */
-export const RING_HOUR_BOX = [0.07, 0.16, 0.07] as const;
+/**
+ * An hour's box, the box of the small sculpture that stands at it (a star cluster, a sun, a moon, a cloud): its width, height and depth
+ * as shares of the ring's radius. It stands upright, facing the camera, its middle on the ring's centre line; it does not turn with the
+ * ring. MEASURED on approved iPad 01 and iPhone 01 (Dec 5, 2026, the ring unwrapped about its fitted circle and read against a grid,
+ * to about 2 px): the twelve are 33 to 60 px across and 41 to 62 px high on iPad (ring radius 182 px: 0.18 to 0.34, most near 0.29)
+ * and 19 to 33 px across, 27 to 40 px high on iPhone (radius 121 px: 0.16 to 0.33, most near 0.26). One real size for both layouts:
+ * 0.27 of the radius, 0.059 m, seen 49 px on iPad and 32 px on iPhone. The depth is half the side, as the sculpture's is.
+ */
+export const RING_HOUR_BOX = [0.27, 0.27, 0.135] as const;
+/**
+ * The ring's own glass, for its builder (`ringStaged` in `src/scenes/ring.ts` hands these on in metres). MEASURED on the same two
+ * pictures: the band is a round tube 10 to 11 px thick on iPad and 6 to 7 px on iPhone (0.055 of the radius); on its inner side it
+ * carries a tick every 6 degrees, 60 to the turn, 12 px long on iPad and 7 to 8 px on iPhone (0.065 of the radius).
+ */
+export const RING_TUBE_SHARE = 0.055;
+export const RING_TICKS = 60;
+export const RING_TICK_SHARE = 0.065;
+
+/**
+ * The mark on the ring (kit/spec/SCREENS.md screen 1: the point of light, the ring's hand): its box across the ring, along it and through
+ * it, as shares of the ring's radius. It stands on the ring's centre line at the clock position of the hour touched, or of the time now
+ * when no hour is touched. A starting number; the ring's builder brings the light.
+ */
+export const RING_MARK_BOX = [0.1, 0.1, 0.04] as const;
+/** The id of the mark; it is staged after the twelve hours, under the ring's own part. */
+export const RING_MARK_ID = 'now.ring.mark';
 
 /** The plates in the row. */
 export const PLATE_COUNT: Readonly<Record<Layout, number>> = { desktop: 7, ipad: 7, iphone: 7 };
 /**
  * Where the plates' middles are seen on the reference frame, CSS px across, one under each day's word (TODAY to the sixth day after).
- * MEASURED on approved iPhone 01 Now (Dec 5, 2026): the middle of each plate's bright rim on the rows 2092 to 2112 of the 1179 px picture,
- * to about a third of a CSS px. The row stands about the mean of them, at the config's pitch (their own pitch is 53.8 CSS px).
- * Null: not measured, and the row stands about the axis.
+ * MEASURED on the three approved Now pictures (Dec 5, 2026) by one method: the columns where the picture, smoothed over 9 px, is
+ * brighter than 70 of 255 on at least three rows of the plates' top faces (Desktop 01 rows 1270 to 1300 of the 2816 px picture, iPad 01
+ * rows 1414 to 1442 of the 2388 px one, iPhone 01 rows 2085 to 2115 of the 1179 px one), each plate's middle being the middle of its
+ * run; iPad's seventh plate is darker and is read at 45 of 255. iPhone's are even to a third of a px (pitch 53.8). Desktop's and iPad's
+ * are not: the best even row misses Desktop's by up to 3.4 px (pitch 164.1) and iPad's by up to 1.2 px (pitch 137.4).
+ * The staged row is even: it stands about the mean of the seven, at the config's pitch.
  */
-export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[] | null>> = {
-  desktop: null,
-  ipad: null,
+export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
+  desktop: [209.0, 376.8, 543.0, 703.2, 865.5, 1031.2, 1197.2],
+  ipad: [188.8, 326.8, 463.0, 600.2, 736.2, 874.0, 1014.2],
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
 /** A plate's thickness as a share of its width. */
 export const PLATE_THICK_SHARE = 0.12;
 /**
+ * How deep the built plate floats, as a share of its thickness: the same number as `PLATE.draughtShare` in
+ * `src/world/family/settings.ts`, whose builder lowers the plate by it from the staged box (a test holds the two equal). The staged box
+ * stands with its foot on the resting water; the plate's top face is seen `1 - PLATE_DRAUGHT_SHARE` of the thickness over the water.
+ * It is here because the row's place is solved from the top face: `kit/spec/MOTION.md` 2.5 reads the plates on the rows 643, 715 and
+ * 698, which are the rows of the top faces' middles (MEASURED on the three pictures, Dec 5, 2026: the widest rows of the rims are
+ * 642 to 644, 712 to 718 and 697 to 704), and 12.3 solves width, pitch and distance as if that row lay in the water's plane. A plate
+ * staged so stood its top face 16, 14 and 10 px over the picture's row (the built plate, lowered by its draught, about 8 on Desktop).
+ * `stage.ts` carries the solve up the line of sight to the top face: every one of the three lengths times one share, a little under 1.
+ */
+export const PLATE_DRAUGHT_SHARE = 0.33;
+/**
  * The box of the icon over a plate: its side and the gap under it, as shares of the plate's width. The built icon's
  * size has one source, `ICON.spanShare` in `src/world/family/settings.ts` (D77: 0.68 of its plate's width, read off
- * Desktop 01 by the builder of the plates and small icons, which sizes the icon from its plate and takes only its
- * middle from this box); the side here is the same number, for the stand-in of a code not built yet. The gap holds the
- * box's middle 0.53 of the width over the water (the plate's thickness, the gap and half the side), MEASURED by that
- * builder on the three Now pictures (Dec 5, 2026).
+ * Desktop 01 by the builder of the plates and small icons, which sizes the icon from its plate and places it from the
+ * plate too); the side here is the same number, for the stand-in of a code not built yet. The gap is the one at which
+ * this box and the built icon coincide (the lead's word, Dec 5, 2026, 3:59 AM MT): that builder stands the icon's foot
+ * 0.06 of the width over the plate's top face, which it draws 0.04 of the width (the draught) under the staged box's top.
  */
 export const ICON_SIDE_SHARE = 0.68;
-export const ICON_GAP_SHARE = 0.07;
+export const ICON_GAP_SHARE = 0.02;
+/**
+ * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
+ * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot
+ * they stand 0.66 to 0.73 of the plate's width on Desktop (suns 89 px of 132.3), 0.68 to 0.71 on iPhone (suns 34.2 px of 49.35)
+ * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). Desktop and iPhone keep
+ * `ICON_SIDE_SHARE`. iPad's reading is 0.64 (the mean of its suns and its rain cloud) and iPad stands at it (the lead's D128): a move
+ * between two layouts eases the icon's share between the two layouts' own (`src/motion/`, the keeper's `d0dcb63`).
+ */
+export const ICON_SIDE_SHARE_IPAD_MEASURED = 0.64;
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: ICON_SIDE_SHARE_IPAD_MEASURED, iphone: ICON_SIDE_SHARE };
+
+/**
+ * FITTED (the lead's D111, Dec 5, 2026): how much of the lens's lean the row takes back, 0 to 1. A level disc off the camera's
+ * axis is imaged sheared, its near edge pushed outward: Desktop's seven plates are seen 146.7, 138.9, 134.1, 132.6, 134.1, 138.9,
+ * 146.6 px wide where the picture's are 132 each and level (STATED by the builder of the plates, by formula). Each plate and the
+ * icon over it carry `values.shear`: this share times X / Z, with X and Z the group's middle across and along the rest camera's
+ * axis. The drawer shears the group in the ground plane about its own middle, x' = x + shear * z, z measured away from the
+ * camera, so the group's depth axis lies along the sight line to its middle. At 1 the lean and the stretch are gone to first
+ * order; 0 leaves the plates as the lens gives them.
+ */
+export const PLATE_SHEAR_SHARE = 1;
 
 /**
  * The air's fields the value map carries and the value names of each, the
@@ -66,3 +125,21 @@ export const AIR_FROM_VALUES = {
  */
 export const BORN = 'born';
 export const BORN_FULL = 1;
+
+/**
+ * The close-up (the lead's D126): the fourth judged still of a kind's Now,
+ * the showcase framing with no interface. The address takes it in capture on
+ * Desktop with `diag=closeup` (and `ui=0` for no interface); live no address
+ * holds `diag`, so no visitor sees it.
+ */
+export const CLOSEUP_VIEW = 'closeup';
+export const CLOSEUP_LAYOUT = 'desktop';
+/**
+ * Where the sculpture's glass and the horizon are seen on the approved
+ * picture `showcase-rainbow` (references/approved/showcases/, Rain With a
+ * Rainbow), CSS px of Desktop's reference frame (the picture at half size,
+ * 1408 by 792): measured on a 10 px grid, Dec 5, 2026. The camera is solved
+ * from these for the sculpture's size and side only (a look comparison, not a
+ * camera match).
+ */
+export const CLOSEUP_SEEN = { box: { x0: 408, x1: 1064, y0: 90, y1: 487 }, horizonY: 616 } as const;

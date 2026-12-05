@@ -9,11 +9,16 @@
 //   - screen 15: the screen underneath is behind Search on Desktop and iPad, a plain dark ground on iPhone;
 //   - SCREENS.md 10: the review menu, every setting as an address query, on the three layouts; never in capture;
 //   - Addresses: the frame's time is what the interface reads in capture.
+//   - SCREENS "Moving the map": the Map's fingers tell the runtime's hand, and the rested view is written by replace.
+//   - D197, D214: the tab pill's lit inner pill travels over 1 beat between tabs, page and canvas alike, the lit word
+//     turning at the half of it; it fades under reduced motion.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { chromium } from 'playwright-core';
+import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -112,12 +117,17 @@ await withApp(async ({ browser, origin }) => {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => done())));
     return page.evaluate(read);
   };
+  // A still's own limit. The library's 30 s is a default, not a rule of the kit: on a machine with no
+  // graphics card a live Desktop frame takes 7 to 9 s and a screenshot waits about three of them
+  // (MEASURED by the lead, Dec 5, 2026, on the tenth and the eleventh join: 24 to 34 s). The page's other
+  // waits in this file are 120 s; so is this one. What the checks assert is unchanged.
+  const SHOT_MS = 120000;
   const still = async (page, name) => {
     const box = await page.evaluate(() => {
       const r = document.querySelector('[data-frame="app"]').getBoundingClientRect();
       return { x: r.left, y: r.top, width: r.width, height: r.height };
     });
-    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png', clip: box });
+    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png', clip: box, timeout: SHOT_MS });
     record.stills.push(`${name}.png`);
   };
 
@@ -285,44 +295,90 @@ await withApp(async ({ browser, origin }) => {
     if (seen.review !== null || (await page.evaluate(() => document.querySelector('[data-review]') !== null))) failures.push('the review menu is in a page without review=1');
     await context.close();
   }
-  // Hover and pressed (D24; MOTION 9.6): a control of type is full white under the pointer and 80% white while
-  // pressed; a control that is a glass panel brightens; the state is the app's (`data-state`), set in the frame
-  // the pointer lands on, and the control's box does not move.
+  // Hover and pressed (D24, D74; MOTION 9.6), on a live page whose time is stepped by hand (Playwright's clock): the
+  // state is the app's (`data-state`), set in the frame the pointer lands on; the look comes from motion time:
+  // under the pointer the type is on its way a quarter beat later (three quarters of it, `settle`) and full white
+  // at half a beat; pressed it is 80% white at once; let go, it is still on its way half a beat later and at rest
+  // on the beat. A control that is a glass panel brightens by the same share, and the control's box never moves.
   {
-    const { page, context, problems } = await open('desktop', '/index.html?size=desktop&data=showcase#/wind', { width: 1440, height: 900 });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
+    await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
+    // `gate=off`: stepped time, so every step must draw (src/app/frameGate.ts).
+    await page.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/wind`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    const beatMs = (await page.evaluate(() => window.drawn.info().barSeconds)) * 250;
+    const step = (ms) => page.clock.fastForward(ms);
     const look = (control) =>
       page.evaluate((name) => {
         const el = document.querySelector(`[data-interface] [data-control="${name}"]`);
         const word = el.querySelector('span:not([data-target])') ?? el;
         const box = el.getBoundingClientRect();
-        return { state: el.dataset.state, colour: getComputedStyle(word).color, glass: getComputedStyle(el, '::before').backgroundColor, x: box.left + box.width / 2, y: box.top + box.height / 2, box: [box.left, box.top, box.width, box.height].join(',') };
+        const colour = getComputedStyle(word).color;
+        const parts = colour.match(/[\d.]+/g).map(Number);
+        const glass = (getComputedStyle(el, '::before').backgroundColor.match(/[\d.]+/g) ?? []).map(Number);
+        return {
+          state: el.dataset.state,
+          colour,
+          white: parts.length > 3 ? parts[3] : 1,
+          share: el.style.getPropertyValue('--look') === '' ? null : Number(el.style.getPropertyValue('--look')),
+          glass: glass.length > 3 ? glass[3] : glass.length === 3 ? 1 : 0,
+          bars: window.drawn.info().motionTime,
+          x: box.left + box.width / 2,
+          y: box.top + box.height / 2,
+          box: [box.left, box.top, box.width, box.height].join(','),
+        };
       }, control);
+    const about = (a, b, by = 0.004) => Math.abs(a - b) <= by;
     const pressLook = {};
+    // Past the opening, so nothing else moves a part.
+    await step(beatMs * 10);
     for (const control of ['tab:map', 'back', 'page:humidity']) {
+      const label = `hover and pressed, ${control}`;
       await page.mouse.move(5, 5);
+      await step(beatMs * 2);
       const rest = await look(control);
       await page.mouse.move(rest.x, rest.y);
+      const landed = await look(control);
+      await step(beatMs / 4);
+      const onTheWay = await look(control);
+      await step(beatMs / 4);
       const hover = await look(control);
       await page.mouse.down();
       const pressed = await look(control);
       await page.mouse.move(5, 5);
       await page.mouse.up();
+      const letGo = await look(control);
+      await step(beatMs / 2);
+      const goingBack = await look(control);
+      await step(beatMs / 2);
       const after = await look(control);
-      pressLook[control] = { rest: rest.colour, hover: hover.colour, pressed: pressed.colour, glass: [rest.glass, hover.glass, pressed.glass] };
-      const label = `hover and pressed, ${control}`;
-      if (rest.state !== 'rest' || hover.state !== 'hover' || pressed.state !== 'pressed' || after.state !== 'rest') failures.push(`${label}: states ${rest.state}, ${hover.state}, ${pressed.state}, ${after.state}`);
-      if (hover.colour !== 'rgb(255, 255, 255)') failures.push(`${label}: under the pointer the type is ${hover.colour}`);
-      if (pressed.colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`${label}: pressed, the type is ${pressed.colour}`);
-      if (after.colour !== rest.colour) failures.push(`${label}: after release the type is ${after.colour}, at rest it was ${rest.colour}`);
-      if (hover.box !== rest.box || pressed.box !== rest.box) failures.push(`${label}: the control moved (${rest.box} to ${hover.box} to ${pressed.box})`);
+      pressLook[control] = { rest: rest.colour, landed: landed.colour, quarterBeat: [onTheWay.share, onTheWay.colour], hover: hover.colour, pressed: pressed.colour, letGo: letGo.colour, halfBeatAfter: [goingBack.share, goingBack.colour], after: after.colour, glass: [rest.glass, onTheWay.glass, hover.glass, pressed.glass, after.glass] };
+      if (rest.state !== 'rest' || landed.state !== 'hover' || hover.state !== 'hover' || pressed.state !== 'pressed' || letGo.state !== 'rest' || after.state !== 'rest') failures.push(`${label}: states ${rest.state}, ${landed.state}, ${hover.state}, ${pressed.state}, ${letGo.state}, ${after.state}`);
+      if (rest.share !== null) failures.push(`${label}: at rest the control writes a look (${rest.share})`);
+      if (landed.colour !== rest.colour) failures.push(`${label}: in the frame the pointer lands on the type is ${landed.colour}, at rest ${rest.colour}`);
+      if (onTheWay.share === null || !about(onTheWay.share, 0.75) || !about(onTheWay.white, rest.white + (1 - rest.white) * 0.75)) failures.push(`${label}: a quarter beat on, the look is ${onTheWay.share} and the type ${onTheWay.colour} (rest ${rest.colour})`);
+      if (hover.colour !== 'rgb(255, 255, 255)' || hover.share !== 1) failures.push(`${label}: half a beat on, under the pointer, the type is ${hover.colour} (look ${hover.share})`);
+      if (!about(pressed.white, 0.8) || pressed.bars !== hover.bars) failures.push(`${label}: pressed, in the same frame, the type is ${pressed.colour}`);
+      if (!about(letGo.white, 0.8)) failures.push(`${label}: in the frame it is let go the type is ${letGo.colour}`);
+      if (goingBack.share === null || goingBack.share === 0 || Math.abs(goingBack.share) > 0.5) failures.push(`${label}: half a beat after letting go the look is ${goingBack.share}`);
+      if (after.colour !== rest.colour || after.share !== null) failures.push(`${label}: a beat after letting go the type is ${after.colour} (look ${after.share}), at rest it was ${rest.colour}`);
+      if ([landed, onTheWay, hover, pressed, letGo, goingBack, after].some((one) => one.box !== rest.box)) failures.push(`${label}: the control moved (${rest.box} to ${hover.box} to ${pressed.box})`);
       const isGlass = control === 'back';
-      const lit = (colour) => colour === 'rgba(255, 255, 255, 0.08)';
-      if (isGlass ? !(lit(hover.glass) && lit(pressed.glass)) || lit(rest.glass) : lit(hover.glass) || lit(pressed.glass)) failures.push(`${label}: glass ${rest.glass}, ${hover.glass}, ${pressed.glass}`);
+      if (isGlass ? !(about(hover.glass, 0.08) && about(pressed.glass, 0.08) && about(onTheWay.glass, 0.06) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
     }
     // A press that is let go off the control does nothing; the address is still Wind.
     if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
     record.pressLook = pressLook;
     for (const problem of problems) failures.push(`hover and pressed: ${problem}`);
+    console.log(`look: hover in half a beat (a quarter beat on: ${JSON.stringify(pressLook['tab:map'].quarterBeat)}), pressed in the frame, let go in 1 beat, on 3 controls by the page's stepped time`);
     await context.close();
   }
   // The hours' hand and the time bar are the runtime's, handed to the screens (`props.hours`, `props.timeBar`):
@@ -338,13 +394,26 @@ await withApp(async ({ browser, origin }) => {
     const dragged = await shown();
     record.hours = { atRest, nowHour, dragged };
     if (atRest !== null) failures.push(`hours: at rest the interface reads ${atRest}, wanted nothing`);
-    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowHour + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} the interface reads ${dragged}`);
+    // The time now goes on while the frames are drawn (a frame of the world takes seconds here): the hand is read against the time now after them.
+    const nowAfter = await page.evaluate(() => window.drawn.hours.nowHour());
+    if (dragged === null || !(Number(dragged) > nowHour && Number(dragged) <= nowAfter + 3.001)) failures.push(`hours: after a drag 3 hours on from ${nowHour} (${nowAfter} after the frames) the interface reads ${dragged}`);
     await page.evaluate(() => window.drawn.hours.letGo());
     await page.evaluate(() => { location.hash = '#/map'; });
     await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'map' && !document.querySelector('[data-interface]').dataset.move, null, { timeout: 60000 });
     const knobAtRest = await page.evaluate(() => document.querySelector('[data-interface]').dataset.timeBar ?? null);
     await page.evaluate(() => window.drawn.timeBar.play());
-    const moved = await page.waitForFunction(() => Number(document.querySelector('[data-interface]').dataset.timeBar) > 0, null, { timeout: 30000 }).then(() => true, () => false);
+    // Counted in drawn frames, not in seconds (the lead's merge fix, O9): with the hand on its way back to now, the first two
+    // frames of the move to the Map took 10 s and 19 s in this machine's software drawing, and the interface reads the bar a
+    // frame late, so a wait of 30 s ended before the knob was read. The knob must have left NOW within twelve frames.
+    const moved = await page.evaluate(() => new Promise((done) => {
+      let left = 12;
+      const step = () => {
+        if (Number(document.querySelector('[data-interface]').dataset.timeBar) > 0) done(true);
+        else if (left-- > 0) requestAnimationFrame(step);
+        else done(false);
+      };
+      requestAnimationFrame(step);
+    }));
     record.timeBar = { atRest: knobAtRest, moved };
     if (Number(knobAtRest) !== 0) failures.push(`time bar: at rest the knob is ${knobAtRest} hours from NOW`);
     if (!moved) failures.push('time bar: after play() the knob never left NOW');
@@ -395,6 +464,7 @@ await withApp(async ({ browser, origin }) => {
   {
     record.panels = {};
     let compared = 0;
+    let own = 0;
     let worst = 0;
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
@@ -420,9 +490,11 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
+            // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
+            if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
           };
-          return { layout: face.dataset.layout, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
+          return { layout: face.dataset.layout, width: app.width, height: app.height, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
         });
         const key = `${size} /${route}`;
         record.panels[key] = seen;
@@ -431,20 +503,946 @@ await withApp(async ({ browser, origin }) => {
         for (const row of seen.rows) {
           if (row.page === undefined) failures.push(`panels ${key}: ${row.id} is not a part this check knows`);
           else if (row.page === null) failures.push(`panels ${key}: ${row.id} is told at ${JSON.stringify(row.told)} and the page draws no such control`);
-          else {
+          else if (row.page === 'canvas') {
+            own += 1;
+            const { x, y, width, height } = row.told;
+            if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
             worst = Math.max(worst, miss);
             if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, on the page ${JSON.stringify(row.page)} (${miss.toFixed(2)} px off)`);
           }
         }
+        // Now on Desktop: the six icons of the hours list and the four glyphs of the readings (SCREENS 4).
+        if (key === 'desktop /') {
+          const hours = seen.rows.filter((row) => /^hour:\d+:icon$/.test(row.id)).length;
+          const glyphs = seen.rows.filter((row) => /^reading:[a-z]+:glyph$/.test(row.id)).length;
+          if (hours !== 6 || glyphs !== 4) failures.push(`panels ${key}: ${hours} hour icons and ${glyphs} reading glyphs told, wanted 6 and 4`);
+        }
         for (const problem of problems) failures.push(`panels ${key}: ${problem}`);
         await context.close();
       }
     }
+    // What the runtime hands the world (`RuntimeOptions.face`, read by `readout('face')`) is the page's own answer,
+    // box for box, on a frame at rest and inside a move. Told, not failed, on a tree whose runtime does not ask yet.
+    {
+      const { page, context, problems } = await open('desktop', '/index.html?mode=capture&size=desktop&drawer=standins#/');
+      const pair = async () => page.evaluate(() => {
+        let handed = null;
+        try {
+          handed = window.drawn.readout('face', window.drawn.info().motionTime);
+        } catch {
+          handed = undefined;
+        }
+        const own = window.drawn.interfacePanels();
+        return { handed: handed ?? null, asked: handed !== undefined, own: { panels: own.panels, icons: own.icons } };
+      });
+      await page.evaluate(() => window.drawn.frame(600));
+      const rest = await pair();
+      await page.evaluate(() => window.drawn.setMove({ from: '/', to: '/wind', startedAtBars: 0 }, null, 0.95));
+      const moving = await pair();
+      record.panels.handed = { rest: rest.handed ? rest.handed.panels.length + rest.handed.icons.length : null, moving: moving.handed ? moving.handed.panels.length + moving.handed.icons.length : null };
+      if (rest.handed === null) screenFindings.push('the runtime on this tree hands the world no face yet (`RuntimeOptions.face`): the page gives it, the keeper\'s side asks for it once it is on main');
+      else {
+        for (const [name, one] of [['at rest', rest], ['in the move Now to Wind at share 0.95', moving]]) {
+          if (JSON.stringify(one.handed) !== JSON.stringify(one.own)) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
+        }
+        const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
+        if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
+        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
+      }
+      for (const problem of problems) failures.push(`face: ${problem}`);
+      await context.close();
+    }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
+  }
+
+  // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
+  // while it holds a letter, the clear button: an 18 px disc 13 px from the field's right edge, its target inside the
+  // field, named aloud from copy. Pressed, it empties the field, Search stays open and the field keeps the focus.
+  {
+    record.field = {};
+    for (const size of ['desktop', 'ipad', 'iphone']) {
+      const fieldWidth = { desktop: 300, ipad: 236, iphone: 289 }[size];
+      const seenAt = (page) => page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const box = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, width: b.width, height: b.height }; };
+        const field = face.querySelector('label[data-control="search-field"]');
+        const clear = face.querySelector('[data-control="clear"]');
+        const input = field ? field.querySelector('input') : null;
+        return {
+          route: face.dataset.route, field: box(field), halo: field ? getComputedStyle(field).boxShadow : '', clear: box(clear), spoken: clear ? clear.getAttribute('aria-label') : null,
+          target: clear ? box(clear.querySelector('[data-target]')) : null, value: input ? input.value : null, focusOnInput: document.activeElement === input, q: new URL(location.href).searchParams.get('q'),
+        };
+      });
+      const widths = [];
+      if (size !== 'iphone') {
+        for (const route of ['', 'tonight', 'week', 'wind', 'moon', 'map', 'storm', 'warning', 'search', 'places', 'sources']) {
+          const { page, context } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/${route}`);
+          const seen = await seenAt(page);
+          widths.push(seen.field ? seen.field.width : null);
+          if (!seen.field || Math.abs(seen.field.width - fieldWidth) > 0.5) failures.push(`field ${size} /${route}: ${seen.field ? seen.field.width : 'no field'} wide, wanted ${fieldWidth} (D73)`);
+          if (route !== 'search' && / 4px/.test(seen.halo)) failures.push(`field ${size} /${route}: a halo at rest`);
+          if (seen.clear) failures.push(`field ${size} /${route}: a clear button on an empty field`);
+          await context.close();
+        }
+      }
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}&q=Sea#/search`);
+      const seen = await seenAt(page);
+      const key = `field ${size} in use`;
+      if (!seen.field || Math.abs(seen.field.width - fieldWidth) > 0.5) failures.push(`${key}: ${seen.field ? seen.field.width : 'no field'} wide, wanted ${fieldWidth}`);
+      if (!/rgba\(255, 255, 255, 0\.07\) 0px 0px 0px 4px/.test(seen.halo)) failures.push(`${key}: no 4 px halo of 7% white (${seen.halo})`);
+      if (seen.value !== 'Sea') failures.push(`${key}: the field holds ${JSON.stringify(seen.value)}`);
+      if (!seen.clear) failures.push(`${key}: no clear button`);
+      else {
+        const right = seen.field.x + seen.field.width - (seen.clear.x + seen.clear.width);
+        const mid = seen.clear.y + seen.clear.height / 2 - (seen.field.y + seen.field.height / 2);
+        if (Math.abs(seen.clear.width - 18) > 0.5 || Math.abs(seen.clear.height - 18) > 0.5) failures.push(`${key}: the clear disc is ${seen.clear.width} x ${seen.clear.height}`);
+        if (Math.abs(right - 13) > 0.5 || Math.abs(mid) > 0.5) failures.push(`${key}: the clear disc is ${right} px from the field's right edge, ${mid} px off its mid line`);
+        if (seen.spoken !== 'Clear') failures.push(`${key}: the clear button is named ${JSON.stringify(seen.spoken)}`);
+        if (!seen.target || seen.target.width < 43.99 || seen.target.height < 43.99) failures.push(`${key}: the clear button's target is ${JSON.stringify(seen.target)}`);
+        else if (seen.target.x < seen.field.x - 0.5 || seen.target.y < seen.field.y - 0.5 || seen.target.x + seen.target.width > seen.field.x + seen.field.width + 0.5 || seen.target.y + seen.target.height > seen.field.y + seen.field.height + 0.5) failures.push(`${key}: the clear button's target leaves the field`);
+        // A capture page draws no frame until one is asked for (MEASURED: `info().framesDrawn` is 0 after `ready`,
+        // and the still's ground is black, 0 0 0, where a drawn frame gives 8 12 27): draw one before the still.
+        await page.evaluate(() => window.drawn.frame(0));
+        await page.screenshot({ path: join(OUT, `field-in-use-${size}.png`), type: 'png', timeout: SHOT_MS });
+        // A press 12 px left of the disc's centre is still the clear button's (inside its 44 px target).
+        await page.mouse.click(seen.clear.x + seen.clear.width / 2 - 12, seen.clear.y + seen.clear.height / 2);
+        const after = await seenAt(page);
+        if (after.route !== 'search' || after.value !== '' || after.q !== null || after.clear || !after.focusOnInput) failures.push(`${key}: after the clear button: route ${after.route}, field ${JSON.stringify(after.value)}, q ${JSON.stringify(after.q)}, clear button ${after.clear ? 'still there' : 'gone'}, focus ${after.focusOnInput ? 'on the field' : 'elsewhere'}`);
+        await page.keyboard.type('Bo');
+        const typed = await seenAt(page);
+        if (typed.value !== 'Bo' || typed.q !== 'Bo' || !typed.clear) failures.push(`${key}: typing after a clear gives ${JSON.stringify(typed.value)}, q ${JSON.stringify(typed.q)}`);
+        record.field[size] = { width: seen.field.width, disc: seen.clear, fromRight: right, target: seen.target, widths };
+      }
+      for (const problem of problems) failures.push(`${key}: ${problem}`);
+      await context.close();
+    }
+    console.log(`field: D73 widths on ${Object.values(record.field).reduce((sum, one) => sum + one.widths.length, 0)} screens of Desktop and iPad; the halo, the clear button and its press on 3 layouts`);
+  }
+
+  // The pointer on the stage (MOTION 12.9; src/app/pointer.ts), on the live page: a mouse pressed on the scene and
+  // moved turns the view through `drawn.view.drag`, and the lift releases it; a press that begins on a control
+  // does not turn it. The instant of the visit is kept for the opening (9.3); a capture page keeps nothing.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    await page.waitForFunction(() => window.drawn.info().framesDrawn > 2);
+    const found = await page.evaluate(() => {
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      const scene = (el) => el !== null && el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null;
+      // A point of the scene with room to its right: the first of a coarse grid.
+      for (let y = 0.3; y < 0.8; y += 0.05) {
+        for (let x = 0.3; x < 0.7; x += 0.05) {
+          const at = { x: frame.left + frame.width * x, y: frame.top + frame.height * y };
+          if (scene(document.elementFromPoint(at.x, at.y)) && scene(document.elementFromPoint(at.x + 160, at.y + 40))) return at;
+        }
+      }
+      return null;
+    });
+    const turn = () => page.evaluate(() => JSON.stringify(window.drawn.view.read()));
+    const rest = await turn();
+    record.pointer = { scenePoint: found, rest };
+    if (!found) failures.push('pointer: no point of the scene was found on /wind');
+    else {
+      await page.mouse.move(found.x, found.y);
+      await page.mouse.down();
+      await page.mouse.move(found.x + 80, found.y + 20, { steps: 4 });
+      await page.mouse.move(found.x + 160, found.y + 40, { steps: 4 });
+      const turned = await turn();
+      await page.mouse.up();
+      const settled = await page.waitForFunction((at) => JSON.stringify(window.drawn.view.read()) === at, rest, { timeout: 30000 }).then(() => true, () => false);
+      record.pointer.turned = turned;
+      record.pointer.backAtRest = settled;
+      if (turned === rest) failures.push(`pointer: a mouse dragged 160 px across the scene left the view at rest (${turned})`);
+      if (!settled) failures.push(`pointer: after the lift the view did not come back to rest (${await turn()})`);
+      // A press that begins on a control: the Back pill. The pointer is lifted off the pill, so nothing is pressed.
+      const pill = await page.evaluate(() => {
+        const box = document.querySelector('[data-control="back"]').getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.move(pill.x, pill.y);
+      await page.mouse.down();
+      await page.mouse.move(pill.x + 160, pill.y + 200, { steps: 6 });
+      const onControl = await turn();
+      await page.mouse.up();
+      record.pointer.fromControl = onControl;
+      if (onControl !== rest) failures.push(`pointer: a press that began on the Back pill turned the view (${onControl})`);
+      if ((await page.evaluate(() => document.querySelector('[data-interface]').dataset.route)) !== 'wind') failures.push('pointer: the press lifted off the Back pill left the screen');
+    }
+    const visited = await page.evaluate(() => window.localStorage.getItem('visited'));
+    record.pointer.visited = visited;
+    if (visited === null || !(Number(visited) > 0)) failures.push(`pointer: the visit's instant is not kept (${visited})`);
+    for (const problem of problems) failures.push(`pointer: ${problem}`);
+    await context.close();
+    const capture = await open('desktop', '/index.html?mode=capture&size=desktop#/wind');
+    const keptInCapture = await capture.page.evaluate(() => Object.keys(window.localStorage));
+    if (keptInCapture.length > 0) failures.push(`pointer: a capture page kept ${keptInCapture.join(', ')} on the device`);
+    await capture.context.close();
+    console.log(`pointer: a mouse drag on the scene turns the view (${record.pointer.turned}) and the lift lets it back to rest; a press from a control does not; the visit is kept live and nothing in capture`);
+  }
+
+  // The Map's fingers (SCREENS, "Moving the map"; O16; src/app/mapFingers.ts), on a live Desktop page: what a drag, a
+  // pinch, the wheel, a double tap and the keys on the Map's scene tell the runtime's hand for the Map's view
+  // (`MapHand`, read off `window.drawn.map`), and when the view goes into the address. The hand here is the check's
+  // own, stood on `window.drawn.map`: it writes down what it is told and answers `read()` as the check sets it, so
+  // the lines measure the frame's side alone and stand before and after the runtime has its hand. The fingers of
+  // the pinch are the browser's own touch points (`Input.dispatchTouchEvent`). The device's own pixels: at a
+  // quarter of them the browser's emulation hands the page a wheel notch of 100 as 400 (MEASURED, Dec 5, 2026).
+  {
+    const preset = config.sizes.desktop;
+    const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1, hasTouch: true });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    await page.goto(`${origin}/index.html#/map?layer=rain`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.info && window.drawn.info().framesDrawn > 0), null, { timeout: 120000 });
+    // The opening is ended by a key, and the lines wait for it and for no move.
+    await page.keyboard.press('Shift');
+    await page.waitForFunction(() => window.drawn.info().opening === null && window.drawn.info().move === null, null, { timeout: 120000 });
+    const told = (what, got, want) => {
+      if (JSON.stringify(got) !== JSON.stringify(want)) failures.push(`map fingers: ${what} told the hand ${JSON.stringify(got)}, not ${JSON.stringify(want)}`);
+    };
+    // A point of the scene with room round it, in px of the frame and of the window.
+    const scene = await page.evaluate(() => {
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      const free = (x, y) => {
+        const el = document.elementFromPoint(x, y);
+        return el !== null && el.closest('[data-part], [data-control], [data-standin="search-dim"], [data-review], button, a, input, select, label') === null;
+      };
+      for (let y = 0.35; y < 0.8; y += 0.05) {
+        for (let x = 0.3; x < 0.7; x += 0.05) {
+          const at = { x: Math.round(frame.left + frame.width * x), y: Math.round(frame.top + frame.height * y) };
+          if ([[0, 0], [-100, 0], [100, 0], [40, 20]].every(([dx, dy]) => free(at.x + dx, at.y + dy))) return { ...at, left: frame.left, top: frame.top };
+        }
+      }
+      return null;
+    });
+    record.mapFingers = { scene };
+    if (!scene) failures.push('map fingers: no point of the scene with 100 px free on either side was found on the Map');
+    else {
+      const inFrame = (x, y) => ({ x: x - scene.left, y: y - scene.top });
+      await page.evaluate(() => {
+        window.__calls = [];
+        window.__read = null;
+        const view = window.drawn.view;
+        const drag = view.drag.bind(view);
+        view.drag = (...all) => {
+          window.__calls.push(['view.drag', ...all]);
+          drag(...all);
+        };
+      });
+      const calls = () => page.evaluate(() => {
+        const got = window.__calls;
+        window.__calls = [];
+        return got;
+      });
+      const hasHand = await page.evaluate(() => Boolean(window.drawn.map));
+      record.mapFingers.runtimeHand = hasHand;
+      const touchAction = () => page.evaluate(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction);
+      if (!hasHand) {
+        // No hand yet: a drag on the Map's scene turns the view as on every screen, and the frame keeps the browser's own touch.
+        await page.mouse.move(scene.x, scene.y);
+        await page.mouse.down();
+        await page.mouse.move(scene.x + 40, scene.y + 20);
+        await page.mouse.up();
+        record.mapFingers.noHand = await calls();
+        if (!record.mapFingers.noHand.some((one) => one[0] === 'view.drag')) failures.push(`map fingers: with no hand a drag on the Map's scene did not turn the view (${JSON.stringify(record.mapFingers.noHand)})`);
+        record.mapFingers.touchActionNoHand = await touchAction();
+        if (record.mapFingers.touchActionNoHand === 'none') failures.push('map fingers: with no hand the frame already takes every touch from the browser (touch-action none)');
+      }
+      // The hand, made by the check on `window.drawn.map`: it writes down what it is told and answers `read()` as the check sets it.
+      await page.evaluate(() => {
+        window.drawn.map = {
+          drag: (px, scale, about) => window.__calls.push(['drag', px.x, px.y, scale, about]),
+          letGo: () => window.__calls.push(['letGo']),
+          nudge: (pan, zoom, about) => window.__calls.push(['nudge', pan.x, pan.y, zoom, about]),
+          read: () => window.__read,
+        };
+      });
+      // A mouse drag: the travel since the press, scale 1, about the pointer; then the hand is let go. The view is not turned (R10).
+      await page.mouse.move(scene.x, scene.y);
+      await page.mouse.down();
+      await page.mouse.move(scene.x + 40, scene.y + 20);
+      await page.mouse.up();
+      const drag = await calls();
+      record.mapFingers.drag = drag;
+      if (drag.some((one) => one[0] === 'view.drag')) failures.push('map fingers: with the hand a drag on the Map still turned the view');
+      told('a drag of 40, 20', drag.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, inFrame(scene.x + 40, scene.y + 20)]);
+      told('the lift', drag[drag.length - 1], ['letGo']);
+      // The wheel, one notch away: one step in about the pointer.
+      await page.mouse.wheel(0, -100);
+      await page.waitForFunction(() => window.__calls.length > 0, null, { timeout: 30000 }).catch(() => undefined);
+      const wheel = await calls();
+      record.mapFingers.wheel = wheel;
+      told('a wheel notch', wheel, [['nudge', 0, 0, 1, inFrame(scene.x + 40, scene.y + 20)]]);
+      // A double tap: one step in about the point. (Its two presses are two drags of nothing, let go.)
+      await page.mouse.dblclick(scene.x, scene.y);
+      const double = (await calls()).filter((one) => one[0] === 'nudge');
+      record.mapFingers.doubleTap = double;
+      told('a double tap', double, [['nudge', 0, 0, 1, inFrame(scene.x, scene.y)]]);
+      // The keys: + and - wherever the focus is; an arrow only inside the element the screen marks `data-map-focus`.
+      await page.keyboard.press('+');
+      await page.keyboard.press('-');
+      await page.keyboard.press('ArrowLeft');
+      const keys = await calls();
+      record.mapFingers.keys = keys;
+      told('+, - and an arrow with the focus off the map', keys, [['nudge', 0, 0, 1, null], ['nudge', 0, 0, -1, null]]);
+      const focus = await page.evaluate(() => {
+        let el = document.querySelector('[data-map-focus]');
+        const own = el !== null;
+        if (!own) {
+          // The screen marks none yet: the check marks the Map's title, so the frame's side is still measured.
+          el = document.querySelector('[data-interface] [data-title]');
+          if (el) {
+            el.setAttribute('data-map-focus', '');
+            el.setAttribute('tabindex', '-1');
+          }
+        }
+        if (el) el.focus();
+        return { own, focused: el !== null && (document.activeElement === el || el.contains(document.activeElement)) };
+      });
+      record.mapFingers.focus = focus;
+      if (!focus.focused) failures.push('map fingers: nothing of the Map could take the focus for the arrow keys');
+      else {
+        for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) await page.keyboard.press(key);
+        const arrows = await calls();
+        record.mapFingers.arrows = arrows;
+        told('the four arrows with the focus on the map', arrows, [['nudge', -1, 0, 0, null], ['nudge', 1, 0, 0, null], ['nudge', 0, -1, 0, null], ['nudge', 0, 1, 0, null]]);
+      }
+      // With the hand the frame takes every touch from the browser (set after a frame, before a touch begins).
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction === 'none', null, { timeout: 120000 }).catch(() => undefined);
+      record.mapFingers.touchAction = await touchAction();
+      if (record.mapFingers.touchAction !== 'none') failures.push(`map fingers: on the Map with the hand the frame's touch-action is ${record.mapFingers.touchAction}, not none`);
+      // A pinch by two fingers, 100 px apart then 200: the travel of their middle is nothing, the scale 2 about the
+      // middle. One finger lifts: the travel and the scale do not jump, and the gesture is about the finger left. The
+      // other lifts: let go. No finger is cancelled by the browser.
+      await page.evaluate(() => {
+        window.__cancelled = 0;
+        window.addEventListener('pointercancel', () => { window.__cancelled += 1; }, true);
+      });
+      const cdp = await context.newCDPSession(page);
+      const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([id, x, y]) => ({ id, x, y })) });
+      const middle = inFrame(scene.x, scene.y);
+      await touch('touchStart', [[1, scene.x - 50, scene.y]]);
+      await touch('touchStart', [[1, scene.x - 50, scene.y], [2, scene.x + 50, scene.y]]);
+      for (const out of [60, 80, 100]) await touch('touchMove', [[1, scene.x - out, scene.y], [2, scene.x + out, scene.y]]);
+      // The browser hands the fingers' moves to the page in its own frames: each read waits for what it is to find.
+      const heard = (found) => page.waitForFunction(found, null, { timeout: 30000 }).catch(() => undefined);
+      await heard(() => window.__calls.some((one) => one[0] === 'drag' && one[3] === 2));
+      const pinched = await calls();
+      await touch('touchEnd', [[2, scene.x + 100, scene.y]]);
+      await heard(() => window.__calls.length > 0);
+      const oneLeft = await calls();
+      await touch('touchEnd', []);
+      await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+      const lifted = await calls();
+      record.mapFingers.pinch = { pinched, oneLeft, lifted, cancelled: await page.evaluate(() => window.__cancelled) };
+      if (pinched.some((one) => one[0] === 'view.drag')) failures.push('map fingers: a pinch on the Map turned the view');
+      told('the first finger', pinched[0], ['drag', 0, 0, 1, inFrame(scene.x - 50, scene.y)]);
+      told('two fingers 100 px apart moved to 200', pinched.filter((one) => one[0] === 'drag').pop(), ['drag', 0, 0, 2, middle]);
+      told('one finger lifted', oneLeft, [['drag', 0, 0, 2, inFrame(scene.x - 100, scene.y)]]);
+      told('the last finger lifted', lifted.pop(), ['letGo']);
+      if (record.mapFingers.pinch.cancelled > 0) failures.push(`map fingers: the browser took ${record.mapFingers.pinch.cancelled} finger(s) of the pinch for itself (pointercancel)`);
+      await cdp.detach();
+      // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
+      const hrefNow = () => page.evaluate(() => decodeURIComponent(window.location.href));
+      const length = await page.evaluate(() => window.history.length);
+      await page.evaluate(() => { window.__read = { view: '41.5,-98,20', held: false, restedBeats: 0.2 }; });
+      const frames = await page.evaluate(() => window.drawn.info().framesDrawn);
+      await page.waitForFunction((n) => window.drawn.info().framesDrawn >= n + 2, frames, { timeout: 120000 });
+      const early = await hrefNow();
+      if (early.includes('view=')) failures.push(`map fingers: a view rested 0.2 beats was written into the address (${early})`);
+      await page.evaluate(() => { window.__read = { view: '41.5,-98,20', held: false, restedBeats: 0.5 }; });
+      await page.waitForFunction(() => window.location.href.includes('view='), null, { timeout: 120000 }).catch(() => undefined);
+      const rested = { href: await hrefNow(), length: await page.evaluate(() => window.history.length) };
+      record.mapFingers.rested = rested;
+      if (!rested.href.includes('view=41.5,-98,20')) failures.push(`map fingers: a view rested half a beat was not written into the address (${rested.href})`);
+      if (rested.length !== length) failures.push(`map fingers: the rested view was written by a new entry (history ${length} to ${rested.length}), not by replace`);
+      // Leaving by the Places tab with a view the address does not hold yet: the Map's own entry takes it, and Back finds it.
+      const tab = await page.evaluate(() => {
+        const el = document.querySelector('[data-control="tab-places"]') ?? [...document.querySelectorAll('[data-part="tab-pill"] a, [data-part="tab-pill"] button')].find((one) => /places/i.test(`${one.textContent} ${one.getAttribute('href') ?? ''}`));
+        if (!el) return null;
+        const box = el.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      if (!tab) failures.push('map fingers: no Places tab was found on the Map');
+      else {
+        await page.evaluate(() => { window.__read = { view: '40,-100,25', held: false, restedBeats: 0.1 }; });
+        await page.mouse.click(tab.x, tab.y);
+        const left = await page.waitForFunction(() => window.location.href.includes('places'), null, { timeout: 30000 }).then(() => true, () => false);
+        if (!left) failures.push(`map fingers: a tap on the Places tab did not leave the Map (${await hrefNow()})`);
+        await page.evaluate(() => { window.__read = null; });
+        await page.goBack();
+        await page.waitForFunction(() => window.location.href.includes('map'), null, { timeout: 30000 }).catch(() => undefined);
+        const back = await hrefNow();
+        record.mapFingers.back = back;
+        if (!back.includes('view=40,-100,25')) failures.push(`map fingers: after leaving the Map by the Places tab, Back did not find the view it was left on (${back})`);
+        // Off the Map the frame gives the browser its touch again.
+        await page.goForward();
+        await page.waitForFunction(() => getComputedStyle(document.querySelector('[data-frame="app"]')).touchAction !== 'none', null, { timeout: 120000 }).catch(() => undefined);
+        record.mapFingers.touchActionOff = await touchAction();
+        if (record.mapFingers.touchActionOff === 'none') failures.push('map fingers: off the Map the frame still takes every touch from the browser');
+      }
+      console.log(`map fingers: with a hand on the page a drag tells ${JSON.stringify(drag.filter((one) => one[0] === 'drag').pop())} and lets go, the view not turned; a wheel notch, a double tap, + and - nudge; the arrows only with the focus on the map (${focus.own ? 'the screen\'s own data-map-focus' : 'marked by the check: the screen marks none yet'}); a pinch scales by ${JSON.stringify(pinched.filter((one) => one[0] === 'drag').pop()?.[3])} with no finger cancelled; the rested view is written by replace at half a beat; Back after the Places tab finds ${record.mapFingers.back ?? 'nothing'}; touch-action ${record.mapFingers.touchAction} on the Map, ${record.mapFingers.touchActionOff ?? 'unread'} off it`);
+    }
+    for (const problem of problems) failures.push(`map fingers: ${problem}`);
+    await context.close();
+  }
+
+  // The tab pill's lit inner pill (D197; MOTION section 6's ease; law M11: no jump inside the app; src/ui/frame/panels.ts
+  // `litFills`), Map to Places on Desktop. In capture, where the move holds its beat: at 0, 0.25, 0.5 and 1 of the
+  // beat the page's one fill stands 0, 7/16, 3/4 and the whole way between the two words' boxes, its width with it,
+  // and the canvas's own panel is on it. The lit word, white and heavier, turns with the pill at the half of its
+  // beat (D214), while the tab told as current stays the standing screen's. Under reduced motion, on a live page
+  // stepped by hand, it does not travel: two fills on the two words go with the 1-beat fade, the lit word turning
+  // at its half.
+  {
+    // A bar is four beats; the move starts on bar 8 and the pill travels through its first beat.
+    const STARTS = 8;
+    const BEAT = 0.25;
+    const settle = (share) => 1 - (1 - share) ** 2;
+    record.litPill = {};
+    const worstBy = {};
+    for (const size of SIZES) {
+      let worst = 0;
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}#/map`);
+      const at = (bars) =>
+        page.evaluate(async ({ bars, starts }) => {
+          if (bars === null) await window.drawn.setAddress('/map', null, starts);
+          else await window.drawn.setMove({ from: '/map', to: '/places', startedAtBars: starts }, null, bars);
+          const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+          const box = (el) => {
+            const rect = el.getBoundingClientRect();
+            return { x: rect.left - frame.left, y: rect.top - frame.top, width: rect.width, height: rect.height };
+          };
+          const tabs = {};
+          const filled = [];
+          const heavy = [];
+          const current = [];
+          for (const tab of ['now', 'map', 'places']) {
+            const el = document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
+            tabs[tab] = box(el);
+            if (Number(getComputedStyle(el.querySelector('span') ?? el).fontWeight) >= 600) heavy.push(tab);
+            if (el.getAttribute('aria-current') !== null) current.push(tab);
+            if (!['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(el).backgroundColor)) filled.push(tab);
+          }
+          const chosen = (face) => (face ? face.panels.filter((panel) => panel.id.startsWith('tab-pill:')).map((panel) => ({ id: panel.id, ...panel.rect })) : null);
+          const move = window.drawn.info().move;
+          return {
+            share: move ? move.share : null,
+            route: document.querySelector('[data-interface]').dataset.route,
+            tabs,
+            filled,
+            heavy,
+            current,
+            fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ ...box(el), opacity: Number(getComputedStyle(el).opacity) })),
+            own: chosen(window.drawn.interfacePanels()),
+            staged: chosen(window.drawn.readout('face')),
+          };
+        }, { bars, starts: STARTS });
+      const off = (a, b) => Math.max(...['x', 'y', 'width', 'height'].map((key) => Math.abs(a[key] - b[key])));
+      const rest = await at(null);
+      const over = await at(STARTS + 40 * BEAT);
+      const mine = { rest, over, travel: [] };
+      record.litPill[size] = mine;
+      if (rest.fills.length !== 0 || rest.filled.join() !== 'map') failures.push(`lit pill, ${size}: at rest on the Map the fill is not the Map word's own (${rest.fills.length} travelling fills, the words filled: ${rest.filled.join(', ') || 'none'})`);
+          for (const share of [0, 0.25, 0.5, 1]) {
+        const seen = await at(STARTS + share * BEAT);
+        const way = settle(share);
+        // From the Map word's box as drawn with "Map" lit to the Places word's as drawn with "Places" lit: the lit word turns on the way (D214).
+        const want = Object.fromEntries(['x', 'y', 'width', 'height'].map((key) => [key, rest.tabs.map[key] + (over.tabs.places[key] - rest.tabs.map[key]) * way]));
+        const word = share < 0.5 ? 'map' : 'places';
+        mine.travel.push({ at: share, way, want, fills: seen.fills, own: seen.own, staged: seen.staged, moveShare: seen.share, route: seen.route });
+        const name = `lit pill, ${size}: Map to Places at ${share} of the beat`;
+        if (seen.share === null || seen.route !== 'map') failures.push(`${name}: the page is not in the move's first half on the Map (share ${seen.share}, route ${seen.route})`);
+        if (seen.heavy.join() !== word) failures.push(`${name}: the white, heavier word is ${seen.heavy.join(', ') || 'none'}, wanted ${word}: the lit word turns at the half of the pill's beat`);
+        if (seen.current.join() !== 'map') failures.push(`${name}: the tab told as current is ${seen.current.join(', ') || 'none'}, wanted the Map's while the screen shown is the Map`);
+        if (seen.fills.length === 1 && off(seen.fills[0], seen.tabs[word]) > (share === 0 || share === 1 ? 0.5 : Infinity)) failures.push(`${name}: the fill (${JSON.stringify(seen.fills[0])}) is not on the ${word} word as drawn (${JSON.stringify(seen.tabs[word])})`);
+        if (seen.fills.length !== 1 || seen.filled.length !== 0) failures.push(`${name}: ${seen.fills.length} fills on the page and ${seen.filled.length} words with a fill of their own, wanted one travelling fill`);
+        else {
+          worst = Math.max(worst, off(seen.fills[0], want));
+          if (off(seen.fills[0], want) > 0.5) failures.push(`${name}: the page's fill stands at ${JSON.stringify(seen.fills[0])}, wanted ${way} of the way from the Map word's box to the Places word's (${JSON.stringify(want)})`);
+          if (seen.fills[0].opacity !== 1) failures.push(`${name}: the fill is ${seen.fills[0].opacity} there, wanted whole`);
+          for (const [who, face] of [['the page\'s own answer for the canvas', seen.own], ['the frame the world was handed', seen.staged]]) {
+            if (face === null) continue;
+            if (face.length !== 1 || face[0].id !== 'tab-pill:map') failures.push(`${name}: ${who} holds ${JSON.stringify(face.map((one) => one.id))}, wanted the one panel tab-pill:map`);
+            else {
+              worst = Math.max(worst, off(face[0], seen.fills[0]));
+              if (off(face[0], seen.fills[0]) > 0.5) failures.push(`${name}: ${who} has the lit pill at ${JSON.stringify(face[0])}, the page at ${JSON.stringify(seen.fills[0])}`);
+            }
+          }
+        }
+      }
+      const first = mine.travel[0];
+      const last = mine.travel[mine.travel.length - 1];
+      if (first.fills.length === 1 && last.fills.length === 1 && !(last.fills[0].x > first.fills[0].x + 20)) failures.push(`lit pill, ${size}: in a beat the fill went from x ${first.fills[0].x} to ${last.fills[0].x}: it did not travel`);
+      // From the half of the move the interface stands on Places with the pill on its word; the move over, the fill is the word's own again.
+      const late = await at(STARTS + 2.5 * BEAT);
+      mine.late = late;
+      if (rest.heavy.join() !== 'map' || late.heavy.join() !== 'places' || over.heavy.join() !== 'places') failures.push(`lit pill, ${size}: the white, heavier word is ${rest.heavy.join() || 'none'} at rest on the Map, ${late.heavy.join() || 'none'} past the half of the move and ${over.heavy.join() || 'none'} after it`);
+      if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
+      if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
+      for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
+      await context.close();
+      worstBy[size] = worst;
+    }
+
+    // Reduced motion, on a live page whose time is stepped by hand (Playwright's clock; `gate=off`, so every step
+    // draws): the pill does not travel. The old fill goes and the new one comes by the fade's own share (the runtime
+    // lengthens a live move to land on a beat, so the fade written as 1 beat runs up to 2 here).
+    const calm = await browser.newContext({ viewport: { width: config.sizes.desktop.width, height: config.sizes.desktop.height }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+    const still = await calm.newPage();
+    const stillProblems = [];
+    still.on('console', (message) => {
+      if (message.type() === 'error') stillProblems.push(`console: ${message.text()}`);
+    });
+    still.on('pageerror', (error) => stillProblems.push(`page: ${error}`));
+    await still.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
+    await still.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
+    await still.goto(`${origin}/index.html?size=desktop&data=showcase&diag=interface&gate=off#/map`, { waitUntil: 'load' });
+    await still.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await still.evaluate(() => window.drawn.ready);
+    const beatMs = (await still.evaluate(() => window.drawn.info().barSeconds)) * 250;
+    // Past the opening, so nothing else moves a part.
+    await still.clock.fastForward(beatMs * 10);
+    const seenNow = () =>
+      still.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        const left = (el) => el.getBoundingClientRect().left;
+        const word = (tab) => document.querySelector(`[data-part="tab-pill"] [data-control="tab:${tab}"]`);
+        const to = word('places').getBoundingClientRect();
+        return {
+          move: face.dataset.move ?? null,
+          share: face.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare),
+          route: face.dataset.route,
+          words: { map: left(word('map')), places: left(word('places')) },
+          heavy: ['now', 'map', 'places'].filter((tab) => Number(getComputedStyle(word(tab).querySelector('span') ?? word(tab)).fontWeight) >= 600),
+          tap: { x: to.left + to.width / 2, y: to.top + to.height / 2 },
+          fills: [...document.querySelectorAll('[data-part="tab-pill"] [data-lit-pill]')].map((el) => ({ x: left(el), opacity: Number(getComputedStyle(el).opacity) })),
+        };
+      });
+    const before = await seenNow();
+    await still.mouse.click(before.tap.x, before.tap.y);
+    const faded = [];
+    let arrived = false;
+    for (let i = 0; i < 40 && !arrived; i += 1) {
+      await still.clock.fastForward(beatMs / 8);
+      const one = await seenNow();
+      if (one.move !== null) faded.push(one);
+      arrived = one.route === 'places' && one.move === null && faded.length > 0;
+    }
+    const after = await seenNow();
+    record.litPill.reduced = { before, instants: faded.map((one) => ({ move: one.move, share: one.share, route: one.route, fills: one.fills })), after };
+    if (before.move !== null || before.fills.length !== 0) failures.push(`lit pill, reduced motion: before the tap the page is in a move or draws a travelling fill (${JSON.stringify(before)})`);
+    if (!arrived) failures.push(`lit pill, reduced motion: a tap on Places did not arrive there in 5 beats (${JSON.stringify(after)})`);
+    if (after.fills.length !== 0) failures.push('lit pill, reduced motion: the move over, a travelling fill is still drawn');
+    if (faded.length < 3) failures.push(`lit pill, reduced motion: only ${faded.length} instants of the fade were drawn in steps of an eighth of a beat`);
+    // The words' boxes shift by the weight of the lit word when the interface turns at the half: each fill is held to the word as that instant draws it.
+    const strayed = faded.filter((one) => one.move !== 'reduced-fade' || one.fills.length !== 2 || Math.abs(one.fills[0].x - one.words.map) > 0.5 || Math.abs(one.fills[1].x - one.words.places) > 0.5 || Math.abs(one.fills[0].opacity + one.fills[1].opacity - 1) > 0.01 || Math.abs(one.fills[1].opacity - one.share) > 0.01);
+    for (const one of strayed.slice(0, 3)) failures.push(`lit pill, reduced motion: an instant of the move drew ${JSON.stringify(one)}, wanted the fade with two fills, on the Map word and on the Places word, the new one there by the fade's share and the two one whole between them`);
+    // The lit word turns at the fade's half (D214).
+    for (const one of faded.filter((one) => one.heavy.join() !== (one.share < 0.5 ? 'map' : 'places')).slice(0, 3)) failures.push(`lit pill, reduced motion: at ${one.share} of the fade the white, heavier word is ${one.heavy.join(', ') || 'none'}`);
+    const comes = faded.map((one) => one.fills[1]?.opacity ?? 0);
+    if (comes.some((value, i) => i > 0 && value < comes[i - 1])) failures.push(`lit pill, reduced motion: the new fill does not only come (${comes.join(', ')})`);
+    if (comes.length > 0 && !(comes[comes.length - 1] > 0.5)) failures.push(`lit pill, reduced motion: the new fill never came past half (${comes.join(', ')})`);
+    for (const problem of stillProblems) failures.push(`lit pill, reduced motion: ${problem}`);
+    await calm.close();
+    console.log(`lit pill: Map to Places, at 0, 0.25, 0.5 and 1 of the beat the page's fill stands ${[0, 0.25, 0.5, 1].map(settle).join(', ')} of the way between the two words' boxes and the canvas's panel on it, on ${SIZES.join(', ')}, the worst ${Math.max(...Object.values(worstBy)).toFixed(3)} px off; the white, heavier word turns to Places at the half of the beat while the Map stays the current one; on the Places word from the half of the move; the word's own fill at rest and after; reduced motion: ${faded.length} instants of the fade (in steps of an eighth of a beat) drawn with two fills on the two words, none travelling, the lit word turning at the fade's half, the new fill there by ${comes.map((value) => value.toFixed(2)).join(', ')}`);
+  }
+
+  // The opening on the interface (MOTION 9.3; SCREENS R47), in capture, where the address holds its beat: the
+  // place and the temperature stand; the readings, the hours, the week and the frame's controls stand at the
+  // share the runtime reads for them (`info().opening.parts`); with no opening nothing is marked.
+  {
+    record.opening = {};
+    for (const size of SIZES) {
+      const { page, context, problems } = await open(size, `/index.html?mode=capture&diag=interface&size=${size}&opening=5.25#/`);
+      const seen = async (address) => {
+        await page.evaluate((to) => window.drawn.setAddress(to, null, 0), address);
+        return page.evaluate(() => {
+          const face = document.querySelector('[data-interface]');
+          const strength = (el) => Number(getComputedStyle(el).opacity);
+          const parts = {};
+          for (const el of face.querySelectorAll('[data-part]')) parts[el.dataset.part] = { strength: strength(el), group: el.dataset.group ?? null, marked: el.dataset.arriving ?? null, arrives: el.dataset.arrives ?? null };
+          return { read: window.drawn.info().opening, told: face.dataset.opening ?? null, parts };
+        });
+      };
+      const near2 = (a, b) => Math.abs(a - b) < 0.002;
+      const mid = await seen(`/?size=${size}&opening=5.25`);
+      const first = await seen(`/?size=${size}&opening=0.5`);
+      const none = await seen(`/?size=${size}`);
+      record.opening[size] = { read: mid.read ? mid.read.parts : null, parts: Object.fromEntries(Object.entries(mid.parts).map(([name, one]) => [name, one.strength])) };
+      const key = `opening on ${size}`;
+      if (!mid.read || mid.told !== 'opening') failures.push(`${key}: at opening=5.25 the runtime reads ${JSON.stringify(mid.read)} and the interface tells ${mid.told}`);
+      else {
+        const want = mid.read.parts;
+        // R47: only the place and the temperature stand; the rest arrives as condition, readings, hours, week, tab pill.
+        // A part of a screen follows the arrival it names on the page (`data-arrives`: `ScreenPart.arrives`, else its
+        // group and name, src/ui/frame/opening.ts). The check keeps its own reading of the names it knows, so a part
+        // of the hours, the week or the readings cannot name another arrival or none; a part it does not know by name
+        // (the hour dots' line, the ring) follows what it names.
+        const byName = (name, one) => (one.group === 'hours' || name.startsWith('hour:') || name === 'own:hours' || name === 'own:now-mark' ? 'hours' : one.group === 'days' || name.startsWith('day:') ? 'week' : name.startsWith('reading:') || name === 'own:readings' ? 'readings' : ['tab-pill', 'search-field', 'back-pill', 'bottom-row'].includes(name) ? 'tab-pill' : null);
+        const group = (name, one) => {
+          const known = byName(name, one);
+          if (known === 'tab-pill') return known;
+          if (known !== null && one.arrives !== known) failures.push(`${key}: the part ${name} names the arrival ${one.arrives}, wanted ${known}`);
+          return one.arrives ?? known;
+        };
+        const counts = { readings: 0, hours: 0, week: 0, 'tab-pill': 0, stands: 0 };
+        for (const [name, one] of Object.entries(mid.parts)) {
+          const arrival = group(name, one);
+          if (arrival === null) {
+            counts.stands += 1;
+            if (one.strength !== 1) failures.push(`${key}: the part ${name} stands at ${one.strength}, wanted 1 (it names no arrival of R47)`);
+          } else {
+            counts[arrival] = (counts[arrival] ?? 0) + 1;
+            if (!near2(one.strength, want[arrival])) failures.push(`${key}: the part ${name} stands at ${one.strength}, the runtime reads ${want[arrival]} for ${arrival}`);
+          }
+        }
+        record.opening[size].counts = counts;
+        for (const name of ['readings', 'week', 'tab-pill']) if (counts[name] === 0) failures.push(`${key}: no part follows the arrival ${name}`);
+        for (const name of ['place', 'hero']) if (mid.parts[name] && mid.parts[name].strength !== 1) failures.push(`${key}: ${name} does not stand from the first frame`);
+        if (!(want.readings > want.hours && want.hours > want.week && want.week > want['tab-pill'])) failures.push(`${key}: the order of arrival is not R47's (${JSON.stringify(want)})`);
+      }
+      if (!first.read) failures.push(`${key}: at opening=0.5 the runtime reads no opening`);
+      else if (Object.entries(first.parts).some(([name, one]) => ['tab-pill', 'search-field'].includes(name) && one.strength !== 0)) failures.push(`${key}: on beat 1 the tab pill or the search field already stands`);
+      if (none.read !== null || none.told !== null || Object.values(none.parts).some((one) => one.marked !== null || one.strength !== 1)) failures.push(`${key}: with no opening in the address a part is still arriving`);
+      for (const problem of problems) failures.push(`${key}: ${problem}`);
+      await context.close();
+    }
+    console.log(`opening: at beat 5.25 the parts stand at the runtime's shares on 3 layouts (Desktop: ${JSON.stringify(record.opening.desktop.read)}); on beat 1 only what stands; none without it`);
+  }
+
+  // The runtime's calls the frame wires, on a live page: which launch the opening is (`createRuntime({ opening })`),
+  // its end on the first key (`endOpening`), the pointer's place (`view.point`) and its leaving (`view.pointAway`).
+  // A first launch lasts 2 bars and a later one 2 beats, so the page itself writes down what `info().opening` reads
+  // every 10 ms and when a key went down.
+  //
+  // A live page draws the whole world whatever `diag` says (`diag` is read in capture only), and with no graphics
+  // card one frame of it at Desktop takes about as long as the opening lasts and can hold the page's own thread
+  // for that long: a key sent from outside then lands before or after the opening's own end by chance. So:
+  //   1. the key is made inside the page (a `keydown` on the element in focus, as the `pointerleave` below is
+  //      made), in the same task that first reads the opening running on a drawn frame. Nothing can come between
+  //      the read and the key. What the line proves is the frame's wiring of a key to `endOpening`; that a key of
+  //      the device reaches the page's listeners is tests/keyboard-journey.mjs's;
+  //   2. the pages are Desktop's window at a quarter of the device's pixels (1408 x 792 CSS px, a drawing of
+  //      352 x 198): the layout, the frame's rectangle and every CSS px the lines read are Desktop's own. The lines
+  //      read calls and never a pixel. A frame is cheaper so, though not by the sixteenth the pixels are;
+  //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
+  //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
+  //      measured, or when a key that did go down in the opening did not end it.
+  {
+    const CALLS_SCALE = 0.25;
+    const CALLS_TRIES = 3;
+    const WATCH = () => {
+      window.__forms = [];
+      window.__events = [];
+      window.__key = null;
+      const formNow = () => {
+        const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
+        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null } : null;
+      };
+      setInterval(() => {
+        try {
+          const read = formNow();
+          if (!read) return;
+          const now = performance.now();
+          window.__forms.push([now, read.form]);
+          // The key of a first launch: once, on the first read of a drawn frame, and only while the opening runs.
+          if (window.__pressKey && window.__key === null) {
+            window.__key = { at: now, before: read.form, atOnce: undefined };
+            if (read.form !== null) {
+              const target = document.activeElement ?? document.body;
+              for (const type of ['keydown', 'keyup']) target.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }));
+              window.__key.atOnce = formNow().form;
+            }
+          }
+        } catch { /* not yet */ }
+      }, 10);
+      window.addEventListener('keydown', () => window.__events.push(performance.now()), true);
+    };
+    const live = async (before) => {
+      const preset = config.sizes.desktop;
+      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: CALLS_SCALE });
+      if (before) await context.addInitScript(before);
+      await context.addInitScript(WATCH);
+      const page = await context.newPage();
+      const problems = [];
+      page.on('pageerror', (error) => problems.push(`page: ${error}`));
+      const load = async () => {
+        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load' });
+        await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
+      };
+      await load();
+      return { page, context, problems, load };
+    };
+    const forms = (page) => page.evaluate(() => window.__forms.map((one) => one[1]));
+    record.calls = {};
+    // A device that keeps nothing: a first launch; any key ends it at once. `sessionStorage` marks the first load
+    // of the page, so the reload further down presses nothing.
+    const PRESS = () => {
+      window.__pressKey = window.sessionStorage.getItem('calls-key') === null;
+      window.sessionStorage.setItem('calls-key', '1');
+    };
+    let fresh = null;
+    let key = null;
+    const tries = [];
+    for (let attempt = 1; attempt <= CALLS_TRIES; attempt += 1) {
+      fresh = await live(PRESS);
+      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50);
+      key = await fresh.page.evaluate(() => {
+        const { at, before, atOnce } = window.__key;
+        const after = window.__forms.filter((one) => one[0] > at);
+        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null };
+      });
+      tries.push({ before: key.before, atOnce: key.atOnce ?? null, after: key.after ?? null });
+      // Measured (the key went down in the opening), or the last page: no other page is taken.
+      if (key.before === 'first' || attempt === CALLS_TRIES) break;
+      for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+      await fresh.context.close();
+    }
+    key.tries = tries;
+    record.calls.first = key;
+    if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
+    else {
+      if (key.keysHeard < 1) failures.push('calls: the key made in the page was not heard by the page');
+      if (key.atOnce !== null) failures.push(`calls: in the task of the key the opening still runs (${key.atOnce})`);
+      if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    }
+    // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
+    await fresh.page.evaluate(() => {
+      window.__calls = [];
+      const view = window.drawn.view;
+      const point = view.point.bind(view);
+      const away = view.pointAway.bind(view);
+      view.point = (x, y) => { window.__calls.push(['point', x, y]); point(x, y); };
+      view.pointAway = () => { window.__calls.push(['away']); away(); };
+    });
+    await fresh.page.mouse.move(700, 400);
+    await fresh.page.mouse.move(912, 316, { steps: 3 });
+    await fresh.page.evaluate(() => document.querySelector('canvas').parentElement.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' })));
+    const calls = await fresh.page.evaluate(() => window.__calls);
+    record.calls.pointer = calls.slice(-3);
+    const lastPoint = calls.filter((one) => one[0] === 'point').pop();
+    if (!lastPoint || Math.abs(lastPoint[1] - 912) > 0.5 || Math.abs(lastPoint[2] - 316) > 0.5) failures.push(`calls: the mouse at 912, 316 of the frame was told to view.point as ${JSON.stringify(lastPoint)}`);
+    if (!calls.length || calls[calls.length - 1][0] !== 'away') failures.push(`calls: the pointer leaving the frame did not call view.pointAway (${JSON.stringify(calls.slice(-2))})`);
+    // Come back to at once (a reload: going to the same address again would not load the page): no opening.
+    await fresh.page.reload({ waitUntil: 'load' });
+    await fresh.page.waitForFunction(() => window.__calls === undefined && window.__forms.length > 0, null, { timeout: 120000 });
+    await fresh.page.waitForFunction(() => window.__forms.length > 5);
+    record.calls.soon = [...new Set(await forms(fresh.page))];
+    if (record.calls.soon.some((one) => one !== null)) failures.push(`calls: come back to at once, the app opens as ${record.calls.soon.join(', ')}, wanted no opening`);
+    for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+    await fresh.context.close();
+    // Away 31 minutes: a later launch.
+    const later = await live(() => window.localStorage.setItem('visited', String(Date.now() - 31 * 60 * 1000)));
+    await later.page.waitForFunction(() => window.__forms.some((one) => one[1] === null), null, { timeout: 60000 }).catch(() => undefined);
+    const laterForms = await later.page.evaluate(() => ({ first: window.__forms[0][1], ms: (window.__forms.find((one) => one[1] === null) ?? [NaN])[0] - window.__forms[0][0] }));
+    record.calls.later = laterForms;
+    if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
+    for (const problem of later.problems) failures.push(`calls: ${problem}`);
+    await later.context.close();
+    console.log(`calls: a first visit opens as ${key.before}; a key in the task that read it ends it (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+  }
+
+  // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
+  // staging Wind, as it stood, and the interface tells the same screen underneath.
+  {
+    const { page, context, problems } = await open('desktop', '/index.html#/wind');
+    await page.waitForFunction(() => window.drawn.info().framesDrawn > 1, null, { timeout: 120000 });
+    const stagedBy = () => page.evaluate(() => window.drawn.info().world.last?.stagedBy ?? null);
+    const before = await stagedBy();
+    await page.keyboard.press('/');
+    await page.waitForFunction(() => document.querySelector('[data-interface]').dataset.route === 'search');
+    const drawnAt = await page.evaluate(() => window.drawn.info().framesDrawn);
+    await page.waitForFunction((n) => window.drawn.info().framesDrawn > n + 1, drawnAt, { timeout: 180000 });
+    const after = await stagedBy();
+    const told = await page.evaluate(() => document.querySelector('[data-under]')?.dataset.under ?? null);
+    record.under = { before, after, told };
+    if (before === null || after !== before) failures.push(`under: Search over Wind is staged by ${after}, Wind was staged by ${before}`);
+    if (told !== 'wind') failures.push(`under: the interface tells ${told} under Search, wanted wind`);
+    for (const problem of problems) failures.push(`under: ${problem}`);
+    await context.close();
+    console.log(`under: Search opened over Wind on a live page: the world is staged by ${after} (before: ${before}), the interface tells ${told} underneath`);
+  }
+
+  // `drawer=standins`: only a capture address may ask for the stand-in drawer (the film tool's fast pass).
+  {
+    const drawerAt = async (url) => {
+      const { page, context } = await open('desktop', url);
+      const drawer = await page.evaluate(() => window.drawn.info().world.drawer ?? null);
+      await context.close();
+      return drawer;
+    };
+    record.drawer = {
+      captureAsked: await drawerAt('/index.html?mode=capture&size=desktop&drawer=standins#/'),
+      capturePlain: await drawerAt('/index.html?mode=capture&size=desktop#/'),
+      liveAsked: await drawerAt('/index.html?drawer=standins#/'),
+    };
+    if (record.drawer.captureAsked !== 'standins') failures.push(`drawer: a capture address with drawer=standins is drawn by ${record.drawer.captureAsked}`);
+    if (record.drawer.capturePlain !== 'pipeline') failures.push(`drawer: a plain capture address is drawn by ${record.drawer.capturePlain}`);
+    if (record.drawer.liveAsked !== 'pipeline') failures.push(`drawer: a visitor's address with drawer=standins is drawn by ${record.drawer.liveAsked}, wanted the pipeline`);
+    console.log(`drawer: capture with drawer=standins ${record.drawer.captureAsked}; capture alone ${record.drawer.capturePlain}; a visitor's address with the word ${record.drawer.liveAsked}`);
+  }
+
+  // iPhone Search (D70): the plain dark screen lies over the whole canvas, opaque; the world draws on under it.
+  {
+    const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/search');
+    const dark = await page.evaluate(() => {
+      const dim = document.querySelector('[data-standin="search-dim"]');
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      if (!dim) return null;
+      const box = dim.getBoundingClientRect();
+      return { colour: getComputedStyle(dim).backgroundColor, covers: Math.abs(box.left - frame.left) < 0.5 && Math.abs(box.top - frame.top) < 0.5 && Math.abs(box.width - frame.width) < 0.5 && Math.abs(box.height - frame.height) < 0.5, drawn: window.drawn.info().framesDrawn };
+    });
+    record.phoneSearch = dark;
+    if (!dark) failures.push('iPhone Search: no plain dark screen');
+    else {
+      if (!/^rgb\(/.test(dark.colour)) failures.push(`iPhone Search: the dark screen is not opaque (${dark.colour})`);
+      if (!dark.covers) failures.push('iPhone Search: the dark screen does not cover the frame');
+    }
+    await context.close();
+  }
+  // The Back pill on iPhone Warning (ruled by the lead, 4:01 AM MT; approved iPhone 14): "Map" stands at top left above
+  // the open sheet. It is covered only while the sheet's top stands over it (the raised rest, top 104), it is no
+  // Tab stop while the dialog holds the focus, and a tap on it is a tap outside: it closes the sheet.
+  {
+    const { page, context } = await open('iphone', '/index.html?mode=capture&size=iphone#/warning');
+    const read = () =>
+      page.evaluate(() => {
+        const part = document.querySelector('[data-part="back-pill"]');
+        const button = part?.querySelector('button') ?? null;
+        const sheet = document.querySelector('[data-sheet]');
+        const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+        const box = button?.getBoundingClientRect() ?? null;
+        return {
+          pill: box && button ? { x: box.left - frame.left, y: box.top - frame.top, height: box.height, text: button.textContent, stop: button.tabIndex === 0, shown: getComputedStyle(button).visibility === 'visible' } : null,
+          sheet: sheet ? { at: sheet.getAttribute('data-sheet-at'), top: sheet.getBoundingClientRect().top - frame.top } : null,
+          route: document.querySelector('[data-interface]')?.getAttribute('data-route') ?? location.hash,
+        };
+      });
+    const rest = await read();
+    record.phoneWarningBack = { rest };
+    if (!rest.pill) failures.push('iPhone Warning: no Back pill above the open sheet');
+    else {
+      if (!rest.pill.shown) failures.push('iPhone Warning: the Back pill is covered while the sheet is at rest');
+      if (rest.pill.text !== 'Map') failures.push(`iPhone Warning: the Back pill reads ${rest.pill.text}`);
+      if (Math.abs(rest.pill.x - 20) > 0.6 || Math.abs(rest.pill.y - 60) > 0.6 || Math.abs(rest.pill.height - 44) > 0.6) failures.push(`iPhone Warning: the Back pill at ${rest.pill.x}, ${rest.pill.y}, ${rest.pill.height} tall`);
+      if (rest.pill.stop) failures.push('iPhone Warning: the Back pill is a Tab stop while the dialog holds the focus');
+      if (!rest.sheet || !(rest.sheet.top > rest.pill.y + rest.pill.height)) failures.push(`iPhone Warning: the sheet at rest is not below the pill (${JSON.stringify(rest.sheet)})`);
+      await page.evaluate(() => window.drawn.frame(0));
+      await page.screenshot({ path: join(OUT, 'phone-warning-back-pill.png'), type: 'png', timeout: SHOT_MS });
+      record.stills.push('phone-warning-back-pill.png');
+      // The sheet dragged to its raised rest: its top stands over the pill, which is covered.
+      const grip = await page.evaluate(() => {
+        const box = document.querySelector('[data-sheet-grip]')?.getBoundingClientRect();
+        return box ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+      });
+      if (!grip) failures.push('iPhone Warning: the sheet has no grip to raise it by');
+      else {
+        await page.mouse.move(grip.x, grip.y);
+        await page.mouse.down();
+        await page.mouse.move(grip.x, grip.y - 150, { steps: 4 });
+        await page.mouse.move(grip.x, grip.y - 300, { steps: 4 });
+        await page.mouse.up();
+        const raised = await read();
+        record.phoneWarningBack.raised = raised;
+        if (raised.sheet?.at !== 'up') failures.push(`iPhone Warning: after the drag up the sheet is ${JSON.stringify(raised.sheet)}`);
+        else if (raised.pill?.shown) failures.push('iPhone Warning: the Back pill shows over the raised sheet');
+        const top = raised.sheet ? raised.sheet.top + 22 : grip.y - 267;
+        await page.mouse.move(grip.x, top);
+        await page.mouse.down();
+        await page.mouse.move(grip.x, top + 150, { steps: 4 });
+        await page.mouse.move(grip.x, top + 267, { steps: 4 });
+        await page.mouse.up();
+        const lowered = await read();
+        record.phoneWarningBack.lowered = lowered;
+        if (lowered.sheet?.at !== 'rest' || !lowered.pill?.shown) failures.push(`iPhone Warning: after the drag down the sheet is ${JSON.stringify(lowered.sheet)} and the Back pill ${lowered.pill?.shown ? 'shows' : 'is covered'}`);
+      }
+      // A tap on the pill is a tap outside: the sheet closes, the Storm screen stands.
+      await page.evaluate(() => document.querySelector('[data-part="back-pill"] button').click());
+      const after = await page.evaluate(() => ({ hash: location.hash, sheet: document.querySelector('[data-sheet]') !== null }));
+      record.phoneWarningBack.after = after;
+      if (!/^#\/storm/.test(after.hash) || after.sheet) failures.push(`iPhone Warning: a tap on the Back pill leaves ${JSON.stringify(after)}`);
+    }
+    await context.close();
+  }
+
+  // O14: a still is a function of its address and frame alone. Found (Dec 5, 2026): the app reads no clock and no
+  // load order in capture; what differed was the browser. Chromium draws the page's type on its graphics process,
+  // whose glyph and path store is carried from one page of a browser to the next, so the nth page of one browser
+  // can differ from its first by 1 of 255 in a few dozen px of the large numerals. So two things are checked here
+  // and a third is told:
+  //   1. with the browser's own software drawing of the page (`--disable-gpu-rasterization`), fresh pages whose
+  //      clocks stand ten minutes and half a year apart, other screens drawn between them, the last with the font's
+  //      answer held back 1.5 s, give the same bytes: the app is a function of its address and frame;
+  //   2. with the tools' own flags, the first page of each of two fresh browsers, the clock moved ten minutes
+  //      between them, gives the same bytes: what `npm run still` makes (one browser a still) repeats;
+  //   3. told, not failed: whether a later page of one browser with the tools' flags differs from its first.
+  // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
+  {
+    const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
+    const OTHERS = ['/index.html?mode=capture&size=iphone&drawer=standins#/wind', '/index.html?mode=capture&size=ipad&drawer=standins#/moon'];
+    const preset = config.sizes.desktop;
+    /** One still of frame 600 in a fresh page of `from`, the page's clock at `clock`. */
+    const still = async (from, clock, slowFont, url = STILL_URL, size = preset) => {
+      const context = await from.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      await page.clock.install({ time: new Date(clock) });
+      if (slowFont) {
+        await page.route(/\.(woff2?|ttf|otf)(\?|$)/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.continue();
+        });
+      }
+      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+      await page.evaluate(() => window.drawn.ready);
+      await page.evaluate(() => window.drawn.frame(600));
+      const world = await page.evaluate(() => window.drawn.pixelHash());
+      const png = await page.screenshot({ type: 'png', timeout: 120000 });
+      await context.close();
+      return { clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) };
+    };
+    const fresh = (flags) => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS, ...flags] });
+    const differ = (shots) => shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world);
+
+    // 1. The page drawn in software: three pages of one browser, other screens between them.
+    const software = await fresh(['--disable-gpu-rasterization']);
+    const plain = [];
+    try {
+      plain.push(await still(software, '2026-12-05T14:00:00Z', false));
+      await still(software, '2026-12-05T14:05:00Z', false, OTHERS[0], config.sizes.iphone);
+      plain.push(await still(software, '2026-12-05T14:10:00Z', false));
+      await still(software, '2026-12-05T14:15:00Z', false, OTHERS[1], config.sizes.ipad);
+      plain.push(await still(software, '2027-06-21T03:00:00Z', true));
+    } finally {
+      await software.close();
+    }
+    // 2. The tools' flags: the first page of two fresh browsers.
+    const firsts = [];
+    for (const clock of ['2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z']) {
+      const one = await fresh([]);
+      try {
+        firsts.push(await still(one, clock, false));
+      } finally {
+        await one.close();
+      }
+    }
+    // 3. The tools' flags: a later page of this run's own browser, which has drawn many pages by now.
+    const later = await still(browser, '2026-12-05T14:10:00Z', false);
+    record.stillClock = { software: plain, firstPages: firsts, laterPage: later };
+    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (the page drawn in software): ${JSON.stringify(plain)}`);
+    if (differ(firsts)) failures.push(`a still follows the page's clock (the first page of two fresh browsers): ${JSON.stringify(firsts)}`);
+    if (later.world !== firsts[0].world) failures.push(`the world's pixels differ between two pages: ${later.world} and ${firsts[0].world}`);
+    if (later.bytes !== firsts[0].bytes) screenFindings.push(`a later page of one browser gives other bytes than a browser's first page for the same frame (${later.bytes} and ${firsts[0].bytes}): the browser's graphics process carries its glyph store from page to page; the app's side is the same (the world's hash ${later.world})`);
+    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (software drawing, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
   }
 });
 

@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT } from './constants';
+import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -18,6 +18,21 @@ export function visibilityKmOf(visibilityMiles?: number | null): number {
 }
 
 /**
+ * D78. The visibility of the far air, km, for a kind and the set's reading in miles: the kind's clear-air number moved
+ * by the reading, monotone, between two named ends; the reading itself in the kinds whose weather is the air.
+ */
+export function farVisibilityKm(kind?: string | null, visibilityMiles?: number | null): number {
+  const k = kind ?? BREAK_KIND_DEFAULT;
+  const has = visibilityMiles !== undefined && visibilityMiles !== null && visibilityMiles > 0;
+  if (FAR_AIR.airKinds.includes(k)) return visibilityKmOf(has ? visibilityMiles : null);
+  const clear = FAR_AIR.clearKm[k] ?? FAR_AIR.clearDefaultKm;
+  if (!has) return clear;
+  const own = FAR_AIR.ownMiles[k] ?? FAR_AIR.ownDefaultMiles;
+  const share = Math.pow(Math.min(visibilityMiles as number, AIR.visibilityCapMiles) / own, FAR_AIR.follow);
+  return clear * Math.min(FAR_AIR.thinEnd, Math.max(FAR_AIR.thickEnd, share));
+}
+
+/**
  * Haze's optical depth overhead, by wavelength, seen from `aboveKm` over the ground: Koschmieder's extinction at the
  * ground less the air's own, over a layer that thins with the scale height hazeLayerKm, falling with wavelength by
  * the Angstrom exponent.
@@ -26,6 +41,29 @@ export function hazeDepth(visibilityKm: number = AIR.visibilityKm, aboveKm: numb
   const perKm = Math.max(0, AIR.koschmieder / visibilityKm - AIR.rayleighDepthSeaLevel[1] / (AIR.scaleHeightM / 1000));
   const overhead = perKm * AIR.hazeLayerKm * Math.exp(-aboveKm / AIR.hazeLayerKm);
   return AIR.wavelengthsNm.map((nm) => overhead * Math.pow(nm / AIR.wavelengthsNm[1], -AIR.hazeAngstrom)) as Rgb;
+}
+
+/**
+ * The haze the sun's own ray crosses, overhead: the layer over the scene and the far low air before it
+ * (AIR.sunFarHazeKm, authored), as one layer of both depths. The direct sun of light() stands on this one.
+ */
+export function sunHazeDepth(visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const layer = AIR.hazeLayerKm + AIR.sunFarHazeKm;
+  const perKm = Math.max(0, AIR.koschmieder / visibilityKm - AIR.rayleighDepthSeaLevel[1] / (AIR.scaleHeightM / 1000));
+  const overhead = perKm * layer * Math.exp(-aboveKm / layer);
+  return AIR.wavelengthsNm.map((nm) => overhead * Math.pow(nm / AIR.wavelengthsNm[1], -AIR.hazeAngstrom)) as Rgb;
+}
+
+/** Earth's radius over the haze layer's scale height, and how many times the overhead haze a ray at height-sine `y` crosses. */
+export const HAZE_SHELL = AIR.earthRadiusM / 1000 / AIR.hazeLayerKm;
+export function hazeMass(y: number): number {
+  const a = HAZE_SHELL * Math.max(y, 0);
+  return Math.sqrt(a * a + 2 * HAZE_SHELL + 1) - a;
+}
+
+/** (1 - exp(-q)) / q, whole at q = 0: the mean of a fall along a way. */
+export function slabMean(q: number): number {
+  return Math.abs(q) > 1e-3 ? (1 - Math.exp(-q)) / q : 1 - 0.5 * q;
 }
 
 /** Optical depths overhead for a place, `aboveKm` over its ground: Rayleigh (thinner with height), haze, ozone. */
@@ -59,8 +97,54 @@ export function twilight(sunY: number): number {
 export function sunAfterAir(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
   const y = Math.sin(sunAltitudeDeg * RAD);
   const d = depths(heightM, visibilityKm, aboveKm), m = airMass(y);
+  d.haze = sunHazeDepth(visibilityKm, aboveKm);
   const up = y >= 0 ? 1 : twilight(y) * Math.max(0, 1 + y * 12); // the disc is gone 4.8 degrees under
   return [0, 1, 2].map((i) => AIR.sunAboveAir * Math.exp(-(d.rayleigh[i] + d.haze[i] + d.ozone[i]) * m) * up) as Rgb;
+}
+
+/** How much of the fitted low sun reddening works at this sun height: all of it under AIR.lowSunDeg[0], none over AIR.lowSunDeg[1]. */
+export function lowSun(sunAltitudeDeg: number): number {
+  const lo = Math.sin(AIR.lowSunDeg[0] * RAD), hi = Math.sin(AIR.lowSunDeg[1] * RAD);
+  const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - lo) / (hi - lo)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+/** What the fitted extra low air of AIR.lowSunAir leaves of the sun's light, by colour (1, 1, 1 over AIR.lowSunDeg[1]). */
+export function lowSunFactor(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const extra = AIR.lowSunAir * lowSun(sunAltitudeDeg);
+  const d = depths(heightM, visibilityKm, aboveKm), m = airMass(Math.sin(sunAltitudeDeg * RAD));
+  d.haze = sunHazeDepth(visibilityKm, aboveKm);
+  return [0, 1, 2].map((i) => Math.exp(-(d.rayleigh[i]! + d.haze[i]!) * m * extra)) as Rgb;
+}
+
+/**
+ * The sun's direct light as light() hands it on: what the air leaves of it, and under a low sun the fitted
+ * reddening of AIR.lowSunAir (the picture wins over the physics there, D90). The fill lights stand on sunAfterAir.
+ */
+export function sunDirect(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const after = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm, aboveKm);
+  const left = lowSunFactor(sunAltitudeDeg, heightM, visibilityKm, aboveKm);
+  return [0, 1, 2].map((i) => after[i]! * left[i]!) as Rgb;
+}
+
+/** The low air and haze under AIR.lowSunTopKm, per km of the way (the haze thins with height: its mean share under that height). */
+export function lowSunExt(heightM: number, visibilityKm: number = AIR.visibilityKm): Rgb {
+  const d = depths(heightM, visibilityKm);
+  const hazeShare = (1 - Math.exp(-AIR.lowSunTopKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / AIR.lowSunTopKm);
+  return [0, 1, 2].map((i) => d.rayleigh[i]! / (AIR.scaleHeightM / 1000) + (d.haze[i]! / AIR.hazeLayerKm) * hazeShare) as Rgb;
+}
+
+/**
+ * Of the air's light on a line of sight that climbs at `y` (the unit ray's height), the share scattered under
+ * AIR.lowSunTopKm, by colour: only that share crossed the fitted extra low air (D99). `curve` keeps the way finite.
+ */
+export function lowSunSeen(y: number, heightM: number, visibilityKm: number = AIR.visibilityKm, curve: number = 0): Rgb {
+  const d = depths(heightM, visibilityKm), ext = lowSunExt(heightM, visibilityKm), mv = airMass(y), mvH = hazeMass(y);
+  const way = AIR.lowSunTopKm / (Math.max(y, 0) + curve);
+  return [0, 1, 2].map((i) => {
+    const whole = 1 - Math.exp(-(d.rayleigh[i]! * mv + d.haze[i]! * mvH));
+    return Math.min(1, Math.max(0, (1 - Math.exp(-ext[i]! * way)) / Math.max(whole, 1e-4)));
+  }) as Rgb;
 }
 
 /** The clear sky's colour in the unit direction `dir` with the sun at the unit direction `sun` (+y up). */
@@ -72,13 +156,16 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   const pr = (3 / (16 * Math.PI)) * (1 + mu * mu);
   const pm = ((3 / (8 * Math.PI)) * ((1 - g * g) * (1 + mu * mu))) / ((2 + g * g) * Math.pow(Math.max(1 + g * g - 2 * g * mu, 1e-4), 1.5));
   const many = AIR.manyTimesShare / (4 * Math.PI);
-  const dm = mv - ms, tw = twilight(sun[1]);
+  const mvH = hazeMass(dir[1]), tw = twilight(sun[1]);
+  // The sun on the scene's air has crossed the far low air first (AIR.sunFarHazeKm): the same held sun as light()'s.
+  const far = AIR.sunFarHazeKm / AIR.hazeLayerKm;
   return [0, 1, 2].map((i) => {
-    const tau = d.rayleigh[i] + d.haze[i];
-    const a = Math.exp(-tau * ms), b = Math.exp(-tau * mv);
-    const slab = Math.abs(dm) > 0.02 ? (mv * (a - b)) / dm : tau * mv * a;
-    const once = ((d.rayleigh[i] * pr + d.haze[i] * pm) / tau) * slab;
-    const more = many * (1 - Math.exp(-d.rayleigh[i] * ms * AIR.manyTimesPath)) * (d.rayleigh[i] / tau) * (1 - b);
+    // The haze lies in its own shallow layer, so a line of sight crosses its own multiple of each: the long way at
+    // the horizon stays hazy and bright, the air above goes clean.
+    const seen = d.rayleigh[i] * mv + d.haze[i] * mvH, sunWay = (d.rayleigh[i] + d.haze[i] * (1 + far)) * ms;
+    const slab = Math.exp(-sunWay) * slabMean(seen - (d.rayleigh[i] + d.haze[i]) * ms);
+    const once = (d.rayleigh[i] * mv * pr + d.haze[i] * mvH * pm) * slab;
+    const more = many * (1 - Math.exp(-d.rayleigh[i] * ms * AIR.manyTimesPath)) * ((d.rayleigh[i] * mv) / seen) * (1 - Math.exp(-seen));
     return AIR.sunAboveAir * tw * Math.exp(-d.ozone[i] * (ms + mv * 0.5)) * (once * onceShare + more);
   }) as Rgb;
 }

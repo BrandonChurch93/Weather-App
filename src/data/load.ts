@@ -10,12 +10,12 @@ import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
-import { COOLER_BY_F, mapFieldWords, type MapRead } from './mapWords';
+import { ANCHOR_CITIES, COOLER_BY_F, mapFieldNamed, mapFieldWords, type MapContext, type MapRead } from './mapWords';
 import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
-import { LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -31,6 +31,8 @@ export interface SetPlace {
   longitude: number;
   /** False for a place the set holds for Search alone (10.3, D33). Absent means saved. */
   saved?: boolean;
+  /** The height of the ground in metres, where the set's manifest gives it (5.2, D16: Denver on the showcase day). */
+  elevationM?: number;
 }
 export interface Manifest {
   instantMs: number | null;
@@ -94,7 +96,8 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
     latitude ??= point?.latitude ?? null;
     longitude ??= point?.longitude ?? null;
     if (latitude === null || longitude === null) continue;
-    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false) });
+    const elevationM = isObject(entry) ? numberOf(entry.elevationM) : null;
+    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false), ...(elevationM === null ? {} : { elevationM }) });
   }
   const current = raw.currentPlace;
   return {
@@ -136,9 +139,25 @@ export interface SetValues {
   storms: { id: string; values: Record<string, Written> }[];
   /** `places.headline` and `places.line` (3.11). */
   summary: Record<string, Written>;
+  /**
+   * The values of a city on the Map at the NOW step (3.8), by city id and by `temp`, `wind`, `gust`, `cloud`, `sky`
+   * and `condition`. The current place and every saved place show their point values (D8), so that a place reads the
+   * same on Now, Map and Places; every other headline city shows the value of the field under it, and so does a
+   * saved place whose point value is hidden. The sky word is the word of the cloud cover shown. A value with no
+   * source is absent.
+   */
+  cities: Record<string, Record<string, Written>>;
   /** `map.headline` and `map.line` by layer (3.8, 3.11). A layer with no rule that fits has no entry: both are hidden. */
   mapWords: Record<string, Record<string, Written>>;
+  /**
+   * The cities that get a chip before the anchors (7.6, R24): the city under each warning, one a storm in the order
+   * of 8.2, and the cities each layer's headline or line names, by layer.
+   */
+  cityOrder: { underWarning: string[]; named: Record<string, string[]> };
 }
+
+/** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
+const CITY_POINT: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', gust: 'wind.gust', cloud: 'air.cover', condition: 'now.condition' };
 
 /** A reply of the wrong shape counts as a reply that did not come (12.2). */
 function read<T>(files: Record<string, unknown>, file: string, parser: (reply: unknown) => T): T | null {
@@ -184,6 +203,8 @@ export function refuseAuthored(set: RawSet): void {
  * {city}." and "{Kind word} until {end time, short form}." The city is the set's city nearest the first storm
  * of 8.2 (a city inside its polygon first). The view is not known here: the set's cities stand for it.
  */
+/** The id of the city a rain headline names, by the words it was written into. */
+const STORM_CITY = new WeakMap<Record<string, Written>, string>();
 export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly SetPlace[], places: readonly PlaceValues[]): Record<string, Written> | null {
   const id = w.stormId ?? w.id ?? null;
   const position = stormPosition(w);
@@ -192,8 +213,11 @@ export function mapRainWords(w: Warning, storm: Record<string, Written>, cities:
   const city = (inside ?? near ?? null)?.name ?? null;
   if (city === null) return null;
   const words: Record<string, Written> = {};
+  // The id of the city rides with the words: it is named, so it gets a chip (7.6).
+  const cityId = (inside ?? near)!.id;
   const headline = `${copy.thunderstorms.short} over ${city}.`;
   words['map.headline'] = { text: headline, spoken: headline, raw: city };
+  STORM_CITY.set(words, cityId);
   const until = storm['storm.untilTime'];
   if (until?.short) {
     const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
@@ -238,7 +262,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const alerts = read(set.files, path.alerts, parseAlerts);
   const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
-    const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
+    // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
+    // place's own reply gives it, and a recorded day keeps what its reply gives.
+    const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
     return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
@@ -251,22 +277,82 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const mapWords: SetValues['mapWords'] = {};
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);
   if (rain !== null) mapWords.rain = rain;
+  const stormCityId = rain === null ? null : (STORM_CITY.get(rain) ?? null);
+  const named: Record<string, string[]> = stormCityId === null ? {} : { rain: [stormCityId] };
   if (options.mapRead) {
     const here = places.find((p) => p.id === currentPlace) ?? null;
     const hereName = manifest.places.find((p) => p.id === currentPlace)?.name ?? null;
     const temp = here?.values['now.temp']?.raw;
     const high = here?.values['day[0].high']?.raw;
     const warnings = sortStorms(alerts, instantMs, savedPlaces);
-    Object.assign(
-      mapWords,
-      mapFieldWords(options.mapRead, {
-        current: here !== null && hereName !== null ? { name: hereName, coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
-        storm: first === null ? null : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
-        underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
-      }),
-    );
+    const context: MapContext = {
+      current: here !== null && hereName !== null ? { name: hereName, id: here.id, coolerBehindRain: isRainKind(here.kind) && typeof temp === 'number' && typeof high === 'number' && high - temp >= COOLER_BY_F } : null,
+      storm:
+        first === null
+          ? null
+          : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
+      underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
+    };
+    Object.assign(mapWords, mapFieldWords(options.mapRead, context));
+    Object.assign(named, mapFieldNamed(options.mapRead, context));
   }
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), mapWords };
+  // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
+  const cities: SetValues['cities'] = {};
+  const active = sortStorms(alerts, instantMs, savedPlaces);
+  /** The highest gust of the first warning that holds the point, in mph; null with none. */
+  const warningGust = (point: { latitude: number; longitude: number }): number | null => {
+    const at = active.findIndex((w) => holdsPlace(w, point));
+    const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
+    return typeof gust === 'number' && gust > 0 ? gust : null;
+  };
+  const speedOf = (mph: number): Written => ({ text: u.writeSpeed(mph), spoken: u.speakSpeed(mph), raw: mph, short: u.isCalm(mph) ? u.CALM : u.writeSpeedNumber(mph) });
+  const finish = (id: string, point: { latitude: number; longitude: number; name: string | null }, city: Record<string, Written>): void => {
+    // A city with no value still has its name: outside the grid a chip shows the name alone (7.6).
+    if (point.name !== null) city.name = { text: point.name, spoken: point.name, raw: point.name };
+    // A city under a warning: the gust is the warning's highest gust (3.8).
+    const gust = warningGust(point);
+    if (gust !== null) city.gust = speedOf(gust);
+    // The gust is shown only when it is 3 mph or more above the speed, both rounded.
+    const speed = city.wind?.raw;
+    if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
+    const cover = city.cloud?.raw;
+    const sky = typeof cover === 'number' ? u.skyWord(cover) : null;
+    if (sky !== null) city.sky = { text: sky, spoken: sky, raw: cover as number };
+    if (Object.keys(city).length > 0) cities[id] = city;
+  };
+  const fieldOf = (id: string): Record<string, Written> => {
+    const read = options.mapRead?.cities.find((city) => city.id === id);
+    const out: Record<string, Written> = {};
+    if (!read) return out;
+    if (read.tempF !== null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
+    if (read.wind !== null) out.wind = speedOf(read.wind.mph);
+    if (read.wind !== null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
+    const cover = read.cloud === null ? null : u.writePercent(read.cloud);
+    if (read.cloud !== null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
+    return out;
+  };
+  for (const meta of manifest.places) {
+    const own = places.find((p) => p.id === meta.id);
+    const city = fieldOf(meta.id);
+    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+      for (const [field, from] of Object.entries(CITY_POINT)) {
+        const value = own.values[from];
+        if (value) city[field] = value;
+        // A point speed with no point gust shows no gust: the field's gust belongs to the field's speed.
+        else if (field === 'gust' && own.values[CITY_POINT.wind!]) delete city.gust;
+      }
+    }
+    finish(meta.id, meta, city);
+  }
+  for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
+  // A city under a warning (7.6): of the cities known here, the largest one each storm's polygon holds, in the storms' order.
+  const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
+  const underWarning: string[] = [];
+  for (const w of active) {
+    const held = known.filter((city) => cities[city.id] !== undefined && holdsPlace(w, city)).sort((a, b) => b.population - a.population)[0];
+    if (held && !underWarning.includes(held.id)) underWarning.push(held.id);
+  }
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords, cityOrder: { underWarning, named } };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -458,17 +544,34 @@ export const KEPT_PLACES = 'places';
 /** 9.4: the saved places sit under one key with a version number. */
 export const KEPT_PLACES_VERSION = 1;
 
-/** The saved places of the device, in their order; empty when none is kept or the text is not a list. */
-export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+const isLivePlace = (p: unknown): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number';
+/** What sits under the one key, whatever its form: the list, and the field of the device's own place. */
+function readKept(kept: Kept | null | undefined): { list: unknown[]; here: unknown } {
   try {
     const stored: unknown = JSON.parse(kept?.get(KEPT_PLACES) ?? '[]');
     // The list under its version number (9.4); a bare list is the form written before the number was kept. A later version is not read.
     const list: unknown = isObject(stored) ? (stored.version === KEPT_PLACES_VERSION ? stored.places : null) : stored;
-    if (!Array.isArray(list)) return [];
-    return list.filter((p): p is LivePlace => isObject(p) && typeof p.id === 'string' && typeof p.name === 'string' && typeof p.state === 'string' && typeof p.latitude === 'number' && typeof p.longitude === 'number');
+    return { list: Array.isArray(list) ? list : [], here: isObject(stored) && stored.version === KEPT_PLACES_VERSION ? stored.here : null };
   } catch {
-    return [];
+    return { list: [], here: null };
   }
+}
+/**
+ * The saved places of the device, in their order; empty when none is kept or the text is not a list. The
+ * place at the device's position is not a saved place: it is never in this list.
+ */
+export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
+  return readKept(kept).list.filter(isLivePlace).filter((p) => p.id !== HERE);
+}
+/**
+ * The place at the device's position as last kept, with the zone its forecast office named: it lives in the
+ * same key in a field of its own, outside the list, and does not count among the 12. Null when none is kept.
+ */
+export function readKeptHere(kept: Kept | null | undefined): (LivePlace & { zone?: string | null }) | null {
+  const { list, here } = readKept(kept);
+  // The form written before the field was kept held it in the list.
+  const found = isLivePlace(here) ? here : (list.filter(isLivePlace).find((p) => p.id === HERE) ?? null);
+  return found === null ? null : { ...found, id: HERE, isCurrent: true };
 }
 /** The most places the device keeps (9.4). */
 export const SAVED_PLACES_MOST = 12;
@@ -488,11 +591,17 @@ export function withSavedPlaceAt(places: readonly LivePlace[], id: string, posit
   const to = Math.max(0, Math.min(rest.length, Math.trunc(position)));
   return [...rest.slice(0, to), place, ...rest.slice(to)];
 }
-/** Writes the saved places, in their order, under the one key (9.4). A store that refuses the write (private browsing) is left be: the list then lasts for the visit. */
-export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
-  const list = places.slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
+/**
+ * Writes the saved places, in their order, under the one key (9.4), and beside them the place at the device's
+ * position. `here` left out: the one kept stays; null: none is kept. A store that refuses the write (private
+ * browsing) is left be: the list then lasts for the visit.
+ */
+export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[], here?: (LivePlace & { zone?: string | null }) | null): void {
+  const list = places.filter((p) => p.id !== HERE && p.saved !== false).slice(0, SAVED_PLACES_MOST).map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }));
+  const own = here === undefined ? (places.find((p) => p.id === HERE) ?? readKeptHere(kept)) : here;
+  const ownKept = own === null ? null : { id: HERE, name: own.name, state: own.state, latitude: own.latitude, longitude: own.longitude, ...((own as { zone?: string | null }).zone ? { zone: (own as { zone?: string | null }).zone } : {}) };
   try {
-    kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list }));
+    kept.set(KEPT_PLACES, JSON.stringify({ version: KEPT_PLACES_VERSION, places: list, ...(ownKept === null ? {} : { here: ownKept }) }));
   } catch {
     // Refused: nothing is kept.
   }
@@ -510,11 +619,27 @@ export interface LiveOptions {
   nowMs?: number;
 }
 
+/** The manifest of a Live set: its places in order; a place held for the view alone, not saved, says so. */
+export const liveManifest = (places: readonly LivePlace[]): { places: unknown[] } => ({
+  places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })),
+});
+/**
+ * A set's manifest with the saved places of the visit, in their order: Showcase mode and a recorded day keep
+ * the list of the visit alone (9.4). The places the set holds beside them follow, as they stood.
+ */
+export function withVisitSaved(manifest: unknown, saved: readonly string[]): unknown {
+  if (!isObject(manifest)) return manifest;
+  const listed: unknown[] = Array.isArray(manifest.places) ? manifest.places : Array.isArray(manifest.savedPlaces) ? manifest.savedPlaces : [];
+  const idOf = (entry: unknown): string | null => (isObject(entry) ? textOf(entry.id) : textOf(entry));
+  const first = saved.map((id) => listed.find((entry) => idOf(entry) === id)).filter((entry) => entry !== undefined);
+  return { ...manifest, savedPlaces: [...saved], places: [...first, ...listed.filter((entry) => !saved.includes(idOf(entry) ?? ''))] };
+}
+
 /** Live mode: makes the calls of section 2 and gives the replies as a set, by the same paths a folder has. */
 export async function liveSet(places: readonly LivePlace[], readJson: ReadJson, wait: Wait, options: LiveOptions = {}): Promise<RawSet> {
   const ask = courteous(readJson, wait, options.leftAlone);
   const files: Record<string, unknown> = {};
-  const set: RawSet = { manifest: { places: places.map(({ id, name, state, latitude, longitude, saved }) => ({ id, name, state, latitude, longitude, ...(saved === false ? { saved } : {}) })) }, files };
+  const set: RawSet = { manifest: liveManifest(places), files };
   const take = async (file: string, address: string): Promise<void> => {
     files[file] = await ask(address);
     options.onReply?.(set);
@@ -573,9 +698,11 @@ export interface ScreenValues {
   /** A recorded day plays in Showcase mode (1.2, D51). */
   mode: 'live' | 'showcase';
   state: string | null;
+  /** The values of another place the set holds (a cell of Places): the same storm and layer. Undefined for a place it does not hold. */
+  of(placeId: string): ScreenValues | undefined;
 }
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
-const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', cloud: 'air.cover', sky: 'now.condition', condition: 'now.condition' };
+
 const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
@@ -584,13 +711,20 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw, ...(w.short !== undefined ? { short: w.short } : {}) } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
   const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
+  /**
+   * The cities that may get a chip, in the order of R24 (7.6): the place in view; the cities under a warning; the
+   * cities the layer's headline or line names; the eleven anchors. The view is not known here: it is taken as the
+   * whole country, where no other city is a candidate. Only a city the set knows is listed.
+   */
+  const chipCities = (): string[] => {
+    const out: string[] = [];
+    for (const id of [placeId, ...set.cityOrder.underWarning, ...(set.cityOrder.named[layer ?? ''] ?? []), ...ANCHOR_CITIES]) if (set.cities[id] !== undefined && !out.includes(id)) out.push(id);
+    return out;
+  };
   return {
     get(name) {
       const city = CITY_NAME.exec(name);
-      if (city) {
-        const from = CITY_FROM[city[2]!];
-        return from ? pick(set.places.find((p) => p.id === city[1])?.values[from]) : undefined;
-      }
+      if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(set.mapWords[layer ?? '']?.[name]);
@@ -605,15 +739,18 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (of === 'hour') return place?.hourCount ?? 0;
       if (of === 'day') return place?.dayCount ?? 0;
       if (of === 'storm') return set.storms.length;
+      if (of === 'city') return chipCities().length;
       return set.saved.length;
     },
     ids(of) {
       if (of === 'storm') return set.storms.map((s) => s.id);
+      if (of === 'city') return chipCities();
       // The saved places as Places shows them: the current place first (R33), the rest in saved order.
       const current = set.currentPlace;
       return of === 'place' && current !== null && set.saved.includes(current) ? [current, ...set.saved.filter((id) => id !== current)] : [...set.saved];
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
+    of: (id) => (set.places.some((p) => p.id === id) ? screenValues(set, id, stormId, layer) : undefined),
   };
 }

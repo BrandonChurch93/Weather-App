@@ -4,12 +4,12 @@
 // has come, and whether the screen has arrived. It holds nothing between frames.
 
 import { barsOfBeats, type Beats, type Share } from './clock';
-import { form } from './ease';
+import { ease, form, unform } from './ease';
 import { ARRIVAL_ORDER, MOVES, bowLaunchBeat, moveState, type MoveSpec } from './moves';
 import {
   ARRIVAL_GAP_BEATS, FIRST_OPEN_SILENT_BEATS, FIRST_OPEN_TURN_BEATS, FORM_BEATS, OPENING_FIRST_BEATS, OPENING_LATER_BEATS, REDUCED_FADE_BEATS,
 } from './settings';
-import { BORN, WORLDS, type MovedObject, type ObjectArrival } from './stageMove';
+import { BORN, WORLDS, objectBetween, type MovedObject, type ObjectArrival } from './stageMove';
 
 export type OpeningForm = 'first' | 'later';
 export type OpeningPart = (typeof ARRIVAL_ORDER)[number];
@@ -46,6 +46,8 @@ export interface OpeningRead {
   parts: Record<OpeningPart, Share>;
   /** For `rainbow`: the beat, counted from the opening's first frame, on which `bow.shoot` launches; null while there is no data. */
   bowLaunchAtBeats: Beats | null;
+  /** Reduced motion (M10): the opening is one fade of 1 beat and nothing travels. */
+  reducedMotion: boolean;
 }
 
 const clamp01 = (value: number) => Math.min(Math.max(value, 0), 1);
@@ -75,14 +77,14 @@ export function openingAt(input: OpeningInput): OpeningRead | null {
   const none = { weatherAtBeats: null, bowLaunchAtBeats: null, numbers: false, words: beats >= FIRST_OPEN_SILENT_BEATS, weather: false, sculpture: 0, state: 'first-open' as const };
   if (input.reducedMotion) {
     const blue = 1 - clamp01(beats / REDUCED_FADE_BEATS);
-    if (!data) return { form: input.form, beats, lengthBeats: REDUCED_FADE_BEATS, blue, sky: 1 - blue, parts: partsAt(() => 0), ...none };
+    if (!data) return { form: input.form, beats, lengthBeats: REDUCED_FADE_BEATS, blue, sky: 1 - blue, parts: partsAt(() => 0), reducedMotion: true, ...none };
     // The fade starts from the blue on the first frame, or from the cloud on the beat data comes.
     const length = Math.max(dataAtBeats, 0) + REDUCED_FADE_BEATS;
     if (beats >= length) return null;
     const share = clamp01((beats - Math.max(dataAtBeats, 0)) / REDUCED_FADE_BEATS);
     return {
       form: input.form, beats, lengthBeats: length, state: 'opening', blue, sky: 1 - blue, sculpture: share, weather: true, weatherAtBeats: Math.max(dataAtBeats, 0),
-      numbers: true, words: false, parts: partsAt(() => share), bowLaunchAtBeats: length,
+      numbers: true, words: false, parts: partsAt(() => share), bowLaunchAtBeats: length, reducedMotion: true,
     };
   }
   const move = openingMove(input.form);
@@ -90,7 +92,7 @@ export function openingAt(input: OpeningInput): OpeningRead | null {
   const sky = written.travels.find((one) => one.name === 'sky')?.place ?? 1;
   const turn = move.travels.find((one) => one.name === 'sculpture')!;
   const lengthWritten = input.form === 'first' ? OPENING_FIRST_BEATS : OPENING_LATER_BEATS;
-  const base = { form: input.form, beats, blue: 1 - sky, sky };
+  const base = { form: input.form, beats, blue: 1 - sky, sky, reducedMotion: false };
   if (!data) return { ...base, lengthBeats: lengthWritten, parts: partsAt(() => 0), ...none };
   // Data in time: the turn as written. Data late: the turn starts on the beat it came and takes 2 beats; what follows keeps its written distance from the turn's end.
   const late = dataAtBeats > turn.fromBeat;
@@ -112,23 +114,53 @@ export function openingAt(input: OpeningInput): OpeningRead | null {
 /** The sky and the water: there from the frame they come in, whole. */
 const STANDS = ['world.sky', 'world.water'];
 /**
+ * The opening's glass cloud as the stage gives it (`openingCloud(input)` of `src/scenes/`; the shape agreed with the
+ * stage's builder, Dec 5, 2026, 5:13 AM MT): the cloud as a staged object where the icon was, and the id of the
+ * object of the same staging that is this same glass (on `rainbow` the kind's own cloud), or null where the kind's
+ * sculpture is another thing.
+ */
+export interface OpeningCloud<T extends MovedObject = MovedObject> { cloud: T; becomes: string | null }
+/**
  * A staged frame's objects in the opening. The sky and the water stand (the
  * blue over them is the read's `blue`, laid over the picture by whoever
  * draws). What falls is born from the beat the weather starts and not before
  * (the value `born`, as in a move). Everything not the world's, the sculpture
  * and the screen's own things, arrives by `form` at the read's `sculpture`
- * and is not there at 0. The glass cloud of the opening itself is no object of
- * a staging yet: no scene gives it.
+ * and is not there at 0.
+ *
+ * The glass cloud of the opening, where the stage gives one (9.3; SCREENS R47
+ * and `first-open`). Until the turn begins, and for as long as there is no
+ * data, it stands whole: the cloud stays a cloud. Through the turn, where the
+ * kind's sculpture is the cloud, the glass stays: the one object goes from
+ * the cloud's place and box to its own by `swell`, with no `arrival`, and the
+ * cloud is not staged beside it. Where the sculpture is another thing the
+ * cloud leaves by `unform` as the kind's own arrive by `form`, so no frame
+ * between them is empty. After the turn there is no cloud. Reduced motion:
+ * nothing travels; the kind's own glass stands at its place from the fade's
+ * first frame, or the cloud fades out as the fade runs.
  */
-export function openingObjects<T extends MovedObject>(objects: readonly T[], read: OpeningRead): T[] {
+export function openingObjects<T extends MovedObject>(objects: readonly T[], read: OpeningRead, opening: OpeningCloud<T> | null = null): T[] {
   const out: T[] = [];
-  const glass = form(read.sculpture * FORM_BEATS);
-  const arrival: ObjectArrival = { way: 'form', share: read.sculpture, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: read.weather };
+  const turn = read.sculpture;
+  const glass = form(turn * FORM_BEATS);
+  const arrival: ObjectArrival = { way: 'form', share: turn, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: read.weather };
+  const stays = opening !== null && objects.some((one) => one.id === opening.becomes) ? opening.becomes : null;
   for (const one of objects) {
     if (STANDS.includes(one.id)) out.push(one);
     else if (one.id.startsWith(WORLDS)) out.push(typeof one.values[BORN] === 'number' && !read.weather ? { ...one, values: { ...one.values, [BORN]: 0 } } : one);
-    else if (read.sculpture >= 1) out.push(one);
-    else if (read.sculpture > 0) out.push({ ...one, arrival });
+    else if (turn >= 1) out.push(one);
+    else if (turn <= 0) continue;
+    else if (opening !== null && one.id === stays) out.push(read.reducedMotion ? one : ({ ...one, ...objectBetween(opening.cloud, one, ease('swell', turn), true) } as T));
+    else out.push({ ...one, arrival });
+  }
+  if (opening === null || turn >= 1) return out;
+  if (turn <= 0) out.push(opening.cloud);
+  else if (stays === null) {
+    const gone = unform(turn * FORM_BEATS);
+    const leaving: ObjectArrival = read.reducedMotion
+      ? { way: 'unform', share: turn, vapour: 1, glass: 1, opacity: 1 - turn, weatherBorn: false }
+      : { way: 'unform', share: turn, vapour: gone.vapour, glass: gone.glass, opacity: 1, weatherBorn: false };
+    out.push({ ...opening.cloud, arrival: leaving });
   }
   return out;
 }

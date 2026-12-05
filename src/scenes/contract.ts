@@ -64,6 +64,14 @@ export interface SceneInput {
   /** Null until the value map is wired: a scene then stages from the config's own figures. */
   values: SceneValues | null;
   config: AppConfig;
+  /**
+   * The hour the pointer or the film has turned the ring to on Now (kit/spec/SCREENS.md R50): an hour of the place's local day, 0 to 24,
+   * a fraction allowed, wrapped into that range by the runtime. Null or absent while the hours are not turned: the scene then makes its
+   * own choice, and Now stands the ring's mark at the time now. Agreed with the runtime's keeper, Dec 5, 2026.
+   */
+  hourTouched?: number | null;
+  /** True when the device asks for reduced motion (law M10); absent is false. It is carried to the frame as it is: no staging reads it. */
+  reducedMotion?: boolean;
   /** The interface's panels and icon boxes for this frame; empty until it gives them. */
   panels?: readonly WorldPanel[];
   icons?: readonly WorldIcon[];

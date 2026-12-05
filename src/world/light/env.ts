@@ -4,10 +4,47 @@
 import { SKY, SKY_DECLARE } from '../sky/shaders';
 import { AIR, PANORAMA } from '../sky/constants';
 import { SEA_SHORT } from '../water/seaShort';
-import { ROUGH } from './settings';
+import { NEAR, ROUGH, SPAN } from './settings';
+
+// The small lights that stand in the scene itself (the week's sun bodies): each a ball that glows, given by its centre
+// and radius in world metres and its linear colour at its own surface. What falls on a face at p turned to n is the
+// colour times (radius / distance) squared, the inverse square counted from the ball's surface, times the cosine. No
+// shadow. Unwritten, every ball has radius 0 and gives nothing.
+const NEAR_LIGHT = /* glsl */ `uniform vec4 uGlowAt[${NEAR.count}];
+uniform vec3 uGlowCol[${NEAR.count}];
+vec3 lightNear(vec3 p, vec3 n){
+  vec3 sum = vec3(0.0);
+  for(int i = 0; i < ${NEAR.count}; i++){
+    vec3 to = uGlowAt[i].xyz - p;
+    float r = uGlowAt[i].w;
+    float d = max(length(to), r);
+    sum += uGlowCol[i] * (r * r / max(d * d, 1e-8)) * max(dot(n, safeNormalize(to)), 0.0);
+  }
+  return sum;
+}
+`;
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}
+uniform sampler2D uPanoSoft;
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
+// The sky as rough far water returns it (the sea's far read). Faces of many tilts turn the mirrored ray to many
+// heights, so what comes back is the mean of the sky over a span of height about the mean ray, not one row of it.
+// d: the mean ray, a unit vector. span: half the span, in the sine of the height. Read from the panorama's blurred
+// copy (../sky/panorama.ts), SPAN.taps reads up and down under a bell; the bearing keeps the copy's own softness.
+vec3 skySpan(vec3 d, float span){
+  float across = safeAtan(d.x, d.z) * 0.15915494309 + 0.5;
+  vec3 sum = vec3(0.0); float all = 0.0;
+  for(int i = 0; i < ${SPAN.taps}; i++){
+    float o = (float(i) + 0.5) / float(${SPAN.taps}) * 2.0 - 1.0;
+    float w = 1.0 - o * o;
+    sum += w * textureLod(uPanoSoft, vec2(across, max(d.y + o * span, 0.0)), 0.0).rgb;
+    all += w;
+  }
+  return sum / max(all, 1e-4);
+}
+// The same blurred copy at the ray, one read: for a reader that needs the sky softly and cheaply (near water at the
+// frame's foot). Up and down one texel is 1 / PANORAMA.softHeight of the sine of the height; no sun's disc is in it.
+vec3 skySoft(vec3 d){ return textureLod(uPanoSoft, vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d.y, 0.0)), 0.0).rgb; }
 vec3 envSoft(vec3 d){ return d.y >= 0.0 ? skyBlend(d, 1.0) : seaShort(d); }
 // The panorama blurred by roughness: the centre and four fixed taps on a cone that opens with roughness.
 vec3 envRough(vec3 d, float rough){
@@ -28,8 +65,11 @@ vec3 lightFill(vec3 n){
 // The short-lived lights of part 6 join here when lightning is built.
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
+// The sun gives two readings and stays one light (D218). sun is the key: what the air leaves of the sun where the
+// light falls on a body. sunSeen is the sun's own face as it is seen along the low air (the fitted low sun colour,
+// AIR.lowSunAir), for what mirrors or shows the sun itself: a flare, its glint and its halo, the glitter on the sea.
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; vec3 sunSeen; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }
 `;
 
 const n = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -43,7 +83,7 @@ vec2 panoUv(vec3 d){ return vec2(safeAtan(d.x, d.z) * 0.15915494309 + 0.5, max(d
 vec3 skyColor(vec3 d){
   vec4 p = textureLod(uPano, panoUv(d), 0.0);
   float mu = max(dot(d, uSunDir), 0.0);
-  return p.rgb + uSunCol * ${n(AIR.discGain)} * smoothstep(${n(AIR.discCos[0])}, ${n(AIR.discCos[1])}, mu) * (1.0 - p.a);
+  return p.rgb + uSunSeen * ${n(AIR.discGain)} * smoothstep(${n(AIR.discCos[0])}, ${n(AIR.discCos[1])}, mu) * (1.0 - p.a);
 }
 ${SEA_SHORT}
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
@@ -73,6 +113,9 @@ vec3 lightFill(vec3 n){
 }
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
+// The sun gives two readings and stays one light (D218). sun is the key: what the air leaves of the sun where the
+// light falls on a body. sunSeen is the sun's own face as it is seen along the low air (the fitted low sun colour,
+// AIR.lowSunAir), for what mirrors or shows the sun itself: a flare, its glint and its halo, the glitter on the sea.
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; vec3 sunSeen; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }
 `;

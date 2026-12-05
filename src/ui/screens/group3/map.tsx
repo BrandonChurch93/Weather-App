@@ -3,9 +3,10 @@
 // bar. The slab, the weather on it and the storm cells are the world's.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { loopBars, loopPhase } from '../../../motion/clock';
 import { copy } from '../../copy';
 import { Press } from '../../controls/Press';
-import { typeClass, unitClass } from '../../type';
+import { typeClass, whiteAt } from '../../type';
 import type { Value } from '../contract';
 import styles from './group3.module.css';
 import {
@@ -15,6 +16,11 @@ import {
 
 const ONE = { lineHeight: 1 } as const;
 const UNIT_AS_WRITTEN = { textTransform: 'none', letterSpacing: 0, lineHeight: 1 } as const;
+/**
+ * The unit after the legend's last number ("30 mph" on Desktop 11): the label's own size, weight and share of white,
+ * written as it is, a word space after the number. MEASURED on the picture: 12 px, weight 600, 85% white, 4 px after "30".
+ */
+export const LEGEND_UNIT_GAP = 4;
 const HOUR_MS = 3600000;
 
 export const LAYER_ORDER: readonly Layer[] = ['rain', 'temperature', 'wind', 'cloud'];
@@ -74,14 +80,25 @@ export function mapTitle(view: string | null, phone: boolean, state: Value | und
   return region === undefined ? copy.mapTitle.wide : copy.mapTitle.region[region];
 }
 
-/** The title block: the view's name, then the date. */
-export function TitleBlock({ title, date, at, px }: { title: string; date: string | undefined; at: MapPlaces['title']; px: (n: number) => number }): ReactNode {
+/**
+ * The title block: the view's name, then the date. With `map` it is also the map's own stop: the keyboard reaches the map
+ * here (kit/spec/SCREENS.md, section 4: "arrow keys pan when the map has focus"), under the picture's name of section 9
+ * ("Map of the United States, rain"). The stop lies over the words of the title and over nothing of the scene, so a
+ * finger on the slab is always the map's. The frame reads the mark `data-map-focus`.
+ */
+export function TitleBlock({ title, date, at, px, map }: { title: string; date: string | undefined; at: MapPlaces['title']; px: (n: number) => number; map?: string }): ReactNode {
   return (
     <span className={styles.block} data-map-title="">
       <span className={`${styles.row} ${typeClass('title')}`} style={{ marginTop: px(at.name), letterSpacing: `${MAP_TITLE_TRACKING_EM}em`, ...ONE }} data-map-name="">{title}</span>
       {date !== undefined ? <span className={`${styles.row} ${typeClass('body')}`} style={{ marginTop: px(at.date), ...ONE }} data-map-date="">{date}</span> : null}
+      {map !== undefined ? <span className={styles.mapFocus} style={{ marginTop: px(at.name) }} role="img" aria-label={map} tabIndex={0} data-map-focus="" /> : null}
     </span>
   );
+}
+
+/** The picture's name of the map: the title takes "the" but for California (and, when the world hands them, one state's name). */
+export function mapSpoken(title: string, layer: Layer): string {
+  return copy.readAloud.map(title, copy.layer[layer], title !== copy.mapTitle.region.california);
 }
 
 // -------------------------------------------------------------- the layer row
@@ -104,7 +121,8 @@ export function LayerRow({ lit, onLayer, at, size, px }: { lit: Layer; onLayer: 
           part={`layer:${layer}`}
           role="tab"
           onPress={() => onLayer(layer)}
-          spoken={layer === lit ? copy.readAloud.selected(copy.layer[layer]) : copy.layer[layer]}
+          selected={layer === lit}
+          spoken={copy.layer[layer]}
           stop={layer === lit}
           style={{ display: 'block', paddingBottom: px(at.rule - size), boxShadow: layer === lit ? `0 ${px(2)}px 0 0 #fff` : 'none' }}
         >
@@ -141,7 +159,7 @@ export function Legend({ layer, at, px }: { layer: Layer; at: MapPlaces['legend'
       {legendLabels(layer).map((label) => (
         <span key={label.at} className={`${styles.legendLabel} ${typeClass('label')}`} style={{ top: px(at.labels), ...ONE }} data-legend-label={label.at}>
           {label.text}
-          {label.unit !== undefined ? <span className={unitClass()} style={UNIT_AS_WRITTEN}>{label.unit}</span> : null}
+          {label.unit !== undefined ? <span style={{ ...UNIT_AS_WRITTEN, marginLeft: px(LEGEND_UNIT_GAP) }} data-legend-unit="">{label.unit}</span> : null}
         </span>
       ))}
     </span>
@@ -179,8 +197,29 @@ export function barLabels(clock: string | undefined, every: number): { step: num
   return labels;
 }
 
-/** The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then the hour). */
-export function stampWords(step: number, clock: string | undefined, date: string | undefined): string | undefined {
+/**
+ * The rain on the Map at NOW as the value source names it (ruling D123; SCREENS.md 5, R49): `old`, a rain file
+ * 20 to 60 minutes old, shown under its own time; `forecast`, no file young enough, the forecast rain drawn in
+ * its place. `text` is what follows the dot of the stamp. A fresh file, or no answer, is neither.
+ */
+export interface RainFile {
+  form: 'old' | 'forecast';
+  text: string;
+}
+
+/** Reads `values.updated('rain')`: its `raw` names the form. The screen reads no clock and computes no age. */
+export function rainFile(answer: Value | undefined): RainFile | undefined {
+  if (!answer) return undefined;
+  return answer.raw === 'old' || answer.raw === 'forecast' ? { form: answer.raw, text: answer.text } : undefined;
+}
+
+/**
+ * The stamp: "NOW · 7:42 PM" at step 0, "FORECAST · FRI 2 AM" away from it (the day in three capitals, then
+ * the hour). At step 0 a rain file that is old reads "UPDATED · 7:20 PM", and forecast rain standing in for a
+ * file reads "FORECAST · THU 8 PM" (R49).
+ */
+export function stampWords(step: number, clock: string | undefined, date: string | undefined, file?: RainFile): string | undefined {
+  if (step === 0 && file !== undefined) return copy.mapStamp(file.form === 'old' ? copy.stampLabel.updated : copy.stampLabel.forecast, file.text);
   if (clock === undefined) return undefined;
   if (step === 0) return copy.mapStamp(copy.nowLabel, clock);
   const h0 = firstHour(clock);
@@ -249,6 +288,22 @@ export function trackPaint(runs: readonly [number, number][]): string {
 
 // --------------------------------------------------------------- the time bar
 
+/**
+ * The knob's light at rest (MOTION 11, Time bar: "At rest its light swells on beat 1 of each bar"). START: no
+ * page gives the swell's size or length; the ring of light round the knob widens by this share of its width
+ * and comes back, in this many beats. With reduced motion, once a loop.
+ */
+export const KNOB_SWELL = { by: 0.5, beats: 1 } as const;
+
+/** How far the knob's light is swollen at a motion time, 0 to 1. One bar later, or one loop later with reduced motion, it is the same. */
+export function knobSwell(bars: number, reduced: boolean): number {
+  const period = reduced ? loopBars() : 1;
+  const beats = loopPhase(bars, period) * period * BEATS_PER_BAR;
+  if (beats >= KNOB_SWELL.beats) return 0;
+  const bump = Math.sin((Math.PI * beats) / KNOB_SWELL.beats);
+  return bump * bump;
+}
+
 export interface TimeBarProps {
   at: MapPlaces['bar'];
   /** The bar's width in reference px (narrower than `at.width` on a phone narrower than the reference frame). */
@@ -261,11 +316,13 @@ export interface TimeBarProps {
   track: string;
   spoken: string;
   motionBars: number;
+  /** Reduced motion: the knob's light swells once a loop. */
+  reduced?: boolean;
   onStep: (step: number) => void;
 }
 
 /** The time bar: a glass pill with the play button, the track with its knob, 25 ticks and the hour labels. A slider. */
-export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, onStep }: TimeBarProps): ReactNode {
+export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, reduced = false, onStep }: TimeBarProps): ReactNode {
   const [playedFrom, setPlayedFrom] = useState<number | null>(null);
   const dragging = useRef(false);
   const pitch = (width - at.first - at.lastIn) / STEPS;
@@ -283,6 +340,8 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
     if (to !== step) onStep(to);
   }, [motionBars, playedFrom, last, step, onStep]);
 
+  // At rest the knob's light swells on beat 1 of each bar; while it plays the knob only runs.
+  const swell = playedFrom === null ? knobSwell(motionBars, reduced) : 0;
   const toggle = (): void => setPlayedFrom(playedFrom === null ? motionBars - step / BEATS_PER_BAR : null);
   const stepAt = (event: PointerEvent<HTMLElement>): number => (event.clientX - event.currentTarget.getBoundingClientRect().left - xOf(0)) / px(pitch);
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
@@ -300,9 +359,9 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
       <Press part="play" onPress={toggle} spoken={playedFrom === null ? copy.readAloud.play : copy.readAloud.pause} className={styles.close} style={{ left: px(at.playIn), top: px((at.height - at.play) / 2), width: px(at.play), height: px(at.play) }}>
         <span className={styles.playFace} style={{ background: PLAY_FACE, boxShadow: `inset 0 0 0 1px ${PLAY_EDGE}` }} data-playing={playedFrom === null ? undefined : ''}>
           {playedFrom === null ? (
-            <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" style={{ marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="#fff" /></svg>
+            <svg viewBox="0 0 10.5 10.5" width={px(10.5)} height={px(10.5)} aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, marginLeft: px(3.5) }}><path d="M1 0 L9.5 5.25 L1 10.5 Z" fill="currentColor" /></svg>
           ) : (
-            <svg viewBox="0 0 10 10" width={px(10)} height={px(10)} aria-hidden="true"><path d="M1.5 0.5 h2.5 v9 h-2.5 Z M6 0.5 h2.5 v9 h-2.5 Z" fill="#fff" /></svg>
+            <svg viewBox="0 0 10 10" width={px(10)} height={px(10)} aria-hidden="true" {...whiteAt(1)}><path d="M1.5 0.5 h2.5 v9 h-2.5 Z M6 0.5 h2.5 v9 h-2.5 Z" fill="currentColor" /></svg>
           )}
         </span>
       </Press>
@@ -331,7 +390,7 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
             data-tick={k}
           />
         ))}
-        <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px((at.halo - at.knob) / 2)}px ${KNOB_HALO}` }} data-knob="" />
+        <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px(((at.halo - at.knob) / 2) * (1 + KNOB_SWELL.by * swell))}px ${KNOB_HALO}` }} data-knob="" data-knob-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined} />
         {labels.map((label) => (
           <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step}>{label.text}</span>
         ))}

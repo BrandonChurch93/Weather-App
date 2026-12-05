@@ -12,7 +12,7 @@
 import type { ReactNode } from 'react';
 import type { Address, Route } from '../../app/address';
 import type { Across, Down, FrameLayout, LayoutName } from '../layout/layout';
-import type { MoveNow } from '../../motion';
+import type { MoveNow, ObjectTouch, ScrollState } from '../../motion';
 import type { HandRead, TimeBarRead } from '../../motion/hand';
 
 export type { Address, Route } from '../../app/address';
@@ -32,7 +32,8 @@ type HumField = 'value' | 'dew' | 'comfort' | 'visibility' | 'low_tonight' | 'ou
 type PresField = 'value' | 'trend' | 'next6' | 'past3' | 'outlook';
 type SunField = 'next' | 'next_time' | 'until' | 'rise' | 'set' | 'daylight' | 'last_light' | 'first_light' | 'outlook';
 type MoonField = 'lit' | 'phase' | 'set' | 'rise' | 'next_full' | 'outlook';
-type CityField = 'temp' | 'wind' | 'cloud' | 'sky' | 'condition';
+/** `name` is the city's own name; `gust` is there only when it is 3 mph or more over the speed, and for a city under a warning it is the warning's highest gust (kit/spec/DATA.md 3.8, 7.6). */
+type CityField = 'name' | 'temp' | 'wind' | 'gust' | 'cloud' | 'sky' | 'condition';
 /** `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}". */
 type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
 /** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */
@@ -88,7 +89,12 @@ export interface Values {
   get(name: ValueName): Value | undefined;
   /** How many there are: hours, days, the cities on the map, saved places, storms, rows of Search (six at most). */
   count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'result'): number;
-  /** The ids behind `city[id]`, the saved places, the storms and the rows of Search (place ids), in the order they are shown. */
+  /**
+   * The ids behind `city[id]`, the saved places, the storms and the rows of Search (place ids), in the order they are shown.
+   * The current location's id is the literal `here`: with location on it stands first in `ids('place')` and is
+   * counted by `count('place')`, yet it is not a saved place. It is outside the twelve, and it cannot be saved,
+   * moved or removed. The saved places are the ids of `place` that are not `here`.
+   */
   ids(of: 'city' | 'place' | 'storm' | 'result'): readonly string[];
   /**
    * The values of another place the set holds, by its id: a cell on Places reads its own `place.time`,
@@ -106,8 +112,14 @@ export interface Values {
    * The clock time of the oldest data on screen, for the Updated words of R49
    * ("6:12 PM"; with zone letters for `storm`, row 50). Absent while the data
    * is fresh, or while the value map does not give it.
+   *
+   * `rain` is the form of the Map's rain layer at step 0, so that a screen reads no clock (D123). `raw` names
+   * the form and `text` is what follows the dot of the stamp: 'fresh' (the rain file is under 20 minutes old:
+   * the stamp reads NOW and the text is not drawn), 'old' (20 to 60 minutes old, or `state=stale` forced:
+   * "7:22 PM", the file's own clock time with no zone letters), 'forecast' (over 60 minutes old or missing,
+   * and the forecast rain for the hour is drawn: "THU 7 PM"). Undefined when there is nothing to say.
    */
-  updated?(of: 'reading' | 'storm'): Value | undefined;
+  updated?(of: 'reading' | 'storm' | 'rain'): Value | undefined;
   /** The source that fails under `source-down` (kit/spec/DATA.md 12.1), or null. */
   down?: 'forecast' | 'rain-map' | 'radar' | 'warnings' | null;
   /** True while location is granted, for `no-places`. Absent or false: location is off (R37). */
@@ -127,6 +139,21 @@ export interface HoursHand {
   toNow(): void;
   read(): HandRead | null;
   nowHour(): number;
+}
+
+/** What a touched thing stands at in the frame being drawn (MOTION 9.6). */
+export interface TouchRead {
+  read(name: string): ObjectTouch | null;
+}
+
+/** The panels' scroll (MOTION 9.7). Px are CSS px of the frame. */
+export interface PanelScroll {
+  /** The panels' travel under the finger from rest, and the range they may travel. */
+  drag(px: number, minPx: number, maxPx: number): void;
+  /** The finger lifts at this speed, CSS px a second: the panels glide and stop. */
+  letGo(pxPerSecond: number): void;
+  /** Where the panels stand in the frame being drawn (`panel`), and what the scene behind is shifted by (`scene`). */
+  read(): ScrollState;
 }
 
 /** The Map's time bar, as `Runtime['timeBar']` gives it. */
@@ -195,6 +222,12 @@ export interface Navigation {
   go(route: Route, change?: AddressChange): void;
   /** Changes queries on the screen in view. `replace` leaves no step in the browser's history (typing, dragging the map). */
   set(change: AddressChange, how?: 'push' | 'replace'): void;
+  /**
+   * Places' edit state (D86): on Places, writes `/places?edit=1` or takes it away, with `replace`, so the state
+   * has an address (R06) and leaves no step in the browser's history. The screen reads `props.address.editing`.
+   * Leaving Places ends it. Off Places the call does nothing.
+   */
+  setEditing(editing: boolean): void;
   /** The Back pill (R08): up the fixed tree, never back through history. */
   back(): void;
   /** Opens Search over the screen in view; `closeSearch` returns to that screen. */
@@ -208,7 +241,25 @@ export interface Navigation {
    * `location-off`, `outside-us` or `source-down` until the next ask. In capture nothing is asked.
    */
   askLocation(): void;
+  /**
+   * The saved places' three acts (kit/spec/DATA.md 9.4; the lead's ruling of Dec 5, 2026, 2:57 AM MT). The value
+   * source's store carries each out: in Live the device's list is written, in Showcase the list of the visit
+   * alone. The answer comes back through the values (`ids('place')`, `count('place')`), and the screen is drawn
+   * again. In capture nothing is written.
+   *
+   * `savePlace`: "Add". The place goes to the end of the list; one already saved, or a thirteenth, changes nothing.
+   * `removePlace`: the place leaves the list; one not saved changes nothing.
+   * `movePlace`: the place goes to `index`, counted from 0 in the order `ids('place')` shows; past the end is the end.
+   * The current location, `here`, is not a saved place: it stays first, is outside the twelve, and cannot be
+   * saved, moved or removed; a move to index 0 lands right after it. In Showcase mode the current place stays first too.
+   */
+  savePlace(place: string): void;
+  removePlace(place: string): void;
+  movePlace(place: string, index: number): void;
 }
+
+/** One act on the saved places, as the store hands it to whoever carries it out. */
+export type SavedPlacesAct = { act: 'save'; place: string } | { act: 'remove'; place: string } | { act: 'move'; place: string; index: number };
 
 // ------------------------------------------------------------------ the parts
 
@@ -291,6 +342,27 @@ export interface ScreenPart {
   title?: boolean;
   /** The group it belongs to for the arrow keys (SCREENS.md 9): parts of one group share one Tab stop. */
   group?: 'hours' | 'days' | 'chips' | 'cells' | 'rows' | 'facts';
+  /**
+   * The arrival of the opening the part follows (MOTION 9.3; SCREENS R47). Left out, the frame reads it from
+   * the group (`hours`; `days` is the week) and from the names of the four readings; any other part stands from
+   * the first frame, as the place and the temperature must. The frame draws the arrival: a screen does nothing.
+   */
+  arrives?: Exclude<OpeningPartName, 'tab-pill'>;
+}
+
+/** The parts of the interface in the order they arrive in the opening (SCREENS R47). */
+export type OpeningPartName = 'condition' | 'readings' | 'hours' | 'week' | 'tab-pill';
+
+/** The opening as the frame being drawn holds it (MOTION 9.3), from the runtime. */
+export interface OpeningView {
+  /** `first-open`: no data yet (SCREENS 5). `opening`: data is on hand and the screen is arriving. */
+  state: 'opening' | 'first-open';
+  /** How far each part has arrived, 0 to 1. */
+  parts: Readonly<Record<OpeningPartName, number>>;
+  /** The place and the temperature stand in type. */
+  numbers: boolean;
+  /** With no data, after 4 beats: the words of `first-open` stand where the condition goes. */
+  words: boolean;
 }
 
 // ----------------------------------------------------------------- the screen
@@ -336,6 +408,22 @@ export interface ScreenProps {
    */
   timeBar?: TimeBar | null;
   /**
+   * Hover and pressed (MOTION 9.6), the runtime's own, from the app's state and never the browser's hover.
+   * The frame tells the runtime what the pointer is over and what is pressed: a panel by its `data-part`
+   * name, or the staged object in front. A screen reads `touch.read(name)` for a panel it draws: null at
+   * rest, else how far it has risen (a share of its height, under 0 when pressed), its rim's brightness
+   * (1 at rest) and the ring of light from the point touched. Null until the picture exists.
+   */
+  touch?: TouchRead | null;
+  /**
+   * Scroll (MOTION 9.7), the runtime's own. A screen whose panels travel under the finger calls `drag`
+   * with the travel from rest and the range, and `letGo` with the finger's speed when it lifts; each frame
+   * it reads `read().panel` for where its panels stand (the glide and the spring at an edge are the
+   * runtime's) and never keeps a travel of its own. The scene behind follows by itself. Null until the
+   * picture exists, and on the Warning sheet and in Search, which are not such panels (9.7).
+   */
+  scroll?: PanelScroll | null;
+  /**
    * The move the frame being drawn is in (kit/spec/MOTION.md 9), or null when none runs:
    * `move.move.name`, `move.from`, `move.to`, `move.state.share` (0 to 1) and a traveller by
    * name, `move.state.travels.find((one) => one.name === 'tab-pill')`. A part that arrives or
@@ -343,6 +431,12 @@ export interface ScreenProps {
    * The frame always gives it; it is optional only so that props built by hand in a test stay valid.
    */
   move?: MoveNow | null;
+  /**
+   * The opening the frame being drawn is in, or null when the screen has arrived (MOTION 9.3). The frame
+   * arrives whole parts by itself (`ScreenPart.arrives`); a screen reads this only for what sits inside a part
+   * that stands: on Now the condition, inside the hero, follows `opening.parts.condition`.
+   */
+  opening?: OpeningView | null;
 }
 
 /** One screen. The default export of `src/ui/screens/<route>.tsx`. */

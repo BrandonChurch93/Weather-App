@@ -11,7 +11,7 @@ import { loadConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
-import { ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
+import { HEADING, ROD, SHEET, STORM_PLACES } from '../src/ui/screens/group3/places';
 import { warningParts } from '../src/ui/screens/group3/sheet';
 import { rodMarks, rodY, stormFacts } from '../src/ui/screens/group3/storm';
 import storm from '../src/ui/screens/storm';
@@ -79,10 +79,10 @@ describe('Storm', () => {
     const titles = parts.filter((p) => p.title);
     expect(titles.map((p) => p.name)).toEqual(['title']);
     const markup = html(titles[0]);
-    expect(markup).toMatch(/^<h1[^>]*><button[^>]*aria-label="[^"]*Opens Warning\."[^>]*data-control="heading"/);
+    expect(markup).toMatch(/^<div[^>]*><h1[^>]*><button[^>]*aria-label="[^"]*Opens Warning\."[^>]*data-control="heading"/);
     expect(parts.map((p) => html(p)).join('').match(/<button/g)).toHaveLength(1);
     expect(parts.filter((p) => p.press)).toEqual([]);
-    expect(html(partsOf(warning, layout, day)[0])).toMatch(/<h1[^>]*>.*SEVERE THUNDERSTORM WARNING.*<\/h1>/);
+    expect(html(partsOf(warning, layout, day).at(-1)!)).toMatch(/<h1[^>]*>.*SEVERE THUNDERSTORM WARNING.*<\/h1>/);
   });
 
   it.each(REFERENCE)('%s: a fact with no value is hidden and the others close up', (layout) => {
@@ -114,6 +114,18 @@ describe('Storm', () => {
     expect(rodMarks(undefined)).toEqual([]);
   });
 
+  it.each(REFERENCE)('%s 13: "ft" at the rod\'s top mark is written at the mark\'s own size, as the picture has it', (layout) => {
+    // MEASURED on approved Desktop 13: "ft" at 12 px beside "50,000" at 12 px; as the unit role it stood at 13 px.
+    expect(html(named(partsOf(storm, layout, day), 'own:rod-top'))).toMatch(/<span class="[^"]*unit[^"]*" style="[^"]*font-size:inherit[^"]*">ft<\/span>/);
+  });
+
+  it('Desktop 14, iPad 14, iPhone 14: the hazard reads in full white at weight 500 and the other parts keep the body\'s 450', () => {
+    // MEASURED on approved Desktop 14: "70 mph wind gusts and quarter size hail." carries a tenth more ink than at the body's 450.
+    const css = readFileSync(join(ROOT, 'src/ui/screens/group3/group3.module.css'), 'utf8');
+    expect(css).toMatch(/\.hazard \{ color: #fff; font-weight: 500; \}/);
+    expect(css).not.toMatch(/\.office \{[^}]*font-weight/);
+  });
+
   it.each(REFERENCE)('%s: the rod marks stand on the rod box of the config, evenly spaced, the top mark by its top', (layout) => {
     const box = (loadConfig().camera as never as { screens: Record<string, Record<string, { rodBox: { x0: number; x1: number; y0: number; y1: number } }>> }).screens.storm![layout]!.rodBox;
     const parts = partsOf(storm, layout, day).filter((p) => p.name.startsWith('own:rod-'));
@@ -133,10 +145,22 @@ describe('Storm', () => {
 });
 
 describe('Warning', () => {
-  it.each(REFERENCE)('%s: one part, the sheet, a dialog named as SCREENS 9 names it, in its box', (layout) => {
+  it.each(REFERENCE)('%s 14: the rod keeps its five marks behind the sheet, where Storm has them, and the sheet is drawn last, over them', (layout) => {
+    // Desktop 14, iPad 14 and iPhone 14 show "50,000 ft", "40,000", "30,000" beside the rod with the sheet open
+    // (and "20,000", "10,000" where the sheet does not cover them): opening the sheet moves nothing behind it.
+    const marks = (parts: ScreenPart[]) => parts.filter((p) => p.name.startsWith('own:rod-')).map((p) => [p.name, textOf(p), p.at.x, p.at.y]);
     const parts = partsOf(warning, layout, day);
-    expect(parts.map((p) => p.name)).toEqual(['own:sheet']);
-    const sheet = parts[0]!;
+    expect(parts.map((p) => p.name)).toEqual(['own:rod-top', 'own:rod-40000', 'own:rod-30000', 'own:rod-20000', 'own:rod-10000', 'own:sheet']);
+    expect(marks(parts)).toEqual(marks(partsOf(storm, layout, day)));
+    expect(marks(parts).map((mark) => mark[1])).toEqual(['50,000|ft', '40,000', '30,000', '20,000', '10,000']);
+    // No storm top, no marks; the sheet alone.
+    expect(partsOf(warning, layout, without(day, 'storm.top')).map((p) => p.name)).toEqual(['own:sheet']);
+  });
+
+  it.each(REFERENCE)('%s: the sheet, a dialog named as SCREENS 9 names it, in its box', (layout) => {
+    const parts = partsOf(warning, layout, day);
+    expect(parts.filter((p) => !p.name.startsWith('own:rod-')).map((p) => p.name)).toEqual(['own:sheet']);
+    const sheet = parts.at(-1)!;
     expect(sheet.role).toBe('dialog');
     expect(sheet.title).toBe(true);
     expect(sheet.spoken).toBe('Severe thunderstorm warning');
@@ -151,7 +175,7 @@ describe('Warning', () => {
   });
 
   it.each(REFERENCE)('%s: the heading, the four facts with the long labels, and the seven parts in order', (layout) => {
-    const text = textOf(partsOf(warning, layout, day)[0]);
+    const text = textOf(partsOf(warning, layout, day).at(-1)!);
     const wanted = [
       day.get('storm.event')!.text, 'MOVING', 'TOP GUST', 'LARGEST HAIL', 'CLOUD TOP',
       day.get('warning.text')!.text, 'HAZARD', day.get('warning.hazard')!.text, 'SOURCE', day.get('warning.source')!.text, 'IMPACT', day.get('warning.impact')!.text,
@@ -170,14 +194,14 @@ describe('Warning', () => {
   it('a part the warning does not have is hidden with its label', () => {
     expect(warningParts(day).map((p) => p.id)).toEqual(['text', 'hazard', 'source', 'impact', 'action', 'path', 'office']);
     expect(warningParts(without(day, 'warning.impact', 'warning.path')).map((p) => p.id)).toEqual(['text', 'hazard', 'source', 'action', 'office']);
-    const text = textOf(partsOf(warning, 'desktop', without(day, 'warning.impact'))[0]);
+    const text = textOf(partsOf(warning, 'desktop', without(day, 'warning.impact')).at(-1)!);
     expect(text).not.toContain('IMPACT');
     expect(warningParts(without(day, 'warning.issued')).at(-1)!.text).toBe(day.get('warning.office')!.text);
     expect(warningParts(EMPTY)).toEqual([]);
   });
 
   it.each(REFERENCE)('%s: with an empty slot the sheet still names the screen and keeps its close control', (layout) => {
-    const markup = html(partsOf(warning, layout, EMPTY)[0]);
+    const markup = html(partsOf(warning, layout, EMPTY).at(-1)!);
     expect(/<h1[^>]*>([^<]*)<\/h1>/.exec(markup)![1]).toBe('Warning');
     expect(markup).toMatch(/<button[^>]*aria-label="Close"/);
     expect(markup).not.toContain('data-warning-part');
@@ -185,10 +209,10 @@ describe('Warning', () => {
   });
 
   it('the close control is a real control named "Close", and the sheet holds no other', () => {
-    const markup = html(partsOf(warning, 'desktop', day)[0]);
+    const markup = html(partsOf(warning, 'desktop', day).at(-1)!);
     expect(markup.match(/<button/g)).toHaveLength(1);
     expect(markup).toMatch(/<button[^>]*aria-label="Close"/);
-    expect(html(partsOf(warning, 'iphone', day)[0])).toContain('data-grab');
+    expect(html(partsOf(warning, 'iphone', day).at(-1)!)).toContain('data-grab');
     expect(markup).not.toContain('data-grab');
   });
 });
@@ -209,7 +233,7 @@ describe('the data note (R49)', () => {
   it.each(REFERENCE)('%s: on Storm and Warning it follows the end line', (layout) => {
     const title = named(storm.parts(props(layout, day, 'storm', [], offline)), 'title');
     expect(textOf(title)).toMatch(/Until 11:00 PM EDT\| \u00b7 \|?No connection \u00b7 Updated 6:12 PM$/);
-    expect(html(warning.parts(props(layout, day, 'warning', [], offline))[0])).toContain('data-state-note');
+    expect(html(warning.parts(props(layout, day, 'warning', [], offline)).at(-1)!)).toContain('data-state-note');
     expect(html(partsOf(storm, layout, day)[0])).not.toContain('data-state-note');
   });
 });
@@ -282,19 +306,39 @@ describe('group 3 files', () => {
 });
 
 describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
-  it('comes to rest where R30 says: at rest, raised, or closed past top 500', async () => {
-    const { sheetRest } = await import('../src/ui/screens/group3/sheet');
-    const { SHEET, SHEET_CLOSE_TOP, SHEET_UP_TOP } = await import('../src/ui/screens/group3/places');
-    expect([SHEET.iphone.box.top, SHEET_UP_TOP, SHEET_CLOSE_TOP]).toEqual([371, 104, 500]);
-    const up = SHEET_UP_TOP - 371;
-    const shut = SHEET_CLOSE_TOP - 371;
-    expect(sheetRest(0, up, shut)).toBe(0);
-    expect(sheetRest(60, up, shut)).toBe(0);
-    expect(sheetRest(129, up, shut)).toBe(0);
-    expect(sheetRest(130, up, shut)).toBe('closed');
-    expect(sheetRest(-100, up, shut)).toBe(0);
-    expect(sheetRest(-140, up, shut)).toBe(up);
-    expect(sheetRest(up, up, shut)).toBe(up);
+  it('takes the three tops of R30 from the frame, and its own box rests at the first', async () => {
+    const { SHEET_TOPS } = await import('../src/ui/frame/sheet');
+    const { SHEET, SHEET_GRIP } = await import('../src/ui/screens/group3/places');
+    expect(SHEET.iphone.box.top).toBe(SHEET_TOPS.rest);
+    expect(SHEET_TOPS).toEqual({ rest: 371, raised: 104, close: 500 });
+    // The strip that takes the drag is a 44 px target and ends left of the close button.
+    expect(SHEET_GRIP.height).toBeGreaterThanOrEqual(44);
+    expect(SHEET_GRIP.rightIn).toBeGreaterThanOrEqual(SHEET.iphone.closeIn + SHEET.iphone.close);
+    const sheet = html(warning.parts(props('iphone', day, 'warning')).at(-1)!);
+    expect(sheet).toContain('data-sheet-grip=""');
+    expect(sheet).toContain('data-sheet-at="rest"');
+    expect(html(warning.parts(props('desktop', day, 'warning')).at(-1)!)).not.toContain('data-sheet-grip');
+  });
+
+  it('let go short of the closing line, springs back to its rest in 1 beat (MOTION 8.4, Leaves; 9.1 `spring`)', async () => {
+    const { sheetSprung, SHEET_BACK_BEATS } = await import('../src/ui/screens/group3/sheet');
+    expect(SHEET_BACK_BEATS).toBe(1);
+    // Let go 100 px under its rest: it starts where the finger left it and is at rest on the beat.
+    expect(sheetSprung(100, 0, 0)).toBe(100);
+    expect(sheetSprung(100, 0, 1)).toBeCloseTo(0, 9);
+    expect(sheetSprung(100, 0, 3)).toBeCloseTo(0, 9);
+    // Fast at first: over three quarters of the way in the first half of the beat.
+    expect(sheetSprung(100, 0, 0.5)).toBeLessThan(25);
+    // It passes its rest by no more than 5% of the way, once, and comes back.
+    const way = Array.from({ length: 201 }, (_, at) => sheetSprung(100, 0, at / 200));
+    expect(Math.min(...way)).toBeLessThan(0);
+    expect(Math.min(...way)).toBeGreaterThanOrEqual(-5 - 1e-9);
+    expect(way.filter((top, at) => at > 0 && Math.sign(top) !== Math.sign(way[at - 1]!) && top !== 0 && way[at - 1] !== 0)).toHaveLength(1);
+    // To the raised rest the same, from wherever it was let go.
+    expect(sheetSprung(-200, -267, 0)).toBe(-200);
+    expect(sheetSprung(-200, -267, 1)).toBeCloseTo(-267, 9);
+    // The sheet at rest draws no way back: the page as it is opened stands at its rest.
+    expect(html(warning.parts(props('iphone', day, 'warning')).at(-1)!)).toContain('data-sheet-at="rest"');
   });
 
   it('keeps Tab inside the dialog', async () => {
@@ -307,5 +351,41 @@ describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
     expect(nextStop(3, 1, false)).toBeNull();
     expect(nextStop(3, -1, true)).toBe(2);
     expect(nextStop(0, -1, false)).toBe(-1);
+  });
+});
+
+describe('iPhone 13 and iPhone 14: a fact\'s value under its label', () => {
+  it('iPhone 13 and iPhone 14: a fact\'s value stands 14 px under its label\'s top, on the Storm page and in the Warning sheet', () => {
+    // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "NE 25", "70", "1.00" and "50,000"
+    // y +0.8 on iPhone 13 and +1.1 on iPhone 14, their labels within 0.4.
+    expect(STORM_PLACES.iphone.value).toBe(14);
+    expect(STORM_PLACES.desktop.value).toBe(17.8);
+    expect(STORM_PLACES.ipad.value).toBe(17.8);
+  });
+
+  it('Desktop, iPad and iPhone 13 and 14: the warning\'s name starts 14 px from the block\'s left, the dot\'s 6 and a gap of 8', () => {
+    // MEASURED on the six approved pictures by the ink's left edge, ours minus the picture's before the mend: +1.0 on
+    // Desktop and iPad (a gap of 9), -1.0 on iPhone (a gap of 7); the drawings behind them give the dot a margin of 8.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect([HEADING[layout].dot, HEADING[layout].dotGap], layout).toEqual([6, 8]);
+      expect(readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-13.html`), 'utf8'), layout).toMatch(/\.m2-warn \{[^}]*width: 6px;[^}]*margin-right: 8px;/);
+      for (const screen of [storm, warning]) {
+        const drawn = partsOf(screen, layout, day).map((part) => html(part)).join('');
+        expect(drawn.match(/<span[^>]*data-warning-dot="live"[^>]*>/)?.[0], `${layout} ${screen.route}`).toContain('margin-right:8px');
+      }
+    }
+  });
+
+  it('iPad 13 and iPad 14: a fact\'s third line stands 40.4 px under its label\'s top, 1.2 px lower than on Desktop', () => {
+    // MEASURED on the two approved pictures by the ink, ours minus the picture's before the mend: "Quarter size" y -1.3 to -1.6
+    // and "Toward Athens" y -0.8 to -1.0 on iPad 13 and iPad 14, the labels and values over them within 0.5.
+    expect(STORM_PLACES.ipad.third).toBe(40.4);
+    expect(STORM_PLACES.desktop.third).toBe(39.2);
+    for (const screen of [storm, warning]) {
+      const drawn = partsOf(screen, 'ipad', day).map((part) => html(part)).join('');
+      const thirds = drawn.match(/<span[^>]*data-fact-third=""[^>]*>/g) ?? [];
+      expect(thirds.length, screen.route).toBeGreaterThan(0);
+      for (const third of thirds) expect(third, screen.route).toContain('margin-top:40.4px');
+    }
   });
 });

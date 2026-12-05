@@ -5,43 +5,26 @@
 
 import type { ReactNode } from 'react';
 import { copy } from '../../copy';
-import { typeClass, unitClass } from '../../type';
+import { PAGE_LABEL_WHITE, inkStyle, typeClass, unitClass, whiteAt } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
-import { CHART_COLUMNS, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import { splitUnit } from '../shared/words';
+import { CHART_COLUMNS, CHART_VALUE, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, hangShare, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
-
-/** The units a written value may end in; the unit is set smaller than its number. */
-const UNITS = ['mph', 'mi', 'in', '%', 'AM', 'PM'] as const;
-
-/**
- * The number and the unit of a value that is already written: "9 mph" is
- * "9" and "mph", "71%" is "71" and "%". Nothing is formatted: the two halves
- * are the characters of the text. A text with no unit comes back whole.
- */
-export function splitUnit(text: string): { number: string; unit: string | null } {
-  for (const unit of UNITS) {
-    if (text.length > unit.length && text.endsWith(unit)) {
-      const head = text.slice(0, -unit.length);
-      const number = head.trimEnd();
-      if (/[0-9]$/.test(number) && !number.includes(' ')) return { number, unit };
-    }
-  }
-  return { number: text, unit: null };
-}
 
 /** A large value with its unit beside it. */
 export function Reading({ text, hang = 0 }: { text: string; hang?: number }): ReactNode {
-  const { number, unit } = splitUnit(text);
+  const { number, unit, percent } = splitUnit(text);
   return (
     <div className={styles.reading} style={hang === 0 ? undefined : { marginLeft: -hang }} data-reading="">
       <span className={typeClass('reading')}>{number}</span>
-      {unit !== null ? <span className={unitClass({ reading: true, percent: unit === '%' })}>{unit}</span> : null}
+      {unit !== '' ? <span className={unitClass({ reading: true, percent })}>{unit}</span> : null}
     </div>
   );
 }
 
 /** The small words a fact sets after a number, as the approved pictures set them. */
-const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min', 'ft'];
+const FACT_UNITS: readonly string[] = [copy.unit.speed, copy.unit.miles, copy.unit.inches, copy.unit.am, copy.unit.pm, copy.unit.hours, copy.unit.min, copy.unit.feet];
+const PERCENT: string = copy.unit.percent;
 const endsInFigure = (word: string): boolean => /[0-9]$/.test(word);
 
 /**
@@ -55,10 +38,10 @@ export function factPieces(text: string): { text: string; unit: boolean }[] {
   for (const word of text.split(' ')) {
     const last = pieces[pieces.length - 1];
     if (FACT_UNITS.includes(word) && endsInFigure(before)) pieces.push({ text: word, unit: true });
-    else if (word.length > 1 && word.endsWith('%') && endsInFigure(word.slice(0, -1))) {
+    else if (word.length > 1 && word.endsWith(PERCENT) && endsInFigure(word.slice(0, -1))) {
       if (last !== undefined && !last.unit) last.text += ` ${word.slice(0, -1)}`;
       else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word.slice(0, -1)}`, unit: false });
-      pieces.push({ text: '%', unit: true });
+      pieces.push({ text: PERCENT, unit: true });
     } else if (last !== undefined && !last.unit) last.text += ` ${word}`;
     else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word}`, unit: false });
     before = word;
@@ -72,7 +55,7 @@ export function FactValue({ texts, gap }: { texts: readonly string[]; gap: numbe
     <div className={`${styles.factValue} ${typeClass('value')}`} style={{ marginTop: gap }}>
       {factPieces(texts.join(' ')).map((piece, i) =>
         piece.unit ? (
-          <span key={i} className={unitClass({ percent: piece.text === '%' })}>{piece.text}</span>
+          <span key={i} className={unitClass({ percent: piece.text === PERCENT })}>{piece.text}</span>
         ) : (
           <span key={i}>{piece.text}</span>
         ),
@@ -165,7 +148,7 @@ export function HourChart({ columns, places, px }: { columns: readonly ChartColu
         const side = px(lit ? DOT_LIT : DOT);
         return (
           <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
-            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]) }} aria-hidden="true" data-chart-value="">
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]), fontWeight: CHART_VALUE.weight, ...whiteAt(lit ? 1 : CHART_VALUE.white).style }} aria-hidden="true" data-chart-value="">
               {column.value.text}
             </span>
             <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
@@ -209,6 +192,18 @@ function placesOf(frame: FrameLayout): ReadingPlaces {
   return READING_PLACES[frame.layout];
 }
 
+/**
+ * The box of the label's glyph, px of the frame: the first `glyph` px of the label row, where `readingParts` leaves
+ * room for it. The glyph itself is the world's (`screenIcons` gives it this box).
+ */
+export function labelGlyphBox(frame: FrameLayout): { x: number; y: number; width: number; height: number } {
+  const places = placesOf(frame);
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') {
+    return { x: frame.x(places.left, 'left'), y: frame.y(places.top, 'top'), width: frame.px(places.glyph), height: frame.px(places.glyph) };
+  }
+  return { x: frame.margin, y: places.top + (frame.layout === 'glance' ? frame.top : 0), width: places.glyph, height: places.glyph };
+}
+
 /** The facts stand three across (section 4). */
 export const FACTS_ACROSS = 3;
 
@@ -243,7 +238,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     title: true,
     at: at(left, places.top),
     content: (
-      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
+      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ ...inkStyle({ white: PAGE_LABEL_WHITE }), paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
         {spec.label}
       </h1>
     ),
@@ -253,7 +248,7 @@ export function readingParts({ frame, state, values }: ScreenProps, spec: Readin
     parts.push({
       name: 'own:reading',
       at: at(left, places.reading),
-      content: <Reading text={spec.reading.text} hang={px(places.hang)} />,
+      content: <Reading text={spec.reading.text} hang={px(places.hang * hangShare(spec.reading.text))} />,
     });
   }
   if (frame.layout === 'glance') return parts;

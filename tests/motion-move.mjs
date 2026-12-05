@@ -8,6 +8,8 @@ import { mkdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { startOfMove } from './motion-start.mjs';
+import { steps } from './motion-steps.mjs';
 
 const arg = (name, fallback) => {
   const at = process.argv.indexOf(`--${name}`);
@@ -23,8 +25,9 @@ const folder = 'out/looks/motion';
 const work = 'out/work/motion';
 mkdirSync(folder, { recursive: true });
 mkdirSync(work, { recursive: true });
-const failures = [];
-const check = (ok, text) => { if (!ok) failures.push(text); console.log(`${ok ? 'ok  ' : 'FAIL'} ${text}`); };
+/** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
+const LIMIT_MINUTES = 45;
+const { failures, check } = steps(LIMIT_MINUTES);
 
 await withApp(async ({ browser, origin }) => {
   const app = await openCapture(browser, origin, format);
@@ -58,7 +61,7 @@ await withApp(async ({ browser, origin }) => {
     return window.drawn.pixelHash();
   }, [address, bars]);
   check((await alone(to, instants.end)) === hashes.end, 'the end of the move is the arrived address drawn alone');
-  check((await alone(from, instants.start)) === hashes.start, 'the start of the move is the left address drawn alone');
+  await startOfMove(app.page, check, move, 'the move');
   // A size move: the frame follows from one size to the other.
   const sizes = [];
   const step = { from: '/now?size=iphone', to: '/now?size=ipad', startedAtBars: 15, lengthBeats: 2 };
@@ -122,7 +125,7 @@ await withApp(async ({ browser, origin }) => {
     check(new Set(firstPass.slice(0, 5)).size === 5, `the film's ${one.name}: its five instants from start to end are five pictures`);
     check((await alone(one.move.to, at[5])) === firstPass[5] && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end it is the arrived address drawn alone at that later time, and the weather has moved on`);
     check((await alone(one.move.to, at[4])) === firstPass[4], `the film's ${one.name}: its end is the arrived address drawn alone`);
-    check((await alone(one.move.from, at[0])) === firstPass[0], `the film's ${one.name}: its start is the left address drawn alone`);
+    await startOfMove(app.page, check, one.move, `the film's ${one.name}`);
     film[one.name] = { move: one.move, at, hashes: firstPass };
     console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
   }

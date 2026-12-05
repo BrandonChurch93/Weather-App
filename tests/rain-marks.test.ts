@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import { RAIN } from '../src/world/weather/settings';
+import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
+import { rainUniforms, updateRainUniforms, veilPerM } from '../src/world/weather/setup';
+import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
+import { CROWN } from '../src/world/water/settings';
+import { CROWN_FRAG } from '../src/world/water/shaders';
+
+// The rain is two kinds of mark, streaks and beads. A long streak is a string of parts (the lead's ruling D107): at
+// the app's size, 1408 wide, it reads as one line.
+describe('the rain\'s marks', () => {
+  it('draws hairs and beads, each from its named settings', () => {
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    for (const name of ['uHair', 'uHairLen', 'uBead', 'uTail', 'uStreak', 'uFine']) {
+      expect(u).toHaveProperty(name);
+      expect(RAIN_VERT + RAIN_FRAG).toContain(name);
+    }
+    expect(RAIN.bead.fromMm).toBeGreaterThan(0);
+    expect(RAIN.bead.draw).toBeGreaterThan(1);
+    expect(RAIN.hair.widthShare).toBeLessThanOrEqual(1);
+  });
+
+  it('draws a long streak as a string of parts that reads as one line at the app\'s size, and has no fitted lean', () => {
+    // The parts stand in cells of the string, two to four a streak. A gap is the rest of a part's cell: at 1408 wide
+    // a floor is one px of the frame, so the longest gap is a few px there, and it keeps a share of its light. The
+    // line does not break.
+    const { cellFloors, most, share, wide, gapLight } = RAIN.lead.parts;
+    expect(most).toBeGreaterThanOrEqual(2); expect(most).toBeLessThanOrEqual(4); // two to four parts (D117)
+    expect((1 - share[0]) * cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame, the longest gap
+    expect(share[0]).toBeGreaterThan(0.5); // more of the string stands whole than has parted
+    expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
+    expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
+    expect(RAIN.bead.round).toBeLessThan(1); // a bead is a ball, not a cone
+    expect(RAIN_FRAG).toContain('body *= 1.0 - leadL * (1.0 - vKind.x)'); // no streak carries a ball (D155)
+    expect(RAIN_FRAG).toContain('uBreak');
+    expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
+    expect(RAIN).not.toHaveProperty('dash');
+    expect(RAIN).not.toHaveProperty('leanDegTimesMm');
+  });
+
+  it('makes the streak the main mark: every drop draws one, longer for a heavier drop, and few draw a hair', () => {
+    expect(RAIN.streak.shutterShare).toBeGreaterThan(0);
+    expect(RAIN.streak.grow).toBeGreaterThan(0);
+    expect(RAIN.streak.most).toBeGreaterThan(1);
+    expect(RAIN.hair.share).toBeGreaterThan(0);
+    expect(RAIN.hair.share).toBeLessThan(0.25);
+    expect(RAIN_VERT).toContain('uStreak');
+  });
+
+  it('keeps a mark\'s light at the floor: widened to the floor, it is dimmed by the same ratio (D107)', () => {
+    expect(RAIN.streak.light).toBe(1); // a speck's cover is its own width over its drawn width, no more
+    expect(RAIN_VERT).toMatch(/keep = min\(aSlot\.w \* 0\.001 \/ lineW, 1\.0\)/); // the streak's line the same
+    expect(RAIN_FRAG).toMatch(/uBead\.w \* min\(vInfo\.y, 1\.0\)/); // and a bead narrower than the floor
+  });
+
+  it('leads with the long bright streak: a heavy drop draws one of its own length, and the specks sit dimmer', () => {
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
+    expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0); expect(RAIN.lead.foot.share).toBeLessThan(1); // a share of the streaks end in a bead (piece 8)
+    expect(RAIN.lead.foot.wide[1]).toBeLessThanOrEqual(2); // no wider than about twice its streak (D155)
+    // A bead is its own mark, fewer than the streaks (D155).
+    expect(RAIN.bead.apart).toBeGreaterThan(0); expect(RAIN.bead.apart).toBeLessThan(0.5);
+    expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
+    // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
+    // (its lens and its cover) than a speck is given.
+    expect(RAIN.streak.speck).toBeLessThan(RAIN.lead.sky * RAIN.lead.cover);
+    expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]); // the long streak takes more of the sun than a speck
+    expect(RAIN.hangSeen).toBeGreaterThan(0); expect(RAIN.hangSeen).toBeLessThan(1);
+  });
+
+  it('sets the phone\'s count by the picture, never over the slots that are drawn (piece 7)', () => {
+    const phone = Math.round(RAIN.bornPerShownSecond * 8 * RAIN.layoutCount.iphone);
+    expect(phone).toBeGreaterThanOrEqual(3920); // MOTION 2.1's start, half of the gain of 10
+    expect(RAIN.layoutCount.iphone).toBeLessThanOrEqual(2); // its cost is measured by lab/glass/pass-times.mjs
+    expect(RAIN.layoutCount.desktop).toBe(1); // Desktop's is the table's
+    expect(RAIN.layoutCount.ipad).toBeLessThanOrEqual(2);
+  });
+
+  it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {
+    expect(veilPerM(10000)).toBeCloseTo((3.912 * RAIN.veil.scale) / 10000, 9);
+    expect(veilPerM(5000)).toBeGreaterThan(veilPerM(10000)); // thicker air, a deeper veil
+    expect(veilPerM(null)).toBeCloseTo(veilPerM(RAIN.veil.clearM), 9);
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    updateRainUniforms(u, { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 });
+    expect(u.uVeil.value.x).toBeCloseTo(veilPerM(4000), 9);
+    expect(VEIL_VERT).toContain('uBehindAll'); // never over the front of glass, as the marks
+    expect(VEIL_FRAG).toContain('light('); // no lamp of its own
+  });
+
+  it('draws thin broken threads with a bright core and uneven specks (D193, D198)', () => {
+    expect(RAIN.streak.speckSize[0]).toBeLessThan(RAIN.streak.speckSize[1]); // uneven in size by seed
+    expect(RAIN.streak.speckSize[1]).toBeLessThanOrEqual(1); // never over the floor's width
+    expect(RAIN.streak.speckLight[1]).toBeGreaterThan(2 * RAIN.streak.speckLight[0]); // a few bright, most faint
+    expect(RAIN.streak.speckSkew).toBeGreaterThan(1);
+    expect(RAIN.streak.speckDark.share).toBeLessThan(0.5); // some with a dark side, not all
+    expect(RAIN.lead.core.soft).toBeLessThan(0.5); // most of the light at the axis is the core's
+    expect(RAIN.lead.core.narrow).toBeGreaterThan(1);
+    expect(RAIN.lead.parts.shape.tip).toBeLessThan(1); // a part thins upward: no square ends
+    expect(RAIN.lead.parts.gapLight).toBeGreaterThan(0); // the thread runs on between its parts
+    expect(RAIN.lead.foot.rim).toBeGreaterThan(0); // the bead at the foot has a dark rim
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    expect(u.uCore.value.z).toBe(RAIN.lead.foot.rim);
+    expect(u.uSpeck.value.w).toBe(RAIN.streak.speckLight[1]);
+    expect(RAIN_FRAG).toContain('uPartShape');
+    expect(RAIN_FRAG).not.toContain('Math.random');
+  });
+
+  it('gives the veil no edge (D193): it thins to nothing at the rim, toward the sea and toward the belly', () => {
+    expect(RAIN.veil.soft.side).toBeGreaterThanOrEqual(1); // no step at the oval's rim
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(0.2); // a long fade toward the sea
+    expect(RAIN.veil.soft.top).toBeLessThan(0.8); // and toward the belly
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(RAIN.veil.soft.top - 0.3); // widest and brightest in the middle
+    expect(RAIN.veil.hide).toBe(0); // it adds light only: no step of its own along the horizon
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    expect(u.uVeilSoft.value.w).toBe(RAIN.veil.hide);
+    expect(VEIL_FRAG).toContain('path * thin');
+  });
+
+  it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {
+    expect(CROWN.burst.parts).toBeGreaterThanOrEqual(8);
+    expect(CROWN.burst.outMS[0]).toBeLessThan(CROWN.burst.outMS[1]);
+    expect(CROWN.burst.highShare).toBeGreaterThan(0);
+    expect(CROWN.burst.highShare).toBeLessThan(0.5); // a few high beads
+    expect(CROWN_FRAG).toContain('vSeed'); // each bead's way from the drop's seed
+  });
+});

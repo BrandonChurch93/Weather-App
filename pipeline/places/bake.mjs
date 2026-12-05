@@ -18,7 +18,10 @@ export const SOURCES = [
 ];
 // The file holds one list a field, all in the order of the GEOID: that form is the one that packs under the 0.6 MB of
 // DATA 13 row 13 with every place kept. The place id is not stored: it is `placeId(name, state)`, and the bake stops if two places share one.
-export const FIELDS = ['geoid', 'name', 'state', 'latitude', 'longitude', 'population', 'landSqMi'];
+export const FIELDS = ['geoid', 'name', 'state', 'latitude', 'longitude', 'population', 'landSqMi', 'zone'];
+// `zone` is a place's index into the head's list `zones` of IANA zone names (DATA section 3). It comes from zones.json,
+// made by zones.mjs from the Weather Service's county table, the Census Bureau's county lines and three rules by hand.
+const ZONES = join(dirname(fileURLToPath(import.meta.url)), 'zones.json');
 export const ID_RULE = 'the display name and the state code in lower case, joined by hyphens: accents are taken off the letters, and each run of characters that are not a to z or 0 to 9 becomes one hyphen (denver-co, st-louis-mo)';
 const INACTIVE = 'I';
 const TYPE_WORDS = ['city', 'town', 'village', 'borough', 'CDP', 'municipality', 'comunidad', 'zona urbana']; // 9.1
@@ -116,7 +119,12 @@ export async function bake() {
 
 async function main() {
   const { count, places } = await bake();
-  const head = { schema: 1, credit: 'U.S. Census Bureau', sources: SOURCES.map((x) => x.address), order: 'by GEOID', id: ID_RULE, count: { ...count, places: places.length }, fields: FIELDS };
+  const z = JSON.parse(readFileSync(ZONES, 'utf8'));
+  for (const p of places) {
+    p.zone = p.geoid in z.places ? z.places[p.geoid] : z.states[p.state];
+    if (!Number.isInteger(p.zone) || !z.zones[p.zone]) throw new Error(`no zone for ${p.geoid} ${p.name}, ${p.state}: run node pipeline/places/zones.mjs`);
+  }
+  const head = { schema: 1, credit: 'U.S. Census Bureau', sources: SOURCES.map((x) => x.address), zoneCredit: 'National Weather Service; U.S. Census Bureau', zoneSources: z.sources, order: 'by GEOID', id: ID_RULE, count: { ...count, places: places.length }, zones: z.zones, fields: FIELDS };
   const text = `${JSON.stringify(head).slice(0, -1)},"columns":{\n${FIELDS.map((f) => `${JSON.stringify(f)}:${JSON.stringify(places.map((p) => p[f]))}`).join(',\n')}\n}}\n`;
   mkdirSync(dirname(OUT), { recursive: true });
   writeFileSync(OUT, text);

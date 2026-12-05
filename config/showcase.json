@@ -4644,7 +4644,7 @@
       "ipad": {
         "distanceM": 0.8,
         "widthM": 0.062,
-        "pitchM": 0.076
+        "pitchM": 0.0767
       },
       "iphone": {
         "distanceM": 1.01,
@@ -5223,7 +5223,7 @@
       }
     },
     "map": {
-      "pitchDeg": 45,
+      "pitchDeg": 60,
       "slabWidthM": 3.0,
       "desktop": {
         "sightM": 3.06

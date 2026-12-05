@@ -26,7 +26,8 @@ export const HERO_FLOOR_IPHONE_PX = 88;
 export const TYPE_SHADOW = { downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 } as const;
 
 /** Space between a value and its unit, CSS px in the reference frame; 1 px for "%". */
-export const UNIT_GAP_PX = 3;
+/** The gap before a small unit after its number, px of the reference frame: 3 on the Desktop and iPad pictures, 2 on the iPhone pictures (iPhone 01, 04 to 08, 13, 14). */
+export const UNIT_GAP_PX = { desktop: 3, ipad: 3, iphone: 2 } as const;
 export const UNIT_GAP_PERCENT_PX = 1;
 
 /**
@@ -36,8 +37,88 @@ export const UNIT_GAP_PERCENT_PX = 1;
  * The letters are pulled together by this share of the size.
  */
 export const READING_TRACKING_EM = { desktop: -0.035, ipad: -0.035, iphone: -0.035 } as const;
-/** Space between the large value and its unit, CSS px in the reference frame; "%" keeps its 1 px. */
-export const READING_UNIT_GAP_PX = { desktop: 8, ipad: 8, iphone: 5.5 } as const;
+/**
+ * The weight of the unit beside the large value. SCREENS 8 gives the reading 300 and its unit a size and a share of
+ * white; the pictures set the unit heavier than the number. MEASURED on Desktop 04 to 08: "mph", "%", "in" and "PM"
+ * at weight 420; at 300 they carried 22 to 27% less ink than the pictures'.
+ */
+export const READING_UNIT_WEIGHT = 420;
+/**
+ * Space between the large value and its unit, CSS px in the reference frame. MEASURED on Desktop, iPad and iPhone 04,
+ * 06 and 07 ("9 mph", "29.92 in", "8:30 PM"): the unit starts 9.6 px after the number's box on Desktop and iPad and
+ * 7.4 px on iPhone, of which the number's own tracking takes 2.1 and 1.6.
+ */
+export const READING_UNIT_GAP_PX = { desktop: 7.5, ipad: 7.5, iphone: 5.8 } as const;
+/**
+ * Space between the large value and "%". MEASURED on Desktop, iPad and iPhone 05 and 08 ("71%", "16%"): "%" starts
+ * 3.6 px after the number's box on Desktop and iPad and 2.8 px on iPhone, of which the tracking takes 2.1 and 1.6.
+ * A small value's "%" keeps `UNIT_GAP_PERCENT_PX`.
+ */
+export const READING_PERCENT_GAP_PX = { desktop: 1.5, ipad: 1.5, iphone: 1.2 } as const;
+
+/**
+ * Letters pulled together where SCREENS 8 names no spacing and the approved pictures have one (the pictures win on
+ * look). A share of the size, the same on Desktop, iPad and iPhone. MEASURED on the sixteen Desktop pictures against
+ * the app at one address and frame: without them "Denver, Colorado" on Desktop 01 runs 4.6 px wider than the
+ * picture's, "Light rain" 5.0 px, "This week" on Desktop 03 4.5 px (the headline role), "Storms over Atlanta." on Desktop 16 5.7 px,
+ * a written sentence 1.2 to 2.3 px. The hero numeral and the labels keep the spacing SCREENS 8 gives them.
+ */
+export const PICTURE_TRACKING_EM = { headline: -0.018, title: -0.012, condition: -0.018, value: -0.006, sentence: -0.004, body: -0.003 } as const;
+/** The temperature in a Places cell (Desktop 16, iPad 16, iPhone 16): the title's size at weight 400, pulled together by this share. */
+export const PLACES_TEMP_TRACKING_EM = -0.02;
+
+/**
+ * Ruling D213, item 1: where the ink of the approved pictures differs from the table of SCREENS 8, the type takes the
+ * pictures' (the pictures win on look; SCREENS line 9). Each number below was MEASURED on the approved PNGs at their
+ * full size (2816, 2388 and 1179 px wide): the share of white by the ink's peak over its ground, (peak - ground) /
+ * (255 - ground), the brightest 0.7% of the run's box against its median; the weight by the ink's area against the
+ * font's own outlines. By the same measure the date line of Desktop 01 reads 0.760 and 450, "WIND" there 0.850 and
+ * 600, a low temperature 0.739 and 490: SCREENS 8's own numbers, so the measure holds. Each raises or keeps the
+ * contrast SCREENS 8 asks, but for `LINE_WHITE`, which is held to the limit on the brightest sky by its own test.
+ */
+/**
+ * The spacing of the small capitals labels on iPhone, a share of the size. iPhone 01, 05, 06, 13 and 14 at full size:
+ * the ink of "SEVERE THUNDERSTORM WARNING" runs 208.3 px in the pictures and ran 211.3 px at SCREENS 8's 0.06,
+ * "LOWEST TONIGHT" 106.0 against 107.3, "NEXT 6 HOURS" 86.7 against 88.0, "HUMIDITY" 58.3 against 59.3: 0.11 px a
+ * letter at size 11, which is 0.05 of the size. Desktop and iPad keep SCREENS 8's 0.06, as their pictures do.
+ */
+export const LABEL_TRACKING_IPHONE_EM = 0.05;
+
+/**
+ * The feels line of Now ("Feels like 62° · High 84° · Low 57°"). Desktop 01: white 0.881, weight 480 by the ink;
+ * iPad 01: 0.886, 480; iPhone 01: 0.880, 480. SCREENS 8, body: 450 at 76%.
+ */
+export const FEELS_LINE_INK = { weight: 500, white: 0.88 } as const;
+/**
+ * The place under a page's title ("Denver, Colorado" on Tonight and This week). Desktop 02 and 03: white 0.877 and
+ * 0.880, weight 490; iPad 02 and 03: 0.879 and 0.878, 490; iPhone 02 and 03: 0.877 and 0.878, 480 to 490.
+ * SCREENS 8, body: 450 at 76%.
+ */
+export const PLACE_LINE_INK = { weight: 500, white: 0.88 } as const;
+/**
+ * The line under the Map's headline. Desktop 09: white 0.879; Desktop 10: 0.877; iPad 10: 0.877 (weight 500 to 510,
+ * the weight it has). SCREENS 8, body: 76%.
+ */
+export const HEADLINE_LINE_WHITE = 0.88;
+/**
+ * The label that names a reading page ("WIND", "HUMIDITY", "PRESSURE", "SUNSET", "MOON"): white 1.000 on each of the
+ * fifteen pictures 04 to 08, weight 590 to 610. SCREENS 8, label: 85%, white only on NOW and TODAY.
+ */
+export const PAGE_LABEL_WHITE = 1;
+/**
+ * The `line` role: the line under a reading ("From the west"; 0.876 to 0.879 on the fifteen pictures 04 to 08,
+ * weight 480 to 490) and the line that ends the Storm heading ("Until 11:00 PM EDT"; 0.875 to 0.879 on the six
+ * pictures 13 and 14, weight 510 to 520). SCREENS 8, line: white.
+ */
+export const LINE_WHITE = 0.88;
+/**
+ * A word not lit in a row of words. The layer row of Desktop 10: white 0.816 to 0.819, weight 490; iPad 10: 0.818 to
+ * 0.825; iPhone 10: 0.824 to 0.839. The bottom row of the reading pages reads the same 0.82 on the drawings the
+ * pictures are made from. SCREENS 8, row word: 74%.
+ */
+export const ROW_WORD_WHITE = 0.82;
+/** The shares of white the pictures set for a whole role, over the table's: read by `typeCss()`. */
+export const PICTURE_WHITE = { line: LINE_WHITE, rowWord: ROW_WORD_WHITE } as const;
 
 /** The legibility rule: every text block has at least this contrast against what is behind it. */
 export const CONTRAST_FLOOR = 4.5;
@@ -49,3 +130,17 @@ export const CONTRAST_FLOOR = 4.5;
 export const LINE_HEIGHT_DEFAULT = 1.25;
 /** This folder's choice: the hero numeral and the reading sit on a line of their own size. */
 export const LINE_HEIGHT_NUMERAL = 1;
+
+/**
+ * Decision D74 (the eases of D24). A class that sets a share of white writes
+ * it as this property and reads its colour by `whiteColour()` of css.ts.
+ */
+export const TYPE_WHITE_VARIABLE = '--type-white';
+/**
+ * The two properties a control sets on itself for the type inside it: the
+ * share of white its look goes to, and how far it has gone, 0 to 1, drawn
+ * from motion time each frame. They are the frame's; unset, type keeps its
+ * own share.
+ */
+export const LOOK_WHITE_VARIABLE = '--look-white';
+export const LOOK_VARIABLE = '--look';

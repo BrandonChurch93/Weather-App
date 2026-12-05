@@ -12,20 +12,35 @@ import {
   FONT_WEIGHT_RANGE,
   HERO_FIT_VARIABLE,
   HERO_FLOOR_IPHONE_PX,
+  LABEL_TRACKING_IPHONE_EM,
   LINE_HEIGHT_DEFAULT,
   LINE_HEIGHT_NUMERAL,
+  LOOK_VARIABLE,
+  LOOK_WHITE_VARIABLE,
+  PICTURE_TRACKING_EM,
+  PICTURE_WHITE,
   READING_TRACKING_EM,
+  READING_UNIT_WEIGHT,
+  READING_PERCENT_GAP_PX,
   READING_UNIT_GAP_PX,
   SCALE_VARIABLE,
   TEXT_SIZE_FACTOR,
   TEXT_SIZE_VARIABLE,
   TYPE_SHADOW,
+  TYPE_WHITE_VARIABLE,
   UNIT_GAP_PERCENT_PX,
   UNIT_GAP_PX,
 } from './settings';
 
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-const white = (share: number): string => (share === 1 ? 'rgb(255 255 255)' : `rgb(255 255 255 / ${share})`);
+/** The share of white of a class, as its property (decision D74). */
+const share = (white: number): string => `  ${TYPE_WHITE_VARIABLE}: ${white};`;
+/**
+ * The colour every share of white is read by: the class's own share, moved
+ * toward the look's share by how far the look has gone. With no look set it
+ * is the class's own share and nothing else.
+ */
+export const WHITE_COLOUR = `rgb(255 255 255 / calc(var(${TYPE_WHITE_VARIABLE}) + (var(${LOOK_WHITE_VARIABLE}, var(${TYPE_WHITE_VARIABLE})) - var(${TYPE_WHITE_VARIABLE})) * var(${LOOK_VARIABLE}, 0)))`;
 const sizeVariable = (name: TypeRoleName): string => `--type-${kebab(name)}`;
 
 function layoutBlock(layout: TypeLayout): string {
@@ -40,6 +55,8 @@ function layoutBlock(layout: TypeLayout): string {
   }
   lines.push(`  --type-reading-tracking: ${READING_TRACKING_EM[layout]};`);
   lines.push(`  --type-reading-unit-gap: ${READING_UNIT_GAP_PX[layout]};`);
+  lines.push(`  --type-reading-percent-gap: ${READING_PERCENT_GAP_PX[layout]};`);
+  lines.push(`  --type-unit-gap: ${UNIT_GAP_PX[layout]};`);
   return `.${layout} {\n${lines.join('\n')}\n}`;
 }
 
@@ -52,18 +69,24 @@ function roleBlock(name: TypeRoleName): string {
   if (role.lineHeight) lines.push(`  line-height: calc(var(${sizeVariable(name)}-line) * 1px * ${scale});`);
   else lines.push(`  line-height: ${role.fixedAtTextSize ? LINE_HEIGHT_NUMERAL : LINE_HEIGHT_DEFAULT};`);
   lines.push(`  font-weight: ${role.weight};`);
-  lines.push(`  color: ${role.colour ?? white(role.white)};`);
-  if (role.tracking !== undefined) lines.push(`  letter-spacing: ${role.tracking}em;`);
+  // The one colour that is not a share of white keeps its own rule; a look never eases it.
+  if (role.colour !== undefined) lines.push(`  color: ${role.colour};`);
+  else lines.push(share((PICTURE_WHITE as Partial<Record<TypeRoleName, number>>)[name] ?? role.white), `  color: ${WHITE_COLOUR};`);
+  // SCREENS 8's own spacing first; where it names none, the approved pictures' (PICTURE_TRACKING_EM). A unit
+  // inside a value keeps the letters as written, as on the pictures.
+  const tracking = role.tracking ?? (PICTURE_TRACKING_EM as Partial<Record<TypeRoleName, number>>)[name] ?? (name === 'unit' ? 0 : undefined);
+  if (tracking !== undefined) lines.push(`  letter-spacing: ${tracking}em;`);
   if (name === 'reading') lines.push('  letter-spacing: calc(var(--type-reading-tracking) * 1em);', '  font-variant-numeric: proportional-nums;');
   if (role.capitals) lines.push('  text-transform: uppercase;');
   const blocks = [`.${name} {\n${lines.join('\n')}\n}`];
   if (name === 'heroNumeral') {
     blocks.push(`.iphone .${name} {\n  font-size: max(${HERO_FLOOR_IPHONE_PX}px, calc(var(${sizeVariable(name)}) * 1px * ${scale}${fit}));\n}`);
   }
+  if (name === 'label') blocks.push(`.iphone .${name} {\n  letter-spacing: ${LABEL_TRACKING_IPHONE_EM}em;\n}`);
   if (role.litWeight !== undefined || role.litWhite !== undefined) {
     const lit: string[] = [];
     if (role.litWeight !== undefined) lit.push(`  font-weight: ${role.litWeight};`);
-    if (role.litWhite !== undefined) lit.push(`  color: ${white(role.litWhite)};`);
+    if (role.litWhite !== undefined) lit.push(share(role.litWhite));
     blocks.push(`.${name}.lit {\n${lit.join('\n')}\n}`);
   }
   if (role.unitSize) {
@@ -72,14 +95,15 @@ function roleBlock(name: TypeRoleName): string {
         `.${name}Unit {`,
         `  font-size: calc(var(${sizeVariable(name)}-unit) * 1px * ${scale});`,
         `  line-height: ${LINE_HEIGHT_NUMERAL};`,
-        `  font-weight: ${role.weight};`,
-        `  color: ${white(role.unitWhite ?? role.white)};`,
+        `  font-weight: ${READING_UNIT_WEIGHT};`,
+        share(role.unitWhite ?? role.white),
+        `  color: ${WHITE_COLOUR};`,
         `  margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(${sizeVariable(name)})) * 1px * var(--type-s));`,
         '}',
       ].join('\n'),
     );
   }
-  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(${UNIT_GAP_PX}px * var(--type-s));\n}`);
+  if (name === 'unit') blocks[0] = blocks[0]!.replace(/\n}$/, `\n  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));\n}`);
   return blocks.join('\n\n');
 }
 
@@ -117,9 +141,11 @@ export function typeCss(): string {
     ].join('\n'),
     '.type :is(em, i, cite, dfn, var, address) {\n  font-style: normal;\n}',
     ...TYPE_ROLE_NAMES.map(roleBlock),
-    `/* "%" on a reading sits ${UNIT_GAP_PERCENT_PX} px after the number. */`,
+    `/* "%" sits ${UNIT_GAP_PERCENT_PX} px after a small number, and after the large value by the layout's own gap. */`,
     `.unit.percent {\n  margin-left: calc(${UNIT_GAP_PERCENT_PX}px * var(--type-s));\n}`,
-    `.readingUnit.percent {\n  margin-left: calc((${UNIT_GAP_PERCENT_PX} - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}`,
+    '.readingUnit.percent {\n  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));\n}',
+    '/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */',
+    `.white {\n  color: ${WHITE_COLOUR};\n}`,
     '',
   ].join('\n\n').replace(/\n\n$/, '\n');
 }

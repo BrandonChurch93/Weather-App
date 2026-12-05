@@ -6,8 +6,10 @@
 import { describe, expect, it } from 'vitest';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { setSky, skyUniforms } from '../src/world/sky';
+import { nearUniforms, setNear } from '../src/world/light/bodies';
+import { NEAR } from '../src/world/light/settings';
 
-const ONE = 'Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }';
+const ONE = 'Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n), uSunSeen * uSunShare); }';
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe('one-light', () => {
@@ -18,7 +20,7 @@ describe('one-light', () => {
       expect(count(glsl, 'struct Light')).toBe(1);
       // No colour of its own: every vec3 uniform it declares belongs to the one light or to the sea's depth.
       const declared = [...glsl.matchAll(/uniform\s+vec3\s+([^;]+);/g)].flatMap((m) => m[1].split(',').map((s) => s.trim()));
-      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uHaze', 'uHorizonLight', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunShare', 'uZenithLight']);
+      expect(declared.sort()).toEqual(['uBreakDir', 'uBreakShape', 'uDeep', 'uGlowCol[4]', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunDir', 'uSunSeen', 'uSunShare', 'uZenithLight']);
       // uSunBand is the same sun where it meets the sky's own cloud; no reader but that cloud may use it.
       expect(count(glsl, 'uSunBand')).toBe(name === 'ENV' ? 2 : 1);
     });
@@ -26,15 +28,36 @@ describe('one-light', () => {
 
   it('setSky writes every colour of the light, so one write changes every reader', () => {
     const u = skyUniforms();
-    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunShare', 'uZenithLight']);
+    expect(Object.keys(u).sort()).toEqual(['uBreakDir', 'uBreakShape', 'uHaze', 'uHorizonLight', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uSeaUp', 'uSunBand', 'uSunCol', 'uSunSeen', 'uSunShare', 'uZenithLight']);
     setSky(u, { sunDirection: [0, 0.13, -0.99], sunAltitudeDeg: 7.5, loop01: 0 });
     for (const name of Object.keys(u)) {
       const v = u[name].value as number[];
       expect(v.length).toBe(3);
       expect(v.every((x) => Number.isFinite(x))).toBe(true);
-      // The colours are all above zero; the break's centre is a direction and may point any way.
-      if (name !== 'uBreakDir') expect(v.every((x) => x > 0)).toBe(true);
+      // The colours are all above zero; the break's centre is a direction and may point any way, and the authored
+      // low glow is a place and a gain, off where no layout is given.
+      if (name !== 'uBreakDir' && name !== 'uLowGlow' && name !== 'uLowGlowGain' && name !== 'uLowGlowHide') expect(v.every((x) => x > 0)).toBe(true);
     }
+  });
+
+  it('carries the small lights of the scene in the same light(), dark until written', () => {
+    for (const glsl of [ENV, ENV_PANO]) {
+      expect(count(glsl, 'vec3 lightNear(vec3 p, vec3 n){')).toBe(1);
+      // The inverse square counted from the surface of the ball, never nearer than the surface.
+      expect(glsl).toContain('float d = max(length(to), r);');
+      expect(glsl).toContain('uGlowCol[i] * (r * r / max(d * d, 1e-8)) * max(dot(n, safeNormalize(to)), 0.0)');
+    }
+    const u = nearUniforms();
+    expect(u.uGlowAt.value).toEqual(new Array(NEAR.count * 4).fill(0));
+    expect(u.uGlowCol.value).toEqual(new Array(NEAR.count * 3).fill(0));
+    const one = { centreM: [1, 2, 3], radiusM: 0.5, colour: [0.59, 0.09, 0.005] } as const;
+    setNear(u, [one, one, one, one, one]);
+    expect(u.uGlowAt.value.length).toBe(NEAR.count * 4);
+    expect(u.uGlowAt.value.slice(0, 4)).toEqual([1, 2, 3, 0.5]);
+    expect(u.uGlowCol.value.slice(9, 12)).toEqual([0.59, 0.09, 0.005]);
+    setNear(u, [one]);
+    expect(u.uGlowAt.value.slice(4)).toEqual(new Array((NEAR.count - 1) * 4).fill(0));
+    expect(u.uGlowCol.value.slice(3)).toEqual(new Array((NEAR.count - 1) * 3).fill(0));
   });
 
   it.todo('the drawn form: with light() swapped for a flat magenta test light every object and the water turn magenta; needs the light view and a draw read back');

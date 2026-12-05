@@ -1,0 +1,82 @@
+picture: references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png
+ours:    out/work/stills/f1-iphone.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.199   0.127    0.64
+nearLeft band contrast               0.388   0.579    1.49
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 22      44    2.00
+nearLeft edge (95th row step)        0.610   0.923    1.51
+nearRight mean brightness            0.107   0.080    0.75
+nearRight band contrast              0.331   0.309    0.93
+nearRight band height px                 4       4    1.00
+nearRight band length px                24      30    1.25
+nearRight edge (95th row step)       0.502   0.548    1.09
+farLeft mean brightness              0.226   0.195    0.86
+farLeft band contrast                0.398   0.705    1.77
+farLeft band height px                   4       4    1.00
+farLeft band length px                  16      20    1.25
+farLeft edge (95th row step)         0.449   0.998    2.22
+farRight mean brightness             0.151   0.150    0.99
+farRight band contrast               0.765   0.630    0.82
+farRight band height px                  6       4    0.67
+farRight band length px                  4       4    1.00
+farRight edge (95th row step)        0.445   0.567    1.27
+farLeft mean r                       0.192   0.202    1.05
+farLeft sky above, mean r            0.675   0.666    0.99
+farLeft water / sky above, r         0.284   0.303    1.07
+farLeft mean g                       0.226   0.184    0.82
+farLeft sky above, mean g            0.391   0.417    1.07
+farLeft water / sky above, g         0.578   0.442    0.77
+farLeft mean b                       0.336   0.277    0.83
+farLeft sky above, mean b            0.481   0.481    1.00
+farLeft water / sky above, b         0.697   0.576    0.83
+farRight mean r                      0.094   0.119    1.27
+farRight sky above, mean r           0.429   0.363    0.85
+farRight water / sky above, r        0.219   0.328    1.50
+farRight mean g                      0.157   0.149    0.95
+farRight sky above, mean g           0.291   0.310    1.06
+farRight water / sky above, g        0.540   0.481    0.89
+farRight mean b                      0.256   0.256    1.00
+farRight sky above, mean b           0.402   0.415    1.03
+farRight water / sky above, b        0.638   0.617    0.97
+nearLeft bright streaks per 1000 px2    9.40   11.30    1.20
+nearLeft streak length px (median)    3.33    1.00    0.30
+nearLeft streak height px (median)    0.67    0.33    0.50
+nearLeft bright share of window     0.0636  0.0662    1.04
+nearRight bright streaks per 1000 px2    7.50    8.06    1.07
+nearRight streak length px (median)    1.67    1.00    0.60
+nearRight streak height px (median)    0.67    0.33    0.50
+nearRight bright share of window    0.0314  0.0291    0.93
+farLeft bright streaks per 1000 px2    3.91    9.62    2.46
+farLeft streak length px (median)     3.67    4.67    1.27
+farLeft streak height px (median)     1.00    1.33    1.33
+farLeft bright share of window      0.0297  0.1420    4.78
+farRight bright streaks per 1000 px2    3.56    8.20    2.31
+farRight streak length px (median)    1.00    1.00    1.00
+farRight streak height px (median)    1.00    0.67    0.67
+farRight bright share of window     0.0328  0.0553    1.69
+nearLeft brightest 1% (light)        0.394   0.371    0.94
+nearLeft largest swell on screen px    46.5    32.9    0.71
+nearRight brightest 1% (light)       0.206   0.204    0.99
+nearRight largest swell on screen px    34.5    19.5    0.57
+nearRight streak length px (90th percentile)    8.67    9.00    1.04
+nearRight share of streak pixels in streaks over 100 px   0.388   0.450    1.16
+nearRight longest streak px           50.3    72.3    1.44
+upright grain, sea under the horizon (fine)    6.51   11.70    1.80
+upright grain, sea under the horizon (broad)   13.40    8.07    0.60
+upright grain, sky over the horizon (fine)    4.43   11.09    2.50
+upright grain, sky over the horizon (broad)    8.57   15.92    1.86
+under FRI red less beside            0.141   0.143    1.01
+under FRI light / beside              1.50    1.74    1.15
+plate FRI rim light                  0.064   0.079    1.23
+under TUE red less beside            0.074   0.044    0.59
+under TUE light / beside              1.44    1.54    1.07
+plate TUE rim light                  0.145   0.098    0.68
+lower foot light (x 12-381, y 810-  0.1288  0.1236    0.96
+lower foot blue / red                 1.78    1.78    1.00
+lower underCloud light (x 150-245,  0.2050  0.1660    0.81
+lower underCloud blue / red           2.04    1.46    0.72
+lower farLeft light (x 8-60, y 615  0.1737  0.0818    0.47
+lower farLeft blue / red              2.12    3.42    1.61
+column: underCloud / farLeft          1.18    2.03    1.72
+lower windows: {"foot":{"x0":12,"x1":381,"y0":810,"y1":848},"underCloud":{"x0":150,"x1":245,"y0":615,"y1":632},"farLeft":{"x0":8,"x1":60,"y0":615,"y1":632}}

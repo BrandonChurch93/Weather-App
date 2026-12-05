@@ -6,7 +6,7 @@ import { createElement, Fragment } from 'react';
 import { copy } from '../src/ui/copy';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, StateView, Value, Values } from '../src/ui/screens/contract';
-import places from '../src/ui/screens/places';
+import places, { HIGH_LOW_GAP_EM } from '../src/ui/screens/places';
 import search from '../src/ui/screens/search';
 import sources, { creditLines, NASA_MOON_IN_USE } from '../src/ui/screens/sources';
 
@@ -22,14 +22,14 @@ const CELLS: Record<string, string[]> = {
 };
 const RESULTS = [['seattle-wa', 'Seattle', 'Washington', '63°'], ['seatac-wa', 'SeaTac', 'Washington'], ['seaside-ca', 'Seaside', 'California', '59°']];
 
-function values(given: Record<string, Value>, more: Partial<{ places: string[]; results: string[]; storms: string[]; recent: boolean; mode: 'live' | 'showcase' }> = {}): Values {
+function values(given: Record<string, Value>, more: Partial<{ places: string[]; results: string[]; storms: string[]; recent: boolean; mode: 'live' | 'showcase'; locationOn: boolean }> = {}): Values {
   const of = (id: string): Values | undefined => {
     const c = CELLS[id];
     if (!c) return undefined;
     return values({ 'place.time': v(c[0]!), 'place.name': v(c[1]!), 'now.temp': v(c[2]!), 'now.condition': v(c[3]!), 'day[0].high': v(c[4]!), 'day[0].low': v(c[5]!), 'place.is_current': v(String(id === 'denver-co'), id === 'denver-co') });
   };
   const lists: Record<string, string[]> = { place: more.places ?? [], result: more.results ?? [], storm: more.storms ?? [] };
-  return { get: (name: string) => given[name], count: (what: string) => lists[what]?.length ?? 0, ids: (what: string) => lists[what] ?? [], of, recent: more.recent ?? false, mode: more.mode ?? 'showcase', state: null } as unknown as Values;
+  return { get: (name: string) => given[name], count: (what: string) => lists[what]?.length ?? 0, ids: (what: string) => lists[what] ?? [], of, recent: more.recent ?? false, locationOn: more.locationOn ?? true, mode: more.mode ?? 'showcase', state: null } as unknown as Values;
 }
 const NONE: StateView = { name: null, words: [], slot: null, note: null, bare: false };
 const went: unknown[][] = [];
@@ -37,8 +37,8 @@ function props(size: Size, route: string, vals: Values, state: StateView = NONE)
   const [W, H] = SIZES[size];
   const [path, query = ''] = route.split('?');
   const asked = new URLSearchParams(query);
-  const address = { route: path, mode: 'capture', data: 'showcase', state: null, place: 'denver-co', q: asked.get('q') ?? '', page: Number(asked.get('page') ?? 1) };
-  const nav = { go: (...a: unknown[]) => went.push(a), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, href: () => '' };
+  const address = { route: path, mode: 'capture', data: 'showcase', state: null, place: 'denver-co', q: asked.get('q') ?? '', page: Number(asked.get('page') ?? 1), editing: path === 'places' && asked.get('edit') === '1' };
+  const nav = { go: (...a: unknown[]) => went.push(a), set: (...a: unknown[]) => went.push(a), back() {}, openSearch() {}, closeSearch() {}, askLocation: () => went.push(['askLocation']), href: () => '' };
   return { frame: frameLayout(W, H, { top: 0, right: 0, bottom: 0, left: 0 }), address, nav, values: vals, state, time: { motionBars: 0, worldMinutes: 0 }, reducedMotion: false } as unknown as ScreenProps;
 }
 const html = (parts: ScreenPart[]) => renderToStaticMarkup(createElement(Fragment, null, ...parts.map((p) => createElement('div', { key: p.name, 'data-part': p.name }, p.content))));
@@ -69,6 +69,15 @@ describe('Search, Places, Sources: what every layout gives', () => {
 });
 
 describe('Search', () => {
+  it('Desktop 15: the letters not typed are quieter at the name\'s own weight, and a row\'s temperature is the value at its own weight', () => {
+    // MEASURED on approved Desktop 15: "ttle" of "Seattle" and "63°" carry the ink of weight 600; at 500 ours carried 12 to 17% less.
+    for (const size of ['desktop', 'ipad', 'iphone'] as const) {
+      const row = html(search.parts(props(size, 'search?q=Sea', sea())).filter((part) => part.name === 'own:row:0'));
+      expect(row, size).toMatch(/Sea<span class="[^"]*" style="--type-white:0\.74">ttle<\/span>/);
+      expect(row, size).not.toContain('font-weight');
+    }
+  });
+
   it('draws a row for each result in order, 45 px apart on Desktop and 56 on iPhone, and a row opens Now for its place', () => {
     for (const [size, step] of [['desktop', 45], ['ipad', 45], ['iphone', 56]] as const) {
       const p = props(size, 'search?q=Sea', sea());
@@ -110,6 +119,29 @@ describe('Search', () => {
       expect(text(parts)).toContain('No city by that name.|Try a city in the United States.');
     }
   });
+  it('until location is on, the first row of the empty list is "Use my location" and asks the device; typed text, location on or a state\'s words leave it out (R31, R37)', () => {
+    const given = { 'result[0].name': v('Seattle') };
+    for (const size of ['desktop', 'ipad', 'iphone', 'short'] as const) {
+      const off = search.parts(props(size, 'search', values(given, { results: ['seattle-wa'], recent: true, locationOn: false })));
+      const rows = off.filter((p) => p.group === 'rows');
+      expect(rows.map((p) => p.name), size).toEqual(['own:location', 'own:row:0']);
+      expect(rows[0]!.spoken).toBe(copy.search.useMyLocation);
+      expect(text([rows[0]!])).toContain(copy.search.useMyLocation);
+      // The location row is first: RECENT and the rows stand one step under it.
+      expect(rows[1]!.at.y).toBeGreaterThan(rows[0]!.at.y + rows[0]!.at.height!);
+      went.length = 0;
+      rows[0]!.press!();
+      expect(went).toEqual([['askLocation']]);
+      expect(search.parts(props(size, 'search', values(given, { results: ['seattle-wa'], locationOn: true }))).some((p) => p.name === 'own:location')).toBe(false);
+      expect(search.parts(props(size, 'search?q=Sea', values(given, { results: ['seattle-wa'], locationOn: false }))).some((p) => p.name === 'own:location')).toBe(false);
+      const refused: StateView = { name: 'location-off', words: ['Location is off. Search a city instead.'], slot: 'list', note: null, bare: false };
+      const told = search.parts(props(size, 'search', values({}, { locationOn: false }), refused));
+      expect(told.some((p) => p.name === 'own:location')).toBe(false);
+      expect(text(told)).toContain('Location is off. Search a city instead.');
+    }
+    // With no place opened before, the location row is the whole list.
+    expect(search.parts(props('iphone', 'search', values({}, { locationOn: false }))).filter((p) => p.group === 'rows').map((p) => p.name)).toEqual(['own:location']);
+  });
   it('shows RECENT over the rows only when the value map says the rows are the places last opened', () => {
     const given = { 'result[0].name': v('Seattle') };
     expect(text(search.parts(props('iphone', 'search', values(given, { results: ['seattle-wa'], recent: true }))))).toContain(copy.search.recent);
@@ -119,14 +151,65 @@ describe('Search', () => {
 });
 
 describe('Places', () => {
-  it('draws five cells on Desktop and iPad and four on iPhone, at the places the pictures give, each opening Now for its place', () => {
+  it('Desktop 16: the time over a cell is a label at its own 85% of white, not lit', () => {
+    // MEASURED on approved Desktop 16: the brightest of "7:42 PM" is 227 of 255, the label's 85%; ours stood at full white.
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    const time = /<[a-z0-9]+ class="([^"]*)"[^>]*>7:42 PM</.exec(cell);
+    expect(time).not.toBeNull();
+    expect(time![1]).toContain('label');
+    expect(time![1]).not.toContain('lit');
+  });
+
+  it('Desktop 16: in a cell\'s "H 84° L 57°" the room after a letter is 3 px and after the high 9 px at 13 px, the high in white at weight 600; the cells stand at the picture\'s edges and rows', () => {
+    // MEASURED on the picture: "H" at x 159, "84°" at 171.7, "L" at 203.4, "57°" at 213.8, ending at 236.6. Ours, on the font's own
+    // space of 3.5 px, stood "H" 1.4 px and "84°" 1.9 px right. By the ink the name's row and the third row stood 0.5 px high, and
+    // the cells of Seattle, Atlanta and New York 0.3, 0.4 and 0.1 px off the picture's left edges.
+    const all = places.parts(props('desktop', 'places', saved()));
+    const cell = all.find((p) => p.name === 'cell:denver-co')!;
+    const line = html([cell]);
+    expect(HIGH_LOW_GAP_EM).toEqual({ letter: 3 / 13, pair: 9 / 13 });
+    const gaps = [...line.matchAll(/display:inline-block;width:([\d.]+)em/g)].map((m) => Number(m[1]));
+    expect(gaps.map((g) => Math.round(g * 13 * 100) / 100)).toEqual([3, 9, 3]);
+    expect(line).toMatch(/<span data-high=""[^>]*font-weight:600[^>]*>84°<\/span>/);
+    const ids = ['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny'];
+    const at = ids.map((id) => all.find((p) => p.name === `cell:${id}`)!.at);
+    expect(at.map((a) => [a.x, Math.round((a.x + a.width!) * 10) / 10, a.y])).toEqual([[50, 236.6, 670], [329, 512.1, 670], [607.3, 793.9, 670], [885.6, 1071.7, 670], [1165.9, 1358, 670]]);
+    const tops = [...line.matchAll(/top:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(tops).toEqual([1.5, 24.5, 24.5, 59, 59]);
+  });
+  it('Desktop 16: the temperature in a cell is the title at weight 400 with its letters pulled together by 0.02 of the size, the name and the headline by the title\'s own share', () => {
+    const cell = html(places.parts(props('desktop', 'places', saved())).filter((p) => p.name === 'cell:denver-co'));
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="[^"]*font-weight:400;letter-spacing:-0\.02em[^"]*">64°</);
+    expect(cell).toMatch(/<[a-z0-9]+ class="[^"]*title[^"]*" style="(?![^"]*letter-spacing)[^"]*">Denver</);
+  });
+
+  it('draws five cells on Desktop and iPad and two to a page on iPhone (D79), at the places the pictures give, each opening Now for its place', () => {
     const d = places.parts(props('desktop', 'places', saved())).filter((p) => p.group === 'cells');
-    expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607, 670], ['cell:atlanta-ga', 886, 670], ['cell:new-york-ny', 1166, 670]]);
+    expect(d.map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 50, 670], ['cell:nampa-id', 329, 670], ['cell:seattle-wa', 607.3, 670], ['cell:atlanta-ga', 885.6, 670], ['cell:new-york-ny', 1165.9, 670]]);
     expect(places.parts(props('ipad', 'places', saved())).filter((p) => p.group === 'cells').length).toBe(5);
     const ph = places.parts(props('iphone', 'places', saved()));
-    expect(ph.filter((p) => p.group === 'cells').map((c) => [c.at.x, c.at.y])).toEqual([[20, 416], [207, 416], [20, 685], [207, 685]]);
+    // D79: one row of two cells, the lower row of approved iPhone 16; no cell stands in the far row at y 416.
+    expect(ph.filter((p) => p.group === 'cells').map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:denver-co', 20, 685], ['cell:nampa-id', 207, 685]]);
     expect(ph.some((p) => p.name === 'own:dots')).toBe(true);
-    expect(places.parts(props('iphone', 'places?page=2', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:new-york-ny']);
+    expect(places.parts(props('iphone', 'places?page=2', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:seattle-wa', 'cell:atlanta-ga']);
+    expect(places.parts(props('iphone', 'places?page=3', saved())).filter((p) => p.group === 'cells').map((c) => [c.name, c.at.x, c.at.y])).toEqual([['cell:new-york-ny', 20, 685]]);
+    expect(places.parts(props('iphone', 'places?page=9', saved())).filter((p) => p.group === 'cells').map((c) => c.name)).toEqual(['cell:new-york-ny']);
+    // The page dots are one control of the frame's, read aloud by the copy's words; a swipe is taken over one band that holds the domes and the cells (it lies under the cells and listens on the page).
+    expect(ph.find((p) => p.name === 'own:dots')!.press).toBeUndefined();
+    expect(html(ph)).toContain(`aria-label="${copy.readAloud.pageOf(1, 3)}"`);
+    expect(html(ph)).toMatch(/data-pages="3" data-page="0"/);
+    const last = html(places.parts(props('iphone', 'places?page=3', saved())));
+    expect(last).toContain('aria-label="Page 3 of 3"');
+    expect(last).toMatch(/data-pages="3" data-page="2"/);
+    expect((html(ph).match(/data-swipe=""/g) ?? []).length).toBe(1);
+    expect(ph.findIndex((p) => p.name === 'own:pages')).toBeLessThan(ph.findIndex((p) => p.group === 'cells'));
+    const band = ph.find((p) => p.name === 'own:pages')!;
+    // From reference y 416, where the far row stood, to the foot of the cells at 749 (the test's frame has no inset: 40 px up).
+    expect([band.at.x, band.at.y, band.at.width, band.at.height]).toEqual([0, 416 - 40, 393, 749 - 416]);
+    // Five places fill one page on Desktop: no dots, nothing to swipe.
+    const one = places.parts(props('desktop', 'places', saved()));
+    expect(one.some((p) => p.name === 'own:dots' || p.name === 'own:pages')).toBe(false);
+    expect(html(one)).not.toContain('data-swipe');
     went.length = 0;
     d[3]!.press!();
     expect(went[0]).toEqual(['now', { place: 'atlanta-ga' }]);
@@ -134,7 +217,8 @@ describe('Places', () => {
   it('a cell reads the time, the name, the temperature, the condition and the high and low written by copy, and its name read aloud is the kit\'s', () => {
     const cell = places.parts(props('desktop', 'places', saved())).find((p) => p.name === 'cell:denver-co')!;
     const said = text([cell]);
-    for (const piece of ['7:42 PM', 'Denver', '64°', 'Light rain', 'H ', '84°', 'L 57°']) expect(said).toContain(piece);
+    for (const piece of ['7:42 PM', 'Denver', '64°', 'Light rain']) expect(said).toContain(piece);
+    expect(said.replace(/\|/g, ''), 'the line as copy writes it').toContain('H 84° L 57°');
     expect(cell.spoken).toBe(copy.readAloud.dome('Denver', true, '64', 'Light rain', '7:42 PM'));
     expect(html([cell])).toContain('<svg');
     expect(html([places.parts(props('desktop', 'places', saved())).find((p) => p.name === 'cell:nampa-id')!])).not.toContain('<svg');
@@ -172,6 +256,47 @@ describe('Places', () => {
   });
 });
 
+describe('Places, the edit state (SCREENS.md 4, R35; ruling D86)', () => {
+  it('the word Edit stands at the right end of the headline\'s first line on every layout that has cells, clear of the headline\'s own control', () => {
+    for (const size of ['desktop', 'ipad', 'iphone', 'short'] as const) {
+      const p = props(size, 'places', saved({ storms: ['s1'] }));
+      const parts = places.parts(p);
+      const edit = parts.find((part) => part.name === 'own:edit')!;
+      const storm = parts.find((part) => part.name === 'own:storm')!;
+      expect(text([edit]), size).toBe('|Edit|');
+      expect(html([edit]), size).toContain('data-control="edit"');
+      const k = edit.at.space === 'frame' ? 1 : p.frame.s;
+      const sk = storm.at.space === 'frame' ? 1 : p.frame.s;
+      // The word is 44 px wide at most as a target; its right edge keeps 8 px from the headline's control.
+      expect(edit.at.x * k - 44 - (storm.at.x + storm.at.width!) * sk, size).toBeGreaterThanOrEqual(8 * p.frame.s - 0.01);
+      expect(edit.at.hang, size).toEqual(['right', 'middle']);
+    }
+    expect(places.parts(props('glance', 'places', saved())).some((part) => part.name === 'own:edit')).toBe(false);
+    expect(places.parts(props('desktop', 'places', values({}))).some((part) => part.name === 'own:edit')).toBe(false);
+  });
+  it('in edit state the word reads Done and every cell but the current place has a round remove button 44 px wide at its top right, named aloud; out of it none is drawn', () => {
+    const parts = places.parts(props('desktop', 'places', saved()));
+    const buttons = parts.filter((part) => part.name.startsWith('own:remove:'));
+    expect(buttons.map((part) => part.name)).toEqual(['own:remove:nampa-id', 'own:remove:seattle-wa', 'own:remove:atlanta-ga', 'own:remove:new-york-ny']);
+    expect(html(buttons)).not.toContain('<button');
+    expect(text([parts.find((part) => part.name === 'own:edit')!]).endsWith('|Edit|')).toBe(true);
+    // The edit state is the address's (D86): `/places?edit=1`.
+    const editing = places.parts(props('desktop', 'places?edit=1', saved()));
+    const shown = editing.filter((part) => part.name.startsWith('own:remove:'));
+    expect(text([editing.find((part) => part.name === 'own:edit')!]).endsWith('|Done|')).toBe(true);
+    const drawn = html(shown);
+    expect(drawn.match(/<button/g)?.length).toBe(4);
+    expect(drawn).toContain('aria-label="Remove Nampa"');
+    expect(drawn).toContain('width:44px;height:44px;border-radius:22px');
+    // Top right: the button's middle is 22 px inside the cell's right edge, over the cell's top.
+    const cell = editing.find((part) => part.name === 'cell:nampa-id')!;
+    const button = shown[0]!;
+    expect(button.at.x).toBe(cell.at.x + cell.at.width! - 22);
+    expect(button.at.y).toBeLessThan(cell.at.y);
+    expect(button.at.hang).toEqual(['centre', 'middle']);
+  });
+});
+
 describe('Sources', () => {
   it('holds every credit line of copy, in order, word for word, under the title', () => {
     for (const size of ['desktop', 'ipad', 'iphone', 'short'] as const) {
@@ -189,6 +314,9 @@ describe('Sources', () => {
   it('carries the moon credit only while that file is the one used', () => {
     expect(creditLines().flat().includes(copy.credit.moon)).toBe(NASA_MOON_IN_USE);
     expect(creditLines().flat()).toContain(copy.credit.stars);
+    // The state lines' credit stands under the Census line it shares a source with.
+    const flat = creditLines().flat();
+    expect(flat.indexOf(copy.credit.stateLines)).toBe(flat.indexOf(copy.credit.census) + 1);
   });
   it('opens with the showcase line in Showcase mode, the recorded line on a recorded day, and neither in Live', () => {
     const first = (vals: Values) => text(sources.parts(props('desktop', 'sources', vals)));

@@ -4,6 +4,7 @@ import { copy, SEPARATOR } from '../../copy';
 import type { Place, ScreenPart, ScreenProps } from '../contract';
 import { Box, Noted, Put, T } from './Type';
 import { twoLines } from './words';
+import { PLACE_LINE_INK, inkStyle } from '../../type';
 
 export interface TitleRows {
   /** Tops inside the block, reference px: the title, the place line, the first sentence line, and the step to the second. */
@@ -16,7 +17,7 @@ export interface TitleRows {
 export const TITLE_ROWS: Record<'desktop' | 'ipad' | 'iphone', TitleRows> = {
   desktop: { title: 2, place: 39.5, sentence: 76, step: 22 },
   ipad: { title: 2, place: 39.5, sentence: 75.5, step: 22 },
-  iphone: { title: 1, place: 30, sentence: 59.5, step: 20 },
+  iphone: { title: 2, place: 31.5, sentence: 61.5, step: 19 },
 };
 
 /** Two parts: `title` (the title over the place line, carrying the screen's title) and `headline` (the sentence). */
@@ -34,7 +35,7 @@ export function titleBlock(props: ScreenProps, at: Place, rows: TitleRows, title
       content: (
         <Box>
           <Put frame={frame} y={rows.title}><T role="headline" heading>{title}</T></Put>
-          {place !== '' || view.note !== null ? <Put frame={frame} y={rows.place}><T role="body"><Noted line={place} note={view.note} separator={SEPARATOR} /></T></Put> : null}
+          {place !== '' || view.note !== null ? <Put frame={frame} y={rows.place}><T role="body" style={inkStyle(PLACE_LINE_INK)}><Noted line={place} note={view.note} separator={SEPARATOR} /></T></Put> : null}
         </Box>
       ),
     },

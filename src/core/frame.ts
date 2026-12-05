@@ -46,6 +46,20 @@ export interface WorldFormat {
   capture: boolean;
   /** The diagnostic view asked for (`standins` and the rest), or null. */
   diagnostic: string | null;
+  /**
+   * Where the interface's own hour ring stands on this frame (O13, D153): the middle of the circle and the radius of
+   * its centre line, CSS px of the frame, from the layout's own arithmetic. The stage stands the world's ring on it.
+   * Null or absent: the frame has no such word, and the stage takes the config's `camera.ring.<layout>.seen`, scaled
+   * to the frame's width, as on the three reference frames. A layout with no ring (Desktop) is null.
+   */
+  ring?: WorldRing | null;
+}
+
+/** A ring on the frame, CSS px of the frame. */
+export interface WorldRing {
+  x: number;
+  y: number;
+  radiusPx: number;
 }
 
 /** The place whose sky this is. */
@@ -209,6 +223,11 @@ export interface WorldFrame {
   /** Back to front: a later panel lies on an earlier one (the inner pill on the tab pill, the dim over the screen under Search). Empty until the interface gives them. */
   panels: readonly WorldPanel[];
   icons: readonly WorldIcon[];
+  /**
+   * True when the device asks for reduced motion (law M10, kit/spec/MOTION.md 2.5): a drawer then draws its reduced
+   * form. False in `capture` unless the page was told (`window.drawn.setReducedMotion(true)`).
+   */
+  reducedMotion: boolean;
   /** The events running in this frame (the runtime's, `src/motion/events.ts`); absent where the runtime gives none. No drawer has to read it. */
   events?: readonly WorldEvent[];
 }
@@ -226,4 +245,6 @@ export interface WorldEvent {
   by: 'schedule' | 'cue' | 'move';
   /** True when reduced motion turns `bow.shoot` into a fade. */
   fade: boolean;
+  /** True for an event of arrival that a cue holds off: it has not begun. */
+  waiting?: boolean;
 }

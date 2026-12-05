@@ -107,7 +107,7 @@ function poseBetween(from: WorldPose, to: WorldPose, place: Share): WorldPose {
   return { position: mixVec(from.position, to.position, place), rotation: mixVec(from.rotation, to.rotation, place), scale: mixVec(from.scale, to.scale, place) };
 }
 /** One object between its two stagings: the pose, the box and every number ease; a word changes hands when `late` says so. */
-function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: boolean): MovedObject {
+export function objectBetween(from: MovedObject, to: MovedObject, place: Share, late: boolean): MovedObject {
   const values: Record<string, ObjectValue> = {};
   for (const key of new Set([...Object.keys(from.values), ...Object.keys(to.values)])) {
     const a = from.values[key];
@@ -171,7 +171,6 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
   // the runtime holds the last picture as a still and fades this one in over it (src/capture/still.ts).
   if (state.move === 'reduced-fade') return state.share <= 0 ? from : to;
-  const reduced = false;
   const place = travelPlace(state);
   const late = changedHands(state);
   const leaving = leaveShare(state);
@@ -179,7 +178,7 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   const toById = new Map<string, MovedObject>(to.objects.map((object) => [object.id, object]));
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
-  const stops = !reduced && fallStops(from, to);
+  const stops = fallStops(from, to);
 
   for (const old of from.objects as MovedObject[]) {
     const next = toById.get(old.id);
@@ -187,17 +186,11 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
       else if (sameStaging(old, next)) objects.push(withArrival(next, carriedOn(old.arrival, place)));
-      else if (reduced) objects.push(late ? next : old);
       else if (old.part !== next.part) {
         // One name, two different things: the old one clouds over and the new one clears, with no frame between them empty.
         const clouded = late ? 1 - arriving : leaving;
         objects.push(withArrival(objectBetween(old, next, place, late), { way: 'cloud', share: state.share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: true }));
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
-      continue;
-    }
-    if (reduced) {
-      const opacity = 1 - clamp01(state.share / HALF);
-      if (opacity > 0) objects.push(withArrival(old, { way: 'fade', share: state.share, vapour: 1, glass: 1, opacity: opacity * (old.arrival?.opacity ?? 1), weatherBorn: false }));
       continue;
     }
     if (leaving >= 1) continue;
@@ -209,18 +202,12 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   }
   for (const next of to.objects as MovedObject[]) {
     if (fromIds.has(next.id)) continue;
-    if (reduced) {
-      const opacity = clamp01((state.share - HALF) / HALF);
-      if (opacity > 0) objects.push(withArrival(next, { way: 'fade', share: state.share, vapour: 1, glass: 1, opacity, weatherBorn: true }));
-      continue;
-    }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
   }
   return {
-    // Reduced motion: the camera does not travel. It stands at the old rest values for the first half of the fade and at the new for the second.
-    camera: reduced ? (late ? to.camera : from.camera) : cameraBetween(from.camera, to.camera, place),
+    camera: cameraBetween(from.camera, to.camera, place),
     air: airBetween(from.air, to.air, state, late),
     objects,
   };

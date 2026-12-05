@@ -7,12 +7,12 @@
 
 import { defineScene, type WorldCamera, type WorldObject } from '../contract';
 import { cameraConfig, frameScale } from '../camera';
+import { mapCamera } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, DENVER_SEEN_X, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG } from './settings';
+import { CELL_HEIGHT_SHARE, CELL_OVER_CLOUD_SHARE, CELL_STEP_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, DENVER_ON_SLAB, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_DEPTH_SHARE, SLAB_THICK_M, SLAB_TURN_DEG } from './settings';
 
 const UNIT = 'map';
-const RAD = Math.PI / 180;
 const HALF = 0.5;
 
 export default defineScene({
@@ -23,14 +23,13 @@ export default defineScene({
     const layout = format.layout;
     const camera = cameraConfig(config);
     const k = frameScale(config, format);
-    const seen = camera.screens[UNIT][layout];
     const width = camera.map.slabWidthM;
     const depth = width * SLAB_DEPTH_SHARE;
     const cloudWidth = config.world.sculptureWidthM;
     const cloudY = SLAB_THICK_M + CLOUD_OVER_SLAB_M + (cloudWidth * CLOUD_HEIGHT_SHARE) / 2;
 
     const objects: WorldObject[] = worldOf(input);
-    objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer }, [0, SLAB_TURN_DEG, 0]));
+    objects.push(box(UNIT, 'map.slab', 'map-slab', [(HALF - DENVER_ON_SLAB.east) * width, SLAB_THICK_M / 2, (HALF - DENVER_ON_SLAB.south) * depth], [width, SLAB_THICK_M, depth], { layer: address.layer, box: SLAB_BOX_ORDER.map((edge) => SLAB_BOX_DEG[edge]) }, [0, SLAB_TURN_DEG, 0]));
     objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [0, cloudY, 0], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
     // The storm cells, named stand-ins: one for each warned storm of the values, in a row east of Denver's cloud (settings.ts says why).
@@ -42,16 +41,15 @@ export default defineScene({
 
     // The camera looks down at Denver's spot on the slab's top face from `sightM` along its line of sight (the
     // iPhone picture has Denver's dot 12 px under the frame's middle row); the cloud stands over it on the axis.
-    const pitch = camera.map.pitchDeg;
-    const sight = camera.map[layout].sightM;
-    const denverX = DENVER_SEEN_X[layout] ?? (seen.box ? seen.box.x0 + DENVER_ON_SLAB.east * (seen.box.x1 - seen.box.x0) : config.sizes[layout].width / 2);
+    // It is `mapCamera` of `./chips.ts`, the one the cities' points are projected by, and it follows the address's view.
+    const seenBy = mapCamera(config, format, address.view);
     const worldCamera: WorldCamera = {
-      position: [0, SLAB_THICK_M + sight * Math.sin(pitch * RAD), sight * Math.cos(pitch * RAD)],
+      position: seenBy.position,
       yawDeg: 0,
-      pitchDeg: pitch,
+      pitchDeg: seenBy.pitchDeg,
       headingDeg: kindOf(address, config).kind.headingDeg,
-      focalPx: camera.focalPx[layout] * k,
-      axisX: denverX * k,
+      focalPx: seenBy.focalPx,
+      axisX: seenBy.axisX,
       horizonY: null,
       near: CAMERA_NEAR_M,
       far: CAMERA_FAR_M,

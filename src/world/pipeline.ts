@@ -11,23 +11,32 @@ import { MOTION } from './shared/motion';
 import { buildNoise } from './shared/noise';
 import { STAND_INS, NOT_BUILT } from './shared/standins';
 import { GLASS, CLOUD_LOBES } from './glass/settings';
-import { VAPOUR } from './vapour/settings';
+import { VAPOUR, vapourUniforms, updateVapourUniforms } from './vapour';
 import { horizonRowShare } from './shared/horizon';
 import { fitLobes, stretchLobes, buildCloudGeometry, type Lobe } from './glass/shape';
 import { GLASS_VERT, BACK_FRAG, glassFrag } from './glass/shaders';
 import { publishGlass } from './glass/dress';
+import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
-import { buildSlots, type Slot } from './weather/slots';
-import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
-import { RINGS, CROWN, WATER } from './water/settings';
-import { backgroundFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
+import { buildSlots, slotInUse, type Slot } from './weather/slots';
+import { flightParts, partInFlight, type FlightPart } from './weather/flight';
+import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
+import { rainUniforms, updateRainUniforms } from './weather/setup';
+import { RINGS, CROWN, HOLLOW, WATER } from './water/settings';
+import { ringSizePx, ringStamps, ringStampsMost, ringStampShape, RING_STRIDE } from './water/rings';
+import { landings, type Landing } from './weather/hits';
+import { lostByLevel, waveTrains } from './water/trains';
+import { plateDiscs, standDepths } from './water/stand';
+import { backgroundFrag, seaTileFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
-import { BOW_VERT, BOW_FRAG } from './light/bow';
-import { POST_FRAG } from './light/post';
-import { moonInStage, sunInStage, type StageMoon } from './light/bodies';
+import { BOW_VERT, BOW_FRAG, bowRun, bowRunOfClip, type BowRun } from './light/bow';
+import { POST_FRAG, RAW_FRAG, RAW_VIEW } from './light/post';
+import { BLOOM, bloomWidth, BLOOM_CUT_FRAG, BLOOM_BLUR_FRAG, NO_GLOW_VIEW } from './light/bloom';
+import { moonInStage, nearUniforms, sunInStage, type StageMoon } from './light/bodies';
 import { SHOWCASE_PLACE, SUN_LOWEST_DEG } from './light/settings';
 import type { Place } from '../data/astro';
+import { mToMiles } from '../data/units';
 import type { PartContext, PartDrawer, PartFactory, PartPass, PassName } from './index';
 import type { WorldFrame, WorldObject } from '../core/frame';
 import { exposureOf, setSky, skyUniforms } from './sky';
@@ -43,10 +52,10 @@ export interface PipelineConfig {
   sizes: Record<Layout, { width: number; height: number; pixelRatio: number }>;
   tiers: { budgets: Record<Layout, Record<Level, { pixelRatioCap: number }>> };
   kinds: { rainbow: { testTime: string; windFromDeg: number; headingDeg: number } };
-  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number };
+  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number; plates?: Record<Layout, { distanceM: number }> };
   world: { sculptureWidthM: number; sculptureLowM: number };
   motion: { liveBeatSeconds: number };
-  look: { grain: { sd: number }; dither: { steps: number } };
+  look: { grain: { sd: number }; dither: { steps: number }; bloom?: { threshold: number; strength: number; radiusShare: number } };
 }
 
 export interface PipelineOptions {
@@ -92,6 +101,8 @@ export interface Pipeline {
   runFrame(frame: WorldFrame, camera: THREE.Camera, drawers: readonly PipelineDrawer[]): void;
   /** Draws one built part's share of the pass whose target is bound. */
   drawPart(part: BuiltPart, pass: PartPass): void;
+  /** The same pipeline at a new frame size (same layout, pixel ratio and tier): targets resized, nothing made anew. */
+  resize(width: number, height: number): void;
   dispose(): void;
   info(): Record<string, unknown>;
   slotList(): Slot[];
@@ -109,6 +120,18 @@ export const BUILT_PARTS = {
   rain: ['mirror', 'behind', 'front'],
 } as const satisfies Record<string, readonly PassName[]>;
 export type BuiltPart = keyof typeof BUILT_PARTS;
+/**
+ * The layers drawn alone (kit/04-LOOK.md, 9. Diagnostic views; kit/03-METHOD.md, the readouts of MOTION's tests):
+ * `diag=<name>` in capture draws these parts only, in their own passes, same camera and same size, every other
+ * part left out, on black, put out as the view `raw` is. `layer-weather` is the falling weather (the part `rain`:
+ * the drops and their veil, both states' in a move, as the frame draws them); the rings and the crowns are the
+ * part `water` and are not in it. `layer-glass` is the sculpture's glass with its vapour. The sky and the sea are
+ * one draw, so `layer-sky` and `layer-water` are not here yet.
+ */
+export const LAYER_VIEWS: ReadonlyMap<string, readonly BuiltPart[]> = new Map<string, readonly BuiltPart[]>([
+  ['layer-weather', ['rain']],
+  ['layer-glass', ['glass']],
+]);
 /** In `behind` the stand-ins are drawn after these, so the sky does not cover them. */
 const BEFORE_STAND_INS: readonly string[] = ['sky', 'light'];
 const v3 = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -124,7 +147,8 @@ function pickLayout(config: PipelineConfig, width: number, height: number): Layo
 }
 
 export function createPipeline(opts: PipelineOptions): Pipeline {
-  const { renderer, config, width, height, pixelRatio } = opts;
+  const { renderer, config, pixelRatio } = opts;
+  let width = opts.width, height = opts.height; // the frame's size: changed in place by resize, the pipeline kept
   const seed = opts.seed ?? config.seed;
   const layout = opts.layout || pickLayout(config, width, height);
   const level = opts.level || 'high';
@@ -134,7 +158,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const kFrame = width / size.width; // the reference frame scaled to this frame
   const cap = capture ? pixelRatio : config.tiers.budgets[layout][level].pixelRatioCap;
   const pr = Math.min(pixelRatio, cap);
-  const rtW = Math.max(2, Math.round(width * pr)), rtH = Math.max(2, Math.round(height * pr));
+  let rtW = Math.max(2, Math.round(width * pr)), rtH = Math.max(2, Math.round(height * pr));
+  const rtSize = new THREE.Vector2(rtW, rtH); // the one size every glass material reads (uRT), kept in step by resize
   const kind = config.kinds.rainbow;
   const camCfg = config.camera.now[layout];
   const focal = config.camera.focalPx[layout] * kFrame;
@@ -144,9 +169,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const floatOk = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
 
   // Cameras: level, the horizon put at its row by shifting the frame (MOTION 12.1).
+  // The nearest and the farthest the two cameras draw, metres: named because the water reads the mirror's depth by them.
+  const CAMERA_NEAR_M = 0.05, CAMERA_FAR_M = 400;
   const mkCam = (y: number, flip: number) => {
     const c = new THREE.Camera();
-    const n = 0.05, f = 400;
+    const n = CAMERA_NEAR_M, f = CAMERA_FAR_M;
     const ox = (2 * axisX) / width - 1, oy = 1 - (2 * horizonY) / height;
     c.projectionMatrix.set((2 * focal) / width, 0, -ox, 0, 0, (flip * 2 * focal) / height, -oy, 0, 0, 0, (f + n) / (n - f), (2 * f * n) / (n - f), 0, 0, -1, 0);
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
@@ -166,7 +193,21 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const ms = WATER.mirrorScale[layout];
   const rtBehind = mkRT(rtW, rtH, false), rtScene = mkRT(rtW, rtH, true), rtBack = mkRT(rtW, rtH, true, THREE.NearestFilter);
   const rtMirror = mkRT(Math.round(rtW * ms), Math.round(rtH * ms), true);
-  const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
+  // The sea reads the mirror's smaller copies for the soft columns (METHOD 3: a blurred level, read four times).
+  // They are built once a frame, after the mirror's last draw (`mirrorCopies`), never after each draw into it: the
+  // target is made with its levels, then three.js is told not to rebuild them on its own.
+  rtMirror.texture.generateMipmaps = true; rtMirror.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  // The mirror's depth, for the water (uMirrorDepth): the mirrored camera's own depth of what was drawn into the
+  // mirror, the mirror's size, read to the nearest texel with no small copies, 0 near to 1 far and 1 where nothing
+  // was drawn. In metres along the view: near * far / (far - d * (far - near)), with uMirrorNearFar. The target keeps
+  // the one texture through a change of size (the renderer makes it again at the target's new size).
+  const mirrorDepth = new THREE.DepthTexture(rtMirror.width, rtMirror.height);
+  mirrorDepth.minFilter = THREE.NearestFilter; mirrorDepth.magFilter = THREE.NearestFilter; mirrorDepth.generateMipmaps = false;
+  rtMirror.depthTexture = mirrorDepth;
+  renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
+  const sNone = new THREE.Scene();
+  const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
+  let ringPx = ringSizePx(layout, level, rtW); // follows the drawn width (D183), kept in step by resize
   const rtRings = mkRT(ringPx, ringPx, false);
 
   // The cloud.
@@ -197,32 +238,35 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const noise = buildNoise(seed);
 
   // Slots.
-  const countK = (layout === 'iphone' ? RAIN.iphoneCount : 1) * RAIN.levelCount[level];
-  const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec);
+  const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
+  const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)); // a layout may hold more than the table's (the phone's curtain)
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
-  const slotsInUse = Math.round(slotCount * countK);
+  const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
 
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
   // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
   const sunDir = new THREE.Vector3();
   const skyU = skyUniforms();
+  const nearU = nearUniforms(); // the sky's: the small lights of the scene that light() reads, one object for every material, dark until written
   // The sky's panorama: drawn once a frame, read by the glass, the vapour, the rain and the crowns as one texture read.
   // The far sky and the sea's own mirror keep the sky by formula, per ray.
   const pano = createPanorama({ halfFloat: floatOk });
-  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...pano.uniforms };
+  const envU = { uSunDir: { value: sunDir }, uDeep: { value: v3(WATER.deep) }, uLoop: { value: 0 }, uNoise: { value: noise }, ...skyU, ...nearU, ...pano.uniforms };
   const baseSteps = (capture ? VAPOUR.steps.capture : VAPOUR.steps[layout]) * (capture ? 1 : VAPOUR.levelSteps[level]);
   const model = new THREE.Matrix4();
   const invModel = new THREE.Matrix4();
+  // The vapour's own uniforms come from its builder's call (src/world/vapour): its noise from the seed, its kind, its
+  // numbers. The shape's (the lobes, the model, the union's roundness) stay here.
+  const vapOwn = vapourUniforms({ seed, widthM: W, lowM: cloud.yMin, heightM: cloudH, kind: 'rainbow' });
   const vapU = {
-    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel },
-    uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM },
-    uVShrink: { value: VAPOUR.shrink }, uVSunStep: { value: VAPOUR.sunStepM }, uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, cloud.yMin + VAPOUR.massMid[1] * cloudH, VAPOUR.massMid[2] * W) }, uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * cloudH, VAPOUR.massHalf[2] * W) }, uVMass: { value: new THREE.Vector3(VAPOUR.massCut, VAPOUR.swirlTurn, VAPOUR.swirlTight) }, uVMassEdge: { value: new THREE.Vector2(VAPOUR.massEdge[0], VAPOUR.massEdge[1]) }, uVShade: { value: VAPOUR.skyShade }, uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) }, uVWisp: { value: new THREE.Vector2(VAPOUR.wispLow, VAPOUR.wispHigh) }, uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) }, uLobeK: { value: GLASS.smoothK },
+    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK },
+    ...vapOwn,
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
   const slotU = {
     uLoopSec: { value: loopSec }, uS: { value: MOTION.S }, uHang: { value: RAIN.hangShownS }, uG: { value: MOTION.g },
-    uLeanK: { value: RAIN.leanDegTimesMm }, uCount: { value: slotsInUse }, uHover: { value: hover },
+    uLeanK: { value: new THREE.Vector2() }, uCount: { value: slotsInUse }, uHover: { value: hover },
   };
   const mat = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; return m; };
   const PREMUL = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor, transparent: true };
@@ -231,31 +275,51 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
   // Sky and sea.
-  const rnd = (i: number) => { const x = Math.sin((seed % 9973) * 0.137 + i * 12.9898) * 43758.5453; return x - Math.floor(x); };
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const waves: THREE.Vector4[] = [], wavePh: number[] = [];
-  for (let i = 0; i < WATER.trains; i++) {
-    const lam = WATER.longestM * Math.pow(0.62, i);
-    const k = (2 * Math.PI) / lam;
-    const spread = rad(WATER.spreadDeg[0] + (WATER.spreadDeg[1] - WATER.spreadDeg[0]) * rnd(i)) * (i % 2 ? -1 : 1) * (i === 0 ? 0.3 : 1);
-    const a = windTo + spread;
-    const period = (2 * Math.PI) / Math.sqrt(MOTION.g * k + 7.3e-5 * k * k * k) / MOTION.S;
-    waves.push(new THREE.Vector4(Math.sin(a) * k, -Math.cos(a) * k, WATER.slopeAmp * Math.pow(lam / WATER.longestM, 0.25), Math.max(1, Math.round(loopSec / period))));
-    wavePh.push(rnd(i + 40) * 6.2831853);
-  }
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S, WATER.slopeFall[layout], [WATER.swellM[layout], ...WATER.longestM.slice(1)]);
+  // The open sea's slope: both sets of waves summed each frame into one tiling texture with its smaller copies.
+  const seaLevels = Math.round(Math.log2(WATER.tilePx)) + 1, perSet = Math.floor(WATER.trains / WATER.tileM.length);
+  const rtSea = new THREE.WebGLRenderTarget(WATER.tilePx, WATER.tilePx, { type: floatOk ? THREE.HalfFloatType : THREE.UnsignedByteType, format: THREE.RGBAFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, colorSpace: THREE.NoColorSpace });
+  const seaSet = (set: number) => trains.filter((t) => t.set === set);
+  const seaMat = mat({
+    vertexShader: FULLSCREEN_VERT, fragmentShader: seaTileFrag(perSet), depthTest: false, depthWrite: false,
+    uniforms: { uSeaLoop: envU.uLoop, uSeaA: { value: seaSet(0).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)) }, uSeaPhA: { value: seaSet(0).map((t) => t.phase) }, uSeaB: { value: seaSet(1).map((t) => new THREE.Vector4(t.m, t.n, t.slope, t.turns)) }, uSeaPhB: { value: seaSet(1).map((t) => t.phase) } },
+  });
+  const sSea = single(new THREE.Mesh(quad, seaMat));
+  const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
-    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(WATER.trains), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
+    vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels, WATER.footTaps[layout]), depthTest: false, depthWrite: false,
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uCrest: { value: WATER.crestAcross[layout] }, uHollowMost: { value: HOLLOW.depth }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uSkySpan: { value: WATER.skySpan[layout] }, uHorizonRow: { value: new THREE.Vector3(...WATER.horizonRow[layout], WATER.horizonRowUp) }, uHorizonWarm: { value: new THREE.Vector3(Math.atan(WATER.horizonRowWarm[0]), Math.atan(WATER.horizonRowWarm[1]), WATER.horizonRowCool) }, uColumnDim: { value: WATER.columnDim[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
   // Glass: one code path, three routes of its own.
+  // The touch is the large sculpture's alone here: these three stand on its own material and not in the published
+  // set, so a dressed body is at rest until its own drawer hands it its own.
+  const touchU = { uTouchRim: { value: 0 }, uTouchRing: { value: new THREE.Vector4(0, 0, 0, 0) }, uTouchWide: { value: 0 } };
   const glassU = {
-    ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: new THREE.Vector2(rtW, rtH) }, uViewProj: { value: viewProj },
-    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(GLASS.sunLine.first, GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) }, uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, GLASS.skyLine.wall, GLASS.skyLine.second, GLASS.skyLine.inside) }, uSeamLine: { value: GLASS.seamLine }, uCurve: { value: new THREE.Vector3(GLASS.curveStepM, GLASS.curveShare[0], GLASS.curveShare[1]) }, uSkyDome: { value: new THREE.Vector2(GLASS.skyLine.lod, GLASS.skyLine.lift) }, uLineFirst: { value: new THREE.Vector3(GLASS.lineFirst.from, GLASS.lineFirst.to, GLASS.lineFirst.floor) }, uLineWall: { value: new THREE.Vector4(...GLASS.lineWall) }, uLineSecond: { value: new THREE.Vector2(GLASS.lineSecond.at, GLASS.lineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
+    ...envU, ...vapU, uBehind: { value: rtBehind.texture }, uBack: { value: rtBack.texture }, uRT: { value: rtSize }, uViewProj: { value: viewProj },
+    uWall: { value: GLASS.wallShare }, uWallM: { value: GLASS.wallM }, uSeam: { value: new THREE.Vector3(GLASS.seamM, GLASS.seamBehindM[0], GLASS.seamBehindM[1]) }, uIor: { value: GLASS.ior }, uSunLine: { value: new THREE.Vector4(GLASS.sunLine.gain, GLASS.sunLine.tight, GLASS.sunLine.turn, GLASS.sunLine.sharp) }, uSunShares: { value: new THREE.Vector4(GLASS.sunLine.first, GLASS.sunLine.wall, GLASS.sunLine.second, GLASS.sunLine.floor) }, uSkyLine: { value: new THREE.Vector4(GLASS.skyLine.gain, GLASS.skyLine.wall, GLASS.skyLine.second, GLASS.skyLine.inside) }, uSeamLine: { value: GLASS.seamLine }, uRadiusBlend: { value: GLASS.radiusBlendM }, uLens: { value: new THREE.Vector4(GLASS.lens.roundM, GLASS.lens.share, GLASS.lens.from, GLASS.lens.to) }, uCrease: { value: new THREE.Vector2(GLASS.crease[0], GLASS.crease[1]) }, uCurve: { value: new THREE.Vector3(GLASS.curveStepM, GLASS.curveShare[0], GLASS.curveShare[1]) }, uFold: { value: new THREE.Vector3(GLASS.fold.reach, GLASS.fold.sky, GLASS.fold.sun) }, uSeamThrough: { value: GLASS.seamThrough }, uSeamFace: { value: GLASS.seamFace }, uSkyDome: { value: new THREE.Vector3(GLASS.skyLine.lod, GLASS.skyLine.lift, GLASS.skyLine.domeLift) }, uLineFirst: { value: new THREE.Vector4(GLASS.lineFirst.from, GLASS.lineFirst.soft, GLASS.lineFirst.to, GLASS.lineFirst.toSoft) }, uLineShares: { value: new THREE.Vector3(GLASS.lineFirst.floor, GLASS.lineFirst.shoulder, GLASS.linePeak.plateau) }, uLinePeak: { value: new THREE.Vector3(GLASS.linePeak.to, GLASS.linePeak.soft, GLASS.sunLine.band) }, uSunWide: { value: new THREE.Vector2(GLASS.sunLine.bandTo, GLASS.sunLine.bandSoft) }, uSunFar: { value: new THREE.Vector3(GLASS.sunLine.far, GLASS.sunLine.farTight, GLASS.sunLine.farShoulder) }, uSunFill: { value: new THREE.Vector3(GLASS.sunLine.farFill, GLASS.sunLine.farReach, GLASS.sunLine.farFillTight) }, uSunCore: { value: new THREE.Vector4(GLASS.sunCore.gain, 1 / (rad(GLASS.sunCore.halfDeg) * rad(GLASS.sunCore.halfDeg)), 1 / (GLASS.sunCore.reach * GLASS.sunCore.reach), GLASS.sunCore.tight) }, uSunCoreLift: { value: GLASS.sunCore.lift }, uSunCoreAt: { value: new THREE.Vector2(GLASS.sunCore.at, GLASS.sunCore.end) }, uSeamOut: { value: new THREE.Vector4(GLASS.seamOut.past, GLASS.seamOut.moreM, GLASS.seamOut.walls[0], GLASS.seamOut.walls[1]) }, uSeamSoft: { value: GLASS.seamOut.softPx }, uFaceSky: { value: new THREE.Vector4(GLASS.faceSky.lod, GLASS.faceSky.gain, GLASS.faceSky.middle, GLASS.faceSky.tight) }, uFaceLook: { value: new THREE.Vector4(GLASS.faceLook.forward, GLASS.faceLook.low, GLASS.faceLook.rise, GLASS.faceLook.back) }, uFaceSun: { value: new THREE.Vector3(GLASS.faceSun.gain, GLASS.faceSun.tight, GLASS.faceSun.rim) }, uLineBreak: { value: new THREE.Vector4(GLASS.lineBreak.share, GLASS.lineBreak.scale, GLASS.lineBreak.from, GLASS.lineBreak.to) }, uFaceWall: { value: new THREE.Vector2(GLASS.faceLook.wall, GLASS.faceSun.wall) }, uFaceUnder: { value: new THREE.Vector2(GLASS.faceLook.under, GLASS.faceLook.seam) }, uFaceBand: { value: new THREE.Vector4(GLASS.faceBand.gain, GLASS.faceBand.to, GLASS.faceBand.soft, GLASS.faceBand.side) }, uWallLens: { value: new THREE.Vector2(GLASS.wallLens.bend, GLASS.wallLens.own) }, uWallPool: { value: new THREE.Vector4(GLASS.wallPool.low, GLASS.wallPool.top, GLASS.wallPool.swell, GLASS.wallPool.leanPerM) }, uWallWave: { value: new THREE.Vector4(...GLASS.wallWave) }, uWallTurn: { value: new THREE.Vector2(GLASS.wallTurn.refM, GLASS.wallTurn.share) }, uBody: { value: new THREE.Vector2(cloud.yMin, cloudH) }, uSkyThere: { value: GLASS.skyLine.lodThere }, uSkyUnder: { value: GLASS.skyLine.underFloor }, uSkyFace: { value: new THREE.Vector2(GLASS.skyLine.side, GLASS.skyLine.under) }, uLineWall: { value: new THREE.Vector4(...GLASS.lineWall) }, uLineSecond: { value: new THREE.Vector2(GLASS.lineSecond.at, GLASS.lineSecond.width) }, uSunGlint: { value: new THREE.Vector2(GLASS.sunGlint.gain, GLASS.sunGlint.tight) }, uSheen: { value: GLASS.sheen }, uInner: { value: GLASS.innerMirror }, uNormalStep: { value: GLASS.normalStepM }, uModel: { value: model }, uReach: { value: route === 'single' ? GLASS.singleReachM : GLASS.reachM }, uSplit: { value: GLASS.rimSplit }, uAbsorb: { value: v3(GLASS.absorbPerM) }, uVSteps: { value: baseSteps },
   };
   const routeId = ({ full: 0, light: 1, single: 2 } as Record<string, number>)[route] ?? 0;
-  const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop'), uniforms: glassU });
+  // The large cloud's vapour at a share of the frame's size (METHOD part 2 and 16; the share is the vapour's number,
+  // VAPOUR.halfSize, by layout, and its own for a capture). Under 1, the glass does not march where it stands: the
+  // march is drawn first into a smaller target from the same start on the inner wall and the same bent ray (the glass's
+  // own text with the march alone as its answer), with a second target that keeps how far each start lies, and the
+  // glass lays the two up with the vapour's `vapourLift`. At 1, or where the device keeps no float targets (the key
+  // needs them), or on a route that draws its vapour into the picture behind, there are no such targets.
+  const halfShare = capture ? ((VAPOUR.halfSize as { capture?: number }).capture ?? 1) : VAPOUR.halfSize[layout];
+  const vapourHalf = halfShare < 1 && floatOk && (route === 'full' || route === 'light');
+  const halfPx = (): [number, number] => [Math.max(2, Math.round(rtW * halfShare)), Math.max(2, Math.round(rtH * halfShare))];
+  const rtVapourHalf = vapourHalf ? mkRT(...halfPx(), true, THREE.NearestFilter) : null;
+  const rtVapourKey = vapourHalf ? mkRT(...halfPx(), true, THREE.NearestFilter) : null;
+  const halfU = {
+    uVHalf: { value: rtVapourHalf ? rtVapourHalf.texture : null }, uVHalfKey: { value: rtVapourKey ? rtVapourKey.texture : null },
+    uVHalfSize: { value: new THREE.Vector2(...halfPx()) }, uVHalfRef: { value: 0 },
+  };
+  const glassMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, layout === 'desktop', 'shell', true, { ...(vapourHalf ? { vapour: 'lift' as const } : {}), outlinePx: GLASS.outlineCoverPx }), uniforms: { ...glassU, ...touchU, ...halfU } });
+  const halfMarchMat = vapourHalf ? mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, false, 'shell', true, { vapour: 'march' }), uniforms: { ...glassU, ...halfU } }) : null;
+  const halfKeyMat = vapourHalf ? mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(routeId, false, 'shell', true, { vapour: 'key' }), uniforms: { ...glassU, ...halfU } }) : null;
   const glassMirrorMat = mat({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(1, false), side: THREE.BackSide, uniforms: { ...glassU, uVSteps: { value: Math.max(8, Math.round(baseSteps / 2)) } } });
   const backMat = mat({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide });
   const vapMat = mat({ vertexShader: GLASS_VERT, fragmentShader: VAPOUR_FRAG, uniforms: { ...envU, ...vapU, uVSteps: { value: baseSteps } }, depthTest: false, depthWrite: false, ...PREMUL });
@@ -276,24 +340,70 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sPhys.userData = { vq, gq, sun };
   }
 
-  // Rain, rings, crowns: one slot list.
-  const inst = (base: THREE.BufferGeometry) => {
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = base.index; g.setAttribute('position', base.attributes.position);
-    g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(slots.a, 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(slots.b, 4));
-    g.instanceCount = slotCount; return g;
+  // Rain and crowns: one slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
+  // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
+  // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
+  const inst = (base: THREE.BufferGeometry, keep: (id: number) => boolean = () => true) => {
+    const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));
+    return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.index = base.index; g.setAttribute('position', base.attributes.position);
+      const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from; n < part.to; n++) to.set(from.subarray(ids[n] * 4, ids[n] * 4 + 4), (n - part.from) * 4); return to; };
+      g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
+      g.instanceCount = part.to - part.from; g.userData.part = part; return g;
+    });
   };
+  // A scene of the runs: before each draw only the runs that can hold a mark at the loop's phase are shown. A slot
+  // shows a mark while its age lies from `fromS` to `toS` shown seconds; the loop's phase alone names the runs.
+  const inFlight = (geos: THREE.InstancedBufferGeometry[], material: THREE.Material, fromS: number, toS: number) => {
+    const s = new THREE.Scene();
+    const meshes = geos.map((g, n) => { const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = n; s.add(m); return m; });
+    const from = fromS / loopSec - RAIN.flight.marginShare, to = toS / loopSec + RAIN.flight.marginShare;
+    s.onBeforeRender = () => { for (const m of meshes) m.visible = partInFlight(m.geometry.userData.part as FlightPart, envU.uLoop.value, from, to); };
+    return s;
+  };
+  // The longest and the shortest fall, in shown seconds (the longest with the hover's rise: `slotY0`).
+  const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / MOTION.S;
+  const fallMostS = fallS(slots.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
+  const fallLeastS = slots.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = inst(unit);
-  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, uShutter: { value: MOTION.shutterS }, uMinPx: { value: config.camera.minDrawPx }, uEdge: { value: RAIN.edgeShare }, uThread: { value: new THREE.Vector2(...RAIN.thread) }, uHead: { value: new THREE.Vector2(...RAIN.head) }, uDash: { value: new THREE.Vector4(...RAIN.dash) }, uRim: { value: new THREE.Vector3(...RAIN.sunRim) }, uFocal: { value: focal / kFrame } } });
-  const sRain = single(new THREE.Mesh(rainGeo, rainMat));
+  const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
+  const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
+  const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
+  // The rain's mirror on the sea (the rain's lines): a share of the list, the heavier drops only. The sea's ripples break the image of a speck.
+  const rainMirrorGeo = inst(unit, (id) => slots.list[id].sizeMm >= RAIN.mirror.fromMm);
+  const sRainMirror = inFlight(rainMirrorGeo, rainMat, 0, RAIN.hangShownS + fallMostS);
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
-    uniforms: { ...slotU, uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: v3(RINGS.heightM) }, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM } } });
-  const sRing = single(new THREE.Mesh(rainGeo, ringMat));
+    uniforms: { uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uHollow: { value: new THREE.Vector4(CROWN.fromMm, HOLLOW.baseTimes * CROWN.lowR[1], HOLLOW.baseTimes * CROWN.tallR[1], CROWN.lifeS) }, uHollowDepth: { value: HOLLOW.depth }, uHollowShape: { value: new THREE.Vector2(HOLLOW.softShare, HOLLOW.towardEye) }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
+  // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
+  // The list is the rain's own `landings`, made again only when the frame's lean changes.
+  const ringData = new Float32Array(ringStampsMost(slotsInUse, loopSec, MOTION.S) * RING_STRIDE);
+  const ringAttr = new THREE.InstancedBufferAttribute(ringData, RING_STRIDE); ringAttr.setUsage(THREE.DynamicDrawUsage);
+  const ringGeo = new THREE.InstancedBufferGeometry();
+  const ringShape = ringStampShape(); // the water's: the stamp's flat ring, so the calm disc inside a ring is not drawn
+  ringGeo.setIndex(ringShape.index); ringGeo.setAttribute('position', new THREE.BufferAttribute(ringShape.position, 3)); ringGeo.setAttribute('aRing', ringAttr); ringGeo.instanceCount = 0;
+  ringMat.uniforms.uRingOut = { value: ringShape.out };
+  const sRing = single(new THREE.Mesh(ringGeo, ringMat));
+  let hits: Landing[] = [], hitsLean: [number, number] | null = null, ringsAt = -1;
+  const ringsNow = () => {
+    const lean = slotU.uLeanK.value, loop = envU.uLoop.value;
+    const moved = hitsLean === null || hitsLean[0] !== lean.x || hitsLean[1] !== lean.y;
+    if (moved) { hitsLean = [lean.x, lean.y]; hits = landings(slots.list, { loopS: loopSec, lean: hitsLean, g: MOTION.g, inUse: slotsInUse }); }
+    if (!moved && ringsAt === loop) return;
+    ringsAt = loop;
+    ringGeo.instanceCount = ringStamps(hits, loop, loopSec, MOTION.S, ringData);
+    ringAttr.needsUpdate = true;
+  };
   const cyl = new THREE.CylinderGeometry(1, 1, 1, 16, 2, true);
   const crownMat = mat({ vertexShader: CROWN_VERT, fragmentShader: CROWN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL,
     uniforms: { ...envU, ...slotU, uCrownLife: { value: CROWN.lifeS }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
-  const crownGeo = inst(cyl);
-  const sCrown = single(new THREE.Mesh(crownGeo, crownMat));
+  // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
+  const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
+  const sCrown = inFlight(crownGeo, crownMat, RAIN.hangShownS + fallLeastS, RAIN.hangShownS + fallMostS + CROWN.lifeS / MOTION.S); // a crown lives from its drop's landing
+  // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
+  const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
+  const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; sRain.add(veil);
+  const veilMirror = new THREE.Mesh(cyl, veilMat); veilMirror.frustumCulled = false; veilMirror.renderOrder = -1; sRainMirror.add(veilMirror); // the veil in the mirror's own scene
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
@@ -302,12 +412,55 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const bowU = { uBow: { value: new THREE.Vector4(0, 0, bowR, -BOW.planeBehindM) }, uBowArc: { value: new THREE.Vector4(BOW.edgeAngleRad, 1.5, BOW.bandShare, hasRing ? 1 : 0) }, uBowState: { value: new THREE.Vector4(1, BOW.strength, 0, 1) }, uLoop: envU.uLoop };
   const bowMat = mat({ vertexShader: BOW_VERT, fragmentShader: BOW_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, ...PREMUL, uniforms: bowU });
   const sBow = single(new THREE.Mesh(unit, bowMat));
+  // The bow stands behind the sculpture, and the glass shows only a named share of it (GLASS.bowThrough): that share
+  // is drawn into the picture the glass reads, the rest is laid on the frame after the copy, where the glass then
+  // covers it. Its light only adds, so beside the glass the two draws sum to the whole bow. `bowWhole` keeps the
+  // frame's own strength and head (set by `state`); the mirror draws the whole.
+  const bowWhole = new THREE.Vector2(BOW.strength, 0);
+  const bowAt = (share: number) => { bowU.uBowState.value.y = bowWhole.x * share; bowU.uBowState.value.z = bowWhole.y * share; };
+  let bowBehind = false; // the registry's path: whether this frame's 'behind' pass drew the bow
 
   const copyMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: COPY_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtBehind.texture } } });
   const sCopy = single(new THREE.Mesh(quad, copyMat));
   const postMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: POST_FRAG, depthTest: false, depthWrite: false,
-    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) } } });
+    uniforms: { uTex: { value: rtScene.texture }, uExposure: { value: exposureOf(SUN_LOWEST_DEG) }, uContrast: { value: GRADE.contrast }, uSat: { value: GRADE.saturation }, uGrainSd: { value: config.look.grain.sd }, uDither: { value: config.look.dither.steps }, uSeedFrame: { value: new THREE.Vector2(seed % 65521, 0) }, uBloom: { value: 0 }, uBloom1: { value: null as THREE.Texture | null }, uBloom2: { value: null as THREE.Texture | null }, uBloom3: { value: null as THREE.Texture | null } } });
   const sPost = single(new THREE.Mesh(quad, postMat));
+  // The plain last pass (./light/post.ts): the view `raw` and the layers drawn alone. It reads the post's own exposure.
+  const rawMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: RAW_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uExposure: postMat.uniforms.uExposure } });
+  const sRaw = single(new THREE.Mesh(quad, rawMat));
+  // The glow (./light/bloom.ts): what is brighter than the config's threshold, in three soft copies each half the
+  // size of the one before. No config for it, or a strength of zero, draws none of it.
+  const glow = config.look.bloom && config.look.bloom.strength > 0 ? config.look.bloom : null;
+  const glowW = glow ? bloomWidth(glow.radiusShare) : 1;
+  // A copy's own width, by the bells' reach alone; and the width it is drawn at, which follows the drawing: never wider
+  // than the frame halved as often as the copy is, so a small frame does not pay for texels no pixel of it fills.
+  const glowOwn = (i: number) => Math.max(2, Math.round(glowW / Math.pow(2, i)));
+  const glowSize = (i: number): [number, number] => { const w = Math.min(glowOwn(i), Math.max(2, Math.round(rtW / Math.pow(2, i)))); return [w, Math.max(2, Math.round(w * rtH / rtW))]; };
+  const glowRT = Array.from({ length: glow ? BLOOM.levels : 0 }, (_, i) => {
+    const [w, h] = glowSize(i);
+    return [mkRT(w, h, false), mkRT(w, h, false)] as const;
+  });
+  const cutMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_CUT_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: rtScene.texture }, uStep: { value: new THREE.Vector2() }, uCut: { value: new THREE.Vector2(1, glow ? glow.threshold : 1) } } });
+  const blurMat = mat({ vertexShader: FULLSCREEN_VERT, fragmentShader: BLOOM_BLUR_FRAG, depthTest: false, depthWrite: false, uniforms: { uTex: { value: null as THREE.Texture | null }, uStep: { value: new THREE.Vector2() } } });
+  const sCut = single(new THREE.Mesh(quad, cutMat)), sBlur = single(new THREE.Mesh(quad, blurMat));
+  if (glow) { postMat.uniforms.uBloom.value = glow.strength; glowRT.forEach((t, i) => { postMat.uniforms['uBloom' + (i + 1)].value = t[0].texture; }); }
+  // Draws the glow's soft copies from the finished scene; the post pass adds them.
+  function drawGlow(r: THREE.WebGLRenderer) {
+    if (!glow) return;
+    cutMat.uniforms.uCut.value.x = postMat.uniforms.uExposure.value;
+    cutMat.uniforms.uStep.value.set(1 / glowRT[0][0].width, 1 / glowRT[0][0].height);
+    r.setRenderTarget(glowRT[0][0]); r.render(sCut, cam);
+    for (let i = 0; i < glowRT.length; i++) {
+      const [a, b] = glowRT[i];
+      // The bell keeps its share of the frame: a copy drawn narrower than its own width steps that much wider (1 at its own width).
+      const wide = glowOwn(i) / a.width;
+      // Across (reading the copy above where there is one, which also halves it), then down.
+      blurMat.uniforms.uTex.value = i === 0 ? a.texture : glowRT[i - 1][0].texture;
+      blurMat.uniforms.uStep.value.set(wide / a.width, 0); r.setRenderTarget(b); r.render(sBlur, cam);
+      blurMat.uniforms.uTex.value = b.texture;
+      blurMat.uniforms.uStep.value.set(0, wide / a.height); r.setRenderTarget(a); r.render(sBlur, cam);
+    }
+  }
 
   const momentMin = parseInstant(kind.testTime) / 60000;
   const tmp = new THREE.Matrix4();
@@ -317,7 +470,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   let sunAt = { altitudeDeg: 0, azimuthDeg: 0 };
   const black = new THREE.Color(0, 0, 0);
 
-  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0]) {
+  function state(bars: number, worldMin: number | undefined, headingDeg: number = kind.headingDeg, at: Place = place, offset: readonly [number, number, number] = [0, 0, 0], air: { visibilityM?: number | null; kind?: string | null } = {}, run: BowRun = bowRunOfClip(bars * MOTION.beatsPerBar, BOW.shoot.clipBeats)) {
     const p = (((bars / MOTION.loopBars) % 1) + 1) % 1;
     envU.uLoop.value = p;
     // The sun and the moon stand where the instant and the place put them (DATA.md section 5).
@@ -326,7 +479,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     moon = moonInStage(ms, at, headingDeg);
     sunAt = { altitudeDeg: sun.altitudeDeg, azimuthDeg: sun.azimuthDeg };
     sunDir.set(sun.direction[0], sun.direction[1], sun.direction[2]);
-    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p });
+    // The set's own air reaches the sky (D78): its visibility in miles and its kind; the sky's own numbers where the set gives none.
+    setSky(skyU, { sunDirection: sun.direction, sunAltitudeDeg: sun.altitudeDeg, loop01: p, visibilityMiles: air.visibilityM == null ? null : mToMiles(air.visibilityM), kind: air.kind ?? null, layout });
     postMat.uniforms.uExposure.value = exposureOf(sun.altitudeDeg);
     const alt = rad(Math.max(SUN_LOWEST_DEG, sun.altitudeDeg));
     // Glass moves only as a whole: hover and turn, one cycle a loop (MOTION 2.4).
@@ -335,17 +489,28 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     model.makeTranslation(offset[0], offset[1] + cloudCy + hv, offset[2]).multiply(tmp.makeRotationY(turn)).multiply(tmp.makeTranslation(0, -cloudCy, 0));
     invModel.copy(model).invert();
     cloudMesh.matrix.copy(model); cloudMesh.matrixWorldNeedsUpdate = true;
-    // The bow: bow.shoot fires at bar 0, beat 0 of the test clip; lit along its fixed circle.
-    const beats = bars * MOTION.beatsPerBar;
-    const ease = (x: number) => 1 - (1 - x) * (1 - x);
-    const lit = bars < 0 ? 0 : ease(Math.min(Math.max(beats, 0), 1));
-    const boost = beats >= 1 ? 1 + BOW.landBoost * (1 - ease(Math.min(beats - 1, 1))) : 1;
+    // The bow is lit along its fixed circle as `run` says: from the frame's events (bow.shoot, MOTION 3.6) where a
+    // frame is drawn, from the test clip's own opening where only motion time is handed.
     const cy = bowLift - (bowR * Math.tan(alt)) / Math.tan(rad(BOW.bowAngleDeg)) + hv;
     const aEnd = hasRing ? Math.min(Math.PI / 2, cy < 0 ? Math.acos(Math.min(1, -cy / bowR)) : Math.PI / 2) : Math.acos(Math.max(-1, Math.min(1, -cy / bowR)));
     bowU.uBow.value.set(0, cy, bowR, -BOW.planeBehindM);
     bowU.uBowArc.value.set(BOW.edgeAngleRad, aEnd, BOW.bandShare, hasRing ? 1 : 0);
-    bowU.uBowState.value.set(lit, bars < 0 || alt <= 0 ? 0 : BOW.strength * boost * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), beats < 1 && bars >= 0 ? 1 : Math.max(0, 1 - (beats - 1) * 4), sunDir.x < 0 ? 1 : -1);
+    bowU.uBowState.value.set(run.lit, alt <= 0 ? 0 : BOW.strength * run.bright * (1 + BOW.shimmer * Math.sin(2 * Math.PI * p)), run.head, sunDir.x < 0 ? 1 : -1);
+    bowWhole.set(bowU.uBowState.value.y, bowU.uBowState.value.z);
     postMat.uniforms.uSeedFrame.value.y = Math.round(Math.abs(bars) * MOTION.beatsPerBar * config.motion.liveBeatSeconds * 60) % 65536;
+  }
+
+  // The two small draws of the vapour's half-size route, before the glass that reads them. The key is kept from a
+  // distance a little nearer than the sculpture's own middle, so its numbers stay small and a half float holds them
+  // to a fraction of a millimetre. The target in hand is given back.
+  const halfMiddle = new THREE.Vector3();
+  function drawVapourHalf(r: THREE.WebGLRenderer, c: THREE.Camera) {
+    if (!rtVapourHalf || !rtVapourKey || !halfMarchMat || !halfKeyMat) return;
+    const into = r.getRenderTarget();
+    halfU.uVHalfRef.value = halfMiddle.set(0, cloudCy, 0).applyMatrix4(model).distanceTo(cam.position) - GLASS.vapourKey.backShare * W;
+    cloudMesh.material = halfMarchMat; r.setRenderTarget(rtVapourHalf); r.clear(true, true, false); r.render(sCloud, c);
+    cloudMesh.material = halfKeyMat; r.setRenderTarget(rtVapourKey); r.clear(true, true, false); r.render(sCloud, c);
+    r.setRenderTarget(into);
   }
 
   function render(motionTimeBars: number, worldTimeMinutes?: number) {
@@ -357,10 +522,12 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     r.setClearColor(black, 0);
     const pass = (target: THREE.WebGLRenderTarget, scene: THREE.Scene, camera: THREE.Camera, clear: boolean) => { r.setRenderTarget(target); if (clear) r.clear(true, true, false); r.render(scene, camera); };
     // 1. Rings: stamped squares into the top-down slope texture, from the list of drops alive now.
-    pass(rtRings, sRing, cam, true);
+    ringsNow(); pass(rtRings, sRing, cam, true);
+    pass(rtSea, sSea, cam, false); // the open sea's slope texture, the water's own ground like the rings'
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
-    pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRain, camMirror, false);
+    pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRainMirror, camMirror, false);
+    mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     if (sPhys) {
       // three.js transmission route: its own pass order; three draws the scene again for the glass.
       sPhys.userData.vq.matrix.copy(model); sPhys.userData.gq.matrix.copy(model); sPhys.userData.vq.matrixWorldNeedsUpdate = sPhys.userData.gq.matrixWorldNeedsUpdate = true;
@@ -368,17 +535,19 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
       pass(rtScene, sPhys, cam, true);
     } else {
       // 3. Everything that is not glass, then the inside of the hollow thing.
-      pass(rtBehind, sBg, cam, true); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
+      pass(rtBehind, sBg, cam, true); bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false); pass(rtBehind, sRain, cam, false);
       // The full route reads its own vapour inside the glass pass, so it is left out of the picture behind.
       if (route !== 'light' && route !== 'full') { cloudMesh.material = vapMat; pass(rtBehind, sCloud, cam, false); }
       // 4. The picture so far is copied; the glass reads it at the bent place.
       copyMat.uniforms.uTex.value = rtBehind.texture; pass(rtScene, sCopy, cam, true);
+      bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1); // the rest of the bow, which the glass covers
       if (route === 'full') { cloudMesh.material = backMat; pass(rtBack, sCloud, cam, true); }
-      if (route !== 'none') { cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); } // 'none': the lab's baseline, the scene with the glass left out
+      if (route !== 'none') { drawVapourHalf(r, cam); cloudMesh.material = glassMat; pass(rtScene, sCloud, cam, false); } // 'none': the lab's baseline, the scene with the glass left out
     }
     // 5. Weather in front of the glass (depth tested against it).
     pass(rtScene, sCrown, cam, false); pass(rtScene, sRain, cam, false);
     // 6. Tone curve, grade, grain, dither.
+    drawGlow(r);
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio(); // the renderer may carry its own pixel ratio; a viewport is given in its units
     r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(sPost, cam);
@@ -387,6 +556,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   // The frame's camera, written into the two cameras this pipeline keeps (the rest view and its mirror in the water).
+  const onWater = new THREE.Vector3(); // a place on the water, brought to the frame
   function setCameras(frame: WorldFrame, camera: THREE.Camera) {
     const c = frame.camera;
     cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
@@ -397,18 +567,62 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     camMirror.matrixWorld.multiplyMatrices(overWater, cam.matrixWorld); camMirror.matrixWorldInverse.multiplyMatrices(cam.matrixWorldInverse, overWater);
     camMirror.position.setFromMatrixPosition(camMirror.matrixWorld);
     viewProj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
+    const stood = standDepths(frame.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
+    bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
+    // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
+    // mirrors nothing that stands at their row.
+    const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
+    const onFrame = (x: number, z: number) => onWater.set(x, 0, z).applyMatrix4(viewProj);
+    const discs = plateDiscs(frame.objects, WATER.platesMost);
+    discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(...d));
+    bgMat.uniforms.uRow.value.set(0.5 + 0.5 * onFrame(cam.position.x + lookX / lookLen * stood.nearM, cam.position.z + lookZ / lookLen * stood.nearM).y, Math.max(...discs.map((d) => d[2])));
     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }
 
   let sculptureHere = true;
+  let rainHere = true;
+  /**
+   * A new size of the same layout, pixel ratio and tier (a size move, MOTION 9.3): the targets take the new size
+   * and the two sizes the shaders read follow. The mesh, the materials, the sky's picture and every seeded thing are
+   * kept: nothing is made anew, so a move costs a frame what a frame costs.
+   */
+  function resize(toWidth: number, toHeight: number) {
+    if (toWidth === width && toHeight === height) return;
+    width = toWidth; height = toHeight;
+    rtW = Math.max(2, Math.round(width * pr)); rtH = Math.max(2, Math.round(height * pr));
+    rtSize.set(rtW, rtH);
+    for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);
+    if (rtVapourHalf && rtVapourKey) { const [w, h] = halfPx(); rtVapourHalf.setSize(w, h); rtVapourKey.setSize(w, h); halfU.uVHalfSize.value.set(w, h); }
+    rtMirror.setSize(Math.round(rtW * ms), Math.round(rtH * ms));
+    // The water's: a target that changed size is made again by the renderer, so its smaller copies are asked for
+    // once more here (as where it was first made), then left to `mirrorCopies` alone. Its depth texture comes with it.
+    rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
+    glowRT.forEach(([a, b], i) => { const [w, h] = glowSize(i); a.setSize(w, h); b.setSize(w, h); });
+    bgMat.uniforms.uRes.value.set(width, height);
+    // The water's: the rings' stamp follows the drawn width (D183). It is drawn whole each frame, so nothing is lost.
+    const ringTo = ringSizePx(layout, level, rtW);
+    if (ringTo !== ringPx) { ringPx = ringTo; rtRings.setSize(ringPx, ringPx); ringMat.uniforms.uRingPad.value = RINGS.stampPadTexels * RINGS.squareM / ringPx; }
+  }
+
   function drawPart(part: BuiltPart, pass: PartPass) {
     const r = renderer, mirrored = pass.mirrored, c = mirrored ? camMirror : cam;
-    if (part === 'sky' && pass.name === 'behind') r.render(sBg, c);
-    if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') r.render(sBow, c);
-    if (part === 'rain' && sculptureHere) r.render(sRain, c);
-    if (part === 'water' && sculptureHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
+    if (part === 'sky' && pass.name === 'behind') {
+      // The open sea's slope texture first (the water's own ground), then the sky and the sea that reads it.
+      const into = r.getRenderTarget(); r.setRenderTarget(rtSea); r.render(sSea, c); r.setRenderTarget(into);
+      r.render(sBg, c);
+    }
+    if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {
+      const behind = pass.name === 'behind';
+      if (behind) { bowAt(GLASS.bowThrough); bowBehind = true; }
+      r.render(sBow, c);
+      if (behind) bowAt(1);
+    }
+    if (part === 'rain' && rainHere) r.render(mirrored ? sRainMirror : sRain, c);
+    if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);
     if (part === 'glass' && pass.objects.length > 0) {
+      if (pass.name === 'glass') drawVapourHalf(r, c);
       cloudMesh.material = pass.name === 'mirror' ? glassMirrorMat : pass.name === 'glass-back' ? backMat : glassMat;
       r.render(sCloud, c);
     }
@@ -420,37 +634,76 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     setCameras(frame, camera);
     // The sculpture stands where the frame's glass object stands; at rest that is over the origin, its low point at world.sculptureLowM.
     const glass = frame.objects.find((object) => object.part === 'glass');
-    // The rain, its rings and crowns and the bow are the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky
-    // draws no bow): a frame with no sculpture in it draws none of them.
+    // The bow is the sculpture's own (MOTION 3.6; SCREENS section 4: the far sky draws no bow): a frame with no
+    // sculpture in it draws none. The frame holds no object of a part `rainbow`, so the glass stands for it.
     sculptureHere = glass !== undefined;
+    // The rain, its rings and its crowns are drawn while an object of part `rain` is in the frame, whatever the
+    // sculpture over it is (a kind whose cloud is not this glass, and a move between two kinds: MOTION 9.3, the
+    // last of the old weather lands during beats 1 and 2; the weather never stops in the air).
+    rainHere = frame.objects.some((object) => object.part === 'rain');
+    // The touch on the sculpture (MOTION 9.6), as the runtime hands it on the object: its rise is in the pose already;
+    // the rim's brightness and the ring of light are drawn here. The ring's middle is the point touched, or the
+    // sculpture's own middle where no point is given; its reach is a named share of the sculpture's seen width.
+    const touch = (glass as { touch?: ObjectTouch | null } | undefined)?.touch ?? null;
+    touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;
+    if (glass && touch) {
+      const c = frame.camera, f = frame.format;
+      const here = touchAt.set(glass.at.position[0], glass.at.position[1], glass.at.position[2]);
+      const away = here.distanceTo(cam.position);
+      const reach = (GLASS.touchRing.reach * glass.box[0] * c.focalPx) / Math.max(away, 1e-6) / f.height;
+      const on = here.applyMatrix4(viewProj);
+      const middle: [number, number] = touch.atPx ? [touch.atPx[0] / f.width, 1 - touch.atPx[1] / f.height] : [on.x * 0.5 + 0.5, on.y * 0.5 + 0.5];
+      const set = touchUniforms(touch.ringOfLight, middle, reach);
+      touchU.uTouchRing.value.set(...set.ring); touchU.uTouchWide.value = set.wide;
+    } else { touchU.uTouchRing.value.set(0, 0, 0, 0); }
+    updateVapourUniforms(vapOwn, { kind: frame.air.kind ?? undefined, loopSeconds: loopSec });
     const offset: [number, number, number] = glass ? [glass.at.position[0], glass.at.position[1] - (LOW + heightM / 2), glass.at.position[2]] : [0, 0, 0];
-    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset);
+    // The bow's run is the runtime's event (frame.events), not motion time. Before the launch there is no bow: a
+    // move that brings `rainbow` from another kind, or an opening, with no bow.shoot running yet, is before it.
+    const airMove = frame.air as { kindFrom?: string | null; kindTo?: string | null };
+    const arriving = (frame as { opening?: unknown }).opening != null || (airMove.kindTo === 'rainbow' && airMove.kindFrom != null && airMove.kindFrom !== 'rainbow');
+    state(frame.motionBars, frame.worldMs / 60000, frame.camera.headingDeg, frame.place, offset, frame.air, bowRun(frame.events, arriving));
+    updateRainUniforms(rainOwn, { visibilityM: frame.air.visibilityM, windFromDeg: frame.air.windFromDeg, windMph: frame.air.windMph, headingDeg: frame.camera.headingDeg });
     pano.draw(renderer, envU);
     publishGlass(renderer, glassU);
     r.autoClear = false; r.info.autoReset = false;
     r.setClearColor(black, 0);
-    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg } };
-    const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name));
+    const shared = { behind: rtBehind.texture as THREE.Texture, mirror: rtMirror.texture as THREE.Texture, light: { sunDirection: [sunDir.x, sunDir.y, sunDir.z] as const, sunAltitudeDeg: sunAt.altitudeDeg, sunAzimuthDeg: sunAt.azimuthDeg }, near: nearU }; // near: the scene's small lights (the sky's one object, the same every material of the world reads), for a drawer that writes them
+    // A layer drawn alone (LAYER_VIEWS): only its parts are handed a pass. Any other word, known here or not, hands all.
+    const view = frame.format.diagnostic;
+    const layer = view === null ? undefined : LAYER_VIEWS.get(view);
+    const inPass = (name: PassName) => drawers.filter((d) => (d.drawer.passes ?? ['behind']).includes(name) && (layer === undefined || (!d.standIn && (layer as readonly string[]).includes(d.part ?? ''))));
     const call = (name: PassName, target: THREE.WebGLRenderTarget, clear: boolean, list = inPass(name)) => {
       r.setRenderTarget(target); if (clear) r.clear(true, true, false);
       const mirrored = name === 'mirror';
       for (const d of list) { r.setRenderTarget(target); d.drawer.draw({ name, mirrored, shared, frame, objects: d.objects, camera: mirrored ? camMirror : cam }); }
     };
-    call('stamp', rtRings, true);
+    ringsNow(); call('stamp', rtRings, true);
     call('mirror', rtMirror, true);
+    mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
     const behind = inPass('behind');
     const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));
     const standIns = behind.filter((d) => d.standIn);
     const rest = behind.filter((d) => !d.standIn && !BEFORE_STAND_INS.includes(d.part ?? ''));
+    bowBehind = false;
     call('behind', rtBehind, true, [...first, ...standIns, ...rest]);
     copyMat.uniforms.uTex.value = rtBehind.texture; r.setRenderTarget(rtScene); r.clear(true, true, false); r.render(sCopy, cam);
+    if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); } // the rest of the bow, which the glass covers
     call('glass-back', rtBack, true);
     call('glass', rtScene, false);
     call('front', rtScene, false);
+    // What lies over the scene (the interface's panels): drawn into the scene after the front, before the glow and the
+    // post, never into the mirror.
+    call('over', rtScene, false);
+    // `diag=no-glow`: the same frame with the glow left out (the test no-veil sets the two side by side).
+    postMat.uniforms.uBloom.value = glow && frame.format.diagnostic !== NO_GLOW_VIEW ? glow.strength : 0;
+    // `diag=raw` and a layer drawn alone: the scene as it stands, before the glow, the tone curve, the grade and the grain.
+    const plain = view === RAW_VIEW || layer !== undefined;
+    if (!plain) drawGlow(r);
     r.setRenderTarget(keep.target);
     const own = r.getPixelRatio();
-    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(sPost, cam);
+    r.setViewport(0, 0, Math.round(width * pixelRatio) / own, Math.round(height * pixelRatio) / own); r.render(plain ? sRaw : sPost, cam);
     last = { triangles: r.info.render.triangles, calls: r.info.render.calls };
     r.autoClear = keep.autoClear; r.info.autoReset = keep.infoReset;
   }
@@ -458,8 +711,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function info(): Record<string, unknown> {
     return {
       horizonRowShare: horizonRowShare(viewProj.elements), // of the last frame drawn; see ./shared/horizon.ts
-      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, standIns: STAND_INS, notBuilt: NOT_BUILT,
-      layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, slots: slotCount, slotsInUse,
+      triangles: last.triangles, drawCalls: last.calls, glassRoute: route, glassRoutes: GLASS.routes, views: [NO_GLOW_VIEW, RAW_VIEW, ...LAYER_VIEWS.keys()], standIns: STAND_INS, notBuilt: NOT_BUILT,
+      layout, level, capture, renderSize: [rtW, rtH], pixelRatioInForce: pr, vapourSteps: baseSteps, vapourHalfShare: vapourHalf ? halfShare : 1, slots: slotCount, slotsInUse,
       sun: sunAt, moon: moon && { altitudeDeg: moon.altitudeDeg, azimuthDeg: moon.azimuthDeg, litFraction: moon.litFraction },
       cloudLowTopM: [cloud.yMin, cloud.yMax], boxLowTopM: [LOW, LOW + heightM], cloudSeenRows: seenRows(cloud.geometry), boxRows: [seen.y0, seen.y1],
       cloudTriangles: cloud.triangles, floatTargets: floatOk, programs: renderer.info.programs ? renderer.info.programs.length : null,
@@ -469,46 +722,59 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   function slotList(): Slot[] { return slots.list; }
 
   function dispose() {
-    [rtBehind, rtScene, rtBack, rtMirror, rtRings].forEach((t) => t.dispose());
-    [bgMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, ringMat, crownMat, bowMat, copyMat, postMat].forEach((m) => m.dispose());
+    [rtBehind, rtScene, rtBack, rtMirror, rtRings, rtSea, ...glowRT.flat()].forEach((t) => t.dispose());
+    [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
+    [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, rawMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, rainGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
+    [cloud.geometry, ...rainGeo, ...rainMirrorGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
+    (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();
     publishGlass(renderer, null);
   }
-  return { render, runFrame, drawPart, dispose, info, slotList };
+  return { render, runFrame, drawPart, resize, dispose, info, slotList };
 }
 
 // The pipeline in force for a renderer while a frame is being drawn: how a registered drawer reaches the passes.
 const running = new WeakMap<object, Pipeline>();
+const touchAt = new THREE.Vector3();
+/** A touch as the runtime hands it on a staged object (MOTION 9.6): read here by its shape, the frame's type does not name it yet. */
+interface ObjectTouch { rise: number; rimBrightness: number; ringOfLight: number | null; atPx: readonly [number, number] | null }
 
 /**
  * The world's pipeline at the seam (the lead's ruling D16): it owns the targets and the pass order
  * (stamp, mirror, behind, glass-back, glass, front, then the last pass) and calls each drawer in the passes it lists.
- * Targets are made for the frame's format and made again only when the format changes; nothing that reaches a pixel
+ * Targets are made for the frame's format; a new width or height resizes them in place and only a new layout, pixel
+ * ratio, tier or sculpture height makes the pipeline again; nothing that reaches a pixel
  * is carried from one frame to the next.
  */
 export function createFramePipeline(context: PartContext): FramePipeline {
   let inner: Pipeline | null = null;
   let key = '';
+  let madeCount = 0; // how many pipelines this seam has made: 1 through a size move within one layout
+  let glassHeightM = 0; // the sculpture's height the pipeline in hand was made for; 0 until a frame brings one
   return {
     run(frame, camera, drawers) {
       const f = frame.format;
       const glass = frame.objects.find((object) => object.part === 'glass');
-      const made = [f.layout, f.width, f.height, f.pixelRatio, f.tier, f.capture, glass ? glass.box[1] : 0].join('|');
+      // What a pipeline is made for: the layout, the pixel ratio, the tier and the sculpture's height. The frame's
+      // width and height are not in it: a size move keeps the pipeline and resizes its targets. A screen with no
+      // sculpture keeps the pipeline it has (the height it was last made for), so a change of route makes nothing anew.
+      if (glass) glassHeightM = glass.box[1];
+      const made = [f.layout, f.pixelRatio, f.tier, f.capture, glassHeightM].join('|');
       if (!inner || made !== key) {
         inner?.dispose();
         inner = createPipeline({
           renderer: context.renderer, config: context.config as unknown as PipelineConfig, seed: context.seed, width: f.width, height: f.height, pixelRatio: f.pixelRatio,
-          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glass ? glass.box[1] : undefined,
+          layout: f.layout, level: f.tier === 'final' ? 'high' : f.tier, capture: f.capture, heightM: glassHeightM > 0 ? glassHeightM : undefined,
         });
-        key = made;
+        key = made; madeCount += 1;
       }
+      inner.resize(f.width, f.height);
       running.set(context.renderer, inner);
       try { inner.runFrame(frame, camera, drawers); } finally { running.delete(context.renderer); }
     },
-    info: () => ({ built: Object.keys(BUILT_PARTS), format: key, ...(inner ? inner.info() : {}) }),
+    info: () => ({ built: Object.keys(BUILT_PARTS), format: key, made: madeCount, ...(inner ? inner.info() : {}) }),
     dispose() { inner?.dispose(); inner = null; key = ''; },
   };
 }

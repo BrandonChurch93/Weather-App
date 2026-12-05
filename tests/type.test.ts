@@ -7,11 +7,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ROOT } from './helpers';
 import { copy } from '../src/ui/copy';
-import { typeCss } from '../src/ui/type/css';
+import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, READING_TRACKING_EM, READING_UNIT_GAP_PX, TEXT_SIZE_FACTOR, TYPE_SHADOW } from '../src/ui/type/settings';
+import { PICTURE_WHITE, CONTRAST_FLOOR, LABEL_TRACKING_IPHONE_EM, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, READING_PERCENT_GAP_PX, UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -140,6 +140,46 @@ describe('the roles of section 8', () => {
     });
   });
 
+  it('Desktop 01, 02, 03 and 16: the letters of a headline, a title, the condition, a value, a sentence and the body are pulled together as the pictures have them', () => {
+    // SCREENS 8 names a spacing for the hero numeral and the labels only; the pictures win on look for the rest.
+    // Without it "Denver, Colorado" on Desktop 01 ran 4.6 px wider than the picture's, "Light rain" 5.0 px,
+    // "This week" on Desktop 03 4.5 px and "Storms over Atlanta." on Desktop 16 5.7 px.
+    expect(PICTURE_TRACKING_EM).toEqual({ headline: -0.018, title: -0.012, condition: -0.018, value: -0.006, sentence: -0.004, body: -0.003 });
+    for (const [name, em] of Object.entries(PICTURE_TRACKING_EM)) {
+      expect(TYPE_ROLES[name as keyof typeof TYPE_ROLES].tracking, name).toBeUndefined();
+      expect(css, name).toMatch(new RegExp(`\\.${name} \\{[^}]*\\n {2}letter-spacing: ${String(em).replace('.', '\\.')}em;`));
+    }
+    // The layout drawings behind the pictures carry the same shares, on every layout.
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const drawing = readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-01.html`), 'utf8');
+      expect(drawing, layout).toMatch(/\.t-title \{[^}]*letter-spacing: -0\.012em/);
+      expect(drawing, layout).toMatch(/\.hero \.cond \{[^}]*letter-spacing: -0\.018em/);
+      expect(drawing, layout).toMatch(/\.t-val \{[^}]*letter-spacing: -0\.006em/);
+      expect(drawing, layout).toMatch(/\.t-sent \{[^}]*letter-spacing: -0\.004em/);
+      expect(drawing, layout).toMatch(/\.t-body {2}\{[^}]*letter-spacing: -0\.003em/);
+      expect(drawing, layout).toMatch(/\.t-unit \{[^}]*letter-spacing: 0;/);
+    }
+    // SCREENS 8's own two stand, and a unit inside a value keeps its letters as written.
+    expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
+    expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;/);
+    // D213, item 1: iPhone 01, 05, 06, 13 and 14 set their labels 0.05 of the size apart ("SEVERE THUNDERSTORM WARNING" 208.3 px of ink, 211.3 at 0.06).
+    expect(LABEL_TRACKING_IPHONE_EM).toBe(0.05);
+    expect(css).toMatch(/\.iphone \.label \{\n {2}letter-spacing: 0\.05em;\n\}/);
+    for (const layout of ['desktop', 'ipad']) expect(css).not.toMatch(new RegExp(`\\.${layout} \\.label \\{`));
+    expect(readFileSync(join(ROOT, 'references/drafts/layouts/html/iphone-13.html'), 'utf8')).toMatch(/\.t-lab \{ line-height: 14px; letter-spacing: 0\.05em; \}/);
+    expect(css).toMatch(/\.unit \{[^}]*letter-spacing: 0em;/);
+    for (const name of ['line', 'rowWord', 'secondLine', 'chanceOfRain']) expect(css, name).not.toMatch(new RegExp(`\\.${name} \\{[^}]*letter-spacing`));
+  });
+
+  it('Desktop 04 to 08: the unit beside the large value is weight 420, heavier than the number, as the pictures have it', () => {
+    // SCREENS 8 gives the reading 300 and its unit a size and a share of white. MEASURED on the five pictures:
+    // "mph", "%", "in" and "PM" at 420; at 300 ours carried 22 to 27% less ink.
+    expect(READING_UNIT_WEIGHT).toBe(420);
+    expect(css).toMatch(/\.readingUnit \{[^}]*font-weight: 420;/);
+    expect(css).toMatch(/\.reading \{[^}]*font-weight: 300;/);
+    expect(TYPE_ROLES.reading.weight).toBe(300);
+  });
+
   it('holds the parts of the table that are not a plain size', () => {
     expect(tableRows[1]![1]).toBe('60, unit 28');
     expect(tableRows[1]![3]).toBe('46, unit 22');
@@ -219,25 +259,69 @@ describe('the CSS the three layouts read', () => {
     expect(TYPE_SHADOW).toEqual({ downPx: 1, blurPx: 14, rgb: [4, 6, 22], share: 0.6 });
     expect(css).toContain('text-shadow: 0 calc(1px * var(--type-s)) calc(14px * var(--type-s)) rgb(4 6 22 / 0.6);');
     expect(css.match(/text-shadow/g)!.length).toBe(1);
-    expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(3px \* var\(--type-s\)\);/);
+    expect(css).toMatch(/\.unit \{[^}]*margin-left: calc\(var\(--type-unit-gap\) \* 1px \* var\(--type-s\)\);/);
+    // iPhone 01, 04 to 08, 13 and 14: the pictures set a unit 2 px after its number on iPhone, 3 px on Desktop and iPad.
+    expect(UNIT_GAP_PX).toEqual({ desktop: 3, ipad: 3, iphone: 2 });
+    expect(css).toMatch(/\.iphone \{[^}]*--type-unit-gap: 2;/);
+    expect(css).toMatch(/\.desktop \{[^}]*--type-unit-gap: 3;/);
+    expect(css).toMatch(/\.ipad \{[^}]*--type-unit-gap: 3;/);
     expect(css).toMatch(/\.unit\.percent \{\n {2}margin-left: calc\(1px \* var\(--type-s\)\);/);
     // D49: the large value on a reading page, one rule for the five pages: proportional figures, its tracking and the gap before its unit a layout.
     expect(READING_TRACKING_EM).toEqual({ desktop: -0.035, ipad: -0.035, iphone: -0.035 });
-    expect(READING_UNIT_GAP_PX).toEqual({ desktop: 8, ipad: 8, iphone: 5.5 });
+    expect(READING_UNIT_GAP_PX).toEqual({ desktop: 7.5, ipad: 7.5, iphone: 5.8 });
     expect(css).toMatch(/\.reading \{[^}]*letter-spacing: calc\(var\(--type-reading-tracking\) \* 1em\);\n {2}font-variant-numeric: proportional-nums;/);
     expect(css.match(/proportional-nums/g)!.length).toBe(1);
-    expect(css).toMatch(/\.iphone \{[^}]*--type-reading-tracking: -0\.035;\n {2}--type-reading-unit-gap: 5\.5;/);
+    expect(css).toMatch(/\.iphone \{[^}]*--type-reading-tracking: -0\.035;\n {2}--type-reading-unit-gap: 5\.8;\n {2}--type-reading-percent-gap: 1\.2;/);
     // The tracking that trails the number's last letter is given back, so the gap is the gap asked.
     expect(css).toMatch(/\.readingUnit \{[^}]*margin-left: calc\(\(var\(--type-reading-unit-gap\) - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
-    expect(css).toMatch(/\.readingUnit\.percent \{\n {2}margin-left: calc\(\(1 - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
+    // Desktop, iPad and iPhone 05 and 08: "%" after the large value by the pictures' own gap, 1.5 px on Desktop and iPad, 1.2 px on iPhone.
+    expect(READING_PERCENT_GAP_PX).toEqual({ desktop: 1.5, ipad: 1.5, iphone: 1.2 });
+    expect(css).toMatch(/\.desktop \{[^}]*--type-reading-unit-gap: 7\.5;\n {2}--type-reading-percent-gap: 1\.5;/);
+    expect(css).toMatch(/\.readingUnit\.percent \{\n {2}margin-left: calc\(\(var\(--type-reading-percent-gap\) - var\(--type-reading-tracking\) \* var\(--type-reading\)\) \* 1px \* var\(--type-s\)\);/);
     expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;[^}]*text-transform: uppercase;/);
     expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
     expect(css).toMatch(/\.iphone \.heroNumeral \{\n {2}font-size: max\(88px,/);
   });
 
   it('uses white, shares of white and the one light blue, and no other colour', () => {
+    // Decision D74: a share of white is written as a property and read by the one formula; the light blue keeps its own rule.
     const colours = [...css.matchAll(/\n {2}color: ([^;]+);/g)].map((match) => match[1]!);
-    expect(new Set(colours)).toEqual(new Set(['rgb(255 255 255)', 'rgb(255 255 255 / 0.76)', 'rgb(255 255 255 / 0.74)', 'rgb(255 255 255 / 0.85)', '#9ad6ff']));
+    expect(new Set(colours)).toEqual(new Set([WHITE_COLOUR, '#9ad6ff']));
+    const shares = [...css.matchAll(/\n {2}--type-white: ([^;]+);/g)].map((match) => Number(match[1]!));
+    // SCREENS 8's four shares, and the two the approved pictures set for a whole role (ruling D213: 0.82 for a row word not lit, 0.88 for the line).
+    expect([...new Set(shares)].sort()).toEqual([0.74, 0.76, 0.82, 0.85, 0.88, 1]);
+    expect(css).not.toMatch(/rgb\(255 255 255 \/ 0\.\d+\)/);
+  });
+
+  it('writes each class its own share from the table, and eases toward a look only when a control sets one (decision D74)', () => {
+    expect(WHITE_COLOUR).toBe('rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)))');
+    expect([TYPE_WHITE_VARIABLE, LOOK_WHITE_VARIABLE, LOOK_VARIABLE]).toEqual(['--type-white', '--look-white', '--look']);
+    for (const name of TYPE_ROLE_NAMES) {
+      const role = TYPE_ROLES[name];
+      const block = css.match(new RegExp(`\\n\\.${name} \\{\\n([^}]+)\\}`))![1]!;
+      if (role.colour !== undefined) {
+        expect(block).toContain(`color: ${role.colour};`);
+        expect(block).not.toContain('--type-white');
+        continue;
+      }
+      // The table's share, or the pictures' where a named setting gives one for the whole role (ruling D213).
+      expect(block).toContain(`--type-white: ${(PICTURE_WHITE as { [role: string]: number | undefined })[name] ?? role.white};\n  color: ${WHITE_COLOUR};`);
+      if (role.litWhite !== undefined) {
+        const lit = css.match(new RegExp(`\\n\\.${name}\\.lit \\{\\n([^}]+)\\}`))![1]!;
+        expect(lit).toContain(`--type-white: ${role.litWhite};`);
+        expect(lit).not.toContain('color:');
+      }
+      if (role.unitSize) {
+        const unit = css.match(new RegExp(`\\n\\.${name}Unit \\{\\n([^}]+)\\}`))![1]!;
+        expect(unit).toContain(`--type-white: ${role.unitWhite ?? role.white};\n  color: ${WHITE_COLOUR};`);
+      }
+    }
+    // The arithmetic of the formula: no look, the class's own share; a whole look, the look's share; half way, half way.
+    const at = (own: number, look: number | undefined, far: number): number => own + ((look ?? own) - own) * far;
+    expect(at(0.74, undefined, 0)).toBe(0.74);
+    expect(at(0.74, 1, 0)).toBe(0.74);
+    expect(at(0.74, 1, 1)).toBe(1);
+    expect(at(1, 0.8, 0.5)).toBeCloseTo(0.9, 10);
   });
 });
 

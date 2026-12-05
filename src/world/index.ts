@@ -11,9 +11,12 @@
 import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
+import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
+import { registerPanelParts } from './panels';
 import { createFramePipeline, registerWorldParts } from './pipeline';
+import { registerSmallParts } from './small';
 
 const RAD = Math.PI / 180;
 
@@ -28,10 +31,11 @@ export interface PartContext {
  * world's pipeline, src/world/pipeline.ts, which will own and run them):
  * a part's own offscreen targets; the scene flipped about the water; all that
  * lies behind glass; the glass's back faces; the glass, which reads a copy of
- * what lies behind it; what is in front of the glass. Until the pipeline
+ * what lies behind it; what is in front of the glass; the interface's own
+ * glass over the whole picture. Until the pipeline
  * runs them, the world draws the one pass `behind` into the frame.
  */
-export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front'] as const;
+export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front', 'over'] as const;
 export type PassName = (typeof PASSES)[number];
 
 /** The light of one frame, worked out once by the pipeline from the frame's instant, place and heading. */
@@ -47,8 +51,8 @@ export interface PartPass {
   name: PassName;
   /** True in `mirror`: the camera handed in is already the flipped one. */
   mirrored: boolean;
-  /** What the pipeline shares with every drawer; each is null until the pipeline makes it. */
-  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null };
+  /** What the pipeline shares with every drawer; each is null until the pipeline makes it. `near` (the near field's uniforms) is the pipeline's to hand, absent where it hands none. */
+  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null; near?: NearUniforms | null };
   frame: WorldFrame;
   /** The frame's objects of this drawer's part, in the frame's order. */
   objects: readonly WorldObject[];
@@ -126,7 +130,8 @@ export function createWorld(options: WorldOptions): World {
   // The stand-in drawer alone makes no pipeline: none of its programs or targets is built.
   const pipeline = drawnBy === 'pipeline' ? createFramePipeline(context) : null;
   const built = new Map<string, PartDrawer>();
-  let last: { unit: string; stagedBy: string; objects: number; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
+  // `reducedMotion` is the frame's own word as the world received it (law M10), so a check can read what the drawers were handed.
+  let last: { unit: string; stagedBy: string; objects: number; reducedMotion: boolean; builtParts: string[]; standInParts: string[]; calls: number; triangles: number } | null = null;
 
   const drawerOf = (part: string): PartDrawer | null => {
     const factory = registry.get(part);
@@ -161,6 +166,7 @@ export function createWorld(options: WorldOptions): World {
           unit: frame.unit,
           stagedBy: frame.stagedBy,
           objects: frame.objects.length,
+          reducedMotion: frame.reducedMotion,
           builtParts: [],
           standInParts: [...new Set(frame.objects.map((object) => object.part))].sort(),
           calls: renderer.info.render.calls,
@@ -179,6 +185,7 @@ export function createWorld(options: WorldOptions): World {
         unit: frame.unit,
         stagedBy: frame.stagedBy,
         objects: frame.objects.length,
+        reducedMotion: frame.reducedMotion,
         builtParts: [...byPart.keys()].sort(),
         standInParts: [...new Set(unbuilt.map((object) => object.part))].sort(),
         calls: renderer.info.render.calls,
@@ -197,3 +204,6 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+registerPanelParts(registerPart);   // src/world/panels/: the interface's glass panels, over the scene and under the small icons
+// The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
+registerSmallParts(registerPart);

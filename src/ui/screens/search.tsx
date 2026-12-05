@@ -3,15 +3,23 @@
 // the rows are the world's. Desktop and iPad set the rows in a glass panel
 // under the field; iPhone sets them down the screen with a hairline between.
 import { controlPlaces } from '../controls/places';
+import { STAND_IN_CONTROLS } from '../controls/standIn';
 import { copy } from '../copy';
-import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
-import { isRecent, resultRows, type ResultRow } from './group4/slot';
+import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
+import { moved } from './shared/move';
+import { whiteAt } from '../type';
 
 /** Reference px inside a row: where the name, the state and the temperature stand, the row's height and the step to the next. */
 const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, state: 21, temp: 9.5, left: 12, plate: 3 };
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
-const QUIET = { fontWeight: 500, color: 'rgb(255 255 255 / 0.74)' } as const;
+/** The location row (R31): the `pin` glyph is the world's and stands in the first GLYPH px; the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
+const ASK = { glyph: 24, gap: 8 };
+/** For `screenIcons`: the `pin`'s side, and the left inset of a wide row's words, where the glyph starts. */
+export const ASK_GLYPH = ASK.glyph;
+export const WIDE_LEFT = WIDE.left;
+/** The letters not typed yet: quieter, at this share of white, at the name's own weight (Desktop 15: "ttle" of "Seattle" is as heavy as "Sea"). */
+const QUIET = 0.74;
 
 /** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
 function Name({ name, typed }: { name: string; typed: string }) {
@@ -19,9 +27,120 @@ function Name({ name, typed }: { name: string; typed: string }) {
   return (
     <T role="value">
       {name.slice(0, hit)}
-      {hit < name.length ? <span style={QUIET}>{name.slice(hit)}</span> : null}
+      {hit < name.length ? <span className={whiteAt(QUIET).className} style={whiteAt(QUIET).style}>{name.slice(hit)}</span> : null}
     </T>
   );
+}
+
+export interface ResultRow {
+  /** The place the row opens. */
+  place: string;
+  name: Value;
+  state?: Value;
+  temp?: Value;
+}
+
+/** The rows of Search, six at most, in the order the value map gives them. A row with no name is not a row. */
+export function resultRows(values: Values): ResultRow[] {
+  const ids = values.ids('result');
+  const out: ResultRow[] = [];
+  for (let i = 0; i < Math.min(6, values.count('result')); i += 1) {
+    const name = values.get(`result[${i}].name`);
+    const place = ids[i];
+    if (!name || place === undefined) break;
+    out.push({ place, name, state: values.get(`result[${i}].state`), temp: values.get(`result[${i}].temp`) });
+  }
+  return out;
+}
+
+/**
+ * A row's small icon, the world's: its side, how far its middle stands from the row's right edge and how far above the
+ * row's middle, reference px. MEASURED on approved Desktop 15 and iPad 15: the ink, about 24 px, is centred 72 px from
+ * the panel's right edge (x 1286 and 1078) and 1.5 px above the row's middle; on iPhone 15 it is centred on x 319,
+ * 54 px from the row's right edge, on the row's middle. The box is 28 px (SCREENS 4: 24 to 28 px off Now's list).
+ */
+export const ROW_ICON = { size: 28, wide: { fromRight: 65.5, up: 1.5 }, phone: { fromRight: 54, up: 0 } };
+
+export interface RowBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where the rows stand, px of the frame: the location row (null when it does not stand), then one box per result.
+ * `parts` places its rows by it and `screenIcons` hangs the world's icons on it, so the two cannot part.
+ */
+export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { wide: boolean; location: RowBox | null; rows: RowBox[] } {
+  const { frame, values, address, state } = props;
+  const layout = frame.layout;
+  const wide = layout === 'desktop' || layout === 'ipad';
+  if (layout === 'glance') return { wide, location: null, rows: [] };
+  const s = frame.s;
+  const said = state.slot === 'list' ? state.words : [];
+  const count = state.name === 'no-match' ? 0 : resultRows(values).length;
+  const typed = address.q ?? '';
+  const recent = typed === '' && count > 0 && values.recent === true;
+  const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
+  const asks = ask ? 1 : 0;
+  const rows: RowBox[] = [];
+  if (wide) {
+    const field = controlPlaces(frame, 'search', false).searchField;
+    if (!field || field.width === null) return { wide, location: null, rows: [] };
+    const x = field.x + WIDE.inset * s;
+    const y = field.y + field.height + 8 * s;
+    const width = field.width - 2 * WIDE.inset * s;
+    const lead = said.length * 22 + (recent ? 22 : 0);
+    for (let i = 0; i < count; i += 1) rows.push({ x, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + (i + asks) * WIDE.step) * s, width, height: WIDE.height * s });
+    return { wide, location: ask ? { x, y: y + (WIDE.pad + WIDE.plate) * s, width, height: WIDE.height * s } : null, rows };
+  }
+  const left = frame.margin;
+  const width = layout === 'short' ? Math.min(frame.W - 2 * frame.margin, 353) : frame.W - 2 * frame.margin;
+  const top = frame.top + (PHONE.first - 60) * s;
+  const lead = (said.length * 22 + (recent ? 22 : 0) + (said.length > 0 || recent ? 10 : 0)) * s;
+  const step = (layout === 'short' ? 50 : PHONE.step) * s;
+  for (let i = 0; i < count; i += 1) rows.push({ x: left, y: top + lead + (i + asks) * step, width, height: PHONE.height * s });
+  return { wide, location: ask ? { x: left, y: top, width, height: PHONE.height * s } : null, rows };
+}
+
+/**
+ * The list's glass on Desktop and iPad (kit/03-METHOD.md, 15: the panel's glass is the canvas's). Its corner and the lit
+ * row's, reference px, read from approved Desktop 15; `fill` and `edge` are what the page draws itself while
+ * `STAND_IN_CONTROLS` holds: the named fallback until the canvas draws panels. With the switch off the page draws
+ * type, hairlines and touch areas only.
+ */
+export const LIST_GLASS = { radius: 22, litRadius: 14, fill: 'rgb(12 16 40 / 0.62)', edge: 'rgb(255 255 255 / 0.2)', litFill: 'rgb(255 255 255 / 0.1)', litEdge: 'rgb(255 255 255 / 0.12)', blur: 18 };
+/** True while the page draws the list's glass itself. */
+export const PAGE_DRAWS_GLASS: boolean = STAND_IN_CONTROLS;
+
+/**
+ * The list's panel under the field and the lit row's plate, px of the frame: null on iPhone, Short and Glance (the rows
+ * stand down the screen with hairlines) and when nothing stands in the list. The first row is the lit one, by the
+ * values alone (the row Return opens), so the plate follows from the props. `parts` and `screenPanels` both read it.
+ */
+export function listBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { list: RowBox; lit: RowBox | null } | null {
+  const { frame, values, address, state } = props;
+  if (frame.layout !== 'desktop' && frame.layout !== 'ipad') return null;
+  const field = controlPlaces(frame, 'search', false).searchField;
+  if (!field || field.width === null) return null;
+  const s = frame.s;
+  const boxes = rowBoxes(props);
+  const said = state.slot === 'list' ? state.words : [];
+  const typed = address.q ?? '';
+  const count = boxes.rows.length;
+  const recent = typed === '' && count > 0 && values.recent === true;
+  const asks = boxes.location ? 1 : 0;
+  const lead = said.length * 22 + (recent ? 22 : 0);
+  const inside = lead + (count + asks) * WIDE.step;
+  if (inside === 0) return null;
+  // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
+  const height = (inside + WIDE.pad + WIDE.foot - (count + asks > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+  const first = boxes.rows[0];
+  return {
+    list: { x: field.x, y: field.y + field.height + 8 * s, width: field.width, height },
+    lit: first ? { x: first.x, y: first.y - WIDE.plate * s, width: first.width, height: first.height + 2 * WIDE.plate * s } : null,
+  };
 }
 
 const spokenRow = (row: ResultRow): string => `${[row.name.spoken, row.state?.spoken, row.temp?.spoken].filter(Boolean).join(', ')}. ${copy.readAloud.opens(copy.screen.now)}`;
@@ -35,9 +154,14 @@ function parts(props: ScreenProps): ScreenPart[] {
   const said = state.slot === 'list' ? state.words : [];
   const rows = state.name === 'no-match' ? [] : resultRows(values);
   const typed = address.q ?? '';
-  const recent = typed === '' && rows.length > 0 && isRecent(values);
+  const recent = typed === '' && rows.length > 0 && values.recent === true;
   const go = (row: ResultRow) => () => nav.go('now', { place: row.place });
+  // Until location is on, the first row of the empty list asks for it (R31, R37); a state's words take its place.
+  const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
+  const asks = ask ? 1 : 0;
   const out: ScreenPart[] = [];
+  const boxes = rowBoxes(props);
+  const inFrame = (box: RowBox) => ({ ...box, space: 'frame' as const });
 
   if (wide) {
     const field = controlPlaces(frame, 'search', false).searchField;
@@ -46,9 +170,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     const x = field.x;
     const y = field.y + field.height + 8 * s;
     const lead = said.length * 22 + (recent ? 22 : 0);
-    const inside = lead + rows.length * WIDE.step;
-    // Six rows make the panel 282 px tall, as the kit writes it: 8.5 px over the first row's plate, 5.5 under the last.
-    const height = inside === 0 ? 0 : (inside + WIDE.pad + WIDE.foot - (rows.length > 0 ? WIDE.step - WIDE.height - 2 * WIDE.plate : 0) + (lead > 0 ? 10 : 0)) * s;
+    const inside = lead + (rows.length + asks) * WIDE.step;
+    const height = listBoxes(props)?.list.height ?? 0;
     out.push({
       name: 'title',
       at: { x, y, width: fieldWidth, height, space: 'frame' },
@@ -57,30 +180,44 @@ function parts(props: ScreenProps): ScreenPart[] {
       content: (
         <Box fill>
           <Unseen>{copy.screen.search}</Unseen>
-          {inside > 0 ? (
-            <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: 22 * s, background: 'rgb(12 16 40 / 0.62)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.2)`, backdropFilter: `blur(${18 * s}px)` }} />
+          {inside > 0 && PAGE_DRAWS_GLASS ? (
+            <span data-panel="" style={{ position: 'absolute', inset: 0, borderRadius: LIST_GLASS.radius * s, background: LIST_GLASS.fill, border: `${Math.max(1, s)}px solid ${LIST_GLASS.edge}`, backdropFilter: `blur(${LIST_GLASS.blur * s}px)` }} />
           ) : null}
           {said.map((line, i) => (
             <Put key={line} frame={frame} x={18} y={16 + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
           ))}
-          {recent ? <Put frame={frame} x={18} y={16 + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+          {recent ? <Put frame={frame} x={18} y={16 + said.length * 22 + asks * WIDE.step}><T role="label">{copy.search.recent}</T></Put> : null}
         </Box>
       ),
     });
+    if (ask) {
+      out.push({
+        name: 'own:location',
+        group: 'rows',
+        at: inFrame(boxes.location!),
+        press: () => nav.askLocation(),
+        spoken: copy.search.useMyLocation,
+        content: (
+          <Box fill>
+            <Put frame={frame} x={WIDE.left + ASK.glyph + ASK.gap} y={WIDE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
+          </Box>
+        ),
+      });
+    }
     rows.forEach((row, i) => {
       const lit = i === 0;
       out.push({
         name: `own:row:${i}`,
         group: 'rows',
-        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + i * WIDE.step) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        at: inFrame(boxes.rows[i]!),
         press: go(row),
         spoken: spokenRow(row),
         content: (
           <Box fill>
-            {lit ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: 14 * s, background: 'rgb(255 255 255 / 0.1)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.12)` }} /> : null}
+            {lit && PAGE_DRAWS_GLASS ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: LIST_GLASS.litRadius * s, background: LIST_GLASS.litFill, border: `${Math.max(1, s)}px solid ${LIST_GLASS.litEdge}` }} /> : null}
             <Put frame={frame} x={WIDE.left} y={WIDE.name}><Name name={row.name.text} typed={typed} /></Put>
             {row.state ? <Put frame={frame} x={WIDE.left} y={WIDE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
-            {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+            {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value">{row.temp.text}</T></Put> : null}
           </Box>
         ),
       });
@@ -92,7 +229,6 @@ function parts(props: ScreenProps): ScreenPart[] {
   const left = frame.margin;
   const width = (layout === 'short' ? Math.min(frame.W - 2 * frame.margin, 353) : frame.W - 2 * frame.margin);
   const top = frame.top + (PHONE.first - 60) * s;
-  const lead = (said.length * 22 + (recent ? 22 : 0) + (said.length > 0 || recent ? 10 : 0)) * s;
   // Short is 375 px tall: six rows fit under the field when they stand 50 px apart, each still 44 px tall.
   const step = (layout === 'short' ? 50 : PHONE.step) * s;
   const hairline = (layout === 'short' ? 47 : PHONE.hairline) * s;
@@ -107,22 +243,37 @@ function parts(props: ScreenProps): ScreenPart[] {
         {said.map((line, i) => (
           <Put key={line} frame={frame} y={PHONE.name + i * 22}><StateWords slot="list" role="body">{line}</StateWords></Put>
         ))}
-        {recent ? <Put frame={frame} y={PHONE.name + said.length * 22}><T role="label">{copy.search.recent}</T></Put> : null}
+        {recent ? <Put frame={frame} y={PHONE.name + said.length * 22 + (asks * step) / s}><T role="label">{copy.search.recent}</T></Put> : null}
       </Box>
     ),
   });
+  if (ask) {
+    out.push({
+      name: 'own:location',
+      group: 'rows',
+      at: inFrame(boxes.location!),
+      press: () => nav.askLocation(),
+      spoken: copy.search.useMyLocation,
+      content: (
+        <Box fill>
+          <Put frame={frame} x={ASK.glyph + ASK.gap} y={PHONE.temp}><T role="value">{copy.search.useMyLocation}</T></Put>
+          {rows.length > 0 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
+        </Box>
+      ),
+    });
+  }
   rows.forEach((row, i) => {
     out.push({
       name: `own:row:${i}`,
       group: 'rows',
-      at: { x: left, y: top + lead + i * step, width, height: PHONE.height * s, space: 'frame' },
+      at: inFrame(boxes.rows[i]!),
       press: go(row),
       spoken: spokenRow(row),
       content: (
         <Box fill>
           <Put frame={frame} y={PHONE.name}><Name name={row.name.text} typed={typed} /></Put>
           {row.state ? <Put frame={frame} y={PHONE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
-          {row.temp ? <Put frame={frame} x={width / s} y={PHONE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+          {row.temp ? <Put frame={frame} x={width / s} y={PHONE.temp} align="right"><T role="value">{row.temp.text}</T></Put> : null}
           {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
         </Box>
       ),
@@ -138,4 +289,4 @@ const search: ScreenDefinition = {
   parts,
 };
 
-export default search;
+export default moved(search);

@@ -7,6 +7,7 @@ import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
 import { STORM_PLACES, type Group3Layout } from './group3/places';
 import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
+import { moved } from './shared/move';
 
 /** The Short layout's column: the text block left at the iPhone sizes (section 2). */
 const SHORT_TOP = 68;
@@ -73,4 +74,4 @@ const storm: ScreenDefinition = {
   },
 };
 
-export default storm;
+export default moved(storm);

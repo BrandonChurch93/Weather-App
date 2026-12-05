@@ -1,0 +1,128 @@
+// The small icons and glyphs of a screen, for the canvas to draw
+// (kit/spec/SCREENS.md 4; kit/sheets/interface.md 8): a list of icon boxes,
+// each with its rectangle in CSS px of the frame, its code and its state.
+// A pure function of the screen's props: it reads no DOM, no clock and no
+// timer, so a frame may be staged from it. Every box hangs on the same
+// numbers the screen's own parts are placed by.
+//
+// The ids are the part's name and what stands in it: `hour:<k>:icon`,
+// `reading:<name>:glyph`, `title:glyph`, `own:row:<i>:icon`,
+// `own:location:glyph`.
+import type { WorldIcon } from '../../core/frame';
+import type { InterfacePanel } from '../frame/panels';
+import type { Route, ScreenProps } from './contract';
+import { HOURS, HOUR_ICON, READING_AT, READING_GLYPH, listedHours, readings, type ReadingName } from './now/desktop';
+import { labelGlyphBox } from './reading/parts';
+import { ASK_GLYPH, LIST_GLASS, ROW_ICON, WIDE_LEFT, listBoxes, resultRows, rowBoxes } from './search';
+import { partShown } from './shared/move';
+
+/** The glyph beside each reading's label (SCREENS 4, Now's words and the five reading pages). The sun's follows `sun.next` (R21). */
+const GLYPH_OF: Record<Exclude<ReadingName, 'sun'> | 'moon', string> = { wind: 'wind', humidity: 'drop', pressure: 'gauge', moon: 'clear-night' };
+/** The Moon's glyph is `clear-night` mirrored (SCREENS, screen 8): the state says so. */
+const MIRRORED = 'mirrored';
+const REST = 'rest';
+
+const sunGlyph = (props: ScreenProps): string => (props.values.get('sun.next')?.raw === 'sunrise' ? 'sunrise' : 'sunset');
+
+/** Now on Desktop: the six icons of the hours list and the four glyphs of the readings. iPad and iPhone show neither. */
+function nowIcons(props: ScreenProps, shown: number): WorldIcon[] {
+  const { frame, values, state, opening } = props;
+  if (frame.layout !== 'desktop' || state.bare) return [];
+  const out: WorldIcon[] = [];
+  const side = frame.px(HOUR_ICON.size);
+  listedHours(values).forEach((k, i) => {
+    const code = values.get(`hour[${k}].icon`)?.raw;
+    if (typeof code !== 'string') return;
+    out.push({
+      id: `hour:${k}:icon`,
+      rect: { x: frame.x(HOURS.x + HOUR_ICON.x), y: frame.y(HOURS.y + i * HOURS.step + HOUR_ICON.y), width: side, height: side },
+      code,
+      state: REST,
+      phase: shown * (opening ? opening.parts.hours : 1),
+    });
+  });
+  const glyph = frame.px(READING_GLYPH.size);
+  for (const reading of readings(props)) {
+    const [x, y] = READING_AT[reading.name];
+    out.push({
+      id: `reading:${reading.name}:glyph`,
+      rect: { x: frame.x(x + READING_GLYPH.x), y: frame.y(y + READING_GLYPH.y), width: glyph, height: glyph },
+      code: reading.name === 'sun' ? sunGlyph(props) : GLYPH_OF[reading.name],
+      state: REST,
+      phase: shown * (opening ? opening.parts.readings : 1),
+    });
+  }
+  return out;
+}
+
+/** A reading page, every layout: the glyph beside the label. */
+function pageIcons(props: ScreenProps, page: ReadingName | 'moon', shown: number): WorldIcon[] {
+  return [{ id: 'title:glyph', rect: labelGlyphBox(props.frame), code: page === 'sun' ? sunGlyph(props) : GLYPH_OF[page], state: page === 'moon' ? MIRRORED : REST, phase: shown }];
+}
+
+/** Search: each row's icon when it has arrived (the row does not wait for it), and the `pin` of the location row (R31). */
+function searchIcons(props: ScreenProps, shown: number): WorldIcon[] {
+  const { frame, values } = props;
+  const boxes = rowBoxes(props);
+  const s = frame.s;
+  const out: WorldIcon[] = [];
+  if (boxes.location) {
+    const side = ASK_GLYPH * s;
+    const box = boxes.location;
+    out.push({ id: 'own:location:glyph', rect: { x: box.x + (boxes.wide ? WIDE_LEFT * s : 0), y: box.y + (box.height - side) / 2, width: side, height: side }, code: 'pin', state: REST, phase: shown });
+  }
+  const at = boxes.wide ? ROW_ICON.wide : ROW_ICON.phone;
+  const side = ROW_ICON.size * s;
+  // The value map numbers the results as `resultRows` reads them: row i is `result[i]`.
+  resultRows(values).forEach((_row, i) => {
+    const box = boxes.rows[i];
+    const code = values.get(`result[${i}].icon`)?.raw;
+    if (!box || typeof code !== 'string') return;
+    out.push({
+      id: `own:row:${i}:icon`,
+      rect: { x: box.x + box.width - at.fromRight * s - side / 2, y: box.y + box.height / 2 - at.up * s - side / 2, width: side, height: side },
+      code,
+      state: REST,
+      phase: shown,
+    });
+  });
+  return out;
+}
+
+const PAGES: Partial<Record<Route, ReadingName | 'moon'>> = { wind: 'wind', humidity: 'humidity', pressure: 'pressure', sun: 'sun', moon: 'moon' };
+
+/**
+ * The icon boxes of the screen in view, for `WorldFrame.icons`. `phase` is how much of the icon has arrived: the
+ * share the move gives the screen's parts (`partShown`), times the opening's share of the part it stands in.
+ * A screen with no small icon of its own gives none; the shared controls' glyphs are the frame's.
+ */
+export function screenIcons(props: ScreenProps): WorldIcon[] {
+  const shown = partShown(props.move ?? null, props.address);
+  const route = props.address.route;
+  if (route === 'now') return nowIcons(props, shown);
+  if (route === 'search') return searchIcons(props, shown);
+  const page = PAGES[route];
+  return page ? pageIcons(props, page, shown) : [];
+}
+
+/**
+ * A screen's own glass, for the canvas to draw with the frame's panels (kit/03-METHOD.md, 15: "the panel's glass is
+ * drawn by the canvas, not by the page"). Pure, as `screenIcons` is: no DOM, no clock. Only Search on Desktop and
+ * iPad has any: `search-list`, the list's box under the field (the `title` part's box), and over it
+ * `search-row-lit`, the first row's plate, which follows from the values alone. Back to front. `phase` is the share
+ * by which the list stands on the page at that instant (`partShown`), so the glass comes and goes with the words.
+ * No panel when the list is empty, and none on iPhone, where the rows stand on the dimmed screen.
+ */
+export function screenPanels(props: ScreenProps): InterfacePanel[] {
+  if (props.address.route !== 'search') return [];
+  const boxes = listBoxes(props);
+  if (!boxes || boxes.list.height === 0) return [];
+  const s = props.frame.s;
+  const phase = partShown(props.move ?? null, props.address);
+  const out: InterfacePanel[] = [{ id: 'search-list', rect: boxes.list, radius: LIST_GLASS.radius * s, kind: 'glass', brightness: 1, state: REST, phase }];
+  if (boxes.lit) out.push({ id: 'search-row-lit', rect: boxes.lit, radius: LIST_GLASS.litRadius * s, kind: 'glass', brightness: 1, state: 'chosen', phase });
+  return out;
+}
+
+// The hour ring as the layout places it, for the same callers (ruling D153).
+export { ringSeen, ringSeenIn, type RingSeen } from './now/ringSeen';

@@ -6,7 +6,7 @@
 // under Search.
 
 import type { AppConfig } from '../core/config';
-import { parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
+import { formatQuery, parseAddress, writeAddress, type Address, type Route, type WriteForm } from './address';
 
 export type Tab = 'now' | 'map' | 'places';
 export type AddressChange = Partial<Pick<Address, 'place' | 'layer' | 'view' | 'step' | 'storm' | 'q' | 'page'>>;
@@ -22,6 +22,8 @@ const TAB_OF: Record<Exclude<Route, 'search'>, Tab> = {
   now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
+/** The tab a screen belongs to. Search has none of its own: it keeps the tab of the screen under it. */
+export const tabOfRoute = (route: Exclude<Route, 'search'>): Tab => TAB_OF[route];
 
 export const READING_PAGES = ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const;
 
@@ -37,18 +39,35 @@ export interface StoreHost {
 export interface Navigation {
   go(route: Route, change?: AddressChange): void;
   set(change: AddressChange, how?: 'push' | 'replace'): void;
+  /** Places' edit state (D86): on Places, writes `edit=1` or takes it away, with `replace`. Off Places, nothing. */
+  setEditing(editing: boolean): void;
   back(): void;
   openSearch(): void;
   closeSearch(): void;
   href(route: Route, change?: AddressChange): string;
   /** "Use my location" (R31): hands the ask to whoever took it with `onAskLocation`; with nobody there, nothing. */
   askLocation(): void;
+  /** The saved places' three acts (DATA 9.4): each goes to whoever took them with `onSavedPlaces`; with nobody there, nothing. */
+  savePlace(place: string): void;
+  removePlace(place: string): void;
+  movePlace(place: string, index: number): void;
 }
+
+/** One act on the saved places. */
+export type SavedPlacesAct = { act: 'save'; place: string } | { act: 'remove'; place: string } | { act: 'move'; place: string; index: number };
 
 export interface Store {
   address(): Address;
   /** The app takes the ask for the device's position here (the value source answers it). */
   onAskLocation(asked: () => void): void;
+  /** The app takes the saved places' acts here (the value source's store carries them out). */
+  onSavedPlaces(acted: (act: SavedPlacesAct) => void): void;
+  /**
+   * The Map's view as the runtime's hand holds it and the address does not yet (src/app/mapFingers.ts), or null.
+   * Read on the way off the Map: the view is written into the Map's own address first, so the Map reopens on it
+   * and the browser's Back finds it.
+   */
+  onMapView(unwritten: () => string | null): void;
   /** R31: the ids of the places the visitor last put in view, newest first, six at most. A place loaded with the page, or reached by the browser's Back, is not one. */
   opened(): readonly string[];
   /** The list as the device kept it, handed in once when the app starts. */
@@ -81,8 +100,19 @@ function onlyItsOwn(address: Address): Address {
   if (next.route !== 'map') Object.assign(next, { layer: 'rain', view: null, step: 0 });
   if (next.route !== 'storm' && next.route !== 'warning') next.storm = null;
   if (next.route !== 'search') next.q = '';
-  if (next.route !== 'places') next.page = 1;
+  if (next.route !== 'places') Object.assign(next, { page: 1, editing: false });
   return next;
+}
+
+/** The queries only one route reads, by their names in an address (the Addresses table). */
+const ROUTE_QUERIES = ['layer', 'view', 'step', 'storm', 'q', 'page', 'edit'] as const;
+
+/** True when `href` names a query of another route than the address's: one the address, written, would not hold. */
+function staleQueries(href: string, address: Address): boolean {
+  const url = new URL(href, 'http://app.invalid/');
+  const inHash = new URLSearchParams(url.hash.includes('?') ? url.hash.slice(url.hash.indexOf('?') + 1) : '');
+  const written = new URLSearchParams(formatQuery(address));
+  return ROUTE_QUERIES.some((name) => (url.searchParams.has(name) || inHash.has(name)) && !written.has(name));
 }
 
 /** R31: "with an empty field the list shows the last six places opened". */
@@ -95,6 +125,12 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   let mapLeft: Pick<Address, 'layer' | 'view' | 'step'> | null = null;
   let underSearch: Address | null = null;
   let askedLocation: (() => void) | null = null;
+  let savedActed: ((act: SavedPlacesAct) => void) | null = null;
+  let mapUnwritten: (() => string | null) | null = null;
+  /** A place id as the address writes one; a move goes to a whole position from 0. Anything else is dropped, not passed on. */
+  const isPlace = (place: string): boolean => /^[a-z0-9-]+$/.test(place);
+  /** A view as the address reads one (`lat,lon,span`): anything else is not written. */
+  const isMapView = (view: string): boolean => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,\d+(\.\d+)?$/.test(view);
   // R31: the places the visitor last opened, newest first.
   let opened: string[] = [];
   const listeners = new Set<() => void>();
@@ -111,6 +147,15 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
 
   const commit = (next: Address, how: 'push' | 'replace') => {
     if (same(next, address)) return;
+    // Off the Map with a view the hand holds and the address does not: the Map's own entry takes it first.
+    if (address.route === 'map' && next.route !== 'map') {
+      const view = mapUnwritten?.() ?? null;
+      if (view !== null && view !== address.view && isMapView(view)) {
+        address = { ...address, view };
+        remember();
+        host.replace(write(address));
+      }
+    }
     // A place the visitor put in view is the newest of the places opened (R31): once in the list, six at most.
     if (next.place !== address.place) opened = [next.place, ...opened.filter((id) => id !== next.place)].slice(0, OPENED_MOST);
     address = next;
@@ -134,6 +179,10 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     set(change, how = 'push') {
       commit(onlyItsOwn({ ...address, ...change }), how);
     },
+    setEditing(editing) {
+      if (address.route !== 'places' || address.editing === editing) return;
+      commit(onlyItsOwn({ ...address, editing }), 'replace');
+    },
     back() {
       const up = BACK_TREE[address.route];
       if (up) nav.go(up);
@@ -153,6 +202,15 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     askLocation() {
       askedLocation?.();
     },
+    savePlace(place) {
+      if (isPlace(place)) savedActed?.({ act: 'save', place });
+    },
+    removePlace(place) {
+      if (isPlace(place)) savedActed?.({ act: 'remove', place });
+    },
+    movePlace(place, index) {
+      if (isPlace(place) && Number.isFinite(index)) savedActed?.({ act: 'move', place, index: Math.max(0, Math.floor(index)) });
+    },
     href(route, change) {
       return write(target(route, change));
     },
@@ -166,7 +224,11 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     subscribe(changed) {
       listeners.add(changed);
       const stop = listeners.size === 1 ? host.listen(() => {
-        address = { ...parseAddress(host.href(), config), mode: address.mode };
+        address = onlyItsOwn({ ...parseAddress(host.href(), config), mode: address.mode });
+        // An address set from outside (a script's `location.hash`, a link typed by hand) may carry a query of the
+        // route it left, which the hash form writes before the `#`: the bar is set right, so that going back to
+        // that route does not find it (`edit=1` after Places, a `q` after Search).
+        if (staleQueries(host.href(), address)) host.replace(write(address));
         if (address.route !== 'search') underSearch = null;
         remember();
         tell();
@@ -190,6 +252,12 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     onAskLocation(asked) {
       askedLocation = asked;
+    },
+    onMapView(unwritten) {
+      mapUnwritten = unwritten;
+    },
+    onSavedPlaces(acted) {
+      savedActed = acted;
     },
     opened: () => opened,
     seedOpened(ids) {

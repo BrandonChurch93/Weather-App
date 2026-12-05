@@ -14,7 +14,8 @@ import { BACK_TREE, type Tab } from '../../app/store';
 import { CONTROL, controlPlaces } from '../controls/places';
 import { copy } from '../copy';
 import type { FrameLayout } from '../layout/layout';
-import { SEARCH_DIM_BRIGHTNESS } from './settings';
+import { STAND_IN_CONTROLS } from '../controls/standIn';
+import { PANELS_BY, PANELS_VIEW, SEARCH_DIM_BRIGHTNESS } from './settings';
 
 export interface PanelRect {
   x: number;
@@ -68,17 +69,91 @@ const TAB_OF: Partial<Record<Route, Tab>> = {
   now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
-/** The Back pill's padding at each side, CSS px at scale 1 (Controls.tsx). */
-const BACK_PADDING = 18;
+/** The tab a route belongs to, or null (Search has none of its own). */
+export const tabOf = (route: Route): Tab | null => TAB_OF[route] ?? null;
+
+/**
+ * The tab pill's lit inner pill between two tabs (D197; MOTION 6's ease, law M11): in a move from a screen of one
+ * tab to a screen of another it travels from the old word to the new, its width going with it. `way` is the share
+ * of the way gone, 0 to 1. `fade` (reduced motion): it does not travel; the old one goes and the new one comes by
+ * `way`, with the 1-beat fade. `lit` is the word that is lit at this instant, white and heavier (D214): the old word
+ * until the half of the pill's own travel (of the fade), the new one from it, whatever the rest of the interface
+ * stands on (D120). Formed from the move alone by `litMove` (src/ui/frame/face.ts).
+ */
+export interface LitMove {
+  from: Tab;
+  to: Tab;
+  way: number;
+  fade: boolean;
+  lit: Tab;
+}
+
+/** The tab pill and the inner box of each of its three words, CSS px of the frame, as laid out with `lit` the heavier word. */
+export interface TabPillBoxes {
+  pill: PanelRect;
+  inner: Record<Tab, PanelRect>;
+}
+
+/** `place` is the pill's place among the controls (`controlPlaces(...).tabPill`). */
+export function tabPillBoxes(place: { x: number; y: number; height: number; centred?: boolean }, s: number, lit: Tab | null, wordWidth: WordWidth): TabPillBoxes {
+  const widths = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit) * s + 2 * CONTROL.innerPillPadding * s);
+  const width = widths.reduce((sum, one) => sum + one, 0) + 2 * CONTROL.pillInset * s;
+  const left = place.centred ? place.x - width / 2 : place.x;
+  const height = CONTROL.innerPillHeight * s;
+  const inner = {} as Record<Tab, PanelRect>;
+  let x = left + CONTROL.pillInset * s;
+  TABS.forEach((tab, i) => {
+    inner[tab] = { x, y: place.y + (place.height - height) / 2, width: widths[i]!, height };
+    x += widths[i]!;
+  });
+  return { pill: { x: left, y: place.y, width, height: place.height }, inner };
+}
+
+/** One lit fill of the tab pill: its rectangle and how much of it is there, 0 to 1. */
+export interface LitFill {
+  rect: PanelRect;
+  shown: number;
+}
+
+/** The tab pill at an instant: the word that is lit, the pill laid out with that word the heavier, and the lit fills. */
+export interface LitNow {
+  lit: Tab | null;
+  boxes: TabPillBoxes;
+  fills: LitFill[];
+}
+
+/**
+ * The tab pill and its lit inner pill at an instant. `standing` is the tab the standing address lights (null: none,
+ * as on Search). At rest the fill is the lit word's box. In a move between two tabs the lit word is the move's
+ * (`LitMove.lit`) and the pill is laid out with it the heavier; the fill stands `way` of the way from the old word's
+ * box, as laid out with the old word lit, to the new word's box, as laid out with the new word lit, so it starts and
+ * stops on a word as drawn and does not jump where the lit word turns. In a reduced fade: the two words' boxes as
+ * laid out at this instant, the old one going and the new one coming.
+ */
+export function litNow(place: { x: number; y: number; height: number; centred?: boolean }, s: number, standing: Tab | null, wordWidth: WordWidth, move: LitMove | null): LitNow {
+  if (standing === null || move === null || move.from === move.to) {
+    const boxes = tabPillBoxes(place, s, standing, wordWidth);
+    return { lit: standing, boxes, fills: standing === null ? [] : [{ rect: boxes.inner[standing], shown: 1 }] };
+  }
+  const boxes = tabPillBoxes(place, s, move.lit, wordWidth);
+  if (move.fade) return { lit: move.lit, boxes, fills: [{ rect: boxes.inner[move.from], shown: 1 - move.way }, { rect: boxes.inner[move.to], shown: move.way }] };
+  const from = tabPillBoxes(place, s, move.from, wordWidth).inner[move.from];
+  const to = tabPillBoxes(place, s, move.to, wordWidth).inner[move.to];
+  const mix = (a: number, b: number): number => a + (b - a) * move.way;
+  return { lit: move.lit, boxes, fills: [{ rect: { x: mix(from.x, to.x), y: mix(from.y, to.y), width: mix(from.width, to.width), height: mix(from.height, to.height) }, shown: 1 }] };
+}
+
 /** The search glyph's box, CSS px at scale 1 (Controls.tsx). */
 const GLYPH = 18;
 const FIELD_PADDING = 16;
 
 /**
  * `under` is the route of the screen that lies behind Search (the screen Search was opened from), or null.
- * `values` is not read yet: no shared control hangs on a value.
+ * `values` is not read yet: no shared control hangs on a value. `lit`: the lit inner pill's travel in a move between
+ * two tabs (`LitMove`); the panel keeps the id of the tab the address lights and stands where the travel has it. In a
+ * reduced fade it stands on its own word: each of the fade's two pictures is asked with its own address.
  */
-export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: FrameLayout, under: Route | null = null, wordWidth: WordWidth | null = null): InterfacePanels {
+export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: FrameLayout, under: Route | null = null, wordWidth: WordWidth | null = null, lit: LitMove | null = null): InterfacePanels {
   const out: InterfacePanels = { panels: [], icons: [], unsized: [] };
   if (!address.ui || frame.layout === 'glance') return out;
   const s = frame.s;
@@ -86,29 +161,22 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     out.panels.push({ id, rect, radius: rect.height / 2, kind: 'glass', brightness: 1, state, phase: 1 });
   };
 
-  const controlsOf = (route: Route, prefix: string, lit: Tab | null): void => {
+  const controlsOf = (route: Route, prefix: string, lit: Tab | null, travel: LitMove | null = null): void => {
     const places = controlPlaces(frame, route, (BACK_TREE[route] ?? null) !== null);
     if (places.backPill) {
       const back = BACK_TREE[route];
       if (wordWidth && back) {
-        const width = wordWidth(copy.backTo(copy.tab[back as Tab]), true) * s + 2 * BACK_PADDING * s;
+        const width = (CONTROL.backLeft + CONTROL.backChevron + CONTROL.backGap + CONTROL.backRight) * s + wordWidth(copy.tab[back as Tab], true) * s;
         glass(`${prefix}back-pill`, { x: places.backPill.x, y: places.backPill.y, width, height: places.backPill.height });
       } else out.unsized.push(`${prefix}back-pill`);
     }
     if (places.tabPill) {
       if (wordWidth) {
-        const inner = TABS.map((tab) => wordWidth(copy.tab[tab], tab === lit) * s + 2 * CONTROL.innerPillPadding * s);
-        const width = inner.reduce((sum, one) => sum + one, 0) + 2 * CONTROL.pillInset * s;
-        const left = places.tabPill.centred ? places.tabPill.x - width / 2 : places.tabPill.x;
-        glass(`${prefix}tab-pill`, { x: left, y: places.tabPill.y, width, height: places.tabPill.height });
-        let x = left + CONTROL.pillInset * s;
-        TABS.forEach((tab, i) => {
-          if (tab === lit) {
-            const height = CONTROL.innerPillHeight * s;
-            glass(`${prefix}tab-pill:${tab}`, { x, y: places.tabPill!.y + (places.tabPill!.height - height) / 2, width: inner[i]!, height }, 'chosen');
-          }
-          x += inner[i]!;
-        });
+        const now = litNow(places.tabPill, s, lit, wordWidth, travel);
+        glass(`${prefix}tab-pill`, now.boxes.pill);
+        // In a reduced fade each of the two pictures has the lit pill of its own address, on that word as the pill is laid out at this instant.
+        if (lit !== null && travel !== null && travel.fade) glass(`${prefix}tab-pill:${lit}`, now.boxes.inner[lit], 'chosen');
+        else for (const fill of now.fills) glass(`${prefix}tab-pill:${lit}`, fill.rect, 'chosen');
       } else out.unsized.push(`${prefix}tab-pill`);
     }
     for (const [id, box] of [['search-field', places.searchField], ['search-button', places.searchButton]] as const) {
@@ -131,6 +199,23 @@ export function interfacePanels(address: Pick<Address, 'route' | 'ui'>, frame: F
     controlsOf('search', '', under === null ? null : TAB_OF[under] ?? null);
     return out;
   }
-  controlsOf(address.route, '', address.route === 'search' ? null : TAB_OF[address.route] ?? null);
+  controlsOf(address.route, '', address.route === 'search' ? null : TAB_OF[address.route] ?? null, lit);
   return out;
+}
+
+/**
+ * Whether the canvas draws the panels' glass for this page (kit/03-METHOD.md part 15), so the page lays no fill of
+ * its own: by `PANELS_BY`, never where the stand-in drawer draws the picture (it has no pass for them), and, while
+ * the controls are flagged a stand-in, only in the view `diag=panels` of capture.
+ */
+export function canvasDrawsGlass(diag: string | null, drawer: 'pipeline' | 'standins', by: 'canvas' | 'page' = PANELS_BY, standIn: boolean = STAND_IN_CONTROLS): boolean {
+  return by === 'canvas' && drawer === 'pipeline' && (!standIn || diag === PANELS_VIEW);
+}
+
+/**
+ * The panels handed to the canvas: all of them, as ever (its readouts and the view of the interface's boxes read
+ * them), or none where the setting names the page's own fill as the one in force.
+ */
+export function panelsForCanvas<T>(panels: readonly T[], by: 'canvas' | 'page' = PANELS_BY): readonly T[] {
+  return by === 'canvas' ? panels : [];
 }

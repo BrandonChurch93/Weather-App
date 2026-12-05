@@ -188,6 +188,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
   // -- the sky --
   const elevationM = place.elevationM ?? replies.hourly?.elevationM ?? null;
   const skyPlace: SkyPlace = { latitude: place.latitude, longitude: place.longitude, elevationM };
+  // Where the place stands, for the stage: the very numbers the sun and the moon are computed from, so the world's
+  // sky and these values agree. No screen shows them; the height is not written when it is not known.
+  put('place.lat', String(skyPlace.latitude), skyPlace.latitude);
+  put('place.lon', String(skyPlace.longitude), skyPlace.longitude);
+  if (elevationM !== null) put('place.elevation_m', String(elevationM), elevationM);
   const sunAt = (ms: number) => (sky ? sky.sun(ms, skyPlace) : null);
   const moonAt = (ms: number): MoonInput | null => (sky ? sky.moon(ms, skyPlace) : null);
   /** Day or night (4.2, D10): by the sun. With no sun to hand, the stand-in is the word in the icon address. */
@@ -437,7 +442,7 @@ export function placeValues(input: ValueInputs): PlaceValues {
       const high = d === 0 ? highF : fahrenheit(dayPeriod?.temperature ?? null);
       const low = d === 0 ? lowF : fahrenheit(nightPeriod?.temperature ?? null);
       days.push({ noon: dayNoon, icon: look?.icon ?? null, highF: high, lowF: low });
-      put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? 'Today' : u.writeWeekday(dayNoon, zone));
+      put(`day[${d}].name`, d === 0 ? u.TODAY : u.writeWeekdayShort(dayNoon, zone), dayNoon, d === 0 ? copy.title.today : u.writeWeekday(dayNoon, zone));
       if (look) put(`day[${d}].icon`, look.icon, look.icon, lower(look.words), { short: look.words });
       if (high !== null) put(`day[${d}].high`, u.writeTemp(high), high, u.speakTemp(high));
       if (low !== null) put(`day[${d}].low`, u.writeTemp(low), low, u.speakTemp(low));

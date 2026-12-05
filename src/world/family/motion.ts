@@ -10,11 +10,29 @@ const fract = (x: number) => x - Math.floor(x);
 export const loopAt = (motionBars: number): number => fract(motionBars / MOTION.loopBars);
 
 /** The plate's rise in metres and its tip in degrees (MOTION 2.5). `upwindSteps`: how many plates lie between it and the upwind end of the row. */
-export function plateMove(upwindSteps: number, loop: number, widthM: number, reduced: boolean): { liftM: number; tipDeg: number } {
+export function plateMove(upwindSteps: number, loop: number, widthM: number, reduced: boolean, windMph: number | null = null): { liftM: number; tipDeg: number } {
   const k = reduced ? PLATE.reducedShare : 1;
   const at = TURN * (PLATE.cycles * loop - upwindSteps * PLATE.lagShare);
-  return { liftM: k * PLATE.riseShare * widthM * Math.sin(at), tipDeg: k * PLATE.tipDeg * Math.sin(at + TURN * PLATE.tipLead) };
+  const sea = seaShare(windMph);
+  return { liftM: k * (PLATE.riseShare + (PLATE.riseShareMost - PLATE.riseShare) * sea) * widthM * Math.sin(at), tipDeg: k * (PLATE.tipDeg + (PLATE.tipDegMost - PLATE.tipDeg) * sea) * Math.sin(at + TURN * PLATE.tipLead) };
 }
+
+/** MOTION 2.2's wave height, trough to crest, millimetres, for a wind in mph: straight between the ends of each row of its table. No wind given: the quiet sea. */
+export function seaHeightMm(windMph: number | null): number {
+  if (windMph === null || !(windMph > 0)) return 0;
+  const rows = PLATE.seaRows;
+  for (let r = 0; r < rows.length; r++) {
+    const [fromMph, toMph, fromMm, toMm] = rows[r];
+    if (windMph <= toMph || r === rows.length - 1) {
+      if (windMph < fromMph) return r === 0 ? fromMm : rows[r - 1][3] + (fromMm - rows[r - 1][3]) * ((windMph - rows[r - 1][1]) / (fromMph - rows[r - 1][1]));
+      return fromMm + (toMm - fromMm) * Math.min((windMph - fromMph) / (toMph - fromMph), 1);
+    }
+  }
+  return 0;
+}
+
+/** How far the sea state stands between the quiet sea (2 mm, MOTION 2.5's 1.5% and 0.8 degrees) and the roughest (100 mm, 4% and 2 degrees): straight in the wave height (the stager's reading, the lead's D127 item 5). */
+export const seaShare = (windMph: number | null): number => Math.min(Math.max((seaHeightMm(windMph) - PLATE.seaQuietMm) / (PLATE.seaMostMm - PLATE.seaQuietMm), 0), 1);
 
 /** How many plates lie between plate `index` and the upwind end: the swell comes from the side the wind's across-screen part comes from (MOTION 2.5). */
 export function upwindSteps(index: number, count: number, windFromDeg: number | null, headingDeg: number): number {
@@ -44,12 +62,14 @@ export const boltPulse = (loop: number): number => fract(BOLT.pulsesPerLoop * lo
  * bead of water there, and is back under the cloud as the next cycle starts.
  */
 export function dropAt(lane: number, loop: number): { fall: number; size: number } {
-  const u = fract(DROPS.cycles * loop + DROPS.lanes[lane].start);
+  const u = fract(DROPS.cycles * loop - DROPS.lanes[lane].start);
   const ease = (x: number) => x * x * (3 - 2 * x);
   if (u < DROPS.swellShare) return { fall: 0, size: ease(u / DROPS.swellShare) };
-  const f = (u - DROPS.swellShare) / DROPS.fallShare;
+  // It hangs, whole, under the cloud: the picture's pose.
+  if (u < DROPS.swellShare + DROPS.holdShare) return { fall: 0, size: 1 };
+  const f = (u - DROPS.swellShare - DROPS.holdShare) / DROPS.fallShare;
   if (f < 1) return { fall: f * f, size: 1 };
-  const rest = (u - DROPS.swellShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.fallShare);
+  const rest = (u - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare) / (1 - DROPS.swellShare - DROPS.holdShare - DROPS.fallShare);
   return { fall: 1, size: 1 - ease(rest) };
 }
 

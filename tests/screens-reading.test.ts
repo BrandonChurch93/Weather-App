@@ -12,9 +12,10 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '.
 import humidity from '../src/ui/screens/humidity';
 import moon from '../src/ui/screens/moon';
 import pressure from '../src/ui/screens/pressure';
-import { chartColumns, dotHeights, factPieces, splitUnit } from '../src/ui/screens/reading/parts';
+import { chartColumns, dotHeights, factPieces } from '../src/ui/screens/reading/parts';
+import { splitUnit } from '../src/ui/screens/shared/words';
 import { markPoint, type MarkLayout, type MarkPlace } from '../src/ui/screens/reading/marks';
-import { PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
+import { CHART_VALUE, HANG_SHARE, PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS, hangShare } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
 import wind, { litSides } from '../src/ui/screens/wind';
 import { loadConfig } from '../src/core/config';
@@ -77,6 +78,23 @@ beforeAll(async () => {
 
 describe('the five reading pages on the showcase day', () => {
   const SCREENS = [wind, humidity, pressure, sun, moon];
+
+  it('Desktop 04, 05, 06: a value over a column of the hour chart is 13 px at weight 600 and 86% white, the first column full white', () => {
+    // MEASURED on the three pictures: at the second line's own 500 and 74% the numbers carried a fifth less ink.
+    expect(CHART_VALUE).toEqual({ weight: 600, white: 0.86 });
+    for (const screen of [wind, humidity, pressure]) {
+      for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+        // The Pressure chart stands on the hour pressures of DATA 10.5, the day with its fields.
+        const chart = renderToStaticMarkup(part(partsOf(screen, layout, screen === pressure ? stepped : day), 'own:chart')!.content as ReactElement);
+        const styles = [...chart.matchAll(/class="[^"]*secondLine[^"]*" style="([^"]*)"[^>]*data-chart-value=""/g)].map((m) => m[1]!);
+        expect(styles, `${screen.route} ${layout}`).toHaveLength(8);
+        styles.forEach((style, i) => {
+          expect(style).toContain('font-weight:600');
+          expect(style).toContain(i === 0 ? '--type-white:1' : '--type-white:0.86');
+        });
+      }
+    }
+  });
 
   it('none is a stand-in and each answers its own route', () => {
     expect(SCREENS.map((s) => [s.route, s.standIn])).toEqual([['wind', false], ['humidity', false], ['pressure', false], ['sun', false], ['moon', false]]);
@@ -241,13 +259,15 @@ describe('the layout the five share', () => {
   });
 
   it('a value is split, never formatted: the two halves are the characters of the text', () => {
-    expect(splitUnit('9 mph')).toEqual({ number: '9', unit: 'mph' });
-    expect(splitUnit('71%')).toEqual({ number: '71', unit: '%' });
-    expect(splitUnit('29.92 in')).toEqual({ number: '29.92', unit: 'in' });
-    expect(splitUnit('8:30 PM')).toEqual({ number: '8:30', unit: 'PM' });
-    expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: null });
-    expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: null });
-    expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: null });
+    expect(splitUnit('9 mph')).toEqual({ number: '9', unit: 'mph', percent: false });
+    expect(splitUnit('71%')).toEqual({ number: '71', unit: '%', percent: true });
+    expect(splitUnit('29.92 in')).toEqual({ number: '29.92', unit: 'in', percent: false });
+    expect(splitUnit('8:30 PM')).toEqual({ number: '8:30', unit: 'PM', percent: false });
+    expect(splitUnit('50,000 ft')).toEqual({ number: '50,000', unit: 'ft', percent: false });
+    expect(splitUnit('64°')).toEqual({ number: '64°', unit: '', percent: false });
+    expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: '', percent: false });
+    expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: '', percent: false });
+    expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: '', percent: false });
     for (const text of ['17 mph', 'W 270°', 'Gentle breeze', '9 mi', 'Under 1 mi', '64%', '+0.05 in', '5:32 AM', '14 h 58 min', 'June 29', 'Tonight', 'Coming in 2 h']) {
       expect(factPieces(text).map((piece) => piece.text).join('').replace(/(\d)(mph|mi|in|AM|PM|h|min)(?![a-z])/g, '$1 $2')).toBe(text);
     }
@@ -282,6 +302,21 @@ describe('the layout the five share', () => {
         expect(found.at.x).toBeLessThan(box.x1 + 60);
         expect(renderToStaticMarkup(found.content as ReactElement)).toContain('aria-hidden="true"');
       }
+    }
+  });
+
+  it('Desktop, iPad and iPhone 04 Wind and 06 Pressure: the side marks stand on the ink of the pictures, measured at full size', () => {
+    // The ink's near edge on each approved picture, as px from the middle of the instrument's box.
+    expect([WIND_MARKS.desktop.west.dx, WIND_MARKS.ipad.west.dx, WIND_MARKS.iphone.west.dx]).toEqual([-271.5, -277.7, -136.2]);
+    expect([WIND_MARKS.desktop.east.dx, WIND_MARKS.ipad.east.dx, WIND_MARKS.iphone.east.dx]).toEqual([280.1, 282.3, 131.7]);
+    expect([PRESSURE_MARKS.desktop.low.dx, PRESSURE_MARKS.ipad.low.dx, PRESSURE_MARKS.iphone.low.dx]).toEqual([-271.5, -277.7, -129.7]);
+    expect([PRESSURE_MARKS.desktop.high.dx, PRESSURE_MARKS.ipad.high.dx, PRESSURE_MARKS.iphone.high.dx]).toEqual([279.6, 281.8, 131.7]);
+    // iPad 04: "N" and "E" stood 0.8 and 0.9 px high; iPhone 04: "N" stood 0.7 px left.
+    expect([WIND_MARKS.ipad.north.dy, WIND_MARKS.ipad.east.dy, WIND_MARKS.iphone.north.dx]).toEqual([-307.2, -4.1, 2.2]);
+    // A left mark hangs by its right edge and a right mark by its left, so a longer word grows away from the instrument.
+    for (const layout of ['desktop', 'ipad', 'iphone'] as const) {
+      expect([WIND_MARKS[layout].west.edge, PRESSURE_MARKS[layout].low.edge]).toEqual(['right', 'right']);
+      expect([WIND_MARKS[layout].east.edge, PRESSURE_MARKS[layout].high.edge]).toEqual(['left', 'left']);
     }
   });
 
@@ -324,5 +359,26 @@ describe('the layout the five share', () => {
     for (const file of files) {
       expect(readFileSync(file, 'utf8'), file).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(|toFixed\(\s*\)|toLocaleString|Intl\./);
     }
+  });
+});
+
+describe('the sweep by eye on the reading pages: the large value where the pictures set it', () => {
+  it('Desktop, iPad and iPhone 04 to 08: the large value hangs by its first figure, 2.4 px on Desktop and iPad and 1.8 px on iPhone, "71" by 1.5 and 1.1 px, "16" by 1.8 and 1.4 px', () => {
+    // MEASURED on the fifteen approved pictures against ours before the mend: "71" stood 1.0 px left on Desktop 05 and
+    // iPad 05 and 0.9 px on iPhone 05, its "%" 1.5 and 1.1 px left; "16" 0.7 and 0.6 px left on 08; "mph", "in" and "PM"
+    // 0.4 px right on Desktop and iPad and 0.5 px left on iPhone.
+    expect(READING_PLACES.desktop.hang).toBe(2.4);
+    expect(READING_PLACES.ipad.hang).toBe(2.4);
+    expect(READING_PLACES.iphone.hang).toBe(1.8);
+    expect(HANG_SHARE).toEqual({ '7': 0.625, '1': 0.75 });
+    expect(hangShare('71%')).toBe(0.625);
+    expect(hangShare('16%')).toBe(0.75);
+    for (const text of ['9 mph', '29.92 in', '8:30 PM', '']) expect(hangShare(text), text).toBe(1);
+    const drawn = (screen: ScreenDefinition, layout: Layout): string => renderToStaticMarkup(part(partsOf(screen, layout, day), 'own:reading')!.content as ReactElement);
+    expect(drawn(wind, 'desktop')).toMatch(/data-reading=""/);
+    expect(drawn(wind, 'desktop')).toContain('margin-left:-2.4px');
+    expect(drawn(wind, 'iphone')).toContain('margin-left:-1.8px');
+    expect(drawn(humidity, 'ipad')).toContain('margin-left:-1.5px');
+    expect(drawn(humidity, 'iphone')).toContain('margin-left:-1.125px');
   });
 });

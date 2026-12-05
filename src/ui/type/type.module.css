@@ -29,7 +29,9 @@
   --type-label: 12;
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 8;
+  --type-reading-unit-gap: 7.5;
+  --type-reading-percent-gap: 1.5;
+  --type-unit-gap: 3;
 }
 
 .ipad {
@@ -51,7 +53,9 @@
   --type-label: 12;
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 8;
+  --type-reading-unit-gap: 7.5;
+  --type-reading-percent-gap: 1.5;
+  --type-unit-gap: 3;
 }
 
 .iphone {
@@ -73,7 +77,9 @@
   --type-label: 11;
   --type-chance-of-rain: 12;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 5.5;
+  --type-reading-unit-gap: 5.8;
+  --type-reading-percent-gap: 1.2;
+  --type-unit-gap: 2;
 }
 
 /* Every piece of type: the family, tabular figures, upright only, the one soft shadow. */
@@ -101,7 +107,8 @@
   font-size: calc(var(--type-hero-numeral) * 1px * var(--type-s) * var(--hero-fit, 1));
   line-height: 1;
   font-weight: 200;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: -0.05em;
 }
 
@@ -113,7 +120,8 @@
   font-size: calc(var(--type-reading) * 1px * var(--type-s));
   line-height: 1;
   font-weight: 300;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: calc(var(--type-reading-tracking) * 1em);
   font-variant-numeric: proportional-nums;
 }
@@ -121,8 +129,9 @@
 .readingUnit {
   font-size: calc(var(--type-reading-unit) * 1px * var(--type-s));
   line-height: 1;
-  font-weight: 300;
-  color: rgb(255 255 255 / 0.74);
+  font-weight: 420;
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   margin-left: calc((var(--type-reading-unit-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
 
@@ -130,89 +139,111 @@
   font-size: calc(var(--type-headline) * 1px * var(--type-s) * var(--type-f));
   line-height: calc(var(--type-headline-line) * 1px * var(--type-s) * var(--type-f));
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.018em;
 }
 
 .condition {
   font-size: calc(var(--type-condition) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.018em;
 }
 
 .title {
   font-size: calc(var(--type-title) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 560;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.012em;
 }
 
 .value {
   font-size: calc(var(--type-value) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 600;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.006em;
 }
 
 .sentence {
   font-size: calc(var(--type-sentence) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255);
+  --type-white: 1;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.004em;
 }
 
 .body {
   font-size: calc(var(--type-body) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 450;
-  color: rgb(255 255 255 / 0.76);
+  --type-white: 0.76;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: -0.003em;
 }
 
 .line {
   font-size: calc(var(--type-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255);
+  --type-white: 0.88;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord {
   font-size: calc(var(--type-row-word) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.82;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .rowWord.lit {
   font-weight: 600;
-  color: rgb(255 255 255);
+  --type-white: 1;
 }
 
 .secondLine {
   font-size: calc(var(--type-second-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
 .unit {
   font-size: calc(var(--type-unit) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  color: rgb(255 255 255 / 0.74);
-  margin-left: calc(3px * var(--type-s));
+  --type-white: 0.74;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
+  letter-spacing: 0em;
+  margin-left: calc(var(--type-unit-gap) * 1px * var(--type-s));
 }
 
 .label {
   font-size: calc(var(--type-label) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 600;
-  color: rgb(255 255 255 / 0.85);
+  --type-white: 0.85;
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
+.iphone .label {
+  letter-spacing: 0.05em;
+}
+
 .label.lit {
-  color: rgb(255 255 255);
+  --type-white: 1;
 }
 
 .chanceOfRain {
@@ -222,12 +253,18 @@
   color: #9ad6ff;
 }
 
-/* "%" on a reading sits 1 px after the number. */
+/* "%" sits 1 px after a small number, and after the large value by the layout's own gap. */
 
 .unit.percent {
   margin-left: calc(1px * var(--type-s));
 }
 
 .readingUnit.percent {
-  margin-left: calc((1 - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
+  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
+}
+
+/* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */
+
+.white {
+  color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }

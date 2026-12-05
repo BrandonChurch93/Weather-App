@@ -5,7 +5,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseAddress, type Address } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
+import { hashSeed, hashToUnit } from '../src/core/random';
+import { cuesForTheApp } from '../src/film/events';
 import * as motion from '../src/motion';
+import { bowRun } from '../src/world/light/bow';
 
 const config = loadConfig();
 const SEED = config.seed;
@@ -25,6 +28,19 @@ const starts = (more: Partial<motion.EventsInput> = {}, fromBars = 0, bars = SCH
 const count = (list: { name: string }[], name: string) => list.filter((one) => one.name === name).length;
 
 describe('events on their schedule (M6, 2.1)', () => {
+  it('the opening holds the schedule off from before it began: an event the repeating schedule starts before bar 0 does not run on the first frames', () => {
+    const opening = (heldFromBars?: number): motion.EventMove => ({ startBars: 0, endBars: 2, spec: motion.openingMove('first'), fromKind: null, toKind: 'rainbow', reduced: false, ...(heldFromBars === undefined ? {} : { heldFromBars }) });
+    // The case exists: with the opening told as a move like any other, something of the schedule runs across bar 0.
+    const across = [];
+    for (let b = 0; b < 2; b += FRAME) for (const one of at(b, { moves: [opening()] })) if (one.by === 'schedule') across.push(one);
+    expect(across.length).toBeGreaterThan(0);
+    expect(across.every((one) => one.startBars < 0)).toBe(true);
+    // Told as the opening, nothing of the schedule runs inside it, and the schedule starts again after it.
+    for (let b = 0; b < 2; b += FRAME) expect(at(b, { moves: [opening(motion.FROM_BEFORE)] }).filter((one) => one.by === 'schedule')).toEqual([]);
+    const after = starts({ moves: [opening(motion.FROM_BEFORE)] }, 2, SCHEDULE);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((one) => one.startBars >= 2)).toBe(true);
+  });
   it('the rainbow fires gust 2, drip 6 and sunbreak 1 per schedule, each start on a whole beat, no two on one beat', () => {
     const all = starts();
     expect(count(all, 'gust')).toBe(2);
@@ -277,6 +293,8 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(() => motion.cueSpan({ name: 'lull', atBars: 2, lengthBeats: null, instant: 'peak' }, null)).toThrow(/cannot be placed/);
     expect(motion.cueFault({ name: 'mercury.set', atBars: 2, startBars: 3, lengthBeats: null, instant: 'overshoot' })).toContain('starts after');
     expect(motion.cueFault({ name: 'gust', atBars: 2, lengthBeats: null })).toBeNull();
+    expect(motion.cueFault({ name: 'bow.shoot', atBars: 9, lengthBeats: null, instant: 'launch', heldFromBars: 9.5 })).toContain('held from after');
+    expect(motion.cueFault({ name: 'bow.shoot', atBars: 9, lengthBeats: null, instant: 'launch', heldFromBars: 8 })).toBeNull();
   });
   it('a bow the film cues is the only bow: a move into the rainbow shoots none of its own', () => {
     const spec = motion.MOVES['kind-to-kind'];
@@ -294,7 +312,82 @@ describe("the film's cues: the written length, the instant on the beat, what it 
     expect(run(cue, 5, 'rainbow')).toMatchObject({ share: 0, startBars: 5 });
     expect(run(cue, 5 + beat, 'rainbow')!.share).toBeCloseTo(0.5, 12);
     expect(run(cue, 5 + 2 * beat, 'rainbow')).toBeNull();
-    expect(run(cue, 5 - FRAME, 'rainbow')).toBeNull();
+    // Before its launch a cued bow is handed as waiting (not running), so the world can hold the bow dark; nothing else waits.
+    expect(run(cue, 5 - FRAME, 'rainbow')).toMatchObject({ share: 0, waiting: true });
+  });
+  // The lead's ruling of Dec 5, 2026, 2:00 PM MT on a cued bow that waits.
+  const bowsAt = (cues: readonly motion.FilmCue[], bars: number, kind: string | null = 'rainbow') => at(bars, { kind, cues }).filter((one) => one.name === 'bow.shoot');
+  const bow = (atBars: number, more: Partial<motion.FilmCue> = {}): motion.FilmCue => ({ name: 'bow.shoot', atBars, lengthBeats: null, instant: 'launch', on: 'rainbow', ...more });
+  it('the first bow cue of a list waits from the start of motion time until its launch', () => {
+    const cues = [bow(5), bow(9)];
+    for (const b of [0, 1, 4, 5 - FRAME]) expect(bowsAt(cues, b)).toMatchObject([{ share: 0, waiting: true, startBars: 5, by: 'cue' }]);
+    expect(bowsAt(cues, 5)).toMatchObject([{ share: 0, startBars: 5 }]);
+    expect(bowsAt(cues, 5)[0]!.waiting).toBeUndefined();
+    // The first is the first in time, not the first written.
+    expect(bowsAt([bow(9), bow(5)], 2)).toMatchObject([{ waiting: true, startBars: 5 }]);
+    expect(motion.bowWaiting(cues, 'rainbow', 2)).toBe(cues[0]);
+  });
+  it('after a landing nothing is handed until the next launch: the bow stands', () => {
+    const cues = [bow(5), bow(9)];
+    const landed = motion.cueSpan(cues[0]!, 'rainbow').endBars;
+    for (let b = landed; b < 9 - FRAME / 2; b += FRAME) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    expect(motion.bowWaiting(cues, 'rainbow', 7)).toBeNull();
+    expect(bowsAt(cues, 9)).toMatchObject([{ share: 0, startBars: 9 }]);
+    expect(bowsAt(cues, 9)[0]!.waiting).toBeUndefined();
+  });
+  it('a later cue that is held waits from `heldFromBars` and not before', () => {
+    const cues = [bow(5), bow(9, { heldFromBars: 8 })];
+    expect(bowsAt(cues, 8 - FRAME)).toEqual([]);
+    expect(bowsAt(cues, 8)).toMatchObject([{ share: 0, waiting: true, startBars: 9 }]);
+    expect(bowsAt(cues, 9 - FRAME)).toMatchObject([{ share: 0, waiting: true, startBars: 9 }]);
+    expect(bowsAt(cues, 9)[0]!.waiting).toBeUndefined();
+    // Held or not, the first cue waits from the start.
+    expect(bowsAt([bow(5, { heldFromBars: 4 }), bow(9)], 1)).toMatchObject([{ waiting: true, startBars: 5 }]);
+  });
+  it('the list never holds a waiting bow beside another: a running one wins, and of two that wait the nearer', () => {
+    // A hold that begins while the bow before it still runs: the running one alone is handed.
+    const over = [bow(5), bow(5.5, { heldFromBars: 5.1 })];
+    expect(bowsAt(over, 5.2)).toHaveLength(1);
+    expect(bowsAt(over, 5.2)[0]!.waiting).toBeUndefined();
+    // Two that wait at once: the nearer launch.
+    const two = [bow(5), bow(9, { heldFromBars: 0 }), bow(7, { heldFromBars: 0 })];
+    expect(bowsAt(two, 2)).toMatchObject([{ waiting: true, startBars: 5 }]);
+    expect(bowsAt(two, 6)).toMatchObject([{ waiting: true, startBars: 7 }]);
+    expect(bowsAt(two, 8)).toMatchObject([{ waiting: true, startBars: 9 }]);
+    for (const cues of [over, two, [bow(5), bow(9)]]) for (let b = 0; b < 10; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
+    // Under reduced motion the waiting bow is a fade, as the running one is.
+    expect(at(2, { kind: 'rainbow', cues: two, reducedMotion: true }).find((one) => one.name === 'bow.shoot')).toMatchObject({ waiting: true, fade: true });
+  });
+  it("the film's own list: dark before the first launch, standing between the launches, never two", () => {
+    const cues = cuesForTheApp();
+    const launches = cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => motion.cueSpan(cue, 'rainbow')).sort((a, b) => a.startBars - b.startBars);
+    expect(launches.map((span) => Math.round(span.startBars * 1000) / 1000)).toEqual([10, 12.496, 42.248]);
+    // Bar 5: before the first launch, the bow waits (the world holds it dark).
+    expect(bowsAt(cues, 5)).toMatchObject([{ waiting: true, share: 0, startBars: 10 }]);
+    // The launches themselves.
+    for (const span of launches) {
+      expect(bowsAt(cues, span.startBars)).toMatchObject([{ share: 0, startBars: span.startBars, by: 'cue' }]);
+      expect(bowsAt(cues, span.startBars)[0]!.waiting).toBeUndefined();
+    }
+    // Landed, and nothing handed until the next launch: the bow stands (10.75 to 12.49, 13 to 42.24).
+    expect(launches[0]!.endBars).toBeLessThanOrEqual(10.75);
+    expect(launches[1]!.endBars).toBeLessThanOrEqual(13);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(bowsAt(cues, b), `bar ${b}`).toEqual([]);
+    for (let b = 0; b < 44; b += FRAME) expect(bowsAt(cues, b).length, `bar ${b}`).toBeLessThanOrEqual(1);
+  });
+  it("the world's bow on the film's own list: dark before the first launch, whole wherever a bow has landed", () => {
+    const cues = cuesForTheApp();
+    const lit = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues }), false).lit;
+    for (const b of [0, 5, 9.99]) expect(lit(b), `bar ${b}`).toBe(0);
+    expect(lit(10)).toBe(0);
+    expect(lit(10.1)).toBeGreaterThan(0);
+    for (const b of [10.75, 11, 12, 12.49, 13, 20, 30, 42, 42.24]) expect(lit(b), `bar ${b}`).toBe(1);
+    // A hold the film fills (the cue sheet's `closeups:back` holds `bow.shoot` until the launch on 42.248): dark from the hold.
+    const last = Math.max(...cues.filter((cue) => cue.name === 'bow.shoot').map((cue) => cue.atBars));
+    const held = cues.map((cue) => (cue.name === 'bow.shoot' && cue.atBars === last ? { ...cue, heldFromBars: 42 } : cue));
+    const litHeld = (bars: number) => bowRun(at(bars, { kind: 'rainbow', cues: held }), false).lit;
+    expect(litHeld(41.99)).toBe(1);
+    for (const b of [42, 42.1, 42.24]) expect(litHeld(b), `bar ${b}`).toBe(0);
   });
 });
 
@@ -339,5 +432,165 @@ describe('the event lines of the 25 kinds (section 3, Events)', () => {
     expect(names('thunderstorm')).toEqual([]);
     expect(names('windy')).toEqual(['glint']);
     expect(motion.linesFor('ice', true).find((line) => line.name === 'drip')!.timesPerSchedule).toBe(4);
+  });
+});
+
+describe("the rules a kind's own line adds to the schedule (3.1, 3.5, 3.21, 3.22, 3.25)", () => {
+  const BEATS = SCHEDULE * 4;
+  const SEEDS = [SEED, ...Array.from({ length: 200 }, (_, n) => n * 7919 + 1)];
+  const schedule = (kind: string, seed: number, reduced = false) => motion.eventSchedule(seed, `showcase:${kind}`, motion.linesFor(kind, reduced));
+  const of = (list: motion.ScheduledEvent[], name: string) => list.filter((one) => one.name === name).map((one) => one.startBeat);
+  const on = (from: number, to: number) => (((to - from) % BEATS) + BEATS) % BEATS;
+  it('`flare` on `sunny`: 4 per schedule, on the first beat of every other bar; the even bars under one seed, the odd under another', () => {
+    const firsts = new Set<number>();
+    for (const seed of SEEDS) {
+      const flares = of(schedule('sunny', seed), 'flare');
+      expect(flares).toHaveLength(4);
+      for (const beat of flares) expect(beat % 4, `seed ${seed}`).toBe(0);
+      expect(flares.map((beat) => beat - flares[0]), `seed ${seed}`).toEqual([0, 8, 16, 24]);
+      firsts.add(flares[0]);
+      expect(of(schedule('sunny', seed), 'glint')).toHaveLength(8);
+    }
+    expect([...firsts].sort()).toEqual([0, 4]);
+    // Reduced motion halves the count: the two left still stand on the first beat of those bars.
+    for (const seed of SEEDS) {
+      const flares = of(schedule('sunny', seed, true), 'flare');
+      expect(flares).toHaveLength(2);
+      for (const beat of flares) expect(beat % 8).toBe(of(schedule('sunny', seed), 'flare')[0]);
+    }
+  });
+  it('`aurora.surge` on `northern_lights` and `pulse` on `stars` start on a bar line', () => {
+    for (const seed of SEEDS) {
+      const surges = of(schedule('northern_lights', seed), 'aurora.surge');
+      const pulses = of(schedule('stars', seed), 'pulse');
+      expect(surges).toHaveLength(2);
+      expect(pulses).toHaveLength(2);
+      for (const beat of [...surges, ...pulses]) expect(beat % 4, `seed ${seed}`).toBe(0);
+    }
+    // The other `pulse` lines carry no such rule: one of them starts off a bar line under some seed.
+    expect(SEEDS.some((seed) => of(schedule('cloudy', seed), 'pulse').some((beat) => beat % 4 !== 0))).toBe(true);
+  });
+  it("`sunbreak` on `showers` is never inside a `burst`: its rise and hold run while no burst does, under every seed, frame by frame under the build's", () => {
+    const up = 4;
+    for (const seed of SEEDS) {
+      const all = schedule('showers', seed);
+      expect(of(all, 'burst')).toHaveLength(2);
+      expect(of(all, 'sunbreak')).toHaveLength(2);
+      expect(of(all, 'drip')).toHaveLength(4);
+      for (const sun of of(all, 'sunbreak')) for (const burst of of(all, 'burst')) {
+        expect(on(burst, sun), `seed ${seed}: sunbreak ${sun} starts inside the burst of ${burst}`).toBeGreaterThanOrEqual(10);
+        expect(on(sun, burst), `seed ${seed}: the burst of ${burst} starts in the rise or hold of sunbreak ${sun}`).toBeGreaterThanOrEqual(up);
+      }
+    }
+    // The case exists: with the rule taken off, a sunbreak starts inside a burst under some seed.
+    const plain = motion.KIND_EVENT_LINES.showers.map(({ neverInside: _, ...line }) => line);
+    expect(SEEDS.some((seed) => {
+      const all = motion.eventSchedule(seed, 'showcase:showers', plain);
+      return of(all, 'sunbreak').some((sun) => of(all, 'burst').some((burst) => on(burst, sun) < 10));
+    })).toBe(true);
+    // As the runtime gives it: no frame of two schedules has a burst and a sunbreak in its rise or hold.
+    for (let b = 0; b < 2 * SCHEDULE; b += FRAME) {
+      const running = at(b, { kind: 'showers' });
+      const lit = running.some((one) => one.name === 'sunbreak' && one.share < up / 8);
+      if (lit) expect(running.some((one) => one.name === 'burst'), `bar ${b}`).toBe(false);
+    }
+  });
+  it('`twinkle` on `clear_night`: never two in one beat', () => {
+    for (const seed of SEEDS) {
+      const twinkles = of(schedule('clear_night', seed), 'twinkle');
+      expect(twinkles).toHaveLength(8);
+      twinkles.forEach((a, i) => twinkles.forEach((b, j) => { if (i !== j) expect(Math.min(on(a, b), on(b, a)), `seed ${seed}`).toBeGreaterThanOrEqual(2); }));
+    }
+    for (let b = 0; b < SCHEDULE; b += FRAME) {
+      const beat = Math.floor(motion.beatsOfBars(b));
+      const inBeat = new Set<number>();
+      for (let t = motion.barsOfBeats(beat); t < motion.barsOfBeats(beat + 1); t += FRAME) for (const one of at(t, { kind: 'clear_night' })) if (one.name === 'twinkle') inBeat.add(one.startBars);
+      // A twinkle of 1.5 beats begun in the beat before may still be fading: no more than that one and the beat's own.
+      expect(inBeat.size, `beat ${beat}`).toBeLessThanOrEqual(2);
+      b = motion.barsOfBeats(beat + 1) - FRAME;
+    }
+  });
+  it('under every seed no two events of a kind start on the same beat, each count is the written one, and a kind with no rule is scheduled as 2.1 alone says', () => {
+    // 2.1 alone, as the schedule was before the rules: the seeded beat, or the next one free.
+    const plain = (seed: number, objectName: string, lines: readonly motion.EventLine[]) => {
+      const objectSeed = hashSeed(seed, objectName);
+      const taken = new Set<number>();
+      const events: motion.ScheduledEvent[] = [];
+      lines.forEach((line, lineIndex) => {
+        for (let n = 0; n < line.timesPerSchedule; n += 1) {
+          let beat = Math.floor(hashToUnit(objectSeed, lineIndex, n) * BEATS);
+          while (taken.has(beat)) beat = (beat + 1) % BEATS;
+          taken.add(beat);
+          events.push({ name: line.name, startBeat: beat, lengthBeats: line.lengthBeats });
+        }
+      });
+      return events.sort((a, b) => a.startBeat - b.startBeat);
+    };
+    const ruled = Object.keys(motion.KIND_EVENT_LINES).filter((kind) => motion.KIND_EVENT_LINES[kind].some((line) => line.starts || line.neverInside || line.apartBeats));
+    expect(ruled.sort()).toEqual(['clear_night', 'northern_lights', 'showers', 'stars', 'sunny']);
+    for (const kind of Object.keys(motion.KIND_EVENT_LINES)) for (const seed of SEEDS) for (const reduced of [false, true]) {
+      const lines = motion.linesFor(kind, reduced);
+      const all = schedule(kind, seed, reduced);
+      expect(new Set(all.map((one) => one.startBeat)).size, `${kind} seed ${seed}`).toBe(all.length);
+      for (const line of lines) expect(of(all, line.name), `${kind} ${line.name}`).toHaveLength(line.timesPerSchedule);
+      if (!ruled.includes(kind)) expect(all, `${kind} seed ${seed}`).toEqual(plain(seed, `showcase:${kind}`, lines));
+    }
+  });
+  it('a rule that cannot be kept is an error, never a silent drop', () => {
+    const burst = motion.EVENT_FORMS.burst;
+    const sunbreak = motion.EVENT_FORMS.sunbreak;
+    // Four bursts of 10 beats can cover the 32: no rise and hold of 4 beats is left clear under every seed.
+    const crowded = [{ ...burst, timesPerSchedule: 16 }, { ...sunbreak, timesPerSchedule: 2, neverInside: { name: 'burst' as const, clearBeats: 4 } }];
+    expect(() => motion.eventSchedule(SEED, 'crowded', crowded)).toThrow(/no place on the schedule is left for sunbreak/);
+    expect(() => motion.eventSchedule(SEED, 'five', [{ ...motion.EVENT_FORMS.flare, timesPerSchedule: 5, starts: 'other-bar' as const }])).toThrow(/no place on the schedule is left for flare 5 of 5/);
+  });
+});
+
+describe('an event on the first beat of a move (9.2)', () => {
+  const spec = motion.MOVES['kind-to-kind'];
+  const length = motion.barsOfBeats(spec.lengthBeats);
+  // A drip of the rainbow's schedule and the beat it starts on.
+  const drip = starts().find((one) => one.name === 'drip')!;
+  const names = (bars: number, moves: motion.EventMove[]) => at(bars, { moves }).filter((one) => one.by === 'schedule' && one.startBars === drip.startBars).map((one) => one.name);
+  it('the first beat of a move is inside the move: an event of the schedule that would start on it does not fire, on that frame or after', () => {
+    const move: motion.EventMove = { startBars: drip.startBars, endBars: drip.startBars + length, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    // The address alone, with no move, has the drip on its first frame.
+    expect(names(drip.startBars, [])).toEqual(['drip']);
+    expect(at(drip.startBars).find((one) => one.name === 'drip' && one.startBars === drip.startBars)!.share).toBe(0);
+    expect(names(drip.startBars, [move])).toEqual([]);
+    expect(names(drip.startBars + FRAME, [move])).toEqual([]);
+    // What the move's first frame holds off is exactly what starts on its first beat: everything begun before runs on.
+    const before = (moves: motion.EventMove[]) => at(drip.startBars, { moves }).filter((one) => one.startBars < drip.startBars);
+    expect(before([move])).toEqual(before([]));
+    expect(at(drip.startBars, { moves: [move] })).toEqual(at(drip.startBars).filter((one) => one.startBars !== drip.startBars));
+  });
+  it('the first beat after a move is outside it: an event that starts on the beat the move ends fires', () => {
+    const move: motion.EventMove = { startBars: drip.startBars - length, endBars: drip.startBars, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    expect(names(drip.startBars, [move])).toEqual(['drip']);
+    expect(names(drip.startBars - FRAME, [move])).toEqual([]);
+  });
+  it('with the schedule held off as the film holds it, the address alone and the first frame of the move carry the same events: none of the schedule', () => {
+    const move: motion.EventMove = { startBars: drip.startBars, endBars: drip.startBars + length, spec, fromKind: 'rainbow', toKind: 'rainbow', reduced: false };
+    expect(at(drip.startBars, { cues: [] })).toEqual([]);
+    expect(at(drip.startBars, { cues: [], moves: [move] })).toEqual([]);
+  });
+});
+
+describe('a drawer draws an event only on the kind it names', () => {
+  const running = (name: string, on: string | null) => ({ name, on });
+  it('an event whose `on` is not a kind the frame draws reaches no drawer; one with no `on` reaches every kind', () => {
+    // The film's fast run: smoke's flare is still running when the cut brings ice.
+    const events = [running('flare', 'smoke'), running('drop', 'ice'), running('gust', null)];
+    expect(motion.eventsForDrawers(events, ['ice', undefined, undefined]).map((one) => one.name)).toEqual(['drop', 'gust']);
+    expect(motion.eventsForDrawers(events, ['dust', undefined, undefined]).map((one) => one.name)).toEqual(['gust']);
+    expect(motion.eventsForDrawers(events, ['smoke']).map((one) => one.name)).toEqual(['flare', 'gust']);
+  });
+  it('inside a move the frame draws the two kinds its air is between: the bow of the move that brings the rainbow reaches its drawer before the air changes hands', () => {
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: 3, endBars: 3 + motion.barsOfBeats(spec.lengthBeats), spec, fromKind: 'thunderstorm', toKind: 'rainbow', reduced: false };
+    const bow = motion.eventsOfFrame({ seed: 1, kind: 'thunderstorm', motionBars: move.endBars - motion.barsOfBeats(1), moves: [move], cues: null, reducedMotion: false }).filter((one) => one.name === 'bow.shoot');
+    expect(bow).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', 'thunderstorm', 'rainbow'])).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', undefined, undefined])).toHaveLength(0);
   });
 });
