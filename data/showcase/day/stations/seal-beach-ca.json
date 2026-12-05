@@ -1,0 +1,201 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            },
+            "observationStations": {
+                "@container": "@list",
+                "@type": "@id"
+            }
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/stations/KSLI",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -118.04179,
+                    33.79628
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KSLI",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 7.9248
+                },
+                "stationIdentifier": "KSLI",
+                "name": "Los Alamitos Army Airfield",
+                "timeZone": "America/Los_Angeles",
+                "provider": "OTHER-MTR",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 5245.8710041558
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 34
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ554",
+                "county": "https://api.weather.gov/zones/county/CAC059",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ554"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/AR684",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -118.0305,
+                    33.7075
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/AR684",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 2.999232
+                },
+                "stationIdentifier": "AR684",
+                "name": "WD6AWP HUNTINGTON BEACH",
+                "timeZone": "America/Los_Angeles",
+                "provider": "APRSWXNET",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 6888.7510163397
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 143
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ552",
+                "county": "https://api.weather.gov/zones/county/CAC059",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ552"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KFUL",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -117.98472,
+                    33.87194
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KFUL",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 28.956
+                },
+                "stationIdentifier": "KFUL",
+                "name": "Fullerton, Fullerton Municipal Airport",
+                "timeZone": "America/Los_Angeles",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 15169.450190942
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 33
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ554",
+                "county": "https://api.weather.gov/zones/county/CAC059",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ554"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/F0058",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -117.86783,
+                    33.74333
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/F0058",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 32.961072
+                },
+                "stationIdentifier": "F0058",
+                "name": "FW0058 Santa Ana Fire",
+                "timeZone": "America/Los_Angeles",
+                "provider": "APRSWXNET",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 19155.322976295
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 94
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/CAZ554",
+                "county": "https://api.weather.gov/zones/county/CAC059",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/CAZ554"
+            }
+        }
+    ],
+    "observationStations": [
+        "https://api.weather.gov/stations/KSLI",
+        "https://api.weather.gov/stations/AR684",
+        "https://api.weather.gov/stations/KFUL",
+        "https://api.weather.gov/stations/F0058"
+    ],
+    "pagination": {
+        "next": "https://api.weather.gov/stations?id%5B0%5D=9946&id%5B1%5D=ANEC1&id%5B2%5D=AR304&id%5B3%5D=AR684&id%5B4%5D=AU399&id%5B5%5D=AU702&id%5B6%5D=AU709&id%5B7%5D=BAZC1&id%5B8%5D=BCNC1&id%5B9%5D=BMSSD&id%5B10%5D=BNASD&id%5B11%5D=BNTC1&id%5B12%5D=BOCSD&id%5B13%5D=BPFC1&id%5B14%5D=BRGSD&id%5B15%5D=BVYSD&id%5B16%5D=C2285&id%5B17%5D=C2462&id%5B18%5D=C5283&id%5B19%5D=C7445&id%5B20%5D=C8688&id%5B21%5D=CAPC1&id%5B22%5D=CBDSD&id%5B23%5D=CHHSD&id%5B24%5D=CMNC1&id%5B25%5D=CQ057&id%5B26%5D=CSTSD&id%5B27%5D=CVEC1&id%5B28%5D=CW78&id%5B29%5D=D0394&id%5B30%5D=D1021&id%5B31%5D=D1871&id%5B32%5D=D3101&id%5B33%5D=D3973&id%5B34%5D=D5256&id%5B35%5D=D5683&id%5B36%5D=D8313&id%5B37%5D=DENC1&id%5B38%5D=DMHSD&id%5B39%5D=DVOC1&id%5B40%5D=E0585&id%5B41%5D=E1292&id%5B42%5D=E1631&id%5B43%5D=E2652&id%5B44%5D=E3043&id%5B45%5D=E3055&id%5B46%5D=E3060&id%5B47%5D=E3070&id%5B48%5D=E3131&id%5B49%5D=E3172&id%5B50%5D=E3174&id%5B51%5D=E3204&id%5B52%5D=E3219&id%5B53%5D=E3225&id%5B54%5D=E3236&id%5B55%5D=E3241&id%5B56%5D=E3263&id%5B57%5D=E3309&id%5B58%5D=E3333&id%5B59%5D=E3619&id%5B60%5D=E3680&id%5B61%5D=E4050&id%5B62%5D=E4858&id%5B63%5D=E5232&id%5B64%5D=E7004&id%5B65%5D=E9869&id%5B66%5D=E9872&id%5B67%5D=E9873&id%5B68%5D=E9887&id%5B69%5D=E9929&id%5B70%5D=E9930&id%5B71%5D=E9931&id%5B72%5D=E9951&id%5B73%5D=E9965&id%5B74%5D=E9978&id%5B75%5D=E9979&id%5B76%5D=E9981&id%5B77%5D=ECSC1&id%5B78%5D=F0019&id%5B79%5D=F0025&id%5B80%5D=F0058&id%5B81%5D=F0063&id%5B82%5D=F0494&id%5B83%5D=F0527&id%5B84%5D=F1327&id%5B85%5D=FRCC1&id%5B86%5D=FWSC1&id%5B87%5D=G4237&id%5B88%5D=GNTC1&id%5B89%5D=GOSC1&id%5B90%5D=HMMC1&id%5B91%5D=HSGC1&id%5B92%5D=IKPSD&id%5B93%5D=JULC1&id%5B94%5D=KAJO&id%5B95%5D=KAPV&id%5B96%5D=KCCB&id%5B97%5D=KCNO&id%5B98%5D=KCRQ&id%5B99%5D=KF70&id%5B100%5D=KFUL&id%5B101%5D=KGXA&id%5B102%5D=KHMT&id%5B103%5D=KL18&id%5B104%5D=KL35&id%5B105%5D=KMYF&id%5B106%5D=KNFG&id%5B107%5D=KNKX&id%5B108%5D=KNWC1&id%5B109%5D=KOKB&id%5B110%5D=KONT&id%5B111%5D=KPSP&id%5B112%5D=KRAL&id%5B113%5D=KREI&id%5B114%5D=KRIV&id%5B115%5D=KRNM&id%5B116%5D=KSAN&id%5B117%5D=KSBD&id%5B118%5D=KSDM&id%5B119%5D=KSLI&id%5B120%5D=KSNA&id%5B121%5D=KTRM&id%5B122%5D=KVCV&id%5B123%5D=LTLC1&id%5B124%5D=MGYSD&id%5B125%5D=MHEC1&id%5B126%5D=MLGC1&id%5B127%5D=MMKC1&id%5B128%5D=MNCC1&id%5B129%5D=MNLC1&id%5B130%5D=MORSD&id%5B131%5D=MSDSD&id%5B132%5D=MSJC1&id%5B133%5D=MSXC1&id%5B134%5D=MVNSD&id%5B135%5D=NRWSD&id%5B136%5D=NZAC1&id%5B137%5D=OGVC1&id%5B138%5D=ORTSD&id%5B139%5D=OTYC1&id%5B140%5D=PAMC1&id%5B141%5D=PAUSD&id%5B142%5D=PIHC1&id%5B143%5D=PIVSD&id%5B144%5D=POTC1&id%5B145%5D=PSQC1&id%5B146%5D=PZAC1&id%5B147%5D=RCHC1&id%5B148%5D=RCPC1&id%5B149%5D=RINSD&id%5B150%5D=SDAZE&id%5B151%5D=SDEOR&id%5B152%5D=SDFRV&id%5B153%5D=SDHET&id%5B154%5D=SDMEA&id%5B155%5D=SDMRO&id%5B156%5D=SDPRR&id%5B157%5D=SE971&id%5B158%5D=SGX&id%5B159%5D=SOBSD&id%5B160%5D=SRHSD&id%5B161%5D=SRUC1&id%5B162%5D=SVCSD&id%5B163%5D=SYRSD&id%5B164%5D=TDSSD&id%5B165%5D=UCAB&id%5B166%5D=UCDE&id%5B167%5D=UCEL&id%5B168%5D=UCJA&id%5B169%5D=UCMO&id%5B170%5D=VGRC1&id%5B171%5D=VJSSD&id%5B172%5D=VLCC1&id%5B173%5D=WARSD&id%5B174%5D=WRBSD&id%5B175%5D=WWAC1&cursor=eyJzIjo1MDB9"
+    }
+}

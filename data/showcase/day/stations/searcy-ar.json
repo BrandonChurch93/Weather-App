@@ -1,0 +1,201 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            },
+            "observationStations": {
+                "@container": "@list",
+                "@type": "@id"
+            }
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/stations/KSRC",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -91.73928,
+                    35.21349
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KSRC",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 74.9808
+                },
+                "stationIdentifier": "KSRC",
+                "name": "Searcy Municipal Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 2917.1348040227
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 202
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/ARZ033",
+                "county": "https://api.weather.gov/zones/county/ARC145",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/ARZ033"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KBVX",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -91.65,
+                    35.73333
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KBVX",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 141.1224
+                },
+                "stationIdentifier": "KBVX",
+                "name": "Batesville, Batesville Regional Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 55549.694474764
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 7
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/ARZ016",
+                "county": "https://api.weather.gov/zones/county/ARC063",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/ARZ016"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KM19",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -91.17611,
+                    35.6375
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KM19",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 73.152
+                },
+                "stationIdentifier": "KM19",
+                "name": "Newport, Newport Municipal Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 66830.654460895
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 48
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/ARZ025",
+                "county": "https://api.weather.gov/zones/county/ARC067",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/ARZ025"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/stations/KSGT",
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -91.56667,
+                    34.6
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/stations/KSGT",
+                "@type": "wx:ObservationStation",
+                "elevation": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 67.9704
+                },
+                "stationIdentifier": "KSGT",
+                "name": "Stuttgart, Stuttgart Municipal Airport",
+                "timeZone": "America/Chicago",
+                "provider": "ASOS-HFM",
+                "subProvider": "",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 72398.757228432
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 168
+                },
+                "forecast": "https://api.weather.gov/zones/forecast/ARZ046",
+                "county": "https://api.weather.gov/zones/county/ARC117",
+                "fireWeatherZone": "https://api.weather.gov/zones/fire/ARZ046"
+            }
+        }
+    ],
+    "observationStations": [
+        "https://api.weather.gov/stations/KSRC",
+        "https://api.weather.gov/stations/KBVX",
+        "https://api.weather.gov/stations/KM19",
+        "https://api.weather.gov/stations/KSGT"
+    ],
+    "pagination": {
+        "next": "https://api.weather.gov/stations?id%5B0%5D=KADF&id%5B1%5D=KAGO&id%5B2%5D=KARG&id%5B3%5D=KASG&id%5B4%5D=KAWM&id%5B5%5D=KBPK&id%5B6%5D=KBVX&id%5B7%5D=KCCA&id%5B8%5D=KCDH&id%5B9%5D=KCWX&id%5B10%5D=KDEQ&id%5B11%5D=KELD&id%5B12%5D=KFLP&id%5B13%5D=KFSM&id%5B14%5D=KFYV&id%5B15%5D=KGCM&id%5B16%5D=KGLH&id%5B17%5D=KGWO&id%5B18%5D=KHKA&id%5B19%5D=KHOT&id%5B20%5D=KHRO&id%5B21%5D=KJBR&id%5B22%5D=KLBR&id%5B23%5D=KLIT&id%5B24%5D=KLLQ&id%5B25%5D=KM19&id%5B26%5D=KMEM&id%5B27%5D=KMEZ&id%5B28%5D=KMKO&id%5B29%5D=KMWT&id%5B30%5D=KOLV&id%5B31%5D=KOSA&id%5B32%5D=KPBF&id%5B33%5D=KPOF&id%5B34%5D=KPRX&id%5B35%5D=KROG&id%5B36%5D=KRUE&id%5B37%5D=KSGT&id%5B38%5D=KSLG&id%5B39%5D=KSLR&id%5B40%5D=KSRC&id%5B41%5D=KSUZ&id%5B42%5D=KTXK&id%5B43%5D=KUTA&id%5B44%5D=KXNA&cursor=eyJzIjo1MDB9"
+    }
+}

@@ -1,0 +1,1352 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0dcec257c64f7ca4f003c28a109dad74017b6379.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -83.15,
+                            30.12
+                        ],
+                        [
+                            -83.24,
+                            30.26
+                        ],
+                        [
+                            -83,
+                            30.42
+                        ],
+                        [
+                            -82.88,
+                            30.2
+                        ],
+                        [
+                            -83.15,
+                            30.12
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0dcec257c64f7ca4f003c28a109dad74017b6379.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0dcec257c64f7ca4f003c28a109dad74017b6379.001.1",
+                "areaDesc": "Suwannee, FL",
+                "geocode": {
+                    "SAME": [
+                        "012121"
+                    ],
+                    "UGC": [
+                        "FLC121"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/FLC121"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T15:53:00-05:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4b8a5abbff199ca68d698d73f0a795af11f18f2a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.4b8a5abbff199ca68d698d73f0a795af11f18f2a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T16:00:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-04T16:21:00-05:00",
+                "effective": "2026-12-04T16:21:00-05:00",
+                "onset": "2026-12-04T16:21:00-05:00",
+                "expires": "2026-12-04T16:36:39-05:00",
+                "ends": "2026-12-04T16:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Cancel",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Observed",
+                "urgency": "Past",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jacksonville FL",
+                "headline": "The Severe Thunderstorm Warning has been cancelled.",
+                "description": "The Severe Thunderstorm Warning has been cancelled and is no longer in effect.",
+                "instruction": null,
+                "response": "AllClear",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSJAX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS52 KJAX 042121"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING IS CANCELLED FOR NORTHWESTERN SUWANNEE COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T21:00:00-00:00...storm...244DEG...15KT...30.2,-83.09"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CAN.KJAX.SV.W.0266.000000T0000Z-261204T2145Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T16:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4b8a5abbff199ca68d698d73f0a795af11f18f2a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -83.15,
+                            30.12
+                        ],
+                        [
+                            -83.24,
+                            30.26
+                        ],
+                        [
+                            -83,
+                            30.42
+                        ],
+                        [
+                            -82.88,
+                            30.2
+                        ],
+                        [
+                            -83.15,
+                            30.12
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.4b8a5abbff199ca68d698d73f0a795af11f18f2a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.4b8a5abbff199ca68d698d73f0a795af11f18f2a.001.1",
+                "areaDesc": "Suwannee, FL",
+                "geocode": {
+                    "SAME": [
+                        "012121"
+                    ],
+                    "UGC": [
+                        "FLC121"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/FLC121"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T15:53:00-05:00"
+                    }
+                ],
+                "sent": "2026-12-04T16:00:00-05:00",
+                "effective": "2026-12-04T16:00:00-05:00",
+                "onset": "2026-12-04T16:00:00-05:00",
+                "expires": "2026-12-04T16:45:00-05:00",
+                "ends": "2026-12-04T16:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jacksonville FL",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 4:00PM EST until December 4 at 4:45PM EST by NWS Jacksonville FL",
+                "description": "At 400 PM EST, a severe thunderstorm was located 7 miles northeast of\nLuraville, or 9 miles southwest of Live Oak, moving northeast at 20\nmph.\n\nHAZARD...60 mph wind gusts and quarter size hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Hail damage to vehicles is expected. Expect wind damage to\nroofs, siding, and trees.\n\nLocations impacted include...\nLive Oak and Newburn.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds and large\nhail.\n\nTorrential rainfall is also occurring with this storm and may lead to\nflash flooding. Do not drive your vehicle through flooded roadways.\n\nReport severe weather to your nearest law enforcement agency or the\nNational Weather Service office in Jacksonville FL.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSJAX"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS52 KJAX 042100"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 445 PM EST FOR NORTHWESTERN SUWANNEE COUNTY"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T20:53:00-00:00...storm...244DEG...15KT...30.18,-83.12"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "1.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KJAX.SV.W.0266.000000T0000Z-261204T2145Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T16:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0dcec257c64f7ca4f003c28a109dad74017b6379.001.1",
+                "replacedAt": "2026-12-04T16:21:00-05:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -83.15,
+                            30.12
+                        ],
+                        [
+                            -83.24,
+                            30.26
+                        ],
+                        [
+                            -83,
+                            30.42
+                        ],
+                        [
+                            -82.88,
+                            30.2
+                        ],
+                        [
+                            -83.15,
+                            30.12
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a9fbc6ffaf2b3b3bcde55acd52f43987e61b5dfd.001.1",
+                "areaDesc": "Suwannee, FL",
+                "geocode": {
+                    "SAME": [
+                        "012121"
+                    ],
+                    "UGC": [
+                        "FLC121"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/FLC121"
+                ],
+                "references": [],
+                "sent": "2026-12-04T15:53:00-05:00",
+                "effective": "2026-12-04T15:53:00-05:00",
+                "onset": "2026-12-04T15:53:00-05:00",
+                "expires": "2026-12-04T16:45:00-05:00",
+                "ends": "2026-12-04T16:45:00-05:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jacksonville FL",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 3:53PM EST until December 4 at 4:45PM EST by NWS Jacksonville FL",
+                "description": "SVRJAX\n\nThe National Weather Service in Jacksonville has issued a\n\n* Severe Thunderstorm Warning for...\nNorthwestern Suwannee County in northern Florida...\n\n* Until 445 PM EST.\n\n* At 353 PM EST, a severe thunderstorm was located near Luraville, or\n11 miles southwest of Live Oak, moving northeast at 20 mph.\n\nHAZARD...60 mph wind gusts and small hail.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nLive Oak and Newburn.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. This storm is capable of producing damaging winds.\n\nTorrential rainfall is also occurring with this storm and may lead to\nflash flooding. Do not drive your vehicle through flooded roadways.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRJAX"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS52 KJAX 042053"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T20:53:00-00:00...storm...244DEG...15KT...30.18,-83.13"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KJAX.SV.W.0266.261204T2053Z-261204T2145Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T16:45:00-05:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0dcec257c64f7ca4f003c28a109dad74017b6379.001.1",
+                "replacedAt": "2026-12-04T16:21:00-05:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fee151c0286df2cecf59d30e1af4739d52955cf.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -90.05,
+                            32.05
+                        ],
+                        [
+                            -90.07,
+                            32.19
+                        ],
+                        [
+                            -89.56,
+                            32.46
+                        ],
+                        [
+                            -89.44,
+                            32.15
+                        ],
+                        [
+                            -90.05,
+                            32.05
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8fee151c0286df2cecf59d30e1af4739d52955cf.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8fee151c0286df2cecf59d30e1af4739d52955cf.001.1",
+                "areaDesc": "Rankin, MS; Scott, MS; Smith, MS",
+                "geocode": {
+                    "SAME": [
+                        "028121",
+                        "028123",
+                        "028129"
+                    ],
+                    "UGC": [
+                        "MSC121",
+                        "MSC123",
+                        "MSC129"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MSC121",
+                    "https://api.weather.gov/zones/county/MSC123",
+                    "https://api.weather.gov/zones/county/MSC129"
+                ],
+                "references": [],
+                "sent": "2026-12-04T09:46:00-06:00",
+                "effective": "2026-12-04T09:46:00-06:00",
+                "onset": "2026-12-04T09:46:00-06:00",
+                "expires": "2026-12-04T10:45:00-06:00",
+                "ends": "2026-12-04T10:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson MS",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 9:46AM CST until December 4 at 10:45AM CST by NWS Jackson MS",
+                "description": "SVRJAN\n\nThe National Weather Service in Jackson has issued a\n\n* Severe Thunderstorm Warning for...\nSoutheastern Rankin County in central Mississippi...\nNorthwestern Smith County in central Mississippi...\nSouthwestern Scott County in central Mississippi...\n\n* Until 1045 AM CST.\n\n* At 946 AM CST, a severe thunderstorm was located near Star, or 8\nmiles east of Florence, moving east at 35 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* This severe thunderstorm will be near...\nJohns and Cato around 950 AM CST.\nPelahatchie and Polkville around 1000 AM CST.\nMorton and Pulaski around 1010 AM CST.\nHomewood around 1020 AM CST.",
+                "instruction": "Remain alert for a possible tornado! Tornadoes can develop quickly\nfrom severe thunderstorms. If you spot a tornado go at once into the\nbasement or small central room in a sturdy structure.\n\nFor your protection move to an interior room on the lowest floor of a\nbuilding.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRJAN"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KJAN 041546"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T15:46:00-00:00...storm...250DEG...32KT...32.15,-89.98"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "Up to .75"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KJAN.SV.W.0417.261204T1546Z-261204T1645Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T10:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4433c1d1541031cf70f8854f906970fc13dc0a3.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -89.61,
+                            32.86
+                        ],
+                        [
+                            -89.6,
+                            32.97
+                        ],
+                        [
+                            -89.32,
+                            33.15
+                        ],
+                        [
+                            -89.32,
+                            32.87
+                        ],
+                        [
+                            -89.65,
+                            32.76
+                        ],
+                        [
+                            -89.61,
+                            32.86
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4433c1d1541031cf70f8854f906970fc13dc0a3.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.a4433c1d1541031cf70f8854f906970fc13dc0a3.001.1",
+                "areaDesc": "Attala, MS; Leake, MS",
+                "geocode": {
+                    "SAME": [
+                        "028007",
+                        "028079"
+                    ],
+                    "UGC": [
+                        "MSC007",
+                        "MSC079"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MSC007",
+                    "https://api.weather.gov/zones/county/MSC079"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T07:44:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c0f7262c607516218676052e0fca1018811f017a.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.c0f7262c607516218676052e0fca1018811f017a.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T07:53:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T08:02:00-06:00",
+                "effective": "2026-12-04T08:02:00-06:00",
+                "onset": "2026-12-04T08:02:00-06:00",
+                "expires": "2026-12-04T08:17:08-06:00",
+                "ends": "2026-12-04T08:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Cancel",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Observed",
+                "urgency": "Past",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson MS",
+                "headline": "The Severe Thunderstorm Warning has been cancelled.",
+                "description": "The Severe Thunderstorm Warning has been cancelled and is no longer in effect.",
+                "instruction": null,
+                "response": "AllClear",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSJAN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KJAN 041402"
+                    ],
+                    "NWSheadline": [
+                        "THE SEVERE THUNDERSTORM WARNING FOR NORTHERN LEAKE AND SOUTHEASTERN ATTALA COUNTIES IS CANCELLED"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T14:00:00-00:00...storm...238DEG...30KT...32.94,-89.42"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CAN.KJAN.SV.W.0416.000000T0000Z-261204T1430Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T08:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c0f7262c607516218676052e0fca1018811f017a.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -89.61,
+                            32.86
+                        ],
+                        [
+                            -89.6,
+                            32.97
+                        ],
+                        [
+                            -89.32,
+                            33.15
+                        ],
+                        [
+                            -89.32,
+                            32.87
+                        ],
+                        [
+                            -89.65,
+                            32.76
+                        ],
+                        [
+                            -89.61,
+                            32.86
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.c0f7262c607516218676052e0fca1018811f017a.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.c0f7262c607516218676052e0fca1018811f017a.001.1",
+                "areaDesc": "Attala, MS; Leake, MS",
+                "geocode": {
+                    "SAME": [
+                        "028007",
+                        "028079"
+                    ],
+                    "UGC": [
+                        "MSC007",
+                        "MSC079"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MSC007",
+                    "https://api.weather.gov/zones/county/MSC079"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T07:44:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T07:53:00-06:00",
+                "effective": "2026-12-04T07:53:00-06:00",
+                "onset": "2026-12-04T07:53:00-06:00",
+                "expires": "2026-12-04T08:30:00-06:00",
+                "ends": "2026-12-04T08:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson MS",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 7:53AM CST until December 4 at 8:30AM CST by NWS Jackson MS",
+                "description": "At 752 AM CST, a severe thunderstorm was located over Singleton, or\n10 miles north of Carthage, moving northeast at 35 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\nThis severe storm will be near...\nZama and Smyrna around 800 AM CST.",
+                "instruction": "A tornado watch remains in effect for the warned area. Tornadoes can\ndevelop quickly from severe thunderstorms. Although a tornado is not\nimmediately likely, if one is spotted act quickly and move to a place\nof safety inside a sturdy structure, such as a basement or small\ninterior room.\n\nFor your protection move to an interior room on the lowest floor of a\nbuilding.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSJAN"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KJAN 041353"
+                    ],
+                    "NWSheadline": [
+                        "A SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 830 AM CST FOR NORTHERN LEAKE AND SOUTHEASTERN ATTALA COUNTIES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T13:52:00-00:00...storm...238DEG...30KT...32.9,-89.5"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "Up to .75"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KJAN.SV.W.0416.000000T0000Z-261204T1430Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T08:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4433c1d1541031cf70f8854f906970fc13dc0a3.001.1",
+                "replacedAt": "2026-12-04T08:02:00-06:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -89.69,
+                            32.74
+                        ],
+                        [
+                            -89.65,
+                            32.83
+                        ],
+                        [
+                            -89.65,
+                            32.93
+                        ],
+                        [
+                            -89.32,
+                            33.15
+                        ],
+                        [
+                            -89.32,
+                            32.87
+                        ],
+                        [
+                            -89.69,
+                            32.74
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.f6922c6e3795ed57876b71ec7bf681d8f8356b2f.001.1",
+                "areaDesc": "Attala, MS; Leake, MS",
+                "geocode": {
+                    "SAME": [
+                        "028007",
+                        "028079"
+                    ],
+                    "UGC": [
+                        "MSC007",
+                        "MSC079"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/MSC007",
+                    "https://api.weather.gov/zones/county/MSC079"
+                ],
+                "references": [],
+                "sent": "2026-12-04T07:44:00-06:00",
+                "effective": "2026-12-04T07:44:00-06:00",
+                "onset": "2026-12-04T07:44:00-06:00",
+                "expires": "2026-12-04T08:30:00-06:00",
+                "ends": "2026-12-04T08:30:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Jackson MS",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 7:44AM CST until December 4 at 8:30AM CST by NWS Jackson MS",
+                "description": "SVRJAN\n\nThe National Weather Service in Jackson has issued a\n\n* Severe Thunderstorm Warning for...\nNorthern Leake County in central Mississippi...\nSoutheastern Attala County in central Mississippi...\n\n* Until 830 AM CST.\n\n* At 744 AM CST, a severe thunderstorm was located over Singleton, or\n8 miles north of Carthage, moving northeast at 35 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* This severe thunderstorm will be near...\nSmyrna, Singleton, and Renfroe around 750 AM CST.\nZama around 755 AM CST.",
+                "instruction": "Remain alert for a possible tornado! Tornadoes can develop quickly\nfrom severe thunderstorms. If you spot a tornado go at once into the\nbasement or small central room in a sturdy structure.\n\nFor your protection move to an interior room on the lowest floor of a\nbuilding.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRJAN"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KJAN 041344"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T13:44:00-00:00...storm...238DEG...30KT...32.86,-89.57"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "Up to .75"
+                    ],
+                    "tornadoDetection": [
+                        "POSSIBLE"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KJAN.SV.W.0416.261204T1344Z-261204T1430Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T08:30:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.a4433c1d1541031cf70f8854f906970fc13dc0a3.001.1",
+                "replacedAt": "2026-12-04T08:02:00-06:00"
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.64010b54fd1b865e12821eb8cdbf84cc8dcc1b2f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -93.23,
+                            30.44
+                        ],
+                        [
+                            -93.29,
+                            30.48
+                        ],
+                        [
+                            -93.31,
+                            30.52
+                        ],
+                        [
+                            -93.31,
+                            30.56
+                        ],
+                        [
+                            -93.21,
+                            30.74
+                        ],
+                        [
+                            -93.01,
+                            30.66
+                        ],
+                        [
+                            -92.95,
+                            30.56
+                        ],
+                        [
+                            -92.98,
+                            30.49
+                        ],
+                        [
+                            -93.23,
+                            30.44
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.64010b54fd1b865e12821eb8cdbf84cc8dcc1b2f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.64010b54fd1b865e12821eb8cdbf84cc8dcc1b2f.001.1",
+                "areaDesc": "Allen, LA; Beauregard, LA",
+                "geocode": {
+                    "SAME": [
+                        "022003",
+                        "022011"
+                    ],
+                    "UGC": [
+                        "LAC003",
+                        "LAC011"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/LAC003",
+                    "https://api.weather.gov/zones/county/LAC011"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.70928324a69cebd4766332462556a0bf2aa1e646.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.70928324a69cebd4766332462556a0bf2aa1e646.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T02:05:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b2f1c17538790f5c397fa21e4fa0f9abd6ab64dc.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.b2f1c17538790f5c397fa21e4fa0f9abd6ab64dc.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T02:21:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8670e8a4b9d9db5e3474e870cfc330990b01b3a5.002.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.8670e8a4b9d9db5e3474e870cfc330990b01b3a5.002.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T02:39:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T02:53:00-06:00",
+                "effective": "2026-12-04T02:53:00-06:00",
+                "onset": "2026-12-04T02:53:00-06:00",
+                "expires": "2026-12-04T03:08:36-06:00",
+                "ends": "2026-12-04T03:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Cancel",
+                "category": "Met",
+                "severity": "Minor",
+                "certainty": "Observed",
+                "urgency": "Past",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lake Charles LA",
+                "headline": "The Severe Thunderstorm Warning has been cancelled.",
+                "description": "The Severe Thunderstorm Warning has been cancelled and is no longer in effect.",
+                "instruction": null,
+                "response": "AllClear",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSLCH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KLCH 040853"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING IS CANCELLED FOR SOUTHWESTERN ALLEN AND SOUTHEASTERN BEAUREGARD PARISHES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T08:39:00-00:00...storm...243DEG...24KT...30.58,-93.23 30.58,-93.15 30.51,-93.12 30.46,-93.16 30.46,-93.24 30.52,-93.27"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CAN.KLCH.SV.W.0116.000000T0000Z-261204T0900Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T03:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.56af62bc052ddb260a8149d7ab18184b97e7048f.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -93.09,
+                            30.56
+                        ],
+                        [
+                            -93.16,
+                            30.63
+                        ],
+                        [
+                            -93.16,
+                            30.66
+                        ],
+                        [
+                            -93,
+                            31
+                        ],
+                        [
+                            -92.82,
+                            30.95
+                        ],
+                        [
+                            -92.62,
+                            30.89
+                        ],
+                        [
+                            -92.56,
+                            30.79
+                        ],
+                        [
+                            -92.64,
+                            30.63
+                        ],
+                        [
+                            -92.96,
+                            30.55
+                        ],
+                        [
+                            -93.09,
+                            30.56
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.56af62bc052ddb260a8149d7ab18184b97e7048f.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.56af62bc052ddb260a8149d7ab18184b97e7048f.001.1",
+                "areaDesc": "Allen, LA; Beauregard, LA; Evangeline, LA; Rapides, LA; Vernon, LA",
+                "geocode": {
+                    "SAME": [
+                        "022003",
+                        "022011",
+                        "022039",
+                        "022079",
+                        "022115"
+                    ],
+                    "UGC": [
+                        "LAC003",
+                        "LAC011",
+                        "LAC039",
+                        "LAC079",
+                        "LAC115"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/LAC003",
+                    "https://api.weather.gov/zones/county/LAC011",
+                    "https://api.weather.gov/zones/county/LAC039",
+                    "https://api.weather.gov/zones/county/LAC079",
+                    "https://api.weather.gov/zones/county/LAC115"
+                ],
+                "references": [],
+                "sent": "2026-12-04T02:52:00-06:00",
+                "effective": "2026-12-04T02:52:00-06:00",
+                "onset": "2026-12-04T02:52:00-06:00",
+                "expires": "2026-12-04T03:45:00-06:00",
+                "ends": "2026-12-04T03:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lake Charles LA",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 2:52AM CST until December 4 at 3:45AM CST by NWS Lake Charles LA",
+                "description": "SVRLCH\n\nThe National Weather Service in Lake Charles has issued a\n\n* Severe Thunderstorm Warning for...\nWest Central Evangeline Parish in central Louisiana...\nSouthwestern Rapides Parish in central Louisiana...\nAllen Parish in southwestern Louisiana...\nNortheastern Beauregard Parish in southwestern Louisiana...\nSoutheastern Vernon Parish in west central Louisiana...\n\n* Until 345 AM CST.\n\n* At 252 AM CST, a severe thunderstorm was located over Dry Creek,\nmoving northeast at 30 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\n* Locations impacted include...\nOakdale, Oberlin, Elizabeth, Mittie, Sugartown, Pitkin, Dry Creek,\nGrant, Harmony, Allen Parish Airport, Fullerton, Bond, Beaver and\nBundick Lake.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nContinuous cloud to ground lightning is occurring with these storms.\nLightning is one of nature's leading killers. Remember, if you can\nhear thunder, you are close enough to be struck by lightning.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVRLCH"
+                    ],
+                    "WMOidentifier": [
+                        "WUUS54 KLCH 040852"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T08:52:00-00:00...storm...243DEG...24KT...30.71,-93.07 30.7,-92.99 30.64,-92.96 30.58,-93.0 30.59,-93.08 30.65,-93.12"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KLCH.SV.W.0119.261204T0852Z-261204T0945Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T03:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVR"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                }
+            }
+        },
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8670e8a4b9d9db5e3474e870cfc330990b01b3a5.002.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -93.23,
+                            30.44
+                        ],
+                        [
+                            -93.29,
+                            30.48
+                        ],
+                        [
+                            -93.31,
+                            30.52
+                        ],
+                        [
+                            -93.31,
+                            30.56
+                        ],
+                        [
+                            -93.21,
+                            30.74
+                        ],
+                        [
+                            -93.01,
+                            30.66
+                        ],
+                        [
+                            -92.95,
+                            30.56
+                        ],
+                        [
+                            -92.98,
+                            30.49
+                        ],
+                        [
+                            -93.23,
+                            30.44
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.8670e8a4b9d9db5e3474e870cfc330990b01b3a5.002.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.8670e8a4b9d9db5e3474e870cfc330990b01b3a5.002.1",
+                "areaDesc": "Allen, LA; Beauregard, LA",
+                "geocode": {
+                    "SAME": [
+                        "022003",
+                        "022011"
+                    ],
+                    "UGC": [
+                        "LAC003",
+                        "LAC011"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/LAC003",
+                    "https://api.weather.gov/zones/county/LAC011"
+                ],
+                "references": [
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.70928324a69cebd4766332462556a0bf2aa1e646.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.70928324a69cebd4766332462556a0bf2aa1e646.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T02:05:00-06:00"
+                    },
+                    {
+                        "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.b2f1c17538790f5c397fa21e4fa0f9abd6ab64dc.001.1",
+                        "identifier": "urn:oid:2.49.0.1.840.0.b2f1c17538790f5c397fa21e4fa0f9abd6ab64dc.001.1",
+                        "sender": "w-nws.webmaster@noaa.gov",
+                        "sent": "2026-12-04T02:21:00-06:00"
+                    }
+                ],
+                "sent": "2026-12-04T02:39:00-06:00",
+                "effective": "2026-12-04T02:39:00-06:00",
+                "onset": "2026-12-04T02:39:00-06:00",
+                "expires": "2026-12-04T03:00:00-06:00",
+                "ends": "2026-12-04T03:00:00-06:00",
+                "status": "Actual",
+                "messageType": "Update",
+                "category": "Met",
+                "severity": "Severe",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Severe Thunderstorm Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Lake Charles LA",
+                "headline": "Severe Thunderstorm Warning issued December 4 at 2:39AM CST until December 4 at 3:00AM CST by NWS Lake Charles LA",
+                "description": "At 239 AM CST, a severe thunderstorm was located over Ragley, moving\nnortheast at 30 mph.\n\nHAZARD...60 mph wind gusts.\n\nSOURCE...Radar indicated.\n\nIMPACT...Expect damage to roofs, siding, and trees.\n\nLocations impacted include...\nReeves, Ragley, Dry Creek and Longville.",
+                "instruction": "Seek shelter inside a well-built structure and stay away from\nwindows. These storms are capable of producing damaging winds.\n\nReport severe weather to your nearest law enforcement agency or the\nNational Weather Service office in Lake Charles LA.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "SVSLCH"
+                    ],
+                    "WMOidentifier": [
+                        "WWUS54 KLCH 040839"
+                    ],
+                    "NWSheadline": [
+                        "SEVERE THUNDERSTORM WARNING REMAINS IN EFFECT UNTIL 3 AM CST FOR SOUTHWESTERN ALLEN AND SOUTHEASTERN BEAUREGARD PARISHES"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-12-04T08:21:00-00:00...storm...243DEG...24KT...30.53,-93.36 30.52,-93.28 30.46,-93.24 30.4,-93.29 30.41,-93.37 30.47,-93.4"
+                    ],
+                    "windThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxWindGust": [
+                        "60 MPH"
+                    ],
+                    "hailThreat": [
+                        "RADAR INDICATED"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.CON.KLCH.SV.W.0116.000000T0000Z-261204T0900Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-12-04T03:00:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "SVS"
+                    ],
+                    "NationalWeatherService": [
+                        "SVW"
+                    ]
+                },
+                "replacedBy": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.64010b54fd1b865e12821eb8cdbf84cc8dcc1b2f.001.1",
+                "replacedAt": "2026-12-04T02:53:00-06:00"
+            }
+        }
+    ],
+    "title": "Severe Thunderstorm Warning events",
+    "updated": "2026-12-04T21:21:47+00:00",
+    "pagination": {
+        "next": "https://api.weather.gov/alerts?event%5B0%5D=Severe%20Thunderstorm%20Warning&limit=10&cursor=eyJ0IjoxNzk2MzczNTQwLCJpIjoidXJuOm9pZDoyLjQ5LjAuMS44NDAuMC44NjcwZThhNGI5ZDlkYjVlMzQ3NGU4NzBjZmMzMzA5OTBiMDFiM2E1LjAwMi4xIn0%3D"
+    }
+}
