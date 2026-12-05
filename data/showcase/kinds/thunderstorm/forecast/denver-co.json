@@ -1,0 +1,320 @@
+{
+    "authored": true,
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#"
+        }
+    ],
+    "type": "Feature",
+    "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [
+                    -104.976,
+                    39.7399
+                ],
+                [
+                    -104.9781,
+                    39.7619
+                ],
+                [
+                    -105.0067,
+                    39.7603
+                ],
+                [
+                    -105.0045,
+                    39.7383
+                ],
+                [
+                    -104.976,
+                    39.7399
+                ]
+            ]
+        ]
+    },
+    "properties": {
+        "units": "us",
+        "forecastGenerator": "BaselineForecastGenerator",
+        "generatedAt": "2026-06-19T03:58:00+00:00",
+        "updateTime": "2026-06-19T03:35:00+00:00",
+        "validTimes": "2026-06-18T13:00:00+00:00/P8DT15H",
+        "elevation": {
+            "unitCode": "wmoUnit:m",
+            "value": 1587.0936
+        },
+        "periods": [
+            {
+                "number": 1,
+                "name": "Tonight",
+                "startTime": "2026-06-18T22:00:00-06:00",
+                "endTime": "2026-06-19T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 2,
+                "name": "Friday",
+                "startTime": "2026-06-19T06:00:00-06:00",
+                "endTime": "2026-06-19T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 3,
+                "name": "Friday Night",
+                "startTime": "2026-06-19T18:00:00-06:00",
+                "endTime": "2026-06-20T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 4,
+                "name": "Saturday",
+                "startTime": "2026-06-20T06:00:00-06:00",
+                "endTime": "2026-06-20T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 5,
+                "name": "Saturday Night",
+                "startTime": "2026-06-20T18:00:00-06:00",
+                "endTime": "2026-06-21T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 6,
+                "name": "Sunday",
+                "startTime": "2026-06-21T06:00:00-06:00",
+                "endTime": "2026-06-21T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 7,
+                "name": "Sunday Night",
+                "startTime": "2026-06-21T18:00:00-06:00",
+                "endTime": "2026-06-22T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 8,
+                "name": "Monday",
+                "startTime": "2026-06-22T06:00:00-06:00",
+                "endTime": "2026-06-22T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 9,
+                "name": "Monday Night",
+                "startTime": "2026-06-22T18:00:00-06:00",
+                "endTime": "2026-06-23T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 10,
+                "name": "Tuesday",
+                "startTime": "2026-06-23T06:00:00-06:00",
+                "endTime": "2026-06-23T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 11,
+                "name": "Tuesday Night",
+                "startTime": "2026-06-23T18:00:00-06:00",
+                "endTime": "2026-06-24T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 12,
+                "name": "Wednesday",
+                "startTime": "2026-06-24T06:00:00-06:00",
+                "endTime": "2026-06-24T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 13,
+                "name": "Wednesday Night",
+                "startTime": "2026-06-24T18:00:00-06:00",
+                "endTime": "2026-06-25T06:00:00-06:00",
+                "isDaytime": false,
+                "temperature": 62,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/night/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a low around 62. West wind around 9 mph. Chance of precipitation is 70%."
+            },
+            {
+                "number": 14,
+                "name": "Thursday",
+                "startTime": "2026-06-25T06:00:00-06:00",
+                "endTime": "2026-06-25T18:00:00-06:00",
+                "isDaytime": true,
+                "temperature": 88,
+                "temperatureUnit": "F",
+                "temperatureTrend": null,
+                "probabilityOfPrecipitation": {
+                    "unitCode": "wmoUnit:percent",
+                    "value": 70
+                },
+                "windSpeed": "9 mph",
+                "windDirection": "W",
+                "icon": "https://api.weather.gov/icons/land/day/tsra,70?size=medium",
+                "shortForecast": "Showers And Thunderstorms",
+                "detailedForecast": "Showers And Thunderstorms, with a high near 88. West wind around 9 mph. Chance of precipitation is 70%."
+            }
+        ]
+    }
+}

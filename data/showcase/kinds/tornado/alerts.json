@@ -1,0 +1,128 @@
+{
+    "authored": true,
+    "@context": {
+        "@version": "1.1"
+    },
+    "type": "FeatureCollection",
+    "features": [
+        {
+            "id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0f55c846be0922d2ff9647f8291e1ff38a81af2b.001.1",
+            "type": "Feature",
+            "geometry": {
+                "type": "Polygon",
+                "coordinates": [
+                    [
+                        [
+                            -105.12,
+                            39.62
+                        ],
+                        [
+                            -105.1,
+                            39.84
+                        ],
+                        [
+                            -104.82,
+                            39.88
+                        ],
+                        [
+                            -104.8,
+                            39.66
+                        ],
+                        [
+                            -105.12,
+                            39.62
+                        ]
+                    ]
+                ]
+            },
+            "properties": {
+                "@id": "https://api.weather.gov/alerts/urn:oid:2.49.0.1.840.0.0f55c846be0922d2ff9647f8291e1ff38a81af2b.001.1",
+                "@type": "wx:Alert",
+                "id": "urn:oid:2.49.0.1.840.0.0f55c846be0922d2ff9647f8291e1ff38a81af2b.001.1",
+                "areaDesc": "Denver, CO; Arapahoe, CO; Jefferson, CO",
+                "geocode": {
+                    "SAME": [
+                        "008031",
+                        "008005",
+                        "008059"
+                    ],
+                    "UGC": [
+                        "COC031",
+                        "COC005",
+                        "COC059"
+                    ]
+                },
+                "affectedZones": [
+                    "https://api.weather.gov/zones/county/COC031",
+                    "https://api.weather.gov/zones/county/COC005",
+                    "https://api.weather.gov/zones/county/COC059"
+                ],
+                "references": [],
+                "sent": "2026-06-18T16:52:00-06:00",
+                "effective": "2026-06-18T16:52:00-06:00",
+                "onset": "2026-06-18T16:52:00-06:00",
+                "expires": "2026-06-18T17:45:00-06:00",
+                "ends": "2026-06-18T17:45:00-06:00",
+                "status": "Actual",
+                "messageType": "Alert",
+                "category": "Met",
+                "severity": "Extreme",
+                "certainty": "Observed",
+                "urgency": "Immediate",
+                "event": "Tornado Warning",
+                "sender": "w-nws.webmaster@noaa.gov",
+                "senderName": "NWS Denver CO",
+                "headline": "Tornado Warning issued June 18 at 4:52PM MDT until June 18 at 5:45PM MDT by NWS Denver CO",
+                "description": "TORBOU\n\nTHE NATIONAL WEATHER SERVICE IN DENVER HAS ISSUED A\n\n* TORNADO WARNING FOR...\nDENVER COUNTY IN NORTHEASTERN COLORADO...\nWESTERN ARAPAHOE COUNTY IN NORTHEASTERN COLORADO...\nEASTERN JEFFERSON COUNTY IN NORTHEASTERN COLORADO...\n\n* UNTIL 545 PM MDT.\n\n* AT 4:52 PM MDT, A SEVERE THUNDERSTORM CAPABLE OF PRODUCING A TORNADO\nWAS LOCATED OVER LAKEWOOD, MOVING EAST AT 20 MPH.\n\nHAZARD...TORNADO.\n\nSOURCE...RADAR INDICATED ROTATION.\n\nIMPACT...FLYING DEBRIS WILL BE DANGEROUS TO THOSE CAUGHT WITHOUT\nSHELTER. MOBILE HOMES WILL BE DAMAGED OR DESTROYED. DAMAGE TO ROOFS,\nWINDOWS, AND VEHICLES WILL OCCUR. TREE DAMAGE IS LIKELY.\n\n* LOCATIONS IMPACTED INCLUDE DENVER, LAKEWOOD, AURORA, ENGLEWOOD AND\nGLENDALE.",
+                "instruction": "TAKE COVER NOW! Move to a basement or an interior room on the lowest\nfloor of a sturdy building. Avoid windows.",
+                "response": "Shelter",
+                "note": null,
+                "parameters": {
+                    "AWIPSidentifier": [
+                        "TORBOU"
+                    ],
+                    "WMOidentifier": [
+                        "WFUS55 KBOU 182252"
+                    ],
+                    "eventMotionDescription": [
+                        "2026-06-18T22:52:00-00:00...storm...250DEG...17KT...39.72,-105.05"
+                    ],
+                    "maxHailSize": [
+                        "0.00"
+                    ],
+                    "tornadoDetection": [
+                        "RADAR INDICATED"
+                    ],
+                    "BLOCKCHANNEL": [
+                        "EAS",
+                        "NWEM",
+                        "CMAS"
+                    ],
+                    "EAS-ORG": [
+                        "WXR"
+                    ],
+                    "VTEC": [
+                        "/O.NEW.KBOU.TO.W.0031.260618T2252Z-260618T2345Z/"
+                    ],
+                    "eventEndingTime": [
+                        "2026-06-18T17:45:00-06:00"
+                    ]
+                },
+                "scope": "Public",
+                "code": "IPAWSv1.0",
+                "language": "en-US",
+                "web": "http://www.weather.gov",
+                "eventCode": {
+                    "SAME": [
+                        "TOR"
+                    ],
+                    "NationalWeatherService": [
+                        "TOW"
+                    ]
+                }
+            }
+        }
+    ],
+    "title": "Current watches, warnings, and advisories",
+    "updated": "2026-06-18T22:58:00+00:00"
+}
