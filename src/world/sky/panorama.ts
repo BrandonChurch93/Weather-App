@@ -40,8 +40,9 @@ void main(){
   float y = clamp(vUv.y, 0.0, 1.0), r = sqrt(max(1.0 - y * y, 0.0)), a = (vUv.x - 0.5) * 6.28318530718;
   vec3 d = vec3(sin(a) * r, y, cos(a) * r);
   vec3 air = skyAir(d);
-  vec4 cloud = skyCloud(d, air, 0.0);
-  gl_FragColor = vec4(mix(air, cloud.rgb, cloud.a), cloud.a);
+  vec3 under, shade;
+  vec4 cloud = skyCloud(d, air, 0.0, under, shade);
+  gl_FragColor = vec4(mix(mix(air, under, shade), cloud.rgb, cloud.a), cloud.a);
 }`;
 
 const SKY_NAMES = ['uSunDir', 'uSunCol', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLoop', 'uNoise'] as const;

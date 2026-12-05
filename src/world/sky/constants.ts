@@ -12,6 +12,8 @@ export const AIR = {
   hazeDepth: [0.03, 0.04, 0.053],
   // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
   hazeForward: 0.76,
+  // The haze lies low: the height of an even layer that holds it, km (a boundary layer of 1 to 2 km). Starting number.
+  hazeLayerKm: 1.5,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
@@ -62,9 +64,18 @@ export const DECK = {
   depth: 2.6, slantCap: 7,
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
-  throughShare: 0.17, underGain: 0.08, horizonFade: 0.005, underShare: 0.02,
+  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
   // How far the rim is a front on the sun's side (1) and not a ring (0), and the share of the air under the cloud that is in its shade.
-  frontShare: 0.7, shadeShare: 0.1,
+  frontShare: 0.7,
+  // The front faces this many degrees round from the sun's bearing (the shower stands to the east and north of the eye,
+  // open to the west). Fitted to Desktop 01.
+  frontFromSunDeg: -16,
+  // The shade and the rain under the shower's cloud: km from the eye to the front along the front's own bearing, the
+  // further km of shade on the bearing of the hidden sun and the cosines between which it comes in, and the rain's
+  // grey veil per km. Fitted to Desktop 01.
+  shadeFrontKm: 2, shadeSunKm: 8, shadeSunCos: [0.9, 0.985], rainPerKm: 0.02,
+  // The rain's own light: the underside's colour times rainUnder and this share of the horizon's light. Fitted to Desktop 01.
+  rainUnder: 2.3, rainShare: 0.06,
   // The sun's light a band lets through and throws on: forward share and the even share; how fast thick cloud shuts it out.
   sunForward: 0.62, sunEven: 0.03, sunPeak: 0.8, shutOut: 5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
