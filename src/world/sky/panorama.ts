@@ -45,7 +45,7 @@ void main(){
   gl_FragColor = vec4(mix(mix(air, under, shade), cloud.rgb, cloud.a), cloud.a);
 }`;
 
-const SKY_NAMES = ['uSunDir', 'uSunCol', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLoop', 'uNoise'] as const;
+const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunBand', 'uHaze', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLoop', 'uNoise'] as const;
 
 export function createPanorama(opts: { halfFloat: boolean }): SkyPanorama {
   const type = opts.halfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType;

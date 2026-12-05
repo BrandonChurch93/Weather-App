@@ -8,11 +8,25 @@ export const AIR = {
   scaleHeightM: 8500,
   // Earth's mean radius, m. STATED: https://en.wikipedia.org/wiki/Earth_radius .
   earthRadiusM: 6371000,
-  // Haze (Mie) optical depth overhead in clean air after rain, and its fall with wavelength (Angstrom exponent 1.3). A starting number.
-  hazeDepth: [0.03, 0.04, 0.053],
+  // The three channels' wavelengths, nm (Hillaire 2020's).
+  wavelengthsNm: [680, 550, 440],
+  // Haze from the visibility. STATED: Koschmieder, extinction at 550 nm = 3.912 / visibility,
+  // https://en.wikipedia.org/wiki/Visibility . The air's own (Rayleigh) part of it is taken off; the rest is haze.
+  koschmieder: 3.912,
+  // How haze falls with wavelength (Angstrom exponent). STATED: about 1.3 for continental haze,
+  // https://en.wikipedia.org/wiki/Angstrom_exponent . A starting number.
+  hazeAngstrom: 1.3,
+  // The visibility where the set hands none, km. FITTED to Desktop 01 (clean cells within 15 of the approved picture:
+  // 30 of 77 at 14.5 km, 29 at 40, 37 at 55, 43 at 70, 41 at 100). It is not the Showcase hour's own reading
+  // (kit/spec/DATA.md 10.4: 14,484 m): that one is taken in light rain at the eye and says little of the open air the
+  // low sun's slant way crosses. config/showcase.json carries no visibility by kind; when it does, this reads it.
+  visibilityKm: 70,
+  // The set shows 10 miles for 10 or more, so a reading at the cap is only a floor: there the air is taken as this clear, km.
+  // A starting number.
+  visibilityAtCapKm: 40, visibilityCapMiles: 10,
   // How strongly haze throws light forward (Cornette and Shanks phase). STATED: Bruneton 2008 uses 0.76, Hillaire 2020 0.8. A starting number.
   hazeForward: 0.76,
-  // The haze lies low: the height of an even layer that holds it, km (a boundary layer of 1 to 2 km). Starting number.
+  // The haze lies low: its scale height, km (a boundary layer of 1 to 2 km). Starting number.
   hazeLayerKm: 1.5,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],

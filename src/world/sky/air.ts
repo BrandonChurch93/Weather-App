@@ -11,12 +11,29 @@ export function airShare(heightM: number): number {
   return Math.exp(-heightM / AIR.scaleHeightM);
 }
 
-/** Optical depths overhead for a place: Rayleigh (thinner with height), haze, ozone. */
-export function depths(heightM: number): { rayleigh: Rgb; haze: Rgb; ozone: Rgb } {
-  const k = airShare(heightM);
+/** The visibility the haze is worked from, km: the set's reading in miles where it carries one, the named setting where not. */
+export function visibilityKmOf(visibilityMiles?: number | null): number {
+  if (visibilityMiles === undefined || visibilityMiles === null || !(visibilityMiles > 0)) return AIR.visibilityKm;
+  return visibilityMiles >= AIR.visibilityCapMiles ? AIR.visibilityAtCapKm : visibilityMiles * 1.609344;
+}
+
+/**
+ * Haze's optical depth overhead, by wavelength, seen from `aboveKm` over the ground: Koschmieder's extinction at the
+ * ground less the air's own, over a layer that thins with the scale height hazeLayerKm, falling with wavelength by
+ * the Angstrom exponent.
+ */
+export function hazeDepth(visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
+  const perKm = Math.max(0, AIR.koschmieder / visibilityKm - AIR.rayleighDepthSeaLevel[1] / (AIR.scaleHeightM / 1000));
+  const overhead = perKm * AIR.hazeLayerKm * Math.exp(-aboveKm / AIR.hazeLayerKm);
+  return AIR.wavelengthsNm.map((nm) => overhead * Math.pow(nm / AIR.wavelengthsNm[1], -AIR.hazeAngstrom)) as Rgb;
+}
+
+/** Optical depths overhead for a place, `aboveKm` over its ground: Rayleigh (thinner with height), haze, ozone. */
+export function depths(heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): { rayleigh: Rgb; haze: Rgb; ozone: Rgb } {
+  const k = airShare(heightM + aboveKm * 1000);
   return {
     rayleigh: AIR.rayleighDepthSeaLevel.map((v) => v * k) as Rgb,
-    haze: [...AIR.hazeDepth] as Rgb,
+    haze: hazeDepth(visibilityKm, aboveKm),
     ozone: [...AIR.ozoneDepth] as Rgb,
   };
 }
@@ -39,16 +56,16 @@ export function twilight(sunY: number): number {
 }
 
 /** The direct light of the sun after the air: its colour is what the air leaves of it. */
-export function sunAfterAir(sunAltitudeDeg: number, heightM: number): Rgb {
+export function sunAfterAir(sunAltitudeDeg: number, heightM: number, visibilityKm: number = AIR.visibilityKm, aboveKm: number = 0): Rgb {
   const y = Math.sin(sunAltitudeDeg * RAD);
-  const d = depths(heightM), m = airMass(y);
+  const d = depths(heightM, visibilityKm, aboveKm), m = airMass(y);
   const up = y >= 0 ? 1 : twilight(y) * Math.max(0, 1 + y * 12); // the disc is gone 4.8 degrees under
   return [0, 1, 2].map((i) => AIR.sunAboveAir * Math.exp(-(d.rayleigh[i] + d.haze[i] + d.ozone[i]) * m) * up) as Rgb;
 }
 
 /** The clear sky's colour in the unit direction `dir` with the sun at the unit direction `sun` (+y up). */
-export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1): Rgb {
-  const d = depths(heightM);
+export function skyAir(dir: readonly number[], sun: readonly number[], heightM: number, onceShare: number = 1, visibilityKm: number = AIR.visibilityKm): Rgb {
+  const d = depths(heightM, visibilityKm);
   const mv = airMass(dir[1]), ms = airMass(sun[1]);
   const mu = dir[0] * sun[0] + dir[1] * sun[1] + dir[2] * sun[2];
   const g = AIR.hazeForward;
@@ -67,24 +84,24 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
 }
 
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
-export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
+export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
   const sun = [0, Math.sin(alt), -Math.cos(alt)];
   const mean = (lowDeg: number, highDeg: number): Rgb => {
     const sum: Rgb = [0, 0, 0]; let n = 0;
     for (let e = 0; e < 4; e++) for (let a = 0; a < 12; a++) {
       const el = (lowDeg + ((e + 0.5) / 4) * (highDeg - lowDeg)) * RAD, az = ((a + 0.5) / 12) * 2 * Math.PI;
-      const c = skyAir([Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)], sun, heightM);
+      const c = skyAir([Math.cos(el) * Math.sin(az), Math.sin(el), -Math.cos(el) * Math.cos(az)], sun, heightM, 1, visibilityKm);
       sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; n++;
     }
     return [sum[0] / n, sum[1] / n, sum[2] / n];
   };
   // Overhead: the clear air in the gaps, and under cloud only the light scattered many times.
-  const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0);
-  const top = skyAir([0, 1, 0], sun, heightM);
+  const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0, visibilityKm);
+  const top = skyAir([0, 1, 0], sun, heightM, 1, visibilityKm);
   const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
   const horizon = mean(0, 15);
-  const direct = sunAfterAir(sunAltitudeDeg, heightM);
+  const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
   const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
   return { zenith, horizon, seaUp };

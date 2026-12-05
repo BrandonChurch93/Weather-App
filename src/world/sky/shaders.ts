@@ -10,11 +10,15 @@ const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 // The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
 const D = depths(SHOWCASE_PLACE.heightM);
 const band = (DECK.bandFromSunDeg * Math.PI) / 180;
+// The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
+const hazeMean = (1 - Math.exp(-DECK.baseKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / DECK.baseKm);
 const frontTurn = (DECK.frontFromSunDeg * Math.PI) / 180;
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
 export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uDeep;
+// The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).
+uniform vec3 uSunBand, uHaze;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
@@ -22,13 +26,12 @@ uniform sampler3D uNoise;
 
 export const SKY = /* glsl */ `${SKY_DECLARE}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
-const vec3 SKY_HAZE = ${v3(D.haze)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
 vec3 skyMany(float mv, float ms){
-  vec3 tau = SKY_RAYLEIGH + SKY_HAZE;
+  vec3 tau = SKY_RAYLEIGH + uHaze;
   return ${f(AIR.manyTimesShare / (4 * Math.PI))} * (1.0 - exp(-SKY_RAYLEIGH * ms * ${f(AIR.manyTimesPath)})) * SKY_RAYLEIGH / tau * (1.0 - exp(-tau * mv));
 }
 vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * 0.5)); }
@@ -40,11 +43,11 @@ vec3 skyAir(vec3 d){
   float g = ${f(AIR.hazeForward)};
   float breath = 1.0 + ${f(AIR.glowBreath)} * sin(6.28318530718 * uLoop);
   float pm = 0.1193662 * ((1.0 - g * g) * (1.0 + mu * mu)) / ((2.0 + g * g) * safePow(1.0 + g * g - 2.0 * g * mu, 1.5)) * breath;
-  vec3 tau = SKY_RAYLEIGH + SKY_HAZE;
+  vec3 tau = SKY_RAYLEIGH + uHaze;
   vec3 a = exp(-tau * ms), b = exp(-tau * mv);
   float dm = mv - ms;
   vec3 slab = abs(dm) > 0.02 ? mv * (a - b) / dm : tau * mv * a;
-  vec3 once = (SKY_RAYLEIGH * pr + SKY_HAZE * pm) / tau * slab;
+  vec3 once = (SKY_RAYLEIGH * pr + uHaze * pm) / tau * slab;
   return skyOzone(mv, ms) * (once + skyMany(mv, ms));
 }
 // The sky's own cloud, met where the ray crosses its base. Returns its colour and how much of the sky it hides.
@@ -77,7 +80,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
   under = skyOzone(1.0, ms) * skyMany(1.0, ms) * ${f(DECK.underGain)} + skyAir(vec3(0.0, 1.0, 0.0)) * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
-  vec3 col = uSunCol * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd) + under;
+  vec3 col = uSunBand * lit * (${f(DECK.sunEven)} + ${f(DECK.sunPeak)} * 0.0795775 * fwd) + under;
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
   // rain, as far as the front on this bearing, and farther on the bearing of the hidden sun. That part gives the
@@ -85,7 +88,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float c = dot(safeNormalize2(d.xz), front);
   float mu0 = dot(d, uSunDir);
   float nearKm = min(dist, ${f(DECK.shadeFrontKm)} / max(c, 0.01) + ${f(DECK.shadeSunKm)} * smoothstep(${f(DECK.shadeSunCos[0])}, ${f(DECK.shadeSunCos[1])}, mu0));
-  vec3 ext = SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + SKY_HAZE / ${f(AIR.hazeLayerKm)};
+  vec3 ext = SKY_RAYLEIGH / ${f(AIR.scaleHeightM / 1000)} + uHaze / ${f(AIR.hazeLayerKm)} * ${f(hazeMean)};
   vec3 tn = exp(-(ext + ${f(DECK.rainPerKm)}) * nearKm);
   vec3 tf = tn * exp(-ext * (dist - nearKm));
   shade = (1.0 - tn) / max(1.0 - tf, vec3(1e-4));
