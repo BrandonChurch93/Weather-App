@@ -138,8 +138,12 @@ test('judged rows: a "before" step may set a cue, and a call the page does not h
 });
 
 test('judged rows: read from the config once the unit\'s stills there have frames, else from tools/judged', () => {
-  const before = readRows('rainbow', null, config);
+  // The judged list is written (Dec 5, 2026): the committed config holds the rows, so the frames are taken out here to read the older place.
+  const unwritten = structuredClone(config);
+  for (const still of unwritten.units.find((entry) => entry.id === 'rainbow').stills) still.frame = null;
+  const before = readRows('rainbow', null, unwritten);
   assert.equal(before.from, 'tools/judged');
+  assert.equal(readRows('rainbow', null, config).from, 'config');
   assert.equal(before.file, 'tools/judged/rainbow.json');
   const written = structuredClone(config);
   const unit = written.units.find((entry) => entry.id === 'rainbow');
@@ -156,6 +160,10 @@ test('judged rows: read from the config once the unit\'s stills there have frame
     const film = structuredClone(config);
     const desk = film.units.find((entry) => entry.id === 'desk');
     if (where === 'unit') desk.page = 'film';
+    else {
+      delete desk.page;
+      desk.clip = { ...desk.clip, page: 'film' };
+    }
     desk.stills = desk.stills.map((still, at) => ({ ...still, id: `view-${at}`, size: '960x540', frame: 3300 + at, ...(where === 'rows' ? { page: 'film' } : {}) }));
     const read = readRows('desk', null, film);
     assert.deepEqual([read.from, read.page, read.stills[0].page, read.stills[0].scale], ['config', 'film', 'film', 0.5]);
