@@ -75,6 +75,25 @@ export const PLATE_DRAUGHT_SHARE = 0.33;
  */
 export const ICON_SIDE_SHARE = 0.68;
 export const ICON_GAP_SHARE = 0.02;
+/**
+ * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
+ * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot
+ * they stand 0.66 to 0.73 of the plate's width on Desktop (suns 89 px of 132.3), 0.68 to 0.71 on iPhone (suns 34.2 px of 49.35)
+ * and 0.60 to 0.68 on iPad (suns 70.2 and 66.3 px of 110.0, the rain cloud 72.5, the thundercloud 74.5). Desktop and iPhone keep
+ * `ICON_SIDE_SHARE`; iPad takes the mean of its suns and its rain cloud.
+ */
+export const ICON_SIDE_SHARES: Readonly<Record<Layout, number>> = { desktop: ICON_SIDE_SHARE, ipad: 0.64, iphone: ICON_SIDE_SHARE };
+
+/**
+ * FITTED (the lead's D111, Dec 5, 2026): how much of the lens's lean the row takes back, 0 to 1. A level disc off the camera's
+ * axis is imaged sheared, its near edge pushed outward: Desktop's seven plates are seen 146.7, 138.9, 134.1, 132.6, 134.1, 138.9,
+ * 146.6 px wide where the picture's are 132 each and level (STATED by the builder of the plates, by formula). Each plate and the
+ * icon over it carry `values.shear`: this share times X / Z, with X and Z the group's middle across and along the rest camera's
+ * axis. The drawer shears the group in the ground plane about its own middle, x' = x + shear * z, z measured away from the
+ * camera, so the group's depth axis lies along the sight line to its middle. At 1 the lean and the stretch are gone to first
+ * order; 0 leaves the plates as the lens gives them.
+ */
+export const PLATE_SHEAR_SHARE = 1;
 
 /**
  * The air's fields the value map carries and the value names of each, the

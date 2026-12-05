@@ -7,7 +7,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
 import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_DRAUGHT_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
 import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
@@ -542,16 +542,53 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is 0.68 of the plate\'s width (D77) and its box coincides with the built icon: its centre 0.48 of the width over the water', () => {
+  it('the icon over a plate is its layout\'s MEASURED share of the plate\'s width (D77, D111: 0.68, iPad 0.64) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
+    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
     expect(ICON_GAP_SHARE).toBe(0.02);
-    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE + ICON_SIDE_SHARE / 2).toBeCloseTo(0.48, 9);
+    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.14, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
-      expect(icon.box[0] / plate.box[0]).toBeCloseTo(0.68, 9);
-      expect(icon.at.position[1] / plate.box[0]).toBeCloseTo(0.48, 9);
+      expect(icon.box[0] / plate.box[0]).toBeCloseTo(ICON_SIDE_SHARES[layout], 9);
+      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.14, 9);
+    }
+  });
+
+  it('each plate and its icon carry the shear that takes the lens\'s lean back (D111): a level disc sheared so is seen within 2% of the planner\'s width, its two ends within 1 px of one row', () => {
+    expect(PLATE_SHEAR_SHARE).toBeGreaterThanOrEqual(0);
+    expect(PLATE_SHEAR_SHARE).toBeLessThanOrEqual(1);
+    const WIDTH_WITHIN = 0.02, ROW_WITHIN_PX = 1, STEPS = 720;
+    for (const layout of LAYOUTS) {
+      const frame = withValues('now', layout, null);
+      const rest = camera.now[layout];
+      const focal = camera.focalPx[layout];
+      const plates = frame.objects.filter((object) => /^now\.plate\.\d+$/.test(object.id));
+      expect(plates.length).toBeGreaterThan(0);
+      for (const plate of plates) {
+        const icon = frame.objects.find((object) => object.id === `${plate.id}.icon`)!;
+        const [x, y, z] = plate.at.position;
+        const shear = plate.values.shear as number;
+        expect(icon.values.shear, icon.id).toBe(shear);
+        expect(shear, plate.id).toBeCloseTo((PLATE_SHEAR_SHARE * x) / (rest.distanceM - z), 12);
+        // The top face's rim, sheared about the plate's middle and seen by a level camera on the axis.
+        const radius = plate.box[0] / 2, top = y + plate.box[1] / 2;
+        let left = { x: Infinity, y: 0 }, right = { x: -Infinity, y: 0 };
+        for (let step = 0; step < STEPS; step += 1) {
+          const angle = (step / STEPS) * 2 * Math.PI;
+          const away = -radius * Math.sin(angle);
+          const depth = rest.distanceM - z + away;
+          const seen = { x: (focal * (x + radius * Math.cos(angle) + shear * away)) / depth, y: (focal * (rest.heightM - top)) / depth };
+          if (seen.x < left.x) left = seen;
+          if (seen.x > right.x) right = seen;
+        }
+        const planned = (focal * plate.box[0]) / (rest.distanceM - z);
+        if (PLATE_SHEAR_SHARE === 1) {
+          expect(Math.abs((right.x - left.x) / planned - 1), `${layout} ${plate.id} width`).toBeLessThan(WIDTH_WITHIN);
+          expect(Math.abs(right.y - left.y), `${layout} ${plate.id} ends`).toBeLessThan(ROW_WITHIN_PX);
+        }
+      }
     }
   });
 
