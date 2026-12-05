@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { landings } from '../src/world/weather/hits';
 import type { Slot } from '../src/world/weather/slots';
-import { ringClass, ringCopies, ringStamps, ringStampsMost, RING_STRIDE } from '../src/world/water/rings';
+import { ringClass, ringCopies, ringSpentS, ringStamps, ringStampShape, ringStampsMost, RING_STRIDE } from '../src/world/water/rings';
 import { RINGS } from '../src/world/water/settings';
 
 const slots: Slot[] = [
@@ -51,9 +51,33 @@ describe('the ring trains of the water', () => {
     const big = rows.filter((r) => r[3] === 3).map((r) => r[2]).sort((a, b) => a - b);
     // As many as its life holds loops: all the copies, or one fewer where the oldest has just ended.
     expect(big.length).toBeLessThanOrEqual(ringCopies(2, loopS, S));
-    expect(big.length).toBeGreaterThanOrEqual(ringCopies(2, loopS, S) - 1);
+    // And no fewer than the loops held by the time it still draws (ringSpentS), less the one that has just ended.
+    expect(big.length).toBeGreaterThanOrEqual(Math.ceil(ringSpentS(2) / S / loopS) - 1);
     for (let i = 1; i < big.length; i++) expect(big[i] - big[i - 1]).toBeCloseTo(loopS * S, 5);
-    for (const age of big) expect(age).toBeLessThan(RINGS.lifeS[2]);
+    for (const age of big) expect(age).toBeLessThan(ringSpentS(2));
+  });
+
+  it('ends a ring when its tail has passed its reach, where it draws nothing, and never after its life (D163)', () => {
+    for (const cls of [0, 1, 2]) {
+      const spent = ringSpentS(cls);
+      expect(spent).toBeLessThanOrEqual(RINGS.lifeS[cls]);
+      // At that age the tail (the front less the whole train) stands at the reach or past it.
+      const tail = RINGS.frontStartM + RINGS.speedMS * spent - RINGS.crests[cls] * RINGS.crestGapM;
+      if (spent < RINGS.lifeS[cls]) expect(tail).toBeGreaterThanOrEqual(RINGS.reachM[cls] - 1e-9);
+    }
+    const hit = hitsOf(8).find((h) => h.sizeMm === 3)!;
+    const at = (realS: number) => stampsAt((((hit.landS + realS / S) / 8) % 1 + 1) % 1, 8).rows.find((r) => r[3] === 3);
+    expect(at(ringSpentS(2) - 0.01)).toBeDefined();
+    expect(at(ringSpentS(2) + 0.01)).toBeUndefined();
+  });
+
+  it('shapes the stamp as a flat ring whose sides clear the circle of the front', () => {
+    const { position, index, out } = ringStampShape(), n = RINGS.stampSides;
+    expect(position.length).toBe(n * 2 * 3); expect(index.length).toBe(n * 2 * 3);
+    for (let i = 0; i < n * 2; i++) expect(Math.hypot(position[i * 3], position[i * 3 + 1])).toBeCloseTo(1, 6);
+    // The middle of an outer side stands on the unit circle, not inside it.
+    const mx = (position[3] + position[9]) / 2 * out, my = (position[4] + position[10]) / 2 * out;
+    expect(Math.hypot(mx, my)).toBeGreaterThanOrEqual(1 - 1e-6);
   });
 
   it('never writes more stamps than the list can hold', () => {

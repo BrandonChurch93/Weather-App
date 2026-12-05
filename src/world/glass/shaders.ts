@@ -122,22 +122,27 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
   {
     // Each mass is soft (thickest at its middle, nothing at its edge), so what the eye's own straight ray crosses of
     // it is a formula, and the sum of all of them has no seam between one and the next.
-    float thick = 0.0; float midT = 0.0; vec3 side = vec3(0.0);
+    float thick = 0.0; float midT = 0.0; vec3 side = vec3(0.0); vec3 bump = vec3(0.0);
     for(int i = 0; i < ${lobes}; i++){
       vec3 oc = vWp - (modelMatrix * vec4(uMilkLobe[i].xyz, 1.0)).xyz; float ms = uMilkLobe[i].w;
       float bq = dot(oc, V); vec3 pp = oc - V * bq;
       float g = 1.7725 * ms * exp(-dot(pp, pp) / (ms * ms));
-      thick += g; midT -= g * bq; side += pp * (g / ms);
+      thick += g; midT -= g * bq; side += pp * (g / ms); bump += pp * (g / (ms * ms));
     }
     if(thick > 1e-9){
       // The place its light is reckoned at: the middle of what the ray crosses, each mass by its share; and the side of
       // the body the ray passes on, in the masses' own radii (0 through the middle, about 1 at the edge).
       vec3 Pm = vWp + V * (midT / thick); side /= thick;
+      // A billow (uBodyForm.x; 0: none, as before): the masses' near face is a field of heights, half of what the ray crosses, and its slope is a formula too;
+      // so the light takes that face's own normal, each mass a round billow and a crease where two meet. No read more, no step.
+      // The body shades itself: the sun of light() comes in on its own side, so the side of the body away from it, across the sight, loses the sun by a named amount and keeps the sky's fill (uBodyLobe.w; 0: none).
+      vec3 sunAcross = L.sunDir - V * dot(L.sunDir, V); float ownShade = exp(-uBodyLobe.w * clamp(0.5 - 0.5 * dot(side, safeNormalize(sunAcross)), 0.0, 1.0));
+      if(uBodyForm.x > 0.0) side = safeNormalize(bump * uBodyForm.x - V);
       thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
       float hm = clamp(0.5 + 0.5 * side.y, 0.0, 1.0);
       vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);
       // Grey by the sky's fill; the sun of light() only on the side that looks to it, by a named share.
-      vec3 Lm = fill + L.sun * (uMilkLook.y * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
+      vec3 Lm = fill + L.sun * (uMilkLook.y * ownShade * smoothstep(-1.0, 1.0, dot(side, L.sunDir)));
       // It never closes: at its thickest it still lets a named share of what is behind it through.
       float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
@@ -190,7 +195,12 @@ const fireLight = /* glsl */ `
 // it where it stands (a solid ball would show the sky upside down there), and only the rim bends. No tube: as before.
 const HOLLOW = /* glsl */ `
   float bodyIn = 1.0; float hollowIn = 1.0;
-  float tubeAt = 2.0 * R * sqrt(max(uBodyTube.x * (2.0 - uBodyTube.x), 0.0)); float tubeIn = (2.0 * R * abs(dot(N, V)) - tubeAt) / max(uBodyTube.z * R, 1e-6);
+  // The rim's width is a share of the face's radius (uBodyTube.x), or, in a body of masses where a width is named (uBodyForm.y, metres; 0: none, as before), that width
+  // all round, times a named share on the faces that look down (uBodyForm.z): the picture's rim is one width on a large lobe and a small one, and thin under the foot.
+  float tubeX = uBodyTube.x;
+  float tubeAt = 2.0 * R * sqrt(max(tubeX * (2.0 - tubeX), 0.0)); float tubeIn = (2.0 * R * abs(dot(N, V)) - tubeAt) / max(uBodyTube.z * R, 1e-6);
+  float rimS = 2.0 * R * abs(dot(N, V)) - tubeAt;
+  // LOBE_RIM
   if(!isSlab && uBodyTube.y > 0.0){
     float hollow = smoothstep(0.0, 1.5, tubeIn); hollowIn = hollow;
     // MILK_SOFT
@@ -201,8 +211,23 @@ const HOLLOW = /* glsl */ `
 #endif
   }
 `;
+// A body of masses with a named rim width (uBodyForm.y) is hollow by its lobes, not by each face's own ball: the hollow is
+// every lobe drawn in by that width, joined roundly (uBodyLobe.z, metres), so the inner line is one outline that follows
+// the body's own at one distance, with no ring where a small lobe meets a large one. The lobes are the masses' own
+// middles and soft radii, times two named numbers (uBodyLobe.x, .y). The width is a named share on the faces that look down
+// (uBodyForm.z) and leans by a named share with the side a face looks to (uBodyForm.w). A formula of the eye's straight ray; no read, no step.
+const lobeRim = (lobes: number): string => /* glsl */ `
+  if(uBodyForm.y > 0.0){
+    float rimD = uBodyForm.y * mix(1.0, uBodyForm.z, smoothstep(0.2, 0.9, -N.y)) * (1.0 + uBodyForm.w * N.x); float rimAcc = 0.0;
+    for(int i = 0; i < ${lobes}; i++){
+      vec3 oc = vWp - (modelMatrix * vec4(uMilkLobe[i].xyz * uBodyLobe.x, 1.0)).xyz; vec3 pp = oc - V * dot(oc, V);
+      rimAcc += exp(clamp((uMilkLobe[i].w * uBodyLobe.y - rimD - length(pp)) / uBodyLobe.z, -40.0, 40.0));
+    }
+    rimS = uBodyLobe.z * log(max(rimAcc, 1e-30)); tubeIn = rimS / max(uBodyTube.z * R, 1e-6);
+  }
+`.slice(1);
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, 2.0 * R * abs(dot(N, V)) - tubeAt);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
+${own.fire ? fireShape.slice(1) + '  float hollowIn = 1.0;\n' : HOLLOW.slice(1).replace('  // LOBE_RIM\n', own.body > 0 ? lobeRim(own.body) : '').replace('    // MILK_SOFT\n', own.body > 0 ? '    // The vapour does not start at the inner line as a cut edge: it comes in over a named share of the radius (uMilkFill.w; 0: at the line).\n    if(uMilkFill.w > 0.0) hollowIn = smoothstep(0.0, uMilkFill.w * R, rimS);\n' : '')}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path); the band between the two keeps a named share of that line (.w; 0: dark between them). The lines of the sky take about a third of the tube and the lines of the sun all of it, so the tube is brightest on the side that looks to the sun.\n  if(!isSlab){ float tube = uBodyTube.y * max(exp(-tubeIn * tubeIn), tubeIn < 0.0 ? uBodyTube.w : 0.0); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube * 0.35; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -242,7 +267,7 @@ const MIRROR_COVER = /* glsl */ `
 const LEAN_NORMAL = /* glsl */ `
   if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform vec4 uMilkFill;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
