@@ -32,6 +32,12 @@ const PLATE = 'now.plate.3';
 const HALF = 0.5;
 /** A rim counts as brighter on the frame from this ratio of its brightest twentieth, hovered to rest (the kit's is 1.15 on the rim alone). */
 const BRIGHTER = 1.02;
+/** A pixel has moved when its brightness differs by more than this many codes of 255. */
+const CODE = 1;
+/** A pixel has room to show a rim 15% brighter when it stands between these at rest. */
+const ROOM = [40, 200];
+/** The shares of the ring's one beat (9.6) at which the press is drawn. */
+const RING_SHARES = [0.25, 0.75];
 const luma = (row, x) => 0.2126 * row[x * 4] + 0.7152 * row[x * 4 + 1] + 0.0722 * row[x * 4 + 2];
 
 await withApp(async ({ browser, origin }) => {
@@ -100,6 +106,29 @@ await withApp(async ({ browser, origin }) => {
     const top = all.slice(0, Math.max(1, Math.floor(all.length / 20)));
     return { top: top.reduce((sum, v) => sum + v, 0) / top.length, max: all[0], mean: all.reduce((sum, v) => sum + v, 0) / all.length };
   };
+  /** Pixel by pixel in a box, a second picture against a first: how many are brighter or darker by over a code, and the middle ratio where there was room. */
+  const changed = (first, second, box) => {
+    let [all, brighter, darker, outside] = [0, 0, 0, 0];
+    const ratios = [];
+    for (let y = 0; y < first.h; y += 1) for (let x = 0; x < first.w; x += 1) {
+      const [a, b] = [luma(first.rows[y], x), luma(second.rows[y], x)];
+      const inside = x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1;
+      if (!inside) { if (Math.abs(b - a) > CODE) outside += 1; continue; }
+      all += 1;
+      if (b - a > CODE) { brighter += 1; if (a >= ROOM[0] && a <= ROOM[1]) ratios.push(b / a); }
+      else if (a - b > CODE) darker += 1;
+    }
+    ratios.sort((p, q) => p - q);
+    return { all, brighter, darker, outside, withRoom: ratios.length, ratio: ratios.length ? ratios[Math.floor(ratios.length / 2)] : 0 };
+  };
+  /** Where a press is brighter than the hover alone: how many pixels, and how far from the point pressed. */
+  const ringOf = (alone, pressed, at) => {
+    const far = [];
+    for (let y = 0; y < alone.h; y += 1) for (let x = 0; x < alone.w; x += 1) if (luma(pressed.rows[y], x) - luma(alone.rows[y], x) > CODE) far.push(Math.hypot(x - at[0], y - at[1]));
+    far.sort((p, q) => p - q);
+    const of = (share) => (far.length ? far[Math.min(far.length - 1, Math.floor(far.length * share))] : 0);
+    return { count: far.length, middle: of(0.5), near: of(0.1), far: of(0.9) };
+  };
   const rest = await picture({ address: FROM }, 2 + BEAT / 2);
   record.hover = {};
   for (const id of [PLATE, 'now.sculpture']) {
@@ -120,8 +149,38 @@ await withApp(async ({ browser, origin }) => {
     console.log(`     ${id} in columns ${box.x0} to ${box.x1}, rows ${box.y0} to ${box.y1}: at rest its brightest twentieth ${bRest.top.toFixed(2)}, brightest pixel ${bRest.max.toFixed(1)}, mean ${bRest.mean.toFixed(2)}; hovered ${bHover.top.toFixed(2)}, ${bHover.max.toFixed(1)}, ${bHover.mean.toFixed(2)} (of 255)`);
     // The plate is medium and rises 3%; the screen's one large sculpture brightens only (src/motion/touch.ts, `touchScaleOf`).
     check(handed !== null && Math.abs(handed.rimBrightness - 1.15) < 1e-9 && Math.abs(handed.rise - (id === PLATE ? 0.03 : 0)) < 1e-9, `half a beat into the hover ${id} is handed touch.rimBrightness ${handed ? handed.rimBrightness.toFixed(3) : 'nothing'} and rise ${handed ? handed.rise.toFixed(3) : 'nothing'}`);
-    check(bHover.top > bRest.top * BRIGHTER, `the rim of ${id} brightens on the frame: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter hovered than at rest (the rise alone moves the same pixels and brightens none)`);
+    // The sculpture's brightest twentieth stands at the top of the scale at rest, so its rim is read pixel by pixel below.
+    if (id === PLATE) check(bHover.top > bRest.top * BRIGHTER, `the rim of ${id} brightens on the frame: its brightest twentieth is ${(100 * (bHover.top / bRest.top - 1)).toFixed(1)}% brighter hovered than at rest (the rise alone moves the same pixels and brightens none)`);
     record.hover[id] = { rest: bRest, hovered: bHover, restHash: rest.hash, hoveredHash: hovered.hash };
+    if (id !== 'now.sculpture') continue;
+    // The large sculpture does not rise, so the same pixel is the same place: the change is read pixel by pixel. Its brightest
+    // twentieth is at the top of the scale already, so the rim's 15% is looked for where there is room for it.
+    const lit = changed(rest, hovered, box);
+    console.log(`     now.sculpture hovered, pixel by pixel in its box (${lit.all} pixels): ${lit.brighter} brighter by over ${CODE} of 255, ${lit.darker} darker; of the brighter with room to brighten (${ROOM[0]} to ${ROOM[1]} at rest, ${lit.withRoom} pixels) the middle ratio is ${lit.ratio.toFixed(3)}; outside the box ${lit.outside} pixels moved`);
+    check(lit.brighter > 0 && lit.darker === 0, `the hovered sculpture's own pixels brighten and none darkens (${lit.brighter} brighter, ${lit.darker} darker)`);
+    // The kit's 15% (9.6) is handed in light; what the display shows of it after the last pass is measured here, not fixed.
+    check(lit.withRoom > 0 && lit.ratio >= BRIGHTER, `where its bright lines have room, they are brighter on the display by the rim's ratio or more (middle ratio ${lit.ratio.toFixed(3)} over ${lit.withRoom} pixels; handed 1.15 in light, kit 9.6)`);
+    record.hover[id].byPixel = lit;
+    // A press: the ring of light spreads from the point pressed. Told apart from the rim by drawing the hover alone at the same instants.
+    const at = [Math.round((box.x0 + box.x1) / 2), Math.round((box.y0 + box.y1) / 2)];
+    record.press = { at, rings: [] };
+    for (const share of RING_SHARES) {
+      const bars = 2 + share * BEAT;
+      await app.page.evaluate(([name]) => window.drawn.touch.hover(name, 2), [id]);
+      const alone = await picture({ address: FROM }, bars);
+      await app.page.evaluate(([name, x, y]) => window.drawn.touch.press(name, x, y, 2), [id, at[0], at[1]]);
+      const pressed = await picture({ address: FROM }, bars);
+      await shot(`pressed-${share}`);
+      const handedNow = pressed.objects.find((o) => o.id === id)?.touch ?? null;
+      await app.page.evaluate(() => { window.drawn.touch.release(2); window.drawn.touch.hover(null, 2); });
+      const ring = ringOf(alone, pressed, at);
+      console.log(`     pressed at ${at.join(', ')}, ${share} of the ring's beat: handed ringOfLight ${handedNow && handedNow.ringOfLight !== null ? handedNow.ringOfLight.toFixed(3) : 'none'}, atPx ${handedNow && handedNow.atPx ? handedNow.atPx.join(', ') : 'none'}; ${ring.count} pixels brighter than the hover alone by over ${CODE}, at a middle distance of ${ring.middle.toFixed(1)} px from the point (nearest tenth ${ring.near.toFixed(1)}, farthest tenth ${ring.far.toFixed(1)})`);
+      record.press.rings.push({ share, handed: handedNow, ...ring });
+    }
+    const [early, late] = [record.press.rings[0], record.press.rings[record.press.rings.length - 1]];
+    check(record.press.rings.every((one) => one.handed && one.handed.ringOfLight !== null && Math.abs(one.handed.ringOfLight - one.share) < 1e-6 && one.handed.atPx && one.handed.atPx[0] === at[0] && one.handed.atPx[1] === at[1]), `the press hands the sculpture ringOfLight as the share of its beat and atPx as the point pressed, in CSS px of the frame from its top left`);
+    check(early.count > 0 && late.count > 0, `the ring of light is on the frame (${early.count} and ${late.count} pixels brighter than the hover alone)`);
+    check(late.middle > early.middle, `and it spreads from the point pressed: its middle distance grows from ${early.middle.toFixed(1)} to ${late.middle.toFixed(1)} px between ${early.share} and ${late.share} of its beat`);
   }
 
   // ---- 3. `horizonY`: the horizon under a scroll.
