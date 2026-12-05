@@ -20,7 +20,8 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
-import { path, liveSet, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
+import { path, liveSet, parseManifest, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
+import { pressureStepsOf } from './fields';
 import { parsePlaces, type Places } from './places';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
 
@@ -49,6 +50,8 @@ export interface SourceOptions {
   wait?: Wait;
   /** Live: the places asked for, the place in view first. */
   livePlaces?: readonly LivePlace[];
+  /** Reads the bytes of a picture of a shipped set (FIELDS), by its path from the root. Left out: no field is read, and the hour pressure has its NOW column alone. */
+  shippedBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** Reads PLACES, the baked place list. Left out: the list of this build, when it holds one. */
   places?: () => Promise<unknown | null>;
   /** Live: true while the device gives its position. */
@@ -123,6 +126,18 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return gazetteer;
   };
 
+  /** FIELDS of a set in a folder: the `pres` layer at each place of the set, for the hour pressure. Absent files give nothing. */
+  const stepsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      if (manifest.instantMs === null) return null;
+      return await pressureStepsOf(manifest.places, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -138,7 +153,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw) }), fetchedMs: null });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {

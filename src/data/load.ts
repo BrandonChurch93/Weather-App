@@ -106,6 +106,8 @@ export interface SetOptions {
   deviceZone?: string | null;
   /** Live mode: the id of the place that came from the device's own position, if any. */
   currentPlace?: string | null;
+  /** FIELDS: S(0) to S(7) of the `pres` layer at each place, in hPa, by place id (3.5). */
+  pressureSteps?: Record<string, readonly (number | null)[]> | null;
   /** PLACES, parsed, once the baked list exists: a storm's place, the next town, the names kept in a warning's words. */
   gazetteer?: Places | null;
 }
@@ -173,7 +175,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
     const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
-    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
+    return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
