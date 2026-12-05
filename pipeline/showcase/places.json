@@ -1,0 +1,13 @@
+[
+  { "id": "denver-co", "name": "Denver", "state": "CO", "latitude": 39.7392, "longitude": -104.9903, "zone": "America/Denver", "offset": "-06:00", "saved": true },
+  { "id": "nampa-id", "name": "Nampa", "state": "ID", "latitude": 43.5407, "longitude": -116.5635, "zone": "America/Boise", "offset": "-06:00", "saved": true },
+  { "id": "seattle-wa", "name": "Seattle", "state": "WA", "latitude": 47.6062, "longitude": -122.3321, "zone": "America/Los_Angeles", "offset": "-07:00", "saved": true },
+  { "id": "atlanta-ga", "name": "Atlanta", "state": "GA", "latitude": 33.749, "longitude": -84.388, "zone": "America/New_York", "offset": "-04:00", "saved": true },
+  { "id": "new-york-ny", "name": "New York", "state": "NY", "latitude": 40.7128, "longitude": -74.006, "zone": "America/New_York", "offset": "-04:00", "saved": true },
+  { "id": "seatac-wa", "name": "SeaTac", "state": "WA", "latitude": 47.4444, "longitude": -122.2986, "zone": "America/Los_Angeles", "offset": "-07:00", "saved": false },
+  { "id": "seaside-ca", "name": "Seaside", "state": "CA", "latitude": 36.6224, "longitude": -121.8191, "zone": "America/Los_Angeles", "offset": "-07:00", "saved": false },
+  { "id": "seal-beach-ca", "name": "Seal Beach", "state": "CA", "latitude": 33.7542, "longitude": -118.0714, "zone": "America/Los_Angeles", "offset": "-07:00", "saved": false },
+  { "id": "searcy-ar", "name": "Searcy", "state": "AR", "latitude": 35.2419, "longitude": -91.7351, "zone": "America/Chicago", "offset": "-05:00", "saved": false },
+  { "id": "seagoville-tx", "name": "Seagoville", "state": "TX", "latitude": 32.653, "longitude": -96.5456, "zone": "America/Chicago", "offset": "-05:00", "saved": false },
+  { "id": "miami-fl", "name": "Miami", "state": "FL", "latitude": 25.7617, "longitude": -80.1918, "zone": "America/New_York", "offset": "-04:00", "saved": false, "kindOnly": "hurricane" }
+]
