@@ -41,7 +41,7 @@ export function Reading({ text, hang = 0 }: { text: string; hang?: number }): Re
 }
 
 /** The small words a fact sets after a number, as the approved pictures set them. */
-const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min'];
+const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min', 'ft'];
 const endsInFigure = (word: string): boolean => /[0-9]$/.test(word);
 
 /**

@@ -92,18 +92,18 @@
     {
       "name": "screen-storm",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/storm.tsx",
-      "sha256": "bd374c554a0bc84a51f32e281d64d99652b0aa1ae8ec18511dd685060157d1d4",
-      "says": "The flat stand-in of the route /storm: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "9251d2068ffa995dbd3bcf0b43323504588602caf1642e44170c8b1be7e9134b",
+      "says": "Screen 13, Storm: the heading block that opens Warning, the four facts, the marks of the measuring rod placed from the rod box of the config."
     },
     {
       "name": "screen-warning",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/warning.tsx",
-      "sha256": "970c123be396afbe67e10fadf7f2fd52e260c9b4ccad4c0130deba3c3b5310ca",
-      "says": "The flat stand-in of the route /warning: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "25a5f6c1c1255be97667131c43aef8f2b5a7696d10dfe495e27c2714119eff7f",
+      "says": "Screen 14, Warning: the glass sheet, a dialog, with the Storm heading, the four facts, the seven parts of the warning and its close control."
     },
     {
       "name": "screen-search",

@@ -1,7 +1,60 @@
-// STAND-IN (`screen-storm` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
-import { standInScreen } from './standIn';
+// Screen 13, Storm (kit/spec/SCREENS.md, section 4): one storm's own page.
+// The heading block is one control and opens Warning; the facts are not
+// controls. The sculpture, the slab and the measuring rod are the world's.
 
-export const STAND_IN = true;
+import { copy } from '../copy';
+import type { ScreenDefinition, ScreenPart } from './contract';
+import { STORM_PLACES, type Group3Layout } from './group3/places';
+import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
 
-export default standInScreen('storm', 'Storm');
+/** The Short layout's column: the text block left at the iPhone sizes (section 2). */
+const SHORT_TOP = 68;
+const SHORT_FACTS_TOP = 150;
+const SHORT_FACT_STEP = 150;
+const SHORT_FACT_ROW = 62;
+
+/** With no storm to show, the page's name is still there to be read aloud, and nothing is drawn. */
+const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', margin: 0 } as const;
+
+const storm: ScreenDefinition = {
+  route: 'storm',
+  title: copy.screen.storm,
+  standIn: false,
+  parts(props) {
+    const { frame, values, state, nav } = props;
+    const reference = frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone';
+    const layout: Group3Layout = reference ? (frame.layout as Group3Layout) : 'iphone';
+    const places = STORM_PLACES[layout];
+    const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
+    const space = reference ? ('reference' as const) : ('frame' as const);
+    const words = headingWords(props);
+    const parts: ScreenPart[] = [];
+
+    // The heading: the page's title, and with a warning to open, one control.
+    const spoken = [values.get('storm.event')?.spoken, words.place, state.slot === 'end-line' ? words.end : values.get('storm.until')?.spoken].filter((said) => said !== undefined).join(', ');
+    const has = words.event !== undefined || words.place !== undefined || words.end !== undefined;
+    parts.push({
+      name: 'title',
+      title: true,
+      at: { x: reference ? places.left : frame.margin, y: reference ? places.top : SHORT_TOP, space, from: ['left', 'top'] },
+      content: has ? <Heading words={words} layout={layout} px={px} /> : <h1 style={HIDDEN}>{copy.screen.storm}</h1>,
+      ...(has ? { press: () => nav.go('warning'), spoken: `${spoken}. ${copy.readAloud.opens(copy.screen.warning)}` } : {}),
+    });
+    if (frame.layout === 'glance') return parts;
+
+    // The facts: a fact with no value is hidden and the others close up.
+    const facts = state.bare ? [] : stormFacts(values, layout === 'iphone');
+    facts.forEach((fact, i) => {
+      const [x, y] = reference ? places.facts[i]! : [frame.margin + (i % 2) * SHORT_FACT_STEP, SHORT_FACTS_TOP + Math.floor(i / 2) * SHORT_FACT_ROW];
+      parts.push({
+        name: `fact:${i}`,
+        at: { x, y, space, from: ['left', 'top'] },
+        content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} />,
+      });
+    });
+
+    return [...parts, ...rodParts(props)];
+  },
+};
+
+export default storm;
