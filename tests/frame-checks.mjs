@@ -812,14 +812,15 @@ await withApp(async ({ browser, origin }) => {
         record.phoneWarningBack.raised = raised;
         if (raised.sheet?.at !== 'up') failures.push(`iPhone Warning: after the drag up the sheet is ${JSON.stringify(raised.sheet)}`);
         else if (raised.pill?.shown) failures.push('iPhone Warning: the Back pill shows over the raised sheet');
-        await page.mouse.move(grip.x, grip.y - 300);
+        const top = raised.sheet ? raised.sheet.top + 22 : grip.y - 267;
+        await page.mouse.move(grip.x, top);
         await page.mouse.down();
-        await page.mouse.move(grip.x, grip.y - 150, { steps: 4 });
-        await page.mouse.move(grip.x, grip.y, { steps: 4 });
+        await page.mouse.move(grip.x, top + 150, { steps: 4 });
+        await page.mouse.move(grip.x, top + 267, { steps: 4 });
         await page.mouse.up();
         const lowered = await read();
         record.phoneWarningBack.lowered = lowered;
-        if (lowered.sheet?.at === 'rest' && !lowered.pill?.shown) failures.push('iPhone Warning: the Back pill stays covered after the sheet comes down');
+        if (lowered.sheet?.at !== 'rest' || !lowered.pill?.shown) failures.push(`iPhone Warning: after the drag down the sheet is ${JSON.stringify(lowered.sheet)} and the Back pill ${lowered.pill?.shown ? 'shows' : 'is covered'}`);
       }
       // A tap on the pill is a tap outside: the sheet closes, the Storm screen stands.
       await page.evaluate(() => document.querySelector('[data-part="back-pill"] button').click());
