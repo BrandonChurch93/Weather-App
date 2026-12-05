@@ -1,12 +1,12 @@
-// The last pass: tone curve, grade, grain, dither.
+// The last pass: the glow added (./bloom.ts), tone curve, grade, grain, dither.
 import { GUARD } from '../shared/glsl';
 
 export const POST_FRAG = /* glsl */ `
 #include <common>
 #include <tonemapping_pars_fragment>
 ${GUARD}
-varying vec2 vUv; uniform sampler2D uTex;
-uniform float uExposure, uContrast, uSat, uGrainSd, uDither; uniform vec2 uSeedFrame;
+varying vec2 vUv; uniform sampler2D uTex, uBloom1, uBloom2, uBloom3;
+uniform float uBloom, uExposure, uContrast, uSat, uGrainSd, uDither; uniform vec2 uSeedFrame;
 float hashf(uvec3 v){
   uint h = v.x * 1973u + v.y * 9277u + v.z * 26699u + 1u;
   h ^= h << 13; h ^= h >> 17; h ^= h << 5; h *= 2654435761u; h ^= h >> 15;
@@ -15,6 +15,8 @@ float hashf(uvec3 v){
 void main(){
   vec3 c = texture2D(uTex, vUv).rgb * uExposure;
   if(!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(1.0, 0.0, 1.0); // a not-a-number shows magenta
+  // The glow: three soft copies of what is brighter than the threshold, at the config's strength (zero draws none).
+  c += (texture2D(uBloom1, vUv).rgb + texture2D(uBloom2, vUv).rgb + texture2D(uBloom3, vUv).rgb) * (uBloom / 3.0);
   c = AgXToneMapping(max(c, vec3(0.0)));
   float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
   c = mix(vec3(l), c, uSat);
