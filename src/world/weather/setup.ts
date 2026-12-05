@@ -35,7 +35,7 @@ export function rainUniforms(o: RainSetup) {
     uPartBend: { value: new THREE.Vector2(RAIN.lead.parts.bend[0], RAIN.lead.parts.bend[1]) },
     uPart: { value: new THREE.Vector4(RAIN.lead.parts.share[0], RAIN.lead.parts.share[1], RAIN.lead.parts.wide[0], RAIN.lead.parts.wide[1]) },
     uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
-    uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky, RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) },
+    uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky * (o.layout ? RAIN.veil.layoutSky[o.layout] : 1), RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
   };

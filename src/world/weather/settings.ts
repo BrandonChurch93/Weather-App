@@ -172,5 +172,7 @@ export const RAIN = {
   // Piece 8: Desktop 01's column stands 1.215 of the sky beside it (the column's median light a row over the
   // sky's left of it, 1.217 over the sky's right of it); `scale` and `sky` are fitted so the veil lifts the column
   // to 1.23 of the same still with the veil off (tests: read by the median, which the marks do not move).
-  veil: { scale: 4000, clearM: 16000, topM: 0.22, sky: 4.5, most: 0.5, zenith: 0.8 },
+  // `layoutSky`: the veil's light by layout, as a share of Desktop's: on the iPad and the phone the column stands
+  // before a darker ground, and at Desktop's light it read as a pale haze over the marks.
+  veil: { scale: 4000, clearM: 16000, topM: 0.22, sky: 4.5, most: 0.5, zenith: 0.8, layoutSky: { desktop: 1.0, ipad: 0.6, iphone: 0.55 } },
 };
