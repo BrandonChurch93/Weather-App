@@ -15,7 +15,7 @@ import * as u from './units';
 import type { Warning } from './parse';
 import { milesBetween, parseStormsIndex, type Places } from './places';
 import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
-import { LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { GUST_OVER_SPEED_MPH, LADDER_STATIONS, THUNDERSTORM_WARNING, holdsPlace, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -136,9 +136,20 @@ export interface SetValues {
   storms: { id: string; values: Record<string, Written> }[];
   /** `places.headline` and `places.line` (3.11). */
   summary: Record<string, Written>;
+  /**
+   * The values of a city on the Map at the NOW step (3.8), by city id and by `temp`, `wind`, `gust`, `cloud`, `sky`
+   * and `condition`. The current place and every saved place show their point values (D8), so that a place reads the
+   * same on Now, Map and Places; every other headline city shows the value of the field under it, and so does a
+   * saved place whose point value is hidden. The sky word is the word of the cloud cover shown. A value with no
+   * source is absent.
+   */
+  cities: Record<string, Record<string, Written>>;
   /** `map.headline` and `map.line` by layer (3.8, 3.11). A layer with no rule that fits has no entry: both are hidden. */
   mapWords: Record<string, Record<string, Written>>;
 }
+
+/** D8: the point values a saved place shows on the Map at the NOW step, by the city's field. */
+const CITY_POINT: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', gust: 'wind.gust', cloud: 'air.cover', condition: 'now.condition' };
 
 /** A reply of the wrong shape counts as a reply that did not come (12.2). */
 function read<T>(files: Record<string, unknown>, file: string, parser: (reply: unknown) => T): T | null {
@@ -266,7 +277,54 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
       }),
     );
   }
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), mapWords };
+  // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
+  const cities: SetValues['cities'] = {};
+  const active = sortStorms(alerts, instantMs, savedPlaces);
+  /** The highest gust of the first warning that holds the point, in mph; null with none. */
+  const warningGust = (point: { latitude: number; longitude: number }): number | null => {
+    const at = active.findIndex((w) => holdsPlace(w, point));
+    const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
+    return typeof gust === 'number' && gust > 0 ? gust : null;
+  };
+  const speedOf = (mph: number): Written => ({ text: u.writeSpeed(mph), spoken: u.speakSpeed(mph), raw: mph, short: u.isCalm(mph) ? u.CALM : u.writeSpeedNumber(mph) });
+  const finish = (id: string, point: { latitude: number; longitude: number }, city: Record<string, Written>): void => {
+    // A city under a warning: the gust is the warning's highest gust (3.8).
+    const gust = warningGust(point);
+    if (gust !== null) city.gust = speedOf(gust);
+    // The gust is shown only when it is 3 mph or more above the speed, both rounded.
+    const speed = city.wind?.raw;
+    if (city.gust && !(typeof speed === 'number' && u.roundMph(city.gust.raw as number) >= u.roundMph(speed) + GUST_OVER_SPEED_MPH)) delete city.gust;
+    const cover = city.cloud?.raw;
+    const sky = typeof cover === 'number' ? u.skyWord(cover) : null;
+    if (sky !== null) city.sky = { text: sky, spoken: sky, raw: cover as number };
+    if (Object.keys(city).length > 0) cities[id] = city;
+  };
+  const fieldOf = (id: string): Record<string, Written> => {
+    const read = options.mapRead?.cities.find((city) => city.id === id);
+    const out: Record<string, Written> = {};
+    if (!read) return out;
+    if (read.tempF !== null) out.temp = { text: u.writeTemp(read.tempF), spoken: u.speakTemp(read.tempF), raw: read.tempF };
+    if (read.wind !== null) out.wind = speedOf(read.wind.mph);
+    if (read.wind !== null && read.wind.gustMph !== null) out.gust = speedOf(read.wind.gustMph);
+    const cover = read.cloud === null ? null : u.writePercent(read.cloud);
+    if (read.cloud !== null && cover !== null) out.cloud = { text: cover, spoken: u.speakPercent(read.cloud) ?? cover, raw: read.cloud };
+    return out;
+  };
+  for (const meta of manifest.places) {
+    const own = places.find((p) => p.id === meta.id);
+    const city = fieldOf(meta.id);
+    if (own && (saved.includes(meta.id) || meta.id === currentPlace)) {
+      for (const [field, from] of Object.entries(CITY_POINT)) {
+        const value = own.values[from];
+        if (value) city[field] = value;
+        // A point speed with no point gust shows no gust: the field's gust belongs to the field's speed.
+        else if (field === 'gust' && own.values[CITY_POINT.wind!]) delete city.gust;
+      }
+    }
+    finish(meta.id, meta, city);
+  }
+  for (const read of options.mapRead?.cities ?? []) if (!manifest.places.some((p) => p.id === read.id)) finish(read.id, read, fieldOf(read.id));
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, mapWords };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -616,7 +674,7 @@ export interface ScreenValues {
   of(placeId: string): ScreenValues | undefined;
 }
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
-const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', cloud: 'air.cover', sky: 'now.condition', condition: 'now.condition' };
+
 const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
@@ -628,10 +686,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
   return {
     get(name) {
       const city = CITY_NAME.exec(name);
-      if (city) {
-        const from = CITY_FROM[city[2]!];
-        return from ? pick(set.places.find((p) => p.id === city[1])?.values[from]) : undefined;
-      }
+      if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(set.mapWords[layer ?? '']?.[name]);

@@ -107,6 +107,29 @@ describe('a recorded day and its map fields (DATA 10.12)', () => {
     expect(pictures.every((path) => path.startsWith(`${DAY}/fields/`))).toBe(true);
   });
 
+  it('19 (SCREENS 7): pres.next6 is written only with column 7 of the hour chart, and is then column 7 minus column 1 as shown', async () => {
+    // The folder as the recorder keeps it (6 hours after the instant) stops one step short of column 7: no pres.next6.
+    const { source, address } = day();
+    await source.load(address);
+    const short = source.values(address, INSTANT);
+    expect(short.get('hour[7].pres')).toBeUndefined();
+    expect(short.get('pres.next6')).toBeUndefined();
+    // The same day keeping one step more: the column is there and the change is the difference of the two columns.
+    const step6 = index.families.forecast!.files.filter((entry): entry is { valid: string; files: string[] } => 'files' in entry).find((entry) => Date.parse(entry.valid) > INSTANT + 6 * HOUR)!;
+    keptFields.push(...step6.files);
+    try {
+      const longer = day();
+      await longer.source.load(longer.address);
+      const v = longer.source.values(longer.address, INSTANT);
+      const [first, seventh] = [v.get('hour[0].pres')?.text, v.get('hour[7].pres')?.text];
+      expect(seventh).toMatch(/^\d\d\.\d\d$/);
+      expect(Math.round((Number(seventh) - Number(first)) * 100)).toBe(5);
+      expect(v.get('pres.next6')?.text).toBe('+0.05 in');
+    } finally {
+      keptFields.splice(keptFields.length - step6.files.length);
+    }
+  });
+
   it('a day that holds fields: the map has its words on temperature, wind and cloud from the day\'s own fields', async () => {
     const { source } = day();
     const words = async (layer: string) => {

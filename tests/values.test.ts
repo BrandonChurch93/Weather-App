@@ -9,7 +9,10 @@ import type { Values } from '../src/ui/screens/contract';
 import { sky } from '../src/data/sky';
 import * as u from '../src/data/units';
 import type { PlaceValues } from '../src/data/values';
-import { RECORDED, SHOWCASE, diskSet } from './dataSet';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { createSource, type SourceValues } from '../src/data/source';
+import { RECORDED, SHOWCASE, diskSet, fromDisk } from './dataSet';
 
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
 /** The eight columns of an hour chart: NOW, then the seven hours after the hour NOW stands in for. */
@@ -350,8 +353,109 @@ describe('numbers that must agree, at the level of values (SCREENS 7), on the re
     expect(text(d, 'moon.next_full')).toBe('December 23');
     for (const p of day.places) expect(text(p, 'moon.phase')).toBe('Waning crescent');
   });
-  it.todo('19: pres.next6 against column 7 of the Pressure chart (needs the FIELDS layer pres, not in a recorded day made before the job)');
-  it.todo('29 to 37: city, storm and warning values (FIELDS, STORMS and the showcase warning)');
+  it('2: the condition on Now, in the chip note on Map rain and in the cell on Places is one value; only its short form may differ', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      const now = p.values['now.condition']!;
+      expect(slot.of(p.id)?.get('now.condition')?.text, p.id).toBe(now.text);
+      expect(slot.get(`city[${p.id}].condition`)?.text, p.id).toBe(now.text);
+      // The short form of row 25 is the one the icon's row gives, and never longer than the long one.
+      expect(slot.of(p.id)?.get('now.condition_short')?.text, p.id).toBe(now.short);
+      expect(now.short!.length).toBeLessThanOrEqual(now.text.length);
+    }
+    expect(day.places.map((p) => text(p, 'now.condition'))).toEqual(['Clear', 'Clear', 'Cloudy', 'Fog', 'Light rain']);
+  });
+  it('3: now.feels is one value, written by the units module from its own number', () => {
+    for (const p of day.places) {
+      const feels = p.values['now.feels']!;
+      expect(feels.text, p.id).toBe(u.writeTemp(feels.raw as number));
+      expect(screenValues(day, p.id).get('now.feels')?.text).toBe(feels.text);
+    }
+    expect(day.places.map((p) => text(p, 'now.feels'))).toEqual(['32°', '28°', '47°', '67°', '58°']);
+  });
+  it('5: every day high and low, days 1 to 6, is one value per day, written from its own number', () => {
+    for (const p of day.places) {
+      const slot = screenValues(day, p.id);
+      for (let d = 1; d <= 6; d++) {
+        for (const part of ['high', 'low']) {
+          const value = p.values[`day[${d}].${part}`];
+          // The last day of the reply may end on its daytime period: its low is then absent, never invented.
+          if (!value) continue;
+          expect(value.text, `${p.id} day ${d} ${part}`).toBe(u.writeTemp(value.raw as number));
+          expect(slot.get(`day[${d}].${part}`)?.text).toBe(value.text);
+        }
+        expect(p.values[`day[${d}].high`], `${p.id} day ${d}`).toBeDefined();
+      }
+    }
+  });
+  it('6: an hour has one temperature wherever it shows: each hour of the 25 is named once and written from its own number', () => {
+    for (const p of day.places) {
+      const hours = Array.from({ length: p.hourCount }, (_, k) => k);
+      // No clock hour is listed twice within a day's span, so a label on Now, the ring and Tonight is one hour.
+      const firstDay = hours.slice(1, 25).map((k) => text(p, `hour[${k}].label`));
+      expect(new Set(firstDay).size, p.id).toBe(firstDay.length);
+      for (const k of hours) {
+        const temp = p.values[`hour[${k}].temp`];
+        if (temp) expect(temp.text, `${p.id} hour ${k}`).toBe(u.writeTemp(temp.raw as number));
+      }
+      expect(screenValues(day, p.id).get('hour[3].temp')?.text).toBe(text(p, 'hour[3].temp'));
+    }
+    const d = place('denver-co');
+    expect([1, 2, 3].map((k) => `${text(d, `hour[${k}].label`)} ${text(d, `hour[${k}].temp`)}`)).toEqual(['12 AM 33°', '1 AM 32°', '2 AM 31°']);
+  });
+  it('7: the chance of rain is hidden under 20 and written whole; hour[1].pop and day[0].pop come from two replies and each keeps its own', () => {
+    // The line's figure ("40%" twice) is the showcase day's. On a recorded day HOURLY gives the hour and FORECAST
+    // the day, so the two need not be equal: each is checked against its own number.
+    for (const p of day.places) {
+      for (const name of ['hour[1].pop', 'day[0].pop']) {
+        const pop = p.values[name];
+        if (!pop) continue;
+        expect(pop.raw as number, `${p.id} ${name}`).toBeGreaterThanOrEqual(20);
+        expect(pop.text).toBe(u.writePercent(pop.raw as number));
+      }
+    }
+    expect(text(place('atlanta-ga'), 'hour[1].pop')).toBe('35%');
+    expect(text(place('atlanta-ga'), 'day[0].pop')).toBe('23%');
+    expect(text(place('denver-co'), 'hour[1].pop')).toBeUndefined();
+  });
+  it('19: with no `pres` field in the day there is no later column and no pres.next6: the sum has nothing to disagree on', () => {
+    // The sum itself runs on a recorded day that holds fields in tests/recorded-fields.test.ts.
+    for (const p of day.places) {
+      expect(p.values['pres.next6'], p.id).toBeUndefined();
+      expect(p.values['hour[7].pres'], p.id).toBeUndefined();
+      expect(text(p, 'hour[0].pres')).toMatch(/^\d\d\.\d\d$/);
+    }
+  });
+  it('29, 30: a city\'s temperature and wind on the Map are the place\'s own point values (D8), the same as on Places and Now', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      expect(slot.get(`city[${p.id}].temp`)?.text, p.id).toBe(text(p, 'now.temp'));
+      expect(slot.of(p.id)?.get('now.temp')?.text, p.id).toBe(text(p, 'now.temp'));
+      expect(slot.get(`city[${p.id}].wind`)?.text, p.id).toBe(text(p, 'wind.speed'));
+      expect(slot.get(`city[${p.id}].gust`)?.text, p.id).toBe(text(p, 'wind.gust'));
+    }
+    expect(slot.get('city[nampa-id].wind')?.text).toBe('18 mph');
+    expect(slot.get('city[nampa-id].gust')?.text).toBe('25 mph');
+    // The day holds no field: a city that is not a saved place has no value, and the Map has no line to agree with.
+    expect(slot.get('city[phoenix-az].temp')).toBeUndefined();
+    expect(Object.keys(day.mapWords)).toEqual([]);
+  });
+  it('31 to 36: no warning was active at the recorded instant, so no storm value exists to disagree', () => {
+    expect(day.alerts?.warnings).toEqual([]);
+    expect(day.storms).toEqual([]);
+    const slot = screenValues(day, 'atlanta-ga');
+    for (const name of ['storm.gust', 'storm.dir', 'storm.speed', 'storm.hail', 'storm.hail_name', 'storm.top', 'storm.until', 'warning.issued']) expect(slot.get(name), name).toBeUndefined();
+    expect(slot.count('storm')).toBe(0);
+  });
+  it('37: city.sky is the word of row 62 for city.cloud', () => {
+    const slot = screenValues(day, 'denver-co');
+    for (const p of day.places) {
+      const cloud = slot.get(`city[${p.id}].cloud`)!;
+      expect(cloud.text, p.id).toBe(text(p, 'air.cover'));
+      expect(slot.get(`city[${p.id}].sky`)?.text, p.id).toBe(u.skyWord(cloud.raw as number));
+    }
+    expect(day.places.map((p) => `${slot.get(`city[${p.id}].cloud`)?.text} ${slot.get(`city[${p.id}].sky`)?.text}`)).toEqual(['42% Partly cloudy', '15% Mostly clear', '80% Mostly cloudy', '86% Mostly cloudy', '100% Overcast']);
+  });
 });
 
 describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day: numbers that must agree (SCREENS 7)', () => {
@@ -359,10 +463,20 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
   let d: PlaceValues;
   const at = (id: string): PlaceValues => shown.places.find((p) => p.id === id)!;
   const hourAt = (label: string): number => Array.from({ length: d.hourCount }, (_, k) => k).find((k) => text(d, `hour[${k}].label`) === label)!;
+  /** The same day through the source, with its map fields: the pressure steps, the cities of the Map and the Map's words. */
+  const config = loadConfig();
+  const ROOT = join(__dirname, '..');
+  const SHOWN_AT = Date.parse('2026-06-19T01:42:00Z');
+  const source = createSource(config, parseAddress('/map?mode=capture', config), {
+    shipped: (file) => fromDisk(join(ROOT, file)),
+    shippedBytes: async (file) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null),
+  });
+  const through = (address: string): SourceValues => source.values(parseAddress(address, config), SHOWN_AT);
   beforeAll(async () => {
     const set = await diskSet(SHOWCASE);
     shown = setValues(set, 'showcase');
     d = at('denver-co');
+    await source.load(parseAddress('/map?mode=capture', config));
   });
   it('is authored: read in Showcase mode, refused as a recorded day and in Live mode', async () => {
     const set = await diskSet(SHOWCASE);
@@ -385,6 +499,32 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(text(d, 'now.feels')).toBe('62°');
     expect(text(d, 'day[0].high')).toBe('84°');
     expect(text(d, 'day[0].low')).toBe('57°');
+  });
+  it('2: the condition on Now, in the chip note on Map rain and in the cell on Places; only the short form of row 25 may differ', () => {
+    const slot = screenValues(shown, 'denver-co');
+    expect(slot.get('now.condition')?.text).toBe('Light rain');
+    expect(slot.get('city[denver-co].condition')?.text).toBe('Light rain');
+    expect(slot.of('denver-co')?.get('now.condition')?.text).toBe('Light rain');
+    expect(slot.get('now.condition_short')?.text).toBe('Light rain');
+    for (const id of shown.saved) {
+      const now = at(id).values['now.condition']!;
+      expect(slot.get(`city[${id}].condition`)?.text, id).toBe(now.text);
+      expect(slot.of(id)?.get('now.condition')?.text, id).toBe(now.text);
+      expect(slot.of(id)?.get('now.condition_short')?.text, id).toBe(now.short);
+    }
+    // The one place whose short form differs: the cell on Places says "Storms".
+    expect([text(at('atlanta-ga'), 'now.condition'), at('atlanta-ga').values['now.condition']?.short]).toEqual(['Thunderstorms', 'Storms']);
+    expect(through('/map?mode=capture').get('city[denver-co].condition')?.text).toBe('Light rain');
+  });
+  it('5: every day high and low, days 1 to 6', () => {
+    const want = [['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°'], ['TUE', '74°', '54°'], ['WED', '79°', '55°']];
+    const slot = screenValues(shown, 'denver-co');
+    for (let day = 1; day <= 6; day++) {
+      expect([text(d, `day[${day}].name`), text(d, `day[${day}].high`), text(d, `day[${day}].low`)], `day ${day}`).toEqual(want[day - 1]);
+      // Now's week row and This week read the same two names: one value each.
+      expect([slot.get(`day[${day}].high`)?.text, slot.get(`day[${day}].low`)?.text]).toEqual(want[day - 1]!.slice(1));
+      expect(text(d, `day[${day}].high`)).toBe(u.writeTemp(d.values[`day[${day}].high`]!.raw as number));
+    }
   });
   it('6: the hour temperatures', () => {
     const want: [string, string][] = [['9 PM', '61°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°'], ['3 AM', '57°'], ['5 AM', '57°'], ['6 AM', '58°'], ['7 AM', '61°']];
@@ -435,10 +575,63 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(text(d, 'place.date')).toBe('Thursday, June 18');
     expect(shown.places.slice(0, 5).map((p) => text(p, 'place.time'))).toEqual(['7:42 PM', '7:42 PM', '6:42 PM', '9:42 PM', '9:42 PM']);
   });
+  it('19: column 7 of the Pressure hour chart minus column 1 equals pres.next6', () => {
+    const v = through('/pressure?mode=capture');
+    const columns = CHART.map((k) => v.get(`hour[${k}].pres`)?.text);
+    expect(columns).toEqual(['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']);
+    expect(v.get('pres.next6')?.text).toBe('+0.05 in');
+    expect(u.writePressureChange(Number(columns[6]) - Number(columns[0]))).toBe(v.get('pres.next6')?.text);
+    expect(v.get('pres.value')?.text).toBe(`${columns[0]} in`);
+  });
   it('29: the saved cities', () => {
     expect(text(at('seattle-wa'), 'now.temp')).toBe('63°');
     expect(text(at('atlanta-ga'), 'now.temp')).toBe('79°');
     expect(text(at('new-york-ny'), 'now.temp')).toBe('75°');
+  });
+  it('29: a city\'s temperature is the same on its chip (Map rain and Map temperature), on Places, in Search and in the Map line', async () => {
+    const rain = through('/map?mode=capture');
+    const temperature = through('/map?mode=capture&layer=temperature');
+    for (const [id, temp] of [['denver-co', '64°'], ['seattle-wa', '63°'], ['atlanta-ga', '79°'], ['new-york-ny', '75°'], ['phoenix-az', '103°'], ['el-paso-tx', '96°']] as const) {
+      expect(rain.get(`city[${id}].temp`)?.text, id).toBe(temp);
+      expect(temperature.get(`city[${id}].temp`)?.text, id).toBe(temp);
+    }
+    // Places and Search: the saved places' own values.
+    for (const id of ['seattle-wa', 'atlanta-ga', 'new-york-ny']) expect(rain.of(id)?.get('now.temp')?.text, id).toBe(rain.get(`city[${id}].temp`)?.text);
+    const search = through('/search?mode=capture&q=seattle');
+    const row = search.ids('result').indexOf('seattle-wa');
+    expect(row).toBeGreaterThanOrEqual(0);
+    expect(search.get(`result[${row}].temp`)?.text).toBe('63°');
+    // The Map line names the warmest headline city with the chip's own characters.
+    expect(temperature.get('map.line')?.text).toBe(`${temperature.get('city[phoenix-az].temp')?.text} in Phoenix. Cooler behind the rain in Denver.`);
+  });
+  it('30: a city\'s wind on its chip and in the Map line', () => {
+    const wind = through('/map?mode=capture&layer=wind');
+    expect(wind.get('city[omaha-ne].wind')?.text).toBe('21 mph');
+    expect(wind.get('city[albuquerque-nm].wind')?.text).toBe('12 mph');
+    expect(wind.get('map.line')?.text).toBe(`South at ${wind.get('city[omaha-ne].wind')?.text} in Omaha. Gusts to ${wind.get('storm.gust')?.text} near Atlanta.`);
+    // The saved places show their point values (D8): Denver's chip is the reading on Now.
+    expect(wind.get('city[denver-co].wind')?.text).toBe(text(d, 'wind.speed'));
+    expect(wind.get('city[denver-co].gust')?.text).toBe(text(d, 'wind.gust'));
+  });
+  it('31: storm.gust on the storm chip on Map wind, in the Map wind line, on Storm and in the Warning hazard', () => {
+    const wind = through('/map?mode=capture&layer=wind&place=atlanta-ga');
+    expect(wind.get('storm.gust')?.text).toBe('70 mph');
+    expect(wind.get('city[atlanta-ga].gust')?.text).toBe('70 mph');
+    expect(wind.get('map.line')?.text).toContain('Gusts to 70 mph near Atlanta.');
+    expect(wind.get('warning.hazard')?.text).toContain('70 mph wind gusts');
+  });
+  it('37: city.sky is the word of row 62 for city.cloud', () => {
+    const cloud = through('/map?mode=capture&layer=cloud');
+    expect([cloud.get('city[denver-co].cloud')?.text, cloud.get('city[denver-co].sky')?.text]).toEqual(['70%', 'Mostly cloudy']);
+    const cities = ['denver-co', 'atlanta-ga', 'seattle-wa', 'new-york-ny', 'nampa-id', 'phoenix-az', 'chicago-il', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn', 'omaha-ne', 'albuquerque-nm', 'el-paso-tx'];
+    for (const id of cities) {
+      const cover = cloud.get(`city[${id}].cloud`);
+      expect(cover, id).toBeDefined();
+      expect(cloud.get(`city[${id}].sky`)?.text, id).toBe(u.skyWord(cover!.raw as number));
+    }
+    expect(cities.map((id) => cloud.get(`city[${id}].cloud`)?.text)).toEqual(['70%', '96%', '100%', '30%', '30%', '0%', '100%', '10%', '10%', '5%', '35%', '40%', '20%', '10%', '0%']);
+    // Without the fields the saved places still give both, from their own sky cover.
+    expect(screenValues(shown, 'denver-co').get('city[denver-co].sky')?.text).toBe('Mostly cloudy');
   });
   it('31 to 36: the storm over Atlanta', () => {
     const slot = screenValues(shown, 'atlanta-ga');
@@ -454,6 +647,19 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     expect(slot.get('warning.office')?.text).toBe('National Weather Service Peachtree City GA');
     expect(slot.get('warning.hazard')?.text).toBe('70 mph wind gusts and quarter size hail.');
     expect(slot.get('warning.text')?.text).toMatch(/^At 9:38 PM EDT, a severe thunderstorm was located over /);
+  });
+  it('34, 35, 36: the cloud top, the end time in both forms, and the order of issued, now and until', () => {
+    const slot = screenValues(shown, 'atlanta-ga');
+    expect(slot.get('storm.top')?.text).toBe('50,000 ft');
+    expect(slot.get('storm.untilTime')?.text).toBe('11:00 PM EDT');
+    expect(slot.get('storm.untilTime')?.short).toBe('11 PM EDT');
+    expect([slot.get('storm.until')?.text, slot.get('storm.until')?.short]).toEqual(['Until 11:00 PM EDT', 'until 11 PM EDT']);
+    expect(screenValues(shown, 'atlanta-ga', undefined, 'rain').get('map.line')?.text).toBe(`Thunderstorms ${slot.get('storm.until')?.short}.`);
+    const issued = slot.get('warning.issued')!.raw as number;
+    const until = slot.get('storm.untilTime')!.raw as number;
+    expect(issued).toBeLessThanOrEqual(shown.instantMs);
+    expect(until).toBeGreaterThan(shown.instantMs);
+    expect(at('atlanta-ga').values['place.time']?.text).toBe('9:42 PM');
   });
   it('38: the moon', () => {
     expect(text(d, 'moon.lit')).toBe('21%');
