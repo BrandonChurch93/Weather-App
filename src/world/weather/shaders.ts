@@ -205,15 +205,16 @@ void main(){
   // A fat drop is bright over most of its body, brightest low on the sun's side (D217): its light is the lens's,
   // gathered by a ball many times a thread's width.
   float beadLit = smoothstep(-0.7, 0.7, (1.0 - uBeadB.z) * sunSide + uBeadB.z * ny);
-  beadCol = beadCol * uBeadB.x * mix(uBead.z, 1.0, beadLit) + sunLight.sun * lit * uBeadB.w * beadLit;
+  beadCol *= uBeadB.x * mix(uBead.z, 1.0, beadLit);
   vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
   // The specks are uneven by seed (D193): the larger a speck the brighter, most of them faint and a few bright, and
   // a share of them show a dark side, away from the sun, as a ball of water does.
   float speckOnly = (1.0 - leadL) * (1.0 - vKind.x); float speckBy = safePow(fract(vInfo.z * 11.3 + 0.27), uSpeckSkew.x);
   col *= mix(1.0, mix(uSpeckSkew.z, 1.0, smoothstep(-0.5, 0.5, sunSide)), speckOnly * step(fract(vInfo.z * 17.9 + 0.61), uSpeckSkew.y));
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
+  // A fat drop's body takes its own share of the same sun where it is brightest, low on the sun's side (D217).
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
-  col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge, vKind.x * step(hair, body));
+  col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge + uBeadB.w * beadLit, vKind.x * step(hair, body));
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
   // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
   float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
