@@ -53,14 +53,36 @@ Winter night sizes, one step: rain 17 KB, temp 135 KB, cloud 208 KB, wind 497 KB
 - The fourth of the six 50 MB test publishes was reported as deployed and its file was still not public 6 minutes later. The run was stopped then, because its last two publishes would have overwritten the job's first real bundle. Three of six are measured. UNKNOWN whether the fourth was a fault of Pages or of two test publishes 4 seconds apart.
 - A waiting publish that is dropped (the plan's D46) shows the whole run as cancelled in the Actions list. The next run publishes those files again from the stored task files. MEASURED once (run 47490898253 dropped its `now` publish; run 47491041284 published it).
 
-### Not built
+### Storm blocks, built and published (second piece, Dec 5, 2026, 12:15 to 12:20 AM MST)
 
-- Storm blocks (DATA.md 8.5): `storms/index.json` lists the active warnings with `blocksBuilt: false`. The 33 reflectivity levels, echo top and ProbSevere are not fetched yet.
-- The 12 minute hold test of D46 has its switch (`hold_forecast_minutes`) and has not been run.
+Live: the job at `BrandonChurch93/Weather-App-Data` (`job/storms.py`, wired into the short task) builds a block for each of the first 8 listed warnings on every run, and `storms/index.json` says `"blocksBuilt":true` (MEASURED on the live address 12:18 AM MST: `{"schema":1,"generated":"2026-12-05T07:17:53Z","activeWarnings":0,"blocksBuilt":true,"storms":[]}`). The form is the one under "The storm block" below, unchanged.
+
+- No warning was in force anywhere in the country during this piece (MEASURED: ALERTS returned 0 items on the runner at 12:15 and 12:17 AM MST, and on this machine earlier in the piece), so no real block has been published yet. UNKNOWN until a warning is in force: a block from a real warning on the live address.
+- To build blocks anyway, a test switch (`gh workflow run job.yml -f test_storms=true`) makes a test feed on the runner from the 10 strongest ProbSevere cells of that minute (2 marked Tornado Warning, office code `KTST`), builds the blocks from real MRMS files, stores them as a run artifact for 1 day and never publishes them.
+- MEASURED on the runner, run 47493307527, 12:18 AM MST: 10 test warnings, 8 blocks, 33 of 33 levels in each, 29,627,473 bytes fetched (33 level files, 1 echo top, 1 ProbSevere), 11.2 seconds for the storm part, 13.0 seconds for the whole short task (the limit is 3 minutes). Blocks 124 to 131 columns by 108 rows; `-levels.png` 30,099 to 121,015 bytes, 744,170 bytes for all 8; each `.json` 3.1 to 3.2 KB. These are small winter cells; the plan's estimate of up to 1 MB for a large summer storm is not tested (UNKNOWN).
+- MEASURED on this machine with the same feed at 12:13 AM MST: all 8 matched a ProbSevere outline; echo tops 8.5 to 17.0 km; flash rates 0 to 9 a minute; motion toward 32 to 73 degrees at 18 to 24 mph.
+- Sort order of 8.2, MEASURED by `python job/tasks.py test` (runs at the start of every short task): a feed of 10 warnings, 2 of them Tornado Warnings, with one more that has ended and a later cancel notice for one of the 10, lists 9 and gives 8 storms with the 2 Tornado Warnings first, then the one with a CONSIDERABLE damage threat, then by highest gust. The showcase polygon gives the box in the worked example below (130 by 108).
+- FOUND AND FIXED: the 33 level files of one scan post over about a minute. Run 47493099062 started 49 seconds after a scan and found 14 of its 33 levels. The job now uses the newest scan whose 33 levels are all posted, else the scan with the most levels; the next run read 33 of 33.
+
+What the job publishes when something is absent (8.6), so the app can show the right row:
+
+| Absent | In the published files | Seen |
+|---|---|---|
+| Some level files | The block is still written; absent levels are all byte 0; `levelsPresent` is the count read. Under 20 with `echoTopKm` present is row 1 of 8.6 | MEASURED: the 14 level blocks above, `echoTopKm` 9.0 to 15.0 |
+| Every level file, or the block step fails | The storm stays in `storms/index.json` with `"block":null,"blockTime":null`; if the whole step failed, `"blocksBuilt":false` | STATED from the code, not forced |
+| Echo top file | `"echoTopKm":null` in the block and the list; the block is still written | STATED from the code |
+| No echo top over 0 inside the polygon | `"echoTopKm":null` | STATED from the code |
+| ProbSevere file, or no outline overlaps the polygon | `"probSevere":null` in the list, `"flashRate":null,"motion":null` in the block | STATED from the code |
+| `maxWindGust`, `maxHailSize`, damage threat tag | `null`. A tag of "0.00" is published as 0.0; hiding it is the app's rule | STATED from the code |
+| A warning with no polygon | Not listed | STATED from the code |
+| ALERTS fails | `storms/index.json` is not rewritten on that run; the last one stays, with its own `generated` time, and the rain field is still published. The app's own 60 second ALERTS call (8.1) is what sets `source-down`; a listed storm past its `ends` is never shown | STATED from the code |
+| A block older than 40 minutes | Nothing special: `blockTime` is in the list and `time` in the block; the age rule is the app's | STATED |
+
+The merge keeps, for each storm still listed, its newest block and the one before it, and removes the folders of storms no longer listed (MEASURED locally: 8 blocks, 20 files, 840,079 bytes merged).
 
 ## File families, as published
 
-Written Dec 5, 2026, 12:14 AM MST, from the job's code at `BrandonChurch93/Weather-App-Data` (`job/lib.py`, `job/tasks.py`, `job/merge.py`). Everything from `index.json` to `sky/aurora.json` is PUBLISHED and MEASURED on the live address. The storm block files are the form the job is being built to in this same piece; a line below this section will say when they are live. The showcase day keeps the same relative paths under `data/showcase/day/fields/`.
+Written Dec 5, 2026, 12:14 AM MST, from the job's code at `BrandonChurch93/Weather-App-Data` (`job/lib.py`, `job/tasks.py`, `job/merge.py`). Everything from `index.json` to `sky/aurora.json` is PUBLISHED and MEASURED on the live address. The storm block files are live in the job since 12:18 AM MST (see "Storm blocks, built and published" above); the form did not change in building. In a block, `time` (and `blockTime` in the list) is the MRMS file time to the second, as in `2026-12-05T07:14:42Z`; the file name carries it cut to the minute. The showcase day keeps the same relative paths under `data/showcase/day/fields/`.
 
 All JSON is written with no spaces (`separators=(',', ':')`) and one closing newline. All times are UTC, `YYYY-MM-DDTHH:MM:SSZ`.
 
