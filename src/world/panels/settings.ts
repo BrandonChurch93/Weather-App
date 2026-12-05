@@ -53,12 +53,12 @@ export interface PanelLook {
  * pass's curve on the build's own Desktop Now; hover and pressed are START numbers (the kit gives none: D24 says
  * a glass control "brightens only").
  */
-const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0128], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1 };
+const REST: PanelLook = { keep: 0.9, tint: [0.0085, 0.0068, 0.0168], sheen: [0.025, 0.029, 0.04], sheenFallPx: 11.5, sheenShape: 2, inner: 0.3, innerFallPx: 11, rim: 0.76, rimLeast: 0.12, shadow: 1 };
 export const LOOKS: Readonly<Record<string, PanelLook>> = {
   rest: REST,
   hover: { ...REST, tint: [REST.tint[0] * 1.5, REST.tint[1] * 1.5, REST.tint[2] * 1.5], rim: REST.rim * 1.1 },
   pressed: { ...REST, tint: [REST.tint[0] * 2.2, REST.tint[1] * 2.2, REST.tint[2] * 2.2], rim: REST.rim * 1.2 },
-  chosen: { keep: 0.9, tint: [0.04, 0.049, 0.095], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0 },
+  chosen: { keep: 0.9, tint: [0.04, 0.045, 0.088], sheen: [0.115, 0.119, 0.134], sheenFallPx: 12, sheenShape: 1, inner: 0, innerFallPx: 11, rim: 0.92, rimLeast: 0.25, shadow: 0 },
 };
 /** The look of a state this table does not name. */
 export const LOOK_DEFAULT = 'rest';
@@ -104,7 +104,7 @@ export const SHADOW = {
   /** Dropped this far down, CSS px. */
   dropPx: 6,
   /** Its softness, CSS px: the way out over which it falls to nothing. */
-  softPx: 18,
+  softPx: 14,
   /** The share of the scene's light it takes at the panel's edge. */
-  dark: 0.22,
+  dark: 0.13,
 } as const;
