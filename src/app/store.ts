@@ -22,6 +22,8 @@ const TAB_OF: Record<Exclude<Route, 'search'>, Tab> = {
   now: 'now', tonight: 'now', week: 'now', wind: 'now', humidity: 'now', pressure: 'now', sun: 'now', moon: 'now',
   map: 'map', storm: 'map', warning: 'map', places: 'places', sources: 'places',
 };
+/** The tab a screen belongs to. Search has none of its own: it keeps the tab of the screen under it. */
+export const tabOfRoute = (route: Exclude<Route, 'search'>): Tab => TAB_OF[route];
 
 export const READING_PAGES = ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const;
 

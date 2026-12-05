@@ -13,3 +13,9 @@ export const PLACE_UTC_OFFSET_MINUTES = -360;
 
 /** The flat colour of the `standins` view. */
 export const STANDINS_COLOUR = 0xff00ff;
+
+/**
+ * The share of a move at which the interface goes from the address the move leaves to the one it arrives at:
+ * the leaving parts go in beats 1 and 2 and the arriving parts come in beats 3 and 4 (MOTION 9.3, Screen to screen).
+ */
+export const MOVE_HALF = 0.5;

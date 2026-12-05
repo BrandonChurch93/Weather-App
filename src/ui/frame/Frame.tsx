@@ -4,8 +4,8 @@
 // the Escape and "/" keys.
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent as ReactFocusEvent, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent } from 'react';
-import { LAYERS, type Route } from '../../app/address';
-import { BACK_TREE, READING_PAGES, type Store, type Tab } from '../../app/store';
+import { LAYERS, type Address, type Route } from '../../app/address';
+import { BACK_TREE, READING_PAGES, tabOfRoute, type Store, type Tab } from '../../app/store';
 import { BackPill, BottomRow, CancelWord, SearchButton, SearchField, TabPill } from '../controls/Controls';
 import { controlPlaces, type Box } from '../controls/places';
 import { LookTime, nearestControl } from '../controls/Press';
@@ -13,7 +13,7 @@ import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { HoursHand, OpeningView, ScreenDefinition, ScreenProps, TimeBar, Values } from '../screens/contract';
+import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
@@ -44,11 +44,21 @@ export interface FrameProps {
   layoutFrom?: LayoutName | null;
   /** The move the frame drawn is in, from the runtime; null or left out when none runs. */
   moving?: MoveNow | null;
+  /**
+   * The address the frame draws, where it is not the store's: live, the address a move leaves, until the move's
+   * half (as capture's `setMove` stands on it), and the address of the picture drawn last while a newer one waits
+   * for its frame. Null or left out: the store's. What takes the visitor's hand at once (the text in the search
+   * field, the review menu) reads the store's whatever this is.
+   */
+  shown?: Readonly<Address> | null;
   /** The opening the frame drawn is in, from the runtime (`info().opening`); null or left out when the screen has arrived. */
   opening?: OpeningView | null;
   /** The runtime's hours' hand and time bar, handed on to the screens untouched; null until the picture exists. */
   hours?: HoursHand | null;
   timeBar?: TimeBar | null;
+  /** Hover and pressed, and the panels' scroll, from the runtime; null or left out until the picture exists. */
+  touch?: TouchRead | null;
+  scroll?: PanelScroll | null;
   /** The 25 kinds and the recorded days on hand, for the review menu. */
   kinds?: readonly string[];
   recordedDays?: readonly string[];
@@ -114,8 +124,9 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, opening = null, hours = null, timeBar = null, kinds = [], recordedDays = [] }: FrameProps) {
-  const address = useSyncExternalStore(store.subscribe, store.address);
+export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, reducedMotion, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, kinds = [], recordedDays = [] }: FrameProps) {
+  const held = useSyncExternalStore(store.subscribe, store.address);
+  const address: Readonly<Address> = shown ?? held;
   const before = useRef<LayoutName | null>(null);
   const field = useRef<HTMLInputElement | null>(null);
   const root = useRef<HTMLDivElement | null>(null);
@@ -127,7 +138,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   before.current = frame.layout;
 
   const route: Route = address.route;
-  const backTo = store.backTo();
+  // Read off the address drawn, as the store reads them off its own.
+  const backTo = BACK_TREE[route] ?? null;
+  const tab: Tab = route === 'search' ? store.tab() : tabOfRoute(route);
   const places = controlPlaces(frame, route, backTo !== null);
   const searching = route === 'search';
 
@@ -176,7 +189,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   // R48: with `review=1` set, the backquote key hides and shows the menu.
   const [menuShown, setMenuShown] = useState(true);
-  const reviewing = address.review && address.mode !== 'capture' && address.mode !== 'autopilot';
+  const reviewing = held.review && held.mode !== 'capture' && held.mode !== 'autopilot';
   useEffect(() => {
     if (!reviewing) return undefined;
     const onKey = (event: KeyboardEvent) => {
@@ -277,6 +290,9 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
     opening,
     hours,
     timeBar,
+    touch: touchRead,
+    // The Warning sheet and the Search list are not panels that scroll the scene (MOTION 9.7).
+    scroll: OVER.includes(route) ? null : scroll,
   };
   // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
   // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
@@ -289,7 +305,8 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   const phone = frame.layout === 'iphone' || frame.layout === 'short';
   // Behind Search: the screen underneath, not moved, dimmed (Desktop and iPad); a plain dark screen on iPhone.
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
-  const underAddress = searching && wide ? store.underAddress() : null;
+  // While Search closes, the store is already on the screen it closes to: that screen is the one underneath.
+  const underAddress = searching && wide ? (held.route === 'search' ? store.underAddress() : { ...held, q: '' }) : null;
   const underDefinition = underAddress ? SCREENS[routeDrawn(underAddress.route, state.name)] : null;
   const underPlaces = underAddress ? controlPlaces(frame, underAddress.route, (BACK_TREE[underAddress.route] ?? null) !== null) : null;
   const underBack = underAddress ? BACK_TREE[underAddress.route] ?? null : null;
@@ -300,7 +317,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
 
   return (
     <LookTime.Provider value={motionBars}>
-    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-scale={frame.s.toFixed(4)}>
+    <div ref={root} className={`${styles.interface} ${layoutClass(frame.layout === 'desktop' || frame.layout === 'ipad' ? frame.layout : 'iphone')}`} onClickCapture={onClickCapture} onFocusCapture={onFocusCapture} onKeyDown={groupKeys} style={{ fontFamily: FLAT.type, ['--s' as string]: frame.s, ['--glass-hover' as string]: GLASS_HOVER_WHITE, ['--pressed-white' as string]: PRESSED_WHITE }} data-interface="" data-touched={touched ?? undefined} data-hour-shown={hand ? hand.shownHour.toFixed(3) : undefined} data-time-bar={knob ? knob.hoursFromNow.toFixed(3) : undefined} data-layout={frame.layout} data-opening={opening ? opening.state : undefined} data-route={route} data-state={state.name ?? undefined} data-move={moving ? moving.move.name : undefined} data-move-share={moving ? moving.state.share : undefined} data-bars={motionBars} data-scale={frame.s.toFixed(4)}>
       {underAddress && underDefinition && underPlaces ? (
         <div key="under" className={styles.under} data-under={underAddress.route} aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
           {underPlaces.backPill && underBack ? (
@@ -308,7 +325,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
-          <ScreenHost key={underDefinition.route} definition={underDefinition} props={{ ...screenProps, address: underAddress, state: stateView(underAddress, values) }} />
+          <ScreenHost key={underDefinition.route} definition={underDefinition} props={{ ...screenProps, address: underAddress, state: stateView(underAddress, values), scroll: null }} />
           {underPlaces.bottomRow ? (
             <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
@@ -330,7 +347,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       ) : null}
       {places.tabPill ? (
         <div key="tab-pill" className={styles.part} style={arriving(boxStyle(places.tabPill))} data-part="tab-pill">
-          <TabPill s={frame.s} tabs={TABS} lit={store.tab()} dimmed={searching} onTab={store.openTab} />
+          <TabPill s={frame.s} tabs={TABS} lit={tab} dimmed={searching} onTab={store.openTab} />
         </div>
       ) : null}
       {places.searchField ? (
@@ -338,11 +355,11 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
           <SearchField
             s={frame.s}
             words={copy.searchField}
-            value={address.q}
+            value={held.q}
             inUse={searching}
             onOpen={() => (walked.current ? undefined : store.nav.openSearch())}
             onType={(text) => {
-              if (!searching) {
+              if (store.address().route !== 'search') {
                 fromField.current = true;
                 store.nav.openSearch();
               }
@@ -377,7 +394,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       {reviewing && menuShown ? (
         <Review
           frame={frame}
-          address={address}
+          address={held}
           screens={REVIEW_SCREENS}
           kinds={kinds}
           savedPlaces={values.ids('place')}
