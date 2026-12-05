@@ -13,7 +13,7 @@ const UNIT = 'snow';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'snow-cloud', 'snow-cap', 'snow-fall'],
+  parts: [...SHARED_PARTS, 'snow-cloud', 'snow-cap', 'snow'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,7 +22,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'snow-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.cap', 'snow-cap', CAP, { phase: 0 }),
-          underSculpture(ctx, 'world.snow', 'snow-fall', SNOW, { snowWord: ctx.air.snowWord }),
+          underSculpture(ctx, 'world.snow', 'snow', SNOW, { snowWord: ctx.air.snowWord }),
         ];
       },
     });

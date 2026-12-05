@@ -13,7 +13,7 @@ const UNIT = 'hurricane';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'hurricane-spiral', 'hurricane-eye', 'hurricane-fall'],
+  parts: [...SHARED_PARTS, 'hurricane-spiral', 'hurricane-eye', 'rain'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -23,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'hurricane-spiral', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.eye', 'hurricane-eye', EYE, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'hurricane-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

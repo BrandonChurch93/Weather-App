@@ -13,7 +13,7 @@ const UNIT = 'clear_night';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'clear-night-crescent', 'clear-night-mist', 'clear-night-small-stars', 'clear-night-milky-way'],
+  parts: [...SHARED_PARTS, 'clear-night-crescent', 'clear-night-mist', 'clear-night-small-stars', 'milky-way'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -23,7 +23,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'clear-night-crescent', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.mist', 'clear-night-mist', MIST, { phase: 0 }),
-          farAway(ctx, 'world.milky-way', 'clear-night-milky-way', MILKY_WAY, {}),
+          farAway(ctx, 'world.milky-way', 'milky-way', MILKY_WAY, {}),
           ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'clear-night-small-stars', star, { index, phase: 0 })),
         ];
       },

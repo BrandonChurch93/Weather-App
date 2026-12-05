@@ -13,7 +13,7 @@ const UNIT = 'tornado';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'tornado-cloud', 'tornado-spiral', 'tornado-funnel', 'tornado-spray', 'tornado-rain'],
+  parts: [...SHARED_PARTS, 'tornado-cloud', 'tornado-spiral', 'tornado-funnel', 'tornado-spray', 'rain'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -24,7 +24,7 @@ export default defineScene({
           inSculpture(ctx, 'now.spiral', 'tornado-spiral', SPIRAL, { phase: 0 }),
           underSculpture(ctx, 'world.funnel', 'tornado-funnel', FUNNEL, {}),
           inAir(ctx, 'world.spray', 'tornado-spray', SPRAY, {}),
-          underSculpture(ctx, 'world.rain', 'tornado-rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

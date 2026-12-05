@@ -15,7 +15,7 @@ const WHOLE_TURN_RAD = 2 * Math.PI;
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'showers-cloud', 'showers-sun', 'showers-fall'],
+  parts: [...SHARED_PARTS, 'showers-cloud', 'showers-sun', 'rain'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -32,7 +32,7 @@ export default defineScene({
         return [
           inSculpture(ctx, 'now.sculpture', 'showers-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.sun', 'showers-sun', SUN, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'showers-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
         ];
       },
     });

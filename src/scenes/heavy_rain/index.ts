@@ -13,7 +13,7 @@ const UNIT = 'heavy_rain';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'heavy-rain-cloud', 'heavy-rain-fall', 'heavy-rain-dark-sky'],
+  parts: [...SHARED_PARTS, 'heavy-rain-cloud', 'rain', 'heavy-rain-dark-sky'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -21,7 +21,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'heavy-rain-cloud', SCULPTURE, { phase: 0 }),
-          underSculpture(ctx, 'world.rain', 'heavy-rain-fall', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
           farAway(ctx, 'world.dark-sky', 'heavy-rain-dark-sky', DARK_SKY, {}),
         ];
       },

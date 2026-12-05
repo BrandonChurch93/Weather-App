@@ -13,7 +13,7 @@ const UNIT = 'stars';
 
 export default defineScene({
   unit: UNIT,
-  parts: [...SHARED_PARTS, 'stars-star', 'stars-small-stars', 'stars-milky-way'],
+  parts: [...SHARED_PARTS, 'stars-star', 'stars-small-stars', 'milky-way'],
   stage(input) {
     return stageNow(input, {
       unit: UNIT,
@@ -22,7 +22,7 @@ export default defineScene({
       own(ctx) {
         return [
           inSculpture(ctx, 'now.sculpture', 'stars-star', SCULPTURE, { phase: 0 }),
-          farAway(ctx, 'world.milky-way', 'stars-milky-way', MILKY_WAY, {}),
+          farAway(ctx, 'world.milky-way', 'milky-way', MILKY_WAY, {}),
           ...SMALL_STARS.map((star, index) => inSculpture(ctx, `now.star.${index}`, 'stars-small-stars', star, { index, phase: 0 })),
         ];
       },

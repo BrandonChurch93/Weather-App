@@ -410,36 +410,12 @@
       "says": "The back glass cloud with dark slate vapour (MOTION 3.3). Stand-in: one box behind the front one."
     },
     {
-      "name": "cloudy-overcast",
-      "unit": "cloudy",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The overcast sky (MOTION 3.3). Stand-in: one far box across the top of the sky."
-    },
-    {
       "name": "rain-cloud",
       "unit": "rain",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The glass cloud with grey vapour and beads on its underside (MOTION 3.4). Stand-in: the sculpture's box."
-    },
-    {
-      "name": "rain-fall",
-      "unit": "rain",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The rain of `rain`, 7.5 mm/h, born over the whole area under the cloud (MOTION 3.4). Stand-in: one box from the lowest point to the water."
-    },
-    {
-      "name": "rain-overcast",
-      "unit": "rain",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The overcast over `rain` (MOTION 3.4). Stand-in: one far box across the top of the sky."
     },
     {
       "name": "showers-cloud",
@@ -458,28 +434,12 @@
       "says": "The sun of 3.2 behind the cloud (MOTION 3.5). Stand-in: one box behind the upper right."
     },
     {
-      "name": "showers-fall",
-      "unit": "showers",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The showers' rain, lit gold, 2.5 to 5 mm/h (MOTION 3.5). Stand-in: one box under the cloud down to the water."
-    },
-    {
       "name": "heavy-rain-cloud",
       "unit": "heavy_rain",
       "state": "stand-in",
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The cloud packed with dark vapour, its underside thick with hanging drops (MOTION 3.7). Stand-in: the sculpture's box."
-    },
-    {
-      "name": "heavy-rain-fall",
-      "unit": "heavy_rain",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The dense rain of the 25 mm/h row (MOTION 3.7). Stand-in: one box from the lowest point to the water."
     },
     {
       "name": "heavy-rain-dark-sky",
@@ -514,14 +474,6 @@
       "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Stand-in: one thin box from the lowest point to the water."
     },
     {
-      "name": "thunderstorm-fall",
-      "unit": "thunderstorm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The storm's rain (MOTION 3.8). Stand-in: one box from the lowest point to the water."
-    },
-    {
       "name": "snow-cloud",
       "unit": "snow",
       "state": "stand-in",
@@ -538,14 +490,6 @@
       "says": "The cap of snow on the cloud (MOTION 3.9). Stand-in: one flat box on the top."
     },
     {
-      "name": "snow-fall",
-      "unit": "snow",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The star-shaped flakes falling under the cloud (MOTION 3.9). Stand-in: one box from the lowest point to the water; it carries the snow's word, not a rate."
-    },
-    {
       "name": "blizzard-cloud",
       "unit": "blizzard",
       "state": "stand-in",
@@ -560,14 +504,6 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The plume tearing off the lee side (MOTION 3.10). Stand-in: one box at the right of the cloud, the wind being from screen left."
-    },
-    {
-      "name": "blizzard-snow",
-      "unit": "blizzard",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The snow streaming flat across the whole frame (MOTION 3.10). Stand-in: one wide box of air on the water, behind the cloud so the cloud is seen; it carries the snow's word and the wind."
     },
     {
       "name": "ice-cloud",
@@ -818,14 +754,6 @@
       "says": "The ring of spray at the funnel's foot (MOTION 3.19). Stand-in: one flat box on the water."
     },
     {
-      "name": "tornado-rain",
-      "unit": "tornado",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The rain under the cloud's right edge (MOTION 3.19). Stand-in: one box from the lowest point to the water."
-    },
-    {
       "name": "hurricane-spiral",
       "unit": "hurricane",
       "state": "stand-in",
@@ -840,14 +768,6 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The clear ring for an eye (MOTION 3.20). Stand-in: one box at the middle, toward the camera."
-    },
-    {
-      "name": "hurricane-fall",
-      "unit": "hurricane",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The rain shafts below the spiral, the 50 mm/h row (MOTION 3.20). Stand-in: one box from the lowest point to the water."
     },
     {
       "name": "clear-night-crescent",
@@ -874,14 +794,6 @@
       "says": "The four small four-pointed glass stars beside the crescent (MOTION 3.21). Stand-in: one box a star."
     },
     {
-      "name": "clear-night-milky-way",
-      "unit": "clear_night",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The Milky Way (MOTION 3.21). Stand-in: one upright far box at the right; the built sky places it by the stars."
-    },
-    {
       "name": "stars-star",
       "unit": "stars",
       "state": "stand-in",
@@ -896,14 +808,6 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The four small eight-pointed stars (MOTION 3.22). Stand-in: one box a star."
-    },
-    {
-      "name": "stars-milky-way",
-      "unit": "stars",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The Milky Way, the moon being down (MOTION 3.22). Stand-in: one upright far box at the right; the built sky places it by the stars."
     },
     {
       "name": "partly-cloudy-night-crescent",
@@ -984,6 +888,30 @@
       "file": "src/world/standin/index.ts",
       "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
       "says": "The dark shoreline (MOTION 3.25). Stand-in: one low far box on the horizon."
+    },
+    {
+      "name": "overcast",
+      "unit": "cloudy",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The overcast sky of `cloudy` and `rain`: one thing under one id, `world.overcast` (D48). Stand-in: one far box across the top of the sky."
+    },
+    {
+      "name": "snow",
+      "unit": "snow",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The falling snow of `snow` and `blizzard`: one thing under one id, `world.snow` (the lead's ruling D48); what differs between the kinds (the snow's word, the wind, the share of the frame) is in its values and its box. Stand-in: one box."
+    },
+    {
+      "name": "milky-way",
+      "unit": "clear_night",
+      "state": "stand-in",
+      "file": "src/world/standin/index.ts",
+      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
+      "says": "The Milky Way of `clear_night` and `stars`: one thing under one id, `world.milky-way` (D48). Stand-in: one upright far box at the right; the built sky places it by the stars."
     }
   ]
 }
