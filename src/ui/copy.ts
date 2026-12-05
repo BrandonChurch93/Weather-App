@@ -712,6 +712,8 @@ export const copy = {
     /** storm cell and storm chip, button: "Severe thunderstorm warning near Atlanta, until 11 PM Eastern. Opens Storm." */
     stormCell: (warning: string, place: string, hour: string, zone: string): string =>
       `${warning} near ${place}, until ${hour} ${zone}. Opens Storm.`,
+    /** storm pointer, button (R25): "Severe thunderstorm warning near Atlanta. Moves the map there." */
+    stormPointer: (warning: string, place: string): string => `${warning} near ${place}. Moves the map there.`,
     /** layer row, tabs: "Map layer"; the chosen one, "Rain, selected". */
     layerRow: 'Map layer',
     selected: (word: string): string => `${word}, selected`,
