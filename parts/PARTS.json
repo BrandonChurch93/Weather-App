@@ -44,42 +44,42 @@
     {
       "name": "screen-wind",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/wind.tsx",
-      "sha256": "38b4959e0588f9d8f0dc1d85139dc61f75fc7a42a7ea15b3bbbdb0e55885190c",
-      "says": "The flat stand-in of the route /wind: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "efd059ab08ba5aee783937dc7f83b96b890db53fb04f6b809851ba1c0152c0fb",
+      "says": "The screen of the route /wind: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
       "name": "screen-humidity",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "52696917fd9b9829a4d9aa005a3ce9db93b6bb649a20de05c27bf6b32d8ce876",
-      "says": "The flat stand-in of the route /humidity: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "32f5f38070f56ca3ddc2b320b4a47d4cdf546d7c90a782b17fde951511d14986",
+      "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
       "name": "screen-pressure",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/pressure.tsx",
-      "sha256": "8237b60979586e0ce909186f145a033267cfe79ce61e02012ee51e1016f1a2d6",
-      "says": "The flat stand-in of the route /pressure: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "4c4e1f2f05c7de0773a00da7d0b957aef0590be480ad3742420e3b17125d0b8d",
+      "says": "The screen of the route /pressure: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
       "name": "screen-sun",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/sun.tsx",
-      "sha256": "902ed26179557a9448760f37957b297aa70038e258d6969ba351d0df18b5dd92",
-      "says": "The flat stand-in of the route /sun: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "4890958e32f2ee27893718a43d291765707d28489488585670d09b3b8894ec99",
+      "says": "The screen of the route /sun: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
       "name": "screen-moon",
       "unit": "interface",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "3c99a1e2eed714e013b46bdd26d9d3dd08e650c791d50bae1a0095d27f7e35cc",
-      "says": "The flat stand-in of the route /moon: a plain block naming the screen under the shared controls. Replaced by the screen's owner."
+      "sha256": "046c41020856b9af3fc15044393c2fec3b6b9ef289f731455828f36179e9a169",
+      "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
       "name": "screen-map",
