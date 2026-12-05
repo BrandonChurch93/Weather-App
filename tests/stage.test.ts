@@ -6,7 +6,9 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringPointAt } from '../src/scenes/ring';
+import { ringHourAt, ringPointAt } from '../src/scenes/ring';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, PLATE_THICK_SHARE } from '../src/scenes/now/settings';
+import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -352,6 +354,85 @@ describe('the hour mark on the ring (the film\'s `touch=ring`)', () => {
       }
     }
     expect(ringPointAt(config, frameAt('now', 'desktop').format, 12 * 60, 3)).toBeNull();
+  });
+});
+
+describe('the small icons carry their code (the plates, the pillars and the ring\'s hours)', () => {
+  // The codes of the showcase day (SCREENS): seven days from TODAY, and an hour's code made from its place.
+  const DAYS = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
+  const values: SceneValues = {
+    get(name) {
+      const day = /^day\[(\d+)\]\.icon$/.exec(name);
+      if (day) return DAYS[Number(day[1])] === undefined ? undefined : { raw: DAYS[Number(day[1])] };
+      const hour = /^hour\[(\d+)\]\.icon$/.exec(name);
+      if (hour) return { raw: `H${hour[1]}` };
+      return undefined;
+    },
+    count: () => 0,
+    ids: () => [],
+  };
+  const withValues = (route: string, layout: Layout, given: SceneValues | null, moment = config.showcase.moment) => {
+    const size = config.sizes[layout];
+    return stageFrame({
+      address: parseAddress(`/${route}`, config),
+      format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+      motionBars: 0,
+      worldMs: Date.parse(moment),
+      place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+      values: given,
+      config,
+    });
+  };
+
+  it('a plate\'s icon on Now and a pillar\'s on This week hold the raw of day[i].icon, i 0 TODAY, and null when the value is absent', () => {
+    for (const layout of LAYOUTS) {
+      const now = withValues('now', layout, values).objects.filter((object) => /^now\.plate\.\d+\.icon$/.test(object.id));
+      expect(now.length).toBeGreaterThan(0);
+      for (const icon of now) expect(icon.values.code, icon.id).toBe(DAYS[icon.values.index as number]);
+      const week = withValues('week', layout, values).objects.filter((object) => /^week\.pillar\.\d+\.icon$/.test(object.id));
+      expect(week.length).toBe(7);
+      for (const icon of week) expect(icon.values.code, icon.id).toBe(DAYS[icon.values.day as number]);
+      for (const route of ['now', 'week']) {
+        const none = withValues(route, layout, null).objects.filter((object) => object.part === 'small-icons');
+        expect(none.length).toBeGreaterThan(0);
+        for (const icon of none) expect(icon.values.code, icon.id).toBeNull();
+      }
+    }
+  });
+
+  it('the icon over a plate is 0.64 of the plate\'s width and its centre stands 0.53 of the width over the water', () => {
+    expect(ICON_SIDE_SHARE).toBe(0.64);
+    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE + ICON_SIDE_SHARE / 2).toBeCloseTo(0.53, 9);
+    for (const layout of LAYOUTS) {
+      const frame = withValues('now', layout, null);
+      const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
+      const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
+      expect(icon.box[0] / plate.box[0]).toBeCloseTo(0.64, 9);
+      expect(icon.at.position[1] / plate.box[0]).toBeCloseTo(0.53, 9);
+    }
+  });
+
+  it('an hour of the ring holds the next whole hour that reads so on the clock, its place among hour[k] and that hour\'s code', () => {
+    // 7:42 PM in Denver: eight o'clock is 8 PM, one whole hour on, and hour[1] (the whole hour nearest the instant); seven o'clock is 7 AM.
+    const at742 = Date.parse(config.showcase.moment);
+    expect(ringHourAt(at742, -360, 8)).toEqual({ hoursAhead: 1, k: 1 });
+    expect(ringHourAt(at742, -360, 9)).toEqual({ hoursAhead: 2, k: 2 });
+    expect(ringHourAt(at742, -360, 7)).toEqual({ hoursAhead: 12, k: 12 });
+    // 7:12 PM: the nearest whole hour is 7 PM, which has passed, so 8 PM is hour[2] and 7 AM hour[13].
+    const at712 = at742 - 30 * 60_000;
+    expect(ringHourAt(at712, -360, 8)).toEqual({ hoursAhead: 1, k: 2 });
+    expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 12, k: 13 });
+    for (const moment of [at742, at712]) expect(Array.from({ length: 12 }, (_, position) => ringHourAt(moment, -360, position).hoursAhead).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring');
+      expect(hours.length).toBe(12);
+      for (const hour of hours) {
+        const { hoursAhead, k } = ringHourAt(at742, -360, hour.values.hour as number);
+        expect(hour.values).toMatchObject({ hoursAhead, k, code: `H${k}` });
+      }
+      for (const hour of withValues('now', layout, null).objects.filter((object) => object.part === 'hour-ring')) expect(hour.values.code).toBeNull();
+    }
+    expect(withValues('now', 'desktop', values).objects.some((object) => object.part === 'hour-ring')).toBe(false);
   });
 });
 
