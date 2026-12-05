@@ -81,6 +81,7 @@ Build time so far, a measurement only: Phase 0 0 h 27 min.
 ```
 
 No unit has a number yet: nothing of the app is built. The clock has not started; it starts when `rainbow` has no stand-in left and its floor round "First look" is logged.
+- Dec 5, 2026, 5:14 AM MT: the clock tool's build time is short by about 27 minutes. The turn that began 4:43 AM ended without a tick (its text was cut over by a new turn), and the next turn's `--start` at 5:11 AM began a fresh span, so 4:43 to 5:11 AM is not booked. The tool's record is left as it wrote it; the status says the number and the gap.
 
 ## Phases
 
