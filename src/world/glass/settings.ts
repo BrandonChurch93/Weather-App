@@ -15,7 +15,8 @@ export const GLASS = {
   // four inner edges read at full size: a bright line 2 to 4 px and a dark line 4 to 7 px, 6 to 10 px together, 3 to 5
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
-  seamM: 0.005, seamBehindM: [0.01, 0.04],
+  seamM: 0.005, seamBehindM: [0.0, 0.06],
+  seamLine: 0.7, // starting number: the first line's share at a seam, where the band and the second line are not drawn
   rimSplit: 0.006 / 0.52, // index spread 0.006 either side of 1.52, as a share of the bend; same
   absorbPerM: [1.2, 0.6, 0.4], // starting number: a faint tint on a longer path in glass; clear glass takes a few percent over its two walls, not more
   reachM: 2.5, // starting number: how far behind the glass the leaving ray is landed on the picture
@@ -43,8 +44,8 @@ export const GLASS = {
   //   `lift` (a share of straight up, so the read is of the dome and not of the horizon's band); exactly zero when the sky is black.
   //   gain; wall, second, inside: its shares in the band, in the second line and over the hollow (the clear inside
   //   stands a little lighter than the sky behind it).
-  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.2, wall: 1.2, second: 0.8, floor: 0.12 },
-  skyLine: { gain: 50.0, lod: 6.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.002 },
+  sunLine: { gain: 10.0, tight: 10.0, turn: 1.0, sharp: 8.0, first: 0.3, wall: 1.2, second: 0.8, floor: 0.12 },
+  skyLine: { gain: 40.0, lod: 7.0, lift: 0.05, wall: 0.22, second: 0.55, inside: 0.002 },
   lineFirst: { from: 0.02, to: 0.2, floor: 0.06 },
   lineWall: [0.28, 0.5, 0.6, 0.86],
   lineSecond: { at: 1.1, width: 0.08 },

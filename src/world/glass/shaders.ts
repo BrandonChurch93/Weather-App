@@ -31,7 +31,7 @@ export function glassFrag(route: number, split: boolean, body: 'shell' | 'solid'
 ${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
-uniform vec3 uSeam; uniform float uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
 uniform vec4 uSkyLine, uLineWall; uniform vec3 uLineFirst, uCurve; uniform vec2 uLineSecond, uSkyDome;
 // The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -94,13 +94,15 @@ void main(){
 #else
   float Rc = R;
 #endif
+  float seamAt = 0.0;
 #if ROUTE == 0
   // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
   // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
   vec2 suv = gl_FragCoord.xy / uRT;
   vec4 bk = texture2D(uBack, suv);
   float bodyBehind = bk.a - length(vWp - cameraPosition) - 2.0 * R * ci;
-  w = mix(w, min(w, uSeam.x), smoothstep(uSeam.y, uSeam.z, bodyBehind));
+  seamAt = smoothstep(uSeam.y, uSeam.z, bodyBehind);
+  w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
   // A body with no hollow: in by the near face, across the glass, out by the far face of the ball that fits it here.
@@ -132,6 +134,9 @@ void main(){
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
   float place = wallPlace(ci, Rc, w); vec3 shp = wallShapes(place);
+  // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
+  // and the first line keeps its named share.
+  shp *= mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt);
   float sunShare = uSunShares.x * shp.x * step(place, 1.0) + uSunShares.y * shp.y + uSunShares.z * shp.z + uSunShares.w * (1.0 - smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place));
   float skyShare = shp.x * step(place, 1.0) + uSkyLine.y * shp.y + uSkyLine.z * shp.z + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   if(dot(dc, dc) < 0.5){
