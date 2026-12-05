@@ -6,3 +6,6 @@ audio/private
 out/work/
 references/cache/
 node_modules/
+
+# The built site (npm run build).
+dist/
