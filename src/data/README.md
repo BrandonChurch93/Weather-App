@@ -64,7 +64,24 @@ A file that carries `"authored": true` is refused with `AuthoredError` on a reco
 | `ids('place')` | the saved places, the current place first (R33) |
 | `<name>_short` | the short form of a value that has one: `now.condition_short` is "Storms". The same text is on the value as `short` |
 | `city[id].cloud` | the cloud cover of a saved place, "40%" |
-| `map.headline`, `map.line` | for `address.layer`. Built: the rain layer while a warning is active, "Storms over Atlanta." and "Thunderstorms until 11 PM EDT." Not built: the region rules of DATA 3.11 (rain with no warning, temperature, wind, cloud); those read undefined, so both lines are hidden |
+| `map.headline`, `map.line` | for `address.layer` (DATA 3.11). Rain, while a warning is active: "Storms over Atlanta." and "Thunderstorms until 11 PM EDT." Temperature: "Heat in {region}." and "{n}° in {city}. Cooler behind the rain in {current place}." Wind: "Wind across {region}." and "{Direction word} at {n} mph in {city}. Gusts to {n} mph near {city}." Cloud: "Cloud over {region}." and "Overcast in {city} and {city}. Storm cloud over {city}." The view is not handed to the values, so the whole grid stands for it: these are the desktop forms. Not built: the rain rule with no warning, and the iPhone forms. A sentence whose rule does not hold is left out |
 | `storm.untilTime` | "11:00 PM EDT", short "11 PM EDT": the bare end time, for "Ended {time}". `storm.until` keeps its "Until" |
 
 The saved places are the app's to write: `withSavedPlace(list, place)` holds the list at 12 (`SAVED_PLACES_MOST`, DATA 9.4), `writeSavedPlaces(kept, list)` stores it, and `source.savedChanged()` makes Live ask for the new list. Not built: `storm.wind` (the wind field at the storm's centre); it reads undefined and the storm's rain falls with no lean (DATA 3.9).
+| `storm.wind`, `storm.wind_deg`, `storm.wind_gust` | the wind field at the centre of area of the warning's polygon (3.9): "18 mph", raw 241 (the way the wind comes from), "70 mph". For the lean of the storm's rain, not for type. Absent with no wind field, or outside the grid. Showcase only so far: Live does not read the wind field |
+
+## The map's fields, regions and headline cities
+
+| File | What it is |
+|---|---|
+| `fields.ts` | FIELDS: the index, the grid, a PNG read whole, a layer at a point (7.2). `readLayerNow` picks a layer's step 0 by 6.5 (the `now` family within 2 hours, else the `forecast` step for the hour from a run under 30 hours old); `windsAt` and `windOfLayer` give speed, direction and gust from the three parts of a `wind` cell; `centreOfArea` is the centre a storm's wind is read at |
+| `regions.ts` | The regions of 7.5: the table of states, Texas split at 103 west, Front Range inside Rockies; `regionOfCity` for a city, `regionByCells` for the region with the most cells that meet a rule (200 cells at least; Front Range in place of Rockies at 60 percent). The state lines are the U.S. Census Bureau's, 1 : 20,000,000, read from `pipeline/showcase/states.json` as one piece of the site, only when a set holds a map field |
+| `mapWords.ts` | The headline cities of 7.6 (the saved places, the eleven anchors, every place of 250,000 people or more), the three layers read at each, and the rules of 3.11 for temperature, wind and cloud. The thresholds are named settings at the top of the file |
+
+## Saved places (9.4)
+
+One key (`places`), `{ version: 1, places: [...] }`, each place with its id, name, state and position, in saved order; 12 at most. `withSavedPlace`, `withSavedPlaceAt`, `withoutSavedPlace` make the new list; `writeSavedPlaces` writes it (a refused write is let go: the list lasts for the visit); `source.savedChanged()` tells an open page. POINT and STATIONS are kept beside the list under keys of their own, with their date. In Showcase mode and on a recorded day the store is neither read nor written.
+
+## A recorded day's instant (DATA 48)
+
+`source.recordedInstant(id)`: the manifest's `instant` as ISO in UTC ("2026-12-05T06:39:00.000Z"), or null while the day's manifest is not held. The runtime takes it as its `recordedInstant` option, so the manifest is the one word and the id is only the fallback for the first frames.

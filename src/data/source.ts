@@ -20,11 +20,13 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError, parsePoint } from './parse';
-import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
-import { mapNote, pressureStepsOf } from './fields';
+import { stormCentres, ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, HERE, POINT_DECIMALS, POSITION_WAIT_MS, RETRY_WAITS_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, pointAddress, pointIsOutside, readSavedPlaces, writeSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type ReadAnswer, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { mapNote, pressureStepsOf, windsAt } from './fields';
 import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeId, searchPlaces, type Places } from './places';
 import { STATE_NAMES, stateName } from './states';
-import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
+import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
+import { headlineCities, mapReadOf } from './mapWords';
+import { parseStateLines, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
 export const RECORDED_ROOT = 'data/recorded';
@@ -63,6 +65,8 @@ export interface SourceOptions {
   shippedBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** Reads PLACES, the baked place list. Left out: the list of this build, when it holds one. */
   places?: () => Promise<unknown | null>;
+  /** The state lines the regions of 7.5 are judged by. Left out, the ones the build ships. */
+  stateLines?: () => Promise<unknown | null>;
   /** Live: reads the bytes of a picture of the data repo (FIELDS, 6.6). With it, Live reads the data repo: STORMS, the aurora grid, and the `pres` steps on Pressure. Left out: Live reads the forecast source alone. */
   outsideBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** The most calls to one host in any 60 seconds. Left out (the app leaves it out): twice the most a lawful minute asks (`ceilingOf`). */
@@ -92,6 +96,12 @@ export interface Source {
   log(): readonly string[];
   /** The app wrote the saved places (9.4): Live asks for the new list on the next read. */
   savedChanged(): void;
+  /**
+   * The instant of a recorded day, in the manifest's own word (DATA 48): ISO, UTC, "2026-12-05T06:39:00.000Z".
+   * Null while the day's manifest is not held: before its load has landed, for a day with no folder in this
+   * build, and for a day that was refused. `onChange` tells when it lands.
+   */
+  recordedInstant(id: string): string | null;
   /**
    * The visitor asked for the device's position ("Use my location"). `here`: the place `here` is the current place.
    * `location-off`: refused, none, or no answer in 10 s. `outside-us`: POINT shows the position is outside the
@@ -207,6 +217,42 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** FIELDS of a set in a folder: the `wind` layer at the centre of each storm's polygon (3.9). Absent files give nothing. */
+  const windsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      const points = stormCentres(raw, 'showcase');
+      if (manifest.instantMs === null || points.length === 0) return null;
+      return await windsAt(points, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
+  /** The state lines, read once, when a set first holds a map field. */
+  let stateLines: Promise<StateLines | null> | null = null;
+  /** FIELDS of a set in a folder at step 0, at the headline cities (7.6), with the regions of 7.5: the map's words on temperature, wind and cloud (3.11). */
+  const mapFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      const index = (await readJson(`${folder}/fields/index.json`)) as { families?: Record<string, unknown> } | null;
+      // A set with no field of its own (a kind) asks for neither the place list nor the state lines.
+      if (manifest.instantMs === null || !index?.families || (!index.families.now && !index.families.forecast)) return null;
+      gazetteer ??= (options.places ?? shippedPlaces)()
+        .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
+        .catch(() => null);
+      stateLines ??= (options.stateLines ?? shippedStateLines)()
+        .then(parseStateLines)
+        .catch(() => null);
+      const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), await gazetteer);
+      return await mapReadOf(cities, await stateLines, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -222,7 +268,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       log(`No set at ${folder}: its values are absent.`);
       return;
     }
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, folder, shipped, options.shippedBytes ?? null) }), fetchedMs: null });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {
@@ -670,6 +716,16 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (options.kept && options.livePlaces === undefined) writeSavedPlaces(options.kept, livePlaces());
       changed();
       return 'here';
+    },
+    recordedInstant(id) {
+      const found = held.get(`recorded:${id}`);
+      if (!isHeld(found) || found.way !== 'recorded') return null;
+      try {
+        const instantMs = parseManifest(found.raw.manifest, found.raw.files).instantMs;
+        return instantMs === null ? null : new Date(instantMs).toISOString();
+      } catch {
+        return null;
+      }
     },
     savedChanged() {
       if (!loading.has('live')) asked = null;
