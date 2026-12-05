@@ -8,13 +8,23 @@ export const STAND_IN_REDUCED_MOTION = false;
 /** STAND-IN, flagged: the glass dress takes no moving positions, so each drop of a rain icon is one draw (over the table's 2 draws an object). */
 export const STAND_IN_DROP_DRAWS = true;
 
-/** STAND-IN, flagged: the sun's amber ball is a solid and its clear rays a shell, two dresses, so the sun behind a cloud (I03) makes three draws at medium size (over the table's 2). */
+/** STAND-IN, flagged: the sun's amber ball and its clear rays are two dresses (one takes amber, one is clear), so the sun behind a cloud (I03) makes three draws at medium size (over the table's 2). */
 export const STAND_IN_SUN_DRAWS = true;
 
 /** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
 export const GRADE = { medium: 'full', small: 'light' } as const;
-/** READ in src/world/glass/shaders.ts: the glass bends by a ball of at least this radius, metres, whatever radius a mesh gives. The family's bodies are all smaller, so a path through one of its solids is at most twice this. */
+/** READ in src/world/glass/shaders.ts: a shell is bent by a ball of at least this radius, metres (GLASS.floorM), whatever radius a mesh gives. The family's cloud lobes are all smaller, so a tinted shell's wall is reckoned from it. */
 export const GLASS_FLOOR_RADIUS_M = 0.02;
+/**
+ * The small bodies' glass (lead's ruling D80): what the family tells the one glass of its solids.
+ * floorM: the least radius a face is bent by, under the smallest body here (a drop's neck at the small size), so every
+ *   ray, drop, ball and rim bends by its true radius.
+ * flatRadiusM: the radius a flat face is given, so the glass reads it as a slab's face and not as a ball's.
+ * fingerReachM: how far behind a ray, a drop or the bolt the leaving ray is landed on the picture (a starting number:
+ *   a few of the body's own widths, so a clear finger shows the water and sky that stand round it, bent).
+ * ballReachM: the same for the sun's ball, far, so the ball turns the sky and the sea over as a cast ball does.
+ */
+export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.25, ballReachM: 2.5 } as const;
 
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
@@ -42,12 +52,13 @@ export const PLATE = {
   /** The foot's rounding radius as a share of the thickness. */
   footRoundShare: 0.25,
   /**
-   * The body the glass draws it as. A cast plate is solid, but the one glass bends a solid as a ball (a flat face
-   * reads as a thick lens that shows the sky turned over: MEASURED on the stills of c0982e5, the cream tops). As a
-   * shell with a thick wall the glass reads the plate's true far side, so the water under it is seen through it.
-   * To go back to `solid` when the glass has a slab body.
+   * The body the glass draws it as: a solid slab (the small bodies' glass, D80). Its flat faces are given
+   * SMALL_GLASS.flatRadiusM and its thickness is told to the glass, so a ray goes in at the top face, across the
+   * thickness and out by the parallel face with its direction kept: the plate shows what lies under and behind it,
+   * shifted a little, and its top mirrors the sky by Fresnel as still water does. The rolled rim, the fine ring and
+   * the foot's rounding bend by their own radii.
    */
-  body: 'shell', wallShare: 0.12,
+  body: 'solid',
   /** Steps round the plate and along each rounding. */
   steps: 64, arcSteps: 6, rimSteps: 8,
   /** MOTION 2.5: rise and sink as a share of the width, tip in degrees, 1 cycle a loop, each plate this share of a loop behind its upwind neighbour. */
@@ -89,13 +100,10 @@ export const SUN = {
   /** The sun's width as a share of the icon's span, alone (I01) and behind a cloud (I03). */
   aloneShare: 0.92, behindShare: 0.6,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
-  /**
-   * The body the glass draws the ball as at medium size. A cast ball is solid, but the one glass lands a solid ball's
-   * leaving ray 2.5 m off, on the dark sky or sea (MEASURED on the still of the first shapes: a near-black ball with
-   * a gold rim). As a shell the ball shows the bright water behind it through amber, and the wall's
-   * long path at the outline is the darker red ring of the picture. To go back to `solid` when the glass lands it nearer.
-   */
-  ballBody: 'shell', ballWallShare: 0.12,
+  /** The ball is a solid of its true radius (the small bodies' glass, D80): amber by what the glass takes along the chord, the sky and the sea turned over in it. */
+  ballBody: 'solid',
+  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; twice the ball's amber). */
+  ringPathShare: 2,
 } as const;
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
