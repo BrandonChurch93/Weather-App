@@ -1,0 +1,122 @@
+{
+  "unit": "week",
+  "fps": 60,
+  "provisional": true,
+  "says": "PROVISIONAL, from the stage's builder's draft of Dec 5, 2026 (judged-draft-stage.json), in the shape of tools/judged/README.md: the rise is a part drawn by its move. The lead writes the judged rows into config/showcase.json; once they hold frames the tools read those.",
+  "stills": [
+    {
+      "id": "desktop",
+      "size": "desktop",
+      "route": "week",
+      "query": "",
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "frame": 480,
+      "key": "desktop-03",
+      "compare": "camera"
+    },
+    {
+      "id": "ipad",
+      "size": "ipad",
+      "route": "week",
+      "query": "",
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "frame": 480,
+      "key": "ipad-03",
+      "compare": "camera"
+    },
+    {
+      "id": "iphone",
+      "size": "iphone",
+      "route": "week",
+      "query": "",
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "frame": 480,
+      "key": "iphone-03",
+      "compare": "camera"
+    },
+    {
+      "id": "closeup",
+      "size": "desktop",
+      "route": "week",
+      "query": "ui=0",
+      "before": [
+        {
+          "call": "setCues",
+          "args": [
+            []
+          ]
+        }
+      ],
+      "frame": 480,
+      "key": "desktop-03",
+      "compare": "look",
+      "regions": [
+        {
+          "name": "pillars",
+          "box": [
+            0.12,
+            0.25,
+            0.68,
+            0.58
+          ]
+        }
+      ],
+      "notDrawableYet": "NOT DRAWABLE YET as a close-up: no close-up view of the pillars exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/week/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+    }
+  ],
+  "clip": {
+    "size": "desktop",
+    "scale": 1,
+    "route": "week",
+    "query": "",
+    "before": [
+      {
+        "call": "setCues",
+        "args": [
+          []
+        ]
+      }
+    ],
+    "firstFrame": 0,
+    "frames": 720,
+    "sheetFrames": 16,
+    "parts": [
+      {
+        "name": "pillars-rise",
+        "firstFrame": 0,
+        "frames": 240,
+        "move": {
+          "from": "/",
+          "to": "/week",
+          "startedAtBars": 0
+        }
+      },
+      {
+        "name": "loop",
+        "firstFrame": 240,
+        "frames": 480
+      }
+    ]
+  }
+}
