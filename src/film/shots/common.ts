@@ -2,6 +2,7 @@
 // camera's move and the film's own layer. Every function here is pure: a
 // frame number in, a state out. Nothing reads a timer.
 
+import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
 import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
@@ -27,17 +28,19 @@ export interface FilmCamera {
   pane: Rect | null;
 }
 
-/** The stand-in card of the street. The generated walk replaces what `streetFrame` gives. */
-export interface StreetFrame {
-  standIn: true;
-  name: 'street';
-  label: string;
-  /** The last street cue passed, for the card's small print. */
-  cue: string;
-  /** The street behind the phone is out of focus. */
-  soft: boolean;
-  /** 0 at the first frame of the part that shows it, 1 at its last. */
-  share: number;
+export type { StreetFrame } from '../street';
+
+/**
+ * A pane of the desk other than the monitor: the app's own frame at its own size for that film frame.
+ * It is recorded in its own pass and laid into `rect` by frame number (the lead's ruling 2, Dec 5, 2026);
+ * until its pass exists it is a labelled box.
+ */
+export interface FilmPane {
+  name: 'ipad' | 'iphone';
+  rect: Rect;
+  /** The address the app is drawn at in the pane's own pass: the monitor's, at the pane's own size. */
+  address: string;
+  size: { width: number; height: number };
 }
 
 export interface FilmLayer {
@@ -49,7 +52,7 @@ export interface FilmLayer {
   /** The home screen's one icon in colour. Its label is `app.shortName`. */
   icon: { rect: Rect; labelKey: 'app.shortName'; glint: number; swell: number } | null;
   /** Flat boxes for devices that carry no app yet. */
-  devices: { name: 'ipad' | 'iphone'; rect: Rect }[];
+  devices: FilmPane[];
   /** The thumb, as the cue sheet names its touches. */
   touch: { kind: string; share: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
