@@ -4,6 +4,9 @@ import { exposureOf, fills, sunAfterAir } from './air';
 
 export { exposureOf, fills, sunAfterAir, skyAir, airMass } from './air';
 export { SKY } from './shaders';
+export { createPanorama, panoramaUv, panoramaDirection, panoramaStrip } from './panorama';
+export type { SkyPanorama } from './panorama';
+export { PANORAMA } from './constants';
 
 type Vec = { set(x: number, y: number, z: number): unknown };
 export interface SkyUniforms { [name: string]: { value: unknown } }
