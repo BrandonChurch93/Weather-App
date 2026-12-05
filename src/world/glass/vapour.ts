@@ -46,8 +46,9 @@ float vRamp(float dn){ float x = clamp(dn / ${f(V.soft)}, 0.0, 1.0); return x * 
 // with thin veils climbing above it. 0 in clear air, 1 in the core. n0: the still low read at this place.
 float vBody(vec3 u, float n0, float fill){
   float level = ${f(V.levelMid)} - ${f(V.levelSlope)} * u.x + ${f(V.levelBump)} * (n0 - 0.5);
-  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
-  float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y));
+  float rs = mix(1.0, ${f(V.rightShare)}, smoothstep(${f(V.rightFrom)}, ${f(V.rightTo)}, u.x));
+  float b = (1.0 - smoothstep(level - ${f(V.levelBand)}, level + ${f(V.levelBand)}, u.y)) * rs;
+  float veil = ${f(V.veil)} * (1.0 - smoothstep(level, ${f(V.veilTop)}, u.y)) * rs;
   return clamp(max(b * (${f(V.bodyMax)} + ${f(V.floorMore)} * (1.0 - smoothstep(-0.9, 0.1, u.y))), veil) * fill, 0.0, 1.0);
 }
 float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)).r; }
@@ -122,7 +123,8 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   Light Lt = light(ro, vec3(0.0, 1.0, 0.0));
   float mu = dot(rd, Lt.sunDir);
   // The path the shade is counted along: toward the light, turned by a share into the plane that faces the eye.
-  vec3 ld = safeNormalize(mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}));
+  vec3 lb = mix(Lt.sunDir, vec3(Lt.sunDir.xy / max(length(Lt.sunDir.xy), 1e-3), 0.0), ${f(V.lightBend)}); lb.y *= ${f(1 - V.lightLevel)};
+  vec3 ld = safeNormalize(lb);
   float phase = mix(hgPhase(mu, ${f(V.hgBack)}), hgPhase(mu, ${f(V.hgForward)}), ${f(V.hgForwardShare)}) * 12.566;
   // The ray in the sculpture's own space, and the stretch of it that lies inside the lobes' own bounds (each lobe's
   // ball, a little larger for the smooth join): the march starts at the first of its steps inside that stretch and

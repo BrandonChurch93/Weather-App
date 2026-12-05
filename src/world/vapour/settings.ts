@@ -33,8 +33,8 @@ export const VAPOUR = {
   // unit of x), with a billowed top (levelBump, from one still low read) fading over levelBand either side; it is
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
-  levelMid: -0.2, levelSlope: 0.5, levelBump: 0.4, levelBand: 0.25,
-  rightShare: 0.4, rightFrom: -0.2, rightTo: 0.8,
+  levelMid: -0.2, levelSlope: 0.75, levelBump: 0.4, levelBand: 0.25,
+  rightShare: 0.42, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.28, veilTop: 0.9,
@@ -43,7 +43,7 @@ export const VAPOUR = {
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
   // place the flow brought them from, so the mass's own edge rolls and the reads are wound into curled filaments.
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
-  depthStretch: 2, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them
+  depthStretch: 1, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
   coreKeep: 0.75, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
@@ -56,7 +56,7 @@ export const VAPOUR = {
   // fineStretch times along the eye's way, so its sheets stand edge on and show as lines 2 to 4 px wide. The larger
   // carried read opens gaps through all of it (gapDepth). fineMean: the fine read's mean share, as the six steps
   // toward the light count it (MEASURED on the texture: 0.190 for 0.35 to 0.9; 0.104 for 0.5 to 0.9).
-  fineScale: 0.8, fineStretch: 4, filLow: 0.35, filHigh: 0.9, haze: 0.045, filGain: 0.12, gapDepth: 1.0, fineMean: 0.19,
+  fineScale: 0.8, fineStretch: 1, filLow: 0.35, filHigh: 0.9, haze: 0.045, filGain: 0.18, gapDepth: 1.0, fineMean: 0.19,
 
   // THE FLOW (MOTION 2.4: a stream that rolls slowly, rising in the middle and sinking along the walls, 10 to 20 mm/s).
   // rolls: each is [middle x, middle y (the sculpture's own box, -1 to 1), radius (in half widths), speed at that
@@ -74,7 +74,7 @@ export const VAPOUR = {
     [-0.37, -0.17, 0.28, 0.016], [0.4, -0.17, 0.28, -0.014],
     [-0.63, -0.44, 0.13, -0.014], [0.0, -0.39, 0.15, 0.013], [-0.2, 0.39, 0.13, -0.013], [0.3, 0.44, 0.12, 0.012], [-0.8, 0.0, 0.1, 0.012], [0.73, -0.28, 0.12, 0.012],
   ],
-  windSeconds: 6,
+  windSeconds: 2.5,
   bodyCarry: 0.7, // the share of that carrying the body's own edge follows (0: the mass stands still and only its inside turns; 1: the mass is wound whole)
   phaseTurns: 1, phaseSpread: 0.6, loopSeconds: 8,
   // THE GRAIN. Each ray's first step is offset by a fixed pattern of the pixel (a hash with its four neighbours' mean
@@ -93,8 +93,11 @@ export const VAPOUR = {
   // FROM THE PHYSICS, for the picture: the body is thin from front to back, so the true low sun behind it lights it
   // evenly from end to end; the picture's shade lies ALONG the body (cream on the sun's side, blue-grey away from it).
   // The sun's place, colour and the phase rule are untouched; only the path the shade is counted along is turned.
-  lightBend: 0.85,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.35, shadeDepth: 6, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  // lightLevel: the share of that path's rise taken out, so the shade is counted ALONG the body, from the sun's side
+  // to the far side, and not up through the low mass's top (where every place found open air a few centimetres up
+  // and the whole body stood evenly lit). DIFFERS FROM THE PHYSICS the same way, and for the same picture.
+  lightBend: 0.85, lightLevel: 0.8,
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.05, shadeDepth: 5, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 6 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -104,7 +107,7 @@ export const VAPOUR = {
   // sunGain 6 with sigmaPerM 260 (12.5 with 130 through piece 4): FITTED so the core is not white. With the thinner
   // body the light had to be so strong that every place with any cover stood at the top of the tone curve; twice the
   // cover with half the light leaves the edges seen through and the core below white.
-  sunGain: 6, sunFloor: 0.02, skyGain: 1.0, zenithShare: 14, horizonShare: 0.15, seaShare: 0.4,
+  sunGain: 11.5, sunFloor: 0.02, skyGain: 1.0, zenithShare: 240, horizonShare: 0.15, seaShare: 0.4,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
