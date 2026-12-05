@@ -95,6 +95,14 @@ export const WATER = {
   // 0.40 m. The second set is the fine wind ripple, down to the capillary waves (METHOD 3: 1.7 cm and under).
   tileM: [3.2, 0.6], longestM: [0.4, 0.075], shortestM: [0.06, 0.011],
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
+  // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
+  // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
+  // of one size (the lead's eye: corduroy) where the picture has broken wavelets of mixed length. MOTION 2.2 reads
+  // either way ("spread 20 to 35 degrees either side of the wind"); the reading taken is the one that is nearer the
+  // picture: of each set's pairs of trains, every one in this many stands anywhere from the wind itself out to the
+  // spread's edge, on its own side; the others stay in the band, so at least five stand 20 to 35 degrees off on
+  // each side as before (tests/no-sine.test.ts). 0 puts every train in the band.
+  spreadInsideOf: 2,
   mostShare: 0.2, // no train carries more of the slope's energy than this (MOTION 2.2, METHOD 3: no-sine)
   // The root mean square slope of each set. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast
   // and the length of the bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting
@@ -115,7 +123,14 @@ export const WATER = {
   // takes contrast out of what the water gives back. FITTED to approved Desktop 01 Now: window left 30 px long against
   // the picture's 28 with contrast 1.00 of the picture's, window right 22 against 22 with contrast 0.86 (0.58 before).
   // iPhone's and iPad's numbers moved with the span and are not fitted again: tests/water-measure.mjs says them.
-  chop: { desktop: [1.0, 1.9], ipad: [1.4, 1.35], iphone: [4.7, 2.4] },
+  // D151: the weight moved from the fine set to the long set on all three, with the trains standing all across the
+  // fan (`spreadInsideOf`). The fine set drawn strong gave thin even lines, 1 device px tall, and the hard pale flecks
+  // the ruler counts as bright streaks; the long set, now of mixed bearing, gives broader short-crested shapes with
+  // dark troughs. FITTED to approved Desktop 01 Now, iPad 01 Now and iPhone 01 Now (tests/water-measure.mjs, bright
+  // streaks per 1000 px2, picture then ours): Desktop left 1.61 and 1.65 (5.58 before), iPad near left 1.13 and 0.09
+  // (3.77 before), iPhone near right 7.50 and 19.58 (20.83 before, not met). Desktop's left bands are 42 px long
+  // against 28 (30 before): the price of the streaks, taken because the streaks were the larger fault to the eye.
+  chop: { desktop: [2.7, 0.85], ipad: [2.2, 0.8], iphone: [6.0, 1.2] },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
   // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
   // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
@@ -148,7 +163,10 @@ export const WATER = {
   // gain is low and its waves are long beside the footprint: the lengths stood the same with one read as with
   // four); iPhone's and iPad's chop lies in the long set, which with one read stood as thin level streaks again
   // (iPhone's near right 2 px tall and 18 long against the picture's 4 and 24).
-  footTaps: { desktop: [1, 3], ipad: [4, 4], iphone: [4, 4] },
+  // D151: iPad's reads fitted down from four and four to two and two, for its cost, with the look measured
+  // (tests/water-measure.mjs --layout ipad, picture then ours): near left bands 4 px tall and 4, 30 long and 38;
+  // near right 6 and 6, 44 and 44. iPhone keeps four and four: its near right is still too streaked.
+  footTaps: { desktop: [1, 3], ipad: [2, 2], iphone: [4, 4] },
   mirrorScale: { desktop: 0.5, ipad: 0.5, iphone: 1 / 3 }, // METHOD 16
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
