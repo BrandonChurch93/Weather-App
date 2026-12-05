@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const APPROVED = join(ROOT, 'references', 'approved');
+const CLIPS = 'assets-src/street/'; // where kept footage of the street lives, with its recipe (kit/06-ASSETS.md)
 const WORK = join(ROOT, 'out', 'work', 'animatic');
 const OUT_DIR = join(ROOT, 'out', 'work', 'previews');
 
@@ -80,7 +81,11 @@ export function buildPlan() {
     if (byCue.has(e.at)) problems.push(`cut/ANIMATIC.json: two entries start on ${e.at}`);
     byCue.set(e.at, e);
     if (!list.cues.some((c) => c.id === e.at)) problems.push(`cut/ANIMATIC.json: ${e.at} is not a cue of the cut list`);
-    if (!e.picture === !e.stand_in) problems.push(`cut/ANIMATIC.json: ${e.at} must have a picture or the words of a stand-in, one of the two`);
+    if ([e.picture, e.stand_in, e.clip].filter(Boolean).length !== 1) problems.push(`cut/ANIMATIC.json: ${e.at} must have a picture, the words of a stand-in or a clip, one of the three`);
+    // A clip is kept footage of the street, the one place the film may use it (kit/spec/FILM.md, The street: fallback and proof shot).
+    if (e.clip && !e.clip.startsWith(CLIPS)) problems.push(`cut/ANIMATIC.json: ${e.at}: the clip ${e.clip} is not under ${CLIPS}`);
+    if (e.clip && !existsSync(join(ROOT, e.clip))) problems.push(`cut/ANIMATIC.json: ${e.at}: the clip ${e.clip} is not there`);
+    if (e.clip && !(typeof e.from_s === 'number' && e.from_s >= 0)) problems.push(`cut/ANIMATIC.json: ${e.at}: a clip needs from_s, the second of the clip that stands on the cue`);
     if (e.picture && !manifest.has(e.picture)) problems.push(`cut/ANIMATIC.json: ${e.at}: ${e.picture} is not listed in references/approved/MANIFEST.sha256`);
     if (e.picture && !existsSync(join(APPROVED, e.picture))) problems.push(`cut/ANIMATIC.json: ${e.at}: ${e.picture} is not in references/approved/`);
     if (e.picture && !['contain', 'cover'].includes(e.fit)) problems.push(`cut/ANIMATIC.json: ${e.at}: fit is "${e.fit}", not contain or cover`);
@@ -105,6 +110,8 @@ export function buildPlan() {
       entry: entry ? entry.at : null, entry_from_frame: entryFrom, starts_entry: byCue.has(c.id),
       picture: entry && entry.picture ? entry.picture : null, fit: entry ? entry.fit || null : null, crop: entry ? entry.crop || null : null,
       stand_in: entry && entry.stand_in ? entry.stand_in : null,
+      clip: entry && entry.clip ? entry.clip : null,
+      clip_at_s: entry && entry.clip ? Number((entry.from_s + (from - entryFrom) / pfps).toFixed(6)) : null,
       label: `ANIMATIC   shot ${String(c.shot).padStart(2, '0')}   ${c.id}   ${where}`,
     });
   });
@@ -191,10 +198,10 @@ function main() {
   }
   const pictures = [...new Set(segments.map((s) => s.picture).filter(Boolean))];
   const changes = segments.filter((s) => s.starts_entry).length;
-  console.log(`PASS plan: ${segments.length} cues on ${total} preview frames at ${pfps} a second; ${changes} changes of picture, ${pictures.length} approved pictures, ${new Set(segments.map((s) => s.stand_in).filter(Boolean)).size} stand-in cards; every shot of ${list.shots.length} has a picture or a card`);
+  console.log(`PASS plan: ${segments.length} cues on ${total} preview frames at ${pfps} a second; ${changes} changes of picture, ${pictures.length} approved pictures, ${new Set(segments.map((s) => s.stand_in).filter(Boolean)).size} stand-in cards, ${new Set(segments.map((s) => s.clip).filter(Boolean)).size} clips; every shot of ${list.shots.length} has a picture, a card or a clip`);
   console.log(`NOTE preview-frames: the cut list carries no preview frame for each cue; each is its film frame divided by ${plan.per}, rounded down`);
   if (process.argv.includes('--plan')) {
-    for (const s of segments) console.log(`${String(s.from_frame).padStart(4)} to ${String(s.to_frame - 1).padStart(4)}  ${s.label}  ${s.starts_entry ? '>>' : '  '} ${s.picture ? `${s.picture}${s.crop ? ` crop ${s.crop.join(' ')}` : ''}` : s.stand_in}`);
+    for (const s of segments) console.log(`${String(s.from_frame).padStart(4)} to ${String(s.to_frame - 1).padStart(4)}  ${s.label}  ${s.starts_entry ? '>>' : '  '} ${s.clip ? `${s.clip} from ${s.clip_at_s} s` : s.picture ? `${s.picture}${s.crop ? ` crop ${s.crop.join(' ')}` : ''}` : s.stand_in}`);
     return;
   }
 
@@ -238,9 +245,25 @@ function main() {
   const inputs = [];
   const chains = [];
   const textFiles = [];
+  const clipHashes = {};
+  for (const c of new Set(segments.map((s) => s.clip).filter(Boolean))) {
+    const length = Number(run('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', join(ROOT, c)]).trim());
+    const need = Math.max(...segments.filter((s) => s.clip === c).map((s) => s.clip_at_s + s.frames / pfps));
+    if (!(length >= need)) {
+      console.log(`FAIL clip: ${c} is ${length.toFixed(3)} s long and the cut needs it to ${need.toFixed(3)} s`);
+      process.exit(1);
+    }
+    clipHashes[c] = sha256File(join(ROOT, c));
+    console.log(`PASS clip: ${c} is ${length.toFixed(3)} s long; the cut uses it to ${need.toFixed(3)} s, laid by nearest frame at natural speed`);
+  }
   segments.forEach((s, i) => {
-    const still = stillFor(s, size, textFiles);
-    inputs.push('-framerate', String(pfps), '-i', rel(still)); // the still's clock is the preview's, so every frame keeps its own time
+    if (s.clip) {
+      // Kept footage: the frame that belongs to each preview frame, by nearest frame, at natural speed.
+      inputs.push('-ss', s.clip_at_s.toFixed(6), '-i', s.clip);
+    } else {
+      const still = stillFor(s, size, textFiles);
+      inputs.push('-framerate', String(pfps), '-i', rel(still)); // the still's clock is the preview's, so every frame keeps its own time
+    }
     const labelFile = join(WORK, 'labels', `${String(s.n).padStart(3, '0')}.txt`);
     writeFileSync(labelFile, s.label);
     const off = s.from_frame - s.entry_from_frame;
@@ -248,7 +271,9 @@ function main() {
       ? `zoompan=z='min(1+${rate.toFixed(8)}*(on+${off}),${most})':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${size.width}x${size.height}:fps=${pfps}`
       : `scale=${size.width}:${size.height}:flags=lanczos`;
     const label = `drawtext=font='${LOOK.font}':textfile=${rel(labelFile).replace(/\\/g, '/')}:expansion=none:fontsize=${LOOK.labelPx}:fontcolor=white:box=1:boxcolor=${LOOK.labelPlate}:boxborderw=${LOOK.labelPlatePadPx}:x=${LOOK.labelMarginPx}:y=h-text_h-${LOOK.labelMarginPx}`;
-    chains.push(`[${i}:v]format=rgb24,loop=loop=${s.frames - 1}:size=1:start=0,setpts=N/(${pfps}*TB),${move},${label},setsar=1,format=yuv420p[v${i}]`);
+    chains.push(s.clip
+      ? `[${i}:v]fps=${pfps}:start_time=0,trim=end_frame=${s.frames},setpts=N/(${pfps}*TB),scale=${size.width}:${size.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${size.width}:${size.height},${label},setsar=1,format=yuv420p[v${i}]`
+      : `[${i}:v]format=rgb24,loop=loop=${s.frames - 1}:size=1:start=0,setpts=N/(${pfps}*TB),${move},${label},setsar=1,format=yuv420p[v${i}]`);
   });
   const graph = `${chains.join(';')};${segments.map((_, i) => `[v${i}]`).join('')}concat=n=${segments.length}:v=1:a=0,fps=${pfps},format=yuv420p[v]`;
   const graphFile = join(WORK, 'graph.txt');
@@ -291,6 +316,7 @@ function main() {
       'config/showcase.json': sha256File(join(ROOT, 'config', 'showcase.json')),
       music: music ? { file: config.music.file, sha256: musicSha } : { file: config.music.file, present: false, silent: true },
       pictures: hashes,
+      clips: clipHashes,
     },
     frames: Number(v.nb_read_frames), fps: pfps, width: v.width, height: v.height, seconds: Number(probe.format.duration),
     probe, checks, segments,
