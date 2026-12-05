@@ -11,7 +11,7 @@ import { typeCss, WHITE_COLOUR } from '../src/ui/type/css';
 import { TYPE_WEIGHTS } from '../src/ui/type/font';
 import { contrastOfColour, contrastOfWhiteShare, groundLimit } from '../src/ui/type/legibility';
 import { TYPE_LAYOUTS, TYPE_ROLE_NAMES, TYPE_ROLES } from '../src/ui/type/roles';
-import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, READING_TRACKING_EM, READING_UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
+import { CONTRAST_FLOOR, FONT_PUBLIC_PATH, FONT_WEIGHT_RANGE, HERO_FLOOR_IPHONE_PX, PICTURE_TRACKING_EM, READING_TRACKING_EM, READING_UNIT_WEIGHT, READING_UNIT_GAP_PX, LOOK_VARIABLE, LOOK_WHITE_VARIABLE, TEXT_SIZE_FACTOR, TYPE_SHADOW, TYPE_WHITE_VARIABLE } from '../src/ui/type/settings';
 
 const screens = readFileSync(join(ROOT, 'kit/spec/SCREENS.md'), 'utf8');
 const between = (from: RegExp, to: RegExp): string => {
@@ -138,6 +138,41 @@ describe('the roles of section 8', () => {
       }
       expect(role.usedFor).toBe(cells[6]);
     });
+  });
+
+  it('Desktop 01, 02, 03 and 16: the letters of a headline, a title, the condition, a value, a sentence and the body are pulled together as the pictures have them', () => {
+    // SCREENS 8 names a spacing for the hero numeral and the labels only; the pictures win on look for the rest.
+    // Without it "Denver, Colorado" on Desktop 01 ran 4.6 px wider than the picture's, "Light rain" 5.0 px,
+    // "This week" on Desktop 03 4.5 px and "Storms over Atlanta." on Desktop 16 5.7 px.
+    expect(PICTURE_TRACKING_EM).toEqual({ headline: -0.018, title: -0.012, condition: -0.018, value: -0.006, sentence: -0.004, body: -0.003 });
+    for (const [name, em] of Object.entries(PICTURE_TRACKING_EM)) {
+      expect(TYPE_ROLES[name as keyof typeof TYPE_ROLES].tracking, name).toBeUndefined();
+      expect(css, name).toMatch(new RegExp(`\\.${name} \\{[^}]*\\n {2}letter-spacing: ${String(em).replace('.', '\\.')}em;`));
+    }
+    // The layout drawings behind the pictures carry the same shares, on every layout.
+    for (const layout of ['desktop', 'ipad', 'iphone']) {
+      const drawing = readFileSync(join(ROOT, `references/drafts/layouts/html/${layout}-01.html`), 'utf8');
+      expect(drawing, layout).toMatch(/\.t-title \{[^}]*letter-spacing: -0\.012em/);
+      expect(drawing, layout).toMatch(/\.hero \.cond \{[^}]*letter-spacing: -0\.018em/);
+      expect(drawing, layout).toMatch(/\.t-val \{[^}]*letter-spacing: -0\.006em/);
+      expect(drawing, layout).toMatch(/\.t-sent \{[^}]*letter-spacing: -0\.004em/);
+      expect(drawing, layout).toMatch(/\.t-body {2}\{[^}]*letter-spacing: -0\.003em/);
+      expect(drawing, layout).toMatch(/\.t-unit \{[^}]*letter-spacing: 0;/);
+    }
+    // SCREENS 8's own two stand, and a unit inside a value keeps its letters as written.
+    expect(css).toMatch(/\.heroNumeral \{[^}]*letter-spacing: -0\.05em;/);
+    expect(css).toMatch(/\.label \{[^}]*letter-spacing: 0\.06em;/);
+    expect(css).toMatch(/\.unit \{[^}]*letter-spacing: 0em;/);
+    for (const name of ['line', 'rowWord', 'secondLine', 'chanceOfRain']) expect(css, name).not.toMatch(new RegExp(`\\.${name} \\{[^}]*letter-spacing`));
+  });
+
+  it('Desktop 04 to 08: the unit beside the large value is weight 420, heavier than the number, as the pictures have it', () => {
+    // SCREENS 8 gives the reading 300 and its unit a size and a share of white. MEASURED on the five pictures:
+    // "mph", "%", "in" and "PM" at 420; at 300 ours carried 22 to 27% less ink.
+    expect(READING_UNIT_WEIGHT).toBe(420);
+    expect(css).toMatch(/\.readingUnit \{[^}]*font-weight: 420;/);
+    expect(css).toMatch(/\.reading \{[^}]*font-weight: 300;/);
+    expect(TYPE_ROLES.reading.weight).toBe(300);
   });
 
   it('holds the parts of the table that are not a plain size', () => {

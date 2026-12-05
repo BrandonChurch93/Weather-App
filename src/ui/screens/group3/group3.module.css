@@ -21,7 +21,8 @@
 .grip { position: absolute; z-index: 1; left: 0; top: 0; touch-action: none; cursor: grab; }
 .closeFace { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; background: rgb(255 255 255 / 0.12); border: 1px solid rgb(255 255 255 / 0.2); }
 .words { margin: 0; white-space: normal; overflow-wrap: break-word; }
-.hazard { color: #fff; }
+/* The hazard: full white (SCREENS 4) at weight 500, as Desktop 14, iPad 14 and iPhone 14 have it; the other parts keep the body's 450. */
+.hazard { color: #fff; font-weight: 500; }
 .office { color: rgb(255 255 255 / 0.74); }
 .beside { display: flex; align-items: baseline; }
 .beside > .sideLabel { flex: none; }

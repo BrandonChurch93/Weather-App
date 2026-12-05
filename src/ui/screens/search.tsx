@@ -17,7 +17,7 @@ const ASK = { glyph: 24, gap: 8 };
 /** For `screenIcons`: the `pin`'s side, and the left inset of a wide row's words, where the glyph starts. */
 export const ASK_GLYPH = ASK.glyph;
 export const WIDE_LEFT = WIDE.left;
-/** The letters not typed yet: quieter, at this share of white. */
+/** The letters not typed yet: quieter, at this share of white, at the name's own weight (Desktop 15: "ttle" of "Seattle" is as heavy as "Sea"). */
 const QUIET = 0.74;
 
 /** The name with the typed letters lit: "Sea" white in "Seattle", the rest quieter. */
@@ -26,7 +26,7 @@ function Name({ name, typed }: { name: string; typed: string }) {
   return (
     <T role="value">
       {name.slice(0, hit)}
-      {hit < name.length ? <span className={whiteAt(QUIET).className} style={{ ...whiteAt(QUIET).style, fontWeight: 500 }}>{name.slice(hit)}</span> : null}
+      {hit < name.length ? <span className={whiteAt(QUIET).className} style={whiteAt(QUIET).style}>{name.slice(hit)}</span> : null}
     </T>
   );
 }
@@ -178,7 +178,7 @@ function parts(props: ScreenProps): ScreenPart[] {
             {lit ? <span data-lit="" style={{ position: 'absolute', left: 0, right: 0, top: -WIDE.plate * s, bottom: -WIDE.plate * s, borderRadius: 14 * s, background: 'rgb(255 255 255 / 0.1)', border: `${Math.max(1, s)}px solid rgb(255 255 255 / 0.12)` }} /> : null}
             <Put frame={frame} x={WIDE.left} y={WIDE.name}><Name name={row.name.text} typed={typed} /></Put>
             {row.state ? <Put frame={frame} x={WIDE.left} y={WIDE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
-            {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+            {row.temp ? <Put frame={frame} x={fieldWidth / s - 2 * WIDE.inset - WIDE.left} y={WIDE.temp} align="right"><T role="value">{row.temp.text}</T></Put> : null}
           </Box>
         ),
       });
@@ -234,7 +234,7 @@ function parts(props: ScreenProps): ScreenPart[] {
         <Box fill>
           <Put frame={frame} y={PHONE.name}><Name name={row.name.text} typed={typed} /></Put>
           {row.state ? <Put frame={frame} y={PHONE.state}><T role="secondLine">{row.state.text}</T></Put> : null}
-          {row.temp ? <Put frame={frame} x={width / s} y={PHONE.temp} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put> : null}
+          {row.temp ? <Put frame={frame} x={width / s} y={PHONE.temp} align="right"><T role="value">{row.temp.text}</T></Put> : null}
           {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, top: hairline, height: 1, background: 'rgb(255 255 255 / 0.12)' }} /> : null}
         </Box>
       ),
