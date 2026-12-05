@@ -38,3 +38,12 @@ export const shippedPlaces = async (): Promise<unknown | null> => {
   const load = Object.values(PLACES)[0];
   return load ? load() : null;
 };
+
+// FIELDS: the `pres` pictures of the shipped sets, each a file of the site named by its address.
+const PRES = import.meta.glob<string>(['../../data/showcase/day/fields/**/pres*.png', '../../data/showcase/kinds/*/fields/**/pres*.png'], { query: '?url', import: 'default' });
+
+/** The address, on the app's own origin, of a shipped `pres` picture; null when it is not shipped. */
+export const shippedPictureAddress = async (address: string): Promise<string | null> => {
+  const load = PRES[`${FROM_HERE}${address}`];
+  return load ? load() : null;
+};
