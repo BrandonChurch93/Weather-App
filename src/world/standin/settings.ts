@@ -193,3 +193,6 @@ export const RING_TUBE_SHARE = 0.04;
 
 /** A round shape's brightness from its foot to its top, as shares of the part's colour, so its form can be read. */
 export const ROUND_SHADES = [0.6, 1] as const;
+
+/** The ground the stand-in drawer clears to when it draws a frame alone (`drawer: 'standins'` in src/world/index.ts): black. */
+export const ALONE_GROUND_COLOUR = 0x000000;
