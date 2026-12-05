@@ -1,0 +1,61 @@
+// cloud-steady (kit/03-METHOD.md part 2): two draws of one frame are identical; nothing is reseeded, nothing reads a clock.
+import { describe, expect, it } from 'vitest';
+import { VAPOUR as GLSL, VAPOUR_FRAG } from '../src/world/glass/vapour';
+import { VAPOUR } from '../src/world/vapour/settings';
+import { buildVapourNoiseData } from '../src/world/vapour/noise';
+import { box, lightOfTheMoment, model, SEED, SOURCES } from './cloud-shared';
+
+describe('cloud-steady', () => {
+  it('no source of the vapour reads a clock or the browser\'s own random numbers', () => {
+    for (const { file, text } of SOURCES) expect(text, file).not.toMatch(/Math\.random|Date\.now|performance\.now|new Date\(/);
+  });
+  it('the noise is 64x64x64 of four channels, the same bytes for the same seed, other bytes for another, every channel in use', () => {
+    const a = buildVapourNoiseData(SEED), b = buildVapourNoiseData(SEED), c = buildVapourNoiseData(SEED + 1);
+    expect(VAPOUR.noise.size).toBe(64);
+    expect(a.length).toBe(64 * 64 * 64 * 4);
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(true);
+    expect(Buffer.from(a).equals(Buffer.from(c))).toBe(false);
+    for (let ch = 0; ch < 4; ch++) {
+      let lo = 255, hi = 0, sum = 0;
+      for (let i = ch; i < a.length; i += 4) { lo = Math.min(lo, a[i]); hi = Math.max(hi, a[i]); sum += a[i]; }
+      expect(lo).toBe(0); expect(hi).toBe(255);
+      const mean = sum / (a.length / 4); expect(mean).toBeGreaterThan(40); expect(mean).toBeLessThan(215);
+    }
+  });
+  it('the noise tiles: the last cell meets the first without a seam', () => {
+    const a = buildVapourNoiseData(SEED); const n = 64;
+    let seam = 0, inside = 0, count = 0;
+    for (let z = 0; z < n; z += 3) for (let y = 0; y < n; y += 3) {
+      const at = (x: number) => a[4 * (x + n * (y + n * z))];
+      seam += Math.abs(at(n - 1) - at(0)); inside += Math.abs(at(31) - at(32)); count++;
+    }
+    expect(seam / count).toBeLessThan(2 * (inside / count) + 2);
+  });
+  it('each ray starts at an offset from a pattern that reads the pixel alone, the same on every frame', () => {
+    const ign = GLSL.match(/float ign\(vec2 p\)\{[^}]*\}/)?.[0] ?? '';
+    expect(ign).not.toBe('');
+    expect(ign).not.toMatch(/uLoop|uTime|uFrame|uSeed/);
+    expect(VAPOUR_FRAG).toMatch(/marchVapour\(vWp, V, uVSteps, ign\(gl_FragCoord\.xy\)\)/);
+    expect(GLSL).toMatch(/float\(i\) \+ jitter/);
+  });
+  it('the steps are METHOD\'s: 48 desktop, 32 iPad, 20 iPhone, 96 in capture, 6 toward the light', () => {
+    expect(VAPOUR.steps).toEqual({ desktop: 48, ipad: 32, iphone: 20, capture: 96 });
+    expect(VAPOUR.lightSteps).toBe(6);
+    expect([VAPOUR.hgForward, VAPOUR.hgBack]).toEqual([0.8, -0.3]);
+  });
+  it('the model: one ray marched twice gives the same light, to the last bit', () => {
+    const m = model(), L = lightOfTheMoment();
+    for (let i = 0; i < 12; i++) {
+      const ro: [number, number, number] = [box.x0 + ((i + 0.5) / 12) * (box.x1 - box.x0), m.middle[1], box.z1];
+      expect(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L)).toEqual(m.march(ro, [0, 0, -1], 24, 0.37, 0.25, L));
+    }
+  });
+  it('by kind: thunderstorm is three times as dense as the look sample\'s kind and has the darker base; fair weather is thinner and brighter', () => {
+    const k = VAPOUR.kinds;
+    expect(k.thunderstorm.dense / k.rainbow.dense).toBe(3);
+    expect(k.thunderstorm.darkBase).toBeGreaterThan(k.rainbow.darkBase);
+    expect(k.fair.dense).toBeLessThan(k.rainbow.dense);
+    expect(k.fair.bright).toBeGreaterThan(k.rainbow.bright);
+  });
+  it.todo('drawn: two draws of one frame are the same picture (npm run determinism draws the app\'s frames twice; a check of the cloud\'s own box waits for a test that draws on a graphics card)');
+});

@@ -280,3 +280,32 @@ describe('group 3 files', () => {
     }
   });
 });
+
+describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
+  it('comes to rest where R30 says: at rest, raised, or closed past top 500', async () => {
+    const { sheetRest } = await import('../src/ui/screens/group3/sheet');
+    const { SHEET, SHEET_CLOSE_TOP, SHEET_UP_TOP } = await import('../src/ui/screens/group3/places');
+    expect([SHEET.iphone.box.top, SHEET_UP_TOP, SHEET_CLOSE_TOP]).toEqual([371, 104, 500]);
+    const up = SHEET_UP_TOP - 371;
+    const shut = SHEET_CLOSE_TOP - 371;
+    expect(sheetRest(0, up, shut)).toBe(0);
+    expect(sheetRest(60, up, shut)).toBe(0);
+    expect(sheetRest(129, up, shut)).toBe(0);
+    expect(sheetRest(130, up, shut)).toBe('closed');
+    expect(sheetRest(-100, up, shut)).toBe(0);
+    expect(sheetRest(-140, up, shut)).toBe(up);
+    expect(sheetRest(up, up, shut)).toBe(up);
+  });
+
+  it('keeps Tab inside the dialog', async () => {
+    const { nextStop } = await import('../src/ui/screens/group3/sheet');
+    expect(nextStop(1, -1, false)).toBe(0);
+    expect(nextStop(1, 0, false)).toBe(0);
+    expect(nextStop(1, 0, true)).toBe(0);
+    expect(nextStop(3, 2, false)).toBe(0);
+    expect(nextStop(3, 0, true)).toBe(2);
+    expect(nextStop(3, 1, false)).toBeNull();
+    expect(nextStop(3, -1, true)).toBe(2);
+    expect(nextStop(0, -1, false)).toBe(-1);
+  });
+});

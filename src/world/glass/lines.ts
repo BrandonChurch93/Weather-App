@@ -1,5 +1,5 @@
 // The glass's bright lines as plain numbers (lead's ruling D63): the same closed forms the glass's shader draws
-// (./shaders.ts: bodyLight, lineLobe, glintLobe, lineShare), so a check can hold them without drawing a frame.
+// (./shaders.ts: bodyLight, lineLobe, glintLobe, wallPlace, wallShapes, skyDome), so a check can hold them without drawing a frame.
 // Every term is the ONE body of light() times a share; with that body's strength at zero each gives exactly zero.
 import { GLASS } from './settings';
 
@@ -25,14 +25,36 @@ export function pathAt(b: number, R: number, Ri: number, ior: number = GLASS.ior
   return R * c - Math.sqrt(Math.max(Ri * Ri - R * R * s * s, 0));
 }
 
-/** sunLine's share by the wall's path: the first line at the outline (only where the ray cannot enter the hollow) and the second where the path meets the hollow. */
-export function lineShare(t1: number, R: number, Ri: number, inHollow: boolean): number {
-  const tEdge = pathAtEdge(R, Ri), tHollow = pathAtHollow(R, Ri), w = R - Ri;
-  const off = (t1 - tHollow) / Math.max(GLASS.sunLineSecond.width * w, 1e-6);
-  const second = GLASS.sunLineSecond.gain * Math.exp(-off * off);
-  if (inHollow) return second;
-  const q = Math.min(Math.max((t1 - tHollow) / Math.max(tEdge - tHollow, 1e-6), 0), 1);
-  return second + Math.pow(q, GLASS.sunLine.sharp);
+const smooth = (a: number, b: number, x: number) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+
+/** The wall's place under a pixel: 0 at the outline, 1 where the hollow begins, more over the hollow. ci is the cosine between the view ray and the face. */
+export function wallPlace(ci: number, R: number, w: number): number {
+  return (R - R * Math.sqrt(Math.max(1 - ci * ci, 0))) / Math.max(w, 1e-6);
+}
+
+/** The three soft shapes on the wall's place: the first line at the outline, the wall's own band, the second line where the hollow begins. */
+export function wallShapes(place: number): { first: number; wall: number; second: number } {
+  const f = GLASS.lineFirst, b = GLASS.lineWall, so = (place - GLASS.lineSecond.at) / Math.max(GLASS.lineSecond.width, 1e-6);
+  return { first: f.floor + (1 - f.floor) * (1 - smooth(f.from, f.to, place)), wall: smooth(b[0], b[1], place) * (1 - smooth(b[2], b[3], place)), second: Math.exp(-so * so) };
+}
+
+/** sunLine's share at a place on the wall. */
+export function lineShare(place: number): number {
+  const k = wallShapes(place);
+  const at = GLASS.lineSecond.at, s = GLASS.sunLine;
+  return s.first * k.first * (place <= 1 ? 1 : 0) + s.wall * k.wall + s.second * k.second + s.floor * (1 - smooth(at, at + GLASS.lineSecond.width, place));
+}
+
+/** skyLine's share at a place on the wall: the same shapes with the sky's shares, and its small share over the hollow. */
+export function skyShare(place: number): number {
+  const k = wallShapes(place), at = GLASS.lineSecond.at;
+  return k.first * (place <= 1 ? 1 : 0) + GLASS.skyLine.wall * k.wall + GLASS.skyLine.second * k.second + GLASS.skyLine.inside * smooth(at, at + GLASS.lineSecond.width, place);
+}
+
+/** skyLine: the sky's dome as the panorama's soft copy gives it (dome), let out by the wall at this place. Black sky, no line. */
+export function skyLine(dome: V3, place: number): V3 {
+  const k = GLASS.skyLine.gain * skyShare(place);
+  return [dome[0] * k, dome[1] * k, dome[2] * k];
 }
 
 /** sunLine's forward lobe about the sun's direction: view ray V, the face's direction N, the way to the sun S (unit). */
@@ -42,8 +64,8 @@ export function lineLobe(V: V3, N: V3, S: V3): number {
 }
 
 /** sunLine: the light the wall lets out, for a body of light of this colour (already dimmed as light() gives it). */
-export function sunLine(sun: V3, V: V3, N: V3, S: V3, t1: number, R: number, Ri: number, inHollow: boolean): V3 {
-  const k = GLASS.sunLine.gain * lineLobe(V, N, S) * lineShare(t1, R, Ri, inHollow);
+export function sunLine(sun: V3, V: V3, N: V3, S: V3, place: number): V3 {
+  const k = GLASS.sunLine.gain * lineLobe(V, N, S) * lineShare(place);
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 

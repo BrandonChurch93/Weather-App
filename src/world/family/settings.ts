@@ -1,0 +1,162 @@
+// Named settings of the small family: the row of plates and the icons over them (kit/03-METHOD.md part 11,
+// kit/spec/MOTION.md 2.5, 4 and 7.2). Sizes the kit names by a config key come through the stage, never from here.
+
+/** STAND-IN, flagged: the showcase moment's seven codes, TODAY to WED (kit/sheets/rainbow.md 4.8). Used only where an icon object carries `code: null`; the stage will pass `day[d].icon`. */
+export const STAND_IN_SHOWCASE_CODES: readonly string[] = ['I12', 'I01', 'I03', 'I01', 'I17', 'I12', 'I03'];
+/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the family draws its full motion. */
+export const STAND_IN_REDUCED_MOTION = false;
+/** STAND-IN, flagged: the glass dress takes no moving positions, so each drop of a rain icon is one draw (over the table's 2 draws an object). */
+export const STAND_IN_DROP_DRAWS = true;
+
+/** STAND-IN, flagged: the sun's amber ball is a solid and its clear rays a shell, two dresses, so the sun behind a cloud (I03) makes three draws at medium size (over the table's 2). */
+export const STAND_IN_SUN_DRAWS = true;
+
+/** Lead's ruling D77: the picture wins over METHOD part 1's word "light" on Desktop and iPad. Medium bodies are drawn at grade `full`; bodies drawn 48 CSS px wide or less stay `light`. */
+export const GRADE = { medium: 'full', small: 'light' } as const;
+/** READ in src/world/glass/shaders.ts: the glass bends by a ball of at least this radius, metres, whatever radius a mesh gives. The family's bodies are all smaller, so a path through one of its solids is at most twice this. */
+export const GLASS_FLOOR_RADIUS_M = 0.02;
+
+/** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
+export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
+export type BuiltCode = (typeof BUILT_CODES)[number];
+
+/** The table of METHOD part 11. */
+export const BUDGET = {
+  medium: { triangles: 6000, draws: 2, onScreen: 14 },
+  small: { triangles: 1200, draws: 1, onScreen: { desktop: 16, ipad: 16, iphone: 12 } },
+  /** An object drawn this wide or less is small (law M9). CSS px. */
+  smallPx: 48,
+  /** No feature finer than this at the drawn size (law M9). CSS px. */
+  finestPx: 1.5,
+} as const;
+
+// The plate. MEASURED by eye on references/approved/icons/platform I01 at its full 2816 px: the plate is 1277 px wide;
+// its rolled rim is about 64 px wide (0.05 of the width) and stands about 15 px (0.012) over the dished top; one fine
+// ring lies about 96 px (0.075) inside the outer edge; about 103 px of its side (0.08) stand over the water. The
+// stage gives a thickness of 0.12 of the width, so a third of it rides under the surface.
+export const PLATE = {
+  /** The share of the thickness under the resting water. The stage stands the plate's foot on the water; the drawer lowers it by this. */
+  draughtShare: 0.33,
+  /** Shares of the plate's width: the rolled rim's width, how far the dished top lies under the rim's crown, where the fine ring lies inside the outer edge, and the ring's width and height. */
+  rimWidthShare: 0.05, dishDepthShare: 0.012, ringAtShare: 0.075, ringWidthShare: 0.012, ringHeightShare: 0.003,
+  /** The foot's rounding radius as a share of the thickness. */
+  footRoundShare: 0.25,
+  /**
+   * The body the glass draws it as. A cast plate is solid, but the one glass bends a solid as a ball (a flat face
+   * reads as a thick lens that shows the sky turned over: MEASURED on the stills of c0982e5, the cream tops). As a
+   * shell with a thick wall the glass reads the plate's true far side, so the water under it is seen through it.
+   * To go back to `solid` when the glass has a slab body.
+   */
+  body: 'shell', wallShare: 0.12,
+  /** Steps round the plate and along each rounding. */
+  steps: 64, arcSteps: 6, rimSteps: 8,
+  /** MOTION 2.5: rise and sink as a share of the width, tip in degrees, 1 cycle a loop, each plate this share of a loop behind its upwind neighbour. */
+  riseShare: 0.015, tipDeg: 0.8, cycles: 1, lagShare: 1 / 7,
+  /** The tip leads the rise by a quarter cycle: a float tips to the slope of the swell, which is steepest as it rises. */
+  tipLead: 0.25,
+  /** MOTION 2.5, reduced motion: rise and tip at half size. */
+  reducedShare: 0.5,
+} as const;
+
+// The icon over a plate. MEASURED by eye on the same pictures and on Desktop 01 Now: the sun with its rays is 0.50 of
+// its plate's width and the cloud 0.64; the centre stands 0.53 of the width over the water. On Desktop 01 Now, the row
+// as the app shows it, the cloud is 0.67 of its plate and the sun 0.62: the row's picture is the one followed.
+export const ICON = {
+  /** The icon's width as a share of its plate's width (agreed with the stager of Now: sized from the plate, not from the icon's box). */
+  spanShare: 0.68,
+  /** MOTION 2.4: `hover` as a share of the icon's height, 1 cycle a loop; 7.2: each plate's starts this share of a loop after the one on its left. */
+  hoverShare: 0.03, hoverCycles: 1, hoverLagShare: 1 / 7,
+  /** A shell's wall as a share of the lobe's radius. METHOD part 1 says 4%; the pictures of the icons show a wall near a tenth of the lobe, and the large cloud's is set from its picture the same way. */
+  wallShare: 0.1,
+} as const;
+
+// The sun. MEASURED by eye on icons/platform I01 at full size (the sun is 640 px from ray tip to ray tip): 14 rays
+// (the kit's 12 are the large Sunny showcase's, MOTION 4.5; this picture is the small sculpture's own); the ball's
+// radius 150 px (0.235 of the whole), a thin ring round it to 165 px; a ray's foot about 55 px wide and its tip
+// about 20 px, round; the tips stand 292 to 330 px from the centre, read clockwise from the top one.
+export const SUN = {
+  rays: 14,
+  /** Each ray's reach as a share of the longest, clockwise from the top (I01). */
+  reach: [1, 0.89, 0.95, 0.94, 0.91, 0.93, 0.93, 0.97, 0.88, 0.94, 0.9, 0.95, 0.92, 0.91],
+  /** Each ray's bend, to its left (+) or right (-), as a share of its length (by eye off I01: slight, never the same way round). */
+  bend: [0, 0.07, -0.05, 0.06, 0.07, -0.06, 0.05, 0, -0.07, 0.06, -0.05, 0.07, -0.06, 0.05],
+  /** Shares of the sun's whole width (ray tip to ray tip): the ball's radius, the ring's centre line and its tube's radius, where a ray starts and the longest ends, a ray's radius at its widest, and its round tip's radius as a share of that. */
+  ballShare: 0.235, ringAtShare: 0.246, ringTubeShare: 0.012, rayFromShare: 0.25, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
+  /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
+  turnsPerLoop: 1,
+  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's middle. A starting number set against I01's middle (about 240, 150, 50 of 255 before a bright horizon). */
+  amberAcross: [0.03, 0.4, 1.4],
+  /** The sun's width as a share of the icon's span, alone (I01) and behind a cloud (I03). */
+  aloneShare: 0.92, behindShare: 0.6,
+  steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
+  /**
+   * The body the glass draws the ball as at medium size. A cast ball is solid, but the one glass lands a solid ball's
+   * leaving ray 2.5 m off, on the dark sky or sea (MEASURED on the still of the first shapes: a near-black ball with
+   * a gold rim). As a shell the ball shows the bright water behind it through amber, and the wall's
+   * long path at the outline is the darker red ring of the picture. To go back to `solid` when the glass lands it nearer.
+   */
+  ballBody: 'shell', ballWallShare: 0.12,
+} as const;
+
+// The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
+// in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
+// lobe at the left (-0.36, -0.13, radius 0.14), the tall one (-0.09, 0.10, 0.21), a shoulder (0.22, 0.04, 0.14), a low
+// lobe at the right (0.37, -0.14, 0.13), a flat foot at -0.30; three more fill the foot.
+export const CLOUD = {
+  lobes: [
+    [-0.355, -0.13, 0, 0.145],
+    [-0.09, 0.09, 0, 0.22],
+    [0.2, 0.03, 0, 0.155],
+    [0.365, -0.14, 0, 0.135],
+    [0.0, -0.13, 0.02, 0.17],
+    [-0.18, -0.14, 0.02, 0.16],
+    [0.18, -0.15, 0.02, 0.15],
+  ],
+  /** The lobe builder works in the large cloud's metres (its seam width and steps are absolute), so the icon's cloud is built this wide and scaled down. */
+  builtWidthM: 0.6,
+  detail: { medium: 12, small: 4 },
+  /** Vertices nearer than this, in built metres, are one vertex (the builder gives every triangle its own three). */
+  weldM: 2e-5,
+  /** The cloud's width as a share of the icon's span, alone and in front of a sun. */
+  aloneShare: 1, beforeSunShare: 0.8,
+  /** MOTION 4.5, I03: the cloud slides this far each way across the sun, as a share of the span (0.02 m on the 0.6 m sculpture). */
+  slideShare: 0.02 / 0.6, slideCycles: 1,
+  /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
+  smokeAcross: [1.0, 1.0, 0.9],
+} as const;
+
+// The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
+// foot at -0.235, -0.02 and +0.195 of the cloud's width, 87, 132 and 80 px long, each a thin neck with a round head
+// about 16 px in radius.
+export const DROPS = {
+  /** MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, its start in the cycle, and its length as a share of the longest. */
+  lanes: [{ x: -0.02, start: 0, reach: 1 }, { x: -0.235, start: 1 / 3, reach: 0.66 }, { x: 0.195, start: 2 / 3, reach: 0.6 }],
+  /** Shares of the span: the longest drop's height, the round head's radius, the neck's radius, and how far a hanging drop's top stands inside the cloud's foot. */
+  heightShare: 0.32, headShare: 0.04, neckShare: 0.011, intoCloudShare: 0.05,
+  /** At small size a drop is a plain tear: its widest radius as a share of its height. */
+  radiusShare: 0.24,
+  /** Cycles a loop, and the shares of a cycle a drop swells under the cloud and falls; the rest it lies on the plate and sinks into the bead of water there. */
+  cycles: 2, swellShare: 0.45, fallShare: 0.4,
+  steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
+} as const;
+
+export const BOLT = {
+  /** The outline, counter-clockwise, in shares of the bolt's height about its middle (read by eye off I17). */
+  outline: [[-0.1, 0.5], [-0.3, -0.06], [-0.04, -0.06], [-0.24, -0.5], [0.3, 0.1], [0.06, 0.1], [0.28, 0.5]],
+  /** Its depth and its height as shares of its height and of the span. */
+  depthShare: 0.16, heightShare: 0.44,
+  /** How far the cap's edge leans outward: the share of the outline's direction in a cap vertex's normal. */
+  bevel: 0.6,
+  /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
+  narrowShare: 0.2,
+  /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
+  pulsesPerLoop: 2,
+} as const;
+
+/** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
+export const PLACES = {
+  I01: { sun: [0, 0, 0] },
+  I03: { sun: [0.17, 0.14, -0.12], cloud: [-0.09, -0.1, 0.1] },
+  I12: { cloud: [0, 0.16, 0] },
+  I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
+} as const;

@@ -17,7 +17,7 @@ describe('glass dressed on any closed mesh', () => {
 
   it('gives every body the bright lines of the one light', () => {
     for (const src of [glassFrag(1, false, 'solid', false), glassFrag(0, false, 'shell', false)]) {
-      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * lineLobe(V, N, L.sunDir) * lineShare);');
+      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * lineLobe(V, N, L.sunDir) * sunShare) + skyDome(N) * (uSkyLine.x * skyShare);');
       expect(src).toContain('sunNow * glintLobe(rd, L.sunDir)');
     }
   });
