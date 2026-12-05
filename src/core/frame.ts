@@ -46,6 +46,20 @@ export interface WorldFormat {
   capture: boolean;
   /** The diagnostic view asked for (`standins` and the rest), or null. */
   diagnostic: string | null;
+  /**
+   * Where the interface's own hour ring stands on this frame (O13, D153): the middle of the circle and the radius of
+   * its centre line, CSS px of the frame, from the layout's own arithmetic. The stage stands the world's ring on it.
+   * Null or absent: the frame has no such word, and the stage takes the config's `camera.ring.<layout>.seen`, scaled
+   * to the frame's width, as on the three reference frames. A layout with no ring (Desktop) is null.
+   */
+  ring?: WorldRing | null;
+}
+
+/** A ring on the frame, CSS px of the frame. */
+export interface WorldRing {
+  x: number;
+  y: number;
+  radiusPx: number;
 }
 
 /** The place whose sky this is. */

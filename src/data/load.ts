@@ -31,6 +31,8 @@ export interface SetPlace {
   longitude: number;
   /** False for a place the set holds for Search alone (10.3, D33). Absent means saved. */
   saved?: boolean;
+  /** The height of the ground in metres, where the set's manifest gives it (5.2, D16: Denver on the showcase day). */
+  elevationM?: number;
 }
 export interface Manifest {
   instantMs: number | null;
@@ -94,7 +96,8 @@ export function parseManifest(raw: unknown, files: Record<string, unknown> = {})
     latitude ??= point?.latitude ?? null;
     longitude ??= point?.longitude ?? null;
     if (latitude === null || longitude === null) continue;
-    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false) });
+    const elevationM = isObject(entry) ? numberOf(entry.elevationM) : null;
+    places.push({ id, name: (isObject(entry) ? textOf(entry.name) : null) ?? point?.city ?? null, state: (isObject(entry) ? textOf(entry.state) : null) ?? point?.state ?? null, latitude, longitude, saved: savedIds ? savedIds.includes(id) : !(isObject(entry) && entry.saved === false), ...(elevationM === null ? {} : { elevationM }) });
   }
   const current = raw.currentPlace;
   return {
@@ -259,7 +262,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const alerts = read(set.files, path.alerts, parseAlerts);
   const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
-    const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace };
+    // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
+    // place's own reply gives it, and a recorded day keeps what its reply gives.
+    const meta: PlaceMeta = { id: place.id, name: place.name, state: place.state, latitude: place.latitude, longitude: place.longitude, isCurrent: place.id === currentPlace, ...(way === 'showcase' && place.elevationM !== undefined ? { elevationM: place.elevationM } : {}) };
     return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, auroraA: auroraAt(aurora, place.latitude, place.longitude, instantMs), pressureSteps: options.pressureSteps?.[place.id] ?? null, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);

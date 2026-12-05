@@ -29,7 +29,8 @@
   --type-label: 12;
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 8;
+  --type-reading-unit-gap: 7.5;
+  --type-reading-percent-gap: 1.5;
   --type-unit-gap: 3;
 }
 
@@ -52,7 +53,8 @@
   --type-label: 12;
   --type-chance-of-rain: 13;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 8;
+  --type-reading-unit-gap: 7.5;
+  --type-reading-percent-gap: 1.5;
   --type-unit-gap: 3;
 }
 
@@ -75,7 +77,8 @@
   --type-label: 11;
   --type-chance-of-rain: 12;
   --type-reading-tracking: -0.035;
-  --type-reading-unit-gap: 5.5;
+  --type-reading-unit-gap: 5.8;
+  --type-reading-percent-gap: 1.2;
   --type-unit-gap: 2;
 }
 
@@ -190,7 +193,7 @@
   font-size: calc(var(--type-line) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  --type-white: 1;
+  --type-white: 0.88;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
@@ -198,7 +201,7 @@
   font-size: calc(var(--type-row-word) * 1px * var(--type-s) * var(--type-f));
   line-height: 1.25;
   font-weight: 500;
-  --type-white: 0.74;
+  --type-white: 0.82;
   color: rgb(255 255 255 / calc(var(--type-white) + (var(--look-white, var(--type-white)) - var(--type-white)) * var(--look, 0)));
 }
 
@@ -246,14 +249,14 @@
   color: #9ad6ff;
 }
 
-/* "%" on a reading sits 1 px after the number. */
+/* "%" sits 1 px after a small number, and after the large value by the layout's own gap. */
 
 .unit.percent {
   margin-left: calc(1px * var(--type-s));
 }
 
 .readingUnit.percent {
-  margin-left: calc((1 - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
+  margin-left: calc((var(--type-reading-percent-gap) - var(--type-reading-tracking) * var(--type-reading)) * 1px * var(--type-s));
 }
 
 /* A piece at its own share of white: a word inside a role, or a drawn mark in a control whose paths take currentColor. It sets --type-white on itself and wears the look under the pointer as the roles do. */

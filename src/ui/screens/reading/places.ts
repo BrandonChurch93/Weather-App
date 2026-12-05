@@ -70,17 +70,29 @@ export const SHORT_TOP = 68;
 /** The least frame height at which the Short layout keeps its hour chart. */
 export const SHORT_CHART_LEAST = 400;
 
+/**
+ * The share of a layout's `hang` the large value takes by its first figure: a figure with less empty space on its
+ * left hangs less. MEASURED on the fifteen pictures 04 to 08: "9", "29.92" and "8:30" hang 2.4 px on Desktop and
+ * iPad and 1.8 px on iPhone (the whole hang); "71" hangs 1.5 and 1.1 px; "16" hangs 1.8 and 1.4 px.
+ */
+export const HANG_SHARE: Readonly<{ [figure: string]: number }> = { '7': 0.625, '1': 0.75 };
+
+/** The hang of a large value that reads `text`, as a share of the layout's `hang`. */
+export function hangShare(text: string): number {
+  return HANG_SHARE[text.charAt(0)] ?? 1;
+}
+
 export const READING_PLACES: Record<LayoutName, ReadingPlaces> = {
   desktop: {
-    left: 50, top: 124, glyph: 20, glyphGap: 4, reading: 156, hang: 2.5, line: 225, sentence: 260, facts: 310, fact: 130, factGap: 1.5,
+    left: 50, top: 124, glyph: 20, glyphGap: 4, reading: 156, hang: 2.4, line: 225, sentence: 260, facts: 310, fact: 130, factGap: 1.5,
     chart: { x: 42, step: 52, values: 384, labels: 452, drop: [1, 0], band: 414, bandHeight: DOT_BAND, labelled: ALL, from: 'top' },
   },
   ipad: {
-    left: 44, top: 118, glyph: 20, glyphGap: 4, reading: 150, hang: 2.5, line: 219, sentence: 254, facts: 300, fact: 130, factGap: 1.5,
+    left: 44, top: 118, glyph: 20, glyphGap: 4, reading: 150, hang: 2.4, line: 219, sentence: 254, facts: 300, fact: 130, factGap: 1.5,
     chart: { x: 36, step: 52, values: 364, labels: 420, drop: [1, 0], band: 392, bandHeight: DOT_BAND_IPAD, labelled: ALL, from: 'top' },
   },
   iphone: {
-    left: 20, top: 120, glyph: 18, glyphGap: 4, reading: 146, hang: 2, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
+    left: 20, top: 120, glyph: 18, glyphGap: 4, reading: 146, hang: 1.8, line: 197, sentence: 227, facts: 264, fact: 118, factGap: 0.5,
     chart: { x: 15, step: 45.6, values: 648, labels: 706, drop: [0, 1], band: 675, bandHeight: DOT_BAND_IPHONE, labelled: EVERY_OTHER, from: 'bottom' },
   },
   short: {
