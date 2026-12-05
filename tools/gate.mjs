@@ -1,4 +1,4 @@
-// npm run gate -- --phase 0   (or --phase 1)
+// npm run gate -- --phase 0   (or --phase 1, or --phase 2 [--long] [--no-lock])
 // One pass or fail line for each line of a phase's gate (kit/08-BUILD-ORDER.md)
 // that a script can check. A line only a person or the log can settle is
 // printed as BY HAND and never counted as a pass. The script decides nothing.
@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT, gatherFacts, loadSource, readJson, sha256 } from './lib/facts.mjs';
-import { arg } from './lib/record.mjs';
+import { arg, flag } from './lib/record.mjs';
 
 const phase = Number(arg('phase', '0'));
 const lines = [];
@@ -18,9 +18,14 @@ const run = (command, args) => spawnSync(command, args, { cwd: ROOT, encoding: '
 const node = (...args) => run(process.execPath, args);
 const progress = existsSync(join(ROOT, 'kit', 'PROGRESS.md')) ? readFileSync(join(ROOT, 'kit', 'PROGRESS.md'), 'utf8') : '';
 
-if (phase !== 0 && phase !== 1) {
-  console.error(`Only the gates of Phase 0 and Phase 1 are written so far. Asked for: ${phase}`);
+if (phase !== 0 && phase !== 1 && phase !== 2) {
+  console.error(`Only the gates of Phase 0, Phase 1 and Phase 2 are written so far. Asked for: ${phase}`);
   process.exit(2);
+}
+if (phase === 2) {
+  await phaseTwo();
+  finish();
+  process.exit(lines.some((line) => line.state === 'FAIL') ? 1 : 0);
 }
 if (phase === 1) {
   await phaseOne();
@@ -213,5 +218,131 @@ async function phaseOne() {
   for (const name of ['the rough cut is on the review page', 'a status was delivered with Preview 01',
     'the street\'s proof shot made, or the fallback of kit/spec/FILM.md named', 'the unit sheets of `rainbow`, `interface` and `stage` written',
     'a recorded day still owed is logged under "Running jobs" with the day it is due']) say('BY HAND', name, 'read kit/PROGRESS.md');
+}
+// Phase 2, Engine and blockout (kit/08-BUILD-ORDER.md): the seven parts of its gate line, in its order.
+// `--long` adds the long forms (every address over the world, and the pixel proof of a move).
+// Every line that opens a browser or builds is run alone under the machine's one lock (/tmp/heavy.lock,
+// kit/agents/RULES.md), so do not run this gate under that lock yourself; `--no-lock` is for a caller that holds it.
+async function phaseTwo() {
+  const config = readJson('config/showcase.json');
+  const clean = (text) => (text || '').replace(/\x1b\[[0-9;]*m/g, '');
+  const long = flag('long');
+  const locked = !flag('no-lock') && run('flock', ['--version']).status === 0;
+  const heavy = (...args) => (locked ? run('flock', ['/tmp/heavy.lock', process.execPath, ...args]) : node(...args));
+  // A command with the seconds it took, for the line's note: the time is a measurement, never a pass or a fail.
+  const timed = (call) => {
+    const began = process.hrtime.bigint();
+    const out = call();
+    return { ...out, status: out.status, text: clean(`${out.stdout || ''}`), seconds: `${(Number(process.hrtime.bigint() - began) / 1e9).toFixed(0)} s` };
+  };
+  const lastLine = (text) => (text.trim().split('\n').slice(-1)[0] || '').slice(0, 200);
+  const passed = (text) => (/Tests\s+.*?(\d+) passed/.exec(text) || [])[1];
+  const there = (file) => existsSync(join(ROOT, file));
+
+  // 1. The five tests of kit/spec/MOTION.md 12.15, each by its own file, so each has its own line.
+  for (const name of ['level-horizon', 'framing', 'rigid-glass', 'heading', 'comfort']) {
+    const file = `tests/camera-${name}.test.ts`;
+    if (!there(file)) {
+      say('FAIL', `the test \`${name}\` green on the three reference frames`, `${file} is not on this tree`);
+      continue;
+    }
+    const test = timed(() => node('tools/test.mjs', `camera-${name}`));
+    say(test.status === 0 ? 'PASS' : 'FAIL', `the test \`${name}\` green on the three reference frames (npm run test -- camera-${name})`,
+      test.status === 0 ? `${passed(test.text) ?? 'all'} tests, ${test.seconds}` : `exit ${test.status}, ${test.seconds}`);
+  }
+
+  // 2. `npm run determinism` green, on a build made now.
+  const build = timed(() => heavy('tools/build.mjs'));
+  if (build.status !== 0) say('FAIL', 'npm run build', (build.stderr || build.stdout || '').trim().split('\n').slice(-3).join(' '));
+  else say('PASS', 'npm run build', `${build.text.trim().split('\n').find((line) => line.startsWith('dist:')) ?? ''}, ${build.seconds}`);
+  const built = build.status === 0;
+  {
+    const proof = built ? timed(() => heavy('tools/determinism.mjs')) : null;
+    const result = proof && there('out/work/determinism.json') ? readJson('out/work/determinism.json') : null;
+    const sizes = result ? Object.entries(result.sizes).map(([name, size]) => `${name} ${size.twiceSame && size.bAfterA.same ? 'same' : 'DIFFERENT'}`).join(', ') : 'no result';
+    say(proof && proof.status === 0 ? 'PASS' : 'FAIL', '`npm run determinism` green', proof ? `${sizes}, ${proof.seconds}` : 'not run: npm run build failed');
+  }
+
+  // 3. Every address. What tests/every-address.mjs proves: the 16 screens and the Sources page open on the three
+  // reference frames in capture with no console error, page error or outside call, with their shared controls and
+  // touch targets. What it does not: by default it opens `diag=interface`, where no world is built or drawn, so it
+  // says nothing of the weather; it opens no `?kind=` but the showcase kind; it plays no move.
+  {
+    const walk = built ? timed(() => heavy('tests/every-address.mjs')) : null;
+    say(walk && walk.status === 0 ? 'PASS' : 'FAIL', 'every address opens on the three reference frames, the interface alone: no world is drawn, so no weather is proven by this line (node tests/every-address.mjs)',
+      walk ? `${lastLine(walk.text)}, ${walk.seconds}` : 'not run: npm run build failed');
+    if (long) {
+      const world = built ? timed(() => heavy('tests/every-address.mjs', '--world')) : null;
+      say(world && world.status === 0 ? 'PASS' : 'FAIL', 'every address opens over the world, one frame each (node tests/every-address.mjs --world)', world ? `${lastLine(world.text)}, ${world.seconds}` : 'not run: npm run build failed');
+    }
+  }
+
+  // 4. Every one of the 25 kinds by `?kind=` and every move of section 9, without a stop in the weather (law M11).
+  // In Node, through the real staging and no browser: the nine test files of the moves.
+  {
+    const names = ['motion-every', 'motion-stage', 'motion-events', 'motion-opening', 'motion-sizes', 'motion-hand', 'motion-touch', 'motion-map-hand', 'motion-layout'];
+    const missing = names.filter((name) => !there(`tests/${name}.test.ts`));
+    if (missing.length > 0) say('FAIL', 'every kind by `?kind=`, every route and every move staged without a stop in the weather, in Node', `not on this tree: ${missing.map((name) => `tests/${name}.test.ts`).join(', ')}`);
+    else {
+      const tests = timed(() => node('tools/test.mjs', ...names));
+      const every = there('out/work/motion/every.json') ? readJson('out/work/motion/every.json') : null;
+      const owed = every && Array.isArray(every.notCovered) ? `; not covered by a scene of its own: ${every.notCovered.length}` : '';
+      say(tests.status === 0 ? 'PASS' : 'FAIL', `every kind by \`?kind=\`, every route and every move staged without a stop in the weather, in Node and no browser (npm run test -- ${names.join(' ')})`,
+        tests.status === 0 ? `${passed(tests.text) ?? 'all'} tests, ${tests.seconds}${owed} (out/work/motion/every.json)` : `exit ${tests.status}, ${tests.seconds}`);
+    }
+  }
+  // In a browser, on the built app: the keeper's list, each a script that opens one browser, one at a time.
+  const live = [
+    ['tests/motion-held.mjs', 'the weather held and let go'], ['tests/live-move.mjs', 'the live path of a move: a tap and a link, to the arrived picture'],
+    ['tests/motion-opening-live.mjs', 'the opening, live'], ['tests/motion-touch-live.mjs', 'the touches, live'],
+    ['tests/motion-live.mjs', 'the hours dragged, let go and back to NOW, and the Map\'s time bar, twice the same'],
+    ['tests/motion-map-live.mjs', 'the Map, live'], ['tests/motion-reduced-live.mjs', 'reduced motion, live'],
+    ...(long ? [['tests/motion-move.mjs', 'the pixel proof of a move (the long form)']] : []),
+  ];
+  for (const [file, what] of live) {
+    if (!there(file)) say('FAIL', `${what} (node ${file})`, `${file} is not on this tree`);
+    else if (!built) say('FAIL', `${what} (node ${file})`, 'not run: npm run build failed');
+    else {
+      const one = timed(() => heavy(file));
+      say(one.status === 0 ? 'PASS' : 'FAIL', `${what} (node ${file})`, `${one.status === 0 ? '' : `exit ${one.status}: `}${lastLine(one.text)}, ${one.seconds}`);
+    }
+  }
+  if (!long) say('BY HAND', 'the pixel proof of a move', 'not run: `node tests/motion-move.mjs` is the long form, run by `--long`');
+  say('BY HAND', 'every one of the 25 kinds by `?kind=` drawn in a browser', 'no command of this gate opens the 25 kinds over the world in a browser: run `npm run kinds-sheet` and look at the 25 in out/looks/kinds/, each with its weather');
+
+  // 5. The floor round "R4 blockout" logged: a line of the log must name it; what it says is read by a person.
+  {
+    const named = progress.split('\n').find((line) => line.includes('R4 blockout'));
+    say(named ? 'BY HAND' : 'FAIL', 'the floor round "R4 blockout" is logged', named ? `kit/PROGRESS.md names it; read that it is the round's record: ${named.trim().slice(0, 160)}` : 'kit/PROGRESS.md does not name "R4 blockout"');
+  }
+
+  // 6. The blockout plays from the deployed address: only a person, signed in, can see that.
+  {
+    const host = config.host.public ?? config.host.whileBuilding;
+    say(host ? 'BY HAND' : 'FAIL', 'the blockout plays from the deployed address', host
+      ? `open ${host} (${config.host.public ? 'host.public' : 'host.whileBuilding, signed in'}), walk Now, Map and Places on the stand-ins, and see the weather keep moving through each move`
+      : 'the config holds no host');
+  }
+
+  // 7. Every part registered: every stand-in flagged in code is in parts/PARTS.json and the reverse, and each row's file is there.
+  {
+    const parts = there('parts/PARTS.json') ? readJson('parts/PARTS.json').parts : [];
+    const noFile = parts.filter((part) => !part.file || !there(part.file)).map((part) => part.name);
+    const test = there('tests/stand-ins.test.ts') ? timed(() => node('tools/test.mjs', 'stand-ins')) : null;
+    const units = new Set(parts.map((part) => part.unit));
+    const none = config.units.map((unit) => unit.id).filter((id) => !units.has(id));
+    const pass = parts.length > 0 && noFile.length === 0 && test && test.status === 0;
+    say(pass ? 'PASS' : 'FAIL', 'every part registered (parts/PARTS.json; npm run test -- stand-ins)',
+      parts.length === 0 ? 'parts/PARTS.json holds no part' : noFile.length ? `rows whose file is not there: ${noFile.slice(0, 5).join(', ')}` : !test ? 'tests/stand-ins.test.ts is not on this tree' : test.status !== 0 ? `npm run test -- stand-ins failed, ${test.seconds}`
+        : `${parts.length} parts, ${parts.filter((part) => part.state === 'stand-in').length} stand-ins; ${config.units.length - none.length} of ${config.units.length} units have a row${none.length ? ` (none for: ${none.join(', ')}; whether each shares its parts is read by hand)` : ''}`);
+  }
+
+  // 8. The judged list written: every unit's four stills have their frames and its clip its length (`units` of the config).
+  {
+    const whole = (n) => Number.isInteger(n) && n >= 0;
+    const owed = config.units.filter((unit) => !(Array.isArray(unit.stills) && unit.stills.length > 0 && unit.stills.every((still) => whole(still.frame)) && unit.clip && whole(unit.clip.frames) && unit.clip.frames > 0)).map((unit) => unit.id);
+    say(owed.length === 0 ? 'PASS' : 'FAIL', 'the judged list is written',
+      owed.length === 0 ? `${config.units.length} units, each still with its frame and each clip with its length` : `${config.units.length - owed.length} of ${config.units.length} units have a frame for every still and a length for the clip; owed: ${owed.slice(0, 6).join(', ')}${owed.length > 6 ? `, and ${owed.length - 6} more` : ''}`);
+  }
 }
 process.exit(failed > 0 ? 1 : 0);
