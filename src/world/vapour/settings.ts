@@ -12,12 +12,14 @@ export const VAPOUR = {
   // HALF SIZE (METHOD part 2 and 16: iPad and iPhone march at half size, enlarged with care for edges). halfSize: the
   // share of the frame's size the march is drawn at; liftDepthM: in the enlarging, a half-size pixel whose start on
   // the inner wall lies this much nearer or farther than the full-size pixel's own counts e times less.
-  halfSize: { desktop: 1, ipad: 0.5, iphone: 0.5, capture: 1 }, liftDepthM: 0.01,
+  // Desktop marches at half size too from piece 12 (ruling D168; the world's route with VAPOUR_HALF): the short steps
+  // through the veil that take the single dots off the wisps are paid by it. A capture stays at full size.
+  halfSize: { desktop: 0.5, ipad: 0.5, iphone: 0.5, capture: 1 }, liftDepthM: 0.01,
   // THE MARCH'S COST. boundPad: the lobes' balls are taken this many smooth-join widths larger when the ray's stretch
-  // inside them is found (the join bulges past the balls). lightHoldM: 0 finds the shade toward the light at every
+  // inside them is found (the join bulges past the balls). lightHoldM: 0.03 finds the shade toward the light at every
   // step (METHOD part 2); above 0 the six steps are taken once and held for this length of the ray. stopLight: the
   // march stops when less than this share of the light comes through.
-  boundPad: 1, lightHoldM: 0.022, stopLight: 0.05,
+  boundPad: 1, lightHoldM: 0.022, stopLight: 0.07,
   // longStepM, thinRamp, thickRamp: outside the hollow, and where the CARRIED body's share (after its ramp) is under
   // thinRamp in both phases, a step is longStepM long where the steps are shorter than that, and counts for that
   // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step. From thinRamp up to thickRamp the step
@@ -39,7 +41,7 @@ export const VAPOUR = {
   // unit of x), with a billowed top (levelBump, from one still low read) fading over levelBand either side; it is
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
-  levelMid: -0.15, levelSlope: 0.2, levelBump: 0.4, levelBand: 0.25,
+  levelMid: 0.2, levelSlope: 0.1, levelBump: 0.4, levelBand: 0.25,
   rightShare: 1.3, rightFrom: -0.6, rightTo: 0.3,
   floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
@@ -51,7 +53,7 @@ export const VAPOUR = {
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
   depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
-  coreKeep: 0.5, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
+  coreKeep: 0.8, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.6, // the body is full from this share up and thins below it as the square: thin veils at its edge
   coarseErode: 0.5, // the six steps toward the light read the still body alone, with this share of the gaps and the fine read at its mean
@@ -142,7 +144,7 @@ export const VAPOUR = {
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
   lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.02, shadeDepth: 2.0, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.024, shadeDepth: 2.0, foldShade: 1.5, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -155,22 +157,22 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.02, shadeLenM: 0.133, shadeBow: 5,
+  shadeMean: 0.02, shadeLenM: 0.12, shadeBow: 5,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
   // by shadeSkipDepth (a depth in the six steps' own unit, deep enough that nothing of the sun is left).
-  shadeGlow: 0.05, shadeSkip: 3.5, shadeSkipDepth: 0.05,
+  shadeGlow: 0.03, shadeSkip: 2.2, shadeSkipDepth: 0.05,
   // The sky's light reaches a place as the sun's does, or from above: skyTop is the share it has at the top of the
   // mass's box whatever the shade, falling to none between the heights skyToH and skyFromH (shares of the box's
   // height, 0 the foot, 1 the top). So the top of the shaded mass is lit blue-grey and its foot is dark.
   // sunTop: the sun's own share there (it grazes the top of the mass), so the top is grey, not blue. skyBow: the
   // sky's reach is the sun's to this power, so the sky's blue leaves the body sooner than the sun does.
-  skyTop: 0.28, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.1, skyBow: 1,
+  skyTop: 0.52, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.1, skyBow: 1,
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
-  skyBody: 4.2,
+  skyBody: 2.0,
   // The creases (ruling D156): dark lines a few px wide between the lit ridges. Where the fine read's fourth part
   // crosses creaseAt, within creaseWide either side, the light (sun and sky) is cut by creaseDepth; only where the
   // body is thick. The lines are the fine read's own contours, so they curl and travel with it. No new read.
@@ -179,14 +181,20 @@ export const VAPOUR = {
   // shadeRoughM: the long shade's length is moved by up to half this by the carried read's low part, so the shadow's
   // edge follows the billows.
   // carryFlat: the same share for the carried read (the lanes the body is eaten along).
-  creaseDepth: 0.9, creaseWide: 0.08, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.1,
-  // sunGain 12.3, skyGain 0.3 (the glass's milk reads it too; the body's sky is skyGain times skyBody), zenithShare
-  // 300: FITTED on the thirteenth join's light (main d1e4a07), the shade and levels set once more on the fourteenth's
-  // glass (main 6ac56c1), with the long shade above. MEASURED on piece 9's tree, each of its refit's five numbers alone set back: sunGain 21 was the tan
+  creaseDepth: 1.0, creaseWide: 0.14, creaseAt: 0.5, fineFlat: 1.0, carryFlat: 0.8, shadeRoughM: 0.1,
+  // shadeFlat: the share by which the place the long shade is measured from is brought along the ray to the mass's
+  // middle plane (1: the shadow's edge is one line on the picture; 0: lit sheets in front of shade, dots at their rim).
+  // shadeGraze: a way toward the light that only grazes a ball counts by how deep it cuts it: in full once the half
+  // chord squared is this share of the ball's radius squared (0: a hit is a hit, and a ball's rim rules a line).
+  shadeFlat: 0.0, shadeGraze: 0.25,
+  // sunGain 11.7, skyGain 0.3 (left at 0.3 until the world's own milk setting reaches this tree, ruling D168; the
+  // body's sky is skyGain times skyBody), zenithShare 300: FITTED in piece 12 on the world's glass of agent/world
+  // 20ec927 (the pale sheets gone), with the long shade above. On that glass the lit left read too green and too blue
+  // on a box clear of the glass's lights; less sky on the lit side (skyBody 2) and a lower sun brought it nearer. MEASURED on piece 9's tree, each of its refit's five numbers alone set back: sunGain 21 was the tan
   // (the lit left's green over red 0.889, the picture's 0.863, and 0.863 again at 12.3; the right third's red 68
   // and 60); the sky's gain was second (blue over red 0.783 to 0.798, the picture's 0.798); the rest moved nothing.
   // With the long shade the sun no longer reaches the right, so the shaded sky (skyShade) is set by the middle and right thirds.
-  sunGain: 12.3, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
+  sunGain: 11.7, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

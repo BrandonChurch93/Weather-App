@@ -32,3 +32,8 @@ export const FRAME_GATE: FrameGate = 'auto';
  * number stands between two and three of them. START; the display's own rate is not read.
  */
 export const FRAME_GATE_SLOW_SECONDS = 2.5 / 60;
+
+/** The Map's view is written into the address when it has stood still this many beats (SCREENS, "Moving the map": half a beat). */
+export const MAP_REST_BEATS = 0.5;
+/** The wheel on the Map: this much of `deltaY` towards the visitor is one step of zoom out, away from the visitor one step in. START. */
+export const MAP_WHEEL_PX_PER_STEP = 100;
