@@ -143,10 +143,10 @@ describe('Now', () => {
     // M x y, then seven curves of three points each: the last point of each is where the line passes.
     expect(numbers.length).toBe(2 + 7 * 6);
     const ends = [[numbers[0]!, numbers[1]!], ...Array.from({ length: 7 }, (_, k) => [numbers[2 + k * 6 + 4]!, numbers[2 + k * 6 + 5]!])];
-    // 62, 61, 60, 59, 59, 58 degrees: the warmest at 231 (x 1289), the coolest at 160 (x 1218), the rest in proportion; rows 36 px apart.
-    expect(ends.slice(1, 7).map(([x, y]) => [Math.round(x! * 100) / 100, y])).toEqual([[231, 18], [213.25, 54], [195.5, 90], [177.75, 126], [177.75, 162], [160, 198]]);
-    expect(Math.hypot(ends[0]![0]! - 231, ends[0]![1]! - 18)).toBeCloseTo(15, 5);
-    expect(Math.hypot(ends[7]![0]! - 160, ends[7]![1]! - 198)).toBeCloseTo(15, 5);
+    // 62, 61, 60, 59, 59, 58 degrees: the warmest dot's centre at 236 (x 1294, its disc's left edge at 1289), the coolest at 164 (x 1222, left edge 1218), the rest in proportion; rows 36 px apart.
+    expect(ends.slice(1, 7).map(([x, y]) => [x, y])).toEqual([[236, 18], [218, 54], [200, 90], [182, 126], [182, 162], [164, 198]]);
+    expect(Math.hypot(ends[0]![0]! - 236, ends[0]![1]! - 18)).toBeCloseTo(15, 5);
+    expect(Math.hypot(ends[7]![0]! - 164, ends[7]![1]! - 198)).toBeCloseTo(15, 5);
     expect(ends[0]![1]!).toBeLessThan(18);
     expect(ends[7]![1]!).toBeGreaterThan(198);
     expect(drawn).toContain('aria-hidden="true"');

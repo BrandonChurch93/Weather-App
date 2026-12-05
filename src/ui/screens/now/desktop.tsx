@@ -156,18 +156,46 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
   ];
 }
 
-const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 160, dotWarm: 231 };
+/**
+ * The hours list. SCREENS gives the dots "the warmest at x 1289, the coolest at x 1218": MEASURED on approved Desktop 01
+ * those are the left edges of the two dots' white discs (10 px wide lit, 8 px wide at rest), so their centres stand
+ * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
+ */
+const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+/**
+ * The dots, MEASURED on the same picture along a line through each centre: a white disc, a pale ring round it and a
+ * warm glow that thins to nothing. Each entry: the disc's radius, the ring's colour and outer radius, the glow's
+ * colour and its strength at a radius, and where it ends; reference px. The glow is drawn here, in the interface.
+ */
+const DOT = {
+  rest: { disc: 4, ring: ['255 237 210', 0.35, 6], glow: '255 215 160', falls: [[7, 0.155], [8.5, 0.107], [10, 0.07], [11.5, 0.05], [13, 0.016]], ends: 15 },
+  lit: { disc: 5, ring: ['255 228 196', 0.5, 7.5], glow: '255 215 170', falls: [[8.5, 0.31], [10, 0.25], [11.5, 0.2], [13, 0.15], [14.5, 0.11], [16, 0.08], [20, 0.03]], ends: 24 },
+} as const;
+
+/** One dot as a round picture: disc, ring and glow from the centre outward. */
+function dotLight(dot: (typeof DOT)['rest' | 'lit'], px: (n: number) => number): string {
+  const [ring, strength, outer] = dot.ring;
+  const stops = [
+    `#fff ${px(dot.disc - 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(dot.disc + 0.25)}px`,
+    `rgb(${ring} / ${strength}) ${px(outer - 0.25)}px`,
+    ...dot.falls.map(([radius, alpha]) => `rgb(${dot.glow} / ${alpha}) ${px(radius)}px`),
+    `rgb(${dot.glow} / 0) ${px(dot.ends)}px`,
+  ];
+  return `radial-gradient(circle, #fff 0, ${stops.join(', ')})`;
+}
 
 /**
  * The fine line through the dots of the hours list. MEASURED on approved Desktop 01 (2816 x 1584, 2 px to 1): about
  * 2 px wide at half its light, smooth through the six dots, fading in about 15 px over the first dot and out about
- * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1219) to
- * rgb(244 199 141) at the warmest (x 1290), the same down a stretch where two hours are as warm (y 284 to 302).
+ * 15 px under the last; its colour follows the dot's place across, from rgb(164 199 229) at the coolest (x 1222) to
+ * rgb(244 199 141) at the warmest (x 1294), the same down a stretch where two hours are as warm (y 284 to 302).
  */
 const TRACE = {
-  width: 1.5,
+  width: 2,
   past: 15,
-  colours: ['rgb(164 199 229)', 'rgb(188 206 217)', 'rgb(226 214 197)', 'rgb(236 207 168)', 'rgb(244 199 141)'],
+  /** Read off the picture half way between two dots and at both ends: how far from the coolest dot's place to the warmest's, and the colour there. */
+  colours: [[0, 'rgb(164 199 229)'], [0.14, 'rgb(170 202 228)'], [0.25, 'rgb(185 205 221)'], [0.36, 'rgb(203 211 212)'], [0.625, 'rgb(232 216 190)'], [0.875, 'rgb(239 200 150)'], [1, 'rgb(244 199 141)']],
 } as const;
 
 /**
@@ -223,7 +251,7 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
               <svg data-trace="" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${HOURS.width} ${height}`} style={{ display: 'block', overflow: 'visible', pointerEvents: 'none' }}>
                 <defs>
                   <linearGradient id="hours-trace-colour" gradientUnits="userSpaceOnUse" x1={HOURS.dotCool} y1={0} x2={HOURS.dotWarm} y2={0}>
-                    {TRACE.colours.map((colour, i) => <stop key={colour} offset={i / (TRACE.colours.length - 1)} stopColor={colour} />)}
+                    {TRACE.colours.map(([offset, colour]) => <stop key={colour} offset={offset} stopColor={colour} />)}
                   </linearGradient>
                   <linearGradient id="hours-trace-ends" gradientUnits="userSpaceOnUse" x1={0} y1={points[0]![1] - TRACE.past} x2={0} y2={points[points.length - 1]![1] + TRACE.past}>
                     <stop offset={0} stopColor="#000" />
@@ -253,11 +281,12 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
           {row.pop ? <Put frame={frame} x={100} y={11}><T role="chanceOfRain">{row.pop.text}</T></Put> : null}
           {dot !== null ? (
             <Put frame={frame} x={dot} y={18} align="centre">
-              <span data-dot="" style={{ display: 'block', width: frame.px(i === 0 ? 8 : 6), height: frame.px(i === 0 ? 8 : 6), marginTop: frame.px(i === 0 ? -4 : -3), borderRadius: '50%', background: i === 0 ? 'rgb(255 244 214)' : 'rgb(255 255 255 / 0.9)', boxShadow: i === 0 ? `0 0 ${frame.px(8)}px rgb(255 214 140 / 0.9)` : undefined }} />
+              <span data-dot="" style={{ display: 'block', width: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), height: frame.px(2 * DOT[i === 0 ? 'lit' : 'rest'].ends), marginTop: frame.px(-DOT[i === 0 ? 'lit' : 'rest'].ends), borderRadius: '50%', background: dotLight(DOT[i === 0 ? 'lit' : 'rest'], frame.px) }} />
             </Put>
           ) : null}
           <Put frame={frame} x={HOURS.width} y={9.5} align="right"><T role="value" style={{ fontWeight: 500 }}>{row.temp.text}</T></Put>
-          <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1, background: 'rgb(255 255 255 / 0.12)' }} />
+          {/* MEASURED on approved Desktop 01: the rule is the 1 px under the row's 36 (y 186 under the first row), about 18% white; the last row has none. */}
+          {i < rows.length - 1 ? <span data-hairline="" style={{ position: 'absolute', left: 0, right: 0, bottom: -1, height: 1, background: 'rgb(255 255 255 / 0.18)' }} /> : null}
         </Box>
       ),
     };
