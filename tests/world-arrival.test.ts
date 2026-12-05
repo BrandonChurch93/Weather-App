@@ -24,7 +24,7 @@ describe('the shell reads the sculpture\'s arrival', () => {
     expect(asked).toContain('gl_FragColor = vec4(col, cover);');
     expect(asked).not.toContain('gl_FragColor = vec4(col, 1.0);');
     // The wall's vapour on the straight ray: while the glass is clouded, and at a seam (tests/world-seam-mass.test.ts).
-    expect(asked).toContain('if(dot(dc, dc) < 0.5){\n    vec4 wallVap = vec4(0.0);\n    if(seamAt > 0.0 || uArrival.x < 1.0){');
+    expect(asked).toContain('if(dot(dc, dc) < 0.5){\n#if OWN_SHAPE == 1\n    vec4 wallVap = vec4(0.0);\n    if(seamAt > 0.0 || uArrival.x < 1.0){');
     expect(asked).toContain('if(uArrival.x < 1.0) vapourAlone = wallVap;');
   });
 
