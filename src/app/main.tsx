@@ -19,7 +19,7 @@ import { fontWordWidth } from '../ui/frame/wordWidth';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
+import { chooseWriteForm, debugShadersOf, drawerOf, FIRST_PLACE, type Address, type Touch } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, type ViewCalls } from './pointer';
@@ -315,6 +315,9 @@ function start(): void {
       return;
     }
     const live = runtime;
+    // A broken program is told in capture, where the checks read the console, and at `debug=shaders`. A live
+    // page does not wait on three's read of each program's link status (D114).
+    live.renderer.checkShaders(address.mode === 'capture' || debugShadersOf(window.location.href));
     window.drawn = {
       // The hours' hand and the time bar on the page, for a test and the film; the runtime's own `drawn` gives the same two and wins.
       ...({ hours: live.hours, timeBar: live.timeBar } as object),

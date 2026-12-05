@@ -123,6 +123,20 @@ export function drawerOf(address: string): 'standins' | null {
 }
 
 /**
+ * `debug=shaders` in any address, read once as the page loads: three checks every program it links and logs a
+ * broken one, at the cost of a wait on a program's first use (src/core/renderer.ts). A builder's word: nothing
+ * the app writes carries it.
+ */
+export function debugShadersOf(address: string): boolean {
+  const url = new URL(address, 'http://app.invalid/');
+  const query = new URLSearchParams(url.search);
+  if (url.hash.startsWith('#/') && url.hash.includes('?')) {
+    new URLSearchParams(url.hash.slice(url.hash.indexOf('?') + 1)).forEach((value, name) => query.set(name, value));
+  }
+  return query.get('debug') === 'shaders';
+}
+
+/**
  * `held` is the mode the app is already in: an address set from inside it (`window.drawn.setAddress`,
  * a link) is read in that mode, whatever its own `mode=` says or leaves out.
  */
