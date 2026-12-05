@@ -18,3 +18,13 @@ export function frameLayoutOf(width: number, height: number, before: LayoutName 
 export function stagingFor(width: number, height: number, config: AppConfig, before: LayoutName | null = null): Layout {
   return stagingOf(frameLayoutOf(width, height, before), width, height, config);
 }
+
+/**
+ * The layout of a frame inside a move between two sizes (D58; MOTION 9.3, size
+ * to size; SCREENS R04): the layout of the pane's width of the instant, with
+ * the frame keeping the layout it left until it is past the boundary's give.
+ * A function of the size left and the instant's size alone.
+ */
+export function layoutOfInstant(left: { width: number; height: number }, width: number, height: number): LayoutName {
+  return frameLayoutOf(width, height, frameLayoutOf(left.width, left.height));
+}
