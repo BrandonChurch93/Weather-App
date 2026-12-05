@@ -13,7 +13,7 @@ import type { FrameLayout } from '../layout/layout';
 import type { HoursHand, Navigation, OpeningView, PanelScroll, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
 import { interfacePanels, tabOf, type InterfacePanels, type LitMove, type WordWidth } from './panels';
-import { LIT_PILL_BEATS } from './settings';
+import { LIT_PILL_BEATS, LIT_WORD_TURNS_AT } from './settings';
 import { stateView } from './states';
 
 /** The sheet and the list that lie over a screen: neither is a panel that scrolls the scene (MOTION 9.7). */
@@ -88,17 +88,20 @@ export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route'
  * The lit inner pill's travel in a move, from the move alone (D197): between screens of two tabs it goes from the
  * old word to the new over `LIT_PILL_BEATS` from the move's start (the whole move, where the move is shorter), fast
  * at first and slow to stop (`settle`). Under reduced motion every move is the 1-beat fade and nothing travels: the
- * old one goes and the new one comes by the fade's own share. Null: no move, a move inside one tab, or a move to or
- * from Search, which lights no tab of its own.
+ * old one goes and the new one comes by the fade's own share. The lit word, white and heavier, turns from the old
+ * to the new at the half of the pill's own beat, and under reduced motion at the fade's half (D214); the rest of
+ * the interface turns at the move's half (D120). Null: no move, a move inside one tab, or a move to or from Search,
+ * which lights no tab of its own.
  */
 export function litMove(move: MoveNow | null): LitMove | null {
   if (!move || move.state.done || !move.state.running) return null;
   const from = tabOf(move.from.route);
   const to = tabOf(move.to.route);
   if (from === null || to === null || from === to) return null;
-  if (move.move.name === 'reduced-fade') return { from, to, way: move.state.share, fade: true };
+  if (move.move.name === 'reduced-fade') return { from, to, way: move.state.share, fade: true, lit: move.state.share < LIT_WORD_TURNS_AT ? from : to };
   const beats = Math.min(LIT_PILL_BEATS, move.move.lengthBeats);
-  return { from, to, way: beats > 0 ? settle(move.state.beat / beats) : 1, fade: false };
+  const gone = beats > 0 ? Math.min(move.state.beat / beats, 1) : 1;
+  return { from, to, way: settle(gone), fade: false, lit: gone < LIT_WORD_TURNS_AT ? from : to };
 }
 
 /** What every id of the screen under Search starts with, as the shared controls' do (`interfacePanels`). */

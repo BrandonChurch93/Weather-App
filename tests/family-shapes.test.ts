@@ -6,7 +6,7 @@ import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, openEdges, plateMesh, p
 import { dressOf, iconPieces } from '../src/world/family';
 import { glassFrag } from '../src/world/glass/shaders';
 import { GLASS } from '../src/world/glass/settings';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_DROP_DRAWS, STAND_IN_SHOWCASE_CODES, STAND_IN_SUN_GLOW, SUN } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GRADE, ICON, PLATE, SMALL_GLASS, STAND_IN_SHOWCASE_CODES, STAND_IN_SUN_GLOW, SUN } from '../src/world/family/settings';
 import { PLATE_THICK_SHARE } from '../src/scenes/now/settings';
 
 const config = loadConfig();
@@ -156,7 +156,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec3 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
   });
 
@@ -186,19 +186,37 @@ describe('family-count: the table of METHOD part 11', () => {
     });
   }
 
-  for (const code of BUILT_CODES.filter((c) => c !== 'I12')) {
-    it(`${code} at medium size is at most 2 draws`, () => {
-      expect(iconPieces(code, 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBeLessThanOrEqual(BUDGET.medium.draws);
+  for (const code of BUILT_CODES) {
+    it(`${code} at medium size is at most 2 draws, as the platforms' drawer draws it`, () => {
+      expect(iconPieces(code, 0.05, 'medium', 'one').reduce((sum, piece) => sum + piece.draws, 0)).toBeLessThanOrEqual(BUDGET.medium.draws);
     });
   }
-  it('the rain icon is its cloud and one draw a drop while the stand-in for the drops stands', () => {
-    expect(STAND_IN_DROP_DRAWS).toBe(true);
-    expect(iconPieces('I12', 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBe(1 + DROPS.lanes.length);
+  it('the rain icon is its cloud and one draw for all its drops: one mesh that names a piece a lane (the glass takes a place for each)', () => {
+    for (const scale of SCALES) {
+      const pieces = iconPieces('I12', 0.05, scale, 'one'), each = iconPieces('I12', 0.05, scale);
+      expect(pieces.map((piece) => piece.name)).toEqual(['cloud', 'drops']);
+      expect(pieces.reduce((sum, piece) => sum + piece.draws, 0)).toBe(2);
+      const drops = pieces[1].mesh;
+      // A piece a lane, in the lanes' order, each drop whole and about its own middle: the same triangles and the same vertices as the drops drawn one by one.
+      expect(drops.piece!.length).toBe(drops.radius.length);
+      expect(new Set(drops.piece!).size).toBe(DROPS.lanes.length);
+      expect(Math.max(...drops.piece!)).toBe(DROPS.lanes.length - 1);
+      expect(triangleCount(drops)).toBe(each.slice(1).reduce((sum, piece) => sum + triangleCount(piece.mesh), 0));
+      let v = 0;
+      each.slice(1).forEach((piece, lane) => {
+        for (let k = 0; k < piece.mesh.radius.length; k++) expect(drops.piece![v + k]).toBe(lane);
+        expect(Array.from(drops.positions.subarray(v * 3, (v + piece.mesh.radius.length) * 3))).toEqual(Array.from(piece.mesh.positions));
+        v += piece.mesh.radius.length;
+      });
+      // One dress for them all: the lanes wear the same glass.
+      for (const piece of each.slice(1)) expect(dressOf(piece, scale)).toEqual(dressOf(pieces[1], scale));
+    }
+    // The small icons' drawer still takes a drop a piece (its builder's to move): the old form stays the default until it does.
+    expect(iconPieces('I12', 0.05, 'medium').length).toBe(1 + DROPS.lanes.length);
   });
   it('the sun behind a cloud is two draws at medium size: the sun is one body, one draw', () => {
     expect(iconPieces('I03', 0.05, 'medium').reduce((sum, piece) => sum + piece.draws, 0)).toBe(2);
   });
-  it.todo('I12 at most 2 draws: waits for the glass dress to take moving positions or instances, so the drops are one draw');
   it.todo('small icons at 1 draw each: waits for the kit\'s answer to Q9 of kit/sheets/rainbow.md (a shell and a solid are two dresses today)');
 
   it('the row is 7 plates and 7 icons at most: 14 medium objects, the table\'s cap', () => {

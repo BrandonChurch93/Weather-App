@@ -47,7 +47,7 @@ export interface StormPlaces {
 
 export const STORM_PLACES: Record<Group3Layout, StormPlaces> = {
   desktop: { left: 50, top: 124, facts: [[50, 235.4], [183, 235.4], [290, 235.4], [425, 235.4]], value: 17.8, third: 39.2 },
-  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.5, 229.4], [44, 301.2], [178.5, 301.2]], value: 17.8, third: 39.2 },
+  ipad: { left: 44, top: 118, facts: [[44, 229.4], [178.5, 229.4], [44, 301.2], [178.5, 301.2]], value: 17.8, third: 40.4 },
   iphone: { left: 20, top: 120, facts: [[20, 715.5], [134, 715.5], [206, 715.5], [304, 715.5]], value: 14, third: 36.6 },
 };
 
