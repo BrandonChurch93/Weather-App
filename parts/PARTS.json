@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "5276cf5572c180f5ba84fdd4e2ecae7ee9c3cfa9d9da14ca6e7bc0ed60ef583d",
+      "sha256": "8f13327f40890271d116de217fe9f72dcb36c101e6b6936350a9a6163090e7af",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, and the time bar with play. The chips and the Short layout are not built."
     },
     {
@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "d8083e7624159c0c33ac5bda91e967199294bf8a05032c703c561bee503adb11",
+      "sha256": "6566e866d4fe8c0b872779c67177420e2fd664b313142aed9bdb6b122a172d2b",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {

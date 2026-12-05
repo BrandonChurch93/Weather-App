@@ -12,7 +12,8 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '.
 import humidity from '../src/ui/screens/humidity';
 import moon from '../src/ui/screens/moon';
 import pressure from '../src/ui/screens/pressure';
-import { chartColumns, dotHeights, factPieces, splitUnit } from '../src/ui/screens/reading/parts';
+import { chartColumns, dotHeights, factPieces } from '../src/ui/screens/reading/parts';
+import { splitUnit } from '../src/ui/screens/shared/words';
 import { markPoint, type MarkLayout, type MarkPlace } from '../src/ui/screens/reading/marks';
 import { PRESSURE_MARKS, READING_PLACES, SUN_MARKS, WIND_MARKS } from '../src/ui/screens/reading/places';
 import sun from '../src/ui/screens/sun';
@@ -241,13 +242,15 @@ describe('the layout the five share', () => {
   });
 
   it('a value is split, never formatted: the two halves are the characters of the text', () => {
-    expect(splitUnit('9 mph')).toEqual({ number: '9', unit: 'mph' });
-    expect(splitUnit('71%')).toEqual({ number: '71', unit: '%' });
-    expect(splitUnit('29.92 in')).toEqual({ number: '29.92', unit: 'in' });
-    expect(splitUnit('8:30 PM')).toEqual({ number: '8:30', unit: 'PM' });
-    expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: null });
-    expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: null });
-    expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: null });
+    expect(splitUnit('9 mph')).toEqual({ number: '9', unit: 'mph', percent: false });
+    expect(splitUnit('71%')).toEqual({ number: '71', unit: '%', percent: true });
+    expect(splitUnit('29.92 in')).toEqual({ number: '29.92', unit: 'in', percent: false });
+    expect(splitUnit('8:30 PM')).toEqual({ number: '8:30', unit: 'PM', percent: false });
+    expect(splitUnit('50,000 ft')).toEqual({ number: '50,000', unit: 'ft', percent: false });
+    expect(splitUnit('64°')).toEqual({ number: '64°', unit: '', percent: false });
+    expect(splitUnit('14 h 58 min')).toEqual({ number: '14 h 58 min', unit: '', percent: false });
+    expect(splitUnit('Under 1 mi')).toEqual({ number: 'Under 1 mi', unit: '', percent: false });
+    expect(splitUnit('Gentle breeze')).toEqual({ number: 'Gentle breeze', unit: '', percent: false });
     for (const text of ['17 mph', 'W 270°', 'Gentle breeze', '9 mi', 'Under 1 mi', '64%', '+0.05 in', '5:32 AM', '14 h 58 min', 'June 29', 'Tonight', 'Coming in 2 h']) {
       expect(factPieces(text).map((piece) => piece.text).join('').replace(/(\d)(mph|mi|in|AM|PM|h|min)(?![a-z])/g, '$1 $2')).toBe(text);
     }

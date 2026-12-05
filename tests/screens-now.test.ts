@@ -10,6 +10,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
+import { hourAtDown, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
 import tonight from '../src/ui/screens/tonight';
 import week from '../src/ui/screens/week';
 import { diskSet, SHOWCASE } from './dataSet';
@@ -134,7 +135,22 @@ describe('every screen, every layout', () => {
 describe('Now', () => {
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
-    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    // The line through the six dots (approved Desktop 01) lies under the rows, starts and ends 15 px past the first and last dot, and passes through each dot.
+    const trace = parts.find((p) => p.name === 'own:trace')!;
+    expect(trace.press).toBeUndefined();
+    const drawn = renderToStaticMarkup(createElement(Fragment, null, trace.content));
+    const numbers = /<path d="([^"]+)"/.exec(drawn)![1]!.replace(/[MC]/g, ' ').trim().split(/\s+/).map(Number);
+    // M x y, then seven curves of three points each: the last point of each is where the line passes.
+    expect(numbers.length).toBe(2 + 7 * 6);
+    const ends = [[numbers[0]!, numbers[1]!], ...Array.from({ length: 7 }, (_, k) => [numbers[2 + k * 6 + 4]!, numbers[2 + k * 6 + 5]!])];
+    // 62, 61, 60, 59, 59, 58 degrees: the warmest dot's centre at 236 (x 1294, its disc's left edge at 1289), the coolest at 164 (x 1222, left edge 1218), the rest in proportion; rows 36 px apart.
+    expect(ends.slice(1, 7).map(([x, y]) => [x, y])).toEqual([[236, 18], [218, 54], [200, 90], [182, 126], [182, 162], [164, 198]]);
+    expect(Math.hypot(ends[0]![0]! - 236, ends[0]![1]! - 18)).toBeCloseTo(15, 5);
+    expect(Math.hypot(ends[7]![0]! - 164, ends[7]![1]! - 198)).toBeCloseTo(15, 5);
+    expect(ends[0]![1]!).toBeLessThan(18);
+    expect(ends[7]![1]!).toBeGreaterThan(198);
+    expect(drawn).toContain('aria-hidden="true"');
     expect(text(parts, 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM']);
     expect(text(parts, 'hero')).toEqual(['64°', 'Light rain', 'Feels like 62° · High 84° · Low 57°', 'Sun breaking through.', 'Rainbow in the eastern sky.']);
     expect([1, 2, 3, 4, 5, 6].map((k) => text(parts, `hour:${k}`))).toEqual([['8 PM', '40%', '62°'], ['9 PM', '61°'], ['10 PM', '60°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°']]);
@@ -287,5 +303,88 @@ describe('Now on the short and narrow frames of SCREENS 2', () => {
     expect(short.length).toBe(7);
     expect(short[6]!.at.x - short[0]!.at.x).toBeGreaterThan(500);
     expect(now.parts(props(frameLayout(360, 640, { top: 24, right: 0, bottom: 0, left: 0 }), day)).filter((part) => part.group === 'days').length).toBe(7);
+  });
+});
+
+describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', () => {
+  const calls: unknown[][] = [];
+  const hand = (shown: number | null, more: Record<string, boolean> = {}): ScreenProps['hours'] => ({
+    drag: (finger: number, last: number) => void calls.push(['drag', finger, last]),
+    letGo: () => void calls.push(['letGo']),
+    toNow: () => void calls.push(['toNow']),
+    read: () => (shown === null ? null : { shownHour: shown, skyHour: shown, skyHoursFromNow: 0, atNow: false, settling: false, returning: false, vapour: false, ...more }),
+    nowHour: () => 19.7,
+  });
+  const turned = (layout: string, shown: number | null, more?: Record<string, boolean>) => now.parts({ ...props(FRAMES[layout]!, day), hours: hand(shown, more) });
+  const markup = (part: ScreenPart) => renderToStaticMarkup(createElement(Fragment, null, part.content));
+
+  it('the band is the ring the world draws, 44 px wide, under the type; Desktop and Short have none', () => {
+    const seen = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).camera.ring;
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const parts = turned(layout, null);
+      const ring = named(parts, 'own:ring')!;
+      expect(parts.indexOf(ring), layout).toBeLessThan(parts.findIndex((p) => p.name.startsWith('hour:')));
+      expect(parts.indexOf(ring), layout).toBeLessThan(parts.findIndex((p) => p.name === 'own:now-mark'));
+      expect([ring.at.x, ring.at.y], layout).toEqual([seen[layout].seen.x, seen[layout].seen.y]);
+      expect(ring.at.width, layout).toBeUndefined();
+      const drawn = markup(ring);
+      expect(drawn, layout).toContain(`r="${seen[layout].seen.radiusPx}"`);
+      expect(drawn, layout).toContain('stroke-width="44"');
+      expect(drawn, layout).toContain('pointer-events:stroke');
+      expect(drawn, layout).toContain('aria-label="Next hours. Now, 7:42 PM. Opens Tonight."');
+      expect(drawn, layout).toContain('data-touch="ring"');
+    }
+    for (const layout of ['desktop', 'short']) expect(named(turned(layout, 23), 'own:ring'), layout).toBeUndefined();
+  });
+
+  it('a pointer that comes down on the band stands at its clock position from now forward; a drag keeps to the nearest turn', () => {
+    // Now is 7:42 PM (19.7); the ring carries 8 PM (20) to 7 AM (31).
+    expect(lastHourOf(19.7)).toBe(31);
+    expect(hourAtDown(11, 19.7, 31)).toBe(23); // eleven o'clock: 11 PM
+    expect(hourAtDown(2, 19.7, 31)).toBe(26); // two o'clock: 2 AM
+    expect(hourAtDown(7.1, 19.7, 31)).toBeCloseTo(31.1); // just past the last hour: the hand holds it at 7 AM
+    expect(hourAtDown(7.6, 19.7, 31)).toBeCloseTo(19.6); // just behind now: the hand holds it at now
+    expect(hourOnLine(6, 19.7)).toBe(18); // dragged back past the word NOW: before now, so the time shown stays now
+    expect(hourOnLine(8, 31)).toBe(32); // dragged on past the last hour: beyond it, so the time shown stays the last hour
+    expect(hourOnLine(11.5, 23)).toBe(23.5);
+  });
+
+  it('turned to 11 PM the numeral reads 59°, the feels line and the note are not shown, and the rest stays', () => {
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const rest = turned(layout, null);
+      const parts = turned(layout, 23);
+      expect(text(parts, 'hero'), layout).toEqual(['59°', 'Clear']);
+      expect(text(rest, 'hero')[0], layout).toBe('64°');
+      for (const name of rest.map((p) => p.name).filter((n) => n.startsWith('reading:') || n.startsWith('day:') || n.startsWith('hour:'))) expect(text(parts, name), `${layout} ${name}`).toEqual(text(rest, name));
+      expect(named(parts, 'own:now-mark')!.at, layout).toEqual(named(rest, 'own:now-mark')!.at);
+      expect(markup(named(parts, 'own:now-mark')!), layout).toContain('aria-label="Now. Returns to the weather now."');
+      expect(markup(named(rest, 'own:now-mark')!), layout).not.toContain('<button');
+      expect(markup(named(parts, 'own:ring')!), layout).toContain('aria-label="Next hours. Showing 11 PM. Opens Tonight."');
+      expect(markup(named(parts, 'own:ring')!), layout).toContain('Showing 11 PM, 59 degrees');
+    }
+    expect(text(turned('ipad', 23), 'place')[1]).toBe('Thursday, June 18 · 11:00 PM');
+    expect(text(turned('iphone', 23), 'place')[1]).toBe('Thursday, June 18');
+    expect(text(turned('ipad', 25), 'place')[1]).toBe('Friday · 1:00 AM');
+  });
+
+  it('while the hand says the time shown is now, or settles, Now reads as at rest and nothing is announced', () => {
+    expect(text(turned('ipad', 19.8, { atNow: true }), 'hero')).toEqual(text(turned('ipad', null), 'hero'));
+    expect(markup(named(turned('ipad', 22.4, { settling: true }), 'own:ring')!)).not.toContain('degrees');
+    expect(text(turned('desktop', 23), 'hero')).toEqual(text(give(now, 'desktop'), 'hero'));
+  });
+});
+
+describe('Add on Now (SCREENS.md 4, R13)', () => {
+  it('a place that is neither saved nor the current one is followed by the pill Add; a saved one is not', async () => {
+    const other = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'seatac-wa') as unknown as Values;
+    const at = (layout: string, values: Values, place: string) => now.parts({ ...props(FRAMES[layout]!, values), address: { mode: 'capture', data: 'showcase', state: null, place } as unknown as ScreenProps['address'] });
+    expect(day.ids('place')).toContain('denver-co');
+    expect(other.ids('place')).not.toContain('seatac-wa');
+    for (const layout of [...THREE, 'short']) {
+      expect(text(at(layout, day, 'denver-co'), 'place'), layout).not.toContain('Add');
+      const place = named(at(layout, other, 'seatac-wa'), 'place')!;
+      expect(pieces(place).slice(0, 2), layout).toEqual([layout === 'iphone' || layout === 'short' ? 'SeaTac' : 'SeaTac, Washington', 'Add']);
+      expect(renderToStaticMarkup(createElement(Fragment, null, place.content)), layout).toContain('data-control="add"');
+    }
   });
 });

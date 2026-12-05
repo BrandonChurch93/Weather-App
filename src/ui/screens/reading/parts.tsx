@@ -7,35 +7,17 @@ import type { ReactNode } from 'react';
 import { copy } from '../../copy';
 import { typeClass, unitClass } from '../../type';
 import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
+import { splitUnit } from '../shared/words';
 import { CHART_COLUMNS, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
 import styles from './reading.module.css';
 
-/** The units a written value may end in; the unit is set smaller than its number. */
-const UNITS = ['mph', 'mi', 'in', '%', 'AM', 'PM'] as const;
-
-/**
- * The number and the unit of a value that is already written: "9 mph" is
- * "9" and "mph", "71%" is "71" and "%". Nothing is formatted: the two halves
- * are the characters of the text. A text with no unit comes back whole.
- */
-export function splitUnit(text: string): { number: string; unit: string | null } {
-  for (const unit of UNITS) {
-    if (text.length > unit.length && text.endsWith(unit)) {
-      const head = text.slice(0, -unit.length);
-      const number = head.trimEnd();
-      if (/[0-9]$/.test(number) && !number.includes(' ')) return { number, unit };
-    }
-  }
-  return { number: text, unit: null };
-}
-
 /** A large value with its unit beside it. */
 export function Reading({ text, hang = 0 }: { text: string; hang?: number }): ReactNode {
-  const { number, unit } = splitUnit(text);
+  const { number, unit, percent } = splitUnit(text);
   return (
     <div className={styles.reading} style={hang === 0 ? undefined : { marginLeft: -hang }} data-reading="">
       <span className={typeClass('reading')}>{number}</span>
-      {unit !== null ? <span className={unitClass({ reading: true, percent: unit === '%' })}>{unit}</span> : null}
+      {unit !== '' ? <span className={unitClass({ reading: true, percent })}>{unit}</span> : null}
     </div>
   );
 }
