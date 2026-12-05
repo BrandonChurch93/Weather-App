@@ -11,10 +11,10 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  breathing, cameraTurned, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
-  READOUT_NAMES, type EventCue, type EventMove, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
+  READOUT_NAMES, type EventMove, type FilmCue, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -133,7 +133,7 @@ export interface Drawn {
    * The film's cues for events (M6). Not null: the natural schedule is held off and only these fire, each on its bar.
    * Null: the schedule again. Held until set again.
    */
-  setCues(cues: readonly EventCue[] | null): void;
+  setCues(cues: readonly FilmCue[] | null): void;
   /** The film's hours (`hand:turn`, `hand:now`): the scripted hand, added to the address's own instant on every frame drawn. Null: none. Held until set again. */
   setHand(script: Omit<HandScript, 'nowHour'> | null): void;
   /** The numbers the motion tests need, by name, at a motion time in bars. */
@@ -267,7 +267,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     return (hand ? handRead(hand, motionBars).skyHoursFromNow : 0) + bar;
   };
   // The film's cues and its scripted hand, held until set again; the moves the events are told of; the turned view.
-  let cues: readonly EventCue[] | null = null;
+  let cues: readonly FilmCue[] | null = null;
   let handScript: Omit<HandScript, 'nowHour'> | null = null;
   let eventMoves: EventMove[] = [];
   let events: RunningEvent[] = [];
@@ -529,6 +529,11 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     timeBar,
     view: viewHand,
     setCues(next) {
+      // A cue that cannot be placed is refused here, by name, and never dropped while drawing.
+      for (const cue of next ?? []) {
+        const fault = cueFault(cue);
+        if (fault) throw new Error(`setCues: ${fault}.`);
+      }
       cues = next;
     },
     setHand(script) {
