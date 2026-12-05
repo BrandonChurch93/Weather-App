@@ -11,9 +11,11 @@
 //   - Addresses: the frame's time is what the interface reads in capture.
 // Stills go to out/work/frame-checks/ with a record, frame-checks.json.
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withApp } from '../tools/lib/browser.mjs';
+import { chromium } from 'playwright-core';
+import { LAUNCH_FLAGS, findBrowser, withApp } from '../tools/lib/browser.mjs';
 import { ROOT, readJson } from '../tools/lib/facts.mjs';
 
 if (process.argv.includes('--build')) {
@@ -459,6 +461,7 @@ await withApp(async ({ browser, origin }) => {
   {
     record.panels = {};
     let compared = 0;
+    let own = 0;
     let worst = 0;
     for (const size of ['desktop', 'ipad', 'iphone']) {
       for (const route of ['', 'wind', 'map', 'places', 'search']) {
@@ -484,9 +487,11 @@ await withApp(async ({ browser, origin }) => {
             if (name === 'search-field:glyph') return pick('[data-control="search-field"] svg');
             if (name === 'search-button:glyph') return pick('[data-control="search-button"] svg');
             if (name === 'search-dim') return boxOf(face);
+            // A screen's own icon (src/ui/screens/icons.ts): the page draws no element there, the canvas draws the icon.
+            if (/^(hour:\d+:icon|reading:[a-z]+:glyph|title:glyph|own:.+)$/.test(name)) return 'canvas';
             return undefined;
           };
-          return { layout: face.dataset.layout, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
+          return { layout: face.dataset.layout, width: app.width, height: app.height, unsized: told.unsized, rows: [...told.panels, ...told.icons].map((one) => ({ id: one.id, told: one.rect, page: domOf(one.id) })) };
         });
         const key = `${size} /${route}`;
         record.panels[key] = seen;
@@ -495,20 +500,61 @@ await withApp(async ({ browser, origin }) => {
         for (const row of seen.rows) {
           if (row.page === undefined) failures.push(`panels ${key}: ${row.id} is not a part this check knows`);
           else if (row.page === null) failures.push(`panels ${key}: ${row.id} is told at ${JSON.stringify(row.told)} and the page draws no such control`);
-          else {
+          else if (row.page === 'canvas') {
+            own += 1;
+            const { x, y, width, height } = row.told;
+            if (!(width > 0 && height > 0 && x >= 0 && y >= 0 && x + width <= seen.width && y + height <= seen.height)) failures.push(`panels ${key}: the screen's icon ${row.id} at ${JSON.stringify(row.told)} is not a box inside the ${seen.width} x ${seen.height} frame`);
+          } else {
             const miss = Math.max(Math.abs(row.told.x - row.page.x), Math.abs(row.told.y - row.page.y), Math.abs(row.told.width - row.page.width), Math.abs(row.told.height - row.page.height));
             compared += 1;
             worst = Math.max(worst, miss);
             if (miss > 0.5) failures.push(`panels ${key}: ${row.id} told ${JSON.stringify(row.told)}, on the page ${JSON.stringify(row.page)} (${miss.toFixed(2)} px off)`);
           }
         }
+        // Now on Desktop: the six icons of the hours list and the four glyphs of the readings (SCREENS 4).
+        if (key === 'desktop /') {
+          const hours = seen.rows.filter((row) => /^hour:\d+:icon$/.test(row.id)).length;
+          const glyphs = seen.rows.filter((row) => /^reading:[a-z]+:glyph$/.test(row.id)).length;
+          if (hours !== 6 || glyphs !== 4) failures.push(`panels ${key}: ${hours} hour icons and ${glyphs} reading glyphs told, wanted 6 and 4`);
+        }
         for (const problem of problems) failures.push(`panels ${key}: ${problem}`);
         await context.close();
       }
     }
+    // What the runtime hands the world (`RuntimeOptions.face`, read by `readout('face')`) is the page's own answer,
+    // box for box, on a frame at rest and inside a move. Told, not failed, on a tree whose runtime does not ask yet.
+    {
+      const { page, context, problems } = await open('desktop', '/index.html?mode=capture&size=desktop&drawer=standins#/');
+      const pair = async () => page.evaluate(() => {
+        let handed = null;
+        try {
+          handed = window.drawn.readout('face', window.drawn.info().motionTime);
+        } catch {
+          handed = undefined;
+        }
+        const own = window.drawn.interfacePanels();
+        return { handed: handed ?? null, asked: handed !== undefined, own: { panels: own.panels, icons: own.icons } };
+      });
+      await page.evaluate(() => window.drawn.frame(600));
+      const rest = await pair();
+      await page.evaluate(() => window.drawn.setMove({ from: '/', to: '/wind', startedAtBars: 0 }, null, 0.95));
+      const moving = await pair();
+      record.panels.handed = { rest: rest.handed ? rest.handed.panels.length + rest.handed.icons.length : null, moving: moving.handed ? moving.handed.panels.length + moving.handed.icons.length : null };
+      if (rest.handed === null) screenFindings.push('the runtime on this tree hands the world no face yet (`RuntimeOptions.face`): the page gives it, the keeper\'s side asks for it once it is on main');
+      else {
+        for (const [name, one] of [['at rest', rest], ['in the move Now to Wind at share 0.95', moving]]) {
+          if (JSON.stringify(one.handed) !== JSON.stringify(one.own)) failures.push(`face ${name}: the world is handed ${JSON.stringify(one.handed).slice(0, 600)} and the page answers ${JSON.stringify(one.own).slice(0, 600)}`);
+        }
+        const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
+        if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
+        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
+      }
+      for (const problem of problems) failures.push(`face: ${problem}`);
+      await context.close();
+    }
     record.panels.compared = compared;
     record.panels.worstPx = worst;
-    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off`);
+    console.log(`panels: ${compared} rects of interfacePanels compared with the page's boxes on 3 layouts and 5 screens, the worst ${worst.toFixed(3)} px off; ${own} icons of the screens' own inside the frame`);
   }
 
   // D73 and the field in use (approved 15): the field keeps its width on every screen; in use it wears a 4 px halo and,
@@ -698,32 +744,64 @@ await withApp(async ({ browser, origin }) => {
     console.log(`opening: at beat 5.25 the parts stand at the runtime's shares on 3 layouts (Desktop: ${JSON.stringify(record.opening.desktop.read)}); on beat 1 only what stands; none without it`);
   }
 
-  // The runtime's calls the frame wires, on a live page (the interface view, so a frame is quick): which launch
-  // the opening is (`createRuntime({ opening })`), its end on the first key (`endOpening`), the pointer's place
-  // (`view.point`) and its leaving (`view.pointAway`). A first launch lasts 2 bars and a later one 2 beats, so
-  // the page itself writes down what `info().opening` reads every 10 ms and when a key went down.
+  // The runtime's calls the frame wires, on a live page: which launch the opening is (`createRuntime({ opening })`),
+  // its end on the first key (`endOpening`), the pointer's place (`view.point`) and its leaving (`view.pointAway`).
+  // A first launch lasts 2 bars and a later one 2 beats, so the page itself writes down what `info().opening` reads
+  // every 10 ms and when a key went down.
+  //
+  // A live page draws the whole world whatever `diag` says (`diag` is read in capture only), and with no graphics
+  // card one frame of it at Desktop takes about as long as the opening lasts and can hold the page's own thread
+  // for that long: a key sent from outside then lands before or after the opening's own end by chance. So:
+  //   1. the key is made inside the page (a `keydown` on the element in focus, as the `pointerleave` below is
+  //      made), in the same task that first reads the opening running on a drawn frame. Nothing can come between
+  //      the read and the key. What the line proves is the frame's wiring of a key to `endOpening`; that a key of
+  //      the device reaches the page's listeners is tests/keyboard-journey.mjs's;
+  //   2. the pages are Desktop's window at a quarter of the device's pixels (1408 x 792 CSS px, a drawing of
+  //      352 x 198): the layout, the frame's rectangle and every CSS px the lines read are Desktop's own. The lines
+  //      read calls and never a pixel. A frame is cheaper so, though not by the sixteenth the pixels are;
+  //   3. an opening that had ended before the first drawn frame could be read proves nothing either way, so a fresh
+  //      device (a new context of the same browser) is taken, up to CALLS_TRIES. The line fails when none could be
+  //      measured, or when a key that did go down in the opening did not end it.
   {
+    const CALLS_SCALE = 0.25;
+    const CALLS_TRIES = 3;
     const WATCH = () => {
       window.__forms = [];
       window.__events = [];
+      window.__key = null;
+      const formNow = () => {
+        const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
+        return info && info.framesDrawn > 0 ? { form: info.opening ? info.opening.form : null } : null;
+      };
       setInterval(() => {
         try {
-          const info = window.drawn && window.drawn.info ? window.drawn.info() : null;
-          if (info && info.framesDrawn > 0) window.__forms.push([performance.now(), info.opening ? info.opening.form : null]);
+          const read = formNow();
+          if (!read) return;
+          const now = performance.now();
+          window.__forms.push([now, read.form]);
+          // The key of a first launch: once, on the first read of a drawn frame, and only while the opening runs.
+          if (window.__pressKey && window.__key === null) {
+            window.__key = { at: now, before: read.form, atOnce: undefined };
+            if (read.form !== null) {
+              const target = document.activeElement ?? document.body;
+              for (const type of ['keydown', 'keyup']) target.dispatchEvent(new KeyboardEvent(type, { key: 'Shift', code: 'ShiftLeft', bubbles: true, cancelable: true }));
+              window.__key.atOnce = formNow().form;
+            }
+          }
         } catch { /* not yet */ }
       }, 10);
       window.addEventListener('keydown', () => window.__events.push(performance.now()), true);
     };
     const live = async (before) => {
       const preset = config.sizes.desktop;
-      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: 1 });
+      const context = await browser.newContext({ viewport: { width: preset.width, height: preset.height }, deviceScaleFactor: CALLS_SCALE });
       if (before) await context.addInitScript(before);
       await context.addInitScript(WATCH);
       const page = await context.newPage();
       const problems = [];
       page.on('pageerror', (error) => problems.push(`page: ${error}`));
       const load = async () => {
-        await page.goto(`${origin}/index.html?diag=interface#/`, { waitUntil: 'load' });
+        await page.goto(`${origin}/index.html#/`, { waitUntil: 'load' });
         await page.waitForFunction(() => window.__forms.length > 0, null, { timeout: 120000 });
       };
       await load();
@@ -731,20 +809,37 @@ await withApp(async ({ browser, origin }) => {
     };
     const forms = (page) => page.evaluate(() => window.__forms.map((one) => one[1]));
     record.calls = {};
-    // A device that keeps nothing: a first launch; any key ends it at once.
-    const fresh = await live(null);
-    await fresh.page.keyboard.press('Shift');
-    await fresh.page.waitForFunction(() => window.__events.length > 0 && window.__forms[window.__forms.length - 1][0] > window.__events[0] + 50);
-    const key = await fresh.page.evaluate(() => {
-      const at = window.__events[0];
-      const before = window.__forms.filter((one) => one[0] < at);
-      const after = window.__forms.filter((one) => one[0] > at);
-      return { first: window.__forms[0][1], before: before.length ? before[before.length - 1][1] : undefined, after: after.length ? after[0][1] : undefined, msIn: at - window.__forms[0][0], told: null };
-    });
+    // A device that keeps nothing: a first launch; any key ends it at once. `sessionStorage` marks the first load
+    // of the page, so the reload further down presses nothing.
+    const PRESS = () => {
+      window.__pressKey = window.sessionStorage.getItem('calls-key') === null;
+      window.sessionStorage.setItem('calls-key', '1');
+    };
+    let fresh = null;
+    let key = null;
+    const tries = [];
+    for (let attempt = 1; attempt <= CALLS_TRIES; attempt += 1) {
+      fresh = await live(PRESS);
+      await fresh.page.waitForFunction(() => window.__key !== null && window.__forms[window.__forms.length - 1][0] > window.__key.at + 50);
+      key = await fresh.page.evaluate(() => {
+        const { at, before, atOnce } = window.__key;
+        const after = window.__forms.filter((one) => one[0] > at);
+        return { first: window.__forms[0][1], before, atOnce, after: after.length ? after[0][1] : undefined, afterMs: after.length ? after[0][0] - at : null, keysHeard: window.__events.length, told: null };
+      });
+      tries.push({ before: key.before, atOnce: key.atOnce ?? null, after: key.after ?? null });
+      // Measured (the key went down in the opening), or the last page: no other page is taken.
+      if (key.before === 'first' || attempt === CALLS_TRIES) break;
+      for (const problem of fresh.problems) failures.push(`calls: ${problem}`);
+      await fresh.context.close();
+    }
+    key.tries = tries;
     record.calls.first = key;
-    if (key.first !== 'first') failures.push(`calls: a first visit opens as ${key.first}, wanted first`);
-    if (key.before !== 'first') failures.push(`calls: the opening had ended ${Math.round(key.msIn)} ms in, before the key went down (${key.before}); its end by a key is not measured`);
-    else if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    if (key.before !== 'first') failures.push(`calls: on ${tries.length} fresh pages a first visit's opening was not running on the first drawn frame read (${JSON.stringify(tries)}), wanted first; its end by a key is not measured`);
+    else {
+      if (key.keysHeard < 1) failures.push('calls: the key made in the page was not heard by the page');
+      if (key.atOnce !== null) failures.push(`calls: in the task of the key the opening still runs (${key.atOnce})`);
+      if (key.after !== null) failures.push(`calls: after a key the opening still runs (${key.after})`);
+    }
     // The pointer's place: the mouse moved over the frame, then a made `pointerleave` (the test's mouse cannot leave the window).
     await fresh.page.evaluate(() => {
       window.__calls = [];
@@ -778,7 +873,7 @@ await withApp(async ({ browser, origin }) => {
     if (laterForms.first !== 'later') failures.push(`calls: after 31 minutes away the app opens as ${laterForms.first}, wanted later`);
     for (const problem of later.problems) failures.push(`calls: ${problem}`);
     await later.context.close();
-    console.log(`calls: a first visit opens as ${key.first}; a key ${Math.round(key.msIn)} ms in ends it (${key.before} before, ${key.after} after); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
+    console.log(`calls: a first visit opens as ${key.before}; a key in the task that read it ends it (${key.atOnce} at once, ${key.after} on the read ${key.afterMs === null ? 'never' : Math.round(key.afterMs)} ms after; page ${tries.length} of ${CALLS_TRIES}, a drawing of ${Math.round(config.sizes.desktop.width * CALLS_SCALE)} x ${Math.round(config.sizes.desktop.height * CALLS_SCALE)}); come back to at once: ${JSON.stringify(record.calls.soon)}; after 31 minutes: ${laterForms.first}, over in ${Math.round(laterForms.ms)} ms; view.point got ${JSON.stringify(lastPoint)} and pointAway was called on leaving`);
   }
 
   // `under` (the screen Search lies on, from the store): on a live page Search opened over Wind leaves the world
@@ -902,6 +997,77 @@ await withApp(async ({ browser, origin }) => {
       if (!/^#\/storm/.test(after.hash) || after.sheet) failures.push(`iPhone Warning: a tap on the Back pill leaves ${JSON.stringify(after)}`);
     }
     await context.close();
+  }
+
+  // O14: a still is a function of its address and frame alone. Found (Dec 5, 2026): the app reads no clock and no
+  // load order in capture; what differed was the browser. Chromium draws the page's type on its graphics process,
+  // whose glyph and path store is carried from one page of a browser to the next, so the nth page of one browser
+  // can differ from its first by 1 of 255 in a few dozen px of the large numerals. So two things are checked here
+  // and a third is told:
+  //   1. with the browser's own software drawing of the page (`--disable-gpu-rasterization`), fresh pages whose
+  //      clocks stand ten minutes and half a year apart, other screens drawn between them, the last with the font's
+  //      answer held back 1.5 s, give the same bytes: the app is a function of its address and frame;
+  //   2. with the tools' own flags, the first page of each of two fresh browsers, the clock moved ten minutes
+  //      between them, gives the same bytes: what `npm run still` makes (one browser a still) repeats;
+  //   3. told, not failed: whether a later page of one browser with the tools' flags differs from its first.
+  // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
+  {
+    const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
+    const OTHERS = ['/index.html?mode=capture&size=iphone&drawer=standins#/wind', '/index.html?mode=capture&size=ipad&drawer=standins#/moon'];
+    const preset = config.sizes.desktop;
+    /** One still of frame 600 in a fresh page of `from`, the page's clock at `clock`. */
+    const still = async (from, clock, slowFont, url = STILL_URL, size = preset) => {
+      const context = await from.newContext({ viewport: { width: size.width, height: size.height }, deviceScaleFactor: 1 });
+      const page = await context.newPage();
+      await page.clock.install({ time: new Date(clock) });
+      if (slowFont) {
+        await page.route(/\.(woff2?|ttf|otf)(\?|$)/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.continue();
+        });
+      }
+      await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+      await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+      await page.evaluate(() => window.drawn.ready);
+      await page.evaluate(() => window.drawn.frame(600));
+      const world = await page.evaluate(() => window.drawn.pixelHash());
+      const png = await page.screenshot({ type: 'png', timeout: 120000 });
+      await context.close();
+      return { clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) };
+    };
+    const fresh = (flags) => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS, ...flags] });
+    const differ = (shots) => shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world);
+
+    // 1. The page drawn in software: three pages of one browser, other screens between them.
+    const software = await fresh(['--disable-gpu-rasterization']);
+    const plain = [];
+    try {
+      plain.push(await still(software, '2026-12-05T14:00:00Z', false));
+      await still(software, '2026-12-05T14:05:00Z', false, OTHERS[0], config.sizes.iphone);
+      plain.push(await still(software, '2026-12-05T14:10:00Z', false));
+      await still(software, '2026-12-05T14:15:00Z', false, OTHERS[1], config.sizes.ipad);
+      plain.push(await still(software, '2027-06-21T03:00:00Z', true));
+    } finally {
+      await software.close();
+    }
+    // 2. The tools' flags: the first page of two fresh browsers.
+    const firsts = [];
+    for (const clock of ['2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z']) {
+      const one = await fresh([]);
+      try {
+        firsts.push(await still(one, clock, false));
+      } finally {
+        await one.close();
+      }
+    }
+    // 3. The tools' flags: a later page of this run's own browser, which has drawn many pages by now.
+    const later = await still(browser, '2026-12-05T14:10:00Z', false);
+    record.stillClock = { software: plain, firstPages: firsts, laterPage: later };
+    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (the page drawn in software): ${JSON.stringify(plain)}`);
+    if (differ(firsts)) failures.push(`a still follows the page's clock (the first page of two fresh browsers): ${JSON.stringify(firsts)}`);
+    if (later.world !== firsts[0].world) failures.push(`the world's pixels differ between two pages: ${later.world} and ${firsts[0].world}`);
+    if (later.bytes !== firsts[0].bytes) screenFindings.push(`a later page of one browser gives other bytes than a browser's first page for the same frame (${later.bytes} and ${firsts[0].bytes}): the browser's graphics process carries its glyph store from page to page; the app's side is the same (the world's hash ${later.world})`);
+    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (software drawing, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
   }
 });
 

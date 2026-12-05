@@ -36,7 +36,7 @@ const writable = (): number[] => [0, 0, 0];
  * The pipeline spreads them beside its own `uSunDir`, `uLoop`, `uNoise` and `uDeep`.
  */
 export function skyUniforms(): SkyUniforms {
-  return { uSunCol: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() } };
+  return { uSunCol: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -62,7 +62,9 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   // The authored low glow of this layout (LOW_GLOW): its place, reach and height in degrees, then its gain.
   const glow = (state.layout && LOW_GLOW.byLayout[state.layout]) || null;
   put(u.uLowGlow, glow ? [glow.atDeg, glow.reachDeg, glow.heightDeg] : [0, 1, 1]);
-  put(u.uLowGlowGain, glow ? [glow.gain, glow.gain, glow.gain] : [0, 0, 0]);
+  put(u.uLowGlowGain, glow ? [glow.gain * glow.tint[0], glow.gain * glow.tint[1], glow.gain * glow.tint[2]] : [0, 0, 0]);
+  // How much of the glow the bank's cloud on the line of sight hides (the first number; the other two are not used).
+  put(u.uLowGlowHide, glow ? [glow.behindCloud, 0, 0] : [0, 0, 0]);
 }
 
 /** The exposure of the last pass for this sun height. */

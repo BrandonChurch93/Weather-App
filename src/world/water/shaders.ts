@@ -250,6 +250,9 @@ void main(){
   // first few parts are the tall uneven blobs of broken water that stand at the hit; the rest are the fine spray,
   // a few of its beads thrown high.
   float beads = 0.0; float glint = 0.0;
+  // The sun's glint on a part: a small bright place on its sun side and upper half, as on a ball of water.
+  Light crownLight = light(vWp, vec3(0.0, 1.0, 0.0));
+  vec2 glintAt = vec2(${CROWN.glint.at[0].toFixed(3)} * (dot(crownLight.sunDir, vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])) < 0.0 ? -1.0 : 1.0), ${CROWN.glint.at[1].toFixed(3)});
   float kAge = clamp(t / ${CROWN.lifeS.toFixed(3)}, 0.0, 1.0);
   for(int i = 0; i < ${CROWN.burst.parts}; i++){
     float h1 = fract((float(i) + 1.0) * 0.1031 + vSeed.x * 7.31); h1 = fract(h1 * (h1 + 33.33) * 17.0);
@@ -266,7 +269,7 @@ void main(){
       vec2 d = (q - at) / vec2(rx, ry);
       float edge = 1.0 + ${CROWN.burst.uneven.toFixed(3)} * sin(3.0 * safeAtan(d.y, d.x) + 6.2831853 * h2);
       on = smoothstep(edge, 0.55 * edge, length(d)) * (1.0 - ${CROWN.burst.blobFade.toFixed(3)} * kAge) * step(-0.25 * ry, y);
-      shine = 1.0;
+      shine = smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length(d - glintAt));
     } else {
       float high = step(h4, ${CROWN.burst.highShare.toFixed(3)});
       float up = vSeed.w * mix(mix(${CROWN.burst.upShare[0].toFixed(3)}, ${CROWN.burst.upShare[1].toFixed(3)}, h2), mix(${CROWN.burst.highUp.toFixed(3)}, ${CROWN.burst.highMost.toFixed(3)}, h2), high);
@@ -275,7 +278,7 @@ void main(){
       vec2 at = vec2(cos(ang) * away * t, y + sin(ang) * away * t * ${CROWN.burst.tilt.toFixed(3)});
       float rad = mix(${CROWN.burst.sizeM[0].toFixed(4)}, ${CROWN.burst.sizeM[1].toFixed(4)}, h5 * h5);
       on = smoothstep(rad, rad * 0.35, length(q - at)) * step(0.0, y) * mix(${CROWN.burst.dim.toFixed(3)}, ${CROWN.burst.most.toFixed(3)}, h5);
-      shine = h5;
+      shine = h5 * smoothstep(${CROWN.glint.wide.toFixed(3)}, 0.3 * ${CROWN.glint.wide.toFixed(3)}, length((q - at) / rad - glintAt));
     }
     glint = mix(glint, shine, step(beads, on) * step(1e-3, on)); beads = max(beads, on);
   }
@@ -291,10 +294,9 @@ void main(){
   float plume = smoothstep(${CROWN.burst.fine.outMS.toFixed(3)}, 0.3 * ${CROWN.burst.fine.outMS.toFixed(3)}, abs(vc.x)) * smoothstep(vSeed.w, 0.8 * vSeed.w, vc.y) * smoothstep(0.15 * vSeed.w, 0.4 * vSeed.w, vc.y);
   float fineRad = mix(${CROWN.burst.fine.sizeM[0].toFixed(4)}, ${CROWN.burst.fine.sizeM[1].toFixed(4)}, s4 * s4);
   float fine = smoothstep(fineRad, 0.35 * fineRad, length(v - vc) * tt) * step(s1, ${CROWN.burst.fine.share.toFixed(3)} * plume) * mix(${CROWN.burst.fine.cover[0].toFixed(3)}, ${CROWN.burst.fine.cover[1].toFixed(3)}, s4);
-  glint = mix(glint, s4, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
+  glint = mix(glint, s4 * s4 * ${CROWN.burst.fine.warm.toFixed(3)}, step(beads, fine) * step(1e-3, fine)); beads = max(beads, fine);
   // A splash is broken water: it scatters the sky's fills, and it is white where the one sun strikes it. A bead of
   // spray is a ball of water: it throws a glint of the sun from wherever it stands, some more than others.
-  Light crownLight = light(vWp, vec3(0.0, 1.0, 0.0));
   vec3 col = 0.5 * (crownLight.zenith + crownLight.horizon) * ${CROWN.sky.toFixed(3)};
   col += crownLight.sun * ${CROWN.sun.toFixed(3)} * mix(${CROWN.sunAll.toFixed(3)}, 1.0, glint);
   float a = vFall.y * clamp(beads, 0.0, 0.95);

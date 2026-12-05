@@ -123,7 +123,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     });
     // Across the widest mass's middle the light is taken to 1/e `depthAcross` times, and it never closes: a third of what is behind shows through.
     expect(cloud.milk!.sigmaPerM * Math.sqrt(Math.PI) * Math.max(...cloud.milk!.lobes.map((mass) => mass[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
-    expect(cloud.milk!.cover).toBeLessThanOrEqual(0.7); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
+    // The lead's D165: the mass is opaque enough to be the palest thing in the row, and never wholly closed; the thunder cloud's covers more.
+    expect(cloud.milk!.cover).toBeGreaterThanOrEqual(0.8); expect(cloud.milk!.cover).toBeLessThan(1); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);

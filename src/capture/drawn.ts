@@ -9,7 +9,7 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame, WorldObject } from '../core/frame';
+import type { WorldFrame, WorldIcon, WorldObject, WorldPanel } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
@@ -19,18 +19,18 @@ import {
 } from '../motion';
 import {
   answering, barsOfBeats, beatsOfBars, cameraDrift, driftBounded, openingAt, openingMove, openingObjects,
-  type Breath, type OpeningCloud, type OpeningForm, type OpeningRead, type PointerPlace,
+  type Breath, type OpeningForm, type OpeningRead, type PointerPlace,
 } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { stageFrame } from '../scenes';
+import { openingCloud, stageFrame } from '../scenes';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import type { LayoutName } from '../ui/layout/layout';
-import { formatAddress, parseAddress, type Address } from '../app/address';
-import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
+import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
+import { utcOffsetMinutes } from '../data/zones';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB, OPENING_CLOUD_ID, OPENING_CLOUD_PART, OPENING_CLOUD_VALUES, OPENING_SCULPTURE_ID, PROOF_PIXEL } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, FACE_TURNS_AT_SHARE, MAP_BOX_ORDER, MAP_SLAB, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -218,8 +218,17 @@ export interface RuntimeOptions {
   /** The instant in a recorded day's manifest (ISO, UTC), by its id, when the value source holds it. Left out or null: the id's own instant. */
   recordedInstant?: ((id: string) => string | null) | null;
   /**
+   * The interface's face for one frame: its glass panels and its icon boxes, which the canvas draws (kit/03-METHOD.md, 15; D126, D135).
+   * Asked once for every frame handed to the world, in capture and live, at rest and in a move, with the address the interface stands on
+   * (in a move the leaving one until `FACE_TURNS_AT_SHARE` of it, then the arriving one, D120; in a reduced fade each of the two pictures
+   * with its own), the CSS px of the frame, and the instant. Pure: the same three give the same answer; it reads nothing of the runtime
+   * back but what it is handed here. Left out or null: the frame's `panels` and `icons` are the stage's, empty, as before.
+   * Agreed with the frame's builder, Dec 5, 2026.
+   */
+  face?: ((address: Address, size: FaceSize, at: FaceInstant) => Face) | null;
+  /**
    * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
-   * null for a place it cannot place yet (`here` before it is located). Left out or null: the first place's own offset.
+   * null for a place it cannot place yet (`here` before it is located). Left out or null: the place list's own zones answer.
    */
   utcOffsetMinutes?: ((placeId: string, instantMs: number) => number | null) | null;
   /** Live: which launch this is. `first`: the 2 bars of a first launch. `later`: 2 beats. Null or left out: no opening. Capture reads `opening=<beats>` from the address. */
@@ -250,6 +259,16 @@ export interface Runtime {
   renderer: CoreRenderer;
 }
 
+/** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
+export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[] }
+/** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
+export interface FaceSize { width: number; height: number; layout: LayoutName }
+/**
+ * The instant the face is asked at: the frame's two times, the move it is in (as `moveNow()` gives it) or null, the opening as
+ * `info().opening` answers for the frame (null where none runs), and the minutes of the place's local day as `info().worldTimeMinutes` answers.
+ */
+export interface FaceInstant { motionBars: number; worldMs: number; move: MoveNow | null; opening: OpeningRead | null; worldMinutes: number }
+
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
 /** What the canvas shows: the stage drawn through the world, the heavy test scene of Phase 0, or no world at all. */
@@ -263,18 +282,6 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 /** Resolves when the browser has shown the drawn frame. It changes no pixel. */
 function shown(): Promise<void> {
   return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-}
-
-/**
- * The opening's glass cloud until the stage gives it (`openingCloud(input)` of `src/scenes/`, agreed and not yet
- * written): the screen's own sculpture's place and box, staged as glass. Where that sculpture is the glass cloud
- * itself the cloud becomes it; where the screen stages no sculpture (every route but Now) there is no cloud.
- */
-export function openingCloudStandIn<T extends WorldObject>(objects: readonly T[]): OpeningCloud<T> | null {
-  const sculpture = objects.find((one) => one.id === OPENING_SCULPTURE_ID);
-  if (!sculpture) return null;
-  const same = sculpture.part === OPENING_CLOUD_PART;
-  return { cloud: { ...sculpture, id: OPENING_CLOUD_ID, part: OPENING_CLOUD_PART, values: same ? sculpture.values : OPENING_CLOUD_VALUES }, becomes: same ? sculpture.id : null };
 }
 
 export function createRuntime(options: RuntimeOptions): Runtime {
@@ -321,13 +328,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   /**
    * The clock of a place at an instant, minutes east of UTC. The one reader of an offset in this file: every local hour and every frame's
-   * `place.utcOffsetMinutes` come through it with the place and the instant they are of. A place that cannot be placed keeps the offset
-   * last held on a live page; in capture it takes the first place's, so the same call gives the same pixels whatever was drawn before.
+   * `place.utcOffsetMinutes` come through it with the place and the instant they are of. The value source answers first where it is
+   * handed (it alone knows `here`), then the place list's own zones (src/data/zones.ts: a written rule, never the machine's zone). A place
+   * neither can place keeps the offset last held on a live page; in capture, and before any is held, it takes the first place's, so the
+   * same call gives the same pixels whatever was drawn before.
    */
-  let offsetHeld: number = PLACE_UTC_OFFSET_MINUTES;
+  let offsetHeld: number | null = null;
+  const firstPlaceOffset = (instantMs: number): number => {
+    const first = utcOffsetMinutes(FIRST_PLACE, instantMs);
+    if (first === null) throw new Error(`The first place (${FIRST_PLACE}) has no clock in the place list.`);
+    return first;
+  };
   const offsetOf = (placeId: string, instantMs: number): number => {
-    const read = options.utcOffsetMinutes ? options.utcOffsetMinutes(placeId, instantMs) : null;
-    if (read === null) return address.mode === 'capture' ? PLACE_UTC_OFFSET_MINUTES : offsetHeld;
+    const read = (options.utcOffsetMinutes ? options.utcOffsetMinutes(placeId, instantMs) : null) ?? utcOffsetMinutes(placeId, instantMs);
+    if (read === null) return address.mode === 'capture' ? firstPlaceOffset(instantMs) : offsetHeld ?? firstPlaceOffset(instantMs);
     offsetHeld = read;
     return read;
   };
@@ -563,15 +577,41 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   /** The objects of the frame drawn last, as handed to the world: what a page proof reads beside the pixels. */
   let objectsDrawn: readonly WorldObject[] = [];
+  /** The face of the frame drawn last, as handed to the world; null when no face is given. */
+  let faceDrawn: Face | null = null;
+  /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
+  const faceAddress = (): Address => {
+    const moving = moveNow(mover, motionBars);
+    if (!moving) return moverTarget(mover).address;
+    return moving.move.name !== 'reduced-fade' && moving.state.share < FACE_TURNS_AT_SHARE ? moving.from : moving.to;
+  };
+  /** A face is asked once at a time: a staging asked for from inside the interface's answer gets the stage's own, so the two cannot call each other without end. */
+  let faceAsked = false;
+  /** The frame with the interface's face on it. No face given: the frame itself, untouched. */
+  const withFace = (frame: WorldFrame, held: Address | null = null): WorldFrame => {
+    if (!options.face || faceAsked) return frame;
+    // A held picture is the old address's, with the old place's clock; any other is the standing address's, with the clock `info()` reads.
+    const of = held ?? faceAddress();
+    const worldMinutes = held ? minutesOfLocalDay(worldMs, offsetOf(held.place, worldMs)) : localMinutes(worldMs);
+    faceAsked = true;
+    try {
+      const size = { width: css.width, height: css.height, layout: frame.format.layout };
+      const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes });
+      return { ...frame, panels: face.panels, icons: face.icons };
+    } finally {
+      faceAsked = false;
+    }
+  };
   /**
    * The frame as drawn: the staged frame with the camera's own life on it
    * (breathing, 12.10, and a turned view, 12.9) and the events of the frame
    * beside it for the drawers that read them.
    */
   const drawnFrame = (): WorldFrame & { events: readonly RunningEvent[]; opening: { blue: number; colour: readonly [number, number, number] } | null } => {
-    const staged = frameNow();
+    const staged = withFace(frameNow());
+    faceDrawn = options.face ? { panels: staged.panels, icons: staged.icons } : null;
     const opening = openingRead();
-    const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening, openingCloudStandIn(staged.objects)) } : staged;
+    const opened = opening ? { ...staged, objects: openingObjects(staged.objects, opening, openingCloud(inputOf(moverTarget(mover)))) } : staged;
     // Hover and pressed (9.6): a touched object rises or sinks as a rigid whole and carries `touch` for its drawer.
     const frame = touched.size === 0 ? opened : { ...opened, objects: opened.objects.map((object) => (touched.has(object.id) ? objectTouched(object, touchedAt(touched.get(object.id)!, motionBars)) : object)) };
     tellEventsOfMoves();
@@ -618,7 +658,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const world = worldMs;
     worldMs -= worldStartNow() - worldStartOf(mover.shown.address);
     motionBars = mover.legs[0].startedAtBars;
-    const frame = stageShown(mover.shown);
+    const frame = withFace(stageShown(mover.shown), mover.shown.address);
     motionBars = bars;
     worldMs = world;
     return { ...frame, camera: cameraTurned(frame.camera, viewHand.read()) };
@@ -949,10 +989,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'objects':
           // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
           return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
+        case 'face':
+          // The interface's face on the frame drawn last, as handed to the world; null when the page gives none.
+          return faceDrawn;
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);

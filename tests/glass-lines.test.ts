@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { faceKeep, faceShare, faceSunShare, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSunRim, faceSky, faceWall, lineWhole, lineLobe, lineShare, skyFace, skyLine, skyShare, sunCore, sunFar, sunGlint, sunLine, touchRing, touchUniforms, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
 import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
 import { POST_FRAG } from '../src/world/light/post';
 
@@ -116,6 +116,11 @@ describe('the glass\'s bright lines', () => {
       expect(worst).toBeLessThan(0.7 * Math.max(share(EDGE), share(BAND), share(SECOND)));
     }
     expect(skyShare(3)).toBeCloseTo(GLASS.skyLine.inside, 9);
+    // The wall's floor of sky light has no hard end where the hollow begins (it stood as a hard dark band before the
+    // second line): from there it fades into the second line, with no step.
+    const eps = 1e-6;
+    expect(Math.abs(skyShare(1 + eps) - skyShare(1 - eps))).toBeLessThan(1e-3);
+    expect(glassFrag(0, true)).toContain('mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place))');
     expect(lineShare(3)).toBeLessThan(1e-9);
   });
 
@@ -153,7 +158,8 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('if(uTouchRing.w <= 0.0) return 0.0;');
     // The touch is the touched body's alone: the three stand on the sculpture's own material, not in the published set.
     const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
-    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU } });");
+    expect(pipeline).toContain("uniforms: { ...glassU, ...touchU, ...halfU } });");
+    expect(pipeline.split('...touchU').length - 1).toBe(1); // the vapour's two small draws carry no touch
     expect(pipeline).toContain('touchU.uTouchRim.value = touch ? touch.rimBrightness - 1 : 0;');
     expect(pipeline).not.toMatch(/glassU = \{[^\n]*uTouch/);
   });
@@ -204,10 +210,14 @@ describe('the glass\'s bright lines', () => {
     expect(GLASS.lineBreak.share).toBeLessThan(0.5);
     // warm and bright on the faces turned to the sun, the sky alone on those turned away
     const lit = faceSky(SKY, SUN, V, toSun, S, 0.05, 3), far = faceSky(SKY, SUN, V, away, S, 0.05, 3), sky = faceSky(SKY, NONE, V, away, S, 0.05, 3);
-    expect(lit[0]).toBeGreaterThan(1.5 * far[0]); // (2 before piece 11: the pale band now carries the sky's light far into the hollow on every side)
+    expect(lit[0]).toBeGreaterThan(1.4 * far[0]); // (2 before piece 11, 1.5 in it: the pale band carries the sky's light far into the hollow on every side, and since D143 the sun has no share of the band)
     expect(far[2]).toBeCloseTo(sky[2], 3);
     // the middle of a lobe is clear: seen straight on and far inside the second line, the sun adds nothing to the face
-    expect(faceSunShare(1, 12)).toBe(0);
+    expect(faceSunRim(1)).toBe(0);
+    // and the sun has no share of the pale band (D143 item 1: with it a warm sheet stood half across a lobe):
+    // what the sun adds to a face is the same in the band and far inside it
+    const sunAdds = (place: number) => faceSky(SKY, SUN, V, toSun, S, 0.5, place)[0] - faceSky(SKY, NONE, V, toSun, S, 0.5, place)[0];
+    expect(sunAdds(2.5)).toBeGreaterThan(0); expect(sunAdds(2.5)).toBeCloseTo(sunAdds(12), 9);
     expect(faceSky(NONE, SUN, V, toSun, S, 1, 12)).toEqual([0, 0, 0]);
     expect(faceSky(SKY, SUN, V, toSun, S, 1, 12)[2]).toBeCloseTo(SKY[2] * GLASS.faceSky.gain * GLASS.faceSky.middle, 9);
     expect(GLASS.faceSun.rim).toBeGreaterThan(GLASS.faceSky.tight);
@@ -233,11 +243,11 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);');
     expect(src).toContain('vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));');
     expect(src).toContain('vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));');
-    expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);');
+    expect(src).toContain('return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * safePow(1.0 - ci, uFaceSun.z);');
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
     expect(src).toContain('vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);');
     expect(src).toContain('vec3 thin = vec3(firstCrisp(place), mix(wallPeak(place), smoothstep(uLineWall.x, uLineWall.y, place) * (1.0 - smoothstep(uSunWide.x, uSunWide.x + uSunWide.y, place)), uLinePeak.z), shp.z) * keep;');
-    expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
+    expect(src).toContain('face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 
   it('glow only from what is brighter than the look\'s threshold, spread by its share of the frame\'s width', () => {
@@ -247,6 +257,19 @@ describe('the glass\'s bright lines', () => {
     expect(bloomWidth(0.08)).toBeLessThan(w);
     expect(BLOOM_CUT_FRAG).toContain('sum += c * (max(l - uCut.y, 0.0) / max(l, 1e-6));');
     expect(POST_FRAG).toContain('uBloom');
+  });
+
+  it('shows through the glass a named share of the bow and draws the rest before the glass, the two making the whole', () => {
+    const pipeline = readFileSync(new URL('../src/world/pipeline.ts', import.meta.url), 'utf8');
+    expect(GLASS.bowThrough).toBeGreaterThan(0);
+    expect(GLASS.bowThrough).toBeLessThan(0.5); // the picture shows the bow below and behind the cloud, not through it
+    // the still's frame: the share into what the glass reads, the rest onto the scene, the whole into the mirror
+    expect(pipeline).toContain('bowAt(GLASS.bowThrough); pass(rtBehind, sBow, cam, false);');
+    expect(pipeline).toContain('bowAt(1 - GLASS.bowThrough); pass(rtScene, sBow, cam, false); bowAt(1);');
+    // the parts' frame: the same two shares
+    expect(pipeline).toContain('if (behind) { bowAt(GLASS.bowThrough); bowBehind = true; }');
+    expect(pipeline).toContain('if (bowBehind) { bowAt(1 - GLASS.bowThrough); r.render(sBow, cam); bowAt(1); }');
+    expect(pipeline.split('bowAt(1)').length - 1).toBe(3); // the whole again after each share, so the mirror and the next frame draw it whole
   });
 
   it.todo('the same on a drawn frame: light at zero, a black sky, the sun on the other side (heavy, for --full)');
