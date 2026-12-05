@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { BackPill, CARET, clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
-import { FocusShown, nearestControl, Press } from '../src/ui/controls/Press';
+import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';
 import { statusClock } from '../src/ui/frame/Frame';
 import { frameLayout } from '../src/ui/layout/layout';
 import { placeStyle } from '../src/ui/frame/PartView';
@@ -196,6 +196,18 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(ring).toMatch(/data-control="own:ring"[^>]*data-focus=""/);
     expect(two('tab:map')).toMatch(/data-control="tab:map"[^>]*data-focus=""/);
     expect(two('nothing')).not.toContain('data-focus');
+  });
+  it('the control the frame names wears its hover or its pressed look whole, and no other does (SCREENS.md 4)', () => {
+    const two = (look: { control: string; state: 'hover' | 'pressed' } | null): string =>
+      renderToStaticMarkup(createElement(LookShown.Provider, { value: look }, createElement(Press, { part: 'tab:map', onPress: () => undefined }), createElement(Press, { part: 'tab:places', onPress: () => undefined })));
+    expect(two(null)).not.toContain('--look');
+    const hover = two({ control: 'tab:map', state: 'hover' });
+    // Under the pointer the type goes to full white; pressed it dims to 80%; each stands whole (`--look` 1).
+    expect(hover).toMatch(/style="--look-white:1;--look:1"[^>]*data-control="tab:map"[^>]*data-state="hover"/);
+    expect(hover).toMatch(/data-control="tab:places"[^>]*data-state="rest"/);
+    expect(hover.match(/--look-white/g)).toHaveLength(1);
+    expect(two({ control: 'tab:places', state: 'pressed' })).toMatch(/style="--look-white:0.8;--look:1"[^>]*data-control="tab:places"[^>]*data-state="pressed"/);
+    expect(two({ control: 'nothing', state: 'hover' })).not.toContain('--look');
   });
 });
 

@@ -161,6 +161,20 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
   });
 }
 
+/** The glass panel that is itself a control of the page (`Press` with `glass`), by the control's name. */
+const GLASS_OF_CONTROL: Readonly<Record<string, string>> = { back: 'back-pill', 'search-button': 'search-button' };
+
+/**
+ * A capture frame's `look=<control>,<hover|pressed>` on the canvas's glass: where the control named is itself a glass
+ * panel (the Back pill, the round search button) and the panel is at rest, the panel takes that state, as the page's
+ * own fill brightens with the control where the page draws it. Any other control's look is its type's alone.
+ */
+export function lookPanels(panels: InterfacePanel[], look: Address['look']): InterfacePanel[] {
+  const id = look === null ? undefined : GLASS_OF_CONTROL[look.control];
+  if (look === null || id === undefined) return panels;
+  return panels.map((panel) => (panel.id === id && panel.kind === 'glass' && panel.state === 'rest' ? { ...panel, state: look.state } : panel));
+}
+
 /**
  * The interface for the canvas: the shared controls' panels and icons, then the panels of the screen in view (over
  * the shared ones, so Search's list lies on the dimmed screen), then the under screen's icons (Desktop and iPad,
@@ -177,6 +191,7 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   if (back < 1) out.panels = out.panels.map((panel) => (panel.id === 'back-pill' ? { ...panel, phase: panel.phase * back } : panel));
   if (panelsOf && address.ui && frame.layout !== 'glance') out.panels = [...out.panels, ...panelsOf(props)];
   out.panels = pressedPanels(out.panels, props.touch ?? null);
+  out.panels = lookPanels(out.panels, address.look ?? null);
   if (!iconsOf || !address.ui || frame.layout === 'glance') return out;
   const wide = frame.layout === 'desktop' || frame.layout === 'ipad';
   // The screen underneath is cut away under Search's list (the page's `underCut`): an icon of it whose centre stands

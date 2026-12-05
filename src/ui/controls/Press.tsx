@@ -4,7 +4,7 @@
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { LOOK_AT_REST, lookAt, lookTo, type LookMove, type PressState } from './look';
+import { LOOK_AT_REST, LOOK_WHITE, lookAt, lookTo, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -47,6 +47,12 @@ export interface PressProps {
  */
 export const FocusShown = createContext<string | null>(null);
 
+/**
+ * The control that wears its hover or its pressed look in a capture frame, whole, by its `part` (the address's
+ * `look=<control>,<state>`); null live, where the look is the pointer's and the keys' own.
+ */
+export const LookShown = createContext<{ control: string; state: 'hover' | 'pressed' } | null>(null);
+
 export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
   const [state, setPressState] = useState<PressState>('rest');
   const bars = useContext(LookTime);
@@ -61,7 +67,9 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
     at.current = { state: to, bars: at.current.bars };
     setPressState(to);
   };
-  const look = lookAt(move.current, bars);
+  const lookShown = useContext(LookShown);
+  const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
+  const look = worn !== null ? { white: LOOK_WHITE[worn], share: 1 } : lookAt(move.current, bars);
   const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share };
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
@@ -75,7 +83,7 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
       aria-selected={selected}
       tabIndex={stop ? 0 : -1}
       data-control={part ?? ''}
-      data-state={state}
+      data-state={worn ?? state}
       data-glass={glass ? '' : undefined}
       data-focus={focusShown !== null && focusShown === part ? '' : undefined}
       onClick={onPress}

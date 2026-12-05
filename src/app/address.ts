@@ -66,6 +66,12 @@ export interface Address {
    * ring without a key pressed (SCREENS.md 4: the looks come from the app's own state). Null when absent.
    */
   focus: string | null;
+  /**
+   * `look=<control>,<hover|pressed>`: the control that wears its look under the pointer or its pressed look in this
+   * frame, whole (the type at full white, or dimmed to 80%; SCREENS.md 4), by the name the page gives it, as `focus`.
+   * Capture only, so a judged frame can show the two looks with no pointer. Null when absent.
+   */
+  look: { control: string; state: 'hover' | 'pressed' } | null;
 }
 
 export const TOUCH_CONTROLS = ['ring', 'now'] as const;
@@ -91,6 +97,14 @@ function parseTouch(value: string | null): Touch | null {
 /** A control's name as the page writes it: letters, digits, `:`, `-`, `_` and `.`, at most 64. */
 function parseFocus(value: string | null): string | null {
   return value !== null && /^[A-Za-z0-9:_.-]{1,64}$/.test(value) ? value : null;
+}
+
+/** `look=<control>,<state>`: a control's name as `focus` takes it, and `hover` or `pressed`. */
+function parseLook(value: string | null): Address['look'] {
+  if (value === null) return null;
+  const [control, state, ...more] = value.split(',');
+  if (more.length > 0 || parseFocus(control ?? null) === null || (state !== 'hover' && state !== 'pressed')) return null;
+  return { control: control!, state };
 }
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[], absent: T): T {
@@ -207,6 +221,7 @@ export function parseAddress(address: string, config: AppConfig, held: Mode | nu
     hoursAhead: mode === 'capture' ? fraction(get('ahead'), 0, 23) ?? 0 : 0,
     touch: mode === 'capture' ? parseTouch(get('touch')) : null,
     focus: mode === 'capture' ? parseFocus(get('focus')) : null,
+    look: mode === 'capture' ? parseLook(get('look')) : null,
   };
 }
 
@@ -238,6 +253,7 @@ export function formatQuery(address: Address): string {
   if (address.hoursAhead !== 0) query.set('ahead', String(address.hoursAhead));
   if (address.touch !== null) query.set('touch', `${address.touch.control},${address.touch.state}`);
   if (address.focus !== null) query.set('focus', address.focus);
+  if (address.look !== null) query.set('look', `${address.look.control},${address.look.state}`);
   return query.toString();
 }
 

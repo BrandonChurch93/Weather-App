@@ -227,4 +227,17 @@ describe('a pressed panel on the canvas (D24, MOTION 9.6)', () => {
     expect(state(button, 'search-button')).toBe('pressed');
     expect(state(button, 'tab-pill')).toBe('rest');
   });
+
+  it('a capture frame\'s `look` gives a glass control\'s panel its hover or pressed state, and no other panel', () => {
+    const capture = (query: string, frame = desktop) => faceOf(props(at(`?mode=capture&${query}`), frame), null, wide, null).panels;
+    expect(state(capture('look=back,hover#/wind'), 'back-pill')).toBe('hover');
+    expect(state(capture('look=back,pressed#/wind'), 'back-pill')).toBe('pressed');
+    expect(state(capture('look=search-button,hover#/', iphone), 'search-button')).toBe('hover');
+    // A tab word is type on the pill, not a glass control: its look is the type's alone, and the lit pill keeps `chosen`.
+    const tab = capture('look=tab:map,hover#/');
+    expect(state(tab, 'tab-pill')).toBe('rest');
+    expect(state(tab, 'tab-pill:now')).toBe('chosen');
+    // Live the address holds no look.
+    expect(state(faceOf(props(at('?look=back,hover#/wind')), null, wide, null).panels, 'back-pill')).toBe('rest');
+  });
 });
