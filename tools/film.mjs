@@ -1,0 +1,412 @@
+// npm run film -- --preview 2 --what Blockout
+//   Builds the film page (film.html, src/film/) into out/work/film-build/ (never into dist/), opens it in
+//   capture in this machine's own Chromium, records the body frame by frame, shot by shot, and writes
+//   out/work/previews/Weather App - Preview 02 - Blockout - 960x540.mp4 with a record beside it.
+//   The recording runs detached, with a log; run the same command again to go on where it stopped.
+//
+//   --preview N        the preview's number (2)                 --what Name     the preview's name (Blockout)
+//   --shots 4,6        only these shots (a partial file)        --every N       every Nth film frame (a partial file)
+//   --prompt           record Part 0, the prompt opening, too   --fresh         forget the frames already recorded
+//   --foreground       record in this process, not detached     --status        print how far the recording is
+//   --build-only       only build the film page                 --serve         serve the film page with vite (dev)
+//   --prompt-fallback  with --prompt: Part 0 by the film page's own plain dark page, not by the skill
+//
+// It needs ffmpeg and ffprobe on the path. It lays the music only if audio/private/ holds it, and says so if not.
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { cpSync, createReadStream, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync, appendFileSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
+import { homedir } from 'node:os';
+import { extname, join, normalize, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { LAUNCH_FLAGS, launch } from './lib/browser.mjs';
+import { ROOT, readJson } from './lib/facts.mjs';
+import { WORK, arg, flag, recordOf, writeJson } from './lib/record.mjs';
+
+const config = readJson('config/showcase.json');
+const cut = readJson('cut/CUTLIST.json');
+if (cut.schema !== 'weather-app/cutlist 1') throw new Error(`cut/CUTLIST.json has the schema ${cut.schema}; this tool reads weather-app/cutlist 1. Run \`npm run cut\`.`);
+
+const FILM_BUILD = join(WORK, 'film-build');
+const PREVIEWS = join(WORK, 'previews');
+const number = String(arg('preview', '2')).padStart(2, '0');
+const what = arg('what', 'Blockout');
+const every = Number(arg('every', String(cut.preview.film_frames_per_preview_frame)));
+const shotsWanted = arg('shots') ? arg('shots').split(',').map(Number) : null;
+const withPrompt = flag('prompt');
+const SIZE = { width: 960, height: 540, page: { width: 1920, height: 1080 }, scale: 0.5 };
+const whole = shotsWanted === null && every === cut.preview.film_frames_per_preview_frame;
+const label = whole ? '' : ` - partial${shotsWanted ? ` shots ${shotsWanted.join(' ')}` : ''}${every !== cut.preview.film_frames_per_preview_frame ? ` every ${every}` : ''}`;
+const NAME = `${config.name} - Preview ${number} - ${what} - ${SIZE.width}x${SIZE.height}${label}`;
+const FRAMES = join(WORK, 'film-frames', `preview-${number}${every !== cut.preview.film_frames_per_preview_frame ? `-every-${every}` : ''}`);
+const LOG = join(PREVIEWS, `${NAME}.log`);
+const OUT = join(PREVIEWS, `${NAME}.mp4`);
+const RECORD = join(PREVIEWS, `${NAME}.json`);
+const PROGRESS = join(FRAMES, 'progress.json');
+const MUSIC = join(ROOT, cut.music.file);
+const fps = cut.fps / every;
+
+const sha256 = (data) => createHash('sha256').update(data).digest('hex');
+const now = () => new Date().toISOString();
+function say(line) {
+  const text = `${now()} ${line}`;
+  console.log(text);
+  if (flag('foreground')) {
+    mkdirSync(PREVIEWS, { recursive: true });
+    if (!process.env.FILM_DETACHED) appendFileSync(LOG, `${text}\n`);
+  }
+}
+
+function recordedDays() {
+  const folder = join(ROOT, 'data', 'recorded');
+  return existsSync(folder) ? readdirSync(folder).filter((name) => /^\d{8}T\d{4}Z$/.test(name) && statSync(join(folder, name)).isDirectory()).sort() : [];
+}
+
+/** The repo's own vite config with the film's values handed in, and without the plugin that keeps src/film/ out of dist/. */
+async function filmViteConfig(command) {
+  const { loadConfigFromFile } = await import('vite');
+  const loaded = await loadConfigFromFile({ command, mode: command === 'build' ? 'production' : 'development' }, join(ROOT, 'vite.config.ts'), ROOT);
+  if (!loaded) throw new Error('vite.config.ts could not be read.');
+  const base = loaded.config;
+  const plugins = (base.plugins ?? []).flat(Infinity).filter((plugin) => plugin && plugin.name !== 'never-in-dist');
+  return {
+    ...base,
+    configFile: false,
+    root: ROOT,
+    plugins,
+    define: {
+      ...(base.define ?? {}),
+      __FILM_BLOCK__: JSON.stringify(config.film),
+      __FILM_RECORDED__: JSON.stringify(recordedDays()),
+    },
+  };
+}
+
+async function buildFilm() {
+  const { build } = await import('vite');
+  const base = await filmViteConfig('build');
+  await build({
+    ...base,
+    logLevel: 'warn',
+    build: { ...(base.build ?? {}), outDir: FILM_BUILD, emptyOutDir: true, rollupOptions: { ...(base.build?.rollupOptions ?? {}), input: join(ROOT, 'film.html') } },
+  });
+  if (!existsSync(join(FILM_BUILD, 'film.html'))) throw new Error('The film build left no film.html in out/work/film-build/.');
+  const dist = join(ROOT, 'dist');
+  if (FILM_BUILD.startsWith(dist)) throw new Error('The film must never be built into dist/.');
+}
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.wasm': 'application/wasm',
+};
+
+function serveFilm() {
+  const server = createHttpServer((request, response) => {
+    const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
+    let file = join(FILM_BUILD, path);
+    if (!file.startsWith(FILM_BUILD) || !existsSync(file) || statSync(file).isDirectory()) file = join(FILM_BUILD, 'film.html');
+    response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    createReadStream(file).pipe(response);
+  });
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => resolve({ origin: `http://127.0.0.1:${server.address().port}`, close: () => new Promise((done) => server.close(done)) }));
+  });
+}
+
+/**
+ * Part 0 by the skill `org:synthetic-query-typing` (kit/03-METHOD.md, The prompt opening). The skill's renderer is
+ * seeked frame by frame at the film's frame rate: a frame number in, a picture out. Its typeface stays in the copy
+ * under out/work/ and is never committed. Three tries; then the named fallback, the film page's own plain dark page.
+ */
+const PROMPT_SKILL = {
+  name: 'org:synthetic-query-typing',
+  folders: [process.env.FILM_PROMPT_SKILL, join(homedir(), '.perplexity', 'skills', 'org', 'synthetic-query-typing')].filter(Boolean),
+  /** Characters a second and the hold of the whole text before Send: the skill's own, named here so the film's typing is fixed. */
+  cps: 17,
+  holdSeconds: 0.55,
+  /** The skill draws 1280 by 720 times this: 1.5 is 1920x1080, the least that is never enlarged for a 960x540 preview; 3 is 3840x2160. */
+  scale: 1.5,
+  mustBeTrue: ['readiness', 'fontLoaded', 'seekDeterminism', 'noRuntimeErrors', 'typingMonotonic', 'finalTextExact', 'fixedFraming', 'composerTextBounds'],
+};
+
+function promptBySkill() {
+  const text = config.film.promptText;
+  const source = PROMPT_SKILL.folders.find((folder) => existsSync(join(folder, 'scripts', 'render.mjs')));
+  if (!source) return { made: false, why: `the skill ${PROMPT_SKILL.name} is not on this machine (looked in ${PROMPT_SKILL.folders.join(', ')})`, tries: [] };
+  const copy = join(WORK, 'prompt', 'skill');
+  const out = join(WORK, 'prompt', `${1280 * PROMPT_SKILL.scale}x${720 * PROMPT_SKILL.scale}`);
+  const tries = [];
+  const attempts = [
+    ['the skill as it stands, with this machine\'s own playwright', () => { rmSync(copy, { recursive: true, force: true }); cpSync(source, copy, { recursive: true, filter: (path) => !path.includes('node_modules') }); }],
+    ['after `npm ci --ignore-scripts` in the copy', () => run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], { cwd: copy })],
+    ['once more, the copy made again', () => { rmSync(copy, { recursive: true, force: true }); cpSync(source, copy, { recursive: true, filter: (path) => !path.includes('node_modules') }); }],
+  ];
+  for (const [how, prepare] of attempts) {
+    try {
+      prepare();
+      rmSync(out, { recursive: true, force: true });
+      run('node', [join(copy, 'scripts', 'render.mjs'), '--q', text, '--out', out, '--dpr', String(PROMPT_SKILL.scale), '--fps', String(cut.fps),
+        '--cps', String(PROMPT_SKILL.cps), '--hold', String(PROMPT_SKILL.holdSeconds), '--no-video', '1'], { cwd: copy, timeout: 30 * 60 * 1000 });
+      const checks = JSON.parse(readFileSync(join(out, 'checks.json'), 'utf8'));
+      const manifest = JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8'));
+      const failed = PROMPT_SKILL.mustBeTrue.filter((name) => checks[name] !== true);
+      if (failed.length > 0) throw new Error(`the skill's own checks failed: ${failed.join(', ')}`);
+      // Character for character: the text the skill was given, and the text it says stands on the screen when typing ends.
+      const typed = manifest.events.find((event) => event.type === 'prompt');
+      if (manifest.params.q !== text || !typed || typed.label !== text) throw new Error('the text the skill typed is not film.promptText character for character');
+      const frames = readdirSync(join(out, 'frames')).filter((name) => name.endsWith('.png')).sort();
+      if (frames.length !== manifest.frameCount) throw new Error(`the skill left ${frames.length} frames and names ${manifest.frameCount}`);
+      tries.push({ how, ok: true });
+      const version = JSON.parse(readFileSync(join(copy, 'package.json'), 'utf8')).version;
+      return { made: true, tries, folder: join(out, 'frames'), frames, fps: manifest.fps, width: manifest.width, height: manifest.height, seconds: manifest.duration,
+        lastTypingFrame: typed.frame, sendFrame: manifest.events.find((event) => event.type === 'send')?.frame ?? null, madeBy: `the skill ${PROMPT_SKILL.name} ${version}`, checks };
+    } catch (error) {
+      tries.push({ how, ok: false, why: String(error.message).split('\n')[0].slice(0, 300) });
+    }
+  }
+  return { made: false, why: `the skill ${PROMPT_SKILL.name} could not be used after ${tries.length} tries`, tries };
+}
+
+/** The film frames a shot gives the preview: every `every`th frame of the body that lies in the shot. */
+function framesOfShot(shot) {
+  const frames = [];
+  for (let f = Math.ceil(shot.from_frame / every) * every; f < shot.to_frame; f += every) frames.push(f);
+  return frames;
+}
+const shotFolder = (shot) => join(FRAMES, `shot-${String(shot.shot).padStart(2, '0')}`);
+const frameFile = (shot, f) => join(shotFolder(shot), `f${String(f).padStart(6, '0')}.jpg`);
+const run = (command, args, options = {}) => execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28, ...options });
+
+function status() {
+  const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
+  let have = 0;
+  let want = 0;
+  for (const shot of shots) {
+    const frames = framesOfShot(shot);
+    const done = frames.filter((f) => existsSync(frameFile(shot, f))).length;
+    have += done;
+    want += frames.length;
+    console.log(`shot ${String(shot.shot).padStart(2)} ${shot.starts_on.padEnd(20)} ${done} of ${frames.length} frames`);
+  }
+  console.log(`${have} of ${want} frames recorded under ${relative(ROOT, FRAMES)}`);
+  console.log(existsSync(OUT) ? `made: ${relative(ROOT, OUT)}` : `not made yet: ${relative(ROOT, OUT)}`);
+  console.log(`log: ${relative(ROOT, LOG)}`);
+}
+
+async function record() {
+  mkdirSync(PREVIEWS, { recursive: true });
+  mkdirSync(FRAMES, { recursive: true });
+  const started = Date.now();
+  say(`film: ${NAME}`);
+  say(`cut list: ${cut.frames} frames at ${cut.fps} fps, ${cut.shots.length} shots, ${cut.cues.length} cues; every ${every}th frame, ${fps} fps`);
+
+  say('building the film page into out/work/film-build/ ...');
+  await buildFilm();
+  const built = readdirSync(join(FILM_BUILD, 'assets')).map((name) => readFileSync(join(FILM_BUILD, 'assets', name)));
+  const buildHash = sha256(Buffer.concat([readFileSync(join(FILM_BUILD, 'film.html')), ...built]));
+  say(`built: ${buildHash.slice(0, 12)}`);
+
+  // Frames recorded from another build of the film are not this film's frames.
+  const before = existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null;
+  if (flag('fresh') || (before && before.buildHash !== buildHash)) {
+    say(before && before.buildHash !== buildHash ? 'the film page changed since the frames on disk were recorded: recording them again' : 'fresh: recording every frame again');
+    rmSync(FRAMES, { recursive: true, force: true });
+    mkdirSync(FRAMES, { recursive: true });
+  }
+  const progress = { buildHash, name: NAME, every, shots: {}, started: now() };
+  const saveProgress = () => writeJson(PROGRESS, progress);
+  saveProgress();
+
+  const shots = cut.shots.filter((shot) => !shotsWanted || shotsWanted.includes(shot.shot));
+  if (shotsWanted && shots.length !== shotsWanted.length) throw new Error(`--shots names a shot the cut list does not have. It has 1 to ${cut.shots.length}.`);
+
+  const server = await serveFilm();
+  const { browser, executablePath, version } = await launch();
+  let info = null;
+  let film = null;
+  const outside = [];
+  const errors = [];
+  const timings = [];
+  let promptRecord = null;
+  try {
+    const context = await browser.newContext({ viewport: SIZE.page, deviceScaleFactor: SIZE.scale });
+    const page = await context.newPage();
+    page.on('request', (request) => {
+      const url = request.url();
+      if (!url.startsWith(server.origin) && !url.startsWith('data:') && !url.startsWith('blob:')) outside.push(url);
+    });
+    page.on('pageerror', (error) => errors.push(String(error)));
+    await page.goto(`${server.origin}/film.html?mode=capture&size=desktop`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && typeof window.drawn.film === 'function'), null, { timeout: 180000 });
+    await page.evaluate(() => window.drawn.ready);
+    film = await page.evaluate(() => window.drawn.film());
+
+    // The page's film is the cut list's film, frame for frame.
+    const same = film.frames === cut.frames && film.fps === cut.fps && film.shots.length === cut.shots.length
+      && film.shots.every((shot, i) => shot.from_frame === cut.shots[i].from_frame && shot.to_frame === cut.shots[i].to_frame);
+    if (!same) throw new Error('The film page does not describe the film of cut/CUTLIST.json. Build again after `npm run cut`.');
+    say(`page ready: ${film.frames} frames, ${film.shots.length} shots, real-data day ${film.realData.day ?? 'none'} on the ${film.realData.screen} screen${film.realData.lineShown ? '' : ' (no recorded day: the real-data line is left out)'}`);
+
+    if (withPrompt) {
+      // Part 0, With Prompt cut only, silent. By the skill; by the film page's own plain dark page if the skill cannot be used.
+      const part0 = join(PREVIEWS, `${NAME} - Part 0 prompt.mp4`);
+      const skill = flag('prompt-fallback') ? { made: false, why: 'the fallback was asked for (--prompt-fallback)', tries: [] } : promptBySkill();
+      for (const one of skill.tries) say(`Part 0, try: ${one.how}: ${one.ok ? 'worked' : `failed (${one.why})`}`);
+      const encode = ['-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos,setsar=1`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p', '-an', '-movflags', '+faststart', part0];
+      if (skill.made) {
+        const folder = join(WORK, 'prompt', `preview-${number}-skill`);
+        rmSync(folder, { recursive: true, force: true });
+        mkdirSync(folder, { recursive: true });
+        const kept = skill.frames.filter((_, i) => i % every === 0);
+        kept.forEach((name, i) => symlinkSync(join(skill.folder, name), join(folder, `${String(i).padStart(6, '0')}.png`)));
+        run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.png'), ...encode], { cwd: ROOT });
+        promptRecord = { madeBy: skill.madeBy, tries: skill.tries, frames: skill.frames.length, previewFrames: kept.length, seconds: skill.seconds, drawnAt: `${skill.width}x${skill.height}`, lastTypingFrame: skill.lastTypingFrame, sendFrame: skill.sendFrame, checks: skill.checks, file: relative(ROOT, part0) };
+        say(`Part 0, the prompt opening: ${skill.frames.length} frames at ${skill.width}x${skill.height} by ${skill.madeBy}, under ${relative(ROOT, skill.folder)}; ${kept.length} of them in ${relative(ROOT, part0)}`);
+      } else {
+        say(`Part 0: ${skill.why}. Building the named fallback: a plain dark prompt and build-step page.`);
+        const folder = join(WORK, 'prompt', `preview-${number}-fallback`);
+        rmSync(folder, { recursive: true, force: true });
+        mkdirSync(folder, { recursive: true });
+        let count = 0;
+        for (let f = 0; f < film.prompt.frames; f += every) {
+          await page.evaluate((n) => window.drawn.promptFrame(n), f);
+          await page.screenshot({ path: join(folder, `${String(count).padStart(6, '0')}.jpg`), type: 'jpeg', quality: 92 });
+          count += 1;
+        }
+        run('ffmpeg', ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(folder, '%06d.jpg'), ...encode], { cwd: ROOT });
+        promptRecord = { madeBy: film.prompt.madeBy, fallback: true, why: skill.why, tries: skill.tries, frames: film.prompt.frames, previewFrames: count, seconds: film.prompt.seconds, lastTypingFrame: film.prompt.lastTypingFrame, file: relative(ROOT, part0) };
+        say(`Part 0, the prompt opening: ${count} frames by the fallback page, in ${relative(ROOT, part0)}`);
+      }
+    }
+
+    for (const shot of shots) {
+      const frames = framesOfShot(shot);
+      mkdirSync(shotFolder(shot), { recursive: true });
+      const missing = frames.filter((f) => !existsSync(frameFile(shot, f)));
+      if (missing.length === 0) {
+        say(`shot ${shot.shot} ${shot.starts_on}: ${frames.length} frames already recorded`);
+        progress.shots[shot.shot] = { frames: frames.length, done: true };
+        saveProgress();
+        continue;
+      }
+      const shotStarted = Date.now();
+      say(`shot ${shot.shot} ${shot.starts_on}: recording ${missing.length} of ${frames.length} frames (${shot.from_frame} to ${shot.to_frame - 1})`);
+      for (const f of missing) {
+        await page.evaluate((n) => window.drawn.frame(n), f);
+        // Written under another name first, so a frame cut off in the writing is never taken for a recorded frame.
+        const part = `${frameFile(shot, f)}.part.jpg`;
+        await page.screenshot({ path: part, type: 'jpeg', quality: 92 });
+        execFileSync('mv', [part, frameFile(shot, f)]);
+        if (errors.length > 0) throw new Error(`The page threw on frame ${f}: ${errors.join('; ')}`);
+      }
+      const seconds = (Date.now() - shotStarted) / 1000;
+      timings.push({ shot: shot.shot, starts_on: shot.starts_on, frames: missing.length, seconds, secondsAFrame: seconds / missing.length });
+      progress.shots[shot.shot] = { frames: frames.length, done: true };
+      saveProgress();
+      say(`shot ${shot.shot} done in ${seconds.toFixed(1)} s (${(seconds / missing.length).toFixed(2)} s a frame)`);
+    }
+    info = await page.evaluate(() => window.drawn.info());
+    await context.close();
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+
+  // One numbered row of frames, in the film's order.
+  const sequence = join(FRAMES, 'sequence');
+  rmSync(sequence, { recursive: true, force: true });
+  mkdirSync(sequence, { recursive: true });
+  let total = 0;
+  for (const shot of shots) {
+    for (const f of framesOfShot(shot)) {
+      if (!existsSync(frameFile(shot, f))) throw new Error(`Frame ${f} of shot ${shot.shot} is missing after the recording.`);
+      symlinkSync(frameFile(shot, f), join(sequence, `${String(total).padStart(6, '0')}.jpg`));
+      total += 1;
+    }
+  }
+  // The frame count, asserted against the cut list.
+  const expected = whole ? cut.preview.frames : shots.reduce((sum, shot) => sum + framesOfShot(shot).length, 0);
+  if (total !== expected) throw new Error(`${total} frames recorded; the cut list asks for ${expected}.`);
+  if (whole && total * every !== cut.frames) throw new Error(`${total} preview frames are not the ${cut.frames} frames of the body at every ${every}th.`);
+  say(`frames: ${total}, as the cut list asks`);
+
+  const music = whole && existsSync(MUSIC);
+  if (!whole) say('music: not laid on a partial file');
+  else if (!music) say(`music: ${cut.music.file} is not on this machine; the preview is silent`);
+  else say(`music: ${cut.music.file}`);
+  const seconds = total / fps;
+  const args = ['-v', 'error', '-y', '-framerate', String(fps), '-i', join(sequence, '%06d.jpg')];
+  if (music) args.push('-i', MUSIC, '-af', `atrim=0:${seconds},asetpts=PTS-STARTPTS`, '-c:a', 'aac', '-b:a', '192k');
+  args.push('-vf', `scale=${SIZE.width}:${SIZE.height}:flags=lanczos,setsar=1`, '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-pix_fmt', 'yuv420p',
+    '-r', String(fps), '-fps_mode', 'cfr', '-frames:v', String(total), '-t', String(seconds), '-movflags', '+faststart', OUT);
+  run('ffmpeg', args, { cwd: ROOT });
+
+  const probe = JSON.parse(run('ffprobe', ['-v', 'error', '-count_frames', '-show_entries', 'stream=codec_type,codec_name,pix_fmt,width,height,r_frame_rate,nb_read_frames,duration:format=duration,size', '-of', 'json', OUT]));
+  const video = probe.streams.find((stream) => stream.codec_type === 'video');
+  const audio = probe.streams.find((stream) => stream.codec_type === 'audio') ?? null;
+  if (Number(video.nb_read_frames) !== total) throw new Error(`The file holds ${video.nb_read_frames} frames; ${total} were recorded.`);
+  if (video.width !== SIZE.width || video.height !== SIZE.height) throw new Error(`The file is ${video.width}x${video.height}, not ${SIZE.width}x${SIZE.height}.`);
+
+  writeJson(RECORD, recordOf(info, {
+    file: relative(ROOT, OUT),
+    preview: Number(number),
+    what,
+    whole,
+    shots: shots.map((shot) => shot.shot),
+    filmFramesPerPreviewFrame: every,
+    fps,
+    frames: total,
+    framesTheCutListAsks: expected,
+    seconds,
+    size: `${video.width}x${video.height}`,
+    video: { codec: video.codec_name, pixelFormat: video.pix_fmt, frames: Number(video.nb_read_frames), bytes: Number(probe.format.size) },
+    music: music ? { file: cut.music.file, codec: audio?.codec_name ?? null } : null,
+    musicNote: music ? null : whole ? `${cut.music.file} is not on this machine: silent` : 'a partial file carries no music',
+    cutList: { schema: cut.schema, sha256: sha256(readFileSync(join(ROOT, 'cut', 'CUTLIST.json'))), frames: cut.frames, shots: cut.shots.length, cues: cut.cues.length },
+    film: { build: buildHash, realData: film.realData, cuts: film.cuts },
+    prompt: promptRecord ?? 'not recorded in this run (add --prompt)',
+    timings,
+    secondsToMake: (Date.now() - started) / 1000,
+    browser: { executablePath, version, flags: LAUNCH_FLAGS },
+    outsideCalls: outside,
+    pageErrors: errors,
+    made: now(),
+  }));
+  if (outside.length > 0) throw new Error(`The film page called outside: ${[...new Set(outside)].join(', ')}`);
+  say(`made: ${relative(ROOT, OUT)} (${total} frames, ${seconds.toFixed(3)} s, ${video.width}x${video.height}${music ? ', with the music' : ', silent'})`);
+  say(`record: ${relative(ROOT, RECORD)}`);
+}
+
+if (flag('status')) {
+  status();
+} else if (flag('build-only')) {
+  await buildFilm();
+  console.log(`built: ${relative(ROOT, FILM_BUILD)}/film.html`);
+} else if (flag('serve')) {
+  const { createServer } = await import('vite');
+  const server = await createServer(await filmViteConfig('serve'));
+  await server.listen();
+  const local = server.resolvedUrls?.local[0] ?? 'http://localhost:5173/';
+  console.log(`the film page: ${local}film.html?mode=capture&size=desktop`);
+} else if (flag('foreground')) {
+  try {
+    await record();
+  } catch (error) {
+    say(`STOPPED: ${error.message}`);
+    say('Run the same command again to go on from the frames already recorded.');
+    process.exitCode = 1;
+  }
+} else {
+  // Detached, with a log: the recording can outrun one step.
+  mkdirSync(PREVIEWS, { recursive: true });
+  const log = openSync(LOG, 'a');
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2), '--foreground'], {
+    cwd: ROOT, detached: true, stdio: ['ignore', log, log], env: { ...process.env, FILM_DETACHED: '1' },
+  });
+  child.unref();
+  writeFileSync(join(PREVIEWS, `${NAME}.pid`), `${child.pid}\n`);
+  console.log(`recording, detached (process ${child.pid})`);
+  console.log(`log: ${relative(ROOT, LOG)}`);
+  console.log(`how far: npm run film -- ${process.argv.slice(2).join(' ')} --status`);
+  console.log(`it will write: ${relative(ROOT, OUT)}`);
+}
