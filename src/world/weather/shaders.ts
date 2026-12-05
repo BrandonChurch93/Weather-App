@@ -111,7 +111,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec4 uBreak, uPart, uLeadSky; uniform vec2 uAdd, uPartBend; uniform vec4 uFoot; uniform vec2 uSpeckRound; uniform vec4 uSpeck; uniform vec3 uSpeckSkew, uCore, uPartShape; uniform vec4 uFleck;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -213,7 +213,12 @@ void main(){
     * mix(1.0, mix(uSpeck.z, uSpeck.w, speckBy), speckOnly);
   // A mark of rain is a lens: it adds the light it gathers to what stands behind it and hides little of it (the
   // picture's marks show the same colour of their own on the pink sky and on the blue).
-  gl_FragColor = vec4(col * a * (1.0 - footRim), max(a * uAdd.x, footRim));
+  // The dark fleck (D177's last item): a fat drop is a ball of glass, and its heart shows the dark sea upside down.
+  // There it hides a share of the ground and adds no light; its rim keeps the light, so it reads as a bright ring
+  // about a dark fleck, as the picture's fat drops do.
+  float fleck = smoothstep(uFleck.y * rs, 0.4 * uFleck.y * rs, length(vec2(px + uFleck.w * rs * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0), h - 0.5 - uFleck.z * rs))) * vKind.x * step(hair, body) * min(vInfo.y, 1.0) * vLead.y * uFleck.x;
+  float hid = max(footRim, fleck);
+  gl_FragColor = vec4(col * a * (1.0 - hid), max(a * uAdd.x, hid));
 }`;
 
 // The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline

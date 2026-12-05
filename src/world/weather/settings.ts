@@ -32,7 +32,9 @@ export const RAIN = {
   // The iPad's picture holds more marks to the square pixel than Desktop's (MEASURED with tests/rain-measure.mjs:
   // 77 / 79 / 49 in windows of 120 by 130 px against Desktop's 122 / 122 / 45 in 200 by 180), so its count is over
   // Desktop's by this share (the lead's order, piece 7, item 5).
-  layoutCount: { desktop: 1.0, ipad: 1.8, iphone: 1.0 },
+  // Piece 9: with the threads broken into parts that read as marks of their own, 1.8 drew 100 / 92 / 84 marks in
+  // the iPad's windows against the picture's 77 / 79 / 49 (MEASURED the same way, frame 600): 1.4 now.
+  layoutCount: { desktop: 1.0, ipad: 1.4, iphone: 1.0 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -100,7 +102,7 @@ export const RAIN = {
   // the faintest to the brightest by the same seed (the larger the brighter); `speckSkew`: how far the seed leans
   // to the small and faint (1: even; higher: few large bright ones); `speckDark`: the share of the specks that
   // show a dark side, away from the sun, and the share of its light that side keeps.
-  streak: { speckSize: [0.55, 0.9], speckLight: [1.0, 5.6], speckSkew: 1.8, speckDark: { share: 0.35, keep: 0.35 },
+  streak: { speckSize: [0.55, 0.9], speckLight: [1.0, 6.6], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
     speckShutter: 0.35, speckRound: 0.5, speckTail: 0.0, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 3.0, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
@@ -133,7 +135,7 @@ export const RAIN = {
   // D193: `core`: the streak is a hair-thin bright core inside a soft pale line: `soft` is the share of the light at
   // its axis that the soft line has (the rest is the core's), `narrow` how many times narrower the core is, squared.
   // `foot.rim`: the share of the ground the dark rim about the foot's bead hides.
-  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.4, top: [0.8, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45 },
+  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.6, top: [0.8, 0.5], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45 },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -143,7 +145,7 @@ export const RAIN = {
     // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
     layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 3.0,
-    parts: { cellFloors: 5.0, most: 4, share: [0.52, 0.9], wide: [0.6, 1.25], gapLight: 0.4, softFloors: 0.8,
+    parts: { cellFloors: 5.0, most: 4, share: [0.52, 0.9], wide: [0.6, 1.25], gapLight: 0.15, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
       shape: { round: 0.2, tip: 0.55, light: 0.6 },
@@ -166,7 +168,12 @@ export const RAIN = {
   // its widths (the picture's beads are round blobs; a longer taper reads as a cone, D117).
   // `apart`: the share of these drops that fall as beads (the lead's ruling D155: a bead is its own mark, fewer
   // than the streaks; no streak carries a ball at its foot). The rest draw the long streak.
-  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6, apart: 0.3 },
+  // `fleck` (the dark flecks, D177's last item): a fat drop is a ball of glass and shows the dark sea upside down
+  // in its heart, so the picture's fat drops are a bright rim about a dark fleck. `hide`: the share of the ground
+  // the fleck hides (it adds no light there); `wide`: its half width as a share of the ball's; `up`: how far above
+  // the ball's middle it stands, and `side` how far to the side away from the sun, as shares of the ball's half
+  // width: the light is left as a crescent low on the sun's side.
+  bead: { fromMm: 1.0, draw: 2.6, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.3, fleck: { hide: 0.75, wide: 1.0, up: 0.4, side: 0.3 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
