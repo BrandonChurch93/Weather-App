@@ -63,16 +63,26 @@ export function hourShown(props: ScreenProps): HourShown | null {
   if (!hours || !read || read.atNow) return null;
   const now = values.get('place.time');
   if (!now || typeof now.raw !== 'number') return null;
-  const at = now.raw + (read.shownHour - hours.nowHour()) * HOUR_MS;
+  // Held nearer the time now than the next whole hour, the ring still shows now.
+  const nowHour = hours.nowHour();
+  if (read.shownHour - nowHour < (Math.ceil(nowHour) - nowHour) / 2) return null;
+  const at = now.raw + (read.shownHour - nowHour) * HOUR_MS;
+  // The hour whose label stands where the point of light does: of the hours at that clock position, the one
+  // nearest the time the hand gives. (The label's position is its written hour; the hand's clock may differ from
+  // the place's by a whole hour, and what is read must be the hour the light is seen on.)
+  const position = (((Math.floor(read.shownHour + 0.5) % FACE_HOURS) + FACE_HOURS) % FACE_HOURS);
   let k = 0;
   let near = Infinity;
+  let onMark = false;
   for (let i = 1; i < values.count('hour'); i += 1) {
-    const start = values.get(`hour[${i}].label`)?.raw;
-    if (typeof start !== 'number') continue;
-    const off = Math.abs(start - at);
-    if (off < near) {
+    const label = values.get(`hour[${i}].label`);
+    if (!label || typeof label.raw !== 'number') continue;
+    const here = onFace(label.text) === position;
+    const off = Math.abs(label.raw - at);
+    if ((here && !onMark) || (here === onMark && off < near)) {
       near = off;
       k = i;
+      onMark = here;
     }
   }
   const label = values.get(`hour[${k}].label`);
@@ -154,14 +164,15 @@ function RingControl({ props, ring }: { props: ScreenProps; ring: Ring }) {
   const light = hours ? (read ? read.shownHour : hours.nowHour()) * TURN : null;
   const value = shown ? copy.readAloud.ringTurned(shown.label) : time ? copy.readAloud.ringAtRest(time.text) : '';
   return (
-    <span data-ring="" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0 }}>
+    // `touch-action` is read from the boxes round the band (a shape inside an SVG has none of its own), so a finger's drag on it stays the ring's.
+    <span data-ring="" style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, touchAction: 'none' }}>
       <Press
         onPress={() => nav.go('tonight')}
         spoken={`${copy.readAloud.hours}. ${value !== '' ? `${value}. ` : ''}${copy.readAloud.opens(copy.screen.tonight)}`}
         part="own:ring"
         style={{ position: 'absolute', left: -reach, top: -reach, width: 2 * reach, height: 2 * reach, borderRadius: '50%', pointerEvents: 'none' }}
       />
-      <svg width={2 * reach} height={2 * reach} style={{ position: 'absolute', left: -reach, top: -reach, pointerEvents: 'none', overflow: 'visible' }} aria-hidden="true">
+      <svg width={2 * reach} height={2 * reach} style={{ position: 'absolute', left: -reach, top: -reach, pointerEvents: 'none', overflow: 'visible', touchAction: 'none' }} aria-hidden="true">
         <circle
           data-ring-band=""
           cx={reach}
