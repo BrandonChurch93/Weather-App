@@ -8,13 +8,15 @@ import { createLiveClock, realInstantMs } from '../core/liveClock';
 import { NoWebGL2Error } from '../core/renderer';
 import { createRuntime, type Drawn, type Runtime } from '../capture/drawn';
 import { minutesOfLocalDay, parseInstant } from '../core/time';
+import { browserOptions } from '../data/browser';
+import { createSource } from '../data/source';
+import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
-import { emptyValues } from '../ui/frame/values';
 import { NO_INSETS, type Insets } from '../ui/layout/layout';
 import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
-import { chooseWriteForm, formatAddress, type Address } from './address';
+import { chooseWriteForm, FIRST_PLACE, formatAddress, type Address } from './address';
 import { PLACE_UTC_OFFSET_MINUTES } from './settings';
 import { createStore, windowHost } from './store';
 
@@ -90,6 +92,16 @@ function start(): void {
   };
   let note: string | null = null;
 
+  // The value source of src/data/: the showcase day, a kind's set, a recorded day and Live through one object.
+  // `values` answers at once and never waits: until a set has arrived every value is absent and the state is `loading`.
+  const liveClock = address.mode === 'capture' ? null : createLiveClock();
+  const source = createSource(config, address, {
+    ...browserOptions({ fetch: (at) => fetch(at), root: document.baseURI, clock: liveClock, nextFrame: liveClock ? (step) => requestAnimationFrame(step) : null }),
+    // Live asks for the first place until PLACES and the saved places exist.
+    livePlaces: [{ id: FIRST_PLACE, name: 'Denver', state: 'CO', latitude: FIRST_PLACE_AT.latDeg, longitude: FIRST_PLACE_AT.lonDeg }],
+  });
+  const worldMs = (): number => (address.data === 'live' && liveClock ? startedMs + liveClock.seconds() * 1000 : startedMs);
+
   const render = () => {
     root.render(
       <Shell width={isSized() ? frameWidth() : null} height={isSized() ? frameHeight() : null} onCanvas={onCanvas} note={note}>
@@ -99,7 +111,7 @@ function start(): void {
             H={frameHeight()}
             insets={insets()}
             store={store}
-            values={emptyValues(store.address())}
+            values={source.values(store.address(), worldMs())}
             worldMinutes={frameTime ? frameTime.worldMinutes : worldMinutes()}
             motionBars={frameTime ? frameTime.motionBars : 0}
             reducedMotion={reducedMotion}
@@ -110,6 +122,8 @@ function start(): void {
       </Shell>,
     );
   };
+  // A set that arrives or changes draws the interface again.
+  source.onChange(render);
   if (!sized) {
     window.addEventListener('resize', () => {
       device = null;
@@ -130,6 +144,7 @@ function start(): void {
         devicePixelRatio: window.devicePixelRatio,
         clock: capture ? null : createLiveClock(),
         realStartMs: !capture && address.data === 'live' ? realInstantMs() : null,
+        values: (at, ms) => source.scene(at, ms),
         bars: null,
       });
     } catch (error) {
@@ -146,6 +161,8 @@ function start(): void {
       async setAddress(next, worldTime, motionTime) {
         store.load(next);
         worldKey = worldKeyOf(store.address());
+        // Capture purity: the values of the address are held before the frame is drawn.
+        await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
         takeTime(live);
         flushSync(render);
@@ -168,11 +185,13 @@ function start(): void {
         worldKey = key;
         void live.drawn.setAddress(formatAddress(now), null, frameTime?.motionBars ?? 0);
       }
+      // The set of the address is asked for; `onChange` draws again when it arrives.
+      void source.load(now);
       render();
     });
     // The words are drawn in the font before a frame is taken. In capture a missing font is an
     // error; a live visitor gets the fallback family instead of a blank page.
-    typeFontReady().then(resolveReady, (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
+    Promise.all([typeFontReady(), source.load(address)]).then(() => resolveReady(), (error) => (address.mode === 'capture' ? rejectReady(error) : resolveReady()));
 
     // R07: loaded at `/`, real paths are written only after a route path was seen to answer with the app.
     if (address.mode === 'live' && loadedAt === '/') {

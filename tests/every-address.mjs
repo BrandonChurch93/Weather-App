@@ -115,6 +115,12 @@ await withApp(async ({ browser, origin }) => {
       record.sizes[size][screen.name] = { layout: seen.layout, lit: seen.lit, back: seen.backPill?.text ?? null, row: seen.rowLit, targets: seen.targets.length, problems };
 
       for (const problem of problems) fail(problem);
+      // The value source's plug: at the plain address the Now screen holds the showcase day's `now.temp`.
+      if (screen.name === '01-now') {
+        const words = await page.evaluate(() => document.querySelector('[data-interface]')?.textContent ?? '');
+        record.sizes[size][screen.name].temp = words.includes('64°');
+        if (!words.includes('64°')) fail('the Now screen does not hold now.temp "64°"');
+      }
       if (seen.route !== (screen.route || 'now')) fail(`drew ${seen.route}`);
       if (seen.layout !== size) fail(`layout ${seen.layout}`);
       if (!near(seen.frame.width, preset.width) || !near(seen.frame.height, preset.height)) fail(`frame ${seen.frame.width} x ${seen.frame.height}`);
