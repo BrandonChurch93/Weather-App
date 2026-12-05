@@ -1,0 +1,124 @@
+// The shared controls in their true places (kit/spec/SCREENS.md 3).
+import { describe, expect, it } from 'vitest';
+import { controlPlaces, CONTROL } from '../src/ui/controls/places';
+import { nearestControl } from '../src/ui/controls/Press';
+import { statusClock } from '../src/ui/frame/Frame';
+import { frameLayout } from '../src/ui/layout/layout';
+import { placeStyle } from '../src/ui/frame/PartView';
+
+const desktop = frameLayout(1408, 792);
+const ipad = frameLayout(1194, 834);
+const iphone = frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 });
+
+describe('the tab pill', () => {
+  it('Desktop and iPad: top centre, top edge at the margin, 44 px tall', () => {
+    expect(controlPlaces(desktop, 'now', false).tabPill).toMatchObject({ x: 704, y: 50, height: 44, centred: true });
+    expect(controlPlaces(ipad, 'map', false).tabPill).toMatchObject({ x: 597, y: 44, height: 44, centred: true });
+  });
+  it('iPhone: bottom centre, bottom edge 22 px above the bottom edge, on every phone', () => {
+    const pill = controlPlaces(iphone, 'now', false).tabPill!;
+    expect(pill.y + pill.height).toBe(852 - 22);
+    expect(pill.x).toBe(196.5);
+    const small = controlPlaces(frameLayout(360, 640, { top: 24, right: 0, bottom: 0, left: 0 }), 'now', false).tabPill!;
+    expect(small.y + small.height).toBe(640 - 22);
+    const upright = controlPlaces(frameLayout(834, 1194), 'now', false).tabPill!;
+    expect(upright.y + upright.height).toBe(1194 - 22);
+  });
+  it('is hidden only under the Warning sheet on iPhone and on the iPhone Search screen', () => {
+    expect(controlPlaces(iphone, 'warning', true).tabPill).toBeNull();
+    expect(controlPlaces(iphone, 'search', false).tabPill).toBeNull();
+    for (const route of ['now', 'tonight', 'wind', 'map', 'storm', 'places', 'sources'] as const) expect(controlPlaces(iphone, route, false).tabPill).not.toBeNull();
+    expect(controlPlaces(desktop, 'warning', true).tabPill).not.toBeNull();
+    expect(controlPlaces(desktop, 'search', false).tabPill).not.toBeNull();
+  });
+});
+
+describe('the Back pill', () => {
+  it('44 px tall at the top left, at the margin', () => {
+    expect(controlPlaces(desktop, 'wind', true).backPill).toMatchObject({ x: 50, y: 50, height: 44 });
+    expect(controlPlaces(ipad, 'storm', true).backPill).toMatchObject({ x: 44, y: 44, height: 44 });
+    expect(controlPlaces(iphone, 'tonight', true).backPill).toMatchObject({ x: 20, y: 60, height: 44 });
+    expect(controlPlaces(desktop, 'now', false).backPill).toBeNull();
+  });
+});
+
+describe('the search field', () => {
+  it('Desktop and iPad: top right, 236 x 44 px at rest, 300 x 44 px on Now and when in use', () => {
+    expect(controlPlaces(desktop, 'map', false).searchField).toMatchObject({ x: 1408 - 50 - 236, y: 50, width: 236, height: 44 });
+    expect(controlPlaces(desktop, 'now', false).searchField).toMatchObject({ x: 1408 - 50 - 300, y: 50, width: 300, height: 44 });
+    expect(controlPlaces(ipad, 'search', false).searchField).toMatchObject({ x: 1194 - 44 - 300, y: 44, width: 300, height: 44 });
+    expect(controlPlaces(desktop, 'now', false).searchButton).toBeNull();
+  });
+  it('iPhone: a round button 44 x 44 px at right 20, top 60', () => {
+    expect(controlPlaces(iphone, 'now', false).searchButton).toEqual({ x: 393 - 20 - 44, y: 60, width: 44, height: 44, centred: false });
+    expect(controlPlaces(iphone, 'now', false).searchField).toBeNull();
+  });
+});
+
+describe('the bottom row of the reading pages', () => {
+  it('Desktop: left edge at the margin, top 715. iPad: top 763. iPhone: centred, at y 742', () => {
+    expect(controlPlaces(desktop, 'wind', true).bottomRow).toMatchObject({ x: 50, y: 715, centred: false });
+    expect(controlPlaces(ipad, 'sun', true).bottomRow).toMatchObject({ x: 44, y: 763, centred: false });
+    expect(controlPlaces(iphone, 'moon', true).bottomRow).toMatchObject({ x: 196.5, y: 742, centred: true });
+  });
+  it('is on the five reading pages and nowhere else', () => {
+    for (const route of ['wind', 'humidity', 'pressure', 'sun', 'moon'] as const) expect(controlPlaces(desktop, route, true).bottomRow).not.toBeNull();
+    for (const route of ['now', 'tonight', 'week', 'map', 'storm', 'warning', 'search', 'places', 'sources'] as const) expect(controlPlaces(desktop, route, false).bottomRow).toBeNull();
+  });
+  it('holds to the bottom on a taller frame', () => {
+    const tall = frameLayout(1408, 900);
+    expect(controlPlaces(tall, 'wind', true).bottomRow!.y).toBe(900 - (792 - 715));
+  });
+});
+
+describe('the other layouts', () => {
+  it('Short: the tab pill top centre and the search button top right, both 12 px from the top', () => {
+    const short = frameLayout(704, 396);
+    const places = controlPlaces(short, 'now', false);
+    expect(places.tabPill).toMatchObject({ x: 352, y: 12 });
+    expect(places.searchButton).toMatchObject({ x: 704 - 12 - 44, y: 12, width: 44 });
+  });
+  it('Glance has no controls', () => {
+    expect(controlPlaces(frameLayout(300, 300), 'now', false)).toEqual({ tabPill: null, backPill: null, searchField: null, searchButton: null, bottomRow: null });
+  });
+  it('controls scale with s and never ask for a target under 44 px', () => {
+    const small = frameLayout(1300, 634);
+    expect(controlPlaces(small, 'now', false).tabPill!.height).toBeCloseTo(44 * small.s, 6);
+    expect(CONTROL.target).toBe(44);
+  });
+});
+
+describe('a part is placed as the specification writes it', () => {
+  it('reference px, held to the edge named, times s', () => {
+    const wide = frameLayout(1920, 900);
+    expect(placeStyle({ x: 50, y: 126 }, wide)).toMatchObject({ left: 50 * wide.s, top: 126 * wide.s });
+    expect(placeStyle({ x: 1058, y: 126, width: 300, from: ['right', 'top'] }, wide)).toMatchObject({ left: 1920 - 350 * wide.s, width: 300 * wide.s });
+    expect(placeStyle({ x: 10, y: 20, space: 'frame', hang: ['centre', 'middle'] }, wide)).toMatchObject({ left: 10, top: 20, transform: 'translate(-50%, -50%)' });
+  });
+});
+
+describe('R01, the status bar clock under chrome=1', () => {
+  it('shows world time without AM or PM', () => {
+    expect(statusClock(19 * 60 + 42)).toBe('7:42');
+    expect(statusClock(5)).toBe('12:05');
+    expect(statusClock(12 * 60)).toBe('12:00');
+  });
+});
+
+describe('where two targets overlap', () => {
+  const word = (control: string, left: number, width: number) => ({
+    control,
+    drawn: { left, top: 10, width, height: 16 },
+    target: { left: left + width / 2 - 22, top: -4, width: 44, height: 44 },
+  });
+  const row = [word('sun', 100, 20), word('moon', 136, 30)];
+  it('the tap goes to the control whose drawn centre is nearest', () => {
+    expect(nearestControl(128, 18, row)).toBe('sun');
+    expect(nearestControl(132, 18, row)).toBe('moon');
+    expect(nearestControl(110, 18, row)).toBe('sun');
+  });
+  it('a tap outside every target goes to none', () => {
+    expect(nearestControl(300, 18, row)).toBeNull();
+    expect(nearestControl(110, 80, row)).toBeNull();
+  });
+});
