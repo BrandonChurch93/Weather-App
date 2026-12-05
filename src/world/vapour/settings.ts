@@ -21,7 +21,7 @@ export const VAPOUR = {
   // thinner on the right (rightShare from rightFrom to rightTo), and thin veils (veil) climb above it to veilTop.
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: -0.05, levelSlope: 0.25, levelBump: 0.4, levelBand: 0.25,
-  rightShare: 0.35, rightFrom: 0.0, rightTo: 0.6,
+  rightShare: 0.5, rightFrom: 0.25, rightTo: 0.85,
   floorMore: 0.32, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.3, veilTop: 0.6,
@@ -32,7 +32,7 @@ export const VAPOUR = {
   baseScale: 0.33, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
   depthStretch: 2, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
-  coreKeep: 0.7, // how much of the eating the body's own fullness holds off (0: the core is eaten like the edge; 1: a full core is never eaten)
+  coreKeep: 0.75, // how much of the eating the body's own fullness holds off (0: the core is eaten like the edge; 1: a full core is never eaten)
   erode: 1.2, // how deep the carried read eats into the body (over 1: dark gaps open inside the mass, not only at its edge)
   erodeWisp: 0.5, erodeThread: 0.5, // the shares of the read's two parts: the puffs, and the gaps between the threads
   soft: 0.5, // how far past the edge the vapour reaches full density, rising as the square: a sharp rolled edge, a dense core
@@ -73,11 +73,11 @@ export const VAPOUR = {
   // evenly from end to end; the picture's shade lies ALONG the body (cream on the sun's side, blue-grey away from it).
   // The sun's place, colour and the phase rule are untouched; only the path the shade is counted along is turned.
   lightBend: 0.85,
-  sunStepM: 0.02, deepLight: 0.08, deepReach: 0.25, skyShade: 0.35, shadeDepth: 1.25, foldShade: 2.0, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.08, deepReach: 0.25, skyShade: 0.35, shadeDepth: 1.25, foldShade: 3.0, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, the further depth of shade in the folds between the filaments (where the carried read eats), so the curls show inside the full mass as light and shade, not only at its edge
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover (the dark core)
  
-  sunGain: 3.0, sunFloor: 0.02, skyGain: 1.0, zenithShare: 12, horizonShare: 0.35, seaShare: 0.8,
+  sunGain: 3.8, sunFloor: 0.02, skyGain: 1.0, zenithShare: 12, horizonShare: 0.35, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.
