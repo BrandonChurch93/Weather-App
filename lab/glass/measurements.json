@@ -1,0 +1,615 @@
+{
+ "flags": [
+  "--use-angle=swiftshader",
+  "--use-gl=angle",
+  "--enable-unsafe-swiftshader",
+  "--ignore-gpu-blocklist",
+  "--enable-webgl",
+  "--disable-gpu-vsync",
+  "--headless=new"
+ ],
+ "runs": {
+  "route-none-desktop": {
+   "group": "routes",
+   "size": "desktop",
+   "level": "high",
+   "route": "none",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 4.83,
+   "secondsPerFrame": 4.377,
+   "times": [
+    4.83,
+    4.377,
+    4.501,
+    4.401,
+    4.279,
+    4.319
+   ],
+   "triangles": 187634,
+   "drawCalls": 13,
+   "stats": {
+    "median": 67,
+    "p005": 14,
+    "p99": 156,
+    "magenta": 0
+   },
+   "errs": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "still": "out/looks/glass/route-none-desktop.png"
+  },
+  "route-light-desktop": {
+   "group": "routes",
+   "size": "desktop",
+   "level": "high",
+   "route": "light",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 5.101,
+   "secondsPerFrame": 4.346,
+   "times": [
+    5.101,
+    4.346,
+    4.446,
+    4.329,
+    4.36,
+    4.295
+   ],
+   "triangles": 187634,
+   "drawCalls": 13,
+   "stats": {
+    "median": 68,
+    "p005": 14,
+    "p99": 156,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/route-light-desktop.png"
+  },
+  "route-single-desktop": {
+   "group": "routes",
+   "size": "desktop",
+   "level": "high",
+   "route": "single",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 5.073,
+   "secondsPerFrame": 4.4,
+   "times": [
+    5.073,
+    4.657,
+    4.4,
+    4.343,
+    4.432,
+    4.379
+   ],
+   "triangles": 228134,
+   "drawCalls": 14,
+   "stats": {
+    "median": 67,
+    "p005": 14,
+    "p99": 155,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/route-single-desktop.png"
+  },
+  "route-full-desktop": {
+   "group": "routes",
+   "size": "desktop",
+   "level": "high",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 5.306,
+   "secondsPerFrame": 4.526,
+   "times": [
+    5.306,
+    4.526,
+    4.488,
+    4.73,
+    4.686,
+    4.439
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/route-full-desktop.png"
+  },
+  "route-three-transmission-desktop": {
+   "group": "routes",
+   "size": "desktop",
+   "level": "high",
+   "route": "three-transmission",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 6.581,
+   "secondsPerFrame": 5.465,
+   "times": [
+    6.581,
+    5.522,
+    5.313,
+    5.466,
+    5.387,
+    5.465
+   ],
+   "triangles": 226564,
+   "drawCalls": 12,
+   "stats": {
+    "median": 67,
+    "p005": 14,
+    "p99": 156,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/route-three-transmission-desktop.png"
+  },
+  "frame-ipad": {
+   "group": "frames",
+   "size": "ipad",
+   "level": "high",
+   "route": "full",
+   "capture": true,
+   "renderSize": [
+    2388,
+    1668
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 96,
+   "firstFrameS": 5.446,
+   "secondsPerFrame": 4.716,
+   "times": [
+    5.446,
+    4.716,
+    4.655
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 70,
+    "p005": 18,
+    "p99": 146,
+    "magenta": 0
+   },
+   "errs": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "still": "out/looks/glass/frame-ipad.png"
+  },
+  "frame-iphone": {
+   "group": "frames",
+   "size": "iphone",
+   "level": "high",
+   "route": "full",
+   "capture": true,
+   "renderSize": [
+    1179,
+    2556
+   ],
+   "pixelRatio": 3,
+   "vapourSteps": 96,
+   "firstFrameS": 4.983,
+   "secondsPerFrame": 4.307,
+   "times": [
+    4.983,
+    4.307,
+    4.259
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 55,
+    "p005": 9,
+    "p99": 137,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/frame-iphone.png"
+  },
+  "frame-desktop": {
+   "group": "frames",
+   "size": "desktop",
+   "level": "high",
+   "route": "full",
+   "capture": true,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 96,
+   "firstFrameS": 8.356,
+   "secondsPerFrame": 7.62,
+   "times": [
+    8.356,
+    7.593,
+    7.62
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/frame-desktop.png"
+  },
+  "frame-3840x2160": {
+   "group": "frames",
+   "size": "desktop",
+   "level": "high",
+   "route": "full",
+   "capture": true,
+   "renderSize": [
+    3840,
+    2160
+   ],
+   "pixelRatio": 2.727272727272727,
+   "vapourSteps": 96,
+   "firstFrameS": 13.94,
+   "secondsPerFrame": 13.031,
+   "times": [
+    13.94,
+    13.031
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/frame-3840x2160.png"
+  },
+  "tier-desktop-high": {
+   "group": "tiers",
+   "size": "desktop",
+   "level": "high",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    2816,
+    1584
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 48,
+   "firstFrameS": 5.169,
+   "secondsPerFrame": 4.536,
+   "times": [
+    5.169,
+    4.536,
+    4.477
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ]
+  },
+  "tier-desktop-medium": {
+   "group": "tiers",
+   "size": "desktop",
+   "level": "medium",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    2112,
+    1188
+   ],
+   "pixelRatio": 1.5,
+   "vapourSteps": 36,
+   "firstFrameS": 3.089,
+   "secondsPerFrame": 2.438,
+   "times": [
+    3.089,
+    2.438,
+    2.429
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-desktop-medium.png"
+  },
+  "tier-desktop-low": {
+   "group": "tiers",
+   "size": "desktop",
+   "level": "low",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    1408,
+    792
+   ],
+   "pixelRatio": 1,
+   "vapourSteps": 24,
+   "firstFrameS": 1.555,
+   "secondsPerFrame": 0.979,
+   "times": [
+    1.555,
+    0.961,
+    0.979
+   ],
+   "triangles": 188554,
+   "drawCalls": 15,
+   "stats": {
+    "median": 66,
+    "p005": 14,
+    "p99": 154,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-desktop-low.png"
+  },
+  "tier-ipad-high": {
+   "group": "tiers",
+   "size": "ipad",
+   "level": "high",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    1791,
+    1251
+   ],
+   "pixelRatio": 1.5,
+   "vapourSteps": 32,
+   "firstFrameS": 2.085,
+   "secondsPerFrame": 1.476,
+   "times": [
+    2.085,
+    1.474,
+    1.476
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 70,
+    "p005": 18,
+    "p99": 146,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-ipad-high.png"
+  },
+  "tier-ipad-medium": {
+   "group": "tiers",
+   "size": "ipad",
+   "level": "medium",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    1493,
+    1043
+   ],
+   "pixelRatio": 1.25,
+   "vapourSteps": 24,
+   "firstFrameS": 1.652,
+   "secondsPerFrame": 1.005,
+   "times": [
+    1.652,
+    1.002,
+    1.005
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 70,
+    "p005": 18,
+    "p99": 146,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-ipad-medium.png"
+  },
+  "tier-ipad-low": {
+   "group": "tiers",
+   "size": "ipad",
+   "level": "low",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    1194,
+    834
+   ],
+   "pixelRatio": 1,
+   "vapourSteps": 16,
+   "firstFrameS": 1.19,
+   "secondsPerFrame": 0.623,
+   "times": [
+    1.19,
+    0.623,
+    0.572
+   ],
+   "triangles": 188554,
+   "drawCalls": 15,
+   "stats": {
+    "median": 70,
+    "p005": 18,
+    "p99": 146,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-ipad-low.png"
+  },
+  "tier-iphone-high": {
+   "group": "tiers",
+   "size": "iphone",
+   "level": "high",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    786,
+    1704
+   ],
+   "pixelRatio": 2,
+   "vapourSteps": 20,
+   "firstFrameS": 1.589,
+   "secondsPerFrame": 0.897,
+   "times": [
+    1.589,
+    0.897,
+    0.865
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 55,
+    "p005": 9,
+    "p99": 136,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-iphone-high.png"
+  },
+  "tier-iphone-medium": {
+   "group": "tiers",
+   "size": "iphone",
+   "level": "medium",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    590,
+    1278
+   ],
+   "pixelRatio": 1.5,
+   "vapourSteps": 15,
+   "firstFrameS": 1.138,
+   "secondsPerFrame": 0.608,
+   "times": [
+    1.138,
+    0.608,
+    0.539
+   ],
+   "triangles": 268634,
+   "drawCalls": 15,
+   "stats": {
+    "median": 55,
+    "p005": 9,
+    "p99": 136,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-iphone-medium.png"
+  },
+  "tier-iphone-low": {
+   "group": "tiers",
+   "size": "iphone",
+   "level": "low",
+   "route": "full",
+   "capture": false,
+   "renderSize": [
+    393,
+    852
+   ],
+   "pixelRatio": 1,
+   "vapourSteps": 10,
+   "firstFrameS": 0.935,
+   "secondsPerFrame": 0.293,
+   "times": [
+    0.935,
+    0.291,
+    0.293
+   ],
+   "triangles": 188554,
+   "drawCalls": 15,
+   "stats": {
+    "median": 55,
+    "p005": 9,
+    "p99": 137,
+    "magenta": 0
+   },
+   "errs": [],
+   "still": "out/looks/glass/tier-iphone-low.png"
+  },
+  "frame-3840x2160-noglass": {
+   "group": "baseline",
+   "size": "desktop",
+   "level": "high",
+   "route": "none",
+   "capture": true,
+   "renderSize": [
+    3840,
+    2160
+   ],
+   "pixelRatio": 2.727272727272727,
+   "vapourSteps": 96,
+   "firstFrameS": 13.29,
+   "secondsPerFrame": 12.697,
+   "times": [
+    13.29,
+    12.697
+   ],
+   "triangles": 187634,
+   "drawCalls": 13,
+   "stats": {
+    "median": 67,
+    "p005": 14,
+    "p99": 156,
+    "magenta": 0
+   },
+   "errs": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+   ],
+   "still": "out/looks/glass/frame-3840x2160-noglass.png"
+  }
+ },
+ "gpu": {
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "vendor": "Google Inc. (Google)",
+  "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "three": "187",
+  "floatExt": [
+   "EXT_color_buffer_float",
+   "EXT_color_buffer_half_float",
+   "EXT_float_blend",
+   "OES_texture_float_linear"
+  ]
+ }
+}

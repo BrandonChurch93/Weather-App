@@ -19,7 +19,7 @@ You are an agent on Weather App. Your lead is `/root`. The lead never sees your 
 - A sandbox agent clones the repo on its own machine. A local agent works in the git worktree its brief names and nowhere else on that machine.
 - Git identity, set before the first commit: `git config user.name "Brandon Church"` and `git config user.email "200545962+BrandonChurch93@users.noreply.github.com"`.
 - Every commit message ends with this trailer, exactly once: `Co-authored-by: Perplexity <noreply@perplexity.ai>`.
-- Heartbeat: push your branch at least every 20 minutes, with your newest looks (stills, at most 1200 px on the longest edge) under `out/looks/<name>/`.
+- Heartbeat: push your branch at least every 20 minutes, with your newest looks (stills, at most 1200 px on the longest edge) under `out/looks/<name>/`. Looks are JPEG at quality 85, at most 400 kB each, and at most eight are kept: a newer look takes the name of the one it replaces (lead's ruling, Dec 5, 2026: the repo is public and every clone carries every look).
 - If a push fails for want of credentials, do not stop. Make `git bundle create /tmp/<name>.bundle origin/main..HEAD` and attach the bundle to your report.
 - No file over 50 MB. Never commit `node_modules/`, `out/work/`, `audio/private/`, caches, film chunks, tokens, keys or passwords. Never edit or delete anything under `references/approved/`.
 - Install packages only from the repo root, with exact versions (no `^`, no `~`). Nothing under a GPL or AGPL licence ships to the browser.
