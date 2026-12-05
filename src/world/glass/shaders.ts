@@ -199,7 +199,7 @@ ${GUARD}${ENV_PANO}${VAPOUR}
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
-uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift;
+uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
@@ -285,18 +285,21 @@ vec3 wallShapes(float s){
 }
 // The band's bright leading part alone, without its plateau.
 float wallPeak(float s){ return smoothstep(uLineWall.x, uLineWall.y, s) * (1.0 - smoothstep(uLinePeak.x, uLinePeak.x + uLinePeak.y, s)); }
-// sunCore: the sun's hard heart on the rim, for the glow to stand round. Where the outline faces the sun's side
+// sunCore: the sun's heart on the rim, for the glow to stand round. Where the outline faces the sun's side
 // across the view ray (raised toward the top of the outline by a named share, FITTED to where the picture's two flares
-// stand) a round spot, a named half angle along the outline and a named reach into the wall, with a hard edge,
-// carries the sun's light at a named gain. Only a sun that stands ahead of the eye shows through the rim. The ONE sun of light():
+// stand) a soft spot inside the wall, a named half angle along the outline and a named reach into the wall about a
+// named place, carries the sun's light at a named gain: a point of glare with a long tail (one over the square of one
+// plus a named tightness times the squared distance), gone at its bound, so on the picture it runs from pale through
+// the sun's own colour to nothing with no cut line.
+// Only a sun that stands ahead of the eye shows through the rim. The ONE sun of light():
 // its colour and strength, zero when it gives none.
 float sunCore(vec3 V, vec3 Ns, vec3 S, float place){
   vec3 side = S - V * dot(S, V); vec3 up = vec3(0.0, 1.0, 0.0) - V * V.y;
   vec3 at = safeNormalize(safeNormalize(side) + safeNormalize(up) * uSunCoreLift);
-  // A round spot: its distance from the heart counted along the outline (the angle, against the half angle) and into
-  // the wall (the place, against the reach), full inside and gone at 1, over a named last share.
-  float r = sqrt(max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uSunCore.y + place * place * uSunCore.z);
-  return uSunCore.x * max(dot(S, V), 0.0) * step(1e-6, dot(side, side)) * (1.0 - smoothstep(1.0 - uSunCore.w, 1.0, r));
+  // A soft spot: its distance from the heart, squared, counted along the outline (the angle, against the half angle)
+  // and into the wall (the place from the heart's own, against the reach); a long-tailed fall of it, gone at 1 over a named last share.
+  float q = max(2.0 * (1.0 - dot(Ns, at)), 0.0) * uSunCore.y + (place - uSunCoreAt.x) * (place - uSunCoreAt.x) * uSunCore.z;
+  return uSunCore.x * max(dot(S, V), 0.0) * step(1e-6, dot(side, side)) * (1.0 / ((1.0 + uSunCore.w * q) * (1.0 + uSunCore.w * q))) * (1.0 - smoothstep(1.0 - uSunCoreAt.y, 1.0, sqrt(q)));
 }
 // sunGlint: the sun's own mirror image on the outer face, where the face turns it to the eye.
 float glintLobe(vec3 rd, vec3 S){ return uSunGlint.x * safePow(max(dot(rd, S), 0.0), uSunGlint.y); }

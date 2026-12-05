@@ -86,12 +86,14 @@ export const GLASS = {
   lineWall: [0.53, 0.63, 0.76, 0.88],
   linePeak: { to: 0.64, soft: 0.16, plateau: 0.5 },
   lineSecond: { at: 1.22, width: 0.06 },
-  // sunCore: the sun's hard heart on the rim (the two flares), a round spot: gain is the sun's light there (many times
-  // white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it takes, reach how far
-  // into the wall it stands (in walls), edge the last share of its radius over which it falls (a hard edge), lift how
-  // far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED to
-  // where the picture's two flares stand).
-  sunCore: { gain: 700, halfDeg: 1.6, reach: 0.4, edge: 0.75, lift: 0.45 },
+  // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
+  // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
+  // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
+  // stands (in walls; at + reach under 1, it stays in the wall), tight how fast it falls (the light at squared
+  // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
+  // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
+  // to where the picture's two flares stand).
+  sunCore: { gain: 25000, halfDeg: 3.5, at: 0.45, reach: 0.5, tight: 410, end: 0.3, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:

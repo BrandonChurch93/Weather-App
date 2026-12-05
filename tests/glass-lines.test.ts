@@ -29,27 +29,34 @@ describe('the glass\'s bright lines', () => {
     expect(sunCore([0, 0, 0], V, LEFT, S, EDGE).map(Math.abs)).toEqual([0, 0, 0]);
   });
 
-  it('carry the sun\'s hard heart as one small spot on the rim toward the sun, with a hard edge', () => {
+  it('carry the sun\'s heart as one small soft spot in the rim toward the sun: a long tail, gone at its bound', () => {
     const S = sunAt(-38, 7.5), c = GLASS.sunCore;
     // where the spot stands: the sun's side across the view ray, raised by the named share of the up direction
     const t = S[0] * V[0] + S[1] * V[1] + S[2] * V[2], side = [S[0] - V[0] * t, S[1] - V[1] * t, 0], sl = Math.hypot(side[0]!, side[1]!);
     const raw = [side[0]! / sl, side[1]! / sl + c.lift, 0], rl = Math.hypot(raw[0]!, raw[1]!), at = [raw[0]! / rl, raw[1]! / rl, 0] as const;
     const turned = (byDeg: number) => [at[0] * Math.cos(byDeg * deg) - at[1] * Math.sin(byDeg * deg), at[0] * Math.sin(byDeg * deg) + at[1] * Math.cos(byDeg * deg), 0] as const;
     // full at its heart: the gain times the sun, times how far ahead of the eye the sun stands
-    expect(sunCore(SUN, V, at, S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    const FALL = (q: number) => 1 / ((1 + c.tight * q) * (1 + c.tight * q)); // the long tail, of the squared distance
+    expect(sunCore(SUN, V, at, S, c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     expect(c.gain * SUN[0]).toBeGreaterThan(10); // many times white, so it clips and the glow stands round it
-    // a hard edge: still full at half its radius, gone at its radius, along the outline and into the wall
-    expect(sunCore(SUN, V, turned(c.halfDeg * (1 - c.edge) * 0.99), S, EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 6);
-    expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
-    expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, EDGE)[0]).toBe(0);
-    expect(sunCore(SUN, V, at, S, c.reach * 1.01)[0]).toBe(0);
-    expect(c.reach).toBeLessThan(1); // it stays in the wall
+    // a soft spot: a long-tailed fall of the distance from its middle, along the outline and into the wall, with no step in it
+    expect(sunCore(SUN, V, turned(c.halfDeg * 0.5), S, c.at)[0] / (c.gain * t * SUN[0] * FALL(0.25))).toBeCloseTo(1, 3); // the chord for the angle
+    expect(sunCore(SUN, V, at, S, c.at + c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
+    expect(sunCore(SUN, V, at, S, c.at - c.reach * 0.5)[0]).toBeCloseTo(c.gain * t * SUN[0] * FALL(0.25), 6);
+    let last = sunCore(SUN, V, at, S, c.at)[0];
+    for (let i = 1; i <= 100; i++) { const now = sunCore(SUN, V, turned(c.halfDeg * i / 100), S, c.at)[0]; expect(now).toBeLessThanOrEqual(last); expect(last - now).toBeLessThan(0.5 * c.gain * t * SUN[0]); last = now; }
+    // gone at its bound, along the outline and into the wall
+    expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
+    expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
+    expect(sunCore(SUN, V, at, S, c.at + c.reach * 1.01)[0]).toBe(0);
+    expect(c.at + c.reach).toBeLessThan(1); // it stays in the wall
+    expect(c.at).toBeLessThanOrEqual(c.reach); // and it reaches the outline
     // one spot: nothing on the far side, nothing under the body, nothing from a sun behind the eye
     expect(sunCore(SUN, V, RIGHT, S, EDGE)[0]).toBe(0);
     expect(sunCore(SUN, V, [0, -1, 0], S, EDGE)[0]).toBe(0);
     expect(sunCore(SUN, V, at, [-S[0], S[1], -S[2]], EDGE)[0]).toBe(0);
     // it moves with the sun: the sun on the right, the spot on the right
-    expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), EDGE)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
+    expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     const src = glassFrag(0, true);
     expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);');
     expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');

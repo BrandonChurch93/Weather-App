@@ -104,15 +104,15 @@ export function sunFar(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 
-/** sunCore: the sun's hard heart on the rim (see ./shaders.ts): view ray V, the face's direction across it Ns, the way to the sun S, the place on the wall. */
+/** sunCore: the sun's heart on the rim, a soft spot (see ./shaders.ts): view ray V, the face's direction across it Ns, the way to the sun S, the place on the wall. */
 export function sunCore(sun: V3, V: V3, Ns: V3, S: V3, place: number): V3 {
   const c = GLASS.sunCore, t = dot(S, V), side: V3 = [S[0] - V[0] * t, S[1] - V[1] * t, S[2] - V[2] * t];
   if (dot(side, side) < 1e-6) return [0, 0, 0];
   const sn = norm(side), up = norm([-V[0] * V[1], 1 - V[1] * V[1], -V[2] * V[1]]);
   const at = norm([sn[0] + up[0] * c.lift, sn[1] + up[1] * c.lift, sn[2] + up[2] * c.lift]);
   const rad = Math.PI / 180;
-  const half = c.halfDeg * rad, r = Math.sqrt(Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + (place * place) / (c.reach * c.reach));
-  const k = c.gain * Math.max(t, 0) * (1 - smooth(1 - c.edge, 1, r));
+  const half = c.halfDeg * rad, q = Math.max(2 * (1 - dot(Ns, at)), 0) / (half * half) + ((place - c.at) * (place - c.at)) / (c.reach * c.reach);
+  const k = c.gain * Math.max(t, 0) * (1 / ((1 + c.tight * q) * (1 + c.tight * q))) * (1 - smooth(1 - c.end, 1, Math.sqrt(q)));
   return [sun[0] * k, sun[1] * k, sun[2] * k];
 }
 

@@ -42,14 +42,16 @@ describe('no-veil: the glow does not veil the frame', () => {
   });
 
   it('rises by less than the look\'s maxVeil over the frame for the glass\'s two flares, by a closed form', () => {
-    // A flare's hard core: half an ellipse on the rim, its half angle of the largest lobe's outline long and its
-    // reach into the wall deep, at the core's gain of the brightest sun, with headroom.
+    // A flare's core: an ellipse in the rim, its half angle of the largest lobe's outline long and its reach into
+    // the wall deep, a long tail whose mean over the ellipse is 1 / (1 + tight) of its middle, at the core's gain
+    // of the brightest sun, with headroom.
     const pxPerM = (config.camera.focalPx.desktop * DESKTOP.pixelRatio) / config.camera.now.desktop.distanceM;
     const lobeM = Math.max(...CLOUD_LOBES.map((lobe) => lobe[3]));
     const alongPx = lobeM * pxPerM * (GLASS.sunCore.halfDeg * Math.PI / 180), deepPx = GLASS.sunCore.reach * GLASS.wallM * GLASS.wallPool.low * (1 + GLASS.wallPool.swell) * pxPerM;
-    const corePx = (Math.PI * alongPx * deepPx) / 2;
+    const corePx = Math.PI * alongPx * deepPx;
     const framePx = DESKTOP.width * DESKTOP.height * DESKTOP.pixelRatio * DESKTOP.pixelRatio;
-    const rise = glowMeanRise(look, (2 * corePx) / framePx, GLASS.sunCore.gain * SUN_MOST * HEADROOM);
+    const bell = 1 / (1 + GLASS.sunCore.tight);
+    const rise = glowMeanRise(look, (2 * corePx * bell) / framePx, GLASS.sunCore.gain * SUN_MOST * HEADROOM);
     expect(rise).toBeGreaterThan(0);
     expect(rise).toBeLessThan(look.maxVeil);
     // and a core is a small thing: under a thousandth of the frame for the two together
