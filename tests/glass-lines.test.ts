@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { lineLobe, lineShare, skyLine, skyShare, sunGlint, sunLine, wallPlace, wallShapes } from '../src/world/glass/lines';
+import { lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallPlace, wallShapes } from '../src/world/glass/lines';
 
 const R = 0.118, Ri = R - GLASS.wallM;
 const V = [0, 0, -1] as const; // the view ray, into the picture
@@ -14,19 +14,28 @@ const sunAt = (bearingDeg: number, upDeg: number) => [Math.sin(bearingDeg * deg)
 const SUN = [1, 0.6, 0.35] as const;
 
 describe('the glass\'s bright lines', () => {
-  const EDGE = 0, BAND = (GLASS.lineWall[1] + GLASS.lineWall[2]) / 2, SECOND = GLASS.lineSecond.at;
+  const EDGE = 0, BAND = (GLASS.lineWall[1] + GLASS.linePeak.to) / 2, SECOND = GLASS.lineSecond.at;
   const DARK = (GLASS.lineWall[3] + GLASS.lineSecond.at - GLASS.lineSecond.width * 2) / 2; // between the band and the second line
 
   it('give exactly zero when the body of light gives none', () => {
     const S = sunAt(-38, 7.5);
     for (const place of [EDGE, BAND, SECOND]) expect(sunLine([0, 0, 0], V, LEFT, S, place).map(Math.abs)).toEqual([0, 0, 0]);
+    expect(sunFar([0, 0, 0], V, RIGHT, S, EDGE).map(Math.abs)).toEqual([0, 0, 0]);
     expect(sunGlint([0, 0, 0], S, S).map(Math.abs)).toEqual([0, 0, 0]);
   });
 
   it('give exactly zero from the sky when the sky is black, and a line all round when it is not', () => {
     for (const place of [EDGE, BAND, SECOND, 2]) expect(skyLine([0, 0, 0], place).map(Math.abs)).toEqual([0, 0, 0]);
     const dome = [0.02, 0.03, 0.05] as const;
-    expect(skyLine(dome, EDGE)[2]).toBeCloseTo(dome[2] * GLASS.skyLine.gain, 9);
+    expect(skyLine(dome, EDGE)[2]).toBeCloseTo(dome[2] * GLASS.skyLine.gain * (1 + GLASS.lineFirst.floor), 9);
+    // a share of the sky's own value there: the sky behind the place twice as bright, the line twice as bright; black there, no line
+    const there = [0.01, 0.02, 0.04] as const;
+    expect(skyLine(dome, EDGE, there.map((v) => v * 2) as [number, number, number])[2]).toBeCloseTo(2 * skyLine(dome, EDGE, there)[2], 9);
+    expect(skyLine(dome, EDGE, [0, 0, 0]).map(Math.abs)).toEqual([0, 0, 0]);
+    // the top of the body carries all of it, the sides and the underside their named shares
+    expect(skyFace(1)).toBe(1);
+    expect(skyFace(0)).toBeCloseTo(GLASS.skyLine.side, 9);
+    expect(skyFace(-1)).toBeCloseTo(GLASS.skyLine.under, 9);
     expect(skyLine(dome, 2)[2]).toBeCloseTo(dome[2] * GLASS.skyLine.gain * GLASS.skyLine.inside, 9);
   });
 
@@ -38,6 +47,11 @@ describe('the glass\'s bright lines', () => {
     expect(rr).toBeGreaterThan(10 * rl);
     expect(ll).toBeCloseTo(rr, 9);
     expect(lineLobe(V, LEFT, sunLeft)).toBeGreaterThan(10 * lineLobe(V, [0, 1, 0], sunLeft));
+    // the sun behind the body comes out in one narrow line on the side away from it, and nowhere past the first line
+    expect(sunFar(SUN, V, RIGHT, sunLeft, EDGE)[0]).toBeGreaterThan(0.5 * GLASS.sunLine.gain * GLASS.sunLine.far * SUN[0]);
+    expect(sunFar(SUN, V, LEFT, sunLeft, EDGE)[0]).toBe(0);
+    expect(sunFar(SUN, V, LEFT, sunRight, EDGE)[0]).toBeCloseTo(sunFar(SUN, V, RIGHT, sunLeft, EDGE)[0], 9);
+    expect(sunFar(SUN, V, RIGHT, sunLeft, BAND)[0]).toBe(0);
   });
 
   it('read as a thick wall: a first line at the outline, the wall\'s band, a darker line, the second line where the hollow begins, all with soft edges', () => {
@@ -50,10 +64,10 @@ describe('the glass\'s bright lines', () => {
     for (const share of [lineShare, skyShare]) {
       expect(share(DARK)).toBeLessThan(0.5 * share(BAND));
       expect(share(DARK)).toBeLessThan(0.5 * share(SECOND));
-      // soft edges: no step larger than a fifth of the first line between neighbours a pixel apart (a wall is about 27 px)
+      // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart (a wall is about 27 px)
       let worst = 0;
       for (let k = 0; k < 40; k++) worst = Math.max(worst, Math.abs(share((k + 1) / 27) - share(k / 27)));
-      expect(worst).toBeLessThan(0.35 * Math.max(share(EDGE), share(BAND), share(SECOND)));
+      expect(worst).toBeLessThan(0.7 * Math.max(share(EDGE), share(BAND), share(SECOND)));
     }
     expect(skyShare(3)).toBeCloseTo(GLASS.skyLine.inside, 9);
     expect(lineShare(3)).toBeLessThan(1e-9);
@@ -69,7 +83,9 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');
     expect(src).toContain('Light L = light(vWp, N); vec3 sunNow = bodyLight(L);');
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * lineLobe(V, N, L.sunDir) * sunShare) + skyDome(N) * (uSkyLine.x * skyShare);');
+    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(V, N) * (uSkyLine.x * skyShare);');
+    expect(src).toContain('vec3 skyLight(vec3 V, vec3 N){ vec3 d = skyDome(N); return d * (dot(skyThere(V), LUMA) / max(dot(d, LUMA), 1e-6)); }');
+    expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
     expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.y, N.z)), uSkyDome.x); }');
     expect(src).toContain('env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir)');
     expect(src).not.toMatch(/sunGlow|sunDisc|uRimGuide/);

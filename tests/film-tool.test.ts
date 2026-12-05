@@ -69,8 +69,8 @@ describe('film-tool', () => {
     const tool = readFileSync('tools/film.mjs', 'utf8');
     expect(tool).toContain('window.drawn.hours.read()');
     expect(tool).toContain('at.worldTime = instantUnderTheHand(at.shown, at.hoursTurned);');
-    expect(tool).toContain('new Date(Date.parse(shown) - Math.round(hoursTurned * 3600000)).toISOString()');
-    // The guard still compares the instant after the hours are off, never the hours themselves.
-    expect(tool.indexOf('at.worldTime = instantUnderTheHand')).toBeLessThan(tool.indexOf('first.worldTime !== at.worldTime'));
+    expect(tool).toContain('new Date(Date.parse(shown) - Math.floor(hoursTurned * 3600000)).toISOString()');
+    // The guard still compares the instant after the hours are off, never the hours themselves, and lets one millisecond by.
+    expect(tool.indexOf('at.worldTime = instantUnderTheHand')).toBeLessThan(tool.indexOf('Math.abs(Date.parse(first.worldTime) - Date.parse(at.worldTime)) > 1'));
   });
 });

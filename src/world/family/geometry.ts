@@ -2,7 +2,7 @@
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
 import { GLASS } from '../glass/settings';
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
-import { BOLT, CLOUD, DROPS, PLATE, SUN } from './settings';
+import { BOLT, CLOUD, DROPS, PLATE, SMALL_GLASS, SUN } from './settings';
 
 export type Scale = 'medium' | 'small';
 
@@ -67,7 +67,7 @@ export function merge(meshes: readonly FamilyMesh[]): FamilyMesh {
 
 /** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */
 export function plateMesh(widthM: number, thickM: number): FamilyMesh {
-  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = h;
+  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = SMALL_GLASS.flatRadiusM;
   const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
   const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
   for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
@@ -102,7 +102,11 @@ export function sunBallMesh(widthM: number, scale: Scale): FamilyMesh {
   const half: [number, number, number][] = [];
   for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
   const body = lathe(half, SUN.steps[scale]);
-  return scale === 'small' ? body : merge([body, ringMesh(widthM * SUN.ringAtShare, widthM * SUN.ringTubeShare, SUN.steps[scale] * 2, SUN.tubeSteps)]);
+  if (scale === 'small') return body;
+  // The ring's glass is reckoned across a longer path than its own thin tube, so it reads as the darker ring of the picture.
+  const ring = ringMesh(widthM * SUN.ringAtShare, widthM * SUN.ringTubeShare, SUN.steps[scale] * 2, SUN.tubeSteps);
+  ring.radius.fill(ball * SUN.ringPathShare);
+  return merge([body, ring]);
 }
 
 /** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
@@ -176,7 +180,7 @@ export function ears(outline: readonly (readonly [number, number])[]): number[] 
 /** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
 export function boltMesh(heightM: number): FamilyMesh {
   const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
-  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill(half), along: new Float32Array(n * 2) };
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill(SMALL_GLASS.flatRadiusM), along: new Float32Array(n * 2) };
   for (let i = 0; i < n; i++) {
     const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
     // The outline's outward direction at a corner: the mean of its two edges' outward normals.
