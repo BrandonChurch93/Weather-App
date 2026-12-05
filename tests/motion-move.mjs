@@ -87,10 +87,31 @@ await withApp(async ({ browser, origin }) => {
   for (let i = 0; i <= 30; i += 1) await app.page.evaluate(([m, t]) => window.drawn.setMove(m, null, t), [step, 15 + (i / 30) * 0.5]);
   const stepMs = Number(process.hrtime.bigint() - stepBegan) / 1e6 / 31;
   console.log(`a frame of a size move (setMove, a new size each frame): ${stepMs.toFixed(1)} ms each over 31`);
+  // Two of the film's six moves, with the numbers `filmState(frame).move` gives for them (src/film/moves.ts, measured by the film's builder):
+  // a size step and a kind change on the desk. Each instant twice, another drawn between; after its end the move draws `to`.
+  const FILM_MOVES = [
+    { name: 'size step', move: { from: '/now?size=iphone', to: '/now?size=ipad', cue: 'sizes:ipad', startedAtBars: 15, lengthBeats: 2, beatsToNextCue: 2, what: 'size' }, lengthBars: 0.5 },
+    { name: 'kind change', move: { from: '/now?kind=clear_night&size=desktop', to: '/now?kind=northern_lights&size=desktop', cue: 'kind', startedAtBars: 25, lengthBeats: null, beatsToNextCue: 4, what: 'address' }, lengthBars: 1 },
+  ];
+  const film = {};
+  for (const one of FILM_MOVES) {
+    const at = [0, 0.25, 0.5, 0.75, 1, 1.5].map((share) => one.move.startedAtBars + share * one.lengthBars);
+    const firstPass = [];
+    for (const bars of at) firstPass.push((await draw(one.move, bars)).hash);
+    const secondPass = [];
+    for (const bars of [...at].reverse()) secondPass.unshift((await draw(one.move, bars)).hash);
+    check(firstPass.every((hash, i) => hash === secondPass[i]), `the film's ${one.name}: six instants drawn twice, in two orders, give the same pixels`);
+    check(new Set(firstPass.slice(0, 5)).size === 5, `the film's ${one.name}: its five instants from start to end are five pictures`);
+    check((await alone(one.move.to, at[5])) === firstPass[5] && firstPass[5] !== firstPass[4], `the film's ${one.name}: after its end it is the arrived address drawn alone at that later time, and the weather has moved on`);
+    check((await alone(one.move.to, at[4])) === firstPass[4], `the film's ${one.name}: its end is the arrived address drawn alone`);
+    check((await alone(one.move.from, at[0])) === firstPass[0], `the film's ${one.name}: its start is the left address drawn alone`);
+    film[one.name] = { move: one.move, at, hashes: firstPass };
+    console.log(`${one.name}: ${firstPass.map((hash) => hash.slice(0, 8)).join(' ')}`);
+  }
   check(app.errors.length === 0, `the page threw nothing (${app.errors.join('; ')})`);
   check(app.outside.length === 0, 'nothing was called outside the page');
   await app.close();
-  writeFileSync(join(work, 'record.json'), JSON.stringify({ from, to, startedAtBars: STARTED_AT_BARS, lengthBars, instants, hashes, sizes, move: named }, null, 2));
+  writeFileSync(join(work, 'record.json'), JSON.stringify({ from, to, startedAtBars: STARTED_AT_BARS, lengthBars, instants, hashes, sizes, move: named, film }, null, 2));
 });
 
 const look = join(folder, 'Weather App - Move start middle end - desktop 1200.jpg');
