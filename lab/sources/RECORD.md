@@ -235,7 +235,7 @@ Every line is MEASURED unless it says STATED or UNKNOWN. Times are Mountain Time
 ### Ruling A, the schedule (DATA 13 row 2)
 
 - Both crons (`job.yml`, `measure-schedule.yml`) changed from the on-the-five marks to `3-58/5 * * * *` and pushed to the data repo's `main` as `c475a88` at 12:51:12 AM. `measure/schedule-gaps.mjs` now counts lateness from the minute 3, 8, 13 marks and prints the first ten runs and their gaps.
-- At 1:17:09 AM, 26 minutes after the push, `gh api "repos/BrandonChurch93/Weather-App-Data/actions/runs?event=schedule"` still counted 0 scheduled runs. SCHEDULE_LATER
+- At 1:17:09 AM, 26 minutes after the push, `gh api "repos/BrandonChurch93/Weather-App-Data/actions/runs?event=schedule"` still counted 0 scheduled runs. At 1:31:25 AM, 40 minutes and 13 seconds after the push, the same call still counted 0: no scheduled run has started, so there is no first `created_at` and no gap to write. The three workflows are `active`, the repo is public, Actions is enabled, `main` is the default branch, and the repo was created at 11:34:48 PM Dec 4 (1 hour 57 minutes before this reading). The named fallback of DATA for row 2 is the lead's to rule on.
 - The 24-hour measure is unchanged and ends Sunday Dec 6, 12:00 AM. No second trigger was built.
 
 ### Ruling B, publishing (DATA 13 row 3)
