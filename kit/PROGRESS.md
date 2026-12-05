@@ -76,49 +76,49 @@ none
 
 ## Units
 
-| Unit | State | Rounds run | Score | Lowest of the five | Commit | What ended its loop |
-| --- | --- | --- | --- | --- | --- | --- |
-| `rainbow` | not started | 0 | | | | |
-| `sunny` | not started | 0 | | | | |
-| `partly_cloudy` | not started | 0 | | | | |
-| `cloudy` | not started | 0 | | | | |
-| `rain` | not started | 0 | | | | |
-| `showers` | not started | 0 | | | | |
-| `heavy_rain` | not started | 0 | | | | |
-| `thunderstorm` | not started | 0 | | | | |
-| `snow` | not started | 0 | | | | |
-| `blizzard` | not started | 0 | | | | |
-| `ice` | not started | 0 | | | | |
-| `fog` | not started | 0 | | | | |
-| `haze` | not started | 0 | | | | |
-| `smoke` | not started | 0 | | | | |
-| `dust` | not started | 0 | | | | |
-| `windy` | not started | 0 | | | | |
-| `hot` | not started | 0 | | | | |
-| `cold` | not started | 0 | | | | |
-| `tornado` | not started | 0 | | | | |
-| `hurricane` | not started | 0 | | | | |
-| `clear_night` | not started | 0 | | | | |
-| `stars` | not started | 0 | | | | |
-| `partly_cloudy_night` | not started | 0 | | | | |
-| `full_moon` | not started | 0 | | | | |
-| `northern_lights` | not started | 0 | | | | |
-| `tonight` | not started | 0 | | | | |
-| `week` | not started | 0 | | | | |
-| `wind` | not started | 0 | | | | |
-| `humidity` | not started | 0 | | | | |
-| `pressure` | not started | 0 | | | | |
-| `sun` | not started | 0 | | | | |
-| `moon` | not started | 0 | | | | |
-| `map` | not started | 0 | | | | |
-| `storm` | not started | 0 | | | | |
-| `places` | not started | 0 | | | | |
-| `icons` | not started | 0 | | | | |
-| `glyphs` | not started | 0 | | | | |
-| `interface` | not started | 0 | | | | |
-| `street` | not started | 0 | | | | |
-| `stage` | not started | 0 | | | | |
-| `desk` | not started | 0 | | | | |
+| Unit | State | Stand-ins | Rounds run | Score | Lowest of the five | Commit | What ended its loop |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `rainbow` | not started | not counted | 0 | | | | |
+| `sunny` | not started | not counted | 0 | | | | |
+| `partly_cloudy` | not started | not counted | 0 | | | | |
+| `cloudy` | not started | not counted | 0 | | | | |
+| `rain` | not started | not counted | 0 | | | | |
+| `showers` | not started | not counted | 0 | | | | |
+| `heavy_rain` | not started | not counted | 0 | | | | |
+| `thunderstorm` | not started | not counted | 0 | | | | |
+| `snow` | not started | not counted | 0 | | | | |
+| `blizzard` | not started | not counted | 0 | | | | |
+| `ice` | not started | not counted | 0 | | | | |
+| `fog` | not started | not counted | 0 | | | | |
+| `haze` | not started | not counted | 0 | | | | |
+| `smoke` | not started | not counted | 0 | | | | |
+| `dust` | not started | not counted | 0 | | | | |
+| `windy` | not started | not counted | 0 | | | | |
+| `hot` | not started | not counted | 0 | | | | |
+| `cold` | not started | not counted | 0 | | | | |
+| `tornado` | not started | not counted | 0 | | | | |
+| `hurricane` | not started | not counted | 0 | | | | |
+| `clear_night` | not started | not counted | 0 | | | | |
+| `stars` | not started | not counted | 0 | | | | |
+| `partly_cloudy_night` | not started | not counted | 0 | | | | |
+| `full_moon` | not started | not counted | 0 | | | | |
+| `northern_lights` | not started | not counted | 0 | | | | |
+| `tonight` | not started | not counted | 0 | | | | |
+| `week` | not started | not counted | 0 | | | | |
+| `wind` | not started | not counted | 0 | | | | |
+| `humidity` | not started | not counted | 0 | | | | |
+| `pressure` | not started | not counted | 0 | | | | |
+| `sun` | not started | not counted | 0 | | | | |
+| `moon` | not started | not counted | 0 | | | | |
+| `map` | not started | not counted | 0 | | | | |
+| `storm` | not started | not counted | 0 | | | | |
+| `places` | not started | not counted | 0 | | | | |
+| `icons` | not started | not counted | 0 | | | | |
+| `glyphs` | not started | not counted | 0 | | | | |
+| `interface` | not started | not counted | 0 | | | | |
+| `street` | not started | not counted | 0 | | | | |
+| `stage` | not started | not counted | 0 | | | | |
+| `desk` | not started | not counted | 0 | | | | |
 
 ### Parts
 

@@ -1,0 +1,14 @@
+{
+  "name": "weather-app",
+  "version": "0.1.0",
+  "description": "Weather App",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "clock": "node tools/clock.mjs",
+    "look": "node tools/look.mjs"
+  }
+}

@@ -10,7 +10,14 @@
     "buildTeamDone": false,
     "check": "not reached"
   },
-  "lastTickAt": null,
+  "lastTickAt": "2026-12-05T06:27:23.201Z",
   "lastStatusAt": null,
-  "log": []
+  "log": [
+    {
+      "event": "start",
+      "at": "2026-12-05T06:27:23.201Z",
+      "machine": "afcbb4804c46",
+      "count": 1
+    }
+  ]
 }
