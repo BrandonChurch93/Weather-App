@@ -154,9 +154,11 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const floatOk = renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float');
 
   // Cameras: level, the horizon put at its row by shifting the frame (MOTION 12.1).
+  // The nearest and the farthest the two cameras draw, metres: named because the water reads the mirror's depth by them.
+  const CAMERA_NEAR_M = 0.05, CAMERA_FAR_M = 400;
   const mkCam = (y: number, flip: number) => {
     const c = new THREE.Camera();
-    const n = 0.05, f = 400;
+    const n = CAMERA_NEAR_M, f = CAMERA_FAR_M;
     const ox = (2 * axisX) / width - 1, oy = 1 - (2 * horizonY) / height;
     c.projectionMatrix.set((2 * focal) / width, 0, -ox, 0, 0, (flip * 2 * focal) / height, -oy, 0, 0, 0, (f + n) / (n - f), (2 * f * n) / (n - f), 0, 0, -1, 0);
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
@@ -178,6 +180,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rtMirror = mkRT(Math.round(rtW * ms), Math.round(rtH * ms), true);
   // The sea reads the mirror's smaller copies for the soft columns (METHOD 3: a blurred level, read four times).
   rtMirror.texture.generateMipmaps = true; rtMirror.texture.minFilter = THREE.LinearMipmapLinearFilter;
+  // The mirror's depth, for the water (uMirrorDepth): the mirrored camera's own depth of what was drawn into the
+  // mirror, the mirror's size, read to the nearest texel with no small copies, 0 near to 1 far and 1 where nothing
+  // was drawn. In metres along the view: near * far / (far - d * (far - near)), with uMirrorNearFar. The target keeps
+  // the one texture through a change of size (the renderer makes it again at the target's new size).
+  const mirrorDepth = new THREE.DepthTexture(rtMirror.width, rtMirror.height);
+  mirrorDepth.minFilter = THREE.NearestFilter; mirrorDepth.magFilter = THREE.NearestFilter; mirrorDepth.generateMipmaps = false;
+  rtMirror.depthTexture = mirrorDepth;
   const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
   const rtRings = mkRT(ringPx, ringPx, false);
 
@@ -259,7 +268,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: WATER.chop[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: WATER.chop[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
