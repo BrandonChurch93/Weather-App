@@ -4,7 +4,7 @@
 import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { LOOK_AT_REST, LOOK_WHITE, lookAt, lookTo, type LookMove, type PressState } from './look';
+import { HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_LOOK, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -69,7 +69,7 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
   };
   const lookShown = useContext(LookShown);
   const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
-  const look = worn !== null ? { white: LOOK_WHITE[worn], share: 1 } : lookAt(move.current, bars);
+  const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookAt(move.current, bars);
   const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share };
   const key = (event: KeyboardEvent<HTMLElement>): boolean => event.key === 'Enter' || event.key === ' ';
   return (
