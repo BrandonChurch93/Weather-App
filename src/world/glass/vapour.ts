@@ -192,11 +192,16 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
         // pixel's step and missed by the next, and shows as dots.
         float rzs = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 ps = pl + vRay * (${f(V.shadeFlat)} * (uVMassC.z - pl.z) / rzs);
         float far = 0.0;
-        for(int k = 0; k < NL; k++){
+${V.shadeOne >= 0.5 ? `        // Through the one body (ruling D182): the way's length to the far side of one smooth round body about the whole
+        // mass (the box's own ellipsoid, shadeBody times as large). No ball's rim is on it, so the shade has no jump in
+        // depth to be hit by one pixel's step and missed by the next: it grades from the sun's side to the far side.
+        vec3 er = uVMassR * ${f(V.shadeBody)}, oe = (ps - uVMassC) / er, de = ln / er;
+        float ea = max(dot(de, de), 1e-6), eb = dot(oe, de), ec = dot(oe, oe) - 1.0;
+        far = max((sqrt(max(eb * eb - ea * ec, 0.0)) - eb) / ea, 0.0);` : `        for(int k = 0; k < NL; k++){
           vec3 oc = ps - uLobe[k].xyz; float R = uLobe[k].w * uVShrink, b = dot(oc, ln), hh = b * b - dot(oc, oc) + R * R;
           // A way that only grazes a ball counts by how deep it cuts it (shadeGraze), so no ball's rim rules a line.
           if(hh > 0.0) far = max(far, (sqrt(hh) - b) * min(hh / (R * R * ${f(V.shadeGraze)} + 1e-6), 1.0));
-        }
+        }`}
         far = max(far + ${f(V.shadeRoughM)} * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
         tauL = far * sigma * ${f(V.shadeMean)} * pow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
