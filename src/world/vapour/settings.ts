@@ -9,6 +9,15 @@ export const VAPOUR = {
   shrink: 0.76, // METHOD part 2 has the balls 12% smaller than the lobes; with the wall at 0.2 of the radius the hollow is 0.8, so the balls stand 4% inside the hollow
   steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // METHOD part 2
   lightSteps: 6, // same
+  // THE MARCH'S COST. boundPad: the lobes' balls are taken this many smooth-join widths larger when the ray's stretch
+  // inside them is found (the join bulges past the balls). lightHoldM: 0 finds the shade toward the light at every
+  // step (METHOD part 2); above 0 the six steps are taken once and held for this length of the ray. stopLight: the
+  // march stops when less than this share of the light comes through.
+  boundPad: 1, lightHoldM: 0.014, stopLight: 0.02,
+  // longStepM, thinRamp: outside the hollow, and where the still body's share (after its ramp) is under thinRamp (the
+  // veils and the thin right), a step is longStepM long where the steps are shorter than that, and counts for that
+  // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step.
+  longStepM: 0.0105, thinRamp: 0.03,
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
   hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, // METHOD part 2; the share is a starting number
   marchLenM: 0.34, sigmaPerM: 130, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
