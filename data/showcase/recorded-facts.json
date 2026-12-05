@@ -1,0 +1,276 @@
+{
+  "note": "POINT and STATIONS are real replies, recorded once and kept unchanged; STATIONS is cut to its first 4 stations (DATA.md 10.3).",
+  "userAgent": "Weather-App-Data (https://github.com/BrandonChurch93/Weather-App)",
+  "files": [
+    {
+      "path": "day/points/denver-co.json",
+      "address": "https://api.weather.gov/points/39.7392,-104.9903",
+      "date": "Sat, 05 Dec 2026 07:04:36 GMT",
+      "bytesAsReceived": 3918,
+      "sha256AsReceived": "cc551c1ab1be86216613085f22d300d593bf71132d825bcea060cce39d94308e",
+      "bytes": 3918,
+      "sha256": "cc551c1ab1be86216613085f22d300d593bf71132d825bcea060cce39d94308e"
+    },
+    {
+      "path": "day/stations/denver-co.json",
+      "address": "https://api.weather.gov/gridpoints/BOU/63,62/stations",
+      "date": "Sat, 05 Dec 2026 07:04:36 GMT",
+      "bytesAsReceived": 63840,
+      "sha256AsReceived": "671c91a21d8d8fadd4d795eb7fd043eb9c2626545862de005053aafa7f3def1e",
+      "bytes": 7825,
+      "sha256": "18a78e0006f54bae38f351cde8f9ec3cb4f993053a637d980a6521df573db159"
+    },
+    {
+      "path": "day/points/nampa-id.json",
+      "address": "https://api.weather.gov/points/43.5407,-116.5635",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3921,
+      "sha256AsReceived": "7a32d72fd4f40e91140845947e7e55917ff94c060ef75f7acdb0856d7bfec132",
+      "bytes": 3921,
+      "sha256": "7a32d72fd4f40e91140845947e7e55917ff94c060ef75f7acdb0856d7bfec132"
+    },
+    {
+      "path": "day/stations/nampa-id.json",
+      "address": "https://api.weather.gov/gridpoints/BOI/121,84/stations",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 26377,
+      "sha256AsReceived": "a2071edae54f7e1684256fb7f92c6d86cee3e56afb687e5e91289bc228b6af80",
+      "bytes": 7347,
+      "sha256": "20417cbf3ae0571c22a0255b118d86813aa9e0c0a3d7a934ab198a79738b912d"
+    },
+    {
+      "path": "day/points/seattle-wa.json",
+      "address": "https://api.weather.gov/points/47.6062,-122.3321",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3929,
+      "sha256AsReceived": "be37b584bf77b8d5725d9afc26abd30fe143114dab97d50a07eff426c5c25f59",
+      "bytes": 3929,
+      "sha256": "be37b584bf77b8d5725d9afc26abd30fe143114dab97d50a07eff426c5c25f59"
+    },
+    {
+      "path": "day/stations/seattle-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/125,68/stations",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 102407,
+      "sha256AsReceived": "049829f99561c28c3e5f32b9434b3f26650bbcd4eb3cbcdc2c3787f15ea02803",
+      "bytes": 8568,
+      "sha256": "0703296ece93a48764149fe5c94a2e9505e6f8c3cfa988a53c7752a0b1023966"
+    },
+    {
+      "path": "day/points/atlanta-ga.json",
+      "address": "https://api.weather.gov/points/33.7490,-84.3880",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3908,
+      "sha256AsReceived": "872f968aa4787bcee227958fa4dd013c55004457f7171c8bbc6bcb2b5b6f41f3",
+      "bytes": 3908,
+      "sha256": "872f968aa4787bcee227958fa4dd013c55004457f7171c8bbc6bcb2b5b6f41f3"
+    },
+    {
+      "path": "day/stations/atlanta-ga.json",
+      "address": "https://api.weather.gov/gridpoints/FFC/51,87/stations",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 84787,
+      "sha256AsReceived": "bf43bc78dc04aec6ecc15f5c6820fca67655763db882343b8c140d8e6066a57c",
+      "bytes": 8243,
+      "sha256": "51add7bdb7a0676330209f35d215cfd68ca805dd5e6b985ee408fb35c43161ef"
+    },
+    {
+      "path": "day/points/new-york-ny.json",
+      "address": "https://api.weather.gov/points/40.7128,-74.0060",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3913,
+      "sha256AsReceived": "74daa33f6f9b0cf1766a49b9a4a064537c786005f80bff06134b64845294416a",
+      "bytes": 3913,
+      "sha256": "74daa33f6f9b0cf1766a49b9a4a064537c786005f80bff06134b64845294416a"
+    },
+    {
+      "path": "day/stations/new-york-ny.json",
+      "address": "https://api.weather.gov/gridpoints/OKX/33,42/stations",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 56878,
+      "sha256AsReceived": "1826d98988be81174d8282e6d56eaf9df2da08868fe320b89262dee4fd996024",
+      "bytes": 7721,
+      "sha256": "a422b7efe5b60122e5f400f69c8d10d36eff6700e7e6561d26522e95f7b6ef0a"
+    },
+    {
+      "path": "day/points/seatac-wa.json",
+      "address": "https://api.weather.gov/points/47.4444,-122.2986",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3927,
+      "sha256AsReceived": "c61e1b101a04d56b6d71935f2490afeb6a01deb0fe93f0df1e7fc640f594bd7d",
+      "bytes": 3927,
+      "sha256": "c61e1b101a04d56b6d71935f2490afeb6a01deb0fe93f0df1e7fc640f594bd7d"
+    },
+    {
+      "path": "day/stations/seatac-wa.json",
+      "address": "https://api.weather.gov/gridpoints/SEW/124,60/stations",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 102400,
+      "sha256AsReceived": "7a7e811365d1f87ae4be5ccfa843fe787ca5fc772552b038e0de55d2fffce102",
+      "bytes": 8582,
+      "sha256": "4d51db4212fbf359ba5e71c76a18032f844e6364617c10948f69cc24f6a022da"
+    },
+    {
+      "path": "day/points/seaside-ca.json",
+      "address": "https://api.weather.gov/points/36.6224,-121.8191",
+      "date": "Sat, 05 Dec 2026 07:04:37 GMT",
+      "bytesAsReceived": 3924,
+      "sha256AsReceived": "df47755635b4287a63e1422f10f2be235c9b728076a4c778fb5cd7eb22f7f6aa",
+      "bytes": 3924,
+      "sha256": "df47755635b4287a63e1422f10f2be235c9b728076a4c778fb5cd7eb22f7f6aa"
+    },
+    {
+      "path": "day/stations/seaside-ca.json",
+      "address": "https://api.weather.gov/gridpoints/MTR/95,50/stations",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 74455,
+      "sha256AsReceived": "b82719e713c64a4b371cdac4bb72639f1dc41131576175ad41f39701f2f02626",
+      "bytes": 8073,
+      "sha256": "94cb3ced973167e254492254ec7151449f1d60ea8012fbbdaa4cfa374b92e55b"
+    },
+    {
+      "path": "day/points/seal-beach-ca.json",
+      "address": "https://api.weather.gov/points/33.7542,-118.0714",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 3927,
+      "sha256AsReceived": "7ddd05227a8be99a5b75ac90f2fe72ae554576e9eb33bcfbd5f896c8a17577ff",
+      "bytes": 3927,
+      "sha256": "7ddd05227a8be99a5b75ac90f2fe72ae554576e9eb33bcfbd5f896c8a17577ff"
+    },
+    {
+      "path": "day/stations/seal-beach-ca.json",
+      "address": "https://api.weather.gov/gridpoints/SGX/31,65/stations",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 218208,
+      "sha256AsReceived": "35fc780ae1010a02bb8832ee434874656d49876c17753fb75745e838982dfd4b",
+      "bytes": 10123,
+      "sha256": "f6a36c164a907b38c72c5cf964fdc9a69a57d931b4ee1b8e3f5ae40450f304b8"
+    },
+    {
+      "path": "day/points/searcy-ar.json",
+      "address": "https://api.weather.gov/points/35.2419,-91.7351",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 3919,
+      "sha256AsReceived": "486e10ec869003478ccb696b4acbccd7aba4e7f51c8d37c9d259d82e4e966997",
+      "bytes": 3919,
+      "sha256": "486e10ec869003478ccb696b4acbccd7aba4e7f51c8d37c9d259d82e4e966997"
+    },
+    {
+      "path": "day/stations/searcy-ar.json",
+      "address": "https://api.weather.gov/gridpoints/LZK/102,95/stations",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 61138,
+      "sha256AsReceived": "3d6005332d787559e2d4087e145e215fcc619698d879d4a0468b12786669d1da",
+      "bytes": 7801,
+      "sha256": "6ff0b91fd0b2de30bf14140191fa39c5a901c5c1855b53047d310d67ea443436"
+    },
+    {
+      "path": "day/points/seagoville-tx.json",
+      "address": "https://api.weather.gov/points/32.6530,-96.5456",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 3914,
+      "sha256AsReceived": "983c4a71f0ef0e8fa8df4fda3bdaf831e18ad74c701327a2c9d36d7b18fca6ad",
+      "bytes": 3914,
+      "sha256": "983c4a71f0ef0e8fa8df4fda3bdaf831e18ad74c701327a2c9d36d7b18fca6ad"
+    },
+    {
+      "path": "day/stations/seagoville-tx.json",
+      "address": "https://api.weather.gov/gridpoints/FWD/99,98/stations",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 104178,
+      "sha256AsReceived": "899846eb8fcab52462a5befc98741a3491622c8a9d312953f925050cdd6b33c7",
+      "bytes": 8305,
+      "sha256": "2f27018814b0e54f3205f0faaf27238cb1270633dd878c5d0a0041f2dc6647d7"
+    },
+    {
+      "path": "kinds/hurricane/points/miami-fl.json",
+      "address": "https://api.weather.gov/points/25.7617,-80.1918",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 3920,
+      "sha256AsReceived": "6b1579057bfde5242a959ae34efc25b17a4cb23b460ffd96adf853303d3fa810",
+      "bytes": 3920,
+      "sha256": "6b1579057bfde5242a959ae34efc25b17a4cb23b460ffd96adf853303d3fa810"
+    },
+    {
+      "path": "kinds/hurricane/stations/miami-fl.json",
+      "address": "https://api.weather.gov/gridpoints/MFL/110,50/stations",
+      "date": "Sat, 05 Dec 2026 07:04:38 GMT",
+      "bytesAsReceived": 29349,
+      "sha256AsReceived": "edf67cdb321d1d0adda0bb709f9451c50dd6868ab8bc71bd43b2d4a347b3ed92",
+      "bytes": 7407,
+      "sha256": "64768cfcd5097b36ccdcae357ce98296802c930ba0d3a0c1a4c8ac1984393ab9"
+    },
+    {
+      "path": "shapes/alerts.json",
+      "address": "https://api.weather.gov/alerts?event=Severe%20Thunderstorm%20Warning&limit=1",
+      "date": "Sat, 05 Dec 2026 07:04:39 GMT",
+      "bytesAsReceived": 5600,
+      "sha256AsReceived": "14d54b3abe0de3ad874c96290f7d74a30c4056da65917c44abf98f11c8acdaea",
+      "bytes": 5600,
+      "sha256": "14d54b3abe0de3ad874c96290f7d74a30c4056da65917c44abf98f11c8acdaea"
+    },
+    {
+      "path": "shapes/fields-index.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/index.json",
+      "date": "Sat, 05 Dec 2026 07:04:39 GMT",
+      "bytesAsReceived": 8541,
+      "sha256AsReceived": "6dd4b677b025608f3b0ba9a67a43b85384e43a015060c6ed1aef3d3d54b855d8",
+      "bytes": 8541,
+      "sha256": "6dd4b677b025608f3b0ba9a67a43b85384e43a015060c6ed1aef3d3d54b855d8"
+    },
+    {
+      "path": "shapes/alerts.json",
+      "address": "https://api.weather.gov/alerts?event=Severe%20Thunderstorm%20Warning&limit=10",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 58920,
+      "sha256AsReceived": "bf5648d18141b6918c66791fe7ce3656b1fea1406f7294882f70a5a576786cb4",
+      "bytes": 58920,
+      "sha256": "bf5648d18141b6918c66791fe7ce3656b1fea1406f7294882f70a5a576786cb4"
+    },
+    {
+      "path": "shapes/fields-rain-meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/rain/meta.json",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 772,
+      "sha256AsReceived": "5afec03352ff40779371500811bb1b600598dca580d87fb153dc038ed5182f06",
+      "bytes": 772,
+      "sha256": "5afec03352ff40779371500811bb1b600598dca580d87fb153dc038ed5182f06"
+    },
+    {
+      "path": "shapes/fields-now-meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/now/2026120507/meta.json",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 2407,
+      "sha256AsReceived": "9d5d10f320f649d6dc978319b9cc0414da290e8592fc196f836a0e6e29727fa4",
+      "bytes": 2407,
+      "sha256": "9d5d10f320f649d6dc978319b9cc0414da290e8592fc196f836a0e6e29727fa4"
+    },
+    {
+      "path": "shapes/fields-forecast-meta.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/forecast/2026120500/meta.json",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 2814,
+      "sha256AsReceived": "49c2479f3285e1412997bdb83fa55c78f87c37f423150da6fdcf0e670f93824d",
+      "bytes": 2814,
+      "sha256": "49c2479f3285e1412997bdb83fa55c78f87c37f423150da6fdcf0e670f93824d"
+    },
+    {
+      "path": "shapes/fields-storms-index.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/storms/index.json",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 99,
+      "sha256AsReceived": "6918383b7b71796e1ba01822480dd86c98dd7b4228d43d18c06513edabc465bc",
+      "bytes": 99,
+      "sha256": "6918383b7b71796e1ba01822480dd86c98dd7b4228d43d18c06513edabc465bc"
+    },
+    {
+      "path": "shapes/fields-sky-aurora.json",
+      "address": "https://brandonchurch93.github.io/Weather-App-Data/sky/aurora.json",
+      "date": "Sat, 05 Dec 2026 07:07:27 GMT",
+      "bytesAsReceived": 4308,
+      "sha256AsReceived": "327cceedfe3b3d355aee75f9f15fcba79b0161ff53a5dbf27799a0b834ddb98c",
+      "bytes": 4308,
+      "sha256": "327cceedfe3b3d355aee75f9f15fcba79b0161ff53a5dbf27799a0b834ddb98c"
+    }
+  ]
+}
