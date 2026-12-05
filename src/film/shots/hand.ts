@@ -42,7 +42,7 @@ export function shotState(frame: number): ShotState {
     to = touchPlace(pane, null, 0);
     reach = frame < now ? swell(share(frame, now - half, now)) : frame < now + half ? 1 : 1 - swell(share(frame, now + half, now + 2 * half));
   }
-  layer.bodies = handFor(phoneBody(pane), pane, to, reach, 1 - pushed);
+  layer.bodies = handFor(phoneBody(pane), pane, to, reach, 1 - pushed, frame < now - half ? 'ring' : 'now');
   layer.frost = frame < push ? null : pushed;
   layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {

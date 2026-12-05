@@ -136,6 +136,10 @@ describe('film-street', () => {
     const before = shots.shotState(cue('home:glint'));
     expect(before.layer.bodies?.thumb?.x).toBeGreaterThan(before.layer.phone!.pane.x + before.layer.phone!.pane.width * 0.8);
     // The hand is gone where the pane is the frame, and the walker walks on smaller through the ring-out.
+    // In the hand the thumb names the app's own mark it rides: the ring's point of light, then NOW; at rest, none.
+    expect(shots.shotState(cue('hand:close') + 40).layer.bodies?.thumb).toMatchObject({ on: 'ring', reach: 1 });
+    expect(shots.shotState(cue('hand:now') + 6).layer.bodies?.thumb).toMatchObject({ on: 'now', reach: 1 });
+    expect(first.layer.bodies?.thumb).toMatchObject({ on: null, reach: 0 });
     expect(shots.shotState(cue('sizes:phone') - 1).layer.bodies?.opacity).toBeLessThan(0.01);
     expect(shots.shotState(cue('sizes:phone')).layer.bodies).toBeNull();
     const [near, far] = [shots.shotState(cue('return:bow')), shots.shotState(6599)];

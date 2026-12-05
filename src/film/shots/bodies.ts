@@ -18,14 +18,14 @@ export function touchPlace(pane: Rect, icon: Rect | null, touchShare: number): {
  * The hand that holds the phone, behind it: a palm box that shows at both sides and under the phone, and a forearm box
  * down to the frame's bottom edge. The thumb is a point at rest on the pane's lower right; `reach` (0 to 1) carries it to `to`.
  */
-export function handFor(body: Rect, pane: Rect, to: { x: number; y: number } | null = null, reach = 0, opacity = 1): Bodies {
+export function handFor(body: Rect, pane: Rect, to: { x: number; y: number } | null = null, reach = 0, opacity = 1, on: 'ring' | 'now' | null = null): Bodies {
   const { palm, arm, thumb } = BODIES.hand;
   const palmRect: Rect = { x: body.x - palm.side * body.width, y: body.y + palm.from * body.height, width: body.width * (1 + 2 * palm.side), height: body.height * (1 + palm.under - palm.from) };
   const armTop = palmRect.y + palmRect.height - 4;
   const armRect: Rect = { x: body.x + arm.left * body.width, y: armTop, width: arm.width * body.width, height: Math.max(0, FILM_PAGE.height + 40 - armTop) };
   const rest = { x: pane.x + pane.width * thumb.rest.x, y: pane.y + pane.height * thumb.rest.y };
   const at = to ? { x: lerp(rest.x, to.x, reach), y: lerp(rest.y, to.y, reach) } : rest;
-  return { walker: [], hand: armRect.height > 0 ? [armRect, palmRect] : [palmRect], thumb: { ...at, radius: pane.width * thumb.radius }, opacity };
+  return { walker: [], hand: armRect.height > 0 ? [armRect, palmRect] : [palmRect], thumb: { ...at, radius: pane.width * thumb.radius, rest, reach: to ? reach : 0, on: to ? on : null }, opacity };
 }
 
 /**

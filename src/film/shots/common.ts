@@ -69,7 +69,17 @@ export interface FilmLayer {
    * Stand-in boxes for the film's own bodies: the walker (shoulders, head), the hand behind the phone, the thumb as a
    * point over the pane. `opacity` fades them where the camera goes into or comes out of the phone's screen.
    */
-  bodies: { walker: Rect[]; hand: Rect[]; thumb: { x: number; y: number; radius: number } | null; opacity: number } | null;
+  bodies: {
+    walker: Rect[];
+    hand: Rect[];
+    /**
+     * `x`, `y`: where the film puts it. `rest`, `reach` and `on`: its place at rest, how far it has gone to the part of
+     * the app it touches (0 to 1) and that part's mark (`data-touch`); with the mark on the page the film page carries
+     * the thumb to the mark itself, so it rides the ring's own point of light.
+     */
+    thumb: { x: number; y: number; radius: number; rest: { x: number; y: number }; reach: number; on: 'ring' | 'now' | null } | null;
+    opacity: number;
+  } | null;
   /** The thumb, as the cue sheet names its touches. */
   touch: { kind: string; share: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
