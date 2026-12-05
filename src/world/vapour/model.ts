@@ -144,7 +144,13 @@ export function makeVapourModel(scene: ModelScene) {
         let far = 0;
         const rzs = Math.abs(ray[2]) < 0.2 ? (ray[2] < 0 ? -0.2 : 0.2) : ray[2], sf = VAPOUR.shadeFlat * (C[2] - p[2]) / rzs;
         const ps: Vec3 = [p[0] + ray[0] * sf, p[1] + ray[1] * sf, p[2] + ray[2] * sf]; // the long shade is measured flat along the ray (shadeFlat)
-        for (const L of scene.lobes) {
+        if (VAPOUR.shadeOne >= 0.5) {
+          // through the one body: the way's length to the far side of the mass's own ellipsoid (ruling D182)
+          const er = [R[0] * VAPOUR.shadeBody, R[1] * VAPOUR.shadeBody, R[2] * VAPOUR.shadeBody];
+          const oe = [(ps[0] - C[0]) / er[0], (ps[1] - C[1]) / er[1], (ps[2] - C[2]) / er[2]], de = [ld[0] / er[0], ld[1] / er[1], ld[2] / er[2]];
+          const ea = Math.max(de[0] * de[0] + de[1] * de[1] + de[2] * de[2], 1e-6), eb = oe[0] * de[0] + oe[1] * de[1] + oe[2] * de[2], ec = oe[0] * oe[0] + oe[1] * oe[1] + oe[2] * oe[2] - 1;
+          far = Math.max((Math.sqrt(Math.max(eb * eb - ea * ec, 0)) - eb) / ea, 0);
+        } else for (const L of scene.lobes) {
           const oc = [ps[0] - L[0], ps[1] - L[1], ps[2] - L[2]], Rk = L[3] * VAPOUR.shrink;
           const b = oc[0] * ld[0] + oc[1] * ld[1] + oc[2] * ld[2], hh = b * b - (oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2]) + Rk * Rk;
           if (hh > 0) far = Math.max(far, (Math.sqrt(hh) - b) * Math.min(hh / (Rk * Rk * VAPOUR.shadeGraze + 1e-6), 1));

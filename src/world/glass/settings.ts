@@ -118,7 +118,9 @@ export const GLASS = {
   // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
   // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
   faceBand: { gain: 3.5, to: 1.7, soft: 0.8, side: 0.4 },
-  faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0 },
+  // back: the share of the face's sky that is the far wall's mirror (the side of the look turned over): FITTED on the
+  // far side's body and the sun's side's of Desktop 01 (0.6 stood too pale on the far side).
+  faceLook: { forward: 0.5, low: 0.3, rise: 0.1, wall: 0, under: 0.2, seam: 1.0, back: 0.3 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
   wallLens: { bend: 0.8, own: 0.3 },
@@ -158,6 +160,12 @@ export const GLASS = {
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape
   routes: ['full', 'single', 'light', 'three-transmission'],
+  // The most pieces one dressed mesh may name (GlassMesh.piece): the length of the vertex shader's list of places.
+  piecesMost: 8,
+  // The large cloud's cover at its outline, device pixels: the width its face fades into the picture behind by
+  // (outlineCover in shaders.ts). MEASURED on a Desktop still, Dec 5, 2026: the outline's crossings that are partial
+  // (lab/glass/outline-partial.py) 4.4 % with none, 30.6 % at 1, the approved picture 43.5 %; the frame's time the same.
+  outlineCoverPx: 1,
   chosen: 'full',
 };
 
