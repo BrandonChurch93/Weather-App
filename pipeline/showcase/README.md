@@ -11,4 +11,6 @@ The scripts that write `data/showcase/` (DATA.md section 10), so the sets can be
 
 - `fields.mjs` writes the map fields in the file families the scheduled job publishes. Run it after `build.mjs`: `node pipeline/showcase/fields.mjs`. So far it writes `fields/index.json`, the `rain` family for every set, and for the day the `now` family (temp, wind, cloud, pres at step 0) as smooth fields from the table of 10.8.
 
-Not written yet: the `forecast` family (the later steps), the region lines of 10.8 that the headlines need, and the storm block (10.7).
+The storm block (10.7) is written by `storms.mjs`, called from `fields.mjs`: for each Tornado or Severe Thunderstorm Warning of a set's ALERTS, `fields/storms/index.json` and one levels PNG and one JSON under `fields/storms/{id}/`, in the form the scheduled job publishes. The day and the `rainbow` kind hold the Atlanta storm; the `tornado` kind holds its own warning, with the same authored column, as DATA gives that kind no echo figures.
+
+Not written yet: the `forecast` family (the later steps) and the region lines of 10.8 that the headlines need.

@@ -7,6 +7,7 @@ import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT, SHOWCASE, readJson, zIso, MINUTE_MS, HOUR_MS, KMH_TO_MPH } from './lib.mjs';
+import { writeStorms } from './storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const places = readJson(join(ROOT, 'pipeline', 'showcase', 'places.json'));
@@ -261,6 +262,7 @@ function writeFields(set, fieldOf, count, withNow = false) {
     schema: 1,
     families: {
       rain: { generated, meta: 'rain/meta.json', files },
+      storms: writeStorms(set, instant, generated, put, greyPng),
       ...(withNow ? { now: nowFamily(set, instant, generated) } : {}),
       sky: { generated, observation: aurora.observation, forecast: aurora.forecast, files: [{ path: 'sky/aurora.json', valid: aurora.forecast }] },
     },

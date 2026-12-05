@@ -10,6 +10,7 @@ import {
   KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
 import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META } from '../pipeline/showcase/fields.mjs';
+import { AUTHORED as STORM_AUTHORED, HEIGHTS, KINDS as STORM_KINDS, SCALE as STORM_SCALE, TOP_DBZ, boxFor, profileOf, insidePolygon, cellLon, cellLat } from '../pipeline/showcase/storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const RECORDED = join(ROOT, 'data', 'recorded', '20261205T0639Z');
@@ -196,7 +197,7 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
-  else if (!has('fields/storms/index.json')) note(set, set === 'day' ? 'of the map fields the rain family and step 0 (now) are written; the forecast steps, the region lines of 10.8 and the storm block (10.7) are not' : 'of the map fields only the rain family is written');
+  else if (set === 'day' && !read('fields/index.json').families.forecast) note(set, 'of the map fields the rain family, step 0 (now) and the storm block are written; the forecast steps and the region lines of 10.8 are not');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -341,6 +342,78 @@ function nowFields(set, dir, read, family) {
   check(set, 'agree: the pres field at Denver is the sea level pressure of Denver\'s OBS, and blue is 0', near(got.Denver.hPa, obsPa / 100) && got.Denver.blue === 0, `${got.Denver.hPa} hPa against ${obsPa} Pa`);
 }
 
+// The storm blocks (8.5, 10.7), in the forms of lab/sources/RECORD.md: the list, and for each warning one PNG and one JSON.
+// Recorded shapes: a list and a block the job built on the runner from its test feed (ids `ktst-...`), Dec 5, 2026.
+const DAY_STORM = { id: 'kffc-sv-0142', time: '2026-06-19T01:36:00Z', stamp: '20260619T0136Z', box: { west: -84.83, south: 33.32, east: -83.53, north: 34.4 }, columns: 130, rows: 108, gust: 70, hail: 1, threat: 'CONSIDERABLE' }; // 10.3, 10.7, and the worked box of RECORD.md
+const BLOCK_AGE_MINUTES = [4, 20]; // 8.5: a block is seen some minutes old; past 20 its time is shown (6.5)
+function stormFields(set, dir, read, index, instant, isDayStorm) {
+  const family = index.families.storms;
+  check(set, 'fields: storms, index.json lists the family and storms/index.json is there', Boolean(family) && existsSync(join(dir, 'fields', 'storms', 'index.json')));
+  if (!family) return;
+  const list = read('fields/storms/index.json');
+  const warnings = read('alerts.json').features.filter((f) => STORM_KINDS.includes(f.properties.event));
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-storms-index-listed.json')), list, '', out);
+  check(set, 'shape: fields/storms/index.json is the data repo file\'s, key for key', out.length === 0 && list.authored === true && list.schema === 1 && list.blocksBuilt === true && family.blocksBuilt === true, out.join('; '));
+  check(set, `fields: storms, one storm for each of the ${warnings.length} warnings of ALERTS, and the count says so`, list.storms.length === warnings.length && list.activeWarnings === warnings.length && family.activeWarnings === warnings.length, `${list.storms.length} storms`);
+  const named = [{ path: 'storms/index.json' }, ...list.storms.flatMap((s) => [{ path: s.block.levels }, { path: s.block.json }])];
+  check(set, 'fields: storms, the family in index.json names the list and each block\'s two files, and no more', JSON.stringify(family.files.map((f) => f.path)) === JSON.stringify(named.map((f) => f.path)) && family.files.every((f) => existsSync(join(dir, 'fields', f.path))));
+  list.storms.forEach((s, n) => {
+    const p = warnings[n].properties;
+    const par = p.parameters;
+    const parts = par.VTEC[0].replace(/^\/|\/$/g, '').split('.');
+    const id = [parts[2], parts[3], parts[5]].join('-').toLowerCase();
+    const ring = warnings[n].geometry.coordinates[0];
+    const numberOf = (list0) => (list0 ? Number(/(\d*\.?\d+)/.exec(list0[0])?.[1]) : null);
+    check(set, `8.1: storm ${s.id} carries the warning's tracking code, kind, sent, ends, threat, gust, hail and polygon`, s.id === id && s.trackingCode === par.VTEC[0] && s.kind === p.event && s.sent === p.sent && s.ends === p.ends
+      && s.damageThreat === ((par.tornadoDamageThreat ?? par.thunderstormDamageThreat ?? [null])[0]) && s.maxWindGust === numberOf(par.maxWindGust) && s.maxHailSize === numberOf(par.maxHailSize) && JSON.stringify(s.polygon) === JSON.stringify(ring.map(([x, y]) => [x, y])), JSON.stringify({ ...s, polygon: undefined }));
+    const block = read(`fields/${s.block.json}`);
+    const shape = [];
+    shapeDiff(readJson(join(SHAPES, 'fields-storm-block.json')), block, '', shape);
+    check(set, `shape: ${s.block.json} is the data repo file's, key for key`, shape.length === 0 && block.authored === true && block.profile.length === HEIGHTS.length, shape.join('; '));
+    const stamp = block.time.replace(/[-:]/g, '').slice(0, 13);
+    const age = (instant - ms(block.time)) / 60000;
+    check(set, `fields: storm ${s.id}, the two files are named by the storm id and the block time, cut to the minute, and the list says the same time`, s.block.levels === `storms/${id}/${stamp}Z-levels.png` && s.block.json === `storms/${id}/${stamp}Z.json` && s.blockTime === block.time && block.id === id, `${s.block.levels}, ${block.time}`);
+    check(set, `times: storm ${s.id}, the block is ${BLOCK_AGE_MINUTES[0]} to ${BLOCK_AGE_MINUTES[1]} minutes older than the instant, and not older than the warning by more than a scan`, age >= BLOCK_AGE_MINUTES[0] && age <= BLOCK_AGE_MINUTES[1] && ms(block.time) >= ms(p.sent) - STORM_AUTHORED.scanMinutes * 60000, `${age} minutes`);
+    const box = boxFor(ring);
+    check(set, `8.5: storm ${s.id}, the box is the polygon's, grown 30 km a side and made square: ${box.columns} by ${box.rows} cells of 0.01 degree`, JSON.stringify(block.box) === JSON.stringify({ west: box.west, south: box.south, east: box.east, north: box.north }) && block.columns === box.columns && block.rows === box.rows && block.cellDegrees === 0.01 && block.sideKm === box.sideKm && box.sideKm >= 120 && box.sideKm <= 300, JSON.stringify(block.box));
+    check(set, `8.5: storm ${s.id}, the 33 heights, the scale and the layout are the job's`, JSON.stringify(block.heightsMetres) === JSON.stringify(HEIGHTS) && block.levelsPresent === 33 && JSON.stringify(block.scale) === JSON.stringify(STORM_SCALE) && block.layout.slices === 33 && block.layout.sliceColumns === box.columns && block.layout.order === 'lowest level first, left to right' && block.layout.rowOrder === 'north to south');
+    const png = readPng(join(dir, 'fields', s.block.levels));
+    const form = png.columns === 33 * box.columns && png.rows === box.rows && png.depth === 8 && png.colour === 0 && png.interlace === 0 && png.order === 'IHDR IDAT IEND' && png.plain;
+    check(set, `fields: storm ${s.id}, the levels PNG is ${33 * box.columns} by ${box.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, form, `${png.columns} by ${png.rows}`);
+    if (!form) return;
+    const bytes = new Uint8Array(png.columns * png.rows);
+    for (let row = 0; row < png.rows; row += 1) for (let c = 0; c < png.columns; c += 1) bytes[row * png.columns + c] = png.at(c, row);
+    const prof = profileOf(bytes, { ...box }, ring);
+    check(set, `8.5: storm ${s.id}, the profile in the JSON is the one the PNG gives: strongest echo, area at 20 dBZ or more and its centre, for each of 33 levels`, JSON.stringify(prof) === JSON.stringify(block.profile));
+    const km = (r) => r.heightMetres / 1000;
+    const strongest = Math.max(...prof.map((r) => r.maxDbz ?? -99));
+    const atStrongest = prof.filter((r) => r.maxDbz === strongest).map(km);
+    check(set, `10.7: storm ${s.id}, the strongest echo is ${STORM_AUTHORED.strongestDbz} dBZ and lies between ${STORM_AUTHORED.strongestKm[0]} and ${STORM_AUTHORED.strongestKm[1]} km`, strongest === STORM_AUTHORED.strongestDbz && atStrongest.every((h) => h >= STORM_AUTHORED.strongestKm[0] && h <= STORM_AUTHORED.strongestKm[1]), `${strongest} dBZ at ${atStrongest.join(', ')} km`);
+    const widest = Math.max(...prof.map((r) => r.areaKm2));
+    const atWidest = prof.filter((r) => r.areaKm2 === widest).map(km);
+    check(set, `10.7: storm ${s.id}, the profile is widest between ${STORM_AUTHORED.widestKm[0]} and ${STORM_AUTHORED.widestKm[1]} km`, atWidest.every((h) => h >= STORM_AUTHORED.widestKm[0] && h <= STORM_AUTHORED.widestKm[1]) && prof.filter((r) => km(r) < STORM_AUTHORED.widestKm[0] || km(r) > STORM_AUTHORED.widestKm[1]).every((r) => r.areaKm2 < widest), `${widest} square km at ${atWidest.join(', ')} km`);
+    const above = prof.filter((r) => km(r) >= STORM_AUTHORED.anvilAboveKm && r.centre);
+    const northeast = above.every((r, i) => i === 0 || (r.centre[0] > above[i - 1].centre[0] && r.centre[1] > above[i - 1].centre[1]));
+    // The anvil's own cells: echo outside the polygon's rim, on the level at 13 km, counted on each side of the storm's centre.
+    const k13 = HEIGHTS.indexOf(13000);
+    const mid = prof[0].centre;
+    let ne = 0;
+    let sw = 0;
+    for (let row = 0; row < box.rows; row += 1) for (let c = 0; c < box.columns; c += 1) if (bytes[row * png.columns + k13 * box.columns + c]) { if (cellLon(box, c) > mid[0] && cellLat(box, row) > mid[1]) ne += 1; if (cellLon(box, c) < mid[0] && cellLat(box, row) < mid[1]) sw += 1; }
+    check(set, `10.7: storm ${s.id}, above ${STORM_AUTHORED.anvilAboveKm} km the echo spreads to the northeast: each level's centre lies north and east of the one under it, and at 13 km more echo lies northeast than southwest`, above.length >= 3 && northeast && ne > 2 * sw, `${above.length} levels, ${ne} cells northeast, ${sw} southwest`);
+    const tops = prof.filter((r) => r.maxDbz !== null && r.maxDbz >= TOP_DBZ).map(km);
+    const top = Math.max(...tops);
+    const next = HEIGHTS.map((h) => h / 1000).find((h) => h > top);
+    check(set, `10.7: storm ${s.id}, echoTopKm is ${STORM_AUTHORED.echoTopKm} in the block and in the list, and the levels agree: 18 dBZ at ${top} km, none at ${next} km`, block.echoTopKm === STORM_AUTHORED.echoTopKm && s.echoTopKm === STORM_AUTHORED.echoTopKm && top <= block.echoTopKm && block.echoTopKm < next, `top level ${top}`);
+    check(set, `10.7: storm ${s.id}, no ProbSevere match: no flash rate, no motion`, block.flashRate === null && block.motion === null && s.probSevere === null);
+    let outside = 0;
+    for (let row = 0; row < box.rows; row += 1) for (let c = 0; c < box.columns; c += 1) if (bytes[row * png.columns + c] && !insidePolygon(ring, cellLon(box, c), cellLat(box, row))) outside += 1;
+    check(set, `agree: storm ${s.id}, the lowest level's echo lies inside the warning's polygon, where the rain field has the storm's rain`, outside === 0 && prof[0].maxDbz >= 50, `${outside} cells outside, ${prof[0].maxDbz} dBZ`);
+    if (isDayStorm) check(set, '10.3, 10.7: the storm of the day is kffc-sv-0142, block time 2026-06-19T01:36:00Z, box 130 by 108 from -84.83, 33.32 to -83.53, 34.40, gust 70, hail 1.00, threat CONSIDERABLE', s.id === DAY_STORM.id && block.time === DAY_STORM.time && s.block.levels === `storms/${DAY_STORM.id}/${DAY_STORM.stamp}-levels.png` && JSON.stringify(block.box) === JSON.stringify(DAY_STORM.box) && block.columns === DAY_STORM.columns && block.rows === DAY_STORM.rows && s.maxWindGust === DAY_STORM.gust && s.maxHailSize === DAY_STORM.hail && s.damageThreat === DAY_STORM.threat);
+  });
+}
+
 function rainFields(set, dir, read, instant, expect, alerts) {
   const index = read('fields/index.json');
   const layer = RAIN_META.layers.rain;
@@ -358,6 +431,7 @@ function rainFields(set, dir, read, instant, expect, alerts) {
   const pngs = files.map((f) => readPng(join(dir, 'fields', f.path)));
   check(set, `fields: each rain PNG is ${layer.columns} by ${layer.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, pngs.every((p) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === 0 && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain));
   if (index.families.now) nowFields(set, dir, read, index.families.now);
+  stormFields(set, dir, read, index, instant, set === 'day' || set.endsWith('rainbow'));
   const newest = pngs[pngs.length - 1];
   const place = PLACE_OF[expect.saved[0]];
   const cell = halfCell(place.latitude, place.longitude);
