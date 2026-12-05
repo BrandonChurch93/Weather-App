@@ -35,7 +35,12 @@ async function openLive(browser, origin, address, reduced) {
   /** One step: the picture's hash, its mean byte, and its mean distance from the step before. */
   const step = async (ms = STEP_MS) => {
     await page.clock.fastForward(ms);
-    return page.evaluate(async () => {
+    const read = await drawnNow();
+    // The values of the state the page is going to are on hand before the next step (tests/motion-steps.mjs).
+    await dataOnHand(page);
+    return read;
+  };
+  const drawnNow = () => page.evaluate(async () => {
       const gl = document.querySelector('canvas').getContext('webgl2');
       const out = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -54,12 +59,7 @@ async function openLive(browser, origin, address, reduced) {
         hash: await window.drawn.pixelHash(), mean: sum / out.length, moved: before ? moved / out.length : null,
       };
     });
-  };
-  // A change of address, and its values on hand before the next step: they come when they are read, not on a beat of the page's clock.
-  const go = async (hash) => {
-    await page.evaluate((to) => { window.location.hash = to; }, hash);
-    return dataOnHand(page, hash.slice(1).replace(/^\/now/, '/'));
-  };
+  const go = (hash) => page.evaluate((to) => { window.location.hash = to; }, hash);
   const reducedSeen = () => page.evaluate(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   return { page, errors, step, go, reducedSeen, close: () => context.close() };
 }

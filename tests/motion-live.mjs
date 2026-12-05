@@ -114,14 +114,14 @@ async function kindRun(browser, origin, underFinger) {
     for (let i = 0; i < 4; i += 1) await app.step();
   }
   await app.page.evaluate((to) => { window.location.hash = to; }, `#/now?kind=thunderstorm${SIZE}`);
-  // The new kind's values on hand before the next step: they come when they are read, not on a beat of the page's clock.
-  await dataOnHand(app.page, 'thunderstorm');
   const moves = [];
   const hashes = [];
   for (let i = 0; i < 24; i += 1) {
     const at = await app.step();
     hashes.push(at.hash);
     moves.push(await app.page.evaluate(() => window.drawn.info().move));
+    // The new kind's values on hand before the next step: they come when they are read, not on a beat of the page's clock.
+    await dataOnHand(app.page);
   }
   const errors = app.errors.slice();
   await app.close();
