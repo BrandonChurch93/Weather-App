@@ -45,6 +45,12 @@ export function standInMove(object: WorldObject, motionBars: number): { lift: nu
   return { lift: 0, turn: 0 };
 }
 
+/** How much of a stand-in is seen: whole, or during a move its opacity times how far its glass is clear. */
+export function standInHere(object: WorldObject): number {
+  if (!object.arrival) return 1;
+  return Math.min(1, Math.max(0, object.arrival.opacity * object.arrival.glass));
+}
+
 export function createStandInDrawer(context: PartContext): PartDrawer {
   const { renderer } = context;
   const box = new BoxGeometry(1, 1, 1);
@@ -71,6 +77,7 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
       const flag = new Color(STANDINS_COLOUR);
       const sky = skyColour(frame);
       const scene = new Scene();
+      const passing: MeshBasicMaterial[] = [];
       for (const object of objects) {
         if (object.part === 'sky') {
           renderer.setClearColor(flagged ? flag : sky, 1);
@@ -87,13 +94,25 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
           continue;
         }
         const { lift, turn } = standInMove(object, frame.motionBars);
-        const mesh = new Mesh(box, materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged));
+        // An object arriving or leaving in a move keeps its size and shows through by how far its glass is here.
+        const here = standInHere(object);
+        if (here <= 0) continue;
+        let material = materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged);
+        if (here < 1) {
+          material = material.clone();
+          material.transparent = true;
+          material.opacity = here;
+          material.depthWrite = false;
+          passing.push(material);
+        }
+        const mesh = new Mesh(box, material);
         mesh.position.set(object.at.position[0], object.at.position[1] + lift, object.at.position[2]);
         mesh.rotation.set(object.at.rotation[0] * RAD, object.at.rotation[1] * RAD + turn, object.at.rotation[2] * RAD, 'XYZ');
         mesh.scale.set(object.box[0] * object.at.scale[0], object.box[1] * object.at.scale[1], object.box[2] * object.at.scale[2]);
         scene.add(mesh);
       }
       renderer.render(scene, camera);
+      for (const material of passing) material.dispose();
       drawn = objects.length;
     },
     info: () => ({ standIn: true, drawn }),

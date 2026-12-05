@@ -119,11 +119,143 @@ describe('the stage', () => {
   });
 });
 
+// ---------------------------------------------------------------- the screens
+
+interface Seen { x0: number; x1: number; y0: number; y1: number }
+const RAD = Math.PI / 180;
+
+function frameAt(route: string, layout: Layout): WorldFrame {
+  const size = config.sizes[layout];
+  return stageFrame({
+    address: parseAddress(`/${route}`, config),
+    format: { layout, width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: 'final', capture: true, diagnostic: null },
+    motionBars: 0,
+    worldMs: Date.parse(config.showcase.moment),
+    place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 },
+    values: null,
+    config,
+  });
+}
+
+/** Where a point of stage space lands on the frame, CSS px: the camera of src/world/index.ts worked by hand, level or looking down. */
+function seenAt(frame: WorldFrame, point: readonly [number, number, number]): { x: number; y: number } {
+  const c = frame.camera;
+  const dx = point[0] - c.position[0];
+  const dy = point[1] - c.position[1];
+  const dz = point[2] - c.position[2];
+  const sin = Math.sin(c.pitchDeg * RAD);
+  const cos = Math.cos(c.pitchDeg * RAD);
+  const up = dy * cos - dz * sin;
+  const depth = -(dy * sin + dz * cos);
+  const row = c.horizonY ?? frame.format.height / 2;
+  return { x: c.axisX + (c.focalPx * dx) / depth, y: row - (c.focalPx * up) / depth };
+}
+
+/**
+ * The box on the frame of every object of the named parts. A hero is read on
+ * its middle plane, the one facing the camera through its centre, as its
+ * outline is read on a picture; the Map's slab, seen from above, by all
+ * eight corners.
+ */
+function seenBox(frame: WorldFrame, parts: readonly string[], only: (id: string) => boolean = () => true, depths: readonly number[] = [0]): Seen {
+  const out = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+  for (const object of frame.objects.filter((o) => parts.includes(o.part) && only(o.id))) {
+    const turn = object.at.rotation[1] * RAD;
+    for (const sx of [-0.5, 0.5]) for (const sy of [-0.5, 0.5]) for (const sz of depths) {
+      const lx = sx * object.box[0];
+      const lz = sz * object.box[2];
+      const p = seenAt(frame, [object.at.position[0] + lx * Math.cos(turn) + lz * Math.sin(turn), object.at.position[1] + sy * object.box[1], object.at.position[2] - lx * Math.sin(turn) + lz * Math.cos(turn)]);
+      out.x0 = Math.min(out.x0, p.x);
+      out.x1 = Math.max(out.x1, p.x);
+      out.y0 = Math.min(out.y0, p.y);
+      out.y1 = Math.max(out.y1, p.y);
+    }
+  }
+  return out;
+}
+
+const screens = camera.screens;
+/** The tolerance of the framing test (MOTION 12.15): `framing.boxPx` or `framing.boxShare` of the hero's width, whichever is more. */
+const framing = (config as unknown as { framing: { boxPx: number; boxShare: number; horizonPx: number } }).framing;
+
+/**
+ * One screen: the route, its unit, the parts that make its hero, and, by
+ * layout, why the test only writes the offset down and holds nothing to it.
+ * Each of those is a place where the config's figure and the picture's box
+ * disagree by more than the tolerance; the figures are not tuned here.
+ */
+const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<Record<Layout, string>> }[] = [
+  { route: 'tonight', unit: 'tonight', hero: ['ribbon', 'hour-sculptures'] },
+  { route: 'week', unit: 'week', hero: ['pillars'] },
+  { route: 'wind', unit: 'wind', hero: ['instrument-ring'], logged: { iphone: 'the ring of camera.heroes.instrumentRing is 8 px taller than the picture\'s' } },
+  { route: 'pressure', unit: 'pressure', hero: ['instrument-ring'], logged: { iphone: 'as wind' } },
+  { route: 'humidity', unit: 'humidity', hero: ['drop'], logged: { desktop: 'the drop of camera.heroes.drop is 10 px taller than the picture\'s', ipad: 'the same, 9 px' } },
+  { route: 'sun', unit: 'sun', hero: ['arch'] },
+  { route: 'moon', unit: 'moon', hero: ['moon-ball'], logged: { desktop: 'the ball is ruled a true circle of camera.heroes.ball.widthM; the picture\'s box is taller than wide', ipad: 'the same' } },
+  { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
+  { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
+  { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same, and the far row\'s top stands above the horizon in the picture' } },
+  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
+];
+
+const offsets: string[] = [];
+
+for (const screen of SCREENS) {
+  describe(`the ${screen.route} screen`, () => {
+    it('is staged by its own unit, every object names a listed part and a part of the register, ids are unique', () => {
+      const names = new Set(parts.map((part) => part.name));
+      for (const layout of LAYOUTS) {
+        const frame = frameAt(screen.route, layout);
+        expect(frame.unit).toBe(screen.unit);
+        expect(frame.stagedBy).toBe(screen.unit);
+        expect(new Set(frame.objects.map((object) => object.id)).size).toBe(frame.objects.length);
+        for (const object of frame.objects) {
+          expect(sceneOf(screen.unit)!.parts).toContain(object.part);
+          expect(names.has(object.part), object.part).toBe(true);
+        }
+        expect(frameAt(screen.route, layout)).toEqual(frame);
+      }
+    });
+
+    it('the hero lands where the picture has it', () => {
+      for (const layout of LAYOUTS) {
+        const frame = frameAt(screen.route, layout);
+        const picture = screens[screen.unit][layout].box;
+        const seen = seenBox(frame, screen.hero, undefined, screen.unit === 'map' ? [-0.5, 0.5] : [0]);
+        expect(Number.isFinite(seen.x0) && Number.isFinite(seen.y1)).toBe(true);
+        if (!picture) continue;
+        const width = config.sizes[layout].width;
+        const cut = picture.x0 <= 0 && picture.x1 >= width;
+        const off = { x0: cut ? 0 : seen.x0 - picture.x0, x1: cut ? 0 : seen.x1 - picture.x1, y0: seen.y0 - picture.y0, y1: seen.y1 - picture.y1 };
+        offsets.push(`${screen.route} ${layout}${screen.logged?.[layout] ? ' (logged)' : ''}: staged ${[seen.x0, seen.x1, seen.y0, seen.y1].map((n) => n.toFixed(1)).join(' ')} picture ${picture.x0} ${picture.x1} ${picture.y0} ${picture.y1} off ${[off.x0, off.x1, off.y0, off.y1].map((n) => n.toFixed(1)).join(' ')}`);
+        if (screen.logged?.[layout]) continue;
+        const within = Math.max(framing.boxPx, framing.boxShare * (seen.x1 - seen.x0));
+        for (const value of Object.values(off)) expect(Math.abs(value), `${screen.route} ${layout}`).toBeLessThanOrEqual(within);
+      }
+    });
+  });
+}
+
+describe('the offsets', () => {
+  it('are written down', () => {
+    if (process.env.STAGE_OFFSETS) console.log(offsets.join('\n'));
+    expect(offsets.length).toBeGreaterThan(0);
+  });
+});
+
+describe('Sources', () => {
+  it('shows the sky and the water of Places with no domes', () => {
+    const frame = frameAt('sources', 'desktop');
+    expect(frame.stagedBy).toBe('places');
+    expect(frame.objects.map((object) => object.part).sort()).toEqual(['sky', 'water']);
+  });
+});
+
 describe('the scenes are found by folder', () => {
-  it('every folder under src/scenes/ is a scene of its own name, and the reverse', () => {
+  it('every folder under src/scenes/ that has an index.ts is a scene of its own name, and the reverse', () => {
     const root = join(process.cwd(), 'src', 'scenes');
-    const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory()).sort();
-    for (const folder of folders) expect(existsSync(join(root, folder, 'index.ts')), folder).toBe(true);
+    // A folder with no index.ts is not a unit: it holds what several scenes share (src/scenes/now/).
+    const folders = readdirSync(root).filter((name) => statSync(join(root, name)).isDirectory() && existsSync(join(root, name, 'index.ts'))).sort();
     expect(stagedUnits()).toEqual(folders);
     expect(filesUnder(root).length).toBeGreaterThan(0);
   });

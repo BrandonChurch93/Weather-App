@@ -14,6 +14,14 @@ export const MOVES: Readonly<Record<string, 'turn' | 'bob' | 'still'>> = {
   rain: 'still',
   'hour-ring': 'still',
   'small-icons': 'turn',
+  'hour-sculptures': 'turn',
+  ribbon: 'still',
+  pillars: 'still',
+  arch: 'still',
+  rod: 'still',
+  domes: 'still',
+  'dome-plates': 'still',
+  'map-slab': 'still',
 };
 
 /** The flat colour of each part's box. A part not named here takes `OTHER_COLOUR`. */
@@ -24,6 +32,19 @@ export const PART_COLOURS: Readonly<Record<string, number>> = {
   'hour-ring': 0xf0e6d0,
   platforms: 0xb8c4d0,
   'small-icons': 0xf2c14e,
+  ribbon: 0xc9a0dc,
+  'hour-sculptures': 0xf2a65a,
+  pillars: 0x9fd8cb,
+  'instrument-ring': 0xe8d5b7,
+  drop: 0x6fb1e0,
+  arch: 0xf0b070,
+  'moon-ball': 0xd8d8f0,
+  domes: 0xcfe8f0,
+  'dome-plates': 0x8fa0b0,
+  'storm-sculpture': 0x9a8fc0,
+  rod: 0xe6e6e6,
+  'map-slab': 0x6f9f8f,
+  'map-clouds': 0xeeeeee,
 };
 export const OTHER_COLOUR = 0xa0a0a0;
 

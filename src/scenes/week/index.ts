@@ -1,0 +1,29 @@
+// The `week` unit's staging (kit/spec/MOTION.md 7.4 and 12.6): seven glass
+// pillars standing in the sea, one a day, an icon over each. Stand-in boxes.
+
+import { defineScene, type WorldObject } from '../contract';
+import { cameraConfig, restCamera, screenRest } from '../camera';
+import { airOf, box, kindOf, skyAndWater } from '../shared';
+import { HEIGHT_SHARES, ICON_GAP_SHARE, ICON_SIDE_SHARE, PITCH_M } from './settings';
+
+const UNIT = 'week';
+
+export default defineScene({
+  unit: UNIT,
+  parts: ['sky', 'light', 'water', 'pillars', 'small-icons'],
+  stage({ address, format, config }) {
+    const layout = format.layout;
+    const pillars = cameraConfig(config).heroes.pillars;
+    const rest = screenRest(config, UNIT, layout);
+    const count = HEIGHT_SHARES.length;
+    const side = pillars.widthM * ICON_SIDE_SHARE;
+    const objects: WorldObject[] = skyAndWater(UNIT);
+    HEIGHT_SHARES.forEach((share, day) => {
+      const x = (day - (count - 1) / 2) * PITCH_M[layout];
+      const height = pillars.tallestM * share;
+      objects.push(box(UNIT, `week.pillar.${day}`, 'pillars', [x, height / 2, 0], [pillars.widthM, height, pillars.widthM], { day, of: count }));
+      objects.push(box(UNIT, `week.pillar.${day}.icon`, 'small-icons', [x, height + pillars.widthM * ICON_GAP_SHARE + side / 2, 0], [side, side, side], { day, phase: day / count, code: null }));
+    });
+    return { camera: restCamera(config, format, rest, kindOf(address, config).kind.headingDeg), air: airOf(address, config), objects };
+  },
+});

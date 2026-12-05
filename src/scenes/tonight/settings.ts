@@ -1,0 +1,15 @@
+// Named settings of the `tonight` stand-in stage. Starting numbers; the
+// figures marked MOTION are read off kit/spec/MOTION.md 12.6 and 7.3, which
+// give them no config key.
+
+import type { Layout } from '../../core/config';
+
+/** The hours on the ribbon (MOTION 7.3: nine on desktop, five on iPhone; iPad's count is not given and is a guess). */
+export const HOURS: Readonly<Record<Layout, number>> = { desktop: 9, ipad: 7, iphone: 5 };
+
+/** The column of the ribbon's lowest point on the reference frame, CSS px (MOTION 12.6). */
+export const LOWEST_X: Readonly<Record<Layout, number>> = { desktop: 840, ipad: 720, iphone: 241 };
+
+/** The straight pieces the stand-in tube is made of, and how far past the frame's width it runs, as a share of that width. */
+export const SEGMENTS = 24;
+export const OVERRUN_SHARE = 1.2;
