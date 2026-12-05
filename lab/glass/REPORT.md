@@ -138,3 +138,20 @@ They are not yet listed in `parts/PARTS.json`: that file is outside this agent's
 - The brief asks for three.js transmission to be drawn and measured as a route; METHOD part 1 says it is not used. It was drawn and measured in the lab only, and is not used.
 - The brief's interface is `createTestWorld({ renderer, config, seed, width, height, pixelRatio })`. The world accepts four more optional fields (`layout`, `level`, `glassRoute`, `capture`) so the lab can ask for a size, a level and a route; without them it takes the layout from the width and height, level high and the chosen route.
 - METHOD part 2 plans the vapour at half size on iPad and iPhone. Here it is at full size with fewer steps.
+
+## After the port (Dec 5, 2026, 12:45 AM MT, branch `agent/world`)
+
+The heavy scene named above as `src/world/test/heavy.js` and `settings.js` now lives in the world's shared parts: `src/world/pipeline.ts` (the pass order) and the folders `glass/`, `water/`, `sky/`, `light/`, `weather/`, `shared/`. The stand-in list is `src/world/shared/standins.ts`. The file names in the sections above are the old ones. This bench imports `src/world/pipeline.ts`.
+
+MEASURED on this branch, same machine and flags as above, one render at a time:
+
+| | before (lab, `2952891`) | after the port | after the cure |
+|---|---|---|---|
+| desktop, level low, seconds a frame | 0.98 | same pixels | 0.87 |
+| desktop 2816x1584, `capture=1`, seconds a frame | 7.62 | same pixels | 6.41 |
+
+- The port changed no pixel: the desktop frame at level high, 2816x1584, before and after, differ nowhere.
+- The sun stands where `src/data/astro` puts it: 7.543 degrees up at azimuth 294.386 at the Showcase moment.
+- Full glass reads its own vapour from the inner wall and only the world behind far off. The vapour is no longer drawn into the picture behind, which is why a frame costs less.
+- The drawn box of the sculpture on iPad and iPhone agrees with `config.camera.now` (iPad 451.5 to 738.5 by 253.5 to 424.5 against 452 to 739 by 246 to 426; iPhone 99.7 to 292.3 by 381.7 to 496.3 against 100 to 292 by 377 to 497). The config agrees with MOTION 12.2. The sculpture is as small on those two as the approved screens show it; the earlier fault note was wrong. The lobes are about 7 px (iPad) and 5 px (iPhone) short at the top.
+- Not measured: `glass-bend` and `glass-thickness` on the cured frame.
