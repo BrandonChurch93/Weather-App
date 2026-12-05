@@ -85,7 +85,12 @@ export const DECK = {
   // The shower's cloud field ends: past fieldEdgeKm from the eye the sky is open (the west is open at the hour), the
   // edge closing over fieldEdgeSoftKm. Past it the low air is in the sun again, which is the thin lit band on the
   // horizon. Starting numbers.
-  fieldEdgeKm: 35, fieldEdgeSoftKm: 15,
+  // D205: the edge is no circle round the eye (a circle drew a level line across the sky two degrees up). Its distance
+  // changes by fieldEdgeRag either way with the bearing, by a steady field read fieldEdgeRagTurns tiles round the
+  // compass; and it lies fieldEdgeAwayTimes as far on the side away from the sun, where the field is not open (the
+  // cosine of the bearing from the sun between fieldEdgeSunCos). FITTED to iPad 01's right, where the sky 1 to 4
+  // degrees up stood 1.3 to 2.4 times the picture's red; the level line is MEASURED gone (out/looks/sky).
+  fieldEdgeKm: 35, fieldEdgeSoftKm: 15, fieldEdgeRag: 0.5, fieldEdgeRagTurns: 2, fieldEdgeAwayTimes: 1.45, fieldEdgeSunCos: [0.45, 0.8] as readonly [number, number],
   // Bands lie along the wind aloft. The wind is from 270 and the sun stands at 294 at the moment, so the bands' long
   // axis is 24 degrees from the sun's bearing, turned back toward the west (the sign is that turn: with +24 the bands
   // ran nearly along the camera's heading and showed as an upright shaft at the top of the frame). Starting number
@@ -106,7 +111,12 @@ export const DECK = {
   depth: 2.6, slantCap: 7,
   // The underside of thick cloud: the light scattered many times (underGain), the share of the clear sky's light that
   // comes down through the cloud (throughShare), and the share of the horizon's light that reaches it (underShare). Starting numbers.
-  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02,
+  // D205, the sheet toward its rim: the shower's own thick cloud between underEdgeKm from the eye stands in the light
+  // of the open horizon under the field's edge (underEdgeShare of it) and of the open sky past it (underEdgeSky of
+  // the zenith's), on the sun's side (underEdgeSunCos, the cosine of the bearing from the sun). FITTED: the sky two
+  // thirds down the three pictures' centre columns stood 20 to 33 under them and the top of the frame within 5; this
+  // is what governs those columns (the sheet's sun share and its underside's gains do not, MEASURED).
+  throughShare: 0.31, underGain: 0.2, horizonFade: 0.005, underShare: 0.02, underEdgeShare: 0.07, underEdgeSky: 0.9, underEdgeSunCos: [0.2, 0.7] as readonly [number, number], underEdgeKm: [3, 12] as readonly [number, number],
   // A thin band clear of the shower's cloud has no thick layer over it: it takes only this share of the light
   // under a thick layer, and stands in the sun's own light and the sky's. FITTED.
   bandUnder: 0.3,
@@ -165,8 +175,11 @@ export const DECK = {
   // against farBandRunKm the bands' field is read farBandTimes as large across the bands and farBandLongTimes along
   // them. Starting numbers: farBandRunKm is runCloseKm's; farBandTimes sets a far streak about a degree apart at 3 to
   // 5 degrees up, where the approved pictures show 5 to 6 streaks across the lowest third of the sky.
-  farBandRunKm: 30, farBandTimes: 6, farBandLongTimes: 2,
-  sunForward: 0.62, sunEven: 0.08, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
+  farBandRunKm: 30, farBandTimes: 10, farBandLongTimes: 2,
+  // D205: sunEven was 0.08 everywhere; a far band is seen edge on through the bands before it, so the eye gets its
+  // even light less by farLitShut of the far reading's share (farRun). FITTED to iPad 01's right 3 to 4 degrees up
+  // (red 2.35 times the picture's; 1.17 with no even light at all). farBandTimes was 6.
+  sunForward: 0.62, sunEven: 0.1, farLitShut: 1, sunPeak: 0.18, shutOut: 2.5, thickShut: 0.94,
   // Earth's curve, as the share that keeps the layer from running to infinity at the horizon (base height over the
   // distance to the horizon at that height, sqrt(2 R h) = 138 km).
   curve: 0.0109,
@@ -219,9 +232,9 @@ export const LOW_GLOW = {
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.28, tint: [1, 1.5, 3], behindCloud: 0, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.95, tint: [1, 0.7, 2.6], behindCloud: 0.4, streaks: 0.6, leftReach: 3.0 },
-    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.23, tint: [1, 0.15, 2.5], behindCloud: 0.5, streaks: 0, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0, streaks: 0, leftReach: 1 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0.6, leftReach: 3.0 },
+    iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.25, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
 
