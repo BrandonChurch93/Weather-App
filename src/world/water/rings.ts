@@ -18,6 +18,31 @@ export const ringCopies = (cls: number, loopS: number, S: number): number => Mat
 export const ringStampsMost = (hits: number, loopS: number, S: number): number => hits * Math.max(ringCopies(0, loopS, S), ringCopies(1, loopS, S), ringCopies(2, loopS, S));
 
 /**
+ * The real seconds after which a ring of this class draws nothing more: its tail (the front less the train's length)
+ * has passed its reach, where the height is 0. A stamp older than this adds only zeros to the rings' texture and
+ * still cost its whole square, so the list ends a ring here (D163: the stamps' cost).
+ */
+export const ringSpentS = (cls: number): number =>
+  Math.min(RINGS.lifeS[cls], Math.max(RINGS.growS, (RINGS.reachM[cls] + RINGS.crests[cls] * RINGS.crestGapM - RINGS.frontStartM) / Math.max(RINGS.speedMS, 1e-6)));
+
+/**
+ * The stamp's shape: a flat ring of `RINGS.stampSides` sides, each corner as (cos, sin, 0 on the inner edge and 1 on
+ * the outer). The shader puts the inner corners on the ring's tail and the outer ones just outside its front, so the
+ * calm disc inside a spread ring is not drawn at all. `out` is how far the outer corners stand out for the sides to
+ * clear the front's circle.
+ */
+export function ringStampShape(): { position: Float32Array; index: number[]; out: number } {
+  const n = Math.max(3, Math.round(RINGS.stampSides)), position = new Float32Array(n * 2 * 3), index: number[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a);
+    position.set([c, s, 0, c, s, 1], i * 6);
+    const i0 = i * 2, i1 = i * 2 + 1, j0 = ((i + 1) % n) * 2, j1 = j0 + 1;
+    index.push(i0, i1, j1, i0, j1, j0);
+  }
+  return { position, index, out: 1 / Math.cos(Math.PI / n) };
+}
+
+/**
  * The stamps alive at the loop's share `loop` (0 to 1), in the hits' order, written into `out` (4 numbers a stamp).
  * A ring whose life is longer than the loop stands as copies born one loop apart. Returns how many were written.
  */
@@ -26,11 +51,11 @@ export function ringStamps(hits: readonly Landing[], loop: number, loopS: number
   const most = Math.floor(out.length / RING_STRIDE);
   for (const hit of hits) {
     if (hit.sizeMm < RINGS.fromMm) continue;
-    const cls = ringClass(hit.sizeMm), lifeShownS = RINGS.lifeS[cls] / Math.max(S, 1e-6);
+    const cls = ringClass(hit.sizeMm), lifeShownS = RINGS.lifeS[cls] / Math.max(S, 1e-6), spentS = ringSpentS(cls);
     const since = sinceLandS(hit, loop, loopS), copies = ringCopies(cls, loopS, S);
     for (let k = 0; k < copies && n < most; k++) {
       const shownS = since + k * loopS;
-      if (shownS >= lifeShownS) break;
+      if (shownS >= lifeShownS || shownS * S >= spentS) break;
       out[n * RING_STRIDE] = hit.x; out[n * RING_STRIDE + 1] = hit.z; out[n * RING_STRIDE + 2] = shownS * S; out[n * RING_STRIDE + 3] = hit.sizeMm;
       n += 1;
     }
