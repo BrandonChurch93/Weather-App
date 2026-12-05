@@ -12,7 +12,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, pieced, plateMesh, plateTop, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
 import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
-import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_REDUCED_MOTION, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
+import { BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, PLACES, PLATE, SMALL_GLASS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type BuiltCode } from './settings';
 
 const RAD = Math.PI / 180;
 const MICRO = 1e6;
@@ -95,11 +95,11 @@ export function codeOf(object: WorldObject): string {
   return typeof object.values.code === 'string' ? object.values.code : STAND_IN_SHOWCASE_CODES[index % STAND_IN_SHOWCASE_CODES.length];
 }
 
-/** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. */
+/** Where a plate floats in a frame: its middle, its tip and the height of its dish's floor. Under the frame's reduced-motion word its rise and tip are at half size (MOTION 2.5). */
 export function plateAt(plate: WorldObject, frame: WorldFrame, count: number): { x: number; y: number; z: number; tipDeg: number; widthM: number; thickM: number; topY: number; restTopY: number } {
   const widthM = plate.box[0] * plate.at.scale[0], thickM = plate.box[1] * plate.at.scale[1];
   const index = typeof plate.values.index === 'number' ? plate.values.index : 0;
-  const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, STAND_IN_REDUCED_MOTION, frame.air.windMph);
+  const move = plateMove(upwindSteps(index, count, frame.air.windFromDeg, frame.camera.headingDeg), loopAt(frame.motionBars), widthM, frame.reducedMotion, frame.air.windMph);
   const y = plate.at.position[1] - PLATE.draughtShare * thickM + move.liftM;
   return { x: plate.at.position[0], y, z: plate.at.position[2], tipDeg: move.tipDeg, widthM, thickM, topY: y + plateTop(widthM, thickM).dish, restTopY: y - move.liftM + plateTop(widthM, thickM).dish };
 }
@@ -180,7 +180,7 @@ export function sunLights(frame: WorldFrame): NearLight[] {
     const sun = iconPieces(code as BuiltCode, span, scale).find((piece) => piece.place === 'sun' && piece.fire && piece.acrossM);
     if (!sun) continue;
     const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
-    const y = rest + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
+    const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
     lights.push({ centreM: [x + at[0] * span + leanAcross(icon, at[2] * span), y + at[1] * span, z + at[2] * span], radiusM: sun.acrossM! / 2, colour });
   }
   return lights;
@@ -242,7 +242,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
         const scale: Scale = (span * frame.camera.focalPx) / far <= BUDGET.smallPx ? 'small' : 'medium';
         // The icon stands over its plate's top face as the row's picture has it (ICON.gapShare), not over the staged box: the plate rides lower than staged, by its draught.
         const rest = floats ? floats.restTopY + floats.widthM * ICON.gapShare + span / 2 : y0;
-        const y = rest + hoverLift(index, loop, span, scale === 'small', STAND_IN_REDUCED_MOTION);
+        const y = rest + hoverLift(index, loop, span, scale === 'small', frame.reducedMotion);
         const pieces = iconPieces(code as BuiltCode, span, scale, 'one');
         const places = PLACES[code as BuiltCode] as Readonly<Record<string, readonly [number, number, number]>>;
         let triangles = 0, draws = 0;

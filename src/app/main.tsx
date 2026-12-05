@@ -26,8 +26,7 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
-import { screenIcons } from '../ui/screens/icons';
-import * as screensFace from '../ui/screens/icons';
+import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -53,9 +52,9 @@ export type AppInfo = DrawnInfo & { touch: TouchAt | null };
 const SCREEN_ICONS: IconsOf = screenIcons;
 /**
  * A screen's own glass panels for the canvas (D214): the screens' `screenPanels(props)`, Search's list and its lit
- * row, after the shared controls'. Until the screens' file on main has the call, no screen has glass of its own.
+ * row, after the shared controls'.
  */
-const SCREEN_PANELS: PanelsOf | null = (screensFace as { screenPanels?: PanelsOf }).screenPanels ?? null;
+const SCREEN_PANELS: PanelsOf = screenPanels;
 /** The key the places last opened are kept under on the device (R31). */
 const KEPT_OPENED = 'opened';
 /** The key the instant the app was last open is kept under: which launch the opening is (MOTION 9.3). */
@@ -421,6 +420,8 @@ function start(): void {
         under: (at) => (at.route === 'search' ? store.underAddress() : null),
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
+        // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
+        ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -452,6 +453,8 @@ function start(): void {
       ...({
         interfacePanels: (): InterfacePanels => faceNow(),
       } as object),
+      // Reduced motion told by a check or the film in capture (law M10), where the device's own word is not read: the frame drawn next carries it.
+      ...({ setReducedMotion: (reducedMotion: boolean) => live.setReducedMotion(reducedMotion) } as object),
       ...live.drawn,
       ready,
       info: (): DrawnInfo => {
