@@ -6,6 +6,7 @@
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
+import { placesSummary, sortStorms, stormValues } from './storm';
 import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
@@ -104,6 +105,10 @@ export interface SetValues {
   places: PlaceValues[];
   currentPlace: string | null;
   alerts: Alerts | null;
+  /** The storms shown, in the order of 8.2, each with the values its warning writes. */
+  storms: { id: string; values: Record<string, Written> }[];
+  /** `places.headline` and `places.line` (3.11). */
+  summary: Record<string, Written>;
 }
 
 /** A reply of the wrong shape counts as a reply that did not come (12.2). */
@@ -156,7 +161,8 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const meta: PlaceMeta = { ...place, isCurrent: place.id === currentPlace };
     return placeValues({ instantMs, place: meta, replies: repliesOf(set.files, place.id), alerts, sky: options.sky === undefined ? theSky : options.sky, deviceZone: options.deviceZone ?? null });
   });
-  return { way, instantMs, places, currentPlace, alerts };
+  const storms = sortStorms(alerts, instantMs, manifest.places).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValues(w) }));
+  return { way, instantMs, places, currentPlace, alerts, storms, summary: placesSummary(places, alerts !== null) };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -272,9 +278,11 @@ const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
 const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', sky: 'now.condition', condition: 'now.condition' };
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
-export function screenValues(set: SetValues, placeId: string): ScreenValues {
+export function screenValues(set: SetValues, placeId: string, stormId?: string): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
+  // The storm read: the one named, else the first that holds the place, else the first of the order.
+  const storm = set.storms.find((s) => s.id === stormId) ?? set.storms.find((s) => place?.warnings.includes(s.id)) ?? set.storms[0] ?? null;
   return {
     get(name) {
       const city = CITY_NAME.exec(name);
@@ -282,16 +290,18 @@ export function screenValues(set: SetValues, placeId: string): ScreenValues {
         const from = CITY_FROM[city[2]!];
         return from ? pick(set.places.find((p) => p.id === city[1])?.values[from]) : undefined;
       }
+      if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
+      if (name.startsWith('places.')) return pick(set.summary[name]);
       return pick(place?.values[name]);
     },
     count(of) {
       if (of === 'hour') return place?.hourCount ?? 0;
       if (of === 'day') return place?.dayCount ?? 0;
-      if (of === 'storm') return place?.warnings.length ?? 0;
+      if (of === 'storm') return set.storms.length;
       return set.places.length;
     },
     ids(of) {
-      return of === 'storm' ? place?.warnings ?? [] : set.places.map((p) => p.id);
+      return of === 'storm' ? set.storms.map((s) => s.id) : set.places.map((p) => p.id);
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
