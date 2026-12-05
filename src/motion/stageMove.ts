@@ -168,7 +168,10 @@ const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): M
 export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMove {
   if (state.done) return to;
   if (!state.running && state.share <= 0) return from;
-  const reduced = state.move === 'reduced-fade';
+  // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
+  // the runtime holds the last picture as a still and fades this one in over it (src/capture/still.ts).
+  if (state.move === 'reduced-fade') return state.share <= 0 ? from : to;
+  const reduced = false;
   const place = travelPlace(state);
   const late = changedHands(state);
   const leaving = leaveShare(state);
