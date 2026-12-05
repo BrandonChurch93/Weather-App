@@ -128,6 +128,8 @@ export interface Observation {
   relativeHumidity: Quantity | null;
   windChill: Quantity | null;
   heatIndex: Quantity | null;
+  /** Rain and melted snow of the hour before the record. */
+  precipitationLastHour: Quantity | null;
 }
 function observation(p: Json, shape: string): Observation {
   const time = instant(p.timestamp);
@@ -149,6 +151,7 @@ function observation(p: Json, shape: string): Observation {
     relativeHumidity: quantity(p.relativeHumidity),
     windChill: quantity(p.windChill),
     heatIndex: quantity(p.heatIndex),
+    precipitationLastHour: quantity(p.precipitationLastHour),
   };
 }
 export const parseObs = (reply: unknown): Observation => observation(properties(reply, 'OBS'), 'OBS');

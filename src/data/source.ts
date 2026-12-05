@@ -20,8 +20,8 @@ import type { AppConfig } from '../core/config';
 import type { SceneValues } from '../scenes/contract';
 import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
-import { path, liveSet, parseManifest, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type LivePlace, type RawSet, type ReadJson, type SetValues, type Wait, type Way } from './load';
-import { pressureStepsOf } from './fields';
+import { ALERTS_ADDRESS, DATA_REPO, courteous, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
+import { mapNote, pressureStepsOf } from './fields';
 import { parsePlaces, type Places } from './places';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
 
@@ -54,6 +54,10 @@ export interface SourceOptions {
   shippedBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
   /** Reads PLACES, the baked place list. Left out: the list of this build, when it holds one. */
   places?: () => Promise<unknown | null>;
+  /** Live: reads the bytes of a picture of the data repo (FIELDS, 6.6). With it, Live reads the data repo: STORMS, the aurora grid, and the `pres` steps on Pressure. Left out: Live reads the forecast source alone. */
+  outsideBytes?: ((address: string) => Promise<Uint8Array | null>) | null;
+  /** The device's store: the saved places, and POINT and STATIONS kept 7 days per place (2.4). Left out: nothing is kept. */
+  kept?: Kept | null;
   /** Live: true while the device gives its position. */
   locationOn?: boolean;
 }
@@ -71,7 +75,11 @@ export interface Source {
   log(): readonly string[];
 }
 
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null } | { failed: string };
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number } | { failed: string };
+
+/** Live: the warnings are asked again every 60 seconds (3.1). */
+export const ALERTS_REFRESH_MS = 60 * 1000;
+const MINUTE_MS = 60 * 1000;
 
 const isHeld = (held: Held | undefined): held is Exclude<Held, { failed: string }> => held !== undefined && !('failed' in held);
 
@@ -110,6 +118,12 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   /** Live: true after a round in which every call failed; the instant of the last round asked. */
   let offline = false;
   let asked: number | null = null;
+  /** Live: the replies of the first round so far, shown as each arrives; the instant the warnings were last asked. */
+  let arriving: { raw: RawSet; worldMs: number; values: SetValues | null } | null = null;
+  let alertsAsked: number | null = null;
+  let alertsRunning = false;
+  let placesRead: Places | null = null;
+  const livePlaces = (): readonly LivePlace[] => options.livePlaces ?? readSavedPlaces(options.kept);
   let cache: { key: string; values: SourceValues } | null = null;
 
   /** PLACES, read once and only when a set holds a warning: a storm's place, the next town, the names in its words. */
@@ -118,7 +132,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const alerts = raw.files[path.alerts] as { features?: unknown[] } | null | undefined;
     if (!alerts || !Array.isArray(alerts.features) || alerts.features.length === 0) return Promise.resolve(null);
     gazetteer ??= (options.places ?? shippedPlaces)()
-      .then((list) => (list === null ? null : parsePlaces(list)))
+      .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
       .catch(() => {
         log('PLACES could not be read: a storm has no next town and takes its first county as its place.');
         return null;
@@ -182,19 +196,106 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   }
 
   async function readLive(key: string, worldMs: number): Promise<void> {
-    const places = options.livePlaces ?? [];
+    const places = livePlaces();
     if (outside === null || options.wait === undefined || places.length === 0) {
       log('Live has no reader or no place: nothing is called.');
       asked = worldMs;
       return;
     }
-    const raw = await liveSet(places, outside, options.wait);
+    const first = !isHeld(held.get(key));
+    const raw = await liveSet(places, outside, options.wait, {
+      dataRepo: options.outsideBytes !== undefined && options.outsideBytes !== null,
+      kept: options.kept ?? null,
+      nowMs: worldMs,
+      // The first round shows each reply as it lands. A later round keeps what is held until it is whole.
+      onReply: first
+        ? (set) => {
+            arriving = { raw: set, worldMs, values: null };
+            tell();
+          }
+        : undefined,
+    });
+    arriving = null;
     refuseAuthored(raw);
     asked = worldMs;
+    alertsAsked = worldMs;
     // Every call failed: `offline` (12.1). What was held stays, with the time of its oldest reading.
     offline = Object.values(raw.files).every((reply) => reply === null || reply === undefined);
     if (offline) return;
-    held.set(key, { way: 'live', id: null, raw, values: setValues(raw, 'live', { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null }), fetchedMs: worldMs });
+    const made: SetOptions = { gazetteer: await placesFor(raw), instantMs: worldMs, currentPlace: places.find((p) => p.isCurrent)?.id ?? null };
+    held.set(key, { way: 'live', id: null, raw, values: remember(setValues(raw, 'live', made)), fetchedMs: worldMs, made });
+  }
+
+  /** Live: the facts of each storm as last read, kept so that a storm that ends on screen keeps them (`storm-ended`, 12.1). */
+  const lastFacts = new Map<string, SetValues['storms'][number]['values']>();
+  function remember(values: SetValues): SetValues {
+    for (const storm of values.storms) lastFacts.set(storm.id, storm.values);
+    return values;
+  }
+
+  /** Live, every minute: the same replies read at the new instant, so the time and the times until tick. No call is made. */
+  function readAgain(key: string, worldMs: number, change: Partial<SetOptions> = {}, files: Record<string, unknown> | null = null): void {
+    const found = held.get(key);
+    if (!isHeld(found) || found.way !== 'live') return;
+    const raw = files === null ? found.raw : { ...found.raw, files };
+    const made: SetOptions = { ...found.made, ...change, instantMs: worldMs };
+    try {
+      held.set(key, { ...found, raw, values: remember(setValues(raw, 'live', made)), made });
+      cache = null;
+    } catch (error) {
+      log(`live: ${String((error as Error).message)}`);
+    }
+  }
+
+  /** Live: the warnings alone, every 60 seconds. A failed call leaves the warnings unknown (`source-down`), never "Quiet". */
+  function askAlerts(key: string, worldMs: number): void {
+    if (outside === null || options.wait === undefined) return;
+    alertsRunning = true;
+    alertsAsked = worldMs;
+    void courteous(outside, options.wait)(ALERTS_ADDRESS)
+      .then(async (reply) => {
+        const found = held.get(key);
+        if (!isHeld(found)) return;
+        const files = { ...found.raw.files, [path.alerts]: reply };
+        readAgain(key, worldMs, { gazetteer: await placesFor({ ...found.raw, files }) }, files);
+        tell();
+      })
+      .finally(() => {
+        alertsRunning = false;
+      });
+  }
+
+  /** Live, on Pressure: the `pres` steps of the data repo at each place (6.6: only what the screen in view needs). */
+  function askSteps(key: string, worldMs: number): void {
+    const found = held.get(key);
+    const bytes = options.outsideBytes ?? null;
+    if (!isHeld(found) || outside === null || bytes === null) return;
+    held.set(key, { ...found, steps: 'asked' });
+    void pressureStepsOf(livePlaces(), worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+      .then((pressureSteps) => {
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        held.set(key, { ...now, steps: 'read' });
+        readAgain(key, now.made?.instantMs ?? worldMs, { pressureSteps });
+        tell();
+      })
+      .catch(() => undefined);
+  }
+
+  /** Live, on the Map: the list of the data repo, for the two notes of the map (D49). Asked again when it is 5 minutes old. */
+  function askMap(key: string, worldMs: number): void {
+    const found = held.get(key);
+    if (!isHeld(found) || outside === null || options.wait === undefined || (options.outsideBytes ?? null) === null) return;
+    held.set(key, { ...found, map: found.map === undefined ? 'asked' : found.map, mapMs: worldMs });
+    void courteous(outside, options.wait)(`${DATA_REPO}index.json`)
+      .then((list) => {
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        held.set(key, { ...now, map: mapNote(list, worldMs), mapMs: worldMs });
+        cache = null;
+        tell();
+      })
+      .catch(() => undefined);
   }
 
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
@@ -208,6 +309,15 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     if (fresh) return Promise.resolve();
     const running = loading.get(key);
     if (running) return running;
+    // The key is marked before the work starts: a reply kept on the device lands in the same turn, and whoever
+    // is told of it and reads the values must find the round already running, not start a second one.
+    let settle: () => void = () => undefined;
+    loading.set(
+      key,
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      }),
+    );
     const work = (async () => {
       try {
         if (key.startsWith('recorded:')) await readRecorded(key, address.recorded!);
@@ -224,7 +334,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (key.startsWith('recorded:') && after && 'failed' in after) await load(withoutRecorded(address), worldMs);
       tell();
     })();
-    loading.set(key, work);
+    if (loading.has(key)) loading.set(key, work);
+    void work.then(settle, settle);
     return work;
   }
 
@@ -233,11 +344,43 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const live = key === 'live';
     // Live asks again when what it holds is old. The call is not waited on: the frame goes on with what is held.
     if (live && outside !== null && !loading.has(key) && (asked === null || worldMs - asked >= LIVE_REFRESH_MS)) void load(address, worldMs);
-    const cacheKey = `${key}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    const found = held.get(key);
+    if (live && isHeld(found)) {
+      if (!loading.has(key) && !alertsRunning && alertsAsked !== null && worldMs - alertsAsked >= ALERTS_REFRESH_MS) askAlerts(key, worldMs);
+      if (Math.floor(worldMs / MINUTE_MS) !== Math.floor((found.made?.instantMs ?? worldMs) / MINUTE_MS)) readAgain(key, worldMs);
+      if (address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
+      if (address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
+    }
+    const cacheKey = `${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
+    if (live && arriving !== null && !isHeld(found)) return makeArriving(address);
     if (cache !== null && cache.key === cacheKey) return cache.values;
     const made = make(address, key, live);
     cache = { key: cacheKey, values: made };
     return made;
+  }
+
+  /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
+  function makeArriving(address: Readonly<Address>): SourceValues {
+    const now = arriving!;
+    try {
+      now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
+    } catch {
+      return make(address, 'live:none', true);
+    }
+    const set = now.values;
+    const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    return {
+      get: (name) => slot.get(name as ValueName),
+      count: slot.count,
+      ids: slot.ids,
+      mode: 'live',
+      state: address.state ?? (slot.get('now.temp') === undefined ? 'loading' : null),
+      down: null,
+      locationOn: options.locationOn === true,
+      recorded: null,
+      instantMs: set.instantMs,
+    };
   }
 
   function make(address: Readonly<Address>, key: string, live: boolean): SourceValues {
@@ -260,14 +403,28 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
     const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
+    const mapDown = address.route === 'map' && (note === 'radar' || (note === 'rain-map' && address.layer === 'rain')) ? note : null;
+    const stormAsked = address.route === 'storm' || address.route === 'warning';
+    // `storm-ended` (12.1): the storm of the address was shown, ALERTS answered, and it is no longer among the
+    // warnings (its end has passed, or its newest message cancels it: 8.1). Its last facts stay.
+    const ended = live && stormAsked && address.storm !== null && set.alerts !== null && !set.storms.some((s) => s.id === address.storm) ? (lastFacts.get(address.storm) ?? null) : null;
+    const noStorm = ended === null && set.alerts !== null && set.storms.length === 0 && stormAsked;
+    const last = (name: string) => {
+      const w = ended?.[name];
+      return w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined;
+    };
     return {
-      get: (name) => slot.get(name as ValueName),
+      get: (name) => (ended !== null && (name.startsWith('storm.') || name.startsWith('warning.')) ? last(name) : slot.get(name as ValueName)),
       count: slot.count,
       ids: slot.ids,
       mode: slot.mode,
-      state: address.state ?? (live && offline ? 'offline' : slot.state),
+      // The map's own notes come after the forecast's and the warnings' (D49: the upper row's note shows).
+      // `no-storm` (12.1): ALERTS answered and no warning passes 8.1. It is raised where a storm is asked for, so
+      // a Storm or Warning address draws the Map; a failed ALERTS is `source-down`, never this.
+      state: address.state ?? (live && offline ? 'offline' : (slot.state ?? (mapDown !== null ? 'source-down' : ended !== null ? 'storm-ended' : noStorm ? 'no-storm' : null))),
       updated: (of) => (of === 'reading' ? (place?.staleTime ?? undefined) : undefined),
-      down: place?.down[0] ?? null,
+      down: place?.down[0] ?? (slot.state === null ? mapDown : null),
       locationOn: live ? options.locationOn === true : set.currentPlace !== null,
       recorded: found.way === 'recorded' ? found.id : null,
       instantMs: set.instantMs,
