@@ -83,6 +83,13 @@ export function makeVapourModel(scene: ModelScene) {
     const cs = VAPOUR.carryScale / VAPOUR.tileM;
     const bs = VAPOUR.baseScale / VAPOUR.tileM, es = VAPOUR.eddyScale / VAPOUR.tileM;
     const bend = [1, 2, 3].map((c) => VAPOUR.eddyLargeM * (noise(p[0] * bs + 0.13, p[1] * bs + 0.41, p[2] * bs + 0.77, c) - 0.5) + VAPOUR.eddySmallM * (noise(p[0] * es + 0.71, p[1] * es + 0.29, p[2] * es + 0.53, c) - 0.5));
+    {
+      const cgx = p[0] / VAPOUR.curlM, cgy = p[1] / VAPOUR.curlM, cix = Math.floor(cgx + 0.5), ciy = Math.floor(cgy + 0.5);
+      const cn = [1, 2, 3].map((c) => noise(cix * 0.173 + 0.31, ciy * 0.173 + 0.31, 0.61, c));
+      const cox = cgx - cix - (cn[1] - 0.5) * VAPOUR.curlStray, coy = cgy - ciy - (cn[2] - 0.5) * VAPOUR.curlStray;
+      const cw = Math.max(1 - (cox * cox + coy * coy) / (VAPOUR.curlReach * VAPOUR.curlReach), 0), cth = VAPOUR.curlTurns * 12.566 * (cn[0] - 0.5) * cw * cw;
+      bend[0] += (Math.cos(cth) * cox - Math.sin(cth) * coy - cox) * VAPOUR.curlM; bend[1] += (Math.sin(cth) * cox + Math.cos(cth) * coy - coy) * VAPOUR.curlM;
+    }
     const f0 = fr(loop * VAPOUR.phaseTurns + VAPOUR.phaseSpread * n0);
     let dn = 0;
     for (let k = 0; k < 2; k++) {
@@ -120,7 +127,7 @@ export function makeVapourModel(scene: ModelScene) {
     const ll = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const ld: Vec3 = [lm[0] / ll, lm[1] / ll, lm[2] / ll];
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
-      if (i >= steps || T < 0.02) break;
+      if (i >= steps || T < VAPOUR.stopLight) break;
       const t = ds * (i + jitter);
       const p: Vec3 = [ro[0] + rd[0] * t, ro[1] + rd[1] * t, ro[2] + rd[2] * t];
       const dn = density(p, loop); const foldHere = fold;
@@ -131,6 +138,13 @@ export function makeVapourModel(scene: ModelScene) {
           tau += coarse([p[0] + ld[0] * r, p[1] + ld[1] * r, p[2] + ld[2] * r]) * sl * (1 + j);
         }
         tau = tau * sigma * VAPOUR.shadeDepth + VAPOUR.foldShade * foldHere;
+        let far = 0;
+        for (const L of scene.lobes) {
+          const oc = [p[0] - L[0], p[1] - L[1], p[2] - L[2]], Rk = L[3] * VAPOUR.shrink;
+          const b = oc[0] * ld[0] + oc[1] * ld[1] + oc[2] * ld[2], hh = b * b - (oc[0] * oc[0] + oc[1] * oc[1] + oc[2] * oc[2]) + Rk * Rk;
+          if (hh > 0) far = Math.max(far, Math.sqrt(hh) - b);
+        }
+        const sunLong = Math.exp(-far * sigma * VAPOUR.shadeMean * Math.pow(far / VAPOUR.shadeLenM, VAPOUR.shadeBow));
         const dl = VAPOUR.deepLight, dr = VAPOUR.deepReach;
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);
@@ -138,7 +152,7 @@ export function makeVapourModel(scene: ModelScene) {
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * Tl * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
+          col[c] += T * a * (Lt.sun[c] * Tl * sunLong * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
