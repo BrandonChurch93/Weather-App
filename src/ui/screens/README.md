@@ -34,7 +34,7 @@ export default screen;
 - `address`: the route and every query. Read only.
 - `nav`: `go(route, change)`, `set(change)`, `back()`, `openSearch()`, `closeSearch()`, `href(route, change)`. Nothing else changes what is on screen. A screen keeps no state of its own that an address should hold.
 - `values`: `values.get('now.temp')` gives `{ text, spoken, raw }` or `undefined`. The names are those of `kit/spec/DATA.md` 3.12. When a value is `undefined` its part is left out of the list: no dash, no zero, no empty box.
-- `time`: motion time in bars and world time in minutes. Never read a clock, and never call `Math.random` (the tests fail the build on both).
+- `time`: motion time in bars and world time in minutes (today the value at the address; it does not yet tick with each frame). Never read a clock, and never call `Math.random` (the tests fail the build on both).
 - `reducedMotion`.
 
 ## Naming parts
@@ -68,4 +68,4 @@ A stand-in carries `export const STAND_IN = true`, `standIn: true`, and an entry
 
 ## Checking
 
-`npm run test`, then `node tools/addresses.mjs` (opens every address on the three reference frames in capture and writes a still each under `out/work/addresses/`).
+`npm run test` runs everything. For the frame alone: `node tests/every-address.mjs --build` builds the app, opens every address on the three reference frames in capture, fails on a console error, a missing shared control or a touch target under 44 x 44 px, and writes a still each under `out/work/addresses/`. Your screen's still is `out/work/addresses/<size>-<number>-<route>.png`.
