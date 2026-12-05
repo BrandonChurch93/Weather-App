@@ -6,7 +6,7 @@ import { REVISION } from 'three';
 import { version as reactVersion } from 'react';
 import parts from '../../parts/PARTS.json';
 import type { AppConfig, Layout, Level } from '../core/config';
-import { createRandom, sealRandom } from '../core/random';
+import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import { createTestWorld, type TestWorld } from '../world/test';
@@ -149,12 +149,14 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const renderer = createRenderer(canvas, { ...css, pixelRatio: pixelRatio() });
   const random = createRandom(config.seed);
   let world: TestWorld;
+  // A scene reads its random streams while it is built, and never after: the
+  // streams are sealed again before a frame is drawn.
   const buildWorld = () => {
+    unsealRandom();
     world = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio() });
+    sealRandom();
   };
   buildWorld();
-  // From here on no random stream may be read: drawing has begun.
-  sealRandom();
 
   const draw = () => {
     world!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
@@ -223,7 +225,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     async setAddress(next, worldTime, motionTime) {
       const parsed = parseAddress(next, config);
       // The mode belongs to the page, not to a state set from inside it.
-      address = { ...parsed, mode: address.mode, data: address.mode === 'capture' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
+      address = { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
       if (address.size.width !== null && address.size.height !== null) {
         css = { width: address.size.width, height: address.size.height };
         canvas.style.width = `${css.width}px`;

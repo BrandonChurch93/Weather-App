@@ -87,7 +87,8 @@ export function parseAddress(address: string, config: AppConfig): Address {
   const kind = get('kind') !== null && get('kind')! in config.kinds ? get('kind') : null;
   const time = get('time') !== null ? parseClockTime(get('time')!) : null;
   const mode = oneOf(get('mode'), MODES, 'live');
-  const showcase = kind !== null || time !== null || mode === 'capture' || get('recorded') !== null;
+  // Capture and autopilot run on Showcase data and make no outside call (kit/05-ARCHITECTURE.md, Modes).
+  const showcase = kind !== null || time !== null || mode === 'capture' || mode === 'autopilot' || get('recorded') !== null;
   const data: DataMode = showcase ? 'showcase' : oneOf(get('data'), ['live', 'showcase'] as const, 'live');
 
   return {
@@ -124,7 +125,7 @@ export function formatAddress(address: Address): string {
   if (address.storm !== null) query.set('storm', address.storm);
   if (address.q !== '') query.set('q', address.q);
   if (address.page !== 1) query.set('page', String(address.page));
-  if (address.data === 'showcase' && address.kind === null && address.time === null && address.mode !== 'capture' && address.recorded === null) query.set('data', 'showcase');
+  if (address.data === 'showcase' && address.kind === null && address.time === null && address.mode !== 'capture' && address.mode !== 'autopilot' && address.recorded === null) query.set('data', 'showcase');
   if (address.recorded !== null) query.set('recorded', address.recorded);
   if (address.kind !== null) query.set('kind', address.kind);
   if (address.time !== null) query.set('time', `${two(Math.floor(address.time / 60))}:${two(address.time % 60)}`);
