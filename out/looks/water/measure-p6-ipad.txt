@@ -1,0 +1,32 @@
+picture: references/approved/screens/ipad/Weather App - iPad 01 Now - 2388x1668.png
+ours:    out/work/stills/s8-ipad.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.243   0.226    0.93
+nearLeft band contrast               0.249   0.211    0.84
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 30      34    1.13
+nearLeft edge (95th row step)        0.299   0.376    1.26
+nearRight mean brightness            0.081   0.114    1.41
+nearRight band contrast              0.146   0.168    1.15
+nearRight band height px                 6       4    0.67
+nearRight band length px                44      30    0.68
+nearRight edge (95th row step)       0.142   0.238    1.68
+nearLeft bright streaks per 1000 px2    1.13    8.57    7.58
+nearLeft streak length px (median)    5.00    1.00    0.20
+nearLeft streak height px (median)    1.00    0.50    0.50
+nearLeft bright share of window     0.0103  0.0187    1.81
+nearRight bright streaks per 1000 px2    0.00    0.38    -  
+nearRight streak length px (median)    0.00    0.50    -  
+nearRight streak height px (median)    0.00    0.50    -  
+nearRight bright share of window    0.0000  0.0001    -  
+lower foot light (x 12-1182, y 792  0.0453  0.0563    1.24
+lower foot blue / red                 4.12    3.68    0.89
+lower between light (x 246-262, y   0.1221  0.1269    1.04
+lower between blue / red              2.56    0.93    0.36
+lower underCloud light (x 520-536,  0.1261  0.1669    1.32
+lower underCloud blue / red           3.19    0.72    0.22
+lower farLeft light (x 2-92, y 712  0.0908  0.0861    0.95
+lower farLeft blue / red              3.84    2.21    0.58
+column: underCloud / farLeft          1.39    1.94    1.40
+column: underCloud / between          1.03    1.32    1.27
+lower windows: {"foot":{"x0":12,"x1":1182,"y0":792,"y1":830},"between":{"x0":246,"x1":262,"y0":712,"y1":727},"underCloud":{"x0":520,"x1":536,"y0":712,"y1":727},"farLeft":{"x0":2,"x1":92,"y0":712,"y1":727}}

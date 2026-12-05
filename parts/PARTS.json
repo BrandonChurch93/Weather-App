@@ -118,7 +118,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/places.tsx",
-      "sha256": "f255c0691fcff5df53e6808fa00af2adc1b0d8a1a8ea9490647ef8216f1b95a7",
+      "sha256": "629d8d50ae9a7ff0be369ab023bc3c2dd091d173f6492e8d302b8e75c5a9a2d4",
       "says": "Screen 16, Places: the headline block, a cell of type under each dome (time, arrow of the current place, name, temperature, condition, high and low), the page dots (the frame's one control, read aloud by copy) and the word Sources on the foot line, each read from the value map by name. Five cells to a page on Desktop and iPad, one row of two on iPhone (D79); a sideways swipe, the dots and the Left and Right keys turn the page."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "1a9bc30f86d16f6ff2d5f1f46793ac379f7c1f832ff28661f4a012ff0c138ad4",
+      "sha256": "0172cf23f889cb8b6aefcf4c9e8b829bbf5ddf00a0e5044829d32b3b48aa9062",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
