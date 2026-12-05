@@ -78,7 +78,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
   const panelU = {
     uSoft: { value: null as Texture | null }, uFrame: { value: [1, 1] }, uTarget: { value: [1, 1] }, uRect: { value: [0, 0, 1, 1] },
     uRadius: { value: 0 }, uPhase: { value: 1 }, uExposure: { value: 1 }, uDim: { value: 0 }, uScale: { value: 1 }, uTint: { value: [0, 0, 0] }, uSheen: { value: [0, 0, 0] }, uFaint: { value: [RIM.faint[0], RIM.faint[1], RIM.faint[2]] }, uArc: { value: [RIM.arcFrom, RIM.arcTo, RIM.byLight, 1] },
-    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
+    uBody: { value: [1, 0, 1, 0] }, uRim: { value: [0, 0, 0, 1] }, uEdge: { value: [RIM.linePx, RIM.bendPx, RIM.reachPx, RIM.toEye] as number[] }, uShadow: { value: [SHADOW.dropPx, SHADOW.softPx, 0] },
     uRight: { value: [1, 0, 0] }, uUp: { value: [0, 1, 0] }, uBack: { value: [0, 0, 1] }, uEye: { value: [0, 0, 0] }, uQuad: { value: [0, 0, 1, 1] },
     uSunDir: { value: sunDir }, uGlowAt: { value: [] as number[] }, uGlowCol: { value: [] as number[] }, ...sky,
   };
@@ -151,6 +151,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
         panelU.uArc.value = [RIM.arcFrom, RIM.arcTo, RIM.byLight, look.innerFallPx];
         panelU.uRim.value = [look.rim, look.rimLeast, RIM.ownColour, RIM.ceiling];
         panelU.uShadow.value = [SHADOW.dropPx, SHADOW.softPx, SHADOW.dark * look.shadow];
+        panelU.uEdge.value = [RIM.linePx, RIM.bendPx * look.bend, RIM.reachPx * look.reach, RIM.toEye];
         panelU.uQuad.value = quadOf(one.rect, glass ? margin : 0, format.width, format.height);
         renderer.render(sPanel, eye);
         readout.push({ id: one.id, kind: one.kind, state: one.state, phase: one.phase, rect: one.rect, radius: one.radius });
