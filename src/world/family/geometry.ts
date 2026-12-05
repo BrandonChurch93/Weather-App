@@ -1,0 +1,268 @@
+// The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
+// counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
+import { GLASS } from '../glass/settings';
+import { buildCloudGeometry, type Lobe } from '../glass/shape';
+import { BOLT, CLOUD, DROPS, PLATE, SUN } from './settings';
+
+export type Scale = 'medium' | 'small';
+
+export interface FamilyMesh {
+  positions: Float32Array;
+  normals: Float32Array;
+  indices: Uint32Array;
+  /** Per vertex, metres: the radius of the ball that fits the body there (what the glass bends by). */
+  radius: Float32Array;
+  /** Per vertex, 0 at the top of a bolt to 1 at its tip; 0 elsewhere. For the pulse, when the glass takes one. */
+  along: Float32Array;
+}
+
+const TURN = 2 * Math.PI;
+
+export const triangleCount = (mesh: FamilyMesh): number => mesh.indices.length / 3;
+
+/** A profile of [radius, height, fitted radius] turned about the vertical: from the lower pole outward to the upper pole. */
+export function lathe(profile: readonly (readonly [number, number, number])[], steps: number): FamilyMesh {
+  const n = profile.length;
+  const P: number[] = [], N: number[] = [], R: number[] = [], I: number[] = [], start: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const [r, y, fit] = profile[k];
+    start.push(P.length / 3);
+    const a = profile[Math.max(0, k - 1)], b = profile[Math.min(n - 1, k + 1)];
+    const dr = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dr, dy) || 1;
+    const nr = dy / l, ny = -dr / l;
+    if (k === 0 || k === n - 1) {
+      P.push(0, y, 0); N.push(0, k === 0 ? -1 : 1, 0); R.push(fit);
+      continue;
+    }
+    for (let j = 0; j < steps; j++) {
+      const t = (TURN * j) / steps, c = Math.cos(t), s = Math.sin(t);
+      P.push(r * c, y, r * s); N.push(nr * c, ny, nr * s); R.push(fit);
+    }
+  }
+  for (let k = 0; k < n - 1; k++) {
+    for (let j = 0; j < steps; j++) {
+      const j1 = (j + 1) % steps;
+      const lowPole = k === 0, topPole = k + 1 === n - 1;
+      const a = lowPole ? start[0] : start[k] + j, b = lowPole ? start[0] : start[k] + j1;
+      const c = topPole ? start[n - 1] : start[k + 1] + j, d = topPole ? start[n - 1] : start[k + 1] + j1;
+      if (!topPole) I.push(b, c, d);
+      if (!lowPole) I.push(a, c, b);
+    }
+  }
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) };
+}
+
+/** Several closed meshes as one mesh (one draw). */
+export function merge(meshes: readonly FamilyMesh[]): FamilyMesh {
+  const verts = meshes.reduce((sum, m) => sum + m.radius.length, 0), idx = meshes.reduce((sum, m) => sum + m.indices.length, 0);
+  const out: FamilyMesh = { positions: new Float32Array(verts * 3), normals: new Float32Array(verts * 3), indices: new Uint32Array(idx), radius: new Float32Array(verts), along: new Float32Array(verts) };
+  let v = 0, i = 0;
+  for (const m of meshes) {
+    out.positions.set(m.positions, v * 3); out.normals.set(m.normals, v * 3); out.radius.set(m.radius, v); out.along.set(m.along, v);
+    for (let k = 0; k < m.indices.length; k++) out.indices[i + k] = m.indices[k] + v;
+    v += m.radius.length; i += m.indices.length;
+  }
+  return out;
+}
+
+/** The plate: a clear disc with a rolled rim standing proud of a shallow dished top, and one fine ring inside the rim. Its middle is the origin. */
+export function plateMesh(widthM: number, thickM: number): FamilyMesh {
+  const R = widthM / 2, h = thickM / 2, a = thickM * PLATE.footRoundShare, rr = (widthM * PLATE.rimWidthShare) / 2, flat = h;
+  const dish = Math.min(widthM * PLATE.dishDepthShare, rr), floor = h - dish;
+  const profile: [number, number, number][] = [[0, -h, flat], [(R - a) / 2, -h, flat], [R - a, -h, flat]];
+  for (let s = 1; s <= PLATE.arcSteps; s++) { const t = (Math.PI / 2) * (s / PLATE.arcSteps - 1); profile.push([R - a + a * Math.cos(t), -(h - a) + a * Math.sin(t), a]); }
+  // The rolled rim: a round bead from the side wall over its crown and down to the dish.
+  const end = Math.PI - Math.asin(1 - dish / rr);
+  const half = PLATE.rimSteps / 2;
+  for (let s = 0; s <= PLATE.rimSteps; s++) { const t = s <= half ? (Math.PI / 2) * (s / half) : Math.PI / 2 + (end - Math.PI / 2) * ((s - half) / half); profile.push([R - rr + rr * Math.cos(t), h - rr + rr * Math.sin(t), rr]); }
+  const ringAt = R - widthM * PLATE.ringAtShare, rw = (widthM * PLATE.ringWidthShare) / 2, rh = widthM * PLATE.ringHeightShare;
+  profile.push([ringAt + rw, floor, flat], [ringAt, floor + rh, rw], [ringAt - rw, floor, flat], [(ringAt - rw) / 2, floor, flat], [0, floor, flat]);
+  return lathe(profile, PLATE.steps);
+}
+
+/** How far the plate's top face lies over its middle, at its centre (the dish's floor) and at the rim's crown. Metres. */
+export const plateTop = (widthM: number, thickM: number): { dish: number; lip: number } => ({ dish: thickM / 2 - Math.min(widthM * PLATE.dishDepthShare, (widthM * PLATE.rimWidthShare) / 2), lip: thickM / 2 });
+
+/** A closed ring (a torus) in the plane that faces the camera. */
+export function ringMesh(atM: number, tubeM: number, steps: number, tubeSteps: number): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [];
+  for (let i = 0; i < steps; i++) for (let j = 0; j < tubeSteps; j++) {
+    const a = (TURN * i) / steps, b = (TURN * j) / tubeSteps;
+    N.push(Math.cos(b) * Math.cos(a), Math.cos(b) * Math.sin(a), Math.sin(b));
+    P.push((atM + tubeM * Math.cos(b)) * Math.cos(a), (atM + tubeM * Math.cos(b)) * Math.sin(a), tubeM * Math.sin(b));
+    const i1 = (i + 1) % steps, j1 = (j + 1) % tubeSteps;
+    I.push(i * tubeSteps + j, i1 * tubeSteps + j, i * tubeSteps + j1, i1 * tubeSteps + j, i1 * tubeSteps + j1, i * tubeSteps + j1);
+  }
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(tubeM), along: new Float32Array(P.length / 3) };
+}
+
+/** The sun's ball, with the thin ring round it at medium size. `widthM` is the whole sun, ray tip to ray tip. */
+export function sunBallMesh(widthM: number, scale: Scale): FamilyMesh {
+  const ball = widthM * SUN.ballShare, rings = SUN.rings[scale];
+  const half: [number, number, number][] = [];
+  for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings) - Math.PI / 2; half.push([k === 0 || k === rings ? 0 : ball * Math.cos(t), ball * Math.sin(t), ball]); }
+  const body = lathe(half, SUN.steps[scale]);
+  return scale === 'small' ? body : merge([body, ringMesh(widthM * SUN.ringAtShare, widthM * SUN.ringTubeShare, SUN.steps[scale] * 2, SUN.tubeSteps)]);
+}
+
+/** The sun's rays in the plane that faces the camera: clear fingers with round tips, of unequal reach, each slightly bent. One mesh. */
+export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
+  const from = widthM * SUN.rayFromShare, foot = widthM * SUN.rayFootShare[scale], tip = foot * SUN.rayTipShare;
+  const parts: FamilyMesh[] = [];
+  for (let r = 0; r < SUN.rays; r++) {
+    const len = widthM * SUN.rayToShare * SUN.reach[r] - from, bend = SUN.bend[r] * len;
+    const profile: [number, number, number][] = [[0, 0, foot], [foot * 0.8, 0, foot], [foot, len * 0.2, foot], [foot * 0.82, len * 0.5, foot]];
+    if (scale === 'medium') profile.push([tip * 1.25, len * 0.82, tip], [tip, len - tip, tip], [tip * 0.87, len - tip * 0.5, tip], [tip * 0.5, len - tip * 0.13, tip]);
+    else profile.push([tip, len * 0.85, tip]);
+    profile.push([0, len, tip]);
+    const ray = lathe(profile, SUN.raySteps[scale]);
+    // Clockwise from the top; the lathe's axis lies along the ray, its x goes toward the camera and its z across the ray, which keeps the faces' turn.
+    const t = Math.PI / 2 - (TURN * r) / SUN.rays, c = Math.cos(t), s = Math.sin(t);
+    const one: FamilyMesh = { ...ray, positions: new Float32Array(ray.positions.length), normals: new Float32Array(ray.normals.length) };
+    const put = (src: Float32Array, dst: Float32Array, place: boolean) => {
+      for (let v = 0; v < src.length; v += 3) {
+        const u = src[v + 1] / len, x = src[v], y = src[v + 1] + (place ? from : 0), z = src[v + 2] + (place ? bend * u * u : 0);
+        dst[v] = c * y - s * z; dst[v + 1] = s * y + c * z; dst[v + 2] = x;
+      }
+    };
+    put(ray.positions, one.positions, true); put(ray.normals, one.normals, false);
+    parts.push(one);
+  }
+  return merge(parts);
+}
+
+/** The whole sun as one mesh (one draw): the small size's sun. */
+export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
+
+/** A hanging drop: a round head under a thin neck. Its middle is the origin; `heightM` from the head's foot to the neck's top. */
+export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
+  const c = -heightM / 2 + headM, profile: [number, number, number][] = [[0, -heightM / 2, headM]];
+  const rings = DROPS.rings[scale];
+  for (let k = 1; k <= rings; k++) { const t = -Math.PI / 2 + ((Math.PI * 7) / 9) * (k / rings); profile.push([headM * Math.cos(t), c + headM * Math.sin(t), headM]); }
+  const top = heightM / 2;
+  profile.push([neckM * 1.6, Math.min(c + headM * 1.5, top - neckM * 3), neckM], [neckM, Math.min(c + headM * 2.2, top - neckM * 2), neckM], [neckM, top - neckM, neckM], [0, top, neckM]);
+  return lathe(profile, DROPS.steps[scale]);
+}
+
+/** A drop: round below, drawn to a point above. Its middle is the origin. */
+export function dropMesh(heightM: number, scale: Scale): FamilyMesh {
+  const rings = DROPS.rings[scale], widest = heightM * DROPS.radiusShare;
+  const shape = (t: number) => Math.sin(t) * Math.pow(Math.cos(t / 2), 1.3);
+  let peak = 0;
+  for (let k = 1; k < 64; k++) peak = Math.max(peak, shape((Math.PI * k) / 64));
+  const profile: [number, number, number][] = [];
+  for (let k = 0; k <= rings; k++) { const t = Math.PI * (k / rings); profile.push([k === 0 || k === rings ? 0 : (widest * shape(t)) / peak, (-heightM / 2) * Math.cos(t), widest]); }
+  return lathe(profile, DROPS.steps[scale]);
+}
+
+/** Cuts a simple counter-clockwise outline into triangles (ears). */
+export function ears(outline: readonly (readonly [number, number])[]): number[] {
+  const left = outline.map((_, i) => i), out: number[] = [];
+  const cross = (a: number, b: number, c: number) => (outline[b][0] - outline[a][0]) * (outline[c][1] - outline[a][1]) - (outline[b][1] - outline[a][1]) * (outline[c][0] - outline[a][0]);
+  let guard = outline.length * outline.length;
+  while (left.length > 3 && guard-- > 0) {
+    for (let i = 0; i < left.length; i++) {
+      const a = left[(i + left.length - 1) % left.length], b = left[i], c = left[(i + 1) % left.length];
+      if (cross(a, b, c) <= 0) continue;
+      if (left.some((p) => p !== a && p !== b && p !== c && cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0)) continue;
+      out.push(a, b, c); left.splice(i, 1);
+      break;
+    }
+  }
+  out.push(left[0], left[1], left[2]);
+  return out;
+}
+
+/** The bolt: its outline given depth, the caps' edges leaning outward. Its middle is the origin. */
+export function boltMesh(heightM: number): FamilyMesh {
+  const o = BOLT.outline, n = o.length, half = (heightM * BOLT.depthShare) / 2;
+  const mesh: FamilyMesh = { positions: new Float32Array(n * 6), normals: new Float32Array(n * 6), indices: new Uint32Array(0), radius: new Float32Array(n * 2).fill(half), along: new Float32Array(n * 2) };
+  for (let i = 0; i < n; i++) {
+    const p = o[(i + n - 1) % n], q = o[(i + 1) % n], c = o[i];
+    // The outline's outward direction at a corner: the mean of its two edges' outward normals.
+    const e0 = [c[1] - p[1], p[0] - c[0]], e1 = [q[1] - c[1], c[0] - q[0]];
+    const l0 = Math.hypot(e0[0], e0[1]) || 1, l1 = Math.hypot(e1[0], e1[1]) || 1;
+    let ox = e0[0] / l0 + e1[0] / l1, oy = e0[1] / l0 + e1[1] / l1;
+    const ol = Math.hypot(ox, oy) || 1; ox = (ox / ol) * BOLT.bevel; oy = (oy / ol) * BOLT.bevel;
+    const nl = Math.hypot(ox, oy, 1);
+    for (const side of [0, 1]) {
+      const v = (i + side * n) * 3, z = side === 0 ? 1 : -1;
+      mesh.positions.set([c[0] * heightM, c[1] * heightM, z * half], v);
+      mesh.normals.set([ox / nl, oy / nl, z / nl], v);
+      mesh.along[i + side * n] = 0.5 - c[1];
+    }
+  }
+  const cap = ears(o), I: number[] = [];
+  for (let t = 0; t < cap.length; t += 3) { I.push(cap[t], cap[t + 1], cap[t + 2]); I.push(cap[t] + n, cap[t + 2] + n, cap[t + 1] + n); }
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; I.push(i, i + n, j, j, i + n, j + n); }
+  mesh.indices = new Uint32Array(I);
+  return mesh;
+}
+
+/**
+ * The small cloud: the large cloud's own lobe builder, at the large cloud's size, welded to shared vertices and scaled
+ * to `widthM` about the middle of its outline. A shell for the glass; `radius` is each vertex's lobe radius.
+ */
+export function cloudMesh(widthM: number, scale: Scale): FamilyMesh & { heightM: number } {
+  const built = cloudBuilt(scale), k = widthM / built.width;
+  const mesh = { positions: built.mesh.positions.map((v) => v * k), normals: built.mesh.normals, indices: built.mesh.indices, radius: built.mesh.radius.map((v) => v * k), along: built.mesh.along };
+  return { ...mesh, heightM: built.height * k };
+}
+
+const builtClouds = new Map<Scale, { mesh: FamilyMesh; width: number; height: number }>();
+function cloudBuilt(scale: Scale) {
+  const kept = builtClouds.get(scale);
+  if (kept) return kept;
+  const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
+  const { geometry } = buildCloudGeometry(lobes, GLASS.smoothK, CLOUD.detail[scale]);
+  const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
+  // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
+  const cell = CLOUD.weldM * 4, grid = new Map<string, number[]>();
+  const P: number[] = [], N: number[] = [], R: number[] = [], I: number[] = [];
+  for (let v = 0; v < rr.length; v++) {
+    const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
+    const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
+    let found = -1;
+    for (let dx = -1; dx <= 1 && found < 0; dx++) for (let dy = -1; dy <= 1 && found < 0; dy++) for (let dz = -1; dz <= 1 && found < 0; dz++) {
+      for (const w of grid.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) if (Math.hypot(P[w * 3] - x, P[w * 3 + 1] - y, P[w * 3 + 2] - z) <= CLOUD.weldM) { found = w; break; }
+    }
+    if (found < 0) {
+      found = R.length;
+      P.push(x, y, z); N.push(nn[v * 3], nn[v * 3 + 1], nn[v * 3 + 2]); R.push(rr[v]);
+      const key = `${cx},${cy},${cz}`;
+      grid.set(key, [...(grid.get(key) ?? []), found]);
+    }
+    I.push(found);
+  }
+  geometry.dispose();
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let v = 0; v < R.length; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); z0 = Math.min(z0, P[v * 3 + 2]); z1 = Math.max(z1, P[v * 3 + 2]); }
+  for (let v = 0; v < R.length; v++) { P[v * 3] -= (x0 + x1) / 2; P[v * 3 + 1] -= (y0 + y1) / 2; P[v * 3 + 2] -= (z0 + z1) / 2; }
+  const made = { mesh: { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(R.length) }, width: x1 - x0, height: y1 - y0 };
+  builtClouds.set(scale, made);
+  return made;
+}
+
+/** Each edge of a closed mesh is shared by exactly two triangles, once each way. Returns the count of edges that are not. */
+export function openEdges(mesh: FamilyMesh): number {
+  const seen = new Map<string, number>();
+  const I = mesh.indices;
+  for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {
+    const a = I[t + e], b = I[t + ((e + 1) % 3)];
+    seen.set(`${a}>${b}`, (seen.get(`${a}>${b}`) ?? 0) + 1);
+  }
+  let open = 0;
+  for (const [key, count] of seen) { const [a, b] = key.split('>'); if (count !== 1 || seen.get(`${b}>${a}`) !== 1) open += 1; }
+  return open;
+}
+
+/** The volume inside the mesh, cubic metres: positive when the faces turn counter-clockwise seen from outside. */
+export function volume(mesh: FamilyMesh): number {
+  const P = mesh.positions, I = mesh.indices;
+  let sum = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    sum += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]);
+  }
+  return sum / 6;
+}
