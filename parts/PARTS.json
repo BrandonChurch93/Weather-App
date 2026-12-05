@@ -146,6 +146,14 @@
       "says": "The slot the screens read their values through is empty until the value map of src/data/ is wired into the frame."
     },
     {
+      "name": "search-dim",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/frame/dim.tsx",
+      "sha256": "980cf6175d67889e4a4cade25ba06c77b20e250649d2ec8f93bccd5505f0e4c8",
+      "says": "Behind Search on Desktop and iPad the dim is one flat layer over the whole frame, the interface underneath and the picture alike, until the canvas takes panels from the interface; on iPhone it is a flat dark ground."
+    },
+    {
       "name": "sky",
       "unit": "rainbow",
       "state": "stand-in",

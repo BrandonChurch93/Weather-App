@@ -19,9 +19,9 @@
  "entries": [
   {
    "at": "street:open",
-   "plate": "assets-src/street/Weather App - Street Plate The Walk - 1672x941.png",
+   "plate": "assets-src/street/Weather App - Street Plate Empty - 1672x941.png",
    "fit": "cover",
-   "why": "No clip of the walk passed in work.takesPerAsset takes (assets-src/street/RECIPE.md), so the street takes the named fallback of kit/spec/FILM.md: the phone alone against a still street plate. This is the kept plate, in the light of the moment, staged for bars 1 to 4. Not drawn yet: the dark phone in front of it and the drops on its glass; the walker is still in the plate."
+   "why": "No clip of the walk passed in work.takesPerAsset (4) takes (assets-src/street/RECIPE.md), so the street takes the named fallback of kit/spec/FILM.md: the phone alone against a still street plate. This is the plate without the walker, in the light of the moment, staged for bars 1 to 4. Not drawn yet: the dark phone in front of it and the drops on its glass."
   },
   {
    "at": "home:phone",
