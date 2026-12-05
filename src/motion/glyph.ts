@@ -23,6 +23,8 @@ export const GLYPH_TRAVELLER_START = 'glyph:';
 export const GLYPH_CLOUDS = 'glyph-clouds';
 /** The screen the glyph stands on. */
 export const GLYPH_HOME = 'now';
+/** The start of the id of an icon of the other side of a move, where the page hands both sides' (src/app/main.tsx). */
+export const OTHER_SIDE_START = 'other:';
 /** The id the interface gives the reading's glyph on Now (src/ui/, read on the face: `reading:wind:glyph`). */
 export const readingGlyphId = (instrument: string): string => `reading:${instrument}:glyph`;
 
@@ -66,7 +68,9 @@ export function withGlyphCarried(icons: readonly WorldIcon[], home: WorldIcon, m
   const centre = { x: home.rect.x + home.rect.width * HALF, y: home.rect.y + home.rect.height * HALF };
   const at = middle ? { x: mix(centre.x, middle.xPx, carry.way), y: mix(centre.y, middle.yPx, carry.way) } : centre;
   const carried: WorldIcon = { ...home, rect: { ...home.rect, x: at.x - home.rect.width * HALF, y: at.y - home.rect.height * HALF }, phase: carry.phase };
-  return icons.some((one) => one.id === home.id) ? icons.map((one) => (one.id === home.id ? carried : one)) : [...icons, carried];
+  // The page may hand the leaving side's icons beside the arriving side's, their ids begun `other:` (the frame's builder, Dec 5, 2026): the glyph is the move's, so that copy is left out.
+  const rest = icons.filter((one) => one.id !== `${OTHER_SIDE_START}${home.id}`);
+  return rest.some((one) => one.id === home.id) ? rest.map((one) => (one.id === home.id ? carried : one)) : [...rest, carried];
 }
 
 /**

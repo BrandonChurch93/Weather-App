@@ -57,7 +57,7 @@ async function drawnAt(page, move) {
  * One way between Now and This week. `sinks` and `rises` are the patterns of what goes under the sea and what comes
  * out of it (the plates and the pillars, or the other way round going back).
  */
-async function weekWay(page, check, label, move, sinks, rises) {
+async function weekWay(page, check, label, move, sinks, rises, beneath) {
   const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
   const { frames, arrived } = await drawnAt(page, move);
   const icons = frames.map((frame) => numbered(frame.objects, ICON));
@@ -76,8 +76,10 @@ async function weekWay(page, check, label, move, sinks, rises) {
   check(days.every((i) => BETWEEN.every((f) => topOf(rising[f].get(i)) > (rising[f - 1].has(i) ? topOf(rising[f - 1].get(i)) : SEA_Y - 1) && topOf(rising[f].get(i)) < topOf(rising[SHARES.length - 1].get(i)))), `${label}: each one's top only goes up, out of the sea`);
   check(days.every((i) => BETWEEN.every((f) => {
     const [rise, icon] = [rising[f].get(i), icons[f].get(i)];
-    return Math.abs(rise.at.position[0] - icon.at.position[0]) < SAME_PLACE_M && Math.abs(rise.at.position[2] - icon.at.position[2]) < SAME_PLACE_M && topOf(rise) <= footOf(icon);
-  })), `${label}: each one rises beneath its icon and never stands through it`);
+    // A pillar stands under its icon all the way (line 1143); a plate comes up at its own place and its icon comes down to it (line 1151: the same, backwards).
+    const under = !beneath || (Math.abs(rise.at.position[0] - icon.at.position[0]) < SAME_PLACE_M && Math.abs(rise.at.position[2] - icon.at.position[2]) < SAME_PLACE_M);
+    return under && topOf(rise) <= footOf(icon);
+  })), `${label}: ${beneath ? 'each one rises beneath its icon and never stands through it' : 'each one rises at its own place and never stands through its icon'}`);
   check(days.every((i) => BETWEEN.every((f) => !sinking[f].has(i) || (sinking[f].get(i).arrival === null && topOf(sinking[f].get(i)) < topOf(sinking[f - 1].get(i))))) && sinking[SHARES.length - 1].size === 0, `${label}: what sinks goes down whole and is gone at the end`);
   check(frames[SHARES.length - 1].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
   check(new Set(frames.map((one) => one.hash)).size === SHARES.length, `${label}: its five instants are five pictures`);
@@ -86,8 +88,8 @@ async function weekWay(page, check, label, move, sinks, rises) {
 
 /** Now to This week and back (9.4, "Going back: the same move run the other way"). */
 export async function nowAndWeek(page, check) {
-  await weekWay(page, check, 'Now to This week', moveOf('/now?size=desktop', '/week?size=desktop'), /^now\.plate\.(\d+)$/, /^week\.pillar\.(\d+)$/);
-  await weekWay(page, check, 'This week to Now', moveOf('/week?size=desktop', '/now?size=desktop'), /^week\.pillar\.(\d+)$/, /^now\.plate\.(\d+)$/);
+  await weekWay(page, check, 'Now to This week', moveOf('/now?size=desktop', '/week?size=desktop'), /^now\.plate\.(\d+)$/, /^week\.pillar\.(\d+)$/, true);
+  await weekWay(page, check, 'This week to Now', moveOf('/week?size=desktop', '/now?size=desktop'), /^week\.pillar\.(\d+)$/, /^now\.plate\.(\d+)$/, false);
 }
 
 /** The instruments Now's readings open, with the glyph each reading carries (kit/spec/MOTION.md, 9.4). */
@@ -127,7 +129,9 @@ export async function nowToInstrument(page, check, instrument = 'wind') {
   check(glyphs[1][0].phase === 1 && glyphs[2][0].phase === 1, `${label}: it is whole on its way and when it reaches the middle (shares 0.25 and 0.5)`);
   check(glyphs[3][0].phase < 1 && frames[3].objects.length > 0 && frames[3].objects.every((one) => one.arrival?.way === 'form'), `${label}: at 0.75 it is clouding and the instrument is forming round it`);
   const [start, quarter, half, late] = [own, glyphs[1][0], glyphs[2][0], glyphs[3][0]].map((one) => middleOf(one.rect));
-  check(apart(start, quarter) > 1 && apart(quarter, half) > 1 && Math.abs(apart(start, quarter) + apart(quarter, half) - apart(start, half)) < AT_THE_MIDDLE_PX, `${label}: at 0.25 it stands on the line from its place on Now to the middle, on its way (${apart(start, quarter).toFixed(1)} of ${apart(start, half).toFixed(1)} px)`);
+  // The middle is the instrument's own, seen through each frame's camera, and the camera is on its way too: on the frame the
+  // glyph's way is no straight line (the line is proved in stage space, tests/motion-glyph.test.ts). Here: it has left, it is not there yet.
+  check(apart(start, quarter) > 1 && apart(quarter, half) > 1 && apart(start, quarter) < apart(start, half), `${label}: at 0.25 it has left its place on Now and has not reached the middle (${apart(start, quarter).toFixed(1)} px gone, ${apart(quarter, half).toFixed(1)} px to go)`);
   check([quarter, half, late].every((one, i) => [glyphs[1][0], glyphs[2][0], glyphs[3][0]][i].rect.width === own.rect.width && [glyphs[1][0], glyphs[2][0], glyphs[3][0]][i].rect.height === own.rect.height), `${label}: it keeps its size`);
   check(glyphs[SHARES.length - 1].length === 0 && JSON.stringify(frames[SHARES.length - 1].icons) === JSON.stringify(arrived.icons), `${label}: at the end no glyph of the move stands: the icons are the instrument's own`);
   check(frames[SHARES.length - 1].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
@@ -142,8 +146,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const config = readJson('config/showcase.json');
   await withApp(async ({ browser, origin }) => {
     const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
-    await nowAndWeek(app.page, check);
-    await nowToInstrument(app.page, check);
+    // `TRAVEL_ONLY=week` or `TRAVEL_ONLY=instrument` runs one of the two.
+    const only = process.env.TRAVEL_ONLY ?? null;
+    if (only !== 'instrument') await nowAndWeek(app.page, check);
+    if (only !== 'week') await nowToInstrument(app.page, check);
     check(app.errors.length === 0, `no page errors (${app.errors.length})`);
   });
   console.log(failures.length === 0 ? 'motion travel: pass' : `motion travel: ${failures.length} FAIL`);

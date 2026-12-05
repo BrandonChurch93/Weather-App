@@ -8,8 +8,9 @@ import parts from '../../parts/PARTS.json';
 import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
+import { recordedClock } from './recorded';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing } from '../core/frame';
+import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing, WorldWeek } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
@@ -247,6 +248,12 @@ export interface RuntimeOptions {
    */
   ring?: ((size: FaceSize, address: Address) => WorldRing | null) | null;
   /**
+   * The interface's week row on one frame (O26; the seam's `WorldFormat.week`): the seven day columns' centres, the row and one platform's
+   * width, from the page's own arithmetic. Asked with every staging, as `ring` is. Left out or null: the format carries no `week`.
+   * Agreed with the frame's and the stage's builders, Dec 5, 2026.
+   */
+  week?: ((size: FaceSize, address: Address) => WorldWeek | null) | null;
+  /**
    * The clock of a place at an instant, minutes east of UTC, from the value source (`utcOffsetMinutes(placeId, instantMs)`, D102, D112);
    * null for a place it cannot place yet (`here` before it is located). Left out or null: the place list's own zones answer.
    */
@@ -356,11 +363,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
    * source hands the manifest's instant when it holds it; a recorded day's id
    * is its instant written without separators, which is read until then.
    */
-  const recordedInstant = (id: string): number | null => {
-    const held = options.recordedInstant ? options.recordedInstant(id) : null;
-    if (held) return parseInstant(held);
-    const parts = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})Z$/.exec(id);
-    return parts ? parseInstant(`${parts[1]}-${parts[2]}-${parts[3]}T${parts[4]}:${parts[5]}:00Z`) : null;
+  const recordedInstant = (of: Address, without: number): number | null => {
+    if (of.recorded === null) return null;
+    const held = options.recordedInstant ? options.recordedInstant(of.recorded) : null;
+    // Refused (DATA 1.3): the source answers for the address with no manifest of the day, so it stands on the set beneath.
+    const refused = !held && !!options.recordedInstant && !!options.values && options.values(of, without) !== null;
+    const instant = recordedClock({ id: of.recorded, held, refused });
+    return instant === null ? null : parseInstant(instant);
   };
   /**
    * The clock of a place at an instant, minutes east of UTC. The one reader of an offset in this file: every local hour and every frame's
@@ -381,15 +390,20 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     offsetHeld = read;
     return read;
   };
-  const worldStartOf = (of: Address): number => {
-    const recorded = of.recorded !== null ? recordedInstant(of.recorded) : null;
-    if (recorded !== null) return recorded;
+  /** The start with no recorded day: the real instant in Live data, else the instant of the set in view, at the hour `time` names. */
+  const startWithout = (of: Address): number => {
     let start = of.data === 'live' && options.realStartMs !== null ? options.realStartMs : setInstant(of);
     if (of.time !== null) {
       const local = minutesOfLocalDay(start, offsetOf(of.place, start));
       start += (of.time - local) * 60000;
     }
     return start;
+  };
+  const worldStartOf = (of: Address): number => {
+    if (of.recorded === null) return startWithout(of);
+    // A refused day's address is read as if `recorded` were not given: its `kind` and `time` are not there to be ignored.
+    const without = startWithout(of);
+    return recordedInstant(of, without) ?? without;
   };
   const worldStart = (): number => worldStartOf(address);
   let worldMs = worldStart();
@@ -573,7 +587,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       ...(shown.under ? { under: shown.under } : {}),
       // Now's hour mark (agreed with the stage's and the frame's builders): the hour of the place's local day the point of light stands on; null when the hours are not turned.
       ...{ hourTouched: hourTouched() },
-      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }, shown.address) } : {}) },
+      format: { layout: shown.layout, width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic, ...(options.ring ? { ring: options.ring({ width: css.width, height: css.height, layout: shown.layout }, shown.address) } : {}), ...(options.week ? { week: options.week({ width: css.width, height: css.height, layout: shown.layout }, shown.address) } : {}) },
       motionBars,
       worldMs,
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
