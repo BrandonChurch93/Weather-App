@@ -102,24 +102,21 @@ export const DECK = {
   // The mean cosine of the angle by which a cloud drop turns visible light, for the layer's two-stream let-through.
   // STATED: Bohren, Am. J. Phys. 55, 524 (1987), https://doi.org/10.1119/1.15109 (T = 2 / (2 + (1 - g) x depth), g = 0.85).
   dropAsymmetry: 0.85,
-  // The layer as masses (METHOD part 4). Of the cover from the data, the share that stands as thick bodies
-  // (massShare); the rest lies as thin bands in the gaps. The bodies' size across and along the wind, km a tile of
-  // the noise; how much the fine noise tears their edges (massRagged); how soft the edge is; how much a body narrows
-  // from its middle height to its top and base (massTaper, in the noise's units); its depth for light per km of the
-  // way inside; the share of that depth that stops the sun's light on its way in (massShut); the even share of the
-  // sun's light a lit face sends on (massLit); and, against a thin band, the share of the many times scattered light
-  // (massUnder) and of the open sky's light (massSky) that reaches a body's shaded side. All FITTED by eye and by
-  // the form and colour measures of out/looks/sky/rows.py against the three approved pictures: dark slate bodies,
-  // lit only on the edges toward the sun.
-  massShare: 0.7, massAcrossKm: 24, massAlongKm: 36, massRagged: 0.45, massEdgeSoft: 0.06, massTaper: 0.12,
-  massDepthPerKm: 6, massShut: 1.2, massLit: 0.15, massUnder: 0.5, massSky: 0.5,
-  // A body's own thickness as a share of the layer's, how far its middle height wanders through the layer (the
-  // noise crowds round a half, so its swing is widened), and the size of that wander in tiles of the masses. FITTED:
-  // bodies at their own heights stack as level bars toward the horizon.
-  massThick: 0.4, massHeightSpread: 3, massHeightTiles: 2.5,
-  // The march: steps from the base to the top along the ray, the step the thin bands lie in, and the two probes
-  // toward the sun, km.
-  steps: 10, bandStep: 1, probeKm: [1, 3.5],
+  // The layer as masses (METHOD part 4), laid once with two more reads toward the sun for depth (no march: level
+  // steps showed as level bars). Of the cover from the data, the share that stands as thick bodies (massShare), gathered
+  // into the bank (BANK below) and held under massCoverCap there; the rest lies as thin bands. The bodies' size
+  // across and along the wind, km a tile of the noise; how much the fine noise tears their edges (massRagged); how
+  // soft the edge is; a body's depth for the eye (massDepth) and for light per km of the sun's way inside
+  // (massDepthPerKm); the share of that which stops the sun's light (massShut); the even share of the sun's light a
+  // lit face sends on (massLit); and, against a thin band, the share of the many times scattered light (massUnder)
+  // and of the open sky's light (massSky) on a body's shaded side. The two reads toward the sun, km (probeKm).
+  // All FITTED by eye and by the form and colour measures of out/looks/sky/rows.py against the three approved pictures.
+  massShare: 0.7, massCoverCap: 0.85, massAcrossKm: 24, massAlongKm: 36, massRagged: 0.45, massEdgeSoft: 0.1,
+  massDepth: 4, massDepthPerKm: 6, massShut: 0.5, massLit: 0.15, massUnder: 0.5, massSky: 0.5, probeKm: [1, 3.5],
+  // FITTED and differing from the physics (D90, the picture wins): the extra low air the cloud's sunlit light is
+  // taken to cross, as a multiple of its true slant way under the layer's base, while the sun stands under
+  // lowSunDeg[0]; it falls to nothing by lowSunDeg[1]. Fitted to the lit undersides at the left of Desktop 01.
+  cloudRedden: 3, lowSunDeg: [9, 12],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -153,6 +150,19 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 ];
 
 /** What here is not yet the kit's method. Listed in the report; the world's list of stand-ins is the world builder's. */
+/**
+ * The bank (D90): the data's cover is the mean over the sky, not the same share at every bearing. A slow field of
+ * three long waves (waveKm, a hundred km and over; turnDeg from the sun's bearing), steady in time, gathers the
+ * masses where it stands over edge[1] and leaves the sky clear under edge[0]. Each wave's phase is the kind's seed
+ * times its seedStep, the fraction kept. The seed is FITTED: for `rainbow`, 4614 lays the bank low toward the
+ * sun's side and leaves the top and the side away from the sun clear, as the three approved pictures show.
+ * Only `rainbow` has a deck yet; another kind wants its own seed and the seed handed to the shader.
+ */
+export const BANK = {
+  seed: { rainbow: 4614 },
+  seedSteps: [0.6180339887, 0.7548776662, 0.569840291],
+  waveKm: [110, 140, 180], turnDeg: [0, 60, 120], edge: [0.15, 0.3],
+} as const;
 /**
  * The panorama. 1024x512 and 8 strips are METHOD part 4's. It holds the sky's half of the sphere (the sea below the
  * horizon is the water's own short function), so its rows are twice as fine as a whole sphere's would be.
