@@ -240,6 +240,7 @@ function start(): void {
       },
       // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
       async frame(n) {
+        between = null;
         await live.drawn.frame(n);
         takeTime(live);
         flushSync(render);

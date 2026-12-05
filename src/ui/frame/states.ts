@@ -88,10 +88,8 @@ export function stateView(address: Pick<Address, 'route' | 'state'>, values: Val
     case 'no-match':
       return route === 'search' ? view(say(copy.state.noMatch, 'list')) : view({});
     case 'storm-ended': {
-      // `storm.until` is written "Until 11:00 PM EDT" (row 24); the end line takes the time with its zone alone.
-      const written = values.get('storm.until')?.text;
-      const lead = copy.until.canonical('');
-      const until = written !== undefined && written.startsWith(lead) ? written.slice(lead.length) : written;
+      // The end line takes the bare time with its zone ("11:00 PM EDT"); `storm.until` is the Warning's "Until ..." line.
+      const until = values.get('storm.untilTime')?.text;
       return STORM_ROUTES.includes(route) && until !== undefined ? view(say([copy.state.ended(until)], 'end-line')) : view({});
     }
   }

@@ -23,7 +23,7 @@ export type { Across, Down, FrameLayout, Insets, LayoutName, PhoneBands } from '
 export type ReadingPage = 'wind' | 'humidity' | 'pressure' | 'sun' | 'moon';
 
 type PlaceField = 'name' | 'state' | 'date' | 'time' | 'is_current';
-type NowField = 'temp' | 'condition' | 'feels' | 'note';
+type NowField = 'temp' | 'condition' | 'condition_short' | 'feels' | 'note';
 type HourField = 'label' | 'icon' | 'temp' | 'pop' | 'wind' | 'hum' | 'pres';
 type DayField = 'name' | 'icon' | 'high' | 'low' | 'pop';
 type WindField = 'speed' | 'dir' | 'deg' | 'gust' | 'scale' | 'outlook';
@@ -32,7 +32,10 @@ type PresField = 'value' | 'trend' | 'next6' | 'past3' | 'outlook';
 type SunField = 'next' | 'next_time' | 'until' | 'rise' | 'set' | 'daylight' | 'last_light' | 'first_light' | 'outlook';
 type MoonField = 'lit' | 'phase' | 'set' | 'rise' | 'next_full' | 'outlook';
 type CityField = 'temp' | 'wind' | 'cloud' | 'sky' | 'condition';
-type StormField = 'event' | 'place' | 'state' | 'until' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
+/** `until` is the Warning's line ("Until 11:00 PM EDT"); `untilTime` is the bare time ("11:00 PM EDT"), for "Ended {time}". */
+type StormField = 'event' | 'place' | 'state' | 'until' | 'untilTime' | 'dir' | 'speed' | 'toward' | 'gust' | 'hail' | 'hail_name' | 'top' | 'wind';
+/** A row of Search (SCREENS.md 4, Screen 15): a place by its place in the list. */
+type ResultField = 'name' | 'state' | 'icon' | 'temp';
 type WarningField = 'text' | 'hazard' | 'source' | 'impact' | 'action' | 'path' | 'office' | 'issued';
 
 /**
@@ -57,6 +60,7 @@ export type ValueName =
   | 'map.line'
   | `storm.${StormField}`
   | `warning.${WarningField}`
+  | `result[${number}].${ResultField}`
   | 'places.headline'
   | 'places.line';
 
@@ -68,6 +72,8 @@ export interface Value {
   spoken: string;
   /** The number or word underneath, for a part that draws it (a needle, a bar) and for tests. */
   raw: number | string | boolean | null;
+  /** The short form of SCREENS.md 6, where the value has one: "17", "In 48 min". Absent: the value has none, and `text` is drawn. */
+  short?: string;
 }
 
 /**
@@ -79,10 +85,18 @@ export interface Value {
 export interface Values {
   /** The value by name, for the place in view (or the storm in view, for `storm.*` and `warning.*`). */
   get(name: ValueName): Value | undefined;
-  /** How many there are: hours, days, the cities on the map, saved places, storms. */
-  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm'): number;
-  /** The ids behind `city[id]`, the saved places and the storms, in the order they are shown. */
-  ids(of: 'city' | 'place' | 'storm'): readonly string[];
+  /** How many there are: hours, days, the cities on the map, saved places, storms, rows of Search (six at most). */
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'result'): number;
+  /** The ids behind `city[id]`, the saved places, the storms and the rows of Search (place ids), in the order they are shown. */
+  ids(of: 'city' | 'place' | 'storm' | 'result'): readonly string[];
+  /**
+   * The values of another place the set holds, by its id: a cell on Places reads its own `place.time`,
+   * `place.is_current`, `place.name`, `now.temp`, `now.condition`, `day[0].high`, `day[0].low`
+   * (SCREENS.md 4, Screen 16), a row of Search its own place. Undefined for an id not held.
+   */
+  of?(place: string): Values | undefined;
+  /** True when the rows of `result` are the last six places opened (R31, under "RECENT"), not matches of the typed text. */
+  recent?: boolean;
   /** Showcase or Live, as the address says. */
   mode: 'live' | 'showcase';
   /** The forced or true state of SCREENS.md 5, or null when all is well. A screen reads `props.state`, not this. */
