@@ -1,12 +1,13 @@
 // Writes the map fields of the showcase sets (DATA.md 10.8), in the file families the
 // scheduled job publishes (lab/sources/RECORD.md, "File families, as published").
-// So far: `index.json`, the `rain` family, and for the day the `now` family. Run after build.mjs:
+// `index.json`, the `rain` family and the storm blocks for every set, and for the day the `now` and `forecast` families. Run after build.mjs:
 //   node pipeline/showcase/fields.mjs
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, SHOWCASE, readJson, zIso, MINUTE_MS, HOUR_MS, KMH_TO_MPH } from './lib.mjs';
+import { ROOT, SHOWCASE, readJson, zIso, MINUTE_MS, HOUR_MS, KMH_TO_MPH, entryAt, roundHalfUp } from './lib.mjs';
+import { writeStorms } from './storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const places = readJson(join(ROOT, 'pipeline', 'showcase', 'places.json'));
@@ -35,6 +36,13 @@ export function halfCell(lat, lon, layer = RAIN_META.layers.rain) {
   const c = Math.floor((m.x / G.cellMetres + 0.5) / layer.stride);
   const r = Math.floor((m.y / G.cellMetres + 0.5) / layer.stride);
   return { c, r, row: layer.rows - 1 - r };
+}
+/** The latitude and longitude of a point given in grid metres from the first point. */
+export function latLonOf(x, y) {
+  const dx = x + FIRST.x;
+  const dy = RHO0 - (y + FIRST.y);
+  const scale = (G.earthRadiusMetres * Math.cos(G.standardParallel * RAD) * Math.tan(Math.PI / 4 + (G.standardParallel * RAD) / 2) ** N) / N;
+  return { latitude: (2 * Math.atan((scale / Math.hypot(dx, dy)) ** (1 / N)) - Math.PI / 2) / RAD, longitude: G.centralLongitude + Math.atan2(dx, dy) / N / RAD };
 }
 /** The centre of a half-size cell, in grid metres. */
 export const cellCentre = (c, r, layer = RAIN_META.layers.rain) => ({ x: (layer.centreOfFirstCell + layer.stride * c) * G.cellMetres, y: (layer.centreOfFirstCell + layer.stride * r) * G.cellMetres });
@@ -94,8 +102,7 @@ function insideRing(ring, x, y) {
   return hit;
 }
 
-function dayRain(set, minutesBefore) {
-  const layer = RAIN_META.layers.rain;
+function dayRain(set, minutesBefore, fade = { band: 1, storm: 1 }, layer = RAIN_META.layers.rain) {
   const step = layer.channels[0].step;
   const bytes = new Uint8Array(layer.columns * layer.rows);
   const denver = places.find((p) => p.id === 'denver-co');
@@ -116,10 +123,10 @@ function dayRain(set, minutesBefore) {
       let rate = 0;
       const u = ((p.x - centre.x) * east.x + (p.y - centre.y) * east.y) / KM;
       const v = ((p.x - centre.x) * north.x + (p.y - centre.y) * north.y) / KM;
-      if ((u / BAND.halfWideKm) ** 2 + (v / BAND.halfLongKm) ** 2 < 1) rate = BAND.baseMmH + BAND.coreMmH * Math.exp(-(((v - BAND.coreNorthKm) / BAND.coreReachKm) ** 2));
+      if ((u / BAND.halfWideKm) ** 2 + (v / BAND.halfLongKm) ** 2 < 1) rate = fade.band * (BAND.baseMmH + BAND.coreMmH * Math.exp(-(((v - BAND.coreNorthKm) / BAND.coreReachKm) ** 2)));
       // The storm, where it stood that many minutes before.
       const q = { x: p.x + shift.x, y: p.y + shift.y };
-      if (insideRing(ring, q.x, q.y)) rate = STORM.edgeMmH + STORM.coreMmH * Math.exp(-((Math.hypot(q.x - a.x, q.y - a.y) / KM / STORM.coreReachKm) ** 2));
+      if (fade.storm > 0 && insideRing(ring, q.x, q.y)) rate = fade.storm * (STORM.edgeMmH + STORM.coreMmH * Math.exp(-((Math.hypot(q.x - a.x, q.y - a.y) / KM / STORM.coreReachKm) ** 2)));
       bytes[(layer.rows - 1 - r) * layer.columns + c] = Math.min(layer.channels[0].highest, Math.round(rate / step));
     }
   }
@@ -153,18 +160,31 @@ const PLAINS = [
   { name: 'western Kansas', at: [38.5, -100.6], temp: 88, east: 0, north: 22, gust: 31, cloud: 15, hPa: 1008.5 },
   { name: 'western Nebraska', at: [41.4, -101.2], temp: 84, east: 0, north: 22, gust: 31, cloud: 20, hPa: 1008.8 },
 ];
+// 10.8, the cloud lines: places that hold cloud alone, authored so the regions of 7.5 come out as the headlines need.
+// Overcast over the Great Lakes and the inland Northwest; broken cloud over Montana and Wyoming; clear south of Albuquerque.
+export const CLOUD_ONLY = [
+  { name: 'Milwaukee', at: [43.04, -87.91], cloud: 100 }, { name: 'Green Bay', at: [44.51, -88.01], cloud: 100 }, { name: 'Marquette', at: [46.54, -87.4], cloud: 100 },
+  { name: 'Detroit', at: [42.33, -83.05], cloud: 100 }, { name: 'Traverse City', at: [44.76, -85.62], cloud: 100 }, { name: 'Indianapolis', at: [39.77, -86.16], cloud: 96 },
+  { name: 'Columbus', at: [39.96, -83.0], cloud: 94 }, { name: 'Springfield', at: [39.8, -89.65], cloud: 94 },
+  { name: 'Spokane', at: [47.66, -117.43], cloud: 92 }, { name: 'Portland', at: [45.52, -122.68], cloud: 96 },
+  { name: 'Kalispell', at: [48.2, -114.31], cloud: 45 }, { name: 'Missoula', at: [46.87, -113.99], cloud: 45 }, { name: 'Billings', at: [45.78, -108.5], cloud: 35 }, { name: 'Casper', at: [42.85, -106.31], cloud: 30 },
+  { name: 'Tucson', at: [32.22, -110.97], cloud: 0 }, { name: 'Roswell', at: [33.39, -104.52], cloud: 5 }, { name: 'Lubbock', at: [33.58, -101.85], cloud: 5 },
+  { name: 'Lake Havasu City', at: [34.48, -114.32], cloud: 0 }, { name: 'Needles', at: [34.85, -114.61], cloud: 0 }, { name: 'Holbrook', at: [34.9, -110.16], cloud: 3 }, { name: 'Show Low', at: [34.25, -110.03], cloud: 0 }, { name: 'Zuni', at: [35.07, -108.85], cloud: 3 },
+  { name: 'Socorro', at: [34.06, -106.89], cloud: 3 }, { name: 'Santa Rosa', at: [34.94, -104.68], cloud: 3 }, { name: 'Clovis', at: [34.4, -103.21], cloud: 3 }, { name: 'Pecos', at: [31.42, -103.49], cloud: 3 }, { name: 'Yuma', at: [32.69, -114.63], cloud: 0 },
+];
 const FLAT_KM = 60; // about each city the field holds the city's own value this far out
 const NOW_RUN_HOURS_BEFORE = 1; // the hourly run whose hour 01 is the step-0 field
 const STORM_CENTRE = { east: 16, north: 9, gust: 70 }; // 10.7, the wind inside the warning's polygon
 
 function nowLayers(set) {
-  const anchors = [...CITIES, ...PLAINS].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
+  const anchors = [...CITIES, ...PLAINS, ...CLOUD_ONLY].map((a) => ({ ...a, m: gridMetres(a.at[0], a.at[1]) }));
   const warning = readJson(join(set, 'alerts.json')).features[0];
   const ring = warning ? warning.geometry.coordinates[0].map(([lon, lat]) => gridMetres(lat, lon)) : null;
   const blend = (p, key) => {
     let sum = 0;
     let weight = 0;
     for (const a of anchors) {
+      if (a[key] === undefined) continue;
       const d = Math.max(0, Math.hypot(p.x - a.m.x, p.y - a.m.y) / KM - FLAT_KM);
       if (d === 0) return a[key];
       sum += a[key] / (d * d);
@@ -210,8 +230,118 @@ function nowFamily(set, instant, generated) {
     put(join(set, 'fields'), path, data);
     return { path, valid: zIso(valid), bytes: data.length };
   });
-  put(join(set, 'fields'), `now/${hour(valid)}/meta.json`, compact({ authored: true, ...NOW_META }));
+  put(join(set, 'fields'), `now/${hour(valid)}/meta.json`, compact({ authored: true, ...NOW_META, run: hour(run), valid: zIso(valid), source: 'authored' }));
   return { generated, run: hour(run), valid: zIso(valid), meta: `now/${hour(valid)}/meta.json`, files };
+}
+
+// ---- the forecast steps (10.8, the fallback: smooth fields from the table, carried through the hours) ----
+// D34: the run of 18 UTC June 18, 2026, hours 08 to 32. Step 0 is hour 08, valid 02 UTC June 19 (8 PM in Denver).
+export const FORECAST = { run: '2026061818', firstHour: 8, steps: 25, layers: ['rain', 'temp', 'wind', 'cloud', 'pres'] };
+export const FORECAST_META = readJson(join(SHOWCASE, 'shapes', 'fields-forecast-meta.json'));
+// 10.5: the change of the `pres` field at Denver from step 0, in hPa, at steps 1 to 7. Steps 8 to 24 are authored.
+export const DENVER_HPA_CHANGE = [0, 0.00, 0.34, 0.68, 1.02, 1.35, 1.69, 2.03, 2.3, 2.5, 2.6, 2.6, 2.5, 2.3, 2.0, 1.7, 1.3, 0.9, 0.5, 0.2, 0.0, -0.1, 0.0, 0.2, 0.5];
+const ELSEWHERE_HPA_SHARE = 0.5; // the other places take half of Denver's change
+// The day's swing of temperature at each place but Denver, °F, authored; Denver's hours are read from its HOURLY.
+const DAY_SWING = { Atlanta: 16, 'New York': 14, Seattle: 14, Phoenix: 26, Chicago: 14, Miami: 9, Dallas: 20, 'Los Angeles': 12, 'San Francisco': 8, Minneapolis: 18, Omaha: 20, Albuquerque: 26, 'El Paso': 26, Boise: 26, 'western Kansas': 24, 'western Nebraska': 24 };
+const COLDEST_HOUR = 5.5; // by the sun's own time at the place
+const WARMING_HOURS = 10; // coldest to warmest
+const CALM_SHARE = 0.6; // the wind at the coldest hour, as a share of the warmest hour's
+const ATLANTA_CLOUD = { perStep: 10, lowest: 40 }; // the storm cloud thins after the warning ends
+const BAND_FADE = [1, 0.5, 0.3, 0.15]; // the Front Range band, by step; none after
+const STORM_FADE = [1, 0.6, 0.25]; // the Atlanta storm, by step; none after
+const dayShape = (h) => { const x = (((h - COLDEST_HOUR) % 24) + 24) % 24; return x <= WARMING_HOURS ? 0.5 - 0.5 * Math.cos((Math.PI * x) / WARMING_HOURS) : 0.5 + 0.5 * Math.cos((Math.PI * (x - WARMING_HOURS)) / (24 - WARMING_HOURS)); };
+const sunHour = (date, lon) => date.getUTCHours() + date.getUTCMinutes() / 60 + lon / 15;
+
+// For each cell of a layer, the share each anchor has in it: its own value within FLAT_KM, by inverse distance squared beyond.
+function shares(layer, anchors) {
+  const out = new Float32Array(layer.columns * layer.rows * anchors.length);
+  for (let r = 0; r < layer.rows; r += 1) {
+    for (let c = 0; c < layer.columns; c += 1) {
+      const p = cellCentre(c, r, layer);
+      const at = ((layer.rows - 1 - r) * layer.columns + c) * anchors.length;
+      let total = 0;
+      let own = -1;
+      for (let a = 0; a < anchors.length; a += 1) {
+        const d = Math.max(0, Math.hypot(p.x - anchors[a].m.x, p.y - anchors[a].m.y) / KM - FLAT_KM);
+        if (d === 0) { own = a; break; }
+        out[at + a] = 1 / (d * d);
+        total += out[at + a];
+      }
+      for (let a = 0; a < anchors.length; a += 1) out[at + a] = own >= 0 ? (a === own ? 1 : 0) : out[at + a] / total;
+    }
+  }
+  return out;
+}
+
+/** What each anchor holds at a step: the table of 10.8 at step 0, carried through the day; Denver from its own files. */
+function anchorsAt(set, step, valid, first) {
+  const denver = places.find((p) => p.id === 'denver-co');
+  const hourly = readJson(join(set, 'hourly', `${denver.id}.json`)).properties.periods.find((p) => new Date(p.startTime).getTime() === valid.getTime());
+  const grid = readJson(join(set, 'grid', `${denver.id}.json`)).properties;
+  return [...CITIES, ...PLAINS].map((a) => {
+    if (a.name === 'Denver') {
+      if (hourly.windDirection !== 'W') throw new Error(`Denver's HOURLY wind is from ${hourly.windDirection} at ${hourly.startTime}; the field is written for W`);
+      const mph = Number(/\d+/.exec(hourly.windSpeed)[0]);
+      const gust = entryAt(grid.windGust, valid.getTime());
+      return { ...a, temp: hourly.temperature, east: mph, north: 0, gust: Math.max(mph, gust ? roundHalfUp(gust.value * KMH_TO_MPH) : mph), cloud: entryAt(grid.skyCover, valid.getTime()).value, hPa: a.hPa + DENVER_HPA_CHANGE[step] };
+    }
+    const lon = a.at[1];
+    const wind = (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(valid, lon))) / (CALM_SHARE + (1 - CALM_SHARE) * dayShape(sunHour(first, lon)));
+    return { ...a, temp: a.temp + DAY_SWING[a.name] * (dayShape(sunHour(valid, lon)) - dayShape(sunHour(first, lon))), east: a.east * wind, north: a.north * wind, gust: a.gust * wind, cloud: a.name === 'Atlanta' ? Math.max(ATLANTA_CLOUD.lowest, a.cloud - ATLANTA_CLOUD.perStep * step) : a.cloud, hPa: a.hPa + ELSEWHERE_HPA_SHARE * DENVER_HPA_CHANGE[step] };
+  });
+}
+
+function forecastFamily(set, instant, generated) {
+  const L = FORECAST_META.layers;
+  const first = new Date(Math.ceil(instant.getTime() / HOUR_MS) * HOUR_MS);
+  const anchors = [...CITIES, ...PLAINS].map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }));
+  const A = anchors.length;
+  const wide = shares(L.temp, anchors);
+  const cloudAnchors = [...anchors, ...CLOUD_ONLY.map((a) => ({ m: gridMetres(a.at[0], a.at[1]) }))];
+  const C = cloudAnchors.length;
+  const cloudy = shares(L.cloud, cloudAnchors);
+  const coarse = shares(L.pres, anchors);
+  const byteOf = (channel, value) => Math.max(0, Math.min(channel.highest, Math.round((value - channel.offset) / channel.step)));
+  const stepZero = nowLayers(set); // step 0 holds the same fields as the `now` family, which is valid at the same hour
+  const dir = `forecast/${FORECAST.run}`;
+  const files = [];
+  for (let step = 0; step < FORECAST.steps; step += 1) {
+    const valid = new Date(first.getTime() + step * HOUR_MS);
+    const minutesOn = (valid.getTime() - instant.getTime()) / MINUTE_MS + NEWEST_BEFORE_MINUTES; // since the newest radar file
+    const rain = step < BAND_FADE.length ? dayRain(set, -minutesOn, { band: BAND_FADE[step], storm: STORM_FADE[step] ?? 0 }, L.rain) : new Uint8Array(L.rain.columns * L.rain.rows);
+    let out = stepZero;
+    if (step > 0) {
+      const v = anchorsAt(set, step, valid, first);
+      const cells = L.temp.columns * L.temp.rows;
+      out = { temp: new Uint8Array(cells), cloud: new Uint8Array(cells), wind: new Uint8Array(cells * 3), pres: new Uint8Array(L.pres.columns * L.pres.rows * 3) };
+      for (let i = 0; i < cells; i += 1) {
+        let temp = 0; let cloud = 0; let east = 0; let north = 0; let gust = 0;
+        for (let a = 0; a < A; a += 1) { const w = wide[i * A + a]; if (w === 0) continue; temp += w * v[a].temp; east += w * v[a].east; north += w * v[a].north; gust += w * v[a].gust; }
+        for (let a = 0; a < C; a += 1) { const w = cloudy[i * C + a]; if (w !== 0) cloud += w * (a < A ? v[a].cloud : CLOUD_ONLY[a - A].cloud); }
+        out.temp[i] = byteOf(L.temp.channels[0], temp);
+        out.cloud[i] = byteOf(L.cloud.channels[0], cloud);
+        out.wind[i * 3] = byteOf(L.wind.channels[0], east);
+        out.wind[i * 3 + 1] = byteOf(L.wind.channels[1], north);
+        out.wind[i * 3 + 2] = byteOf(L.wind.channels[2], gust);
+      }
+      for (let i = 0; i < L.pres.columns * L.pres.rows; i += 1) {
+        let hPa = 0;
+        for (let a = 0; a < A; a += 1) hPa += coarse[i * A + a] * v[a].hPa;
+        const n = byteOf(L.pres.channels[0], hPa);
+        out.pres[i * 3] = n >> 8;
+        out.pres[i * 3 + 1] = n & 255;
+      }
+    }
+    const name = (layer) => `${dir}/${layer}-f${two(FORECAST.firstHour + step)}.png`;
+    put(join(set, 'fields'), name('rain'), greyPng(L.rain.columns, L.rain.rows, rain));
+    put(join(set, 'fields'), name('temp'), png(L.temp.columns, L.temp.rows, out.temp, 1));
+    put(join(set, 'fields'), name('wind'), png(L.wind.columns, L.wind.rows, out.wind, 3));
+    put(join(set, 'fields'), name('cloud'), png(L.cloud.columns, L.cloud.rows, out.cloud, 1));
+    put(join(set, 'fields'), name('pres'), png(L.pres.columns, L.pres.rows, out.pres, 3));
+    files.push({ valid: zIso(valid), files: FORECAST.layers.map(name) });
+  }
+  put(join(set, 'fields'), `${dir}/meta.json`, compact({ authored: true, ...FORECAST_META, run: FORECAST.run, source: 'authored' }));
+  return { generated, run: FORECAST.run, meta: `${dir}/meta.json`, files };
 }
 
 // A kind's rain (10.10): the rate MOTION.md shows the kind at, pinned at the place and for 150 km about it.
@@ -261,8 +391,10 @@ function writeFields(set, fieldOf, count, withNow = false) {
     schema: 1,
     families: {
       rain: { generated, meta: 'rain/meta.json', files },
+      storms: writeStorms(set, instant, generated, put, greyPng),
       ...(withNow ? { now: nowFamily(set, instant, generated) } : {}),
       sky: { generated, observation: aurora.observation, forecast: aurora.forecast, files: [{ path: 'sky/aurora.json', valid: aurora.forecast }] },
+      ...(withNow ? { forecast: forecastFamily(set, instant, generated) } : {}),
     },
     generated,
   }));
@@ -276,7 +408,7 @@ function main() {
   for (const [key, kind] of Object.entries(config.kinds)) {
     const set = join(SHOWCASE, 'kinds', key);
     const place = places.find((p) => p.id === readJson(join(set, 'manifest.json')).currentPlace);
-    if (key === 'rainbow') writeFields(set, (minutesBefore) => dayRain(day, minutesBefore), RAIN_FILES);
+    if (key === 'rainbow') writeFields(set, (minutesBefore) => dayRain(day, minutesBefore), RAIN_FILES, true); // the showcase day itself (10.10): every family the day has
     else writeFields(set, () => kindRain(place, kind.rateMmH), 1);
   }
   console.log('showcase rain fields written');

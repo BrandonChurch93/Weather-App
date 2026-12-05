@@ -93,3 +93,6 @@ export const ANSWER_BEATS = 2;
 export const MAX_RUNNING_MOVES = 6;
 /** Minutes in an hour, for the hours an hour move crosses. */
 export const MINUTES_PER_HOUR = 60;
+
+/** The portfolio loop: each kind holds for 1 bar before it changes to the next (kit/01-BRIEF.md, The card, How it is drawn). */
+export const LOOP_HOLD_BARS = 1;

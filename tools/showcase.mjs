@@ -9,7 +9,9 @@ import {
   humidityOf, span, entryAt, iconCode, inside, HOUR_MS, MINUTE_MS, hourBefore, KNOTS_TO_MPH, compass8,
   KMH_TO_MPH, MM_PER_INCH, METRES_PER_MILE,
 } from '../pipeline/showcase/lib.mjs';
-import { gridMetres, halfCell, cellCentre, RAIN_META, NOW_META } from '../pipeline/showcase/fields.mjs';
+import { gridMetres, halfCell, cellCentre, latLonOf, RAIN_META, NOW_META, FORECAST, FORECAST_META, DENVER_HPA_CHANGE } from '../pipeline/showcase/fields.mjs';
+import { REGIONS, stateAt, regionAt } from '../pipeline/showcase/regions.mjs';
+import { AUTHORED as STORM_AUTHORED, HEIGHTS, KINDS as STORM_KINDS, SCALE as STORM_SCALE, TOP_DBZ, boxFor, profileOf, insidePolygon, cellLon, cellLat } from '../pipeline/showcase/storms.mjs';
 
 const config = readJson(join(ROOT, 'config', 'showcase.json'));
 const RECORDED = join(ROOT, 'data', 'recorded', '20261205T0639Z');
@@ -196,7 +198,8 @@ function checkSet(set, dir, expect) {
   check(set, `files: the ${wanted.length} files of 10.3 short of the map fields`, missing.length === 0, `missing ${missing.join(', ')}`);
   if (missing.length > 0) return;
   if (!has('fields/index.json')) note(set, 'the map fields and the storm block (10.7, 10.8) are not written yet');
-  else if (!has('fields/storms/index.json')) note(set, set === 'day' ? 'of the map fields the rain family and step 0 (now) are written; the forecast steps, the region lines of 10.8 and the storm block (10.7) are not' : 'of the map fields only the rain family is written');
+  else if (set === 'day') note(set, 'the lines of 10.8 that name the iPhone opening view are judged on the western regions and on the chip cities of the Mountain West view, not on the view itself, which SCREENS.md fixes in the app');
+  else if (!set.endsWith('rainbow')) note(set, 'this kind carries the rain family, the storm list and the aurora file; it has no temp, wind, cloud or pres field, as DATA gives the kinds no values away from their own place');
 
   // "authored": true on every authored file; POINT and STATIONS are real and carry no flag.
   const flagged = onDisk.filter((f) => f.endsWith('.json') && !/^(points|stations)\//.test(f));
@@ -341,6 +344,211 @@ function nowFields(set, dir, read, family) {
   check(set, 'agree: the pres field at Denver is the sea level pressure of Denver\'s OBS, and blue is 0', near(got.Denver.hPa, obsPa / 100) && got.Denver.blue === 0, `${got.Denver.hPa} hPa against ${obsPa} Pa`);
 }
 
+// The region lines of 10.8, judged on the regions of 7.5 (lists of states) with the Census Bureau's state lines.
+const OVERCAST = 88; // 3.11: cells at 88 percent or more
+const WINDY = 20; // 3.11: cells at 20 mph or more
+const CLEAR = 10; // 10.8: cover is 10 percent or less south of Albuquerque
+const REGION_TEST = [['Phoenix', 'Southwest'], ['El Paso', 'Southwest'], ['Omaha', 'Plains'], ['Chicago', 'Great Lakes'], ['Seattle', 'Northwest'], ['Boise', 'Northwest']]; // 7.5, the test
+const FRONT_RANGE = { south: 38.5, north: 41.0, west: -105.6, east: -104.4 }; // 7.5
+const MOUNTAIN_WEST_CHIPS = ['Denver', 'Albuquerque', 'El Paso', 'Boise']; // SCREENS.md, screen 9: the chips of the Mountain West view
+const CALM_CITY = 12; // 10.8: no headline city in that view is above 12 mph
+const WEST = ['Northwest', 'California', 'Southwest', 'Rockies', 'Plains']; // the regions the Mountain West view can hold
+function regionLines(set, dir, index) {
+  const L = NOW_META.layers;
+  const city = Object.fromEntries(FIELD_CITIES.map(([name, lat, lon]) => [name, { lat, lon }]));
+  const wrong = REGION_TEST.filter(([name, region]) => regionAt(city[name].lon, city[name].lat) !== region);
+  const d = city.Denver;
+  check(set, '7.5: Phoenix and El Paso fall in Southwest, Omaha in Plains, Chicago in Great Lakes, Seattle and Boise in Northwest, Denver in Front Range inside Rockies', wrong.length === 0 && regionAt(d.lon, d.lat) === 'Rockies' && d.lat > FRONT_RANGE.south && d.lat < FRONT_RANGE.north && d.lon > FRONT_RANGE.west && d.lon < FRONT_RANGE.east, wrong.map(([name]) => name).join(', '));
+  const P = Object.fromEntries(['temp', 'wind', 'cloud'].map((n) => [n, readPng(join(dir, 'fields', index.families.now.files.find((f) => f.path.endsWith(`${n}.png`)).path))]));
+  const cells = [];
+  const none = [];
+  for (let r = 0; r < L.cloud.rows; r += 1) {
+    for (let c = 0; c < L.cloud.columns; c += 1) {
+      const m = cellCentre(c, r, L.cloud);
+      const at = latLonOf(m.x, m.y);
+      const state = stateAt(at.longitude, at.latitude);
+      if (!state) continue;
+      const region = state === 'TX' ? regionAt(at.longitude, at.latitude) : Object.keys(REGIONS).find((name) => REGIONS[name].includes(state));
+      if (!region) { none.push(state); continue; }
+      const row = L.cloud.rows - 1 - r;
+      cells.push({ state, region, lat: at.latitude, lon: at.longitude, cloud: P.cloud.at(c, row), mph: Math.hypot(P.wind.at(c, row, 0) + L.wind.channels[0].offset, P.wind.at(c, row, 1) + L.wind.channels[1].offset) });
+    }
+  }
+  check(set, `7.5: every cell over the 48 states and the District falls in exactly one region (${cells.length} cells)`, none.length === 0 && cells.length > 200000, [...new Set(none)].join(', '));
+  const count = (list) => { const n = {}; for (const cell of list) n[cell.region] = (n[cell.region] ?? 0) + 1; return n; };
+  const over = count(cells.filter((cell) => cell.cloud >= OVERCAST));
+  const order = Object.entries(over).sort((a, b) => b[1] - a[1]);
+  const said = order.map(([name, n]) => `${name} ${n}`).join(', ');
+  check(set, `10.8: cloud, the Great Lakes region holds more cells at ${OVERCAST} percent or more than any other region (${said})`, order[0][0] === 'Great Lakes' && order[0][1] > (order[1]?.[1] ?? 0), said);
+  const west = order.filter(([name]) => WEST.includes(name));
+  const northwest = cells.filter((cell) => cell.region === 'Northwest' && cell.cloud >= OVERCAST);
+  check(set, `10.8: cloud, of the western regions the Northwest holds the most such cells (${northwest.length}), all north of Boise`, west.length > 0 && west[0][0] === 'Northwest' && northwest.length >= 200 && northwest.every((cell) => cell.lat > city.Boise.lat), `${west.map(([name, n]) => `${name} ${n}`).join(', ')}; southmost ${Math.min(...northwest.map((cell) => cell.lat)).toFixed(2)}`);
+  const high = cells.filter((cell) => (cell.state === 'MT' || cell.state === 'WY') && cell.cloud >= OVERCAST);
+  const highest = Math.max(...cells.filter((cell) => cell.state === 'MT' || cell.state === 'WY').map((cell) => cell.cloud));
+  check(set, `10.8: cloud, Montana and Wyoming stay under ${OVERCAST} percent (highest ${highest})`, high.length === 0, `${high.length} cells`);
+  const south = cells.filter((cell) => cell.region === 'Southwest' && cell.lat < city.Albuquerque.lat);
+  const most = Math.max(...south.map((cell) => cell.cloud));
+  check(set, `10.8: cloud, cover is ${CLEAR} percent or less in the Southwest south of Albuquerque (${south.length} cells, the highest ${most})`, most <= CLEAR, `${south.filter((cell) => cell.cloud > CLEAR).length} cells above`);
+  const value = (layer, ch, byte) => L[layer].channels[ch].offset + L[layer].channels[ch].step * byte;
+  const got = Object.fromEntries(FIELD_CITIES.map(([name, lat, lon]) => { const q = halfCell(lat, lon, L.temp); return [name, { temp: value('temp', 0, P.temp.at(q.c, q.row)), cloud: P.cloud.at(q.c, q.row), mph: roundHalfUp(Math.hypot(value('wind', 0, P.wind.at(q.c, q.row, 0)), value('wind', 1, P.wind.at(q.c, q.row, 1)))) }]; }));
+  const covered = Object.entries(got).filter(([name]) => name !== 'Atlanta').sort((a, b) => b[1].cloud - a[1].cloud);
+  check(set, '10.8: cloud, Chicago and Seattle are the two most covered listed cities outside the warning, both at 88 percent or more, and no third city is', ['Chicago', 'Seattle'].every((name) => covered.slice(0, 2).some(([n]) => n === name)) && covered[1][1].cloud >= OVERCAST && covered[2][1].cloud < OVERCAST, covered.slice(0, 3).map(([n, v]) => `${n} ${v.cloud}`).join(', '));
+  const chips = MOUNTAIN_WEST_CHIPS.map((name) => [name, got[name]]);
+  const warmest = [...chips].sort((a, b) => b[1].temp - a[1].temp)[0][0];
+  check(set, `10.8: of the Mountain West view's chip cities (${MOUNTAIN_WEST_CHIPS.join(', ')}) El Paso is the warmest and none is above ${CALM_CITY} mph`, warmest === 'El Paso' && chips.every(([, v]) => v.mph <= CALM_CITY), chips.map(([n, v]) => `${n} ${v.temp}° ${v.mph} mph`).join(', '));
+  const windy = count(cells.filter((cell) => cell.mph >= WINDY && !(cell.state === 'GA')));
+  const windOrder = Object.entries(windy).sort((a, b) => b[1] - a[1]);
+  const strongest = cells.filter((cell) => WEST.includes(cell.region)).sort((a, b) => b.mph - a.mph)[0];
+  const ks = cells.filter((cell) => cell.mph >= WINDY && cell.state === 'KS' && cell.lon < -99).length;
+  const ne = cells.filter((cell) => cell.mph >= WINDY && cell.state === 'NE' && cell.lon < -99).length;
+  check(set, `10.8: wind of ${WINDY} mph or more lies over western Kansas (${ks} cells west of 99 west) and western Nebraska (${ne}); outside the warning the Plains holds the most such cells, and the strongest wind of the western regions lies east of Denver`, ks >= 200 && ne >= 200 && windOrder[0][0] === 'Plains' && strongest.lon > city.Denver.lon, `${windOrder.map(([name, n]) => `${name} ${n}`).join(', ')}; strongest at ${strongest.lon.toFixed(1)}`);
+}
+
+// The forecast steps of the day (10.8): 25 hours of five layers, in the form the scheduled job publishes.
+const FORECAST_FIRST = '2026-06-19T02:00:00Z'; // hour 08 of the run of 18 UTC June 18, 2026 (D34)
+const DENVER_HPA_STEPS = [0.00, 0.34, 0.68, 1.02, 1.35, 1.69, 2.03]; // 10.5, steps 1 to 7
+const DENVER_INHG_SHOWN = ['29.92', '29.92', '29.93', '29.94', '29.95', '29.96', '29.97', '29.98']; // 10.5, NOW and steps 1 to 7
+const DENVER_SIX_HOURS = '+0.05'; // 10.5: next 6 hours
+const DENVER_HIGH = 86; // 10.5
+const RING_HOURS = 11; // 10.5: GRID carries sky cover and gust for the twelve ring hours, 8 PM to 7 AM; step 0 is the first
+const RAIN_ENDS_STEP = 2; // 10.8: at step 2 (10 PM) and later the rain rate at Denver is 0
+const DENVER_RAIN_MMH = 1.5; // 10.5: at 8 PM the rain rate comes from step 0 of the rain layer at Denver
+function forecastFields(set, dir, read, index) {
+  const family = index.families.forecast;
+  const L = FORECAST_META.layers;
+  const names = FORECAST.layers;
+  const hour = (n) => String(FORECAST.firstHour + n).padStart(2, '0');
+  const listed = family.files.every((f, n) => ms(f.valid) === ms(FORECAST_FIRST) + n * 3600000 && JSON.stringify(f.files) === JSON.stringify(names.map((layer) => `forecast/${family.run}/${layer}-f${hour(n)}.png`)) && f.files.every((path) => existsSync(join(dir, 'fields', path))));
+  check(set, `fields: forecast, run ${FORECAST.run}, ${FORECAST.steps} steps an hour apart from 02 UTC June 19, each with rain, temp, wind, cloud, pres named by the hour of the run (f08 to f32), all there`, family.run === FORECAST.run && family.files.length === FORECAST.steps && listed && family.meta === `forecast/${family.run}/meta.json`);
+  if (!listed) return;
+  const meta = read(`fields/${family.meta}`);
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-forecast-meta.json')), meta, '', out);
+  check(set, 'shape: the forecast meta.json is the data repo file\'s, key for key, with the same grid and layers, its own run, and source authored', out.length === 0 && meta.authored === true && meta.run === family.run && meta.source === 'authored' && JSON.stringify(meta.grid) === JSON.stringify(FORECAST_META.grid) && JSON.stringify(meta.layers) === JSON.stringify(L), out.join('; '));
+  const now = read(`fields/${index.families.now.meta}`);
+  check(set, 'fields: the now meta.json carries its own run and valid hour, and source authored', now.run === index.families.now.run && now.valid === index.families.now.valid && now.source === 'authored', `${now.run}, ${now.valid}, ${now.source}`);
+  const form = (p, layer, colour) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === colour && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain;
+  const value = (layer, ch, byte) => L[layer].channels[ch].offset + L[layer].channels[ch].step * byte;
+  const denver = PLACE_OF['denver-co'];
+  const hourly = read('hourly/denver-co.json').properties.periods;
+  const grid = read('grid/denver-co.json').properties;
+  const c = halfCell(denver.latitude, denver.longitude, L.temp);
+  const q = halfCell(denver.latitude, denver.longitude, L.pres);
+  const steps = family.files.map((f, n) => {
+    const P = Object.fromEntries(names.map((layer, i) => [layer, readPng(join(dir, 'fields', f.files[i]))]));
+    const ok = form(P.rain, L.rain, 0) && form(P.temp, L.temp, 0) && form(P.cloud, L.cloud, 0) && form(P.wind, L.wind, 2) && form(P.pres, L.pres, 2);
+    check(set, `fields: forecast step ${n} (f${hour(n)}): rain, temp and cloud grey 900 by 530, wind RGB 900 by 530, pres RGB 450 by 265, IHDR IDAT IEND alone`, ok);
+    const east = value('wind', 0, P.wind.at(c.c, c.row, 0));
+    const north = value('wind', 1, P.wind.at(c.c, c.row, 1));
+    return { P, valid: ms(f.valid), rain: value('rain', 0, P.rain.at(c.c, c.row)), temp: value('temp', 0, P.temp.at(c.c, c.row)), east, north, gust: value('wind', 2, P.wind.at(c.c, c.row, 2)), cloud: value('cloud', 0, P.cloud.at(c.c, c.row)), hPa: L.pres.channels[0].offset + L.pres.channels[0].step * (P.pres.at(q.c, q.row, 0) * 256 + P.pres.at(q.c, q.row, 1)), blue: P.pres.at(q.c, q.row, 2) };
+  });
+  // Step 0 is valid at the hour of the `now` family, and holds the same values: the table of 10.8.
+  const nowP = Object.fromEntries(['temp', 'wind', 'cloud', 'pres'].map((n, i) => [n, readPng(join(dir, 'fields', index.families.now.files[i].path))]));
+  const same = [];
+  for (const [name, lat, lon] of FIELD_CITIES) {
+    const a = halfCell(lat, lon, L.temp);
+    const b = halfCell(lat, lon, L.pres);
+    const eq = steps[0].P.temp.at(a.c, a.row) === nowP.temp.at(a.c, a.row) && steps[0].P.cloud.at(a.c, a.row) === nowP.cloud.at(a.c, a.row) && [0, 1, 2].every((ch) => steps[0].P.wind.at(a.c, a.row, ch) === nowP.wind.at(a.c, a.row, ch)) && [0, 1, 2].every((ch) => steps[0].P.pres.at(b.c, b.row, ch) === nowP.pres.at(b.c, b.row, ch));
+    if (!eq) same.push(name);
+  }
+  check(set, `10.8: forecast step 0 is valid at the hour of the now fields (${index.families.now.valid}) and holds the table's values at each of the ${FIELD_CITIES.length} listed cities`, steps[0].valid === ms(index.families.now.valid) && same.length === 0, same.join(', '));
+  check(set, `10.5: forecast step 0, the rain layer at Denver reads ${DENVER_RAIN_MMH} mm per hour`, steps[0].rain === DENVER_RAIN_MMH, `${steps[0].rain}`);
+  const wet = steps.map((v, n) => [n, v.rain]).filter(([n, rain]) => n >= RAIN_ENDS_STEP && rain !== 0);
+  check(set, `10.8: at step ${RAIN_ENDS_STEP} (10 PM) and each of the ${FORECAST.steps - RAIN_ENDS_STEP - 1} later steps the rain rate at Denver is 0`, wet.length === 0, wet.map(([n, rain]) => `step ${n} ${rain}`).join(', '));
+  steps.forEach((v, n) => {
+    if (n === 0) return;
+    const period = hourly.find((p) => ms(p.startTime) === v.valid);
+    const mph = Number(/\d+/.exec(period.windSpeed)[0]);
+    check(set, `10.8: forecast step ${n}, the temp field at Denver is within 1 degree of HOURLY's ${period.temperature}°, and the wind is HOURLY's ${period.windSpeed} from the west`, Math.abs(v.temp - period.temperature) <= 1 && roundHalfUp(Math.hypot(v.east, v.north)) === mph && v.north === 0 && v.east > 0 && v.gust >= mph, `${v.temp}°, east ${v.east}, north ${v.north}, gust ${v.gust}`);
+  });
+  const ring = steps.slice(1, RING_HOURS + 1);
+  const cover = ring.map((v) => [v.cloud, entryAt(grid.skyCover, v.valid).value, v.gust, roundHalfUp(kmhToMph(entryAt(grid.windGust, v.valid).value))]);
+  check(set, `10.5: at the ${ring.length} hours after step 0 the cloud field at Denver is GRID's sky cover and the gust GRID's, no higher than 15 mph`, cover.every(([cloud, sky, gust, gridGust]) => cloud === sky && gust === gridGust && gust <= 15), JSON.stringify(cover));
+  const high = Math.max(...steps.map((v) => roundHalfUp(v.temp)));
+  check(set, `10.5: the warmest forecast step at Denver shows ${DENVER_HIGH}°, the day's high`, high === DENVER_HIGH, `${high}`);
+  const change = DENVER_HPA_STEPS.map((_, i) => Math.round((steps[i + 1].hPa - steps[0].hPa) * 100) / 100);
+  check(set, `10.5: the pres field at Denver changes from step 0 by ${DENVER_HPA_STEPS.map((x) => x.toFixed(2)).join(', ')} hPa at steps 1 to 7, and blue is 0`, JSON.stringify(change) === JSON.stringify(DENVER_HPA_STEPS) && steps.every((v) => v.blue === 0) && DENVER_HPA_STEPS.every((x, i) => DENVER_HPA_CHANGE[i + 1] === x), change.join(', '));
+  const shown = steps.slice(0, DENVER_INHG_SHOWN.length).map((v) => paToInHg(v.hPa * 100).toFixed(2));
+  const six = paToInHg((steps[6].hPa - steps[0].hPa) * 100);
+  check(set, `10.5: the pressure columns show ${DENVER_INHG_SHOWN.join(', ')}, and the next 6 hours ${DENVER_SIX_HOURS} in`, JSON.stringify(shown) === JSON.stringify(DENVER_INHG_SHOWN) && `+${six.toFixed(2)}` === DENVER_SIX_HOURS, `${shown.join(', ')}; ${six.toFixed(3)}`);
+  // No step may put a headline city off the scale of its layer, or leave a cell without a value.
+  const offScale = [];
+  steps.forEach((v, n) => { for (const [name, lat, lon] of FIELD_CITIES) { const a = halfCell(lat, lon, L.temp); if (v.P.temp.at(a.c, a.row) === L.temp.noData || v.P.cloud.at(a.c, a.row) > L.cloud.channels[0].highest || v.P.rain.at(a.c, a.row) === L.rain.noData) offScale.push(`${name} step ${n}`); } });
+  check(set, 'fields: forecast, every step holds a value on the scale at each listed city', offScale.length === 0, offScale.join(', '));
+}
+
+// The storm blocks (8.5, 10.7), in the forms of lab/sources/RECORD.md: the list, and for each warning one PNG and one JSON.
+// Recorded shapes: a list and a block the job built on the runner from its test feed (ids `ktst-...`), Dec 5, 2026.
+const DAY_STORM = { id: 'kffc-sv-0142', time: '2026-06-19T01:36:00Z', stamp: '20260619T0136Z', box: { west: -84.83, south: 33.32, east: -83.53, north: 34.4 }, columns: 130, rows: 108, gust: 70, hail: 1, threat: 'CONSIDERABLE' }; // 10.3, 10.7, and the worked box of RECORD.md
+const BLOCK_AGE_MINUTES = [4, 20]; // 8.5: a block is seen some minutes old; past 20 its time is shown (6.5)
+function stormFields(set, dir, read, index, instant, isDayStorm) {
+  const family = index.families.storms;
+  check(set, 'fields: storms, index.json lists the family and storms/index.json is there', Boolean(family) && existsSync(join(dir, 'fields', 'storms', 'index.json')));
+  if (!family) return;
+  const list = read('fields/storms/index.json');
+  const warnings = read('alerts.json').features.filter((f) => STORM_KINDS.includes(f.properties.event));
+  const out = [];
+  shapeDiff(readJson(join(SHAPES, 'fields-storms-index-listed.json')), list, '', out);
+  check(set, 'shape: fields/storms/index.json is the data repo file\'s, key for key', out.length === 0 && list.authored === true && list.schema === 1 && list.blocksBuilt === true && family.blocksBuilt === true, out.join('; '));
+  check(set, `fields: storms, one storm for each of the ${warnings.length} warnings of ALERTS, and the count says so`, list.storms.length === warnings.length && list.activeWarnings === warnings.length && family.activeWarnings === warnings.length, `${list.storms.length} storms`);
+  const named = [{ path: 'storms/index.json' }, ...list.storms.flatMap((s) => [{ path: s.block.levels }, { path: s.block.json }])];
+  check(set, 'fields: storms, the family in index.json names the list and each block\'s two files, and no more', JSON.stringify(family.files.map((f) => f.path)) === JSON.stringify(named.map((f) => f.path)) && family.files.every((f) => existsSync(join(dir, 'fields', f.path))));
+  list.storms.forEach((s, n) => {
+    const p = warnings[n].properties;
+    const par = p.parameters;
+    const parts = par.VTEC[0].replace(/^\/|\/$/g, '').split('.');
+    const id = [parts[2], parts[3], parts[5]].join('-').toLowerCase();
+    const ring = warnings[n].geometry.coordinates[0];
+    const numberOf = (list0) => (list0 ? Number(/(\d*\.?\d+)/.exec(list0[0])?.[1]) : null);
+    check(set, `8.1: storm ${s.id} carries the warning's tracking code, kind, sent, ends, threat, gust, hail and polygon`, s.id === id && s.trackingCode === par.VTEC[0] && s.kind === p.event && s.sent === p.sent && s.ends === p.ends
+      && s.damageThreat === ((par.tornadoDamageThreat ?? par.thunderstormDamageThreat ?? [null])[0]) && s.maxWindGust === numberOf(par.maxWindGust) && s.maxHailSize === numberOf(par.maxHailSize) && JSON.stringify(s.polygon) === JSON.stringify(ring.map(([x, y]) => [x, y])), JSON.stringify({ ...s, polygon: undefined }));
+    const block = read(`fields/${s.block.json}`);
+    const shape = [];
+    shapeDiff(readJson(join(SHAPES, 'fields-storm-block.json')), block, '', shape);
+    check(set, `shape: ${s.block.json} is the data repo file's, key for key`, shape.length === 0 && block.authored === true && block.profile.length === HEIGHTS.length, shape.join('; '));
+    const stamp = block.time.replace(/[-:]/g, '').slice(0, 13);
+    const age = (instant - ms(block.time)) / 60000;
+    check(set, `fields: storm ${s.id}, the two files are named by the storm id and the block time, cut to the minute, and the list says the same time`, s.block.levels === `storms/${id}/${stamp}Z-levels.png` && s.block.json === `storms/${id}/${stamp}Z.json` && s.blockTime === block.time && block.id === id, `${s.block.levels}, ${block.time}`);
+    check(set, `times: storm ${s.id}, the block is ${BLOCK_AGE_MINUTES[0]} to ${BLOCK_AGE_MINUTES[1]} minutes older than the instant, and not older than the warning by more than a scan`, age >= BLOCK_AGE_MINUTES[0] && age <= BLOCK_AGE_MINUTES[1] && ms(block.time) >= ms(p.sent) - STORM_AUTHORED.scanMinutes * 60000, `${age} minutes`);
+    const box = boxFor(ring);
+    check(set, `8.5: storm ${s.id}, the box is the polygon's, grown 30 km a side and made square: ${box.columns} by ${box.rows} cells of 0.01 degree`, JSON.stringify(block.box) === JSON.stringify({ west: box.west, south: box.south, east: box.east, north: box.north }) && block.columns === box.columns && block.rows === box.rows && block.cellDegrees === 0.01 && block.sideKm === box.sideKm && box.sideKm >= 120 && box.sideKm <= 300, JSON.stringify(block.box));
+    check(set, `8.5: storm ${s.id}, the 33 heights, the scale and the layout are the job's`, JSON.stringify(block.heightsMetres) === JSON.stringify(HEIGHTS) && block.levelsPresent === 33 && JSON.stringify(block.scale) === JSON.stringify(STORM_SCALE) && block.layout.slices === 33 && block.layout.sliceColumns === box.columns && block.layout.order === 'lowest level first, left to right' && block.layout.rowOrder === 'north to south');
+    const png = readPng(join(dir, 'fields', s.block.levels));
+    const form = png.columns === 33 * box.columns && png.rows === box.rows && png.depth === 8 && png.colour === 0 && png.interlace === 0 && png.order === 'IHDR IDAT IEND' && png.plain;
+    check(set, `fields: storm ${s.id}, the levels PNG is ${33 * box.columns} by ${box.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, form, `${png.columns} by ${png.rows}`);
+    if (!form) return;
+    const bytes = new Uint8Array(png.columns * png.rows);
+    for (let row = 0; row < png.rows; row += 1) for (let c = 0; c < png.columns; c += 1) bytes[row * png.columns + c] = png.at(c, row);
+    const prof = profileOf(bytes, { ...box }, ring);
+    check(set, `8.5: storm ${s.id}, the profile in the JSON is the one the PNG gives: strongest echo, area at 20 dBZ or more and its centre, for each of 33 levels`, JSON.stringify(prof) === JSON.stringify(block.profile));
+    const km = (r) => r.heightMetres / 1000;
+    const strongest = Math.max(...prof.map((r) => r.maxDbz ?? -99));
+    const atStrongest = prof.filter((r) => r.maxDbz === strongest).map(km);
+    check(set, `10.7: storm ${s.id}, the strongest echo is ${STORM_AUTHORED.strongestDbz} dBZ and lies between ${STORM_AUTHORED.strongestKm[0]} and ${STORM_AUTHORED.strongestKm[1]} km`, strongest === STORM_AUTHORED.strongestDbz && atStrongest.every((h) => h >= STORM_AUTHORED.strongestKm[0] && h <= STORM_AUTHORED.strongestKm[1]), `${strongest} dBZ at ${atStrongest.join(', ')} km`);
+    const widest = Math.max(...prof.map((r) => r.areaKm2));
+    const atWidest = prof.filter((r) => r.areaKm2 === widest).map(km);
+    check(set, `10.7: storm ${s.id}, the profile is widest between ${STORM_AUTHORED.widestKm[0]} and ${STORM_AUTHORED.widestKm[1]} km`, atWidest.every((h) => h >= STORM_AUTHORED.widestKm[0] && h <= STORM_AUTHORED.widestKm[1]) && prof.filter((r) => km(r) < STORM_AUTHORED.widestKm[0] || km(r) > STORM_AUTHORED.widestKm[1]).every((r) => r.areaKm2 < widest), `${widest} square km at ${atWidest.join(', ')} km`);
+    const above = prof.filter((r) => km(r) >= STORM_AUTHORED.anvilAboveKm && r.centre);
+    const northeast = above.every((r, i) => i === 0 || (r.centre[0] > above[i - 1].centre[0] && r.centre[1] > above[i - 1].centre[1]));
+    // The anvil's own cells: echo outside the polygon's rim, on the level at 13 km, counted on each side of the storm's centre.
+    const k13 = HEIGHTS.indexOf(13000);
+    const mid = prof[0].centre;
+    let ne = 0;
+    let sw = 0;
+    for (let row = 0; row < box.rows; row += 1) for (let c = 0; c < box.columns; c += 1) if (bytes[row * png.columns + k13 * box.columns + c]) { if (cellLon(box, c) > mid[0] && cellLat(box, row) > mid[1]) ne += 1; if (cellLon(box, c) < mid[0] && cellLat(box, row) < mid[1]) sw += 1; }
+    check(set, `10.7: storm ${s.id}, above ${STORM_AUTHORED.anvilAboveKm} km the echo spreads to the northeast: each level's centre lies north and east of the one under it, and at 13 km more echo lies northeast than southwest`, above.length >= 3 && northeast && ne > 2 * sw, `${above.length} levels, ${ne} cells northeast, ${sw} southwest`);
+    const tops = prof.filter((r) => r.maxDbz !== null && r.maxDbz >= TOP_DBZ).map(km);
+    const top = Math.max(...tops);
+    const next = HEIGHTS.map((h) => h / 1000).find((h) => h > top);
+    check(set, `10.7: storm ${s.id}, echoTopKm is ${STORM_AUTHORED.echoTopKm} in the block and in the list, and the levels agree: 18 dBZ at ${top} km, none at ${next} km`, block.echoTopKm === STORM_AUTHORED.echoTopKm && s.echoTopKm === STORM_AUTHORED.echoTopKm && top <= block.echoTopKm && block.echoTopKm < next, `top level ${top}`);
+    check(set, `10.7: storm ${s.id}, no ProbSevere match: no flash rate, no motion`, block.flashRate === null && block.motion === null && s.probSevere === null);
+    let outside = 0;
+    for (let row = 0; row < box.rows; row += 1) for (let c = 0; c < box.columns; c += 1) if (bytes[row * png.columns + c] && !insidePolygon(ring, cellLon(box, c), cellLat(box, row))) outside += 1;
+    check(set, `agree: storm ${s.id}, the lowest level's echo lies inside the warning's polygon, where the rain field has the storm's rain`, outside === 0 && prof[0].maxDbz >= 50, `${outside} cells outside, ${prof[0].maxDbz} dBZ`);
+    if (isDayStorm) check(set, '10.3, 10.7: the storm of the day is kffc-sv-0142, block time 2026-06-19T01:36:00Z, box 130 by 108 from -84.83, 33.32 to -83.53, 34.40, gust 70, hail 1.00, threat CONSIDERABLE', s.id === DAY_STORM.id && block.time === DAY_STORM.time && s.block.levels === `storms/${DAY_STORM.id}/${DAY_STORM.stamp}-levels.png` && JSON.stringify(block.box) === JSON.stringify(DAY_STORM.box) && block.columns === DAY_STORM.columns && block.rows === DAY_STORM.rows && s.maxWindGust === DAY_STORM.gust && s.maxHailSize === DAY_STORM.hail && s.damageThreat === DAY_STORM.threat);
+  });
+}
+
 function rainFields(set, dir, read, instant, expect, alerts) {
   const index = read('fields/index.json');
   const layer = RAIN_META.layers.rain;
@@ -358,6 +566,10 @@ function rainFields(set, dir, read, instant, expect, alerts) {
   const pngs = files.map((f) => readPng(join(dir, 'fields', f.path)));
   check(set, `fields: each rain PNG is ${layer.columns} by ${layer.rows}, grey, 8 bits, not interlaced, IHDR IDAT IEND alone`, pngs.every((p) => p.columns === layer.columns && p.rows === layer.rows && p.depth === 8 && p.colour === 0 && p.interlace === 0 && p.order === 'IHDR IDAT IEND' && p.plain));
   if (index.families.now) nowFields(set, dir, read, index.families.now);
+  stormFields(set, dir, read, index, instant, set === 'day' || set.endsWith('rainbow'));
+  if (index.families.forecast) forecastFields(set, dir, read, index);
+  if (set === 'day') regionLines(set, dir, index);
+  else if (set === 'day') check(set, 'fields: forecast, the family is listed in index.json', false);
   const newest = pngs[pngs.length - 1];
   const place = PLACE_OF[expect.saved[0]];
   const cell = halfCell(place.latitude, place.longitude);
