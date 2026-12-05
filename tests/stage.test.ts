@@ -7,7 +7,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
 import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
 import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
@@ -542,9 +542,10 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s MEASURED share of the plate\'s width (D77, D111: 0.68, iPad 0.64) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111: 0.68; iPad\'s MEASURED 0.64 is held until the move between layouts is ruled) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
-    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
+    expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.68, iphone: 0.68 });
+    expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
     expect(ICON_GAP_SHARE).toBe(0.02);
     expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.14, 9);
     for (const layout of LAYOUTS) {
