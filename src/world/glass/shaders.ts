@@ -455,7 +455,7 @@ uniform float uRadiusBlend;
 // by how near each one's own turn is to the least (over the same named distance a face's radius turns by), so the
 // face is a function of the ray alone and runs unbroken from one lobe into the next. The way outward is the mean of
 // the lobes' own ways each at its own length (nothing on a lobe's middle), so it does not spin about a lobe's middle.
-uniform vec4 uOneShell;
+uniform vec4 uOneShell; uniform float uRimWhole;
 float shellFace(vec3 q, vec3 V, out vec3 across, out float radius){
   vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
   float turn = 1e3; float least = 1e3;
@@ -469,6 +469,24 @@ float shellFace(vec3 q, vec3 V, out vec3 across, out float radius){
   // Between two lobes' middles their ways outward cancel and the way spins about that point: there the shell is
   // flat to the eye, over a named length of the mean.
   return clamp(turn, 0.0, 1.0) * smoothstep(0.0, uOneShell.w, length(g) / max(ws, 1e-6));
+}
+// rimBehind: a lobe's rim is not drawn where a nearer lobe's face covers it. The point's own lobe is the one whose
+// round face it stands nearest. Each other lobe counts by two soft shares: how near the point stands to that lobe's
+// round face (whole on it, none a named distance off, so only the meeting of the two counts and the answer has no
+// hard edge on a face), and how much nearer the eye that lobe's centre stands than the own lobe's. Where both hold
+// the own lobe is the one that passes behind: its wall thins into the meeting as a seam's does, and its rim ends
+// there. The nearer lobe's rim stays whole and thick over it. Two lobes equally near pass behind neither: both rims
+// stand, and the meeting is a thick fold.
+float rimBehind(vec3 p, vec3 V){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 Vl = mat3(uInvModel) * V;
+  float d1 = 1e3; float z1 = 0.0;
+  for(int i = 0; i < NL; i++){ float d = abs(length(pl - uLobe[i].xyz) - uLobe[i].w); if(d < d1){ d1 = d; z1 = dot(uLobe[i].xyz, Vl); } }
+  float behind = 0.0;
+  for(int i = 0; i < NL; i++){
+    float d = abs(length(pl - uLobe[i].xyz) - uLobe[i].w);
+    behind = max(behind, (1.0 - smoothstep(0.0, ${GLASS.rimCover.closeM.toFixed(4)}, d - d1)) * smoothstep(${GLASS.rimCover.nearM[0].toFixed(4)}, ${GLASS.rimCover.nearM[1].toFixed(4)}, z1 - dot(uLobe[i].xyz, Vl)));
+  }
+  return behind;
 }
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
 // own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
@@ -613,7 +631,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   // part of its length and at the named share over the next, so no crease reads as a ball's whole outline.
   fold *= mix(1.0, whole, uOneShell.x);
 #endif
-  float seamAt = 0.0;
+  float seamAt = 0.0; float rimBack = 0.0;
   float sunFar = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
@@ -648,6 +666,10 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   seamAt = max(seamAt, bodyBeside);
   float seamOwn = seamAt; // kept for the outline's cover: a lobe's own outline before another lobe is no outline of the body
 ${own.outlinePx ? OUTLINE_BEYOND.slice(1) : ''}  seamAt *= 1.0 - uOneShell.x; // one shell: no lobe's edge inside the body is a wall's edge, so none is a seam of the wall
+  // A nearer lobe's rim stays whole and thick over the lobes behind it (the lead's D221), by a named share: its wall is
+  // not drawn thin as a seam there, and a covered lobe's outline behind it changes nothing on its face. The one seam
+  // left is the lobe's that passes behind, where it meets the nearer lobe's face (rimBehind).
+  rimBack = rimBehind(Wp, V) * uRimWhole; seamAt = mix(seamAt, rimBack, uRimWhole);
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
   vec2 ub = proj(Wp + No * (inM * uSeamOut.x + uSeamOut.y)); vec2 ud = vec2(uSeamSoft) / uRT;
@@ -672,6 +694,9 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
   // and the first line keeps its named share.
   vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);
+  // A lobe that passes behind a nearer one draws no line of its own at the meeting (no thin wire beside the nearer
+  // lobe's rim): its first line keeps a named share there.
+  keep.x *= mix(1.0, ${GLASS.rimCover.line.toFixed(4)}, rimBack);
   // The sun's light is many times the sky's: its lines take the thin parts of the shapes alone (the first line's
   // crisp part, the band's leading peak, the second line), so no shoulder or plateau of them clips to a pale band
   // and the wall stays clear between its lines on the sun's side too.

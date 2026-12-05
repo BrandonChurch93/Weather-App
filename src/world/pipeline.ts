@@ -247,7 +247,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   // numbers. The shape's (the lobes, the model, the union's roundness) stay here.
   const vapOwn = vapourUniforms({ seed, widthM: W, lowM: cloud.yMin, heightM: cloudH, kind: 'rainbow' });
   const vapU = {
-    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK }, uOneShell: { value: new THREE.Vector4(GLASS.oneShell.wall, GLASS.oneShell.sheen, GLASS.oneShell.side, GLASS.oneShell.calm) },
+    uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel }, uLobeK: { value: GLASS.smoothK }, uRimWhole: { value: GLASS.rimWhole }, uOneShell: { value: new THREE.Vector4(GLASS.oneShell.wall, GLASS.oneShell.sheen, GLASS.oneShell.side, GLASS.oneShell.calm) },
     ...vapOwn,
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
