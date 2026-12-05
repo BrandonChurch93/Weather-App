@@ -1,0 +1,349 @@
+// The check the Phase 1 gate asks for: every address opens on the three
+// reference frames. Run it alone with
+//   node tests/every-address.mjs            (uses dist/; add --build to build first)
+// It opens each of the 16 screens and the Sources page on a fresh page at
+// desktop 1408 x 792, ipad 1194 x 834 and iphone 393 x 852 in `capture`,
+// in the `#/` form and, once per size, as a real path. It fails on any
+// console error, page error or outside call, checks the shared controls
+// that belong on the screen, measures every touch target, and writes one
+// still each under out/work/addresses/ with a record, every-address.json.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { withApp } from '../tools/lib/browser.mjs';
+import { ROOT, readJson } from '../tools/lib/facts.mjs';
+
+if (process.argv.includes('--build')) {
+  const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+
+const config = readJson('config/showcase.json');
+const OUT = join(ROOT, 'out', 'work', 'addresses');
+mkdirSync(OUT, { recursive: true });
+
+const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
+const SCREENS = [
+  { name: '01-now', route: '', tab: 'Now', back: null },
+  { name: '02-tonight', route: 'tonight', tab: 'Now', back: '‹ Now' },
+  { name: '03-week', route: 'week', tab: 'Now', back: '‹ Now' },
+  ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: '‹ Now', row: route })),
+  ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
+  { name: '13-storm', route: 'storm', tab: 'Map', back: '‹ Map' },
+  { name: '14-warning', route: 'warning', tab: 'Map', back: '‹ Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
+  { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill', 'search-field'] },
+  { name: '16-places', route: 'places', tab: 'Places', back: null },
+  { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
+];
+const SIZES = ['desktop', 'ipad', 'iphone'];
+
+/** Reads what the page shows: the layout, the route, the controls and every touch target. */
+const readPage = () => {
+  const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+  const face = document.querySelector('[data-interface]');
+  const box = (el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left - frame.left, y: r.top - frame.top, width: r.width, height: r.height };
+  };
+  const part = (name) => {
+    const el = face.querySelector(`[data-part="${name}"]`);
+    return el ? { ...box(el), text: el.textContent.trim() } : null;
+  };
+  return {
+    frame: { width: frame.width, height: frame.height },
+    layout: face.dataset.layout,
+    route: face.dataset.route,
+    scale: Number(face.dataset.scale),
+    tabPill: part('tab-pill'),
+    lit: face.querySelector('[data-part="tab-pill"] [aria-current="page"]')?.textContent ?? null,
+    backPill: part('back-pill'),
+    search: part('search-field'),
+    searchWords: face.querySelector('[data-part="search-field"] input')?.getAttribute('placeholder') ?? face.querySelector('[data-part="search-field"] button')?.getAttribute('aria-label') ?? null,
+    bottomRow: part('bottom-row'),
+    rowLit: face.querySelector('[data-part="bottom-row"] [aria-current="page"]')?.textContent ?? null,
+    title: face.querySelector('[data-title]')?.textContent ?? null,
+    standIn: face.querySelector('[data-standin="screen"]') !== null,
+    targets: Array.from(face.querySelectorAll('[data-target]')).map((el) => ({ of: el.parentElement.dataset.control, ...box(el) })),
+    fields: Array.from(face.querySelectorAll('label[data-control]')).map((el) => ({ of: el.dataset.control, ...box(el) })),
+    drawn: Array.from(face.querySelectorAll('[data-part]')).map((el) => ({ of: el.dataset.part, ...box(el) })),
+    statusBar: face.querySelector('[data-chrome="status-bar"]')?.textContent ?? null,
+  };
+};
+
+const failures = [];
+const record = { sizes: {}, stills: 0 };
+const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
+
+await withApp(async ({ browser, origin }) => {
+  const openAt = async (size, url, viewport) => {
+    const preset = config.sizes[size];
+    const context = await browser.newContext({ viewport: viewport ?? { width: preset.width, height: preset.height }, deviceScaleFactor: preset.pixelRatio });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    page.on('request', (request) => {
+      const target = request.url();
+      if (!target.startsWith(origin) && !target.startsWith('data:') && !target.startsWith('blob:')) problems.push(`outside call: ${target}`);
+    });
+    await page.goto(`${origin}${url}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 60000 });
+    await page.evaluate(() => window.drawn.ready);
+    await page.evaluate(() => window.drawn.frame(0));
+    return { page, context, problems };
+  };
+
+  for (const size of SIZES) {
+    const preset = config.sizes[size];
+    record.sizes[size] = {};
+    for (const screen of SCREENS) {
+      const label = `${size} ${screen.name}`;
+      const fail = (text) => failures.push(`${label}: ${text}`);
+      const query = ['mode=capture', `size=${size}`, screen.query].filter(Boolean).join('&');
+      const { page, context, problems } = await openAt(size, `/index.html?${query}#/${screen.route}`);
+      const seen = await page.evaluate(readPage);
+      const info = await page.evaluate(() => window.drawn.info());
+      await page.screenshot({ path: join(OUT, `${size}-${screen.name}.png`), type: 'png' });
+      record.stills += 1;
+      record.sizes[size][screen.name] = { layout: seen.layout, lit: seen.lit, back: seen.backPill?.text ?? null, row: seen.rowLit, targets: seen.targets.length, problems };
+
+      for (const problem of problems) fail(problem);
+      if (seen.route !== (screen.route || 'now')) fail(`drew ${seen.route}`);
+      if (seen.layout !== size) fail(`layout ${seen.layout}`);
+      if (!near(seen.frame.width, preset.width) || !near(seen.frame.height, preset.height)) fail(`frame ${seen.frame.width} x ${seen.frame.height}`);
+      if (!near(seen.scale, 1, 0.0001)) fail(`scale ${seen.scale}`);
+      if (info.format.pixelWidth !== preset.picture.width || info.format.pixelHeight !== preset.picture.height) fail(`picture ${info.format.pixelWidth} x ${info.format.pixelHeight}`);
+      if (!seen.title) fail('no block naming the screen');
+
+      const hidden = size === 'iphone' ? screen.hiddenOnPhone ?? [] : [];
+      // The tab pill and the tab lit.
+      if (hidden.includes('tab-pill')) {
+        if (seen.tabPill) fail('the tab pill should be hidden');
+      } else if (!seen.tabPill) fail('no tab pill');
+      else {
+        if (seen.lit !== screen.tab) fail(`tab lit: ${seen.lit}, wanted ${screen.tab}`);
+        if (seen.tabPill.text !== 'NowMapPlaces') fail(`tab words: ${seen.tabPill.text}`);
+        if (!near(seen.tabPill.height, 44)) fail(`tab pill ${seen.tabPill.height} px tall`);
+        if (!near(seen.tabPill.x + seen.tabPill.width / 2, preset.width / 2)) fail('tab pill off centre');
+        const wantTop = size === 'iphone' ? preset.height - 22 - 44 : preset.marginPx;
+        if (!near(seen.tabPill.y, wantTop)) fail(`tab pill top ${seen.tabPill.y}, wanted ${wantTop}`);
+      }
+      // The Back pill and its word.
+      const top = size === 'iphone' ? 60 : preset.marginPx;
+      if (screen.back === null || hidden.includes('back-pill')) {
+        if (seen.backPill) fail(`a Back pill reading ${seen.backPill.text}`);
+      } else if (!seen.backPill) fail('no Back pill');
+      else {
+        if (seen.backPill.text !== screen.back) fail(`Back pill reads ${seen.backPill.text}`);
+        if (!near(seen.backPill.x, preset.marginPx) || !near(seen.backPill.y, top) || !near(seen.backPill.height, 44)) fail(`Back pill at ${seen.backPill.x}, ${seen.backPill.y}, ${seen.backPill.height} tall`);
+      }
+      // The search field or the round button.
+      if (hidden.includes('search-field')) {
+        if (seen.search) fail('the search button should be hidden');
+      } else if (!seen.search) fail('no search field');
+      else {
+        const open = screen.route === '' || screen.route === 'search';
+        const width = size === 'iphone' ? 44 : open ? 300 : 236;
+        if (seen.searchWords !== 'Search a city') fail(`search words: ${seen.searchWords}`);
+        if (!near(seen.search.width, width) || !near(seen.search.height, 44)) fail(`search ${seen.search.width} x ${seen.search.height}`);
+        if (!near(seen.search.x + seen.search.width, preset.width - preset.marginPx) || !near(seen.search.y, top)) fail(`search at ${seen.search.x}, ${seen.search.y}`);
+      }
+      // The bottom row of the reading pages.
+      if (screen.row) {
+        if (!seen.bottomRow) fail('no bottom row');
+        else {
+          if (seen.bottomRow.text !== 'WindHumidityPressureSunMoon') fail(`bottom row words: ${seen.bottomRow.text}`);
+          if ((seen.rowLit ?? '').toLowerCase() !== screen.row) fail(`bottom row lit: ${seen.rowLit}`);
+          const wantY = { desktop: 715, ipad: 763, iphone: 742 }[size];
+          if (!near(seen.bottomRow.y, wantY)) fail(`bottom row top ${seen.bottomRow.y}, wanted ${wantY}`);
+          if (size === 'iphone' ? !near(seen.bottomRow.x + seen.bottomRow.width / 2, preset.width / 2) : !near(seen.bottomRow.x, preset.marginPx)) fail(`bottom row x ${seen.bottomRow.x}`);
+        }
+      } else if (seen.bottomRow) fail('a bottom row where none belongs');
+      // Every control at least 44 x 44 px; nothing cut by the frame.
+      for (const target of seen.targets) {
+        if (target.width < 43.99 || target.height < 43.99) fail(`target of ${target.of} is ${target.width} x ${target.height}`);
+      }
+      for (const drawn of seen.drawn) {
+        if (drawn.x < -0.5 || drawn.y < -0.5 || drawn.x + drawn.width > preset.width + 0.5 || drawn.y + drawn.height > preset.height + 0.5) fail(`${drawn.of} is cut by the frame`);
+      }
+      await context.close();
+    }
+
+    // The same screen as a real path, where the host sends every path to the app.
+    {
+      const { page, context, problems } = await openAt(size, `/map?mode=capture&size=${size}&layer=wind`);
+      const seen = await page.evaluate(readPage);
+      if (seen.route !== 'map' || problems.length > 0) failures.push(`${size} /map as a real path: drew ${seen.route}; ${problems.join('; ')}`);
+      // Taps: the Places tab, then the Now tab; the address is written in the form seen at load.
+      await page.click('[data-control="tab:places"]');
+      const afterTap = await page.evaluate(() => ({ route: document.querySelector('[data-interface]').dataset.route, path: location.pathname, hash: location.hash }));
+      if (afterTap.route !== 'places' || afterTap.path !== '/places') failures.push(`${size} tap on Places from /map: ${JSON.stringify(afterTap)}`);
+      await context.close();
+    }
+    // An address the app does not know draws Now.
+    {
+      const { page, context } = await openAt(size, `/index.html?mode=capture&size=${size}#/nowhere`);
+      const seen = await page.evaluate(readPage);
+      if (seen.route !== 'now' || seen.lit !== 'Now') failures.push(`${size} unknown address: drew ${seen.route}`);
+      await context.close();
+    }
+  }
+
+  // The layout comes from the frame, not the window: 393 x 852 px inside a 2000 px window draws the iPhone layout.
+  {
+    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=393x852#/', { width: 2000, height: 1200 });
+    const seen = await page.evaluate(readPage);
+    if (seen.layout !== 'iphone' || !near(seen.frame.width, 393)) failures.push(`393 x 852 in a 2000 px window: ${seen.layout}, ${seen.frame.width} wide`);
+    record.inWideWindow = seen.layout;
+    await context.close();
+  }
+  // size= by WxH: Desktop at 200% zoom draws Short; iPad upright draws iPhone at s 1.40.
+  {
+    const { page, context } = await openAt('desktop', '/index.html?mode=capture&size=704x396#/');
+    const seen = await page.evaluate(readPage);
+    if (seen.layout !== 'short') failures.push(`704 x 396: ${seen.layout}`);
+    await context.close();
+    const upright = await openAt('ipad', '/index.html?mode=capture&size=834x1194#/', { width: 834, height: 1194 });
+    const tall = await upright.page.evaluate(readPage);
+    if (tall.layout !== 'iphone' || !near(tall.scale, 1.4, 0.005)) failures.push(`834 x 1194: ${tall.layout} at ${tall.scale}`);
+    await upright.context.close();
+  }
+  // chrome=1 draws the status bar and the home bar on iPhone, with world time and no AM or PM; without it neither is drawn.
+  {
+    const { page, context } = await openAt('iphone', '/index.html?mode=capture&size=iphone&chrome=1#/');
+    const seen = await page.evaluate(readPage);
+    const homeBar = await page.evaluate(() => {
+      const el = document.querySelector('[data-chrome="home-bar"]');
+      const frame = document.querySelector('[data-frame="app"]').getBoundingClientRect();
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { width: r.width, height: r.height, overBottom: frame.bottom - r.bottom };
+    });
+    if (!seen.statusBar || !seen.statusBar.startsWith('7:42')) failures.push(`chrome=1 status bar: ${seen.statusBar}`);
+    if (!homeBar || homeBar.width !== 134 || homeBar.height !== 5 || homeBar.overBottom !== 8) failures.push(`chrome=1 home bar: ${JSON.stringify(homeBar)}`);
+    await page.screenshot({ path: join(OUT, 'iphone-01-now-chrome.png'), type: 'png' });
+    record.chrome = { statusBar: seen.statusBar, homeBar };
+    await context.close();
+    const plain = await openAt('iphone', '/index.html?mode=capture&size=iphone#/');
+    if (await plain.page.evaluate(() => document.querySelector('[data-chrome]') !== null)) failures.push('device bars drawn without chrome=1');
+    await plain.context.close();
+  }
+  // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
+  {
+    const { page, context, problems } = await openAt('desktop', '/index.html?mode=capture&size=desktop#/wind');
+    const where = () => page.evaluate(() => `${document.querySelector('[data-interface]').dataset.route} ${location.pathname}${location.hash}`);
+    const steps = [];
+    await page.keyboard.press('/');
+    steps.push(await where());
+    await page.keyboard.type('den');
+    steps.push(await page.evaluate(() => new URLSearchParams(location.search).get('q')));
+    await page.keyboard.press('Escape');
+    steps.push(await where());
+    await page.click('[data-control="page:moon"]');
+    steps.push(await where());
+    await page.click('[data-control="back"]');
+    steps.push(await where());
+    await page.click('[data-control="tab:map"]');
+    steps.push(await where());
+    await page.goBack();
+    steps.push(await where());
+    // R09: with the bottom row in focus, Right moves one page along it and the focus stays in the row.
+    await page.goto(`${origin}/index.html?mode=capture&size=desktop#/wind`);
+    await page.reload({ waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
+    await page.focus('[data-control="page:wind"]');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    steps.push(await where());
+    steps.push(await page.evaluate(() => document.activeElement?.dataset.control ?? null));
+    await page.keyboard.press('ArrowLeft');
+    steps.push(await where());
+    const want = [
+      'search /index.html#/search', 'den', 'wind /index.html#/wind', 'moon /index.html#/moon', 'now /index.html#/', 'map /index.html#/map', 'now /index.html#/',
+      'pressure /index.html#/pressure', 'page:pressure', 'humidity /index.html#/humidity',
+    ];
+    if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`keys and journey: ${JSON.stringify(steps)}`);
+    for (const problem of problems) failures.push(`keys and journey: ${problem}`);
+    record.journey = steps;
+    await context.close();
+  }
+  // The frame list of section 2: on a reading page (which has every shared control) nothing is cut by the frame,
+  // no two controls overlap and every control is at least 44 x 44 px.
+  {
+    const list = ['360x640', '375x667', '393x852', '430x932', '834x1194', '1024x768', '1194x834', '1366x650', '1408x792', '1920x1080', '2560x1440', '3440x1440', '5120x1440', '704x396'];
+    record.frameList = {};
+    for (const size of list) {
+      const [W, H] = size.split('x').map(Number);
+      for (const route of ['wind', '']) {
+        const { page, context, problems } = await openAt('desktop', `/index.html?mode=capture&size=${size}#/${route}`, { width: Math.min(W, 1600), height: Math.min(H, 1200) });
+        const seen = await page.evaluate(readPage);
+        const label = `${size} /${route}`;
+        record.frameList[label] = { layout: seen.layout, scale: seen.scale, targets: seen.targets.length };
+        for (const problem of problems) failures.push(`${label}: ${problem}`);
+        if (seen.targets.length < 4) failures.push(`${label}: only ${seen.targets.length} controls`);
+        for (const target of seen.targets) {
+          if (target.width < 43.99 || target.height < 43.99) failures.push(`${label}: target of ${target.of} is ${target.width} x ${target.height}`);
+        }
+        const controls = seen.drawn.filter((part) => part.of !== 'title');
+        for (const part of controls) {
+          if (part.x < -0.5 || part.y < -0.5 || part.x + part.width > W + 0.5 || part.y + part.height > H + 0.5) failures.push(`${label}: ${part.of} is cut by the frame`);
+        }
+        for (let i = 0; i < controls.length; i += 1) {
+          for (let j = i + 1; j < controls.length; j += 1) {
+            const a = controls[i];
+            const b = controls[j];
+            const apart = a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y;
+            if (!apart) failures.push(`${label}: ${a.of} and ${b.of} are less than 8 px apart`);
+          }
+        }
+        await context.close();
+      }
+    }
+  }
+  // A visitor's frame is the whole window, and the layout follows it with 24 px of give (R04), in the live app.
+  {
+    const context = await browser.newContext({ viewport: { width: 1194, height: 792 }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(message.text());
+    });
+    page.on('pageerror', (error) => problems.push(String(error)));
+    await page.goto(`${origin}/index.html#/map`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready));
+    await page.evaluate(() => window.drawn.ready);
+    const layoutAt = async (width, height) => {
+      await page.setViewportSize({ width, height });
+      await page.waitForFunction((w) => window.innerWidth === w, width);
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      return page.evaluate(() => `${document.querySelector('[data-interface]').dataset.layout} ${document.querySelector('[data-interface]').dataset.route}`);
+    };
+    const steps = [await layoutAt(1194, 792), await layoutAt(1310, 792), await layoutAt(1324, 792), await layoutAt(1290, 792), await layoutAt(1276, 792), await layoutAt(393, 852), await layoutAt(704, 396), await layoutAt(300, 300)];
+    const want = ['ipad map', 'ipad map', 'desktop map', 'desktop map', 'ipad map', 'iphone map', 'short map', 'glance map'];
+    if (JSON.stringify(steps) !== JSON.stringify(want)) failures.push(`whole window: ${JSON.stringify(steps)}`);
+    const glance = await page.evaluate(() => document.querySelectorAll('[data-interface] [data-part]').length);
+    if (glance !== 1) failures.push(`Glance holds ${glance} parts; it has no controls`);
+    for (const problem of problems) failures.push(`whole window: ${problem}`);
+    record.wholeWindow = steps;
+    await context.close();
+  }
+  // setAddress moves the interface with the picture.
+  {
+    const { page, context } = await openAt('ipad', '/index.html?mode=capture&size=ipad#/');
+    await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
+    const seen = await page.evaluate(readPage);
+    if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    await context.close();
+  }
+});
+
+record.failures = failures;
+writeFileSync(join(OUT, 'every-address.json'), `${JSON.stringify(record, null, 2)}\n`);
+if (failures.length > 0) {
+  console.error(failures.join('\n'));
+  console.error(`every-address: ${failures.length} failed`);
+  process.exit(1);
+}
+console.log(`every-address: ${SCREENS.length} addresses on ${SIZES.length} frames, ${record.stills} stills in out/work/addresses/, no console error`);
