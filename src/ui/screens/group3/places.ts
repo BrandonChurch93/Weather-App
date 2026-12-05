@@ -28,11 +28,14 @@ export interface HeadingPlaces {
   height: number;
 }
 
-/** The Storm heading block (section 4: left 50, top 124; left 44, top 118; left 20, top 120). */
+/**
+ * The Storm heading block (section 4: left 50, top 124; left 44, top 118; left 20, top 120). The warning's name
+ * starts 14 px from the block's left on Desktop, iPad and iPhone 13 and 14: the dot's 6 and a gap of 8, by the ink.
+ */
 export const HEADING: Record<Group3Layout, HeadingPlaces> = {
-  desktop: { dot: 6, dotGap: 9, event: 2.4, place: 25.7, until: 63.9, height: 80 },
-  ipad: { dot: 6, dotGap: 9, event: 2.4, place: 25.7, until: 63.9, height: 80 },
-  iphone: { dot: 6, dotGap: 7, event: 1.5, place: 21.7, until: 51.9, height: 65 },
+  desktop: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
+  ipad: { dot: 6, dotGap: 8, event: 2.4, place: 25.7, until: 63.9, height: 80 },
+  iphone: { dot: 6, dotGap: 8, event: 1.5, place: 21.7, until: 51.9, height: 65 },
 };
 
 export interface StormPlaces {
