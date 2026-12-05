@@ -24,17 +24,24 @@ All MEASURED on GitHub's runner, Dec 4, 2026, 11:47 to 11:55 PM MST, unless mark
 | What | Number | How |
 |---|---|---|
 | Runner reads MRMS (GRIB2, PNG packing) and HRRR | yes, both | pip `eccodes` 2.50.1 and `numpy` 2.5.5 on `ubuntu-latest`; four runs |
-| Short task (ALERTS and MRMS rain) | 2.8 to 3.0 s of work; the job 12 to 15 s; its publish job 18 to 21 s | `MEASURE task=short` in the log; job start and end times |
-| Now task | 3.5 s of work, 8.5 MB fetched; the job 23 s | `MEASURE task=now` |
-| Forecast task, 32 hours | 109.6 s of work, 271,468,408 bytes fetched, 28,688,581 bytes out; the job 2 min 6 s | `MEASURE task=forecast`, one run |
-| Publish of the whole bundle (29.7 MB, 172 files) | 20 s for the job; upload 2 s, deploy 7 s | step times of run 47491217652 |
+| Short task (ALERTS and MRMS rain) | 2.5 to 3.0 s of work, six runs; the job 12 to 16 s; its publish job 16 to 21 s | `MEASURE task=short` in the log; job start and end times |
+| Now task | 3.5, 4.5 and 4.4 s of work, 8.5 MB fetched; the job 15 to 23 s | `MEASURE task=now` |
+| Forecast task, 32 hours | 109.6 s, 105.2 s and 131.6 s of work, 271,468,408 bytes fetched, 28,688,581 bytes out; the job 2 min 6 s, 2 min 6 s and 2 min 26 s | `MEASURE task=forecast`, runs 47490766370, 47491458540 and 47491676006 |
+| Publish of the whole bundle (29.7 MB, 172 to 174 files) | 15 to 20 s for the job, three times; upload 2 s, deploy 7 s | job times of runs 47491217652, 47491458540, 47491676006 |
 | Publish of a 50 MB test bundle | upload 3 to 8 s, deploy 6 to 7 s, public 0 to 1 s after, 9 to 15 s in all; three publishes | run 47490173631; the fourth did not become public within 6 minutes and the run was stopped by hand, see below |
 | Largest file | 523,023 bytes (`forecast/2026120500/wind-f09.png`) | `MEASURE bundle` |
-| `index.json` | 8,291 bytes | `MEASURE bundle` |
+| `index.json` | 8,541 bytes at most so far | `MEASURE bundle` |
 | Packing error | rain 0.2498 of 0.25, temp 0.375 of 0.4, wind 0.5 of 0.5, cloud 0.5 of 0.5, pres 0.005 of 0.01 | `python job/tasks.py test`, run at the start of every short task |
-| First scheduled start | none yet, 21 minutes after the repo was made | `gh run list`, Dec 4, 11:55 PM MST |
+| First scheduled start | none yet, 28 minutes after the repo was made and 15 minutes after the job's schedule was pushed | `gh run list --event schedule`, Dec 5, 12:02 AM MST |
 
 Winter night sizes, one step: rain 17 KB, temp 135 KB, cloud 208 KB, wind 497 KB, pres 82 KB, aurora 4.3 KB.
+
+### Other rows of DATA.md 13 touched
+
+- Row 5, the forecast half only: the job's forecast task on the archived run of 18 UTC June 18, 2026, run on this machine (not the runner) with the same code: 281,464,621 bytes fetched, 29,930,823 bytes out, largest file 519,874 bytes (`wind-f15.png`). Under 300 MB and under 2 MB. MEASURED Dec 4, 11:57 PM MST. The storm half is not measured: storm blocks are not built.
+- Row 6: the file's own flag says the wind parts follow the grid (read by the decoder as `uvRelativeToGrid` true, written to `meta.json` as `sourceWindRelativeToGrid`), so the job turns them. The station check, six stations near Seattle and Nampa against the 05 UTC run: the turned direction was nearer at three stations and the unturned at three, in winds under 20 mph. MEASURED, and it settles nothing; a windy day is needed.
+- Row 7: the numbers the decoder reads from the file are the plan's (38.5, 97.5 west, first point 21.138123 north 122.719528 west, 3,000 m, 1799 by 1059). MEASURED on the runner; they are written to `meta.json` from the file.
+- Row 16: the bucket still lists the 18 UTC run of June 18, 2026: 98 names, hours 00 to 48 with their `.idx` lists. MEASURED Dec 4, 11:53 PM MST, by the job's own listing call.
 
 ### Running
 
