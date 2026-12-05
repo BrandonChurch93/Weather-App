@@ -146,6 +146,14 @@ export const DECK = {
   // and of the open sky's light (massSky) on a body's shaded side. The two reads toward the sun, km (probeKm).
   // All FITTED by eye and by the form and colour measures of out/looks/sky/rows.py against the three approved pictures.
   massShare: 0.7, massCoverCap: 0.5, massAcrossKm: 10, massAlongKm: 18, massRagged: 0.45, massEdgeSoft: 0.06,
+  // D220, AUTHORED to the three pictures (a flat dark body stood at iPhone's low left and on Desktop's left where the
+  // pictures have layered cloud): toward the sun's bearing (massSunCos, the cosine of the bearing from the sun) the
+  // bodies thin by massSunOpen.
+  // D220: the low sun under the layer. sunUnder: the share of the sun's light on a level under side that comes back
+  // down to the eye (FITTED to the three pictures' bank on the sun's side); sunUnderCos: the cosine of the bearing
+  // from the sun between which the way in under the layer opens.
+  sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
+  massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the

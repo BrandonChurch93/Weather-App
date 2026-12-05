@@ -247,6 +247,9 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
   // The bank thins toward its edge: a body there is shallow, so it stands pale and lets the sky through.
   float mass = skyMass(q, w, fine) * inside * w;
+  // Toward the low sun the bank stands as layered sheets, not heaped bodies (D220): the field is open on that side
+  // (see the field's edge above), so the bodies thin out round the compass toward the sun's bearing.
+  mass *= 1.0 - ${f(DECK.massSunOpen)} * smoothstep(${f(DECK.massSunCos[0])}, ${f(DECK.massSunCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.massSunCos[2])}, ${f(DECK.massSunCos[3])}, toSunCos));
   thick *= 1.0 - open;
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   // A low sight line runs a long way through the bank's layer (its thickness times the slant) and crosses band and gap
@@ -276,13 +279,17 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // open sky's light already; the rain's own light below keeps the plain underside. The field is open on the sun's
   // side (the west at the hour), so the share falls away round the compass from the sun's bearing (underEdgeSunCos).
   vec3 underEdge = (uHorizonLight * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
-  vec3 colBand = sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
+  // The low sun skims in under the layer from the open side and lights the under sides the eye looks up at (D220):
+  // the sun at the layer's base, by the sine of its height (the under side lies level), on the sun's side of the
+  // compass and not under the shower's own sheet.
+  vec3 underSun = (sunOn * (${f(DECK.sunUnder)} * max(uSunDir.y, 0.0)) + zen * ${f(DECK.sunUnderSky)}) * (smoothstep(${f(DECK.sunUnderCos[0])}, ${f(DECK.sunUnderCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.sunUnderCos[2])}, ${f(DECK.sunUnderCos[3])}, toSunCos)) * smoothstep(${f(DECK.sunUnderUp[0])}, ${f(DECK.sunUnderUp[1])}, y) * (1.0 - thick));
+  vec3 colBand = underSun + sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
   // A mass is lit where little cloud stands between it and the sun: its own depth and two reads toward the sun.
   float a = skyMass(q + qs * ${f(DECK.probeKm[0])}, skyBank(p + s * ${f(DECK.probeKm[0])}), 0.5);
   float b = skyMass(q + qs * ${f(DECK.probeKm[1])}, skyBank(p + s * ${f(DECK.probeKm[1])}), 0.5);
   float toSun = ${f(DECK.massDepthPerKm)} * (mass * ${f(DECK.probeKm[0] * 0.5)} + a * ${f(DECK.probeKm[1] * 0.5)} + b * ${f(DECK.probeKm[1] * 0.5)});
   float litMass = exp(-${f(DECK.massShut)} * toSun);
-  vec3 colMass = sunOn * litMass * (${f(DECK.massLit)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * ${f(DECK.massUnder)} + zen * ${f(DECK.bandSkyShare * DECK.massSky)};
+  vec3 colMass = underSun + sunOn * litMass * (${f(DECK.massLit)} * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * ${f(DECK.massUnder)} + zen * ${f(DECK.bandSkyShare * DECK.massSky)};
   // The masses hang under the bands and hide them.
   float hideMass = 1.0 - exp(-mass * ${f(DECK.massDepth)} * slant);
   float hideBand = 1.0 - exp(-dens * ${f(DECK.depth)} * slant);
