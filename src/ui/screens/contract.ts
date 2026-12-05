@@ -208,7 +208,23 @@ export interface Navigation {
    * `location-off`, `outside-us` or `source-down` until the next ask. In capture nothing is asked.
    */
   askLocation(): void;
+  /**
+   * The saved places' three acts (kit/spec/DATA.md 9.4; the lead's ruling of Dec 5, 2026, 2:57 AM MT). The value
+   * source's store carries each out: in Live the device's list is written, in Showcase the list of the visit
+   * alone. The answer comes back through the values (`ids('place')`, `count('place')`), and the screen is drawn
+   * again. In capture nothing is written.
+   *
+   * `savePlace`: "Add". The place goes to the end of the list; one already saved, or a thirteenth, changes nothing.
+   * `removePlace`: the place leaves the list; one not saved changes nothing.
+   * `movePlace`: the place goes to `index`, counted from 0 in the order `ids('place')` shows; past the end is the end.
+   */
+  savePlace(place: string): void;
+  removePlace(place: string): void;
+  movePlace(place: string, index: number): void;
 }
+
+/** One act on the saved places, as the store hands it to whoever carries it out. */
+export type SavedPlacesAct = { act: 'save'; place: string } | { act: 'remove'; place: string } | { act: 'move'; place: string; index: number };
 
 // ------------------------------------------------------------------ the parts
 

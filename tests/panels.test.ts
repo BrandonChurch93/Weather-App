@@ -28,7 +28,7 @@ describe('the panels of the interface', () => {
   it('a reading page has the Back pill at the left margin', () => {
     const { panels } = interfacePanels(at('wind'), desktop, null, wide);
     expect(panels.map((panel) => panel.id)).toEqual(['back-pill', 'tab-pill', 'tab-pill:now', 'search-field']);
-    expect(panels[0]!.rect).toEqual({ x: 50, y: 50, width: '‹ Now'.length * 9 + 36, height: 44 });
+    expect(panels[0]!.rect).toEqual({ x: 50, y: 50, width: 16.5 + 6.5 + 9 + 'Now'.length * 9 + 18, height: 44 });
   });
   it('behind Search on Desktop: the screen underneath, then the dim over the whole frame, then the field', () => {
     const { panels } = interfacePanels(at('search'), desktop, 'wind', wide);
