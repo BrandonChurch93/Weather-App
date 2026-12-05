@@ -4,7 +4,7 @@ import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
 import { shippedKinds } from '../src/data/shipped';
 import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
-import { ALLOWED_HOSTS, CEILING_WINDOW_MS, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
+import { ALLOWED_HOSTS, CEILING_WINDOW_MS, KEPT_PLACES, SAVED_PLACES_MOST, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, withSavedPlace, withSavedPlaceAt, withoutSavedPlace, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,6 +65,46 @@ describe('the source: a recorded day', () => {
     expect(v.instantMs).toBe(Date.parse('2026-12-05T06:39:00Z'));
     expect(v.get('now.temp')?.text).toMatch(/°$/);
     expect(source.log().join('\n')).toContain('kind and time are ignored');
+  });
+});
+
+describe('the source: the instant of a recorded day, in the manifest\'s own word (DATA 48)', () => {
+  it('null until the manifest is held, then the manifest\'s instant as ISO in UTC; the address\'s kind and time do not move it', async () => {
+    const id = '20261205T0639Z';
+    const address = at(`/?recorded=${id}&kind=snow&time=14:30`);
+    const source = createSource(config, address, { sameOrigin: repo });
+    expect(source.recordedInstant(id)).toBeNull();
+    let told = 0;
+    source.onChange(() => (told += 1));
+    await source.load(address);
+    const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { instant: string };
+    expect(manifest.instant).toBe('2026-12-05T06:39:00Z');
+    expect(source.recordedInstant(id)).toBe('2026-12-05T06:39:00.000Z');
+    expect(Date.parse(source.recordedInstant(id)!)).toBe(Date.parse(manifest.instant));
+    expect(source.values(address, 0).instantMs).toBe(Date.parse(manifest.instant));
+    expect(told).toBeGreaterThan(0);
+  });
+  it('the manifest is the one word: a day whose id and manifest differ gives the manifest\'s instant', async () => {
+    const id = '20261205T0639Z';
+    const moved = async (file: string) => {
+      const reply = await repo(file);
+      return file.endsWith('/manifest.json') && reply !== null ? { ...(reply as object), instant: '2026-12-05T06:41:30Z' } : reply;
+    };
+    const address = at(`/?recorded=${id}`);
+    const source = createSource(config, address, { sameOrigin: moved });
+    await source.load(address);
+    expect(source.recordedInstant(id)).toBe('2026-12-05T06:41:30.000Z');
+  });
+  it('null for a day with no folder in this build, for a day not asked for, and on the showcase day', async () => {
+    const address = at('/?recorded=20200101T0000Z');
+    const source = createSource(config, address, { sameOrigin: repo });
+    await source.load(address);
+    expect(source.recordedInstant('20200101T0000Z')).toBeNull();
+    expect(source.recordedInstant('20261205T0639Z')).toBeNull();
+    const day = at('/?mode=capture');
+    const showcase = createSource(config, day);
+    await showcase.load(day);
+    expect(showcase.recordedInstant('20261205T0639Z')).toBeNull();
   });
 });
 
@@ -524,7 +564,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(called.length).toBe(12);
   });
-  it('two readers whose clocks are a little apart do not empty the page when the host may be asked again (seen in the browser, Dec 5)', async () => {
+  it('readers whose clocks are apart (the page, a scene) do not empty the page when the host may be asked again (seen in the browser, Dec 5)', async () => {
     const called: string[] = [];
     const outside = async (a: string) => {
       called.push(a);
@@ -537,10 +577,12 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await settle();
     expect(called.length).toBe(12);
     expect(source.values(address, RECORDED_AT + 1000).get('now.temp')?.text).toBe('36°');
-    // The frame hands in one instant, a second reader one 400 ms behind it, turn about, across the end of the 60 seconds.
+    // The page hands in one instant, a scene one 30 s behind it in the same turn, a third reader one 400 ms behind, across the end of the 60 seconds.
     const seen = new Set<string>();
     for (let ms = CEILING_WINDOW_MS - 1000; ms <= CEILING_WINDOW_MS + 3000; ms += 100) {
       seen.add(source.values(address, RECORDED_AT + ms).get('now.temp')?.text ?? 'none');
+      // The scene reads in the same turn, on a clock of its own that is behind.
+      void source.scene(address, RECORDED_AT + ms - 30000);
       await settle();
       seen.add(source.values(address, RECORDED_AT + ms - 400).get('now.temp')?.text ?? 'none');
       await settle();
@@ -678,6 +720,122 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await read(`${DATA_REPO}sky/aurora.json`);
     await read('https://api.weather.gov/points/39.7392,-104.9903');
     expect(seen.map(([, init]) => init)).toEqual([{ cache: 'no-cache' }, undefined, undefined]);
+  });
+});
+
+describe('saved places (DATA 9.4)', () => {
+  const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
+  const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
+  const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
+  const outside = async (address: string): Promise<unknown | null> => {
+    const file = byAddress.get(address);
+    return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
+  };
+  const wait = async (): Promise<void> => undefined;
+  const place = (id: string) => manifest.places.find((p) => p.id === id)!;
+  /** A device's store that counts what is asked of it. */
+  const device = () => {
+    const text = new Map<string, string>();
+    const asked = { gets: 0, sets: 0 };
+    return { text, asked, kept: { get: (key: string) => ((asked.gets += 1), text.get(key) ?? null), set: (key: string, value: string) => ((asked.sets += 1), void text.set(key, value)) } };
+  };
+  /** A reload: a new source over the same store, with nothing else carried over. */
+  const reload = async (kept: ReturnType<typeof device>['kept']) => {
+    const address = at('/places');
+    const source = createSource(config, address, { outside, wait, kept });
+    await source.load(address, RECORDED_AT);
+    return source.values(address, RECORDED_AT);
+  };
+
+  it('saving, reordering and removing a place survives a reload', async () => {
+    const { kept, text } = device();
+    // Saving: three places, one at a time, each written as it is saved.
+    let list = readSavedPlaces(kept);
+    for (const id of ['denver-co', 'seattle-wa', 'atlanta-ga']) {
+      list = withSavedPlace(list, place(id));
+      writeSavedPlaces(kept, list);
+    }
+    expect((await reload(kept)).ids('place')).toEqual(['denver-co', 'seattle-wa', 'atlanta-ga']);
+    expect((await reload(kept)).of!('seattle-wa')?.get('place.name')?.text).toBe('Seattle');
+    // Reordering: Atlanta to the front.
+    writeSavedPlaces(kept, withSavedPlaceAt(readSavedPlaces(kept), 'atlanta-ga', 0));
+    expect((await reload(kept)).ids('place')).toEqual(['atlanta-ga', 'denver-co', 'seattle-wa']);
+    // Removing: Denver.
+    writeSavedPlaces(kept, withoutSavedPlace(readSavedPlaces(kept), 'denver-co'));
+    const after = await reload(kept);
+    expect(after.ids('place')).toEqual(['atlanta-ga', 'seattle-wa']);
+    expect(after.count('place')).toBe(2);
+    // One key, with a version number; each place with its id, name, state and position, in its order.
+    const stored = JSON.parse(text.get(KEPT_PLACES)!) as { version: number; places: Record<string, unknown>[] };
+    expect(stored.version).toBe(1);
+    expect(stored.places).toEqual([place('atlanta-ga'), place('seattle-wa')].map(({ id, name, state, latitude, longitude }) => ({ id, name, state, latitude, longitude })));
+  });
+  it('a page already open takes the change when it is told (savedChanged), with no reload', async () => {
+    const { kept } = device();
+    writeSavedPlaces(kept, [place('denver-co')]);
+    const address = at('/places');
+    const source = createSource(config, address, { outside, wait, kept });
+    await source.load(address, RECORDED_AT);
+    expect(source.values(address, RECORDED_AT).ids('place')).toEqual(['denver-co']);
+    writeSavedPlaces(kept, withSavedPlace(readSavedPlaces(kept), place('seattle-wa')));
+    let told = 0;
+    source.onChange(() => (told += 1));
+    source.savedChanged();
+    expect(told).toBeGreaterThan(0);
+    await source.load(address, RECORDED_AT);
+    const v = source.values(address, RECORDED_AT);
+    expect(v.ids('place')).toEqual(['denver-co', 'seattle-wa']);
+    expect(v.of!('seattle-wa')?.get('now.temp')?.text).toMatch(/^-?\d+°$/);
+  });
+  it('at most 12 places; a place saved twice is saved once; moving or removing a place that is not saved changes nothing', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ ...place('denver-co'), id: `place-${i}` }));
+    const list = many.reduce((saved, p) => withSavedPlace(saved, p), [] as ReturnType<typeof readSavedPlaces>);
+    expect(list).toHaveLength(SAVED_PLACES_MOST);
+    expect(list.map((p) => p.id)).toEqual(many.slice(0, 12).map((p) => p.id));
+    expect(withSavedPlace(list.slice(0, 2), many[1]!)).toEqual(list.slice(0, 2));
+    expect(withSavedPlaceAt(list.slice(0, 3), 'place-0', 99).map((p) => p.id)).toEqual(['place-1', 'place-2', 'place-0']);
+    expect(withSavedPlaceAt(list.slice(0, 3), 'nowhere', 0)).toEqual(list.slice(0, 3));
+    expect(withoutSavedPlace(list.slice(0, 3), 'nowhere')).toEqual(list.slice(0, 3));
+  });
+  it('a list written before the version number was kept is still read; a later version, or a broken text, reads as no places', () => {
+    const { kept, text } = device();
+    text.set(KEPT_PLACES, JSON.stringify([place('denver-co')]));
+    expect(readSavedPlaces(kept).map((p) => p.id)).toEqual(['denver-co']);
+    text.set(KEPT_PLACES, JSON.stringify({ version: 2, places: [place('denver-co')] }));
+    expect(readSavedPlaces(kept)).toEqual([]);
+    text.set(KEPT_PLACES, '{not json');
+    expect(readSavedPlaces(kept)).toEqual([]);
+  });
+  it('storage refused (private browsing): the write is let go and nothing throws', () => {
+    const refusing = { get: () => null, set: () => { throw new Error('QuotaExceededError'); } };
+    expect(() => writeSavedPlaces(refusing, [place('denver-co')])).not.toThrow();
+    expect(readSavedPlaces(refusing)).toEqual([]);
+  });
+  it('a visit in Showcase mode leaves the stored list byte for byte as it was, and never reads it', async () => {
+    const { kept, text, asked } = device();
+    writeSavedPlaces(kept, [place('seattle-wa'), place('atlanta-ga')]);
+    const before = new Map(text);
+    asked.gets = 0;
+    asked.sets = 0;
+    for (const path of ['/?mode=capture', '/places?mode=capture', '/search?mode=capture', '/places?kind=snow', '/map?mode=capture&layer=wind', `/?recorded=20261205T0639Z`]) {
+      const address = at(path);
+      const source = createSource(config, address, { kept, outside, wait, sameOrigin: repo });
+      await source.load(address);
+      const v = source.values(address, INSTANT);
+      v.ids('place');
+      source.savedChanged();
+      await source.locate(INSTANT);
+      await source.load(address);
+      source.values(address, INSTANT + 60000).get('now.temp');
+    }
+    // The showcase list is the fixture's, not the device's.
+    const address = at('/places?mode=capture');
+    const source = createSource(config, address, { kept });
+    await source.load(address);
+    expect(source.values(address, INSTANT).ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    expect([...text.entries()]).toEqual([...before.entries()]);
+    expect(text.get(KEPT_PLACES)).toBe(before.get(KEPT_PLACES));
+    expect(asked).toEqual({ gets: 0, sets: 0 });
   });
 });
 

@@ -382,7 +382,10 @@ await withApp(async ({ browser, origin }) => {
           mark.style.cssText = 'position:absolute;left:100px;top:200px;width:40px;height:20px;color:rgb(255 255 255)';
           face.append(mark);
         }
-        return { colour: getComputedStyle(mark).color, touch: window.drawn.info().touch };
+        // The centre is read from the mark itself: a real screen may mark its own part (the ring's NOW label), which the test must not assume is absent.
+        const box = mark.getBoundingClientRect();
+        const face0 = (document.querySelector('[data-frame="app"]') ?? face).getBoundingClientRect();
+        return { colour: getComputedStyle(mark).color, touch: window.drawn.info().touch, centre: { x: box.left + box.width / 2 - face0.left, y: box.top + box.height / 2 - face0.top } };
       });
     };
     await marked('up');
@@ -390,7 +393,7 @@ await withApp(async ({ browser, origin }) => {
     record.touchLooks = looks;
     for (const state of ['down', 'drag']) if (looks[state].colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look`);
     if (looks.up.colour !== 'rgb(255, 255, 255)') failures.push(`touch=now,up: the marked part is ${looks.up.colour}`);
-    if (!near(looks.down.touch?.x ?? -1, 120) || !near(looks.down.touch?.y ?? -1, 210)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is 120, 210`);
+    if (!near(looks.down.touch?.x ?? -1, looks.down.centre.x) || !near(looks.down.touch?.y ?? -1, looks.down.centre.y)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is ${looks.down.centre.x}, ${looks.down.centre.y}`);
     await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
     if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');

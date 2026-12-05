@@ -82,6 +82,29 @@ async function hoursRun(browser, origin, save) {
   return { steps, shots, nowHour, errors };
 }
 
+/** A kind changed on a live page, with the finger on the hours or without: the beats the change takes, and every step's hash. */
+async function kindRun(browser, origin, underFinger) {
+  const app = await openLive(browser, origin, '/now?kind=rainbow&size=desktop');
+  for (let i = 0; i < 4; i += 1) await app.step();
+  if (underFinger) {
+    const nowHour = await app.page.evaluate(() => window.drawn.hours.nowHour());
+    await app.page.evaluate(([finger, last]) => window.drawn.hours.drag(finger, last), [nowHour + 1, nowHour + 24]);
+    for (let i = 0; i < 4; i += 1) await app.step();
+  }
+  await app.page.evaluate(() => { window.location.hash = '#/now?kind=thunderstorm&size=desktop'; });
+  const moves = [];
+  const hashes = [];
+  for (let i = 0; i < 24; i += 1) {
+    const at = await app.step();
+    hashes.push(at.hash);
+    moves.push(await app.page.evaluate(() => window.drawn.info().move));
+  }
+  const errors = app.errors.slice();
+  await app.close();
+  const moving = moves.filter((one) => one !== null);
+  return { beats: moving.length / 4, name: moving[0]?.name ?? null, to: moving[0]?.to ?? null, hashes, errors };
+}
+
 async function mapRun(browser, origin) {
   const app = await openLive(browser, origin, '/map?kind=rainbow&size=desktop');
   const steps = [];
@@ -146,9 +169,22 @@ await withApp(async ({ browser, origin }) => {
   check(map.steps.every((one, i) => one.hash === mapAgain.steps[i].hash), `the same play on a second fresh page gives the same pixels at every one of its ${map.steps.length} steps`);
   check(map.errors.length === 0 && mapAgain.errors.length === 0, `the Map threw nothing (${[...map.errors, ...mapAgain.errors].join('; ')})`);
 
+  // The short kind change under the finger (MOTION 9.5), against the same change with no finger down.
+  const free = await kindRun(browser, origin, false);
+  const short = await kindRun(browser, origin, true);
+  const shortAgain = await kindRun(browser, origin, true);
+  console.log(`kind change on a live page: ${free.beats} beats with no finger down (${free.name}), ${short.beats} beats under the finger (${short.name})`);
+  if (free.name === null) console.log('todo the short kind change on a live page: on this tree the page jumps on a change of address (src/app/main.tsx does not call follow yet), so there is no move to measure');
+  else {
+    // A move ends on a beat (MOTION 9.1), so a change begun between two beats runs its beats and the rest of the beat it began in.
+    check(free.beats >= 4 && free.beats < 5 && short.beats >= 2 && short.beats < 3 && free.beats - short.beats === 2, `a kind changed with no finger down takes its 4 beats to the next beat, under the finger 2 beats fewer (seen ${free.beats} and ${short.beats})`);
+    check(short.hashes.every((hash, index) => hash === shortAgain.hashes[index]), 'the short change on a second fresh page gives the same pixels at every step');
+    check(short.errors.length === 0 && free.errors.length === 0, 'the kind changes threw nothing');
+  }
+
   const seconds = (Date.now() - started) / 1000;
-  const drawnSteps = 2 * steps.length + 2 * map.steps.length;
-  console.log(`timing: ${drawnSteps} live steps with their hashes in ${seconds.toFixed(1)} s, ${((seconds * 1000) / drawnSteps).toFixed(0)} ms each (software GL, four page loads included)`);
+  const drawnSteps = 2 * steps.length + 2 * map.steps.length + free.hashes.length + 2 * short.hashes.length;
+  console.log(`timing: ${drawnSteps} live steps with their hashes in ${seconds.toFixed(1)} s, ${((seconds * 1000) / drawnSteps).toFixed(0)} ms each (software GL, seven page loads included)`);
   writeFileSync(join(work, 'live.json'), JSON.stringify({ hours: steps, map: map.steps }, null, 2));
   const look = join(folder, 'Weather App - Hours dragged and back to NOW - five instants - desktop 1200.jpg');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...first.shots.flatMap((file) => ['-i', file]), '-filter_complex', `hstack=inputs=${first.shots.length},scale=2000:-2:flags=lanczos`, '-q:v', '3', look]);
