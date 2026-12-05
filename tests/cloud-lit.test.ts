@@ -1,0 +1,33 @@
+// cloud-lit (kit/03-METHOD.md part 2): the half of the cloud toward the sun is at least 25% brighter than the half
+// away from it at the look sample's moment. Asked of the model in plain numbers: rays from the eye of the look sample's
+// desktop frame to the plane of the cloud's front, marched from there (the glass's own bending of the ray is not in the model).
+import { describe, expect, it } from 'vitest';
+import { box, eye, lightOfTheMoment, model } from './cloud-shared';
+
+const luma = (c: readonly number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+
+describe('cloud-lit', () => {
+  it('the model: the half toward the sun is at least 25% brighter than the half away, and the shade is bluer than the lit side', () => {
+    const m = model(), L = lightOfTheMoment();
+    const toward = Math.sign(L.sunDir[0]) || 1; // the sun's side of the screen
+    const nx = 36, ny = 22;
+    const sum = { near: [0, 0, 0, 0], far: [0, 0, 0, 0] };
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const x = box.x0 + ((i + 0.5) / nx) * (box.x1 - box.x0), y = box.y0 + ((j + 0.5) / ny) * (box.y1 - box.y0);
+      const d = [x - eye[0], y - eye[1], box.z1 - eye[2]], len = Math.hypot(d[0], d[1], d[2]);
+      const c = m.march([x, y, box.z1], [d[0] / len, d[1] / len, d[2] / len], 24, 0.5, 0, L);
+      const side = (x - m.middle[0]) * toward > 0 ? sum.near : sum.far;
+      for (let k = 0; k < 4; k++) side[k] += c[k];
+    }
+    const cover = (sum.near[3] + sum.far[3]) / (nx * ny);
+    expect(cover).toBeGreaterThan(0.1); // there is vapour
+    expect(cover).toBeLessThan(0.8); // and clear glass round it
+    // The vapour's own brightness on each half: its light over its cover, so a fuller half is not a brighter one.
+    const near = luma(sum.near) / sum.near[3], far = luma(sum.far) / sum.far[3];
+    expect(near).toBeGreaterThan(1.25 * far);
+    expect(sum.far[2] / sum.far[0]).toBeGreaterThan(sum.near[2] / sum.near[0]); // never one grey: warm toward the sun, bluer away
+    console.log(`cloud-lit, the model: toward the sun ${(near / far).toFixed(2)} times the half away; cover ${cover.toFixed(2)}; blue over red ${(sum.near[2] / sum.near[0]).toFixed(2)} toward, ${(sum.far[2] / sum.far[0]).toFixed(2)} away`);
+  });
+  it.todo('drawn: the same count on the app\'s still, the cloud\'s box split at the mass\'s middle (waits for a test that draws on a graphics card)');
+  it.todo('cloud-inside-light: at a lightning event the mean brightness inside the shell rises by at least 50% (waits for the lightning sources of light(), METHOD part 6: light() carries none yet)');
+});
