@@ -152,7 +152,7 @@ uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
-uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook, uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
+uniform vec4 uFaceSky, uWallWave; uniform vec3 uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -204,7 +204,9 @@ vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
   // The sun's part keeps to the rim by its own tighter power and has no share in the middle: the middle of a lobe
   // is clear, the sky's cool light alone, with no warm sheen across it.
-  float band = uFaceBand.x * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
+  // The band is the dome's: whole where the face looks up across the view ray, its named share where it stands
+  // upright or looks down (the top of a lobe carries the pale band; its sides stay clear).
+  float band = uFaceBand.x * mix(uFaceBand.w, 1.0, max(safeNormalize(side).y, 0.0)) * (1.0 - smoothstep(uFaceBand.y, uFaceBand.y + uFaceBand.z, place));
   return sky * (uFaceSky.z + safePow(1.0 - ci, uFaceSky.w) + band) + warm * (safePow(1.0 - ci, uFaceSun.z) + band);
 }
 // The wall is blown, not turned on a lathe: thin at the top of the body, pooled thick low on it, and swelling and

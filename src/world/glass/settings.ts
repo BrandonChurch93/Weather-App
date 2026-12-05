@@ -63,7 +63,7 @@ export const GLASS = {
   // the first line full to 0.07 with a shoulder to 0.28, a dip at the sky's own value, the band rising at 0.44 to its
   // peak, a lower plateau to 0.7, a dark line to 1.05 where nothing is added, the second line at 1.15.
   // Since the lead's D93 (the wall as clear glass between thin bright lines) the numbers below are no longer those
-  // places: the band rises over 0.52 to 0.64 and falls over 0.86 to 0.96, the second line stands at 1.25, a wall is
+  // places: the band rises over 0.5 to 0.6 and falls over 0.76 to 0.88, the second line stands at 1.22, a wall is
   // about 20 px of the desktop picture, and the sun's light takes only the thin parts of the three shapes (the first
   // line's crisp part, the band's leading peak, the second line), so nothing between the lines clips to a pale band.
   // lineFirst: full to `from`, gone `soft` further in; its `shoulder` share stays to `to`, falling over `toSoft`.
@@ -71,12 +71,12 @@ export const GLASS = {
   // sunLine.far: the sun behind the body, come through the glass, in the first line on the side of the outline that
   // faces away from it; farTight: how closely that keeps to the side straight across from the sun; farShoulder: how
   // much of the first line's shoulder it keeps (0 is the crisp part alone).
-  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 1.2, second: 0.8, floor: 0, far: 0.3, farTight: 3.0, farShoulder: 0.45 },
+  sunLine: { gain: 5, tight: 12, turn: 1.0, sharp: 8.0, first: 0.35, wall: 1.2, second: 0.8, floor: 0, far: 0.6, farTight: 3.0, farShoulder: 0.8 },
   skyLine: { gain: 30, lodThere: 4.0, lod: 7.0, lift: 0.05, wall: 0.7, second: 1.0, inside: 0.012, side: 0.5, under: 0.1, underFloor: 0.7 },
-  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.4, to: 0.3, toSoft: 0.1, floor: 0 },
-  lineWall: [0.52, 0.64, 0.86, 0.96],
-  linePeak: { to: 0.68, soft: 0.12, plateau: 0.45 },
-  lineSecond: { at: 1.25, width: 0.06 },
+  lineFirst: { from: 0.07, soft: 0.08, shoulder: 0.15, to: 0.52, toSoft: 0.3, floor: 0 },
+  lineWall: [0.5, 0.6, 0.76, 0.88],
+  linePeak: { to: 0.62, soft: 0.16, plateau: 0.5 },
+  lineSecond: { at: 1.22, width: 0.06 },
   // sunCore: the sun's hard heart on the rim (the two flares), a round spot: gain is the sun's light there (many times
   // white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it takes, reach how far
   // into the wall it stands (in walls), edge the last share of its radius over which it falls (a hard edge), lift how
@@ -99,8 +99,9 @@ export const GLASS = {
   // wall its share over the wall itself; rim how fast it falls from the rim inward (it has no share in the middle of
   // a face: the picture's lobes are clear deep blue in their middles, 26, 51, 84 high in the top lobe).
   faceSun: { gain: 2, tight: 12, wall: 0.05, rim: 5 },
-  // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly.
-  faceBand: { gain: 0.5, to: 1.85, soft: 0.35 },
+  // faceBand: the pale band just inside the second line: its share, where it ends (in walls) and how softly; `side`
+  // is the share of it left on a rim that faces sideways or down (the picture's band is pale on top of a lobe).
+  faceBand: { gain: 3.0, to: 2.0, soft: 0.35, side: 0.4 },
   faceLook: { forward: 0.5, low: 0.3, rise: 0.25, wall: 0, under: 0.2, seam: 0.0 },
   // The wall as a lens: bend is how far (as a share of the view ray) it looks aside at its two edges, own the share of
   // the looked-at sky's own colour in the lines (the rest is the dome's colour at that brightness).
@@ -111,7 +112,7 @@ export const GLASS = {
   // lineBreak: the inner lines (the wall's own and the second) are broken, as the picture's are: `share` is what is
   // left of them where they break off, `scale` the breaking waves' count against the wall's own waves, `from` and `to`
   // the part of those waves' product (0 to 1, a half where either wave is at rest) over which they come back to full.
-  lineBreak: { share: 0.1, scale: 1.5, from: 0.42, to: 0.58 },
+  lineBreak: { share: 0.45, scale: 1.5, from: 0.42, to: 0.58 },
   // How far the lines' width follows the face's turn: 0 keeps one width all round, 1 gives the width of a face of
   // radius refM everywhere (so a tighter face draws them thinner and a slower one wider).
   wallTurn: { refM: 0.1, share: 0.5 },
