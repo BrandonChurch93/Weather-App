@@ -1,0 +1,151 @@
+// node tests/motion-travel.mjs
+// What travels from the old screen to the new, on the built app in capture (kit/spec/MOTION.md, 9.4; the floor round
+// R4's faults 25 and 26): no frame of a move between two screens holds an empty stage. Now to This week: the seven icons
+// of the platforms row rise whole, their pillars rise out of the sea beneath them, the plates sink under the water.
+// Read from the objects the frame hands the world (`readout('objects')`) and from the renderer's pixels (`pixelHash`).
+// Now to an instrument: the reading's glyph is carried to the instrument's middle and clouds into it (the lead's ruling
+// D256 i 3). Called by tests/motion-move.mjs; run alone it takes about 3 minutes.
+import { pathToFileURL } from 'node:url';
+import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
+import { readJson } from '../tools/lib/facts.mjs';
+import { startOfMove } from './motion-start.mjs';
+import { steps } from './motion-steps.mjs';
+
+/** Screen to screen is 4 beats, 1 bar (kit/spec/MOTION.md, 9.3). */
+const SCREEN_LENGTH_BARS = 1;
+/** The bar the move starts on, off zero and on a bar line. */
+const STARTED_AT_BARS = 33;
+/** The shares of the move that are read: its two ends and three between. */
+const SHARES = [0, 0.25, 0.5, 0.75, 1];
+const BETWEEN = [1, 2, 3];
+/** The days of the platforms row and of This week (kit/spec/SCREENS.md, Now and This week). */
+const DAYS = 7;
+/** The sea is the stage's y 0. */
+const SEA_Y = 0;
+/** How near two places may be and still be one, in metres. */
+const SAME_PLACE_M = 1e-9;
+
+const moveOf = (from, to) => ({ from, to, startedAtBars: STARTED_AT_BARS, lengthBeats: null, beatsToNextCue: 4, what: 'address' });
+const numbered = (objects, pattern) => {
+  const found = new Map();
+  for (const one of objects) {
+    const number = pattern.exec(one.id)?.[1];
+    if (number !== undefined) found.set(Number(number), one);
+  }
+  return found;
+};
+const topOf = (one) => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
+const footOf = (one) => one.at.position[1] - (one.box[1] * one.at.scale[1]) / 2;
+
+/** Draws `move` at each of SHARES and at its end drawn alone; gives the objects handed and the pixels' hash of each. */
+async function drawnAt(page, move) {
+  const frames = [];
+  for (const share of SHARES) {
+    frames.push(await page.evaluate(async ([m, t]) => {
+      await window.drawn.setMove(m, null, t);
+      return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
+    }, [move, move.startedAtBars + share * SCREEN_LENGTH_BARS]));
+  }
+  const arrived = await page.evaluate(async ([m, t]) => {
+    await window.drawn.setAddress(m.to, null, t);
+    return { hash: await window.drawn.pixelHash(), objects: window.drawn.readout('objects', 0) };
+  }, [move, move.startedAtBars + SCREEN_LENGTH_BARS]);
+  return { frames, arrived };
+}
+
+/**
+ * One way between Now and This week. `sinks` and `rises` are the patterns of what goes under the sea and what comes
+ * out of it (the plates and the pillars, or the other way round going back).
+ */
+async function weekWay(page, check, label, move, sinks, rises) {
+  const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
+  const { frames, arrived } = await drawnAt(page, move);
+  const icons = frames.map((frame) => numbered(frame.objects, ICON));
+  const rising = frames.map((frame) => numbered(frame.objects, rises));
+  const sinking = frames.map((frame) => numbered(frame.objects, sinks));
+  const days = Array.from({ length: DAYS }, (_, i) => i);
+  console.log(`     ${label}: at shares ${SHARES.join(', ')}: icons ${icons.map((one) => one.size).join(', ')}; rising ${rising.map((one) => one.size).join(', ')}; sinking ${sinking.map((one) => one.size).join(', ')}; the middle icon stands at y ${icons.map((one) => one.get(3)?.at.position[1].toFixed(3) ?? 'none').join(', ')} m; the middle riser's top at ${rising.map((one) => (one.has(3) ? topOf(one.get(3)).toFixed(3) : 'none')).join(', ')} m`);
+  check(icons.every((one) => one.size === DAYS && frames[icons.indexOf(one)].objects.filter((object) => ICON.test(object.id)).length === DAYS), `${label}: the seven icons stand in every frame read, once each`);
+  check(icons.every((one) => [...one.values()].every((object) => object.arrival === null)), `${label}: no icon leaves or arrives by vapour: it is carried whole`);
+  check(days.every((i) => BETWEEN.every((f) => {
+    const [a, b, c] = [icons[0].get(i), icons[f].get(i), icons[SHARES.length - 1].get(i)].map((one) => one?.at.position);
+    return a && b && c && [0, 1, 2].every((axis) => (b[axis] - a[axis]) * (b[axis] - c[axis]) <= 0);
+  })), `${label}: between, every icon stands between its place on the old screen and its place on the new`);
+  check(rising[0].size === 0 && sinking[0].size === DAYS, `${label}: on the first frame the old screen's seven stand and nothing of the new has risen`);
+  check(BETWEEN.every((f) => rising[f].size === DAYS && [...rising[f].values()].every((object) => object.arrival === null)), `${label}: between, the seven that rise are there as rigid wholes, with no vapour`);
+  check(days.every((i) => BETWEEN.every((f) => topOf(rising[f].get(i)) > (rising[f - 1].has(i) ? topOf(rising[f - 1].get(i)) : SEA_Y - 1) && topOf(rising[f].get(i)) < topOf(rising[SHARES.length - 1].get(i)))), `${label}: each one's top only goes up, out of the sea`);
+  check(days.every((i) => BETWEEN.every((f) => {
+    const [rise, icon] = [rising[f].get(i), icons[f].get(i)];
+    return Math.abs(rise.at.position[0] - icon.at.position[0]) < SAME_PLACE_M && Math.abs(rise.at.position[2] - icon.at.position[2]) < SAME_PLACE_M && topOf(rise) <= footOf(icon);
+  })), `${label}: each one rises beneath its icon and never stands through it`);
+  check(days.every((i) => BETWEEN.every((f) => !sinking[f].has(i) || (sinking[f].get(i).arrival === null && topOf(sinking[f].get(i)) < topOf(sinking[f - 1].get(i))))) && sinking[SHARES.length - 1].size === 0, `${label}: what sinks goes down whole and is gone at the end`);
+  check(frames[SHARES.length - 1].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
+  check(new Set(frames.map((one) => one.hash)).size === SHARES.length, `${label}: its five instants are five pictures`);
+  await startOfMove(page, check, move, label);
+}
+
+/** Now to This week and back (9.4, "Going back: the same move run the other way"). */
+export async function nowAndWeek(page, check) {
+  await weekWay(page, check, 'Now to This week', moveOf('/now?size=desktop', '/week?size=desktop'), /^now\.plate\.(\d+)$/, /^week\.pillar\.(\d+)$/);
+  await weekWay(page, check, 'This week to Now', moveOf('/week?size=desktop', '/now?size=desktop'), /^week\.pillar\.(\d+)$/, /^now\.plate\.(\d+)$/);
+}
+
+/** The instruments Now's readings open, with the glyph each reading carries (kit/spec/MOTION.md, 9.4). */
+const INSTRUMENTS = { wind: 'wind', humidity: 'drop', pressure: 'gauge', sun: 'sunset' };
+/** How near the glyph's middle is to the instrument's on the frame, CSS px, to be at it. */
+const AT_THE_MIDDLE_PX = 0.5;
+const middleOf = (rect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/**
+ * Now to an instrument (9.4; the lead's ruling D256 i 3): the reading's glyph is carried whole to the instrument's middle
+ * in beats 1 and 2 and clouds into the instrument in beats 3 and 4, so no frame of the move holds an empty stage.
+ */
+export async function nowToInstrument(page, check, instrument = 'wind') {
+  const label = `Now to ${instrument}`;
+  const id = `reading:${instrument}:glyph`;
+  const move = moveOf('/now?size=desktop', `/${instrument}?size=desktop`);
+  const read = (alone, bars) => page.evaluate(async ([m, t, address, own]) => {
+    if (address) await window.drawn.setAddress(address, null, t);
+    else await window.drawn.setMove(m, null, t);
+    const hash = await window.drawn.pixelHash();
+    const objects = window.drawn.readout('objects', 0).filter((one) => one.id.startsWith(own));
+    return { hash, icons: window.drawn.readout('face', 0)?.icons ?? [], objects };
+  }, [move, bars, alone, `${instrument}.`]);
+  const home = await read(move.from, move.startedAtBars);
+  const frames = [];
+  for (const share of SHARES) frames.push(await read(null, move.startedAtBars + share * SCREEN_LENGTH_BARS));
+  const arrived = await read(move.to, move.startedAtBars + SCREEN_LENGTH_BARS);
+  const glyphs = frames.map((frame) => frame.icons.filter((one) => one.id === id));
+  const own = home.icons.find((one) => one.id === id);
+  check(own !== undefined && own.code === INSTRUMENTS[instrument] && own.phase === 1, `${label}: Now's face holds the reading's glyph (${id}, code ${own?.code})`);
+  if (!own) return;
+  const told = (one) => (one ? `${middleOf(one.rect).x.toFixed(1)}, ${middleOf(one.rect).y.toFixed(1)} px, phase ${one.phase.toFixed(3)}` : 'none');
+  console.log(`     ${label}: the glyph at shares ${SHARES.join(', ')}: ${glyphs.map((one) => told(one[0])).join('; ')}; the instrument's own objects handed: ${frames.map((one) => one.objects.length).join(', ')}`);
+  check(JSON.stringify(frames[0].icons) === JSON.stringify(home.icons), `${label}: on the move's first frame the icons are Now's own, icon for icon`);
+  check(BETWEEN.every((f) => glyphs[f].length === 1 && glyphs[f][0].phase > 0), `${label}: between, the glyph is among the frame's icons once, and something of it stands`);
+  check(glyphs[1][0].phase === 1 && glyphs[2][0].phase === 1, `${label}: it is whole on its way and when it reaches the middle (shares 0.25 and 0.5)`);
+  check(glyphs[3][0].phase < 1 && frames[3].objects.length > 0 && frames[3].objects.every((one) => one.arrival?.way === 'form'), `${label}: at 0.75 it is clouding and the instrument is forming round it`);
+  const [start, quarter, half, late] = [own, glyphs[1][0], glyphs[2][0], glyphs[3][0]].map((one) => middleOf(one.rect));
+  check(apart(start, quarter) > 1 && apart(quarter, half) > 1 && Math.abs(apart(start, quarter) + apart(quarter, half) - apart(start, half)) < AT_THE_MIDDLE_PX, `${label}: at 0.25 it stands on the line from its place on Now to the middle, on its way (${apart(start, quarter).toFixed(1)} of ${apart(start, half).toFixed(1)} px)`);
+  check([quarter, half, late].every((one, i) => [glyphs[1][0], glyphs[2][0], glyphs[3][0]][i].rect.width === own.rect.width && [glyphs[1][0], glyphs[2][0], glyphs[3][0]][i].rect.height === own.rect.height), `${label}: it keeps its size`);
+  check(glyphs[SHARES.length - 1].length === 0 && JSON.stringify(frames[SHARES.length - 1].icons) === JSON.stringify(arrived.icons), `${label}: at the end no glyph of the move stands: the icons are the instrument's own`);
+  check(frames[SHARES.length - 1].hash === arrived.hash, `${label}: its end is the arrived address drawn alone`);
+  check(new Set(frames.map((one) => one.hash)).size === SHARES.length, `${label}: its five instants are five pictures`);
+  await startOfMove(page, check, move, label);
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
+  const LIMIT_MINUTES = 6;
+  const { failures, check } = steps(LIMIT_MINUTES);
+  const config = readJson('config/showcase.json');
+  await withApp(async ({ browser, origin }) => {
+    const app = await openCapture(browser, origin, formatFor(config, 'desktop'));
+    await nowAndWeek(app.page, check);
+    await nowToInstrument(app.page, check);
+    check(app.errors.length === 0, `no page errors (${app.errors.length})`);
+  });
+  console.log(failures.length === 0 ? 'motion travel: pass' : `motion travel: ${failures.length} FAIL`);
+  process.exit(failures.length === 0 ? 0 : 1);
+}

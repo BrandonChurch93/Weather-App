@@ -53,6 +53,26 @@ const cameraApart = (now: number, was: number, i: number): number => {
   return Math.min(turn, motion.motionSettings.WHOLE_TURN_DEG - turn);
 };
 const arrivalOf = (object: unknown) => (object as motion.MovedObject).arrival;
+/**
+ * What travels (MOTION 9.4; src/motion/travellers.ts) comes and goes with no arrival and still never whole in one frame: a
+ * thing of the sea is under the water in the frame it is first or last there, and a thing carried bears its other name in
+ * the frame beside (`beside`: the ids of that frame).
+ */
+function travelsIn(object: WorldFrame['objects'][number], beside: ReadonlySet<string>): boolean {
+  for (const thing of motion.OF_THE_SEA) {
+    if (motion.numberIn(thing.id, object.id) === null) continue;
+    return object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2 <= UNDER_THE_SEA_MOST_M;
+  }
+  for (const pair of motion.CARRIED) {
+    for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+      const number = motion.numberIn(here, object.id);
+      if (number !== null && beside.has(motion.idOf(there, number))) return true;
+    }
+  }
+  return false;
+}
+/** A thing of the sea in its first or last frame stands with its top no higher than this over the sea: a millimetre, under the plates' own thickness. */
+const UNDER_THE_SEA_MOST_M = 0.001;
 
 /** The place's world and weather: ids that begin `world.` and carry nothing of a screen's name (the lead's ruling D47). */
 const isWorld = (id: string) => id.startsWith('world.');
@@ -132,8 +152,8 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
     if (f > 0) {
       const was = new Set(before.objects.map((one) => one.id));
       const now = new Set(ids);
-      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
-      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
+      for (const one of staged.objects) if (!was.has(one.id) && !arrivalOf(one) && !travelsIn(one, was)) wrong.push(`${label}, frame ${f}: ${one.id} appears whole`);
+      for (const one of before.objects) if (!now.has(one.id) && !arrivalOf(one) && !travelsIn(one, now)) wrong.push(`${label}, frame ${f}: ${one.id} vanishes whole`);
     }
     // The loop phase never jumps: it goes on by one frame's share of the loop, and the weather's speed S eases across.
     const here = motion.loopPhase(bars);

@@ -11,7 +11,7 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing } from '../core/frame';
 import {
-  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, pointOnFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverPlace, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
@@ -730,6 +730,23 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     if (!moving) return moverTarget(mover).address;
     return moving.move.name !== 'reduced-fade' && moving.state.share < FACE_TURNS_AT_SHARE ? moving.from : moving.to;
   };
+  /**
+   * Now to an instrument and back (9.4; the lead's ruling D256 i 3; src/motion/glyph.ts): the reading's glyph is carried by the move, from
+   * its place on Now's face at rest to the middle of the instrument's hero as this frame's camera sees it, and clouds into the instrument.
+   * Asked inside `withFace`, so the face is asked a second time for Now at rest (no move), with the clock of this frame.
+   */
+  const glyphCarried = (frame: WorldFrame, icons: readonly WorldIcon[], size: FaceSize): readonly WorldIcon[] => {
+    if (!options.face) return icons;
+    const leg = [...mover.legs].reverse().find((one) => legState(one, motionBars).running);
+    const carry = leg ? glyphCarry(leg.move, legState(leg, motionBars)) : null;
+    if (!leg || !carry) return icons;
+    const [home, instrument] = carry.home === 'from' ? [leg.from, leg.to] : [leg.to, leg.from];
+    const rest = options.face(seenAddress(home.address), size, { motionBars, worldMs, move: null, opening: null, worldMinutes: localMinutes(worldMs), late: lateNumbers(lateBy.get(formatAddress(home.address)), motionBars) })
+      .icons.find((one) => one.id === readingGlyphId(carry.instrument));
+    if (!rest) return icons;
+    const middle = heroMiddle(stageShown(instrument).objects, carry.instrument);
+    return withGlyphCarried(icons, rest, middle ? pointOnFrame(middle, frame.camera, css.height) : null, carry);
+  };
   /** A face is asked once at a time: a staging asked for from inside the interface's answer gets the stage's own, so the two cannot call each other without end. */
   let faceAsked = false;
   /** The frame with the interface's face on it. No face given: the frame itself, untouched. */
@@ -742,7 +759,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: moveNow(mover, motionBars), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
-      return { ...frame, panels: face.panels, icons: face.icons };
+      return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size) };
     } finally {
       faceAsked = false;
     }

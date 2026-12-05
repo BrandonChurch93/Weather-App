@@ -6,6 +6,9 @@
 //   camera's traveller (or by the move's own word where it names none).
 // - An object only the old screen holds leaves by `unform`; one only the new
 //   screen holds arrives by `form`. Each carries its share in `arrival`.
+// - What 9.4 says travels (travellers.ts) is one object through the move, whole: a pair
+//   carried from its place on the old screen to its place on the new, a thing
+//   of the sea rising out of it or sinking under it as a rigid whole.
 // - An object both hold under one id is one object through the move. It is
 //   never unformed: where the two stagings give it the same staging it is
 //   handed through untouched. That is M11 in the staging: the sky, the water
@@ -16,7 +19,8 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, NOTHING_WHEN_ABSENT_KEYS, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
+import { CARRIED, OF_THE_SEA, idOf, numberIn } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -169,6 +173,28 @@ function fallBetween(old: MovedObject, next: MovedObject, state: MoveState): Mov
   return { ...held, values: { ...held.values, [BORN]: born } };
 }
 
+/**
+ * One thing with two names between its two stagings (9.4, a pair carried; travellers.ts): as `objectBetween`, its name the
+ * old screen's until the words change hands, its values those of the screen whose name it bears, and a number that is
+ * nothing where it is absent eases to nothing.
+ */
+function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: boolean): MovedObject {
+  const between = objectBetween(from, to, way, late);
+  // It holds the words and numbers of the screen whose name it bears, and no key of the other.
+  const values: Record<string, ObjectValue> = {};
+  for (const key of Object.keys((late ? to : from).values)) values[key] = between.values[key];
+  for (const key of NOTHING_WHEN_ABSENT_KEYS) {
+    const a = from.values[key];
+    const b = to.values[key];
+    if ((typeof a === 'number') === (typeof b === 'number')) continue;
+    const eased = mix(typeof a === 'number' ? a : 0, typeof b === 'number' ? b : 0, way);
+    // Nothing is no key: at the end that does not have it the object is that end's own, key for key.
+    if (eased !== 0 || key in (late ? to : from).values) values[key] = eased;
+    else delete values[key];
+  }
+  return { ...between, id: late ? to.id : from.id, values };
+}
+
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
 function carriedOn(arrival: ObjectArrival | undefined, place: Share): ObjectArrival | undefined {
@@ -195,9 +221,55 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
   const stops = fallStops(from, to);
+  const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
+  const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
+  // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
+  const pairs = new Map<string, { next: MovedObject; way: Share }>();
+  const carriedTo = new Set<string>();
+  for (const pair of CARRIED) {
+    const way = wayOf(pair.traveller);
+    if (way === null) continue;
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id)) continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        const number = numberIn(here, old.id);
+        const next = number === null ? undefined : toById.get(idOf(there, number));
+        if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
+          pairs.set(old.id, { next, way });
+          carriedTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
+  // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean): { way: Share; under: Vec3 } | null => {
+    if (taken) return null;
+    for (const thing of OF_THE_SEA) {
+      const number = numberIn(thing.id, object.id);
+      const way = number === null ? null : wayOf(thing.traveller);
+      if (number === null || way === null) continue;
+      const beneath = thing.beneath === null ? undefined : other.get(idOf(thing.beneath, number));
+      const at = beneath ? beneath.at.position : object.at.position;
+      return { way, under: [at[0], -(object.box[1] * object.at.scale[1]) / 2 - UNDER_SEA_M, at[2]] };
+    }
+    return null;
+  };
+  const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
 
   for (const old of from.objects as MovedObject[]) {
     const next = toById.get(old.id);
+    const far = next ? undefined : pairs.get(old.id);
+    if (far) {
+      // One thing with two names: whole all the way, its name the old screen's until the words change hands.
+      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), carriedOn(old.arrival, far.way)));
+      continue;
+    }
+    const sinks = next ? null : ofTheSea(old, toById, false);
+    if (sinks) {
+      if (sinks.way < 1) objects.push(withArrival(posed(old, mixVec(old.at.position, sinks.under, sinks.way)), carriedOn(old.arrival, sinks.way)));
+      continue;
+    }
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
@@ -217,7 +289,12 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
     }));
   }
   for (const next of to.objects as MovedObject[]) {
-    if (fromIds.has(next.id)) continue;
+    if (fromIds.has(next.id) || carriedTo.has(next.id)) continue;
+    const rises = ofTheSea(next, fromById, false);
+    if (rises) {
+      if (rises.way > 0) objects.push(withArrival(posed(next, mixVec(rises.under, next.at.position, rises.way)), undefined));
+      continue;
+    }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));

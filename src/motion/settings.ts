@@ -203,3 +203,17 @@ export const WHOLE_TURN_DEG = 360;
  * not asked for; 9.3: no turn the two ends do not ask is drawn). A needle between stops (`deg`) is not one: it never wraps.
  */
 export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'headingDeg'];
+/**
+ * How far under the sea the top of a thing stands when it has sunk or has not yet risen, in metres of the stage
+ * (kit/spec/MOTION.md, 9.4: "their pillars rise out of the sea", "The plates sink under the water"; the kit gives no depth).
+ * The sea is the stage's level 0.
+ */
+export const UNDER_SEA_M = 0.02;
+
+/**
+ * A number of an object that is nothing where the object does not have it, so that between a thing that has it and its
+ * other name that does not it eases to nothing and never steps. `shear` is the lean the stage gives Now's plates and
+ * their icons (src/scenes/now/settings.ts, `PLATE_SHEAR_SHARE`); "no `shear` on an object is no lean"
+ * (src/world/family/index.ts, the group's shear). kit/spec/MOTION.md, 9.2, M11.
+ */
+export const NOTHING_WHEN_ABSENT_KEYS: readonly string[] = ['shear'];

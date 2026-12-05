@@ -452,3 +452,127 @@ describe('what the frame reads of the mover', () => {
     expect(motion.moveNow(mover, 3)).toBeNull();
   });
 });
+
+describe('what travels from the old screen to the new (9.4): Now to This week and back', () => {
+  // Made-up stagings with the stage's own names (src/scenes/now/stage.ts, src/scenes/week/index.ts): seven plates with an
+  // icon over each on Now, seven pillars with an icon over each on This week. A centre is the middle of the box; the sea is y 0.
+  const DAYS = 7;
+  const thing = (id: string, part: string, unit: string, at: readonly [number, number, number], box: readonly [number, number, number], values: WorldObject['values']): WorldObject => ({
+    id, part, unit, at: pose(at[0], at[1], at[2]), box: [box[0], box[1], box[2]], values,
+  });
+  const plateX = (i: number) => (i - 3) * 0.3 + 0.2;
+  const pillarX = (i: number) => (i - 3) * 0.5;
+  const pillarTall = (i: number) => 0.4 + 0.1 * ((i * 3) % DAYS);
+  const days = Array.from({ length: DAYS }, (_, i) => i);
+  const nowStaged: Staged = {
+    camera: cameraOf(0), air: airOf('rainbow'), objects: [
+      object('world.sky', 'sky', 0), object('world.water', 'water', 0), object('now.sculpture', 'glass', 0, { code: 'rainbow' }),
+      ...days.flatMap((i) => [
+        thing(`now.plate.${i}`, 'platforms', 'now', [plateX(i), 0.01, 0.4], [0.2, 0.02, 0.2], { index: i, phase: i / DAYS, shear: 0.05 * (i - 3) }),
+        thing(`now.plate.${i}.icon`, 'small-icons', 'now', [plateX(i), 0.14, 0.4], [0.1, 0.1, 0.1], { index: i, phase: i / DAYS, shear: 0.05 * (i - 3), code: 'sunny' }),
+      ]),
+    ],
+  };
+  const weekStaged: Staged = {
+    camera: cameraOf(3), air: airOf('rainbow'), objects: [
+      object('world.sky', 'sky', 0), object('world.water', 'water', 0), object('week.own', 'platforms', 2),
+      ...days.flatMap((i) => [
+        thing(`week.pillar.${i}`, 'pillars', 'week', [pillarX(i), pillarTall(i) / 2, 0], [0.3, pillarTall(i), 0.3], { day: i, of: DAYS }),
+        thing(`week.pillar.${i}.icon`, 'small-icons', 'week', [pillarX(i), pillarTall(i) + 0.2, 0], [0.2, 0.2, 0.2], { day: i, phase: i / DAYS, code: 'rain' }),
+      ]),
+    ],
+  };
+  const START = 2;
+  const stagedOf = (state: motion.Shown): Staged => (state.address.route === 'week' ? weekStaged : nowStaged);
+  const framesOf = (from: string, to: string): Staged[] => {
+    const mover = motion.moverOfMove(shown(from), shown(to), START);
+    const end = motion.moveEndBars(mover.legs[0].move, START);
+    const count = Math.ceil((end - START) / FRAME_BARS);
+    return Array.from({ length: count + 2 }, (_, f) => motion.moverStaged(motion.moverSettle(mover, START + f * FRAME_BARS), START + f * FRAME_BARS, stagedOf));
+  };
+  const arrivalOf = (one: WorldObject) => (one as motion.MovedObject).arrival;
+  const topOf = (one: WorldObject): number => one.at.position[1] + (one.box[1] * one.at.scale[1]) / 2;
+  const ICON = /^(?:now\.plate|week\.pillar)\.(\d+)\.icon$/;
+  const far = (a: readonly number[], b: readonly number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  /** One way of the move: `first` and `last` are the two screens, `sinks` the name of what goes under the sea, `rises` of what comes out of it. */
+  const check = (from: string, to: string, first: Staged, last: Staged, sinks: string, rises: string) => {
+    const frames = framesOf(from, to);
+    const wrong: string[] = [];
+    // The first frame holds the old screen's plates, pillars and icons as they stand, and nothing of the new; the last frame is the new screen's own staging.
+    const travelling = (staged: Staged) => staged.objects.filter((one) => /^(?:now\.plate|week\.pillar)\./.test(one.id));
+    expect(travelling(frames[0])).toEqual(travelling(first));
+    expect(frames[frames.length - 1]).toEqual(last);
+    const steps = frames.length - 1;
+    for (const i of days) {
+      const ends = [first, last].map((staged) => staged.objects.find((one) => ICON.exec(one.id)?.[1] === String(i)) as WorldObject);
+      const most = (far(ends[0].at.position, ends[1].at.position) * FASTEST) / steps + 1e-9;
+      const shearMost = (Math.abs(0.05 * (i - 3)) * FASTEST) / steps + 1e-9;
+      let before: WorldObject | null = null;
+      let names = 0;
+      let roseTop = Number.NEGATIVE_INFINITY;
+      let sankTop = Number.POSITIVE_INFINITY;
+      let risen = false;
+      let sunk = false;
+      frames.forEach((staged, f) => {
+        // The icon: one, whole, in every frame, and its place never steps (M11).
+        const icons = staged.objects.filter((one) => ICON.exec(one.id)?.[1] === String(i));
+        if (icons.length !== 1) { wrong.push(`${from} to ${to}, frame ${f}: icon ${i} is there ${icons.length} times`); return; }
+        const icon = icons[0];
+        if (arrivalOf(icon)) wrong.push(`${from} to ${to}, frame ${f}: icon ${i} has an arrival (${arrivalOf(icon)?.way})`);
+        if (before) {
+          if (far(icon.at.position, before.at.position) > most) wrong.push(`${from} to ${to}, frame ${f}: icon ${i} steps ${far(icon.at.position, before.at.position)}`);
+          const shear = (one: WorldObject) => (typeof one.values.shear === 'number' ? one.values.shear : 0);
+          if (Math.abs(shear(icon) - shear(before)) > shearMost) wrong.push(`${from} to ${to}, frame ${f}: the lean of icon ${i} steps ${Math.abs(shear(icon) - shear(before))}`);
+          if (icon.id !== before.id) names += 1;
+        }
+        before = icon;
+        // What rises out of the sea: not there before the move, never an arrival, under the sea when it is first there, and it only rises, beneath its icon.
+        const rising = staged.objects.find((one) => one.id === `${rises}.${i}`);
+        if (f === 0 && rising) wrong.push(`${from} to ${to}, frame 0: ${rises}.${i} is there before the move`);
+        if (rising) {
+          if (arrivalOf(rising)) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} has an arrival`);
+          if (!risen && topOf(rising) > 0) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is first there above the sea (${topOf(rising)})`);
+          if (topOf(rising) < roseTop - 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} goes down`);
+          if (topOf(rising) > icon.at.position[1] - (icon.box[1] * icon.at.scale[1]) / 2) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} stands through its icon`);
+          risen = true;
+          roseTop = topOf(rising);
+        } else if (risen) wrong.push(`${from} to ${to}, frame ${f}: ${rises}.${i} is gone again`);
+        // What sinks: whole until it is under the sea, never an arrival, it only goes down, and it is not there again.
+        const sinking = staged.objects.find((one) => one.id === `${sinks}.${i}`);
+        if (sinking) {
+          if (sunk) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is there again`);
+          if (arrivalOf(sinking)) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} has an arrival`);
+          if (topOf(sinking) > sankTop + 1e-12) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} goes up`);
+          sankTop = topOf(sinking);
+        } else if (!sunk) {
+          if (sankTop > 0.001) wrong.push(`${from} to ${to}, frame ${f}: ${sinks}.${i} is gone from above the sea (${sankTop})`);
+          sunk = true;
+        }
+      });
+      // One thing with two names: the name changes hands once.
+      if (names !== 1) wrong.push(`${from} to ${to}: the name of icon ${i} changes ${names} times`);
+      if (!risen) wrong.push(`${from} to ${to}: ${rises}.${i} never rose`);
+      if (!sunk) wrong.push(`${from} to ${to}: ${sinks}.${i} never sank`);
+    }
+    expect(wrong).toEqual([]);
+    return frames;
+  };
+
+  it('Now to This week: the seven icons rise whole, their pillars rise out of the sea beneath them, the plates sink under the water', () => {
+    const frames = check('/', '/week', nowStaged, weekStaged, 'now.plate', 'week.pillar');
+    // Halfway by the clock: seven icons, seven pillars on their way up, and the rest of the two screens leaving and arriving as before.
+    const half = frames[Math.floor(frames.length / 2)];
+    expect(half.objects.filter((one) => ICON.test(one.id))).toHaveLength(DAYS);
+    expect(half.objects.filter((one) => /^week\.pillar\.\d+$/.test(one.id))).toHaveLength(DAYS);
+    const quarter = frames[Math.floor(frames.length / 4)];
+    expect(arrivalOf(quarter.objects.find((one) => one.id === 'now.sculpture') as WorldObject)?.way).toBe('unform');
+    const late = frames[Math.floor((frames.length * 3) / 4)];
+    expect(arrivalOf(late.objects.find((one) => one.id === 'week.own') as WorldObject)?.way).toBe('form');
+  });
+
+  it('This week to Now: the same move run the other way', () => {
+    check('/week', '/', weekStaged, nowStaged, 'week.pillar', 'now.plate');
+  });
+});
+
