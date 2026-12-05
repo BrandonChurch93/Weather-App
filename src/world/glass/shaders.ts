@@ -4,6 +4,7 @@ import { GUARD } from '../shared/glsl';
 import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
+import { VAPOUR as V } from '../vapour/settings';
 
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
@@ -56,6 +57,8 @@ const SMALL_SOLID = /* glsl */ `
   vec3 P2 = vWp + dg * chord; vec3 N2 = isSlab ? N : safeNormalize(P2 - C);
   vec3 dout = refract(dg, -N2, uIor);
   if(dot(dout, dout) < 0.5) dout = reflect(dg, -N2);
+  // A slab's flat face that looks up mirrors the sky by at least its named share (still water with a film and beads on it mirrors more than bare glass).
+  if(isSlab) F = max(F, uSlabMirror * max(N.y, 0.0));
   float path = chord; float F2 = 0.0; vec3 refl2 = vec3(0.0);
 #if ROUTE == 1
   vec3 trans = env(dout);
@@ -66,8 +69,62 @@ const SMALL_SOLID = /* glsl */ `
   // sunLine by the path, as the large solid has it; a slab's flat face carries no line (its rolled rim does).
   float chordEdge = 2.0 * R * sqrt(1.0 - 1.0 / (uIor * uIor));
   float sunShare = isSlab ? 0.0 : safePow(clamp((2.0 * R - chord) / max(2.0 * R - chordEdge, 1e-6), 0.0, 1.0), uSunLine.w);
-  float skyShare = sunShare;
+  // A slab's flat face that looks up carries beads and a film: they scatter the sky's whole dome by a named share (0: bare glass).
+  float skyShare = isSlab ? uSlabDew * max(N.y, 0.0) : sunShare;
 `;
+
+const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
+// A small solid may have a body (the lead's ruling of 3:48 AM, Dec 5: glass with a body, not a new material), each
+// part a named amount of the dress and none of it compiled in where the dress names none:
+// - the read may be blurred until no image survives (uBodyRead.x of the read is the sky's soft copy at level .y);
+// - the bright lines may be more or less (uBodyRead.z, the lit rim's amount);
+// - an inner light may be added along the path (uBodyGlow: its colour and the path it is told across; uBodyRead.w:
+//   how much lower in the body than its middle the light sits, as a share), which the glass's own colour then filters
+//   as it does everything inside it. Only the small sun names one (METHOD line 73);
+// - a white body by formula (METHOD part 2: no march). The body is the dress's own balls, each smaller than its lobe
+//   by a named share so the rim stays clear glass; the length of the eye's own ray inside each ball (the straight ray,
+//   as through a thin wall, so the rim keeps its true width) is a formula, summed, and
+//   shaped by one noise read; its light is the large vapour's own terms (its phase rule, its deep light, its fill
+//   from light()), with the way toward the sun read through the same balls. One pass, no steps.
+const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
+  {
+    float thick = 0.0; float midT = 0.0; vec3 mc[${lobes}];
+    for(int i = 0; i < ${lobes}; i++){
+      mc[i] = (modelMatrix * vec4(uMilkLobe[i].xyz, 1.0)).xyz;
+      vec3 oc = vWp - mc[i]; float bq = dot(oc, V); float hq = bq * bq - dot(oc, oc) + uMilkLobe[i].w * uMilkLobe[i].w;
+      if(hq > 0.0){ float sq = sqrt(hq); float t0 = max(-bq - sq, 0.0); float t1 = max(-bq + sq, 0.0); thick += t1 - t0; midT += (t1 - t0) * 0.5 * (t0 + t1); }
+    }
+    if(thick > 0.0){
+      float sigma = uMilk.x;
+      // The place its light is reckoned at: the middle of what the ray crosses, each ball by its length (so it moves
+      // smoothly from ball to ball); the way from there toward the sun is the longest through any one ball (balls
+      // that overlap are one body, not two).
+      vec3 Pm = vWp + V * (midT / thick);
+      float toSun = 0.0;
+      for(int i = 0; i < ${lobes}; i++){
+        vec3 oc = Pm - mc[i]; float bq = dot(oc, L.sunDir); float hq = bq * bq - dot(oc, oc) + uMilkLobe[i].w * uMilkLobe[i].w;
+        if(hq > 0.0){ float sq = sqrt(hq); toSun = max(toSun, max(-bq + sq, 0.0) - max(-bq - sq, 0.0)); }
+      }
+      thick *= mix(1.0 - uMilk.z, 1.0, vNoise((uInvModelOwn * vec4(Pm, 1.0)).xyz / uMilk.y).r);
+      float tauS = sigma * toSun;
+      float Tl = exp(-tauS) + uVDeep.x * exp(-tauS * uVDeep.y) + uVDeep.x * uVDeep.x * exp(-tauS * uVDeep.y * uVDeep.y);
+      float mu = dot(dg, L.sunDir);
+      float phase = mix(hgPhase(mu, ${glslFloat(V.hgBack)}), hgPhase(mu, ${glslFloat(V.hgForward)}), ${glslFloat(V.hgForwardShare)}) * 12.566;
+      float hm = 0.5 + 0.5 * N.y;
+      vec3 fill = L.zenith * ${glslFloat(V.zenithShare)} * mix(0.6, 1.0, hm) + L.horizon * ${glslFloat(V.horizonShare)} + L.seaUp * ${glslFloat(V.seaShare)} * (1.0 - hm);
+      vec3 Lm = L.sun * Tl * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0));
+      float am = 1.0 - exp(-sigma * thick);
+      trans = trans * (1.0 - am) + Lm * (am * uMilk.w);
+    }
+  }
+` : '';
+const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
+  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x);${milkBody(own.body)}
+  trans += uBodyGlow.rgb * clamp(path / max(uBodyGlow.w, 1e-6), 0.0, 1.0) * (1.0 - uBodyRead.w * N.y);
+  sunShare *= uBodyRead.z; skyShare *= uBodyRead.z;
+`;
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead, uBodyGlow;\n' + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -75,8 +132,9 @@ export interface GlassOwn {
   floorM?: number;
   /** True for a solid drawn by the small bodies' branch (true radius, slab, reaches of its own). */
   small?: boolean;
+  /** A small solid with a body (a blurred read, a rim amount, an inner light, a white body): the count of the white body's balls, 0 where it has none. Left out: clear glass. */
+  body?: number;
 }
-const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
 // no picture). 2: single surface with one copy of the picture (the named fallback).
@@ -96,7 +154,7 @@ uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyDome, uLinePeak, uSkyFace; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
-${own.small ? 'uniform float uSlabM, uSlabReach, uOwnReach;\n' : ''}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
+${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
 // its strength of the instant as light() gives them; nothing here gives light when that body gives none. What the
 // sky's cover takes from the sun belongs in light() itself, so the vapour, the rain and these lines dim as one.
 vec3 bodyLight(Light L){ return L.sun; }
@@ -190,7 +248,7 @@ void main(){
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? SMALL_SOLID.slice(1) : SOLID_BODY}#else
+${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = vWp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
