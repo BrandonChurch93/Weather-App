@@ -20,6 +20,7 @@ import { touchUniforms } from './glass/lines';
 import { VAPOUR_FRAG } from './glass/vapour';
 import { RAIN } from './weather/settings';
 import { buildSlots, slotInUse, type Slot } from './weather/slots';
+import { flightParts, partInFlight, type FlightPart } from './weather/flight';
 import { RAIN_VERT, RAIN_FRAG, VEIL_VERT, VEIL_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
@@ -225,10 +226,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const noise = buildNoise(seed);
 
   // Slots.
-  const countK = (layout === 'iphone' ? RAIN.iphoneCount : 1) * RAIN.levelCount[level];
-  const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec);
+  const countK = RAIN.layoutCount[layout] * RAIN.levelCount[level];
+  const slotCount = Math.round(RAIN.bornPerShownSecond * loopSec * Math.max(1, countK)); // a layout may hold more than the table's (the phone's curtain)
   const slots = buildSlots(seed, slotCount, lobes, GLASS.smoothK, RAIN, MOTION.g, MOTION.S);
-  const slotsInUse = Math.round(slotCount * countK);
+  const slotsInUse = Math.round(RAIN.bornPerShownSecond * loopSec * countK);
 
   // The light: the sky's own holders (the sun's colour after the air and the three fills), written once a frame by
   // `setSky` after the sun is placed; beside them this pipeline's own sun direction, loop share, noise and deep water.
@@ -327,20 +328,36 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     sPhys.userData = { vq, gq, sun };
   }
 
-  // Rain, rings, crowns: one slot list. A geometry holds only the slots in use (`slotInUse`: spread through the loop),
-  // in the list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
+  // Rain and crowns: one slot list. A draw holds only the slots in use (`slotInUse`: spread through the loop), in the
+  // list's order, and of them only the ones `keep` names; set here, where the layout is known, never by the frame.
+  // The list is cut by birth into runs (./weather/flight.ts): one geometry a run, drawn in the list's order.
   const inst = (base: THREE.BufferGeometry, keep: (id: number) => boolean = () => true) => {
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = base.index; g.setAttribute('position', base.attributes.position);
     const ids = slots.list.map((_, id) => id).filter((id) => slotInUse(id, slotsInUse, slotCount) && keep(id));
-    const pick = (from: Float32Array) => { const to = new Float32Array(ids.length * 4); ids.forEach((id, n) => to.set(from.subarray(id * 4, id * 4 + 4), n * 4)); return to; };
-    g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
-    g.instanceCount = ids.length; return g;
+    return flightParts(ids.map((id) => slots.a[id * 4]), RAIN.flight.parts).map((part) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.index = base.index; g.setAttribute('position', base.attributes.position);
+      const pick = (from: Float32Array) => { const to = new Float32Array((part.to - part.from) * 4); for (let n = part.from; n < part.to; n++) to.set(from.subarray(ids[n] * 4, ids[n] * 4 + 4), (n - part.from) * 4); return to; };
+      g.setAttribute('aSlot', new THREE.InstancedBufferAttribute(pick(slots.a), 4)); g.setAttribute('aSlot2', new THREE.InstancedBufferAttribute(pick(slots.b), 4));
+      g.instanceCount = part.to - part.from; g.userData.part = part; return g;
+    });
   };
+  // A scene of the runs: before each draw only the runs that can hold a mark at the loop's phase are shown. A slot
+  // shows a mark while its age lies from `fromS` to `toS` shown seconds; the loop's phase alone names the runs.
+  const inFlight = (geos: THREE.InstancedBufferGeometry[], material: THREE.Material, fromS: number, toS: number) => {
+    const s = new THREE.Scene();
+    const meshes = geos.map((g, n) => { const m = new THREE.Mesh(g, material); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = n; s.add(m); return m; });
+    const from = fromS / loopSec - RAIN.flight.marginShare, to = toS / loopSec + RAIN.flight.marginShare;
+    s.onBeforeRender = () => { for (const m of meshes) m.visible = partInFlight(m.geometry.userData.part as FlightPart, envU.uLoop.value, from, to); };
+    return s;
+  };
+  // The longest and the shortest fall, in shown seconds (the longest with the hover's rise: `slotY0`).
+  const fallS = (y: number) => Math.sqrt(2 * y / MOTION.g) / MOTION.S;
+  const fallMostS = fallS(slots.list.reduce((m, sl) => Math.max(m, sl.beadY), 0) + Math.abs(hover.x));
+  const fallLeastS = slots.list.reduce((m, sl) => Math.min(m, sl.fallShownS), Infinity);
   const rainGeo = inst(unit);
   const rainOwn = rainUniforms({ shutterS: MOTION.shutterS, minDrawPx: config.camera.minDrawPx, focalPx: focal / kFrame, pixelRatio: pr, layout, lean: slotU.uLeanK });
   const rainMat = mat({ vertexShader: RAIN_VERT, fragmentShader: RAIN_FRAG, side: THREE.DoubleSide, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...slotU, ...rainOwn } });
-  const sRain = single(new THREE.Mesh(rainGeo, rainMat));
+  const sRain = inFlight(rainGeo, rainMat, 0, RAIN.hangShownS + fallMostS); // a drop is drawn from its birth to its landing
   const ringMat = mat({ vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.DoubleSide, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, transparent: true,
     uniforms: { uRingRect: { value: ringRect }, uReach: { value: v3(RINGS.reachM) }, uLife: { value: v3(RINGS.lifeS) }, uCrests: { value: v3(RINGS.crests) }, uHeight: { value: new THREE.Vector4(RINGS.heightAtM, RINGS.heightAtMm, RINGS.heightPow, RINGS.heightMostM) }, uClassMm: { value: new THREE.Vector2(...RINGS.classMm) }, uRingFade: { value: RINGS.fadeS }, uPix: bgMat.uniforms.uPix, uCamPos: bgMat.uniforms.uCamPos, uRingSpeed: { value: RINGS.speedMS }, uCrestGap: { value: RINGS.crestGapM }, uRingPad: { value: RINGS.stampPadTexels * RINGS.squareM / ringPx } } });
   // The water's: the ring trains, one stamp for each landing of the rain that is still spreading (./water/rings.ts).
@@ -365,10 +382,10 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     uniforms: { ...envU, ...slotU, uCrownLife: { value: CROWN.lifeS }, uCrownLow: { value: new THREE.Vector4(CROWN.lowR[0], CROWN.lowR[1], CROWN.lowH[0], CROWN.lowH[1]) }, uCrownTall: { value: new THREE.Vector4(CROWN.tallR[0], CROWN.tallR[1], CROWN.tallH[0], CROWN.tallH[1]) } } });
   // The crowns' geometry holds only the drops that raise a crown (CROWN_VERT's own test on `aSlot.w`): about one slot in 15.
   const crownGeo = inst(cyl, (id) => slots.a[id * 4 + 3] >= Math.fround(Number(CROWN.fromMm.toFixed(3))));
-  const sCrown = single(new THREE.Mesh(crownGeo, crownMat));
-  // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn after the streaks.
+  const sCrown = inFlight(crownGeo, crownMat, RAIN.hangShownS + fallLeastS, RAIN.hangShownS + fallMostS + CROWN.lifeS / MOTION.S); // a crown lives from its drop's landing
+  // The rain's veil (the rain's lines): its oval column from the sea to the belly, drawn before the streaks' first run, so the marks stand on it.
   const veilMat = mat({ vertexShader: VEIL_VERT, fragmentShader: VEIL_FRAG, depthWrite: false, ...PREMUL, uniforms: { ...envU, ...rainOwn } });
-  const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = 1; sRain.add(veil);
+  const veil = new THREE.Mesh(cyl, veilMat); veil.frustumCulled = false; veil.renderOrder = -1; sRain.add(veil);
 
   // The bow: the sculpture's own, on an upright plane behind the glass (METHOD part 8, MOTION 3.6).
   const hasRing = layout !== 'desktop';
@@ -671,7 +688,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     [rtVapourHalf, rtVapourKey, halfMarchMat, halfKeyMat].forEach((t) => t?.dispose());
     [bgMat, seaMat, glassMat, glassMirrorMat, backMat, vapMat, rainMat, veilMat, ringMat, crownMat, bowMat, copyMat, postMat, cutMat, blurMat].forEach((m) => m.dispose());
     if (physMat) physMat.dispose();
-    [cloud.geometry, rainGeo, ringGeo, crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
+    [cloud.geometry, ...rainGeo, ringGeo, ...crownGeo, quad, unit, cyl].forEach((g) => g.dispose());
     noise.dispose();
     (vapOwn.uVapourNoise.value as THREE.Texture).dispose(); (vapOwn.uVBlue.value as THREE.Texture).dispose();
     pano.dispose();

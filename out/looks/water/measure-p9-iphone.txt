@@ -1,0 +1,29 @@
+picture: references/approved/screens/iphone/Weather App - iPhone 01 Now - 1179x2556.png
+ours:    out/work/stills/v5-iphone.png
+measure                            picture    ours   ratio
+nearLeft mean brightness             0.199   0.169    0.85
+nearLeft band contrast               0.388   0.431    1.11
+nearLeft band height px                  4       4    1.00
+nearLeft band length px                 22      22    1.00
+nearLeft edge (95th row step)        0.610   0.805    1.32
+nearRight mean brightness            0.107   0.106    0.99
+nearRight band contrast              0.331   0.345    1.04
+nearRight band height px                 4       4    1.00
+nearRight band length px                24      24    1.00
+nearRight edge (95th row step)       0.502   0.719    1.43
+nearLeft bright streaks per 1000 px2    9.40    6.67    0.71
+nearLeft streak length px (median)    3.33    1.67    0.50
+nearLeft streak height px (median)    0.67    0.67    1.00
+nearLeft bright share of window     0.0636  0.1164    1.83
+nearRight bright streaks per 1000 px2    7.50    6.39    0.85
+nearRight streak length px (median)    1.67    0.33    0.20
+nearRight streak height px (median)    0.67    0.33    0.50
+nearRight bright share of window    0.0314  0.0586    1.87
+lower foot light (x 12-381, y 810-  0.1288  0.1248    0.97
+lower foot blue / red                 1.78    1.77    0.99
+lower underCloud light (x 150-245,  0.2050  0.2128    1.04
+lower underCloud blue / red           2.04    1.25    0.61
+lower farLeft light (x 8-60, y 615  0.1737  0.1550    0.89
+lower farLeft blue / red              2.12    1.54    0.73
+column: underCloud / farLeft          1.18    1.37    1.16
+lower windows: {"foot":{"x0":12,"x1":381,"y0":810,"y1":848},"underCloud":{"x0":150,"x1":245,"y0":615,"y1":632},"farLeft":{"x0":8,"x1":60,"y0":615,"y1":632}}

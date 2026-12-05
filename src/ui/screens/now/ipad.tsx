@@ -3,6 +3,7 @@ import type { ScreenPart, ScreenProps } from '../contract';
 import { Box, Put, T, WithUnit } from '../shared/Type';
 import { heroPart, placePart, readings, weekRow, type ReadingName } from './desktop';
 import { ringType } from './ring';
+import { ringSeen } from './ringSeen';
 
 const AT: Record<ReadingName, { x: number; y: number; right: boolean }> = {
   wind: { x: 914, y: 139, right: false },
@@ -37,11 +38,13 @@ function readingBlock(props: ScreenProps): ScreenPart[] {
 
 export function ipadParts(props: ScreenProps): ScreenPart[] {
   const { frame } = props;
+  // The ring as the layout places it: the one arithmetic the world's ring is staged from too (D153).
+  const ring = ringSeen(frame);
   return [
     ...placePart(props, { x: 44, y: 43 }, 'canonical', 27.5),
     ...heroPart(props, { x: 44, y: 136 }, { numeral: -16.5, condition: 148, feels: 187.5, note: 231, inset: 11.5 }),
     // The hours' type MEASURED against approved iPad 01: 1 px left of the reach, 1.5 px up at the top and the foot, 2 px down at the sides; the word NOW 3 px down.
-    ...ringType(props, { cx: frame.x(598), cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: frame.px(183), tube: frame.px(RING_TUBE), centre: [frame.x(598), frame.y(370)], shift: [frame.px(-1), frame.px(-1.5)], drop: frame.px(3.5), mark: [frame.px(22), frame.px(-11.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] }),
+    ...(ring === null ? [] : ringType(props, { cx: ring.x, cy: frame.y(366.5), rx: frame.px(243), ry: frame.px(243), gap: frame.px(5.5), radius: ring.radiusPx, tube: frame.px(RING_TUBE), centre: [ring.x, ring.y], shift: [frame.px(-1), frame.px(-1.5)], drop: frame.px(3.5), mark: [frame.px(22), frame.px(-11.5)], hours: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] })),
     ...readingBlock(props),
     ...weekRow(props, { first: 192.2, step: 136.67, y: 752, width: 110, height: 48, form: 'line', rows: [5, 24.5, 0] }),
   ];

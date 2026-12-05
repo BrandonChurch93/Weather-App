@@ -48,10 +48,13 @@ describe('glass dressed on any closed mesh', () => {
   });
 
   it('lights the small bodies\' vapour by the glass\'s own named fill, not by the large cloud\'s vapour\'s fit', () => {
+    // The sixteenth join: the family's lines hold the fill as the body's own uniform (uMilkFill), and where a body hands
+    // none the default is the glass's named fill times its gain (agreed by the world's and the family's builders).
     const text = readFileSync(join(__dirname, '../src/world/glass/shaders.ts'), 'utf8');
-    const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
-    expect(text).not.toContain("from '../vapour/settings'"); expect(dress).not.toContain("from '../vapour/settings'");
+    expect(text).not.toContain("from '../vapour/settings'");
     expect(text).toContain('vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);');
+    const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
+    expect(dress).not.toContain("from '../vapour/settings'");
     expect(dress).toContain('opts.milk.fill ?? [GLASS.milkFill.zenith * GLASS.milkFill.gain, GLASS.milkFill.horizon * GLASS.milkFill.gain, GLASS.milkFill.sea * GLASS.milkFill.gain]');
   });
 
