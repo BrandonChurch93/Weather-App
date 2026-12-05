@@ -149,6 +149,10 @@ const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : S
 //   on the side that looks to it (uMilkLook.y), and at its thickest it covers no more than a named share
 //   (uMilkLook.x) of what is behind it. One pass, no steps.
 const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
+  // A body of pieces whose pieces differ in look (a dress that names pieceLook) defines above, by the name asked for here, that piece's share of the mass (0: clear glass, 1: the body's own). No such dress: 1, the picture as before.
+#ifndef PIECE_MILK
+#define PIECE_MILK 1.0
+#endif
   {
     // Each mass is soft (thickest at its middle, nothing at its edge), so what the eye's own straight ray crosses of
     // it is a formula, and the sum of all of them has no seam between one and the next.
@@ -181,7 +185,7 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
       // The scene's small lights of light() (its nearby: a sun's ball that stands by the body) by a named share (uMilkNear; 0: none, as before). Vapour is no face: it takes the light on whichever side of the billow it comes in, so it is asked for both.
       if(uMilkNear > 0.0) Lm += (light(Pm, side).nearby + light(Pm, -side).nearby + light(Pm, vec3(0.0, 1.0, 0.0)).nearby + light(Pm, vec3(0.0, -1.0, 0.0)).nearby) * uMilkNear;
       // It never closes: at its thickest it still lets a named share of what is behind it through.
-      float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn;
+      float deep = 1.0 - exp(-uMilk.x * thick); float am = uMilkLook.x * deep * hollowIn * PIECE_MILK;
       // Lit from outside, it is palest where it is thin and shaded where the sight goes through its thick middle, by a named share (uMilkLook.z; 0: even).
       Lm *= 1.0 + uMilkLook.z * (1.0 - deep);
       // A faceted body (the small icons' gems): the light takes the face's own outer normal by a named share (uMilkLook.w; 0: none), so a facet turned from the sun is dark beside one turned to it.
