@@ -1,0 +1,252 @@
+// Numbers that must agree, as the screens draw them (kit/spec/SCREENS.md 7): the same characters on two
+// screens. Each line of section 7 that names more than one screen is one test here, with its number in the
+// title. A screen is drawn from the value source's own `Values` for the day, the type is read back out of the
+// drawing, and the two readings are compared: no number is typed here but the showcase day's own examples.
+// The lines run on the showcase day and on the recorded day. What a screen does not draw yet stands as a todo.
+import { readFileSync } from 'node:fs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { parseAddress } from '../src/app/address';
+import { screenValues, setValues } from '../src/data/load';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
+import { SCREENS } from '../src/ui/screens/registry';
+import { diskSet, RECORDED, SHOWCASE } from './dataSet';
+
+const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
+const FRAMES = { desktop: [1408, 792], ipad: [1194, 834], iphone: [393, 852] } as const;
+type Layout = keyof typeof FRAMES;
+const PLACE = 'denver-co';
+
+/** A screen as drawn: each part's pieces of type, in order. */
+type Drawn = Map<string, string[]>;
+const pieces = (part: ScreenPart): string[] =>
+  renderToStaticMarkup(createElement(Fragment, null, part.content)).replace(/<[^>]+>/g, '\u0001').split('\u0001').map((t) => t.replace(/&#x27;/g, "'").replace(/&amp;/g, '&').trim()).filter((t) => t !== '');
+
+const DAYS = [
+  { name: 'the showcase day', folder: SHOWCASE, way: 'showcase' as const, showcase: true },
+  { name: 'the recorded day', folder: RECORDED, way: 'recorded' as const, showcase: false },
+];
+
+describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name', ({ folder, way, showcase }) => {
+  let values: Values;
+  const get = (name: string): string | undefined => values.get(name as Parameters<Values['get']>[0])?.text;
+  const draw = (hash: string, layout: Layout = 'desktop'): Drawn => {
+    const address = parseAddress(hash, CONFIG);
+    const screen = (SCREENS as unknown as Record<string, ScreenDefinition>)[address.route]!;
+    const [W, H] = FRAMES[layout];
+    const never = () => undefined;
+    const props = {
+      frame: frameLayout(W, H),
+      address: { ...address, place: PLACE, mode: 'capture' },
+      nav: { go: never, set: never, back: never, openSearch: never, closeSearch: never, href: () => '' },
+      values,
+      state: { name: null, words: [], slot: null, note: null, bare: false },
+      time: { motionBars: 0, worldMinutes: 0 },
+      reducedMotion: false,
+    } as unknown as ScreenProps;
+    return new Map(screen.parts(props).map((part) => [part.name, pieces(part)]));
+  };
+  /** A part's pieces; the test fails by name when the screen does not draw it. */
+  const of = (drawn: Drawn, name: string): string[] => {
+    const found = drawn.get(name);
+    if (!found) throw new Error(`no part "${name}" among ${[...drawn.keys()].join(', ')}`);
+    return found;
+  };
+  /** The hours a screen shows, label to temperature ("9 PM" to "61°"). */
+  const hours = (drawn: Drawn): Map<string, string> => {
+    const out = new Map<string, string>();
+    for (const [name, words] of drawn) {
+      if (!/^hour:\d+$/.test(name)) continue;
+      const temp = words.find((word) => /^-?\d+°$/.test(word));
+      if (words[0] !== undefined && temp !== undefined) out.set(words[0], temp);
+    }
+    return out;
+  };
+  /** The days a screen shows: label, high, low. */
+  const temps = (words: string[]): string[] => words.filter((word) => /^-?\d+°$/.test(word));
+  /** The days a screen shows: the label, then the temperatures (high, low). */
+  const days = (drawn: Drawn): string[][] => [...drawn].filter(([name]) => /^day:\d+$/.test(name)).map(([, words]) => [words[0]!, ...temps(words)]);
+
+  beforeAll(async () => {
+    values = screenValues(setValues(await diskSet(folder), way), PLACE) as unknown as Values;
+  });
+
+  it('1: the temperature now is the same characters on Now, at the NOW point of Tonight and in the place\'s cell on Places', () => {
+    const temp = get('now.temp')!;
+    expect(temp).toMatch(/^-?\d+°$/);
+    if (showcase) expect(temp).toBe('64°');
+    for (const layout of Object.keys(FRAMES) as Layout[]) {
+      expect(of(draw('#/', layout), 'hero')[0]).toBe(temp);
+      expect(of(draw('#/tonight', layout), 'hour:0')).toEqual(['NOW', temp]);
+      expect(of(draw('#/places', layout), `cell:${PLACE}`)).toContain(temp);
+    }
+  });
+  it.todo('1, 2, 3, 29, 30, 31: the Map\'s chips (the Map draws no chip until the world gives its projection)');
+  it.todo('1, 29: the place\'s row in Search (the value source lists no result for a typed query in a test yet)');
+
+  it('2: the condition is the same on Now and in the cell on Places, allowing only its short form', () => {
+    const long = get('now.condition')!;
+    const allowed = [long, get('now.condition_short')].filter((word) => word !== undefined);
+    if (showcase) expect(long).toBe('Light rain');
+    for (const layout of Object.keys(FRAMES) as Layout[]) {
+      expect(of(draw('#/', layout), 'hero')[1]).toBe(long);
+      expect(of(draw('#/places', layout), `cell:${PLACE}`).some((word) => allowed.includes(word))).toBe(true);
+    }
+  });
+
+  it('4: today\'s high and low are the same on Now\'s feels line, Now\'s week row, This week and the cell on Places', () => {
+    // Late in a day the source may give the low alone: then the two rows show it alone and no line names a high.
+    const [high, low] = [get('day[0].high'), get('day[0].low')];
+    const given = [high, low].filter((word): word is string => word !== undefined);
+    expect(given.length).toBeGreaterThan(0);
+    if (showcase) expect([high, low]).toEqual(['84°', '57°']);
+    const now = draw('#/');
+    expect(temps(of(now, 'day:0'))).toEqual(given);
+    expect(temps(of(draw('#/week'), 'day:0'))).toEqual(given);
+    const feels = of(now, 'hero').join(' ');
+    const cell = of(draw('#/places'), `cell:${PLACE}`).join(' ').replace(/\s+/g, ' ');
+    if (high !== undefined && low !== undefined) {
+      expect(feels).toContain(`High ${high} · Low ${low}`);
+      expect(cell).toContain(`H ${high} L ${low}`);
+    } else {
+      expect(feels).not.toMatch(/High|Low/);
+      expect(cell).not.toMatch(/\bH \b|\bL \b/);
+    }
+  });
+
+  it('5: every later day\'s high and low are the same on Now\'s week row and on This week', () => {
+    for (const layout of Object.keys(FRAMES) as Layout[]) {
+      const [now, week] = [days(draw('#/', layout)), days(draw('#/week', layout))];
+      expect(now).toHaveLength(7);
+      expect(week).toEqual(now);
+      for (const day of now.slice(1)) expect(day).toHaveLength(3);
+    }
+  });
+
+  it('6: an hour shown on more than one of the hours list, the iPad ring, the iPhone ring and Tonight reads the same temperature on each', () => {
+    const shown = [hours(draw('#/', 'desktop')), hours(draw('#/', 'ipad')), hours(draw('#/', 'iphone')), hours(draw('#/tonight', 'desktop')), hours(draw('#/tonight', 'iphone'))];
+    const all = new Map<string, Set<string>>();
+    let shared = 0;
+    for (const one of shown) for (const [label, temp] of one) all.set(label, (all.get(label) ?? new Set()).add(temp));
+    for (const [label, temps] of all) {
+      expect([label, ...temps]).toHaveLength(2);
+      if (shown.filter((one) => one.has(label)).length > 1) shared += 1;
+    }
+    expect(shared).toBeGreaterThanOrEqual(6);
+    if (showcase) for (const [label, temp] of [['9 PM', '61°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°'], ['3 AM', '57°'], ['5 AM', '57°'], ['6 AM', '58°'], ['7 AM', '61°']]) expect([...all.get(label!)!]).toEqual([temp]);
+  });
+
+  it.runIf(showcase)('7: the chance of rain in the first hour on Now and today\'s on This week both read 40% on the showcase day', () => {
+    expect(of(draw('#/'), 'hour:1')).toContain('40%');
+    expect(of(draw('#/week'), 'day:0')).toContain('40%');
+  });
+
+  it('9, 10: the wind\'s speed and gust are the same on Now, on the Wind reading, in its fact and in column 1 of its chart', () => {
+    const now = of(draw('#/'), 'reading:wind');
+    const wind = draw('#/wind');
+    const [number, unit] = of(wind, 'own:reading');
+    expect(`${number} ${unit}`).toBe(get('wind.speed'));
+    expect(now[1]!.split(' ').pop()).toBe(number);
+    expect(now[2]).toBe(unit);
+    expect(of(wind, 'own:chart')[0]).toBe(number);
+    // The gust: where the source gives one it is the same on both; where it gives none neither names one.
+    const fact = [...wind].find(([name, words]) => name.startsWith('fact:') && words[0] === 'GUSTS')?.[1];
+    if (get('wind.gust') === undefined) {
+      expect(fact).toBeUndefined();
+      expect(now.join(' ')).not.toContain('Gusts');
+    } else {
+      const gust = fact![1]!;
+      expect(`${gust} ${fact![2]}`).toBe(get('wind.gust'));
+      expect(now.join(' ')).toContain(`Gusts ${gust}`);
+      expect(Number(gust)).toBeGreaterThanOrEqual(Number(number));
+    }
+    if (showcase) expect([number, unit, fact?.[1]]).toEqual(['9', 'mph', '17']);
+  });
+
+  it('14, 15: the humidity and the dew point are the same on Now and on the Humidity page', () => {
+    const now = of(draw('#/'), 'reading:humidity');
+    const page = draw('#/humidity');
+    expect(of(page, 'own:reading').join('')).toBe(get('hum.value'));
+    expect(now.slice(1, 3).join('')).toBe(get('hum.value'));
+    expect(of(page, 'own:chart')[0]).toBe(now[1]);
+    const dew = get('hum.dew')!;
+    expect(now.join(' ')).toContain(dew);
+    expect([...page.values()].flat().join(' ')).toContain(dew);
+    if (showcase) expect([get('hum.value'), dew]).toEqual(['71%', '54°']);
+  });
+
+  it('18: the pressure is the same on Now and on the Pressure reading, and in column 1 of its chart where the chart is drawn', () => {
+    const now = of(draw('#/'), 'reading:pressure');
+    const page = draw('#/pressure');
+    expect(of(page, 'own:reading').join(' ')).toBe(get('pres.value'));
+    expect(now.slice(1, 3).join(' ')).toBe(get('pres.value'));
+    // The chart is drawn only when the source gives the hours' pressures.
+    expect(page.has('own:chart')).toBe(get('hour[1].pres') !== undefined);
+    if (page.has('own:chart')) expect(of(page, 'own:chart')[0]).toBe(now[1]);
+    if (showcase) expect(get('pres.value')).toBe('29.92 in');
+  });
+  it.todo('18, 19: column 1 and column 7 of the Pressure hour chart on the day as it stands on disk (the day\'s hour pressures are not on disk; `tests/screens-reading.test.ts` draws them from the steps of DATA 10.5)');
+
+  it('21: the sun\'s next event reads the same time on Now, on the Sun reading and at its foot of the arch; the other event the same in the Sun fact and at the other foot', () => {
+    const now = of(draw('#/'), 'reading:sun');
+    const page = draw('#/sun');
+    // Now's label is the page's title: SUNSET from sunrise to sunset, SUNRISE after it.
+    expect(of(page, 'title')[0]).toBe(now[0]);
+    const next = of(page, 'own:reading').join(' ');
+    expect(now.slice(1, 3).join(' ')).toBe(next);
+    const feet = [of(page, 'own:mark-rise').join(' '), of(page, 'own:mark-set').join(' ')];
+    expect(feet).toContain(next);
+    const other = of(page, 'fact:0').slice(1).join(' ');
+    expect(feet).toContain(other);
+    expect(other).not.toBe(next);
+    if (showcase) expect([now[0], next, other, ...feet]).toEqual(['SUNSET', '8:30 PM', '5:32 AM', '5:32 AM', '8:30 PM']);
+  });
+
+  it('25, 27: the place\'s time is the same on Now, in the Map stamp and in the cell on Places; its date the same on Now and the Map', () => {
+    const [time, date] = [get('place.time')!, get('place.date')!];
+    expect(of(draw('#/'), 'place')[1]).toBe(`${date} · ${time}`);
+    expect(of(draw('#/map'), 'headline')).toContain(`NOW · ${time}`);
+    expect(of(draw('#/map'), 'place')).toContain(date);
+    expect(of(draw('#/places'), `cell:${PLACE}`)[0]).toBe(time);
+    if (showcase) expect([time, date]).toEqual(['7:42 PM', 'Thursday, June 18']);
+  });
+  it.todo('26: each cell\'s local time on Places (the value source gives the screens no values of another place yet: `values.of`)');
+
+  it.runIf(showcase)('28: the first hour on Now and the hour NOW stands in for on Tonight are both 8 PM at 7:42 PM', () => {
+    expect(of(draw('#/'), 'hour:1')[0]).toBe('8 PM');
+    // Tonight's NOW stands where 8 PM would: the next label is 9 PM on Desktop's two-hour step.
+    expect(of(draw('#/tonight'), 'hour:0')[0]).toBe('NOW');
+    expect(of(draw('#/tonight'), 'hour:2')[0]).toBe('9 PM');
+  });
+
+  it.runIf(showcase)('31 to 35: the storm\'s gust, way, hail, top and end are the same on Storm and in the Warning, facts and text', () => {
+    const storm = draw('#/storm');
+    const sheet = of(draw('#/warning'), 'own:sheet');
+    const said = sheet.join('|');
+    for (const fact of ['fact:0', 'fact:1', 'fact:2', 'fact:3']) expect(said).toContain(of(storm, fact).join('|'));
+    // The end, on both.
+    const until = of(storm, 'title').find((word) => word.startsWith('Until '))!;
+    expect(until).toBe('Until 11:00 PM EDT');
+    expect(sheet).toContain(until);
+    // 31, 32, 33: the Warning's own sentences name the same numbers as the facts.
+    expect(of(storm, 'fact:0').slice(1)).toEqual(['NE 25', 'mph']);
+    expect(said).toContain('moving northeast at 25 mph');
+    expect(of(storm, 'fact:1').slice(1)).toEqual(['70', 'mph']);
+    expect(said).toContain('70 mph wind gusts');
+    expect(of(storm, 'fact:2').slice(1)).toEqual(['1.00', 'in', 'Quarter size']);
+    expect(said).toContain('quarter size hail');
+    // 34: the top, in the fact and at the top mark of the rod.
+    expect(of(storm, 'fact:3').slice(1)).toEqual(['50,000', 'ft']);
+    expect(of(storm, 'own:rod-top')).toEqual(['50,000', 'ft']);
+  });
+
+  it.runIf(showcase)('39: the hour the rain ends is the same in Tonight\'s sentence and in Places\' line', () => {
+    const tonight = of(draw('#/tonight'), 'headline').join(' ');
+    const places = of(draw('#/places'), 'headline').join(' ');
+    expect(tonight).toContain('Rain ends by 10 PM.');
+    expect(places).toContain('Rain ends in Denver by 10 PM.');
+  });
+  it.todo('39: a clear icon at 10 PM on Now (the hour icons are the stage\'s sculptures, not type)');
+});
