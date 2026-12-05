@@ -32,7 +32,7 @@ export const GLASS = {
   // sunGlint: the sun's own mirror image on the outer face, sharp: gain, and the power that sets its size on the face.
   // sheen: the sky's mirror image, at the true Fresnel share times this (1 is the plain figure).
   sunLine: { gain: 10.0, tight: 4.0, turn: 1.0, sharp: 8.0 },
-  sunLineSecond: { gain: 2.0, width: 0.006 },
+  sunLineSecond: { gain: 2.4, width: 0.006 },
   sunGlint: { gain: 40.0, tight: 400.0 },
   sheen: 1.0,
   innerMirror: 1.0, // starting number: the share of the inner wall's mirror that is drawn (1 is the plain Fresnel figure)
