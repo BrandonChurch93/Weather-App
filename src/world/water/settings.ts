@@ -210,24 +210,6 @@ export const WATER = {
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
   crestAcross: { desktop: 0, ipad: 0, iphone: 1.0 },
-  // D235: the share of light()'s nearby lights (the suns' balls, written by the family with `setNear`) falling on
-  // the water's surface that the water gives back toward the eye: a soft light on the sea under a sun's plate. The
-  // ball's sharp image is the mirror's, not this. Three numbers.
-  // `nearCross`: what the water gives back went into its body and came out again, so it is filtered by the body's
-  // own colour (`deep` over its largest channel) once for each crossing; 2 is down and back. Red is lost first:
-  // the ball's light (red over green about 2, no blue) comes back near neutral in a, not rose. Without the filter
-  // the sea beside the plates turned red (Desktop, the sea between FRI and SAT: a 5.3 to 6.1 at a share of 0.03).
-  // `nearGive`: the share under a plate's disc (nothing at its rim, soft inward over `plateEdge`), where the eye
-  // sees the water through the plate's top. `nearBeside`: the part of that share the open sea beside the plates
-  // keeps. FITTED to approved Desktop 01 Now and iPad 01 Now, frame 600, mean CIE Lab of a window against the
-  // picture's same window (my measure): any light beside the plates takes the sea between and under them further
-  // from the picture, which is darker there than ours already (Desktop, between FRI and SAT: the picture L 20.4,
-  // ours 26.6 with no light, 27.4 at 0.1 filtered), so `nearBeside` is 0 until that sea is mended. Under the discs
-  // the tops of FRI's and SUN's plates come nearer the picture as the share grows (Desktop FRI's top at 0, 0.7 and
-  // 1.0: 14.4, 13.2, 12.7 away), but at 1.0 two cells of iPad's grid of 16 by 9 were worse by 0.4, and with the
-  // plate's own wet top lit too (the family's `PLATE.topNear`) one was worse by over 0.3 at 0.7; 0.4 keeps every
-  // cell of the three layouts within 0.3. 0 is none.
-  nearGive: 0.4, nearBeside: 0.0, nearCross: 2,
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
