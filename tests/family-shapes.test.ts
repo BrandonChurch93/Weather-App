@@ -156,7 +156,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
   });
 

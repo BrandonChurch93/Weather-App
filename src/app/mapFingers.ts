@@ -5,6 +5,7 @@
 //   drag: one or two pointers down on the Map's scene, mouse and finger alike. The travel and the scale are since
 //     the first press and never jump: when a second pointer lands or one of two lifts, this file re-bases, so the
 //     travel goes on as the travel of the pointers' middle and the scale stays where the pinch left it.
+//     `about` is the pointers' middle in px of the frame, with one pointer the pointer itself.
 //   nudge: the wheel (a step each MAP_WHEEL_PX_PER_STEP), a double tap (one step in, about the point), the + and -
 //     keys (one step, about the frame's middle), the arrow keys (one step of pan).
 //   rest: after a frame, the view to write by `replace`: the hand's, once no gesture holds it and it has stood
@@ -94,12 +95,14 @@ export function createMapFingers(hand: () => MapHand | null): MapFingers {
     if (pointers.size === 0) return;
     anchor = middle();
     spread = distance();
-    // The scale is about the middle of two pointers; one pointer left after a pinch keeps the pinch's last middle.
-    if (pointers.size >= 2) about = anchor;
+    about = anchor;
   };
   const tell = () => {
     const stood = now();
-    if (pointers.size >= 2) about = middle();
+    // The point the gesture is about is where the pointers are: their middle, with one pointer the pointer itself
+    // (asked by the keeper, Dec 5, 2026, 10:34 AM MT: the Map is seen at a slant, and the earth under one finger
+    // follows it one for one only when the runtime is told where the finger is).
+    about = middle();
     hand()?.drag(stood.px, stood.scale, about);
   };
 

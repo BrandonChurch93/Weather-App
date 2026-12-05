@@ -261,11 +261,28 @@ export const WATER = {
   // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
-  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.014], columnLevel: 3,
-  // D162: the tight image is kept for what stands at the plates alone. By the mirror's depth (`uMirrorDepth`, the
-  // world's builder's), a thing mirrored from behind the plates' far rim loses its tight image between these two
-  // shares of the way from that rim to the farthest mirrored thing, and is read as the column like the rest.
-  tightPast: [0.25, 0.5],
+  // `columnShareLeast` (D200): the least share the column is spread by. Close before a plate the share falls to
+  // nothing, and a column spread by nothing is a sharp copy: the feet of the suns stood as small hard ticks under
+  // their plates. With a least spread the light of a body on a plate is a short soft streak under the plate's
+  // image, as under FRI in approved Desktop 01 Now. FITTED to that picture (tests/water-measure.mjs, mirror FRI).
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnFromM: [0.008, 0.010], columnLevel: 3, columnShareLeast: 0.08,
+  // D200: the tight image is a plate's own glass alone. From the mirror's depth (`uMirrorDepth`, the world's
+  // builder's) and the ray through the read's place the water knows where the mirrored thing stands: it is a
+  // plate's glass when it lies no higher than `columnFromM` over the water and inside one of the plates' discs,
+  // the disc's edge soft over `plateEdge` of its radius. All else is read as the column. (Before, the height was
+  // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
+  // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
+  plateEdge: 0.05,
+  // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
+  // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
+  // plates' row on Desktop, so nothing of the sun on FRI's plate was left in the water once its sharp copy was
+  // gone. Approved Desktop 01 Now has a soft warm light there: 6 to 16 px under FRI's plate its red stands 0.045
+  // over the water beside it. FITTED to that.
+  // `columnUnderWide`: across the view the light is whole within the first share of the plate's radius from its
+  // middle and gone at the second (with the plate's own width it stood as a box with hard upright edges).
+  // `columnUnderReach`: toward the eye it is whole to the first share of the way from the plate and gone at the
+  // second (without it the light ran as a wedge to the frame's foot).
+  columnUnderPlate: 0.26, columnUnderWide: [0.1, 1.0], columnUnderReach: [0.12, 0.35],
   // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
   // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
   // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so

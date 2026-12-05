@@ -10,6 +10,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import now from '../src/ui/screens/now';
+import { NOTE_LINE_UNDER_BAR } from '../src/ui/screens/now/desktop';
 import { hourAtDown, hourForKey, hourOnLine, lastHourOf } from '../src/ui/screens/now/ring';
 import { placeAfter, SWIPE_NOT_ON } from '../src/ui/screens/now/swipe';
 import tonight, { crossed, travelAt, TRAVEL } from '../src/ui/screens/tonight';
@@ -135,6 +136,18 @@ describe('every screen, every layout', () => {
 });
 
 describe('Now', () => {
+  it('Desktop 01: a temperature in the hours list is the value at its own weight, 600, as the days\' are', () => {
+    // MEASURED on approved Desktop 01: "62°" to "58°" carry the ink of the days' "84°" beside them; at weight 500
+    // ours carried 13 to 15% less. SCREENS 8 gives the value 600 for readings, facts, hours and days.
+    const parts = give(now, 'desktop');
+    for (const name of ['hour:1', 'hour:6', 'day:0']) {
+      const drawn = renderToStaticMarkup(createElement(Fragment, null, named(parts, name)!.content));
+      const temp = /<[a-z0-9]+ class="([^"]*value[^"]*)" style="([^"]*)">\d+°</.exec(drawn);
+      expect(temp, name).not.toBeNull();
+      expect(temp![2], name).not.toContain('font-weight');
+    }
+  });
+
   it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
     const parts = give(now, 'desktop');
     expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'own:trace', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6', 'own:swipe']);
@@ -316,6 +329,22 @@ describe('Tonight', () => {
   });
 });
 
+describe('Desktop 01: the sentence beside its bar', () => {
+  it('Desktop 01: the bar of the note stands 251.5 px under the hero and the two sentences 0.5 and 22.5 px under the bar\'s top', () => {
+    // MEASURED on the picture, by its ink: the bar from y 401.5 to 441.5, where ours stood from 401 to 441; the two sentences 2.0 px above ours.
+    const hero = named(give(now, 'desktop'), 'hero')!;
+    const markup = renderToStaticMarkup(createElement(Fragment, null, hero.content));
+    const bar = /top:([\d.]+)px[^>]*><span data-bar=""/.exec(markup);
+    expect(Number(bar![1])).toBe(251.5);
+    const lines = ['Sun breaking through.', 'Rainbow in the eastern sky.'].map((line) => {
+      const before = markup.slice(0, markup.indexOf(`>${line}<`));
+      return Number(/top:([\d.]+)px/.exec(before.slice(before.lastIndexOf('position:absolute')))![1]);
+    });
+    expect(lines).toEqual([251.5 + NOTE_LINE_UNDER_BAR, 251.5 + NOTE_LINE_UNDER_BAR + 22]);
+    expect(NOTE_LINE_UNDER_BAR).toBe(0.5);
+  });
+});
+
 describe('This week', () => {
   it('the title block, the sentence, and four rows a day with the chance of rain only where the value map gives one', () => {
     for (const layout of THREE) {
@@ -325,6 +354,16 @@ describe('This week', () => {
       expect([0, 1, 2, 3, 4, 5, 6].map((d) => text(parts, `day:${d}`)), layout).toEqual([['TODAY', '84°', '57°', '40%'], ['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°', '60%'], ['TUE', '74°', '54°', '40%'], ['WED', '79°', '55°']]);
       expect(parts.some((p) => p.press), `${layout}: a day is not a control (R17)`).toBe(false);
     }
+  });
+
+  it('Desktop 03: the first day is centred at x 234.8 and the days step 156.4; the high stands 19 px and the low 40.5 px under the column\'s top', () => {
+    // MEASURED on the picture, by its ink: every day's type stood 1.2 px right of the picture's, the highs 1.5 px above it and the
+    // lows 1.0 px above it; the days' names and the chance of rain stood level with it.
+    const parts = give(week, 'desktop');
+    const centres = [0, 1, 2, 3, 4, 5, 6].map((d) => named(parts, `day:${d}`)!.at.x + named(parts, `day:${d}`)!.at.width! / 2);
+    centres.forEach((x, d) => expect(x, `day ${d}`).toBeCloseTo(234.8 + d * 156.4, 5));
+    const tops = [...renderToStaticMarkup(named(parts, 'day:0')!.content as never).matchAll(/top:([\d.]+)px/g)].map((m) => Number(m[1]));
+    expect(tops).toEqual([2, 19, 40.5, 58.5]);
   });
 });
 
