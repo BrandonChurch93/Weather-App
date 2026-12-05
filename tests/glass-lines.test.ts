@@ -64,9 +64,11 @@ describe('the glass\'s bright lines', () => {
     for (const share of [lineShare, skyShare]) {
       expect(share(DARK)).toBeLessThan(0.5 * share(BAND));
       expect(share(DARK)).toBeLessThan(0.5 * share(SECOND));
-      // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart (a wall is about 27 px)
+      // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart
+      // (the desktop picture draws about 1,500 px to the metre at the sculpture, so a wall of wallM is about 20 px)
+      const px = Math.round(GLASS.wallM * 1500);
       let worst = 0;
-      for (let k = 0; k < 40; k++) worst = Math.max(worst, Math.abs(share((k + 1) / 27) - share(k / 27)));
+      for (let k = 0; k < 2 * px; k++) worst = Math.max(worst, Math.abs(share((k + 1) / px) - share(k / px)));
       expect(worst).toBeLessThan(0.7 * Math.max(share(EDGE), share(BAND), share(SECOND)));
     }
     expect(skyShare(3)).toBeCloseTo(GLASS.skyLine.inside, 9);
@@ -83,8 +85,8 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');
     expect(src).toContain('Light L = light(vWp, N); vec3 sunNow = bodyLight(L);');
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(V, N) * (uSkyLine.x * skyShare);');
-    expect(src).toContain('vec3 skyLight(vec3 V, vec3 N){ vec3 d = skyDome(N); return d * (dot(skyThere(V), LUMA) / max(dot(d, LUMA), 1e-6)); }');
+    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);');
+    expect(src).toContain('vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }');
     expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
     expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.y, N.z)), uSkyDome.x); }');
     expect(src).toContain('env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir)');
