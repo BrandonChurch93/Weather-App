@@ -14,6 +14,8 @@ export interface PromptState {
   characters: number;
   caret: boolean;
   sent: boolean;
+  /** The send button is pressed: on for the last `PROMPT.pressFrames` frames before the text is sent. */
+  pressed: boolean;
   /** The build steps shown, and how many of them are done. */
   steps: string[];
   stepsDone: number;
@@ -53,6 +55,7 @@ export function promptState(frame: number, text: string = filmBlock().promptText
     // The caret blinks on the film clock: 30 frames on, 30 off, and it stays on while a character has just landed.
     caret: !sent && (count > 0 && frame - clock.appears[count - 1] < 20 ? true : Math.floor(frame / 30) % 2 === 0),
     sent,
+    pressed: !sent && count === clock.characters.length && frame >= clock.sentFrame - PROMPT.pressFrames,
     steps: PROMPT.steps.slice(0, stepsIn),
     stepsDone: building ? Math.min(PROMPT.steps.length, Math.floor((frame - clock.buildFrame) / PROMPT.framesPerStep)) : 0,
   };

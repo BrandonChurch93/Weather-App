@@ -6,6 +6,8 @@ import { cueFrame, shotAt } from '../timeline';
 import { FILM_PAGE, HAND_DISTANCE_M, HAND_HOURS, HAND_LENS_MM } from '../settings';
 import { APP_STAND_IN, addressOf, drift, emptyLayer, lerp, paneHeightAt, phoneBody, phonePane, share, sizeOf, state, swell, type FilmLayer, type ShotState } from './common';
 import { streetFrame } from './street';
+import { handFor, touchPlace } from './bodies';
+import { BEAT_FRAMES } from './common';
 
 /** The hours the ring stands ahead of now: carried 3 hours on by the thumb, then run back over the bar from the tap. */
 export function hoursAhead(frame: number): number {
@@ -30,7 +32,19 @@ export function shotState(frame: number): ShotState {
   layer.street = streetFrame(frame, true);
   layer.phone = { body: phoneBody(pane), pane, screen: 'app', wake: 1 };
   layer.touch = touchAt(frame);
-  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', APP_STAND_IN];
+  // The thumb: down on the ring's point from the cut and carried with it; off on `hand:turn`; down on NOW on `hand:now`.
+  const [close, turn, now] = [cueFrame('hand:close'), cueFrame('hand:turn'), cueFrame('hand:now')];
+  const half = BEAT_FRAMES / 2;
+  let to = touchPlace(pane, null, share(frame, close, turn));
+  let reach = 1;
+  if (frame >= turn && frame < now - half) reach = 1 - swell(share(frame, turn, turn + half));
+  else if (frame >= now - half) {
+    to = touchPlace(pane, null, 0);
+    reach = frame < now ? swell(share(frame, now - half, now)) : frame < now + half ? 1 : 1 - swell(share(frame, now + half, now + 2 * half));
+  }
+  layer.bodies = handFor(phoneBody(pane), pane, to, reach, 1 - pushed);
+  layer.frost = frame < push ? null : pushed;
+  layer.standIns = [...layer.street.standIns.filter((name) => name !== 'phone box'), 'phone box', 'hand box', 'thumb point', APP_STAND_IN];
   return state(frame, 'hand', shotAt(frame).shot, {
     address: addressOf('now', { size: 'iphone' }),
     appFrame: sizeOf('iphone'),

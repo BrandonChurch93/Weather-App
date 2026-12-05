@@ -61,8 +61,15 @@ export interface FilmLayer {
   desk: { stand: Rect[]; pools: { rect: Rect; colour: string }[]; flash: number } | null;
   /** The frosted stage round the pane that changes size, and the pane's corner in film px. */
   stage: { corner: number } | null;
+  /** The stage's frost coming over the street behind the phone, 0 to 1, where the camera goes into or comes out of its screen. */
+  frost: number | null;
   /** Flat boxes for devices that carry no app yet. */
   devices: FilmPane[];
+  /**
+   * Stand-in boxes for the film's own bodies: the walker (shoulders, head), the hand behind the phone, the thumb as a
+   * point over the pane. `opacity` fades them where the camera goes into or comes out of the phone's screen.
+   */
+  bodies: { walker: Rect[]; hand: Rect[]; thumb: { x: number; y: number; radius: number } | null; opacity: number } | null;
   /** The thumb, as the cue sheet names its touches. */
   touch: { kind: string; share: number } | null;
   /** The real-data line: its words and its strength, 0 to 1. Null on every frame that does not show it. */
@@ -170,7 +177,7 @@ export function widening(u: number): { size: string; width: number; height: numb
 }
 
 export function emptyLayer(): FilmLayer {
-  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, devices: [], touch: null, line: null, standIns: [] };
+  return { street: null, room: false, phone: null, icon: null, sheen: null, glow: null, surface: null, desk: null, stage: null, frost: null, devices: [], bodies: null, touch: null, line: null, standIns: [] };
 }
 
 export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {
