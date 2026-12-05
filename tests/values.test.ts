@@ -12,6 +12,7 @@ import type { PlaceValues } from '../src/data/values';
 import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource, type SourceValues } from '../src/data/source';
+import { copy } from '../src/ui/copy';
 import { RECORDED, SHOWCASE, diskSet, fromDisk } from './dataSet';
 
 const INSTANT = Date.parse('2026-12-05T06:39:00Z');
@@ -680,5 +681,68 @@ describe.skipIf(!existsSync(KINDS))('the showcase kinds: each set gives its own 
     const shown = setValues(await diskSet(join(KINDS, key)), 'showcase');
     expect(shown.places[0]!.kind).toBe(key);
     expect(shown.places[0]!.values['now.temp']?.text).toMatch(/^-?\d+°$/);
+  });
+});
+
+describe('40 (SCREENS 7): no string of the copy file is typed a second time in src/data', () => {
+  // The values module writes with the copy file's own strings. A quoted string in src/data that is, letter for
+  // letter, a string of the copy file is a second place, unless it is a word of the data itself: those are listed
+  // here by file, each with its reason. `src/data/astro/` is not read here: it is the stage's.
+  const DATA_WORDS: Record<string, Record<string, string>> = {
+    'parse.ts': { FORECAST: 'the name of the reply of DATA 3.1, in the reader\'s own message' },
+    'zones.ts': { '-': 'the separator inside a place id' },
+    'regions.ts': {
+      NE: 'the postal code of Nebraska',
+      'Great Lakes': 'a region of DATA 3.11, its own list: not the Map title of R22',
+      California: 'a region of DATA 3.11',
+      Southwest: 'a region of DATA 3.11',
+    },
+    'states.ts': { California: 'the name of the state, in the list of states' },
+    'storm.ts': { HAZARD: 'a marker in the warning\'s own text', SOURCE: 'a marker in the warning\'s own text', IMPACT: 'a marker in the warning\'s own text' },
+    'units.ts': { mph: 'a unit code of the replies', mi: 'a unit code of the replies', percent: 'a unit code of the replies', '-': 'the sign of an offset in an ISO time' },
+    'values.ts': { Cancel: 'the message type of the ALERTS reply', 'Tornado Warning': 'the event name of the ALERTS reply', 'Severe Thunderstorm Warning': 'the event name of the ALERTS reply' },
+  };
+  const phrases = new Set<string>();
+  const gather = (value: unknown): void => {
+    if (typeof value === 'string') phrases.add(value);
+    else if (Array.isArray(value)) value.forEach(gather);
+    else if (value !== null && typeof value === 'object') Object.values(value).forEach(gather);
+  };
+  gather(copy);
+  const DIR = join(__dirname, '..', 'src', 'data');
+  const filesOf = (dir: string): string[] =>
+    readdirSync(dir, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? (entry.name === 'astro' ? [] : filesOf(join(dir, entry.name))) : /\.tsx?$/.test(entry.name) ? [join(dir, entry.name)] : []));
+  /** Every quoted string of a file, comments left out. */
+  const stringsOf = (file: string): string[] => {
+    const code = readFileSync(file, 'utf8').split('\n').filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line)).join('\n');
+    return [...code.matchAll(/'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`/g)].map((found) => (found[1] ?? found[2] ?? found[3] ?? '').replace(/\\'/g, "'"));
+  };
+
+  it('holds the copy file\'s strings to compare with', () => {
+    expect(phrases.size).toBeGreaterThan(250);
+    expect(filesOf(DIR).length).toBeGreaterThan(15);
+  });
+  it('40: a quoted string that is a string of the copy file is a word of the data itself, and nothing else', () => {
+    const second: string[] = [];
+    const used = new Set<string>();
+    for (const file of filesOf(DIR)) {
+      const name = file.slice(DIR.length + 1);
+      for (const text of stringsOf(file)) {
+        if (!phrases.has(text)) continue;
+        if (DATA_WORDS[name]?.[text] !== undefined) used.add(`${name}: ${text}`);
+        else second.push(`${name}: ${text}`);
+      }
+    }
+    expect(second).toEqual([]);
+    // No reason is kept for a word that is no longer there.
+    expect(Object.entries(DATA_WORDS).flatMap(([name, words]) => Object.keys(words).map((text) => `${name}: ${text}`)).filter((entry) => !used.has(entry))).toEqual([]);
+  });
+  it('40: no phrase of two words or more of the copy file stands inside a longer string of src/data', () => {
+    const inside: string[] = [];
+    const long = [...phrases].filter((phrase) => phrase.includes(' ') && phrase.length >= 8);
+    for (const file of filesOf(DIR)) {
+      for (const text of stringsOf(file)) for (const phrase of long) if (text !== phrase && text.includes(phrase)) inside.push(`${file.slice(DIR.length + 1)}: ${phrase}`);
+    }
+    expect(inside).toEqual([]);
   });
 });
