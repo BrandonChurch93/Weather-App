@@ -3,11 +3,12 @@
 // as the large cloud and reads the same picture behind, the same back target, the same panorama, the same light() and
 // the same bright lines (lead's ruling D63), so what is improved in the glass reaches every dressed mesh unchanged.
 //
-// What a dressed mesh does not have yet: a vapour of its own inside a shell (it is clear glass); a flat face drawn as
-// flat (every face bends as the ball of radius `radius` that fits it there); a lit rim amount; a pulse along the body.
+// What a dressed mesh does not have yet: a vapour of its own inside a shell (it is clear glass); a lit rim amount; a
+// pulse along the body; a mirror image at the full grade. A flat face is drawn as flat, and a body smaller than the
+// floor bends by its true radius, only where the dress names `slabM` or `floorM` (the small bodies' glass, D80).
 import * as THREE from 'three';
 import { GLASS } from './settings';
-import { BACK_FRAG, GLASS_VERT, glassFrag } from './shaders';
+import { BACK_FRAG, GLASS_VERT, glassFrag, type GlassOwn } from './shaders';
 
 export type GlassBody = 'solid' | 'shell';
 /** full: two surfaces and the picture behind. light: the sky, the sea and the body's own light, no picture. single: one surface, one copy of the picture. */
@@ -32,6 +33,15 @@ export interface GlassDressOptions {
   wall?: number;
   /** The glass's own colour as what it takes of red, green and blue per metre of path; GLASS.absorbPerM where none is given. */
   absorbPerM?: readonly [number, number, number];
+  // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
+  /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
+  floorM?: number;
+  /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
+  slabM?: number;
+  /** A solid only: how far behind a slab's far face the picture is read, metres; GLASS.slabReachM where none is given. */
+  slabReachM?: number;
+  /** A solid only: how far behind a small solid's round far face the leaving ray is landed, metres; GLASS.smallReachM where none is given. */
+  reachM?: number;
 }
 
 export interface GlassDress {
@@ -66,6 +76,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uWall: { value: opts.wall ?? GLASS.wallShare },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
+  // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
+  const small = opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined);
+  const glassOwn: GlassOwn = { ...(opts.floorM !== undefined ? { floorM: opts.floorM } : {}), ...(small ? { small: true } : {}) };
+  if (small) {
+    own.uSlabM = { value: opts.slabM ?? 0 };
+    own.uSlabReach = { value: opts.slabReachM ?? GLASS.slabReachM };
+    own.uOwnReach = { value: opts.reachM ?? GLASS.smallReachM };
+  }
   const made = new WeakMap<Uniforms, Record<GlassPass, THREE.ShaderMaterial>>();
   const all: THREE.ShaderMaterial[] = [];
   const mk = (o: THREE.ShaderMaterialParameters) => { const m = new THREE.ShaderMaterial(o); m.toneMapped = false; all.push(m); return m; };
@@ -75,8 +93,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       const uniforms = { ...u, ...own };
       m = {
         'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide }),
-        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false), uniforms }),
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false), side: THREE.BackSide, uniforms }),
+        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms }),
+        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, uniforms }),
       };
       made.set(u, m);
     }
