@@ -264,3 +264,14 @@ Checks: 1276 at the start, 1424 with the storm blocks, 1484 with the forecast, 1
 - The tests of 9.2 ("Sea", "Sea, OR", "Wash", "Nash", "Baton") and of 8.4 (Athens, bearing 77, 55 miles, 128,691) pass on the baked file.
 - Row 18: `node lab/sources/point-places.mjs 200`, the 200 most populous places: 200 of 200 answer POINT as land with a forecast address (1:03:45 AM). Not covered: the 100 most populous places in counties that touch the sea or the Great Lakes, since none of the three files lists those counties; the 32 of 32 coast and lake cities of the first piece stand.
 - The field list of 9.1 has no time zone, while the table of section 3 says the place list carries a zone for every place. The file follows 9.1. Left for a ruling.
+
+## Fourth piece (Dec 5, 2026, from 5:14 AM MST)
+
+Every line is MEASURED unless it says STATED or UNKNOWN. Times are Mountain Time.
+
+### The schedule never started (DATA 13 row 2)
+
+- From 1:11 to 5:11 AM the schedule started 0 runs of the job (cron `3-58/5 * * * *`, about 48 due) and 0 of `measure-schedule.yml`, in place since 11:34 PM Dec 4 (read by the lead at 5:11 AM and by me at 5:14 AM: `actions/runs?event=schedule` counts 0).
+- What was looked at, 5:14 AM: the default branch is `main`; the repo is public, not a fork, not archived, not disabled; Actions is enabled with all actions allowed; the three workflows are `active`; both cron lines are on `main` as committed (read back through the contents API); every commit is by the repo's owner; runs started by `workflow_dispatch` succeed. The app repo `Weather-App` of the same owner also counts 0 scheduled runs. The `updated_at` of `job` and `measure-schedule` moved to 4:20 AM with no push (the last push was 1:11 AM): who or what did that is UNKNOWN.
+- The cause is UNKNOWN. Nothing the API shows is wrong. STATED by GitHub's documents: scheduled runs can be late or dropped under load, and a schedule is switched off after 60 days without a commit; neither explains 0 of about 100 due starts.
+- `measure-schedule.yml` is left to its end (Sunday, Dec 6, 12:00 AM). Its result can only mean one of two things now: 0 runs, which says the schedule does not start here at all and row 2's question (how late) has no answer; or some runs from an hour on, whose gaps then describe the schedule from that hour only. Either way the job no longer depends on it.

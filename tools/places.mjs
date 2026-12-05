@@ -21,6 +21,14 @@ const KIT = {
   shown: 6,
   sea: [['Seattle', 'WA', 780995], ['SeaTac', 'WA', 34024], ['Seaside', 'CA', 31524], ['Seal Beach', 'CA', 24421], ['Searcy', 'AR', 23997], ['Seagoville', 'TX', 20124]],
   firsts: [['Sea, OR', 'Seaside', 'OR'], ['Wash', 'Washington', 'DC'], ['Nash', 'Nashville', 'TN'], ['Baton', 'Baton Rouge', 'LA']],
+  // Not the kit's: places whose zone is known beyond doubt, one for every rule of pipeline/places/zones.mjs.
+  zones: [['denver-co', 'America/Denver'], ['nampa-id', 'America/Denver'], ['seattle-wa', 'America/Los_Angeles'], ['atlanta-ga', 'America/New_York'], ['chicago-il', 'America/Chicago'],
+    ['phoenix-az', 'America/Phoenix'], ['yuma-az', 'America/Phoenix'], ['flagstaff-az', 'America/Phoenix'], ['window-rock-az', 'America/Denver'], ['kayenta-az', 'America/Denver'], ['kykotsmovi-village-az', 'America/Phoenix'],
+    ['adak-ak', 'America/Adak'], ['atka-ak', 'America/Adak'], ['st-paul-ak', 'America/Anchorage'], ['anchorage-ak', 'America/Anchorage'], ['honolulu-hi', 'Pacific/Honolulu'], ['san-juan-pr', 'America/Puerto_Rico'],
+    ['west-wendover-nv', 'America/Denver'], ['las-vegas-nv', 'America/Los_Angeles'], ['pensacola-fl', 'America/Chicago'], ['miami-fl', 'America/New_York'], ['coeur-d-alene-id', 'America/Los_Angeles'],
+    ['el-paso-tx', 'America/Denver'], ['dallas-tx', 'America/Chicago'], ['gary-in', 'America/Chicago'], ['indianapolis-in', 'America/New_York'], ['louisville-ky', 'America/New_York'], ['nashville-tn', 'America/Chicago'],
+    ['knoxville-tn', 'America/New_York'], ['rapid-city-sd', 'America/Denver'], ['scottsbluff-ne', 'America/Denver'], ['dickinson-nd', 'America/Denver'], ['detroit-mi', 'America/New_York'], ['iron-mountain-mi', 'America/Chicago']],
+  twoZoneStates: ['AK', 'AZ', 'FL', 'ID', 'IN', 'KS', 'KY', 'MI', 'ND', 'NE', 'NV', 'OR', 'SD', 'TN', 'TX'],
   nextTown: { from: [33.77, -84.30], heading: 60, either: 25, miles: [10, 75], name: 'Athens', bearing: 77, away: 55, population: 128691 }, // 8.4
 };
 const RAD = Math.PI / 180;
@@ -99,6 +107,20 @@ function main() {
   const warning = readJson(join(ROOT, 'data', 'showcase', 'day', 'alerts.json')).features.find((f) => f.geometry?.type === 'Polygon');
   const inPolygon = places.filter((p) => insideRing(warning.geometry.coordinates[0], p.longitude, p.latitude)).sort((a, b) => b.population - a.population)[0];
   check('8.1: the largest place whose point lies inside the showcase day\'s polygon is Atlanta, Georgia', Boolean(inPolygon) && inPolygon.id === 'atlanta-ga', inPolygon ? inPolygon.id : 'none');
+  // The zone of a place (DATA section 3; D52): an index into the head's list of zone names.
+  const zones = body.zones ?? [];
+  const minutes = (zone, iso) => { const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }).formatToParts(new Date(iso)).map((x) => [x.type, Number(x.value)])); return Math.round((Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second) - Date.parse(iso)) / 60000); };
+  const known = zones.filter((z) => { try { minutes(z, '2026-06-19T02:00:00Z'); return true; } catch { return false; } });
+  check(`zone: the head lists ${zones.length} zone names, each one this machine's clock rules know`, zones.length > 0 && known.length === zones.length && new Set(zones).size === zones.length, zones.filter((z) => !known.includes(z)).join(', '));
+  const noZone = places.filter((p) => !Number.isInteger(p.zone) || p.zone < 0 || p.zone >= zones.length);
+  check(`zone: every one of the ${places.length} places carries an index into that list`, noZone.length === 0, noZone.slice(0, 5).map((p) => p.id).join(', '));
+  for (const [id, zone] of KIT.zones) { const p = byId.get(id); check(`zone: ${id} is ${zone}`, Boolean(p) && zones[p.zone] === zone, p ? zones[p.zone] : 'not in the list'); }
+  const denver = byId.get('denver-co'); const phoenix = byId.get('phoenix-az');
+  check('zone: Denver is 360 minutes behind UTC at the showcase instant (June 19, 2026, 01:42 UTC) and 420 behind on Dec 5, 2026; Phoenix is 420 behind at both',
+    minutes(zones[denver.zone], '2026-06-19T01:42:00Z') === -360 && minutes(zones[denver.zone], '2026-12-05T12:00:00Z') === -420 && minutes(zones[phoenix.zone], '2026-06-19T01:42:00Z') === -420 && minutes(zones[phoenix.zone], '2026-12-05T12:00:00Z') === -420);
+  const perState = new Map(); for (const p of places) { if (!perState.has(p.state)) perState.set(p.state, new Set()); perState.get(p.state).add(zones[p.zone]); }
+  const twoZones = [...perState].filter(([, set]) => set.size > 1).map(([st]) => st).sort();
+  check(`zone: the states with places in more than one zone are ${KIT.twoZoneStates.join(', ')}`, JSON.stringify(twoZones) === JSON.stringify(KIT.twoZoneStates), twoZones.join(', '));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main();
