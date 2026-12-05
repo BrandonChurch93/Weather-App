@@ -79,9 +79,18 @@ const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : S
 // part a named amount of the dress and none of it compiled in where the dress names none:
 // - the read may be blurred until no image survives (uBodyRead.x of the read is the sky's soft copy at level .y);
 // - the bright lines may be more or less (uBodyRead.z, the lit rim's amount);
-// - an inner light may be added along the path (uBodyGlow: its colour and the path it is told across; uBodyRead.w:
-//   how much lower in the body than its middle the light sits, as a share), which the glass's own colour then filters
-//   as it does everything inside it. Only the small sun names one (METHOD line 73);
+// - a fire (only the small sun names one; METHOD line 73, the sun sculpture's glow): the mesh's own origin is the
+//   middle of a clear ball (uFire.w its radius); inside it stands a coloured body (uFireBody.x of the radius, so a
+//   thin clear shell is left round it) whose skin (uFireBody.y of it thick, uFireBody.z times as dense) is the darker
+//   ring at its outline; low in it (uFireBody.w) sits the one inner light (uFire.rgb): full at its own level and
+//   under it, falling above it as a bell (uFireLook.x of the radius wide), and coloured by the glass's own colour
+//   along the way it climbs from the body's foot (uFireMore.x times that way), so the body runs from dark at its top
+//   through its full colour to pale at its foot. Glass outside the body is clear and shows the light led into it by
+//   a named share (uFireLook.y, falling by e over uFireMore.w of the radius out from the ball: a warm root, nothing
+//   far out). The body turns the sun of light() seen through the ball into one hard glint (uFireLook.z its amount,
+//   .w its power), its upper half mirrors the dome by at least a named share (uBodyRead.w), and the ball's own
+//   bright line has its own amount and thinness (uFireMore.y, .z). The path the glass's colour is reckoned along is
+//   the body's alone. A formula of the ball, no march;
 // - a white body by formula (METHOD part 2: no march). The body is the dress's own balls, each smaller than its lobe
 //   by a named share so the rim stays clear glass; the length of the eye's own ray inside each ball (the straight ray,
 //   as through a thin wall, so the rim keeps its true width) is a formula, summed, and
@@ -119,12 +128,43 @@ const milkBody = (lobes: number): string => lobes > 0 ? /* glsl */ `
     }
   }
 ` : '';
-const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x);${milkBody(own.body)}
-  trans += uBodyGlow.rgb * clamp(path / max(uBodyGlow.w, 1e-6), 0.0, 1.0) * (1.0 - uBodyRead.w * N.y);
-  sunShare *= uBodyRead.z; skyShare *= uBodyRead.z;
+const fireShape = /* glsl */ `
+  vec3 fCb = modelMatrix[3].xyz; float fRb = uFire.w; float fRa = fRb * uFireBody.x; float fRk = fRa * (1.0 - uFireBody.y);
+  vec3 foc = vWp - fCb; float fb = dot(foc, dg); float fc2 = dot(foc, foc) - fb * fb;
+  float fha = fRa * fRa - fc2; float amberLen = 0.0; float skinLen = 0.0;
+  if(fha > 0.0){
+    float sa = sqrt(fha); amberLen = max(min(-fb + sa, chord) - max(-fb - sa, 0.0), 0.0);
+    float hk = fRk * fRk - fc2; float coreLen = 0.0;
+    if(hk > 0.0){ float sk = sqrt(hk); coreLen = max(min(-fb + sk, chord) - max(-fb - sk, 0.0), 0.0); }
+    skinLen = amberLen - coreLen;
+  }
+  float bodyIn = smoothstep(0.0, 0.5 * uFireBody.y * fRa, amberLen);
+  path = amberLen + skinLen * (uFireBody.z - 1.0);
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead, uBodyGlow;\n' + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
+const fireLight = /* glsl */ `
+  {
+    // The light sits low in the body: full at its own level and under it, falling above it as a bell; the body
+    // colours it by the way it climbs from the body's foot.
+    vec3 fPm = vWp + dg * clamp(-fb, 0.0, chord);
+    float fup = clamp(fPm.y - (fCb.y - fRa), 0.0, 2.0 * fRa);
+    float fg = max(fPm.y - (fCb.y - uFireBody.w * fRb), 0.0) / max(uFireLook.x * fRb, 1e-6);
+    vec3 fire = uFire.rgb * exp(-fg * fg) * exp(-uAbsorb * (uFireMore.x * fup));
+    // Clear glass outside the body shows the light led into it, coloured by the body's middle, falling with the way out from the ball.
+    vec3 led = uFire.rgb * exp(-uAbsorb * (uFireMore.x * fRa)) * (uFireLook.y * exp(-max(length(foc) - fRb, 0.0) / max(uFireMore.w * fRb, 1e-6)));
+    trans += mix(led, fire, bodyIn);
+    trans += sunNow * (uFireLook.z * bodyIn * safePow(max(dot(dout, L.sunDir), 0.0), uFireLook.w));
+    // The dome on the body's upper half: the sky's soft light on the side the face looks to, in the mirror's place where it is the more.
+    float dm = uBodyRead.w * bodyIn * smoothstep(0.0, 1.0, N.y);
+    refl = mix(skyDome(N), refl, clamp(F / max(dm, 1e-6), 0.0, 1.0)); F = max(F, dm);
+    // The ball's own bright line: thinner than a finger's (a named power) and of its own amount.
+    if(dot(foc, foc) < 1.02 * fRb * fRb){ sunShare = safePow(sunShare, uFireMore.z) * uFireMore.y; skyShare = safePow(skyShare, uFireMore.z) * uFireMore.y; }
+    else { sunShare *= uBodyRead.z; skyShare *= uBodyRead.z; }
+  }
+`;
+const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
+${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  sunShare *= uBodyRead.z; skyShare *= uBodyRead.z;'}
+`;
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' + (own.body > 0 ? '' : 'uniform mat4 modelMatrix;\n') : '') + (own.body > 0 ? `uniform mat4 modelMatrix, uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -134,6 +174,8 @@ export interface GlassOwn {
   small?: boolean;
   /** A small solid with a body (a blurred read, a rim amount, an inner light, a white body): the count of the white body's balls, 0 where it has none. Left out: clear glass. */
   body?: number;
+  /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
+  fire?: boolean;
 }
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
