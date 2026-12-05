@@ -11,8 +11,9 @@ const WIND_TO = [0, 118, 200, 305]; // degrees from the view's axis: the showcas
 
 describe('no-sine', () => {
   it('no train carries more than the allowed share of the slope\'s energy', () => {
-    for (const deg of WIND_TO) {
-      const shares = slopeShares(waveTrains((deg * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S));
+    // Each layout's own fall of slope with length (WATER.slopeFall, D187).
+    for (const fall of Object.values(WATER.slopeFall)) for (const deg of WIND_TO) {
+      const shares = slopeShares(waveTrains((deg * Math.PI) / 180, LOOP_S, config.seed, MOTION.g, MOTION.S, fall));
       expect(Math.max(...shares)).toBeLessThanOrEqual(WATER.mostShare);
       expect(shares.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 9);
     }
