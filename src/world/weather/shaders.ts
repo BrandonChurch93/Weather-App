@@ -29,7 +29,7 @@ float slotLive(){ return step(aSlot2.y * 0.0 + float(gl_InstanceID), uCount - 0.
 
 export const RAIN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
-uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
+uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn; uniform vec2 uHead, uOpen; uniform vec3 uTail, uFine; uniform vec4 uHair, uHairLen, uBead, uShade, uStreak, uLead; uniform vec3 uSunDir; uniform vec2 uAreaMid;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
@@ -37,9 +37,12 @@ void main(){
   float y0 = slotY0(); float lean = slotLean();
   float hang = 1.0 - step(0.0, fallAge);
   // Two kinds of mark: a drop big enough to raise a crown is a bead, a fat teardrop; the rest are specks at the floor.
-  float bead = step(uBead.x, aSlot.w);
+  // A bead is its own mark (the lead's ruling D155): a share of the heavier drops fall as round beads with no
+  // streak, and the rest draw the long streak and carry no ball at the foot. Which: by the drop's own seeds.
+  float apart = step(fract(aSlot2.y * 13.7 + aSlot2.z * 5.3), uBeadOwn);
+  float bead = step(uBead.x, aSlot.w) * apart;
   // The leading mark: a heavier drop draws a long bright streak of water behind it, and the heavier the longer.
-  float lead = smoothstep(uLead.x, uLead.y, aSlot.w);
+  float lead = smoothstep(uLead.x, uLead.y, aSlot.w) * (1.0 - apart);
   float D = aSlot.w * 0.001 * mix(1.0, uBead.y, bead) * mix(1.0, 0.3 + 0.7 * smoothstep(0.0, uHang, age), hang);
   float pathK = length(vec2(lean, 1.0));
   vec2 axis = safeNormalize2(vec2(lean, -1.0)); vec2 side = vec2(-axis.y, axis.x);
@@ -109,15 +112,16 @@ void main(){
   float h = asp * (1.0 - vUv.y);
   float rs = 0.5 * uEdge; float sb = 0.5 - rs;
   float up = max(h - 0.5, 0.0);
-  // The bead at a long streak's foot is a round ball of water (D117): its taper above the ball is at most this many
-  // of its widths; the streak is its tail.
-  float tap = mix(vHead.x, min(vHead.x, uLeadSky.w), vKind.x * vLead.x);
+  // A bead is a round ball of water (D117, D155): its taper above the ball is at most this many of its widths.
+  float tap = mix(vHead.x, min(vHead.x, uLeadSky.w), vKind.x);
   float k0 = 1.0 - clamp(up / max(tap, 1e-3), 0.0, 1.0);
-  // The head narrows fast above its round end: a bead with a short tail. At a long streak's foot it closes as a
-  // ball does, round above as below.
-  float ball = vKind.x * vLead.x; float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
+  // The head narrows fast above its round end. A bead closes as a ball does, round above as below.
+  float ball = vKind.x; float upK = clamp(up / max(tap, 1e-3), 0.0, 1.0);
   float r = rs * mix(k0 * k0, sqrt(max(1.0 - upK * upK, 0.0)), ball);
   float body = smoothstep(r + sb, r - sb, length(vec2(px, max(0.5 - h, 0.0)))) * mix(k0, 1.0, ball) * step(up, tap);
+  // No streak carries a ball at its foot (D155): a long streak's card is wider than its line, and a head drawn at
+  // the card's width read as a bead on every one. The streak ends as a line does.
+  body *= 1.0 - vLead.x * (1.0 - vKind.x);
   // The hair: a thread narrower than a pixel from the drop up to the card's top. While it hangs from the belly it
   // is brightest at the belly and fades downward; once it has let go it is brightest at the drop and its tail fades.
   float hb = 0.5 * uEdge;
@@ -137,7 +141,8 @@ void main(){
   float partWide = mix(1.0, mix(uPart.z, uPart.w, n2), vLead.x);
   // A leading streak is widest at its bead and thins upward to a point of this share of its width.
   float across = px / max(vHead.y * partWide * mix(1.0, mix(uLeadLight.y, 1.0, down), vLead.x), 1e-3);
-  float hair = exp(-across * across) * step(hb, h) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
+  // The line's soft edge dies before the card's own edge, so a wide part is never cut square.
+  float hair = exp(-across * across) * smoothstep(0.5, 0.36, abs(px)) * mix(step(hb, h), smoothstep(0.0, hb, h), vLead.x) * vHead.z * mix(1.0, mix(uHair.z, uLeadLight.z, vLead.x), safePow(fromBright, uHair.w));
   hair *= mix(1.0, mix(uBreak.z, 1.0, whole), smoothstep(0.0, 0.3, vLead.x));
   Light sunLight = light(vec3(0.0), vec3(0.0, 1.0, 0.0)); // the one sun and the sky's fills, through light()
   float sunSide = clamp(px / max(rs, 1e-3), -1.0, 1.0) * (sunLight.sunDir.x < 0.0 ? -1.0 : 1.0);

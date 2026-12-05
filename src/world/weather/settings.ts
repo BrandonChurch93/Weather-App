@@ -25,8 +25,14 @@ export const RAIN = {
   // wind (3.6: 9 mph is 2.7 m/s at the sculpture), the terminal speed of a drop of D mm in still air as
   // a - b * exp(-c * D) m/s (2.2), the wind under which nothing leans (3.0), and the cap in degrees (2.3).
   windAtSculpture: 2.7 / (9 * 0.44704), terminal: [9.65, 10.3, 0.6], calmMph: 3, leanMostDeg: 60,
-  // MOTION 2.1, iPhone: half the marks at the gain of 10 the phone's frame was measured at (3,920 marks), kept.
-  iphoneCount: 0.5 * 10 / GAIN_OVER_TABLE,
+  // MOTION 2.1, iPhone: the kit leaves the phone's count open (Q11 of the rainbow sheet: UNKNOWN, starting at half
+  // of Desktop's, set by what the phone can hold) and the picture shows a curtain, so the count is set by the
+  // picture as far as cost allows (the lead's order, piece 7): this share of Desktop's marks. Only the drops in
+  // flight are drawn (./flight.ts), so the phone's rain draws cost no more than Desktop's.
+  // The iPad's picture holds more marks to the square pixel than Desktop's (MEASURED with tests/rain-measure.mjs:
+  // 77 / 79 / 49 in windows of 120 by 130 px against Desktop's 122 / 122 / 45 in 200 by 180), so its count is over
+  // Desktop's by this share (the lead's order, piece 7, item 5).
+  layoutCount: { desktop: 1.0, ipad: 1.8, iphone: 1.3 },
   // The floor in device px (the lead's ruling D96): the floor is 1 CSS px (`camera.minDrawPx`), but never more than
   // this many device px of the layout. On the phone a CSS px is 3 device px and the picture's marks are 2 px wide:
   // a mark may be 1.5 device px wide there.
@@ -50,7 +56,7 @@ export const RAIN = {
   // ground behind the long streaks: 0.28 against 0.40 on iPad, 0.14 against 0.25 on iPhone, 0.32 against 0.44 on
   // Desktop), and a mark adds its light: the same light lifts a dark ground further on the screen, and its red
   // further than its blue on a dark blue ground. With the grounds at the pictures' these go back to 1 and to 0.
-  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.4 }, layoutZenith: { desktop: 0.0, ipad: 0.6, iphone: 4.5 },
+  layoutLight: { desktop: 1.0, ipad: 0.7, iphone: 0.35 }, layoutZenith: { desktop: 0.0, ipad: 0.6, iphone: 4.5 },
   // The cloud's shadow on its own rain, from the one sun of light(): the cloud's footprint as a multiple of the
   // rain's oval, the soft edge of the shadow in metres, and the share of the sun's rim a shaded drop keeps.
   shade: [1.3, 0.012, 0.75],
@@ -89,7 +95,12 @@ export const RAIN = {
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
-    layoutLen: { desktop: 1.0, ipad: 1.5, iphone: 2.0 } },
+    layoutLen: { desktop: 1.0, ipad: 1.5, iphone: 2.2 },
+    // A speck's light on each layout, as a multiple of `speck` (the lead's piece 7). MEASURED at Desktop's count of
+    // slots, frame 600: the approved iPhone holds 19 / 16 / 14 specks under 6 px in its three windows, ours 5 / 5 / 2
+    // while the long streaks stood at the picture's count (12 / 11 / 8 against 9 / 10 / 9): the phone's floor is three
+    // quarters of the others' in device px, and a speck at it fell under the reader's eye and the viewer's.
+    layoutSpeck: { desktop: 1.0, ipad: 1.0, iphone: 1.6 } },
   // The leading mark (the lead's ruling D96): the long bright streak that ends in a bead, 40 to 90 px long and 2 to
   // 3 px wide at 2816. A drop is one from `fromMm`, wholly from `fullMm`. Its width at the bead against the floor;
   // the share of light().sun it takes (a rod of water lit from the side by the low sun; more than a speck's
@@ -102,14 +113,14 @@ export const RAIN = {
   // a px or two and the string reads as one line); `softFloors`: the soft end of a part, in floors.
     // `sky`: how many times a speck's share of the sky it gathers; `cover`: how much of what is behind it it covers,
   // against a speck (a rod of water as wide as the floor hides its ground; a speck is a fraction of the floor).
-  lead: { fromMm: 1.0, fullMm: 1.25, wide: 0.85, sun: 0.17, sky: 1.6, cover: 2.0, top: [0.8, 0.7],
+  lead: { fromMm: 1.0, fullMm: 1.25, wide: 0.8, sun: 0.3, sky: 2.2, cover: 2.0, top: [0.8, 0.7],
     // The long streak's width on each layout, as a multiple of `wide` (D117, item 4). MEASURED with
     // tests/rain-measure.mjs: the approved iPhone's long streaks are 4.2 to 5.5 px wide and soft, the iPad's 3.2 to
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
     // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 1.15, iphone: 2.2 }, card: 2.4,
-    parts: { cellFloors: 7.0, most: 4, share: [0.6, 0.9], wide: [0.65, 1.3], gapLight: 0.12, softFloors: 0.8 } },
+    layoutWide: { desktop: 1.0, ipad: 1.1, iphone: 1.7 }, card: 3.0,
+    parts: { cellFloors: 5.0, most: 4, share: [0.55, 0.92], wide: [0.45, 1.35], gapLight: 0.14, softFloors: 0.8 } },
   // A bead on the belly is seen from this share of its hang on: it swells into sight just before it lets go, so few
   // hang there at once (the picture shows 0 to 2 in the middle window, and streaks leaving the rim).
   hangSeen: 0.6,
@@ -124,7 +135,9 @@ export const RAIN = {
   // reads as a cone, not a teardrop); the rest of the way is its hair-thin tail.
   // `round`: the bead at a long streak's foot is a round ball; its taper above the ball is at most this many of
   // its widths (the picture's beads are round blobs; a longer taper reads as a cone, D117).
-  bead: { fromMm: 1.0, draw: 2.4, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6 },
+  // `apart`: the share of these drops that fall as beads (the lead's ruling D155: a bead is its own mark, fewer
+  // than the streaks; no streak carries a ball at its foot). The rest draw the long streak.
+  bead: { fromMm: 1.0, draw: 2.0, dark: 0.5, cover: 1.0, white: 0.75, round: 0.6, apart: 0.3 },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.
   head: 1.4,
