@@ -49,9 +49,10 @@ export const ROWS_BELOW = [10, 20, 40, 80, 120, 160, 200, 240, 280];
 // water's: when they move, these move). `--plates-ours cx,w,bottom;cx,w,bottom` replaces ours.
 export const PLATES = {
   picture: [{ name: 'FRI', cx: 376, w: 135, bottom: 668 }, { name: 'TUE', cx: 1031, w: 135, bottom: 668 }],
-  ours: [{ name: 'FRI', cx: 338, w: 140, bottom: 660 }, { name: 'TUE', cx: 1003, w: 146, bottom: 660 }],
+  ours: [{ name: 'FRI', cx: 373, w: 133, bottom: 668 }, { name: 'TUE', cx: 1030, w: 133, bottom: 668 }], // read from the still on main fd0befc: the sixteenth join moved the plates
 };
 const LABEL = { top: 698, half: 40 }; // the day's label and temperatures under a plate: rows from `top`, centre +- half
+const UNDER = { rows: [6, 16], half: 0.22, beside: [0.56, 0.75], rim: [4, 14] }; // CSS px below and above a plate's bottom; shares of its width
 const MIRROR = { rowsMax: 84, reach: 0.71, differs: 0.2, rowShare: 0.15, lo: 0.02, hi: 0.98, gapRows: 3 };
 const TREND_HALF_ROWS = 24; // the row trend is the mean of the rows within this many rows
 const HALF = 0.5; // a band's size is twice the step at which its self-likeness falls to this
@@ -267,6 +268,23 @@ if (isMain) {
   for (let i = 0; i < p.mirror.length; i++) {
     line(`mirror ${p.mirror[i].name} height / plate width`, p.mirror[i].tall, o.mirror[i].tall, 2);
     line(`mirror ${p.mirror[i].name} width / plate width`, p.mirror[i].wide, o.mirror[i].wide, 2);
+  }
+  // D200: the soft light under a plate and the plate's own light. Under: rows UNDER.rows below the plate's bottom,
+  // the plate's middle (UNDER.half of its width either side), against the water beside it over the same rows
+  // (UNDER.beside of the width from the middle). Rim: the rows UNDER.rim above the bottom, the same columns.
+  {
+    const pf2 = load(pictureFile), of2 = load(oursFile);
+    const box = (pl, x0, x1, y0, y1) => ({ x0: Math.round(pl.cx + x0 * pl.w), x1: Math.round(pl.cx + x1 * pl.w), y0: pl.bottom + y0, y1: pl.bottom + y1 });
+    const lumOf = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    for (let i = 0; i < PLATES.picture.length; i++) {
+      const pp = PLATES.picture[i], op = oursPlates[i];
+      const under = (img, pl) => meanColour(img, box(pl, -UNDER.half, UNDER.half, UNDER.rows[0], UNDER.rows[1]));
+      const beside = (img, pl) => meanColour(img, box(pl, UNDER.beside[0], UNDER.beside[1], UNDER.rows[0], UNDER.rows[1]));
+      const rim = (img, pl) => meanColour(img, box(pl, -UNDER.half, UNDER.half, -UNDER.rim[1], -UNDER.rim[0]));
+      line(`under ${pp.name} red less beside`, under(pf2, pp).r - beside(pf2, pp).r, under(of2, op).r - beside(of2, op).r, 3);
+      line(`under ${pp.name} light / beside`, lumOf(under(pf2, pp)) / lumOf(beside(pf2, pp)), lumOf(under(of2, op)) / lumOf(beside(of2, op)), 2);
+      line(`plate ${pp.name} rim light`, lumOf(rim(pf2, pp)), lumOf(rim(of2, op)), 3);
+    }
   }
   const lw = lowerWindows(), pi = load(pictureFile), oi = load(oursFile), lp = {}, lo = {};
   for (const [name, win] of Object.entries(lw)) {
