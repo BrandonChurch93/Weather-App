@@ -1,0 +1,69 @@
+ROUND "R4 blockout": early layout only. Read this whole note before you open a picture.
+
+WHAT THIS IS
+An application with 16 screens, drawn at three sizes (a wide desktop frame, a tablet frame and a phone frame), and a short film about it, 1 minute 50 seconds long. Both are at the blockout stage: many objects are stand-ins (plain boxes, flat slabs, simple shapes) in the place of finished objects, and the finish of everything is early.
+
+WHAT TO JUDGE
+Framing, movement, pacing and use. Nothing else.
+Do NOT judge glass, water, sky, weather, materials, light, colour match or finish, in the app or in the film. A stand-in box is not a fault for being a box. It is a fault if it is in the wrong place, the wrong size, missing, or hides something.
+Give NO number, score or grade.
+
+THE FILES
+- pairs/r4-01.jpg to r4-48.jpg, with pairs/key.txt. 48 pictures. In each, the LEFT half is the reference layout and the RIGHT half is the layout under review: the same screen at the same size. 01 to 16 are the desktop frame, 17 to 32 the tablet frame, 33 to 48 the phone frame. These are whole frames scaled down to fit. Use them for place, size and framing. Do not judge the fine detail of type from them: where you cannot read something, say so and do not guess.
+- detail/r4-d01.jpg to r4-d10.jpg, with detail/key.txt. The first screen of the layout under review (not the reference) at the three sizes, cut into tiles at full detail, not scaled. Use them for whether type sits in its place and can be read, and for the controls.
+- moves/r4-m1.jpg to r4-m4.jpg, with moves/key.txt. Four moves in the layout under review, six frames each, in time order. If the folder moves/ is not in your pack, the four pictures and their key reach you in a second message a little later: do the pairs, the detail tiles and the film first, answer A4 when the moves arrive, and send one report.
+- film/r4-f01.jpg to r4-f11.jpg, with film/key.txt. The film, one frame every half second, the time written under each frame, grouped by part. film/r4-g1.jpg, r4-g2.jpg and r4-g3.jpg are three whole frames of one shot, at 0:50.5, 0:52.5 and 0:54.5. film/r4-p1.jpg is six frames, in time order, of the part that runs before the music.
+
+DIFFERENCES YOU NEED NOT REPORT (they are known and are not layout)
+- Pairs 41 to 44: the words on the phone's map differ from the reference.
+- Pair 47: the reference shows the device's own keyboard; the layout under review does not draw one.
+- The reference halves show a finished look and the right halves are early. A difference of finish is not a fault in this round.
+
+QUESTIONS, THE APP
+A1. On each of the 48 pairs: is the main object (the large object the screen is built round) in the same place and at the same size in the frame as in the reference? Name each pair where it is not, and say how: too high, too low, too small, too large, off to one side, cut by an edge, hidden, or missing.
+A2. On the tablet and phone frames, does the ring of hours round the main object read as a clock face? On the desktop frame, do the platforms of the week read as a row of platforms in their place?
+A3. Are the type and the numbers in their places compared with the reference? Name what is missing, added, moved, overlapping, cut off, or sitting on top of an object.
+A4. The moves (moves/): does each move read as one continuous change from its first frame to its last, with nothing jumping, vanishing early, appearing late or left half way? You are looking at six still frames for each move, not at motion. Say what you can and what you cannot tell from that.
+A5. Use: could a person who opens this for the first time find every one of the 16 screens? How each screen is meant to be reached is listed below. For each way in, say whether the thing to press can be seen on the layout under review and reads as something that can be pressed. Name any screen a first-time visitor would not find, and why.
+
+HOW EACH SCREEN IS MEANT TO BE REACHED
+01 Now: opening the app; the Now tab; choosing a place in Places, in Search or on the Map.
+02 Tonight: the hours on Now (the hours list on the desktop frame, the ring of hours on the tablet and phone frames). A back pill "‹ Now" leads back.
+03 This Week: the week row on Now. Back pill "‹ Now".
+04 Wind, 05 Humidity, 06 Pressure: the reading of that name on Now; also the bottom row of any of these five pages. Back pill "‹ Now".
+07 Sun: the SUNSET or SUNRISE reading on Now; the bottom row. Back pill "‹ Now".
+08 Moon: the bottom row of the reading pages only. Back pill "‹ Now".
+09 Map, rain: the Map tab; the word Rain in the row of layers.
+10 Map, temperature; 11 Map, wind; 12 Map, cloud: the word of that name in the row of layers on the Map.
+13 Storm: a storm cell or a storm chip on the Map; the headline on Places when a saved place is under a warning; the warning line on Now. Back pill "‹ Map".
+14 Warning: the warning line on Storm. Back pill "‹ Map".
+15 Search: the search field (desktop and tablet frames); the round search button (phone frame).
+16 Places: the Places tab.
+
+QUESTIONS, THE FILM
+The film has ten parts, in this order. What each part is meant to show:
+Part 0, before the music, silent (film/r4-p1.jpg): a request is typed and sent, then a short screen of build steps. It ends on a hard cut to the first frame of Part 1.
+Part 1, 0:00.0 to 0:09.2: a wet street in low evening light, a walker seen from behind; the first drops, then rain; the walker's hand goes to a pocket.
+Part 2, 0:09.2 to 0:18.3: the phone comes up into the frame, held in the hand; its screen lights on an ordinary home screen with one icon in colour; a glint crosses that icon; the thumb presses it and its colour fills the screen.
+Part 3, 0:18.3 to 0:25.2: the app opens on the phone: the main object, the place and the temperature; rain starts and the interface arrives; a rainbow shoots out; the finished first screen holds.
+Part 4, 0:25.2 to 0:34.3: closer on the phone. The thumb carries a point round the ring of hours, 3 hours on, into the night, and the sky follows; a tap on NOW runs the hour back; the screen rests; the camera starts into the phone's screen.
+Part 5, 0:34.3 to 0:41.2: the phone's screen is the whole frame; it widens to the tablet size and on to the desktop size; the desktop first screen holds to be read.
+Part 6, 0:41.2 to 0:54.9: three shots of the app, about 4.6 seconds each, with hard cuts between: the tablet frame, the night ahead (hour objects above a ribbon); the desktop frame, the week (seven pillars); the desktop frame, the map of the country. One line of words about where the data comes from stands on this third shot only.
+Part 7, 0:54.9 to 1:13.1: a dark room with three devices (a monitor, a tablet, a phone), all showing the app. The sky on all three changes from a clear night to northern lights, then to a thunderstorm; lightning in all three lights the room; the camera goes slowly, then faster, into the monitor until its main object fills the frame.
+Part 8, 1:13.1 to 1:42.9: close-ups of single objects with no interface, about 2.3 seconds each, with one fast run of four shots of about 0.6 seconds each near 1:29 to 1:31. The last shot starts close on the first screen's main object, a rainbow shoots out, and the frame pulls back through the desktop, tablet and phone sizes and out of the phone's screen.
+Part 9, 1:42.9 to 1:50.0: the pull back ends on the phone in the hand, in the street; the hand lowers it; a rainbow stands over the street; the shot holds to the end.
+
+F1. Does each of the ten parts read as what it is meant to show? For each part say yes, partly or no, and what you see.
+F2. Would the order of the parts make sense to a viewer who knows nothing about it?
+F3. Does any part drag (holds with nothing changing for too long) or rush (too short to take in)? Give the times.
+F4. The line of words about the data: is it on the third shot of Part 6, is it only there, could it be read at phone size in the time it is up, and does it cover any value, control or legend? Say what that shot shows.
+F5. Anything in the film's framing: a subject cut by the frame's edge, a device too small to read, a move of the camera that loses its subject.
+
+HOW TO REPORT
+- Look at every picture. Do not sample.
+- First a list of faults, the worst first. For each: the file name; where in the picture; what you see; why it is a fault of framing, movement, pacing or use; how bad (severe: a viewer or a visitor is lost or misled; moderate: plainly wrong but it still works; minor).
+- Mark each statement SEEN (you looked at the picture and it is there) or INFERRED.
+- Then the answers to A1 to A5 and F1 to F5, in order, short.
+- Say plainly that you did not watch motion: you saw still frames.
+- No number, score or grade. No praise is needed. Do not propose a new design; say what is wrong.
+- Work only from these files. Send the report as one message to /root when you are done, within 25 minutes of starting if you can.

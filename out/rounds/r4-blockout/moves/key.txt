@@ -1,0 +1,8 @@
+The four moves. Each sheet holds six frames of one move, two columns by three rows, read left to right and top to bottom, one scale for all six, a 4 px black gap, no mark.
+Frames 1 to 5 are the move at 0, 0.25, 0.5, 0.75 and 1 of its length. Frame 6 is one beat after the move's end.
+One beat lasts 1 s on these sheets.
+
+r4-m1.jpg | Desktop | a change of screen: Now to Wind | length 4 beats
+r4-m2.jpg | Desktop | a change of weather on Now: light rain with a rainbow to a thunderstorm | length 4 beats
+r4-m3.jpg | Desktop | a change of place on Now: Denver to Nampa | length 4 beats
+r4-m4.jpg | a step of size: Now at iPhone size to Now at iPad size | length 2 beats | the frame itself changes size, so the six frames are of six sizes at one scale, each at the top left of its cell on black ground
