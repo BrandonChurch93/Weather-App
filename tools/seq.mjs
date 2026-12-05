@@ -30,6 +30,7 @@ let name;
 let extra = {};
 if (unit) {
   const rows = readRows(unit, arg('rows'), config);
+  console.log(`seq ${unit}: rows read from ${rows.file} (${rows.from}; ${rows.sha256.slice(0, 12)}${rows.provisional ? ', PROVISIONAL' : ''})`);
   if (!rows.clip) throw new Error(`The rows of ${unit} give no clip.`);
   const part = arg('part') ? rows.clip.parts.find((one) => one.name === arg('part')) : { firstFrame: rows.clip.firstFrame, frames: rows.clip.frames };
   if (!part) throw new Error(`The clip of ${unit} has no part named ${arg('part')}: ${rows.clip.parts.map((one) => one.name).join(', ')}.`);

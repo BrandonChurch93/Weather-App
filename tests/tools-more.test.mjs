@@ -81,13 +81,29 @@ test('hostcheck: an approved picture holds a maker\'s record, a picture encoded 
 });
 
 test('measure: the names on a sheet\'s Test rows, and where each one\'s test is', async () => {
-  const { namesOnSheet, fileOf } = await import('../tools/measure.mjs');
-  const sheet = ['| Row | Value | Source |', '| --- | --- | --- |', '| Tests | `glass-bend`, `glass-not-white`, `caustic` | `kit/03-METHOD.md` |', '| Test | `rigid-glass`: the same within 0.5% in `capture` | `kit/spec/MOTION.md` |', '| Method | `not-a-test` | x |'].join('\n');
-  assert.deepEqual(namesOnSheet(sheet), ['glass-bend', 'glass-not-white', 'caustic', 'rigid-glass', 'capture']);
+  const { namesOnSheet, testsOnSheet, fileOf } = await import('../tools/measure.mjs');
+  const sheet = ['### 4.1 The glass', '| Row | Value | Source |', '| --- | --- | --- |', '| Tests | `glass-bend`, `glass-not-white` (over one `turn`, 2 px); `caustic` | `kit/03-METHOD.md`, 1. Glass |',
+    '| Test | `rigid-glass`: the same within 0.5% in `capture` | `kit/spec/MOTION.md` |', '### 4.3 The rain', '| Test | On iPhone 1 in `capture` no mark is under 1 CSS px | `kit/spec/MOTION.md`, 12.5 |', '| Method | `not-a-test` | x |'].join('\n');
+  assert.deepEqual(namesOnSheet(sheet), ['glass-bend', 'glass-not-white', 'caustic', 'rigid-glass']);
+  const read = testsOnSheet(sheet);
+  assert.deepEqual(read.names[2], { name: 'caustic', under: '4.1 The glass', source: 'kit/03-METHOD.md, 1. Glass' });
+  assert.deepEqual(read.inWords.map((one) => one.under), ['4.3 The rain']);
   const files = new Map([['glass-bend.test.ts', 'test("glass-not-white", () => {}); // in capture'], ['camera-rigid-glass.test.ts', ''], ['other.test.mjs', '']]);
   assert.equal(fileOf('glass-bend', files).file, 'glass-bend');
   assert.equal(fileOf('rigid-glass', files).file, 'camera-rigid-glass');
   assert.equal(fileOf('glass-not-white', files).file, 'glass-bend');
   assert.equal(fileOf('caustic', files), null);
   assert.equal(fileOf('capture', files), null);
+});
+
+test('hostcheck: a chunk that imports nothing and runs nothing is data, anything else is program', async () => {
+  const { isData } = await import('../tools/lib/chunks.mjs');
+  assert.equal(isData('var e={schema:1,list:JSON.parse(`[1,2,3]`),names:`a,b`.split(`,`),on:!0,low:-1};export{e as default};'), true);
+  assert.equal(isData('var e=new URL(`cloud-BhVhrZCD.png`,import.meta.url).href;export{e as default};'), true);
+  assert.equal(isData('import{a}from"./index.js";var e={a};export{e as default};'), false);
+  assert.equal(isData('var e={draw:()=>1};export{e as default};'), false);
+  assert.equal(isData('var e=fetch(`https://example.test`);export{e as default};'), false);
+  assert.equal(isData('var e=new Worker(`w.js`);export{e as default};'), false);
+  assert.equal(isData('var e={a:`${globalThis.x}`};export{e as default};'), false);
+  assert.equal(isData('this is not a program {'), false);
 });
