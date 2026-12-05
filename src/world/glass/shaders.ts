@@ -213,7 +213,7 @@ ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word
 varying vec3 vWp, vN; varying float vR;
 uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-uniform vec3 uSeam; uniform float uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
@@ -397,6 +397,16 @@ vec3 outOfWall(vec3 d, vec3 n, float ws){
   float t = -b + sqrt(max(b * b + (1.0 - ri * ri), 0.0));
   vec3 o = refract(dg, -safeNormalize(n * ri + dg * t), uIor); return dot(o, o) < 0.5 ? d : o;
 }
+// A fold between two lobes: the lobes are joined by a round whose bend starts at a hard line (the join is smooth in
+// its slope, not in its bend), so a width read from the face's bend jumped there and a seam showed hard edges. x: how
+// far the point stands off its nearest lobe's own round face (nothing outside a fold, most along its middle); y: how
+// much further off the next lobe's face is (under the join's roundness inside a fold).
+uniform vec3 uFold;
+vec2 foldAt(vec3 p){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; float d1 = 1e3; float d2 = 1e3;
+  for(int i = 0; i < NL; i++){ float d = length(pl - uLobe[i].xyz) - uLobe[i].w; d2 = min(d2, max(d, d1)); d1 = min(d1, d); }
+  return vec2(max(d1, 0.0), d2 - d1);
+}
 float faceRadius(vec3 p, vec3 V, vec3 N, float R){
   vec3 u = N * dot(V, N) - V; float ul = length(u); if(ul < 1e-4) return R;
   vec3 N2 = lobeNormal(p + u / ul * uCurve.x);
@@ -439,7 +449,13 @@ void main(){
   float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
   float Rc = faceRadius(Wp, V, N, R);
+  // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
+  // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
+  vec2 foldD = foldAt(Wp);
+  Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x);
 #else
+  float fold = 0.0;
   float Rc = R;
 #endif
   float whole = 1.0;
@@ -522,7 +538,11 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float skyShare = (mix(shp.x, shp.x * firstCrisp(place), dn) * step(place, 1.0) + mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
-  look = wallLook(V, Ns, place); face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));
+  sunShare += uFold.z * fold; skyShare += uFold.y * fold;
+  // At a seam the wall is not kept clear of the face's light (its lines are cut there, and a clear wall stood as a
+  // dark sliver along a front lobe's edge): by a named share it reads the face's light as just past the second line.
+  float facePlace = mix(place, max(place, uLineSecond.x + uFaceLook.z), seamAt * uSeamFace);
+  look = wallLook(V, Ns, place); face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));
   sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);
   // With it a warm fill of the whole wall there (falling off over the last named share of the wall), kept more closely
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
@@ -541,6 +561,9 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #if ROUTE != 1
     vec2 uvr = proj(P3r + dor * uReach);
     if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
+    // At a seam the wall does not end in air: the glass runs on into the body behind it, so nothing is thrown back
+    // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
+    seen = mix(seen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
 #endif
     trans = seen;
     path += t1;

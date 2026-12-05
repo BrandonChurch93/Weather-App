@@ -247,7 +247,7 @@ describe('the glass\'s bright lines', () => {
     expect(src).toContain('whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));');
     expect(src).toContain('vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);');
     expect(src).toContain('vec3 thin = vec3(firstCrisp(place), mix(wallPeak(place), smoothstep(uLineWall.x, uLineWall.y, place) * (1.0 - smoothstep(uSunWide.x, uSunWide.x + uSunWide.y, place)), uLinePeak.z), shp.z) * keep;');
-    expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
+    expect(src).toContain('face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
   });
 
   it('glow only from what is brighter than the look\'s threshold, spread by its share of the frame\'s width', () => {

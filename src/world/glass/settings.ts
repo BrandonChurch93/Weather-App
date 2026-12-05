@@ -143,6 +143,12 @@ export const GLASS = {
   // The vapour's half-size route keeps each start's distance from the eye less (the middle's distance less this share
   // of the sculpture's width), so a start reads about this share of the width and a place with no start, 0, reads far.
   vapourKey: { backShare: 1 },
+  // fold: the join between two lobes. reach: over how many of the join's roundness (smoothK) beside a fold the lines'
+  // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
+  // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
+  fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
+  seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
+  seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape

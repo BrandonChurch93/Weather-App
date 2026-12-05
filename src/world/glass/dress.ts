@@ -33,6 +33,8 @@ export interface GlassDressOptions {
   wall?: number;
   /** The glass's own colour as what it takes of red, green and blue per metre of path; GLASS.absorbPerM where none is given. */
   absorbPerM?: readonly [number, number, number];
+  /** The sky's mirror image on the front face, as a share of Fresnel's own (1: the plain figure); GLASS.sheen where none is given. Asked by the family's builder for the storm cloud, whose smoke stood bluer than its sea by this mirror alone. */
+  sheen?: number;
   // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
@@ -110,6 +112,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     uWall: { value: opts.wall ?? GLASS.wallShare },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
+  if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
   const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
