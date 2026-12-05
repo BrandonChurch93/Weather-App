@@ -19,6 +19,12 @@ export interface CoreRenderer {
   resize(size: RendererSize): void;
   /** The drawn pixels, RGBA, bottom row first, as the card holds them. */
   readPixels(): Uint8Array;
+  /**
+   * Whether three reads each program's link status and logs when the program is first used. Off as made: that
+   * read makes the script wait until the card has finished everything queued before it (D114). The page turns
+   * it on where a broken program must be told (capture, and the address `debug=shaders`), before the first frame.
+   */
+  checkShaders(on: boolean): void;
   dispose(): void;
 }
 
@@ -45,6 +51,7 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: RendererSize)
   three.outputColorSpace = SRGBColorSpace;
   three.toneMapping = NoToneMapping;
   three.autoClear = true;
+  three.debug.checkShaderErrors = false;
   let current = { ...initial };
   const apply = () => {
     three.setPixelRatio(current.pixelRatio);
@@ -67,6 +74,9 @@ export function createRenderer(canvas: HTMLCanvasElement, initial: RendererSize)
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
       return pixels;
+    },
+    checkShaders(on) {
+      three.debug.checkShaderErrors = on;
     },
     dispose() {
       three.dispose();

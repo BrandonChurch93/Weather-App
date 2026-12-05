@@ -11,9 +11,11 @@
 import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
 import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
+import type { NearUniforms } from './light/bodies';
 import { createStandInDrawer } from './standin';
 import { ALONE_GROUND_COLOUR } from './standin/settings';
 import { createFramePipeline, registerWorldParts } from './pipeline';
+import { registerSmallParts } from './small';
 
 const RAD = Math.PI / 180;
 
@@ -47,8 +49,8 @@ export interface PartPass {
   name: PassName;
   /** True in `mirror`: the camera handed in is already the flipped one. */
   mirrored: boolean;
-  /** What the pipeline shares with every drawer; each is null until the pipeline makes it. */
-  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null };
+  /** What the pipeline shares with every drawer; each is null until the pipeline makes it. `near` (the near field's uniforms) is the pipeline's to hand, absent where it hands none. */
+  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null; near?: NearUniforms | null };
   frame: WorldFrame;
   /** The frame's objects of this drawer's part, in the frame's order. */
   objects: readonly WorldObject[];
@@ -197,3 +199,5 @@ export function createWorld(options: WorldOptions): World {
 
 // The world's built parts (sky, light, rainbow, glass, water, rain): registered once the registry exists.
 registerWorldParts(registerPart);
+// The small things (the interface's icon boxes and the hour ring's sculptures, src/world/small/): after the world's, so they are drawn over it.
+registerSmallParts(registerPart);
