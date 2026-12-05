@@ -14,6 +14,9 @@ const WIDE = { inset: 6.5, pad: 8.5, foot: 5.5, step: 45, height: 37, name: 1, s
 const PHONE = { first: 119.5, step: 56, height: 44, name: 6.5, state: 26, temp: 14, hairline: 50 };
 /** The location row (R31): the `pin` glyph is the world's and stands in the first GLYPH px; the words start GLYPH + GAP in. No picture draws the row; both are named settings. */
 const ASK = { glyph: 24, gap: 8 };
+/** For `screenIcons`: the `pin`'s side, and the left inset of a wide row's words, where the glyph starts. */
+export const ASK_GLYPH = ASK.glyph;
+export const WIDE_LEFT = WIDE.left;
 /** The letters not typed yet: quieter, at this share of white. */
 const QUIET = 0.74;
 
@@ -49,6 +52,57 @@ export function resultRows(values: Values): ResultRow[] {
   return out;
 }
 
+/**
+ * A row's small icon, the world's: its side, how far its middle stands from the row's right edge and how far above the
+ * row's middle, reference px. MEASURED on approved Desktop 15 and iPad 15: the ink, about 24 px, is centred 72 px from
+ * the panel's right edge (x 1286 and 1078) and 1.5 px above the row's middle; on iPhone 15 it is centred on x 319,
+ * 54 px from the row's right edge, on the row's middle. The box is 28 px (SCREENS 4: 24 to 28 px off Now's list).
+ */
+export const ROW_ICON = { size: 28, wide: { fromRight: 65.5, up: 1.5 }, phone: { fromRight: 54, up: 0 } };
+
+export interface RowBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Where the rows stand, px of the frame: the location row (null when it does not stand), then one box per result.
+ * `parts` places its rows by it and `screenIcons` hangs the world's icons on it, so the two cannot part.
+ */
+export function rowBoxes(props: Pick<ScreenProps, 'frame' | 'values' | 'address' | 'state'>): { wide: boolean; location: RowBox | null; rows: RowBox[] } {
+  const { frame, values, address, state } = props;
+  const layout = frame.layout;
+  const wide = layout === 'desktop' || layout === 'ipad';
+  if (layout === 'glance') return { wide, location: null, rows: [] };
+  const s = frame.s;
+  const said = state.slot === 'list' ? state.words : [];
+  const count = state.name === 'no-match' ? 0 : resultRows(values).length;
+  const typed = address.q ?? '';
+  const recent = typed === '' && count > 0 && values.recent === true;
+  const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
+  const asks = ask ? 1 : 0;
+  const rows: RowBox[] = [];
+  if (wide) {
+    const field = controlPlaces(frame, 'search', false).searchField;
+    if (!field || field.width === null) return { wide, location: null, rows: [] };
+    const x = field.x + WIDE.inset * s;
+    const y = field.y + field.height + 8 * s;
+    const width = field.width - 2 * WIDE.inset * s;
+    const lead = said.length * 22 + (recent ? 22 : 0);
+    for (let i = 0; i < count; i += 1) rows.push({ x, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + (i + asks) * WIDE.step) * s, width, height: WIDE.height * s });
+    return { wide, location: ask ? { x, y: y + (WIDE.pad + WIDE.plate) * s, width, height: WIDE.height * s } : null, rows };
+  }
+  const left = frame.margin;
+  const width = layout === 'short' ? Math.min(frame.W - 2 * frame.margin, 353) : frame.W - 2 * frame.margin;
+  const top = frame.top + (PHONE.first - 60) * s;
+  const lead = (said.length * 22 + (recent ? 22 : 0) + (said.length > 0 || recent ? 10 : 0)) * s;
+  const step = (layout === 'short' ? 50 : PHONE.step) * s;
+  for (let i = 0; i < count; i += 1) rows.push({ x: left, y: top + lead + (i + asks) * step, width, height: PHONE.height * s });
+  return { wide, location: ask ? { x: left, y: top, width, height: PHONE.height * s } : null, rows };
+}
+
 const spokenRow = (row: ResultRow): string => `${[row.name.spoken, row.state?.spoken, row.temp?.spoken].filter(Boolean).join(', ')}. ${copy.readAloud.opens(copy.screen.now)}`;
 
 function parts(props: ScreenProps): ScreenPart[] {
@@ -66,6 +120,8 @@ function parts(props: ScreenProps): ScreenPart[] {
   const ask = typed === '' && values.locationOn !== true && said.length === 0 && !state.bare;
   const asks = ask ? 1 : 0;
   const out: ScreenPart[] = [];
+  const boxes = rowBoxes(props);
+  const inFrame = (box: RowBox) => ({ ...box, space: 'frame' as const });
 
   if (wide) {
     const field = controlPlaces(frame, 'search', false).searchField;
@@ -99,7 +155,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       out.push({
         name: 'own:location',
         group: 'rows',
-        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        at: inFrame(boxes.location!),
         press: () => nav.askLocation(),
         spoken: copy.search.useMyLocation,
         content: (
@@ -114,7 +170,7 @@ function parts(props: ScreenProps): ScreenPart[] {
       out.push({
         name: `own:row:${i}`,
         group: 'rows',
-        at: { x: x + WIDE.inset * s, y: y + (WIDE.pad + WIDE.plate + lead + (lead > 0 ? 10 : 0) + (i + asks) * WIDE.step) * s, width: fieldWidth - 2 * WIDE.inset * s, height: WIDE.height * s, space: 'frame' },
+        at: inFrame(boxes.rows[i]!),
         press: go(row),
         spoken: spokenRow(row),
         content: (
@@ -134,7 +190,6 @@ function parts(props: ScreenProps): ScreenPart[] {
   const left = frame.margin;
   const width = (layout === 'short' ? Math.min(frame.W - 2 * frame.margin, 353) : frame.W - 2 * frame.margin);
   const top = frame.top + (PHONE.first - 60) * s;
-  const lead = (said.length * 22 + (recent ? 22 : 0) + (said.length > 0 || recent ? 10 : 0)) * s;
   // Short is 375 px tall: six rows fit under the field when they stand 50 px apart, each still 44 px tall.
   const step = (layout === 'short' ? 50 : PHONE.step) * s;
   const hairline = (layout === 'short' ? 47 : PHONE.hairline) * s;
@@ -157,7 +212,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: 'own:location',
       group: 'rows',
-      at: { x: left, y: top, width, height: PHONE.height * s, space: 'frame' },
+      at: inFrame(boxes.location!),
       press: () => nav.askLocation(),
       spoken: copy.search.useMyLocation,
       content: (
@@ -172,7 +227,7 @@ function parts(props: ScreenProps): ScreenPart[] {
     out.push({
       name: `own:row:${i}`,
       group: 'rows',
-      at: { x: left, y: top + lead + (i + asks) * step, width, height: PHONE.height * s, space: 'frame' },
+      at: inFrame(boxes.rows[i]!),
       press: go(row),
       spoken: spokenRow(row),
       content: (

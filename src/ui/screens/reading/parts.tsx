@@ -192,6 +192,18 @@ function placesOf(frame: FrameLayout): ReadingPlaces {
   return READING_PLACES[frame.layout];
 }
 
+/**
+ * The box of the label's glyph, px of the frame: the first `glyph` px of the label row, where `readingParts` leaves
+ * room for it. The glyph itself is the world's (`screenIcons` gives it this box).
+ */
+export function labelGlyphBox(frame: FrameLayout): { x: number; y: number; width: number; height: number } {
+  const places = placesOf(frame);
+  if (frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone') {
+    return { x: frame.x(places.left, 'left'), y: frame.y(places.top, 'top'), width: frame.px(places.glyph), height: frame.px(places.glyph) };
+  }
+  return { x: frame.margin, y: places.top + (frame.layout === 'glance' ? frame.top : 0), width: places.glyph, height: places.glyph };
+}
+
 /** The facts stand three across (section 4). */
 export const FACTS_ACROSS = 3;
 

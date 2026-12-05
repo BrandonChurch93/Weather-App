@@ -246,7 +246,21 @@ export function heroPart(props: ScreenProps, at: Place, rows: HeroRows, feelsFor
  * those are the left edges of the two dots' white discs (10 px wide lit, 8 px wide at rest), so their centres stand
  * at x 1294 and x 1222, which is 236 and 164 from the list's left edge.
  */
-const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+export const HOURS = { x: 1058, y: 150, width: 300, step: 36, rows: 6, dotCool: 164, dotWarm: 236 };
+/**
+ * The hour's small icon, the world's, in px of its row: 30 px at x 1120 (SCREENS 4, Now's rules), its middle on the
+ * row's. MEASURED on approved Desktop 01: the six icons' ink is centred on x 1135 and on rows 168, 204, 240, 276, 312, 348.
+ */
+export const HOUR_ICON = { x: 62, y: 3, size: 30 };
+
+/** The hours the list shows, by k: an hour with no label or no temperature is not a row. */
+export function listedHours(values: ScreenProps['values']): number[] {
+  const out: number[] = [];
+  for (let k = 1; k <= HOURS.rows && k < values.count('hour'); k += 1) {
+    if (values.get(`hour[${k}].label`) && values.get(`hour[${k}].temp`)) out.push(k);
+  }
+  return out;
+}
 /**
  * The dots, MEASURED on the same picture along a line through each centre: a white disc, a pale ring round it and a
  * warm glow that thins to nothing. Each entry: the disc's radius, the ring's colour and outer radius, the glow's
@@ -311,10 +325,8 @@ export function tracePath(points: readonly (readonly [number, number])[], past: 
 export function hoursList(props: ScreenProps): ScreenPart[] {
   const { frame, values, nav } = props;
   const rows: { k: number; label: Value; temp: Value; pop?: Value }[] = [];
-  for (let k = 1; k <= HOURS.rows && k < values.count('hour'); k += 1) {
-    const label = values.get(`hour[${k}].label`);
-    const temp = values.get(`hour[${k}].temp`);
-    if (label && temp) rows.push({ k, label, temp, pop: values.get(`hour[${k}].pop`) });
+  for (const k of listedHours(values)) {
+    rows.push({ k, label: values.get(`hour[${k}].label`)!, temp: values.get(`hour[${k}].temp`)!, pop: values.get(`hour[${k}].pop`) });
   }
   if (rows.length === 0) return [];
   const raws = rows.map((row) => (typeof row.temp.raw === 'number' ? row.temp.raw : null));
@@ -388,7 +400,12 @@ export function hoursList(props: ScreenProps): ScreenPart[] {
   return [...trace, ...out];
 }
 
-const READING_AT: Record<ReadingName, [number, number]> = { wind: [1058, 394], humidity: [1208, 394], pressure: [1058, 460], sun: [1208, 460] };
+export const READING_AT: Record<ReadingName, [number, number]> = { wind: [1058, 394], humidity: [1208, 394], pressure: [1058, 460], sun: [1208, 460] };
+/**
+ * A reading's glyph, the world's, in px of its box: 30 px at the box's left (SCREENS 4, Readings). MEASURED on approved
+ * Desktop 01: the four glyphs' ink is centred 15 px in and 16 px down (1073, 410; 1223, 410; 1073, 476; 1223, 476).
+ */
+export const READING_GLYPH = { x: 0, y: 1, size: 30 };
 
 /** The four readings, two by two; the glyph is the world's and stands in the first 40 px. */
 export function readingsGrid(props: ScreenProps): ScreenPart[] {
