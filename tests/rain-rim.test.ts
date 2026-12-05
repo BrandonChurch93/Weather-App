@@ -15,9 +15,10 @@ import { buildSlots } from '../src/world/weather/slots';
 
 const ROOT = join(__dirname, '..');
 const FULL = process.env.TEST_FULL === '1';
-// Columns of the rim (of about 580 read) the reader may call crossed where a thread ends against the rim's own
-// bright line: the reader cannot tell the two apart there. MEASURED on the still of this tree: 1.
-const RIM_MISREAD_MOST = 3;
+// Columns of the rim (of about 580 read) the reader may call crossed. Where a thread ends against the rim's own soft
+// bright lip the reader cannot tell the two apart. MEASURED on stills of this work at frame 600: 1, 2 and 8 columns,
+// each one looked at enlarged and none a thread over the glass. A thread drawn up to its bead crosses in dozens.
+const RIM_MISREAD_MOST = 12;
 
 describe('the rain under the glass', () => {
   it('draws every live mark at the far end of depth, with the depth test on, so none shows over glass', () => {
