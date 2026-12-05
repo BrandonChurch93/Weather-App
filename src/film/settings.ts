@@ -86,14 +86,20 @@ export const REAL_DATA_LINE = {
   colour: '#ffffff',
   family: "'Inter', system-ui, sans-serif",
   weight: 500,
-  /** Its place on the frame, as shares of the frame: the centre of the line. A stand-in until the Map's quietest region can be measured. */
-  centre: { x: 0.5, y: 0.86 },
+  /**
+   * Its place on the frame, as shares of the frame: the centre of the line. Measured on the Map at its national
+   * view, desktop, Dec 5, 2026: the band of sky between the header (the layer names end at y 181, the legend at
+   * x 308, the search field at y 128, of 1920 by 1080) and the country's far edge (y 286 at its nearest). The
+   * line's box there is x 329 to 1591, y 195 to 255, and lies on no word, control, chip or legend of the Map.
+   */
+  centre: { x: 0.5, y: 0.208 },
 } as const;
 /**
- * Which screen plays the recorded day. The spec's screen is `map`; until the Map can play a recorded day
- * the spec's fallback is the Places screen on a recorded day. Change this one word when the Map can.
+ * Which screen the shot `tour:map` is on. The spec's screen is `map`; `places` is the spec's fallback, used only
+ * if no recorded day can play the Map when the film freezes. The lead's order on round R4's fault 1, Dec 5, 2026:
+ * the shot is the Map.
  */
-export const REAL_DATA_SCREEN: 'map' | 'places' = 'places';
+export const REAL_DATA_SCREEN: 'map' | 'places' = 'map';
 
 /** The prompt opening, Part 0, With Prompt cut only (kit/03-METHOD.md, The prompt opening). Frames at the film's 60 a second. */
 export const PROMPT = {
