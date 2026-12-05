@@ -11,7 +11,7 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldRing } from '../core/frame';
 import {
-  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, pointOnFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
@@ -28,6 +28,7 @@ import { openingCloud, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
+import { RING_PART } from '../scenes/ring';
 import type { LayoutName } from '../ui/layout/layout';
 import { FIRST_PLACE, formatAddress, parseAddress, type Address } from '../app/address';
 import { utcOffsetMinutes } from '../data/zones';
@@ -626,6 +627,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   };
   /** The objects of the frame drawn last, as handed to the world: what a page proof reads beside the pixels. */
   let objectsDrawn: readonly WorldObject[] = [];
+  /** The format and the camera of the frame drawn last, as handed to the world (the camera with its own life on it): the ring's page proof reads them (O13). */
+  let seenDrawn: { format: WorldFrame['format']; camera: WorldFrame['camera'] } | null = null;
   /** The face of the frame drawn last, as handed to the world; null when no face is given. */
   let faceDrawn: Face | null = null;
   /** The address the interface stands on at this instant: in a move the leaving one until half of it, then the arriving one (D120); a reduced fade's live picture is the arrived state's. */
@@ -677,6 +680,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
     eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
     objectsDrawn = frame.objects;
+    seenDrawn = { format: frame.format, camera };
     // The icon's blue, for a world that lays it behind the glass (the shape agreed with the world's builder, Dec 5, 2026, 5:30 AM MT): null outside the opening.
     // Reduced motion (law M10) as the mover holds it, for the drawers that have a reduced form (`WorldFrame.reducedMotion`).
     return { ...frame, camera, reducedMotion: mover.reducedMotion, events: eventsDrawn, opening: opening ? { blue: opening.blue, colour: OPENING_BLUE } : null };
@@ -1046,6 +1050,16 @@ export function createRuntime(options: RuntimeOptions): Runtime {
           return motionTime === motionBars ? events : eventsOfFrame({ seed: config.seed, kind: stageShown(moverTarget(mover)).air.kind, motionBars: motionTime, moves: eventMoves, cues, reducedMotion: mover.reducedMotion });
         case 'view':
           return viewHand.read();
+        case 'ring': {
+          // O13: the ring the frame was handed (`format.ring`), and where the world's twelve hour marks stand on the frame, CSS px, by the
+          // world's own projection: with the camera at rest as staged (`staged`) and with the camera of the frame drawn last (`drawn`).
+          const staged = frameNow();
+          const marks = (objects: readonly WorldObject[], camera: WorldFrame['camera']) => objects.filter((one) => one.part === RING_PART).map((one) => {
+            const at = pointOnFrame(one.at.position, camera, css.height);
+            return { id: one.id, xPx: at ? at.xPx : null, yPx: at ? at.yPx : null };
+          });
+          return { handed: staged.format.ring ?? null, layout: staged.format.layout, staged: marks(staged.objects, staged.camera), drawn: seenDrawn ? marks(objectsDrawn, seenDrawn.camera) : null, handedDrawn: seenDrawn ? seenDrawn.format.ring ?? null : null };
+        }
         case 'objects':
           // The objects of the frame drawn last, as handed to the world: where each stands, its box, and what the mover wrote on it.
           return objectsDrawn.map((one) => ({ id: one.id, part: one.part, unit: one.unit, at: one.at, box: one.box, arrival: one.arrival ?? null, touch: (one as { touch?: unknown }).touch ?? null }));
@@ -1068,7 +1082,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'timebar':
           return timeBarAt(timeBarPlayedAt, motionTime, { reducedMotion: mover.reducedMotion });
         case 'names':
-          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
+          return ['times', 'world', 'standins', 'move', 'hours', 'timebar', 'events', 'view', 'ring', 'objects', 'face', 'map', 'data', 'names', ...READOUT_NAMES];
         default:
           // Every other name is a number of the motion module (src/motion/readout.ts); a name it does not carry throws.
           return motionReadout(name, motionTime);

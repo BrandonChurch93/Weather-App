@@ -26,7 +26,7 @@ import { createFrameGate } from './frameGate';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
 import type { MoveNow } from '../motion';
-import { screenIcons } from '../ui/screens/icons';
+import { ringSeenIn, screenIcons } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
 import { ringTouchPoint } from './touch';
@@ -399,6 +399,8 @@ function start(): void {
         under: (at) => (at.route === 'search' ? store.underAddress() : null),
         // The interface's panels and icons for a frame staged (D153; the runtime's `RuntimeOptions.face`).
         face: (at, size, instant) => faceFor(at, size, instant),
+        // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
+        ring: (size) => ringSeenIn(size.width, size.height, insets()),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
