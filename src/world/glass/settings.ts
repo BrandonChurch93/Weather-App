@@ -53,6 +53,13 @@ export const VAPOUR = {
   lightSteps: 6, // same
   wispLow: 0.42, wispHigh: 0.68, // starting numbers: where the noise turns from clear air to vapour
   sunStepM: 0.012, skyShade: 0.3, // starting numbers: the first of the six steps toward the sun (they reach 0.23 m, so one lobe shades the next), and the share of the sky's light left in the deep shade
+  // The vapour is one mass (lead's ruling D51). Source: approved Desktop 01 at full size, by eye and by a count of bright
+  // pixels of low colour: the mass runs from 7% to 85% of the sculpture's width and from 24% to 96% of its height down
+  // from the top; it fills about 95% of the front lobe's width, 80% of the left lobe's, the lower 40% of the top lobe
+  // and about a fifth of the right lobes. massMid and massHalf are shares of the sculpture's width, height and width;
+  // massCut is how far the noise is pushed down outside it, between massEdge (shares of the mass's own half size);
+  // swirlTurn (radians at the middle) and swirlTight are starting numbers.
+  massMid: [-0.07, 0.37, 0.0], massHalf: [0.42, 0.4, 0.4], massCut: 0.6, massEdge: [0.8, 1.3], swirlTurn: 1.3, swirlTight: 1.2,
   deepLight: 0.06, deepReach: 0.22, // starting numbers: light scattered many times still reaches the deep vapour (a share, and how much slower it dies)
   sunGain: 0.62, sunFloor: 0.3, skyGain: 0.66, // starting numbers: the sun's and the sky's share in the vapour's light
   hgForward: 0.8, hgBack: -0.3, // same

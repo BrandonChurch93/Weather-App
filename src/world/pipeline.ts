@@ -208,7 +208,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const vapU = {
     uLobe: { value: lobes.map((L) => new THREE.Vector4(L[0], L[1], L[2], L[3])) }, uInvModel: { value: invModel },
     uVLen: { value: VAPOUR.marchLenM }, uVSigma: { value: VAPOUR.sigmaPerM }, uVTile: { value: VAPOUR.tileM },
-    uVShrink: { value: VAPOUR.shrink }, uVSunStep: { value: VAPOUR.sunStepM }, uVShade: { value: VAPOUR.skyShade }, uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) }, uVWisp: { value: new THREE.Vector2(VAPOUR.wispLow, VAPOUR.wispHigh) }, uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) }, uLobeK: { value: GLASS.smoothK },
+    uVShrink: { value: VAPOUR.shrink }, uVSunStep: { value: VAPOUR.sunStepM }, uVMassC: { value: new THREE.Vector3(VAPOUR.massMid[0] * W, cloud.yMin + VAPOUR.massMid[1] * cloudH, VAPOUR.massMid[2] * W) }, uVMassR: { value: new THREE.Vector3(VAPOUR.massHalf[0] * W, VAPOUR.massHalf[1] * cloudH, VAPOUR.massHalf[2] * W) }, uVMass: { value: new THREE.Vector3(VAPOUR.massCut, VAPOUR.swirlTurn, VAPOUR.swirlTight) }, uVMassEdge: { value: new THREE.Vector2(VAPOUR.massEdge[0], VAPOUR.massEdge[1]) }, uVShade: { value: VAPOUR.skyShade }, uVDeep: { value: new THREE.Vector2(VAPOUR.deepLight, VAPOUR.deepReach) }, uVWisp: { value: new THREE.Vector2(VAPOUR.wispLow, VAPOUR.wispHigh) }, uVGain: { value: new THREE.Vector3(VAPOUR.sunGain, VAPOUR.sunFloor, VAPOUR.skyGain) }, uLobeK: { value: GLASS.smoothK },
   };
   const hover = new THREE.Vector3(cloudH * MOTION.hoverShare, 0.13, 0);
   const ringRect = new THREE.Vector3(0, 0, RINGS.squareM);
