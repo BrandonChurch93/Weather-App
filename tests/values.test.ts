@@ -232,6 +232,14 @@ describe('missing replies (section 12)', () => {
     // With the reply every place of the recorded day has all three, as numbers.
     for (const p of day.places) for (const name of ['place.lat', 'place.lon', 'place.elevation_m']) expect(Number.isFinite(p.values[name]?.raw), `${p.id} ${name}`).toBe(true);
   });
+  it('a recorded day keeps the height its own reply gives: a height in a manifest is the showcase fixture\'s alone (5.2, D16)', () => {
+    const own = (raw.files['hourly/denver-co.json'] as { properties: { elevation: { value: number } } }).properties.elevation.value;
+    expect(place('denver-co').values['place.elevation_m']?.raw).toBe(own);
+    expect(own).not.toBe(1609);
+    const manifest = raw.manifest as { places?: unknown[] };
+    const high = { ...manifest, places: [{ id: 'denver-co', name: 'Denver', state: 'CO', latitude: 39.7392, longitude: -104.9903, elevationM: 1609 }] };
+    expect(setValues({ manifest: high, files: raw.files }, 'recorded').places[0]!.values['place.elevation_m']?.raw).toBe(own);
+  });
   it('with no warnings reply the state names the warnings', () => {
     const d = without('alerts.json');
     expect(d.state).toBe('source-down');
@@ -716,9 +724,10 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the showcase day:
     for (const id of wind.ids('city')) expect(wind.get(`city[${id}].wind`)?.text, id).toMatch(/^(\d+ mph|Calm)$/);
   });
   it('place.lat, place.lon and place.elevation_m: where each place stands, the very numbers its sun is computed from', () => {
-    // What the data gives on the showcase day. Denver's height is its grid cell's, from the HOURLY reply of the set.
+    // What the data gives on the showcase day. Denver's height is the fixture's own, in its manifest (5.2, D16); the
+    // other four stand at their grid cell's height, from the HOURLY reply of the set.
     const STANDS: Record<string, [number, number, number]> = {
-      'denver-co': [39.7392, -104.9903, 1587.0936],
+      'denver-co': [39.7392, -104.9903, 1609],
       'nampa-id': [43.5407, -116.5635, 776.0208],
       'seattle-wa': [47.6062, -122.3321, 73.152],
       'atlanta-ga': [33.749, -84.388, 305.1048],
