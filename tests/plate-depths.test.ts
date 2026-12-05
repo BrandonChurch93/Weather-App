@@ -135,3 +135,14 @@ describe('the plates handed on from the staged frame', () => {
     for (const part of Object.keys(PLATE_PART_DRAUGHT_SHARE)) expect(parts).toContain(part);
   });
 });
+
+describe('the plates\' shear handed on (D111)', () => {
+  it('a plate of Now carries the shear its staged object carries, and a plate that is not sheared carries 0', async () => {
+    const { PLATE_SHEAR_SHARE } = await import('../src/scenes/now/settings');
+    const sheared = [{ id: 'now.plate.0', part: 'platforms', unit: 'now', at: { position: [-0.3, 0.005, 0.7], rotationDeg: [0, 0, 0], scale: [1, 1, 1] }, box: [0.086, 0.01, 0.086], values: { index: 0, shear: -0.42 * PLATE_SHEAR_SHARE } }, { id: 'places.dome.0.plate', part: 'dome-plates', unit: 'places', at: { position: [0.1, 0.005, 0.2], rotationDeg: [0, 0, 0], scale: [1, 1, 1] }, box: [0.2, 0.01, 0.2], values: {} }];
+    const frame = { camera: { position: [0, 0.098, 1.41], pitchDeg: 0, yawDeg: 0 }, objects: sheared } as never;
+    const { plateDepths } = await import('../src/scenes/plates');
+    const read = plateDepths(frame);
+    expect(read!.plates.map((plate) => plate.shear)).toEqual([-0.42 * PLATE_SHEAR_SHARE, 0]);
+  });
+});
