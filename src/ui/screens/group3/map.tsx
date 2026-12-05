@@ -3,6 +3,7 @@
 // bar. The slab, the weather on it and the storm cells are the world's.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { loopBars, loopPhase } from '../../../motion/clock';
 import { copy } from '../../copy';
 import { Press } from '../../controls/Press';
 import { typeClass, unitClass, whiteAt } from '../../type';
@@ -271,6 +272,22 @@ export function trackPaint(runs: readonly [number, number][]): string {
 
 // --------------------------------------------------------------- the time bar
 
+/**
+ * The knob's light at rest (MOTION 11, Time bar: "At rest its light swells on beat 1 of each bar"). START: no
+ * page gives the swell's size or length; the ring of light round the knob widens by this share of its width
+ * and comes back, in this many beats. With reduced motion, once a loop.
+ */
+export const KNOB_SWELL = { by: 0.5, beats: 1 } as const;
+
+/** How far the knob's light is swollen at a motion time, 0 to 1. One bar later, or one loop later with reduced motion, it is the same. */
+export function knobSwell(bars: number, reduced: boolean): number {
+  const period = reduced ? loopBars() : 1;
+  const beats = loopPhase(bars, period) * period * BEATS_PER_BAR;
+  if (beats >= KNOB_SWELL.beats) return 0;
+  const bump = Math.sin((Math.PI * beats) / KNOB_SWELL.beats);
+  return bump * bump;
+}
+
 export interface TimeBarProps {
   at: MapPlaces['bar'];
   /** The bar's width in reference px (narrower than `at.width` on a phone narrower than the reference frame). */
@@ -283,11 +300,13 @@ export interface TimeBarProps {
   track: string;
   spoken: string;
   motionBars: number;
+  /** Reduced motion: the knob's light swells once a loop. */
+  reduced?: boolean;
   onStep: (step: number) => void;
 }
 
 /** The time bar: a glass pill with the play button, the track with its knob, 25 ticks and the hour labels. A slider. */
-export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, onStep }: TimeBarProps): ReactNode {
+export function TimeBar({ at, width, px, step, last, labels, track, spoken, motionBars, reduced = false, onStep }: TimeBarProps): ReactNode {
   const [playedFrom, setPlayedFrom] = useState<number | null>(null);
   const dragging = useRef(false);
   const pitch = (width - at.first - at.lastIn) / STEPS;
@@ -305,6 +324,8 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
     if (to !== step) onStep(to);
   }, [motionBars, playedFrom, last, step, onStep]);
 
+  // At rest the knob's light swells on beat 1 of each bar; while it plays the knob only runs.
+  const swell = playedFrom === null ? knobSwell(motionBars, reduced) : 0;
   const toggle = (): void => setPlayedFrom(playedFrom === null ? motionBars - step / BEATS_PER_BAR : null);
   const stepAt = (event: PointerEvent<HTMLElement>): number => (event.clientX - event.currentTarget.getBoundingClientRect().left - xOf(0)) / px(pitch);
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
@@ -353,7 +374,7 @@ export function TimeBar({ at, width, px, step, last, labels, track, spoken, moti
             data-tick={k}
           />
         ))}
-        <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px((at.halo - at.knob) / 2)}px ${KNOB_HALO}` }} data-knob="" />
+        <span className={styles.knob} style={{ left: xOf(step), top: px(middle), width: px(at.knob), height: px(at.knob), boxShadow: `0 0 0 ${px(((at.halo - at.knob) / 2) * (1 + KNOB_SWELL.by * swell))}px ${KNOB_HALO}` }} data-knob="" data-knob-swell={swell > 0 ? Math.floor(swell * 1000 + 0.5) / 1000 : undefined} />
         {labels.map((label) => (
           <span key={label.step} className={`${styles.barLabel} ${typeClass('label', { lit: label.step === step })}`} style={{ left: xOf(label.step), top: px(at.labels), opacity: label.step > last ? 0.4 : undefined, ...ONE }} data-bar-label={label.step}>{label.text}</span>
         ))}

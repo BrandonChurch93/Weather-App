@@ -62,7 +62,7 @@ export interface GlassDressOptions {
   /** A solid with a body only: the power that thins its bright lines toward the outline (1: as the glass has them). */
   rimThin?: number;
   /** A small solid with a body, no fire: the inner line of a thick clear rim (a tube): how far in from the outline it stands and how wide it is, shares of the face's radius, and its amount in the lit rim's own measure. Unset: none. */
-  tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number };
+  tube?: { inShare: number; amount: number; wideShare: number; bandShare?: number; /** The rim's width in metres, the same all round (0 or none: `inShare` of each face's radius, as before). */ widthM?: number; /** With `widthM`: the share of it on the faces that look down (1 or none: the same). */ footShare?: number; /** With `widthM`: the width leans by this share with the side a face looks to (wider to +x; 0 or none: the same). */ sideLean?: number; /** With `widthM` and a `milk`: the lobes the hollow is drawn in from are the masses' middles times `centreTimes` and their soft radii times `radiusTimes`, joined roundly over `joinM` metres. */ lobes?: { centreTimes: number; radiusTimes: number; joinM: number } };
   /**
    * A solid only: a fire. The mesh's own origin is the middle of a clear ball of `radiusM`; inside it a coloured body
    * (`bodyShare` of the radius; the glass's own colour is reckoned along the way through it alone) with a skin
@@ -81,7 +81,7 @@ export interface GlassDressOptions {
    * none, 1 all), its brightness, the most it covers of what is behind it (`cover`), and the share of the sun of
    * light() on the side that looks to it (`sun`).
    */
-  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number };
+  milk?: { lobes: readonly (readonly [number, number, number, number])[]; sigmaPerM: number; tileM: number; noise: number; bright: number; cover: number; sun: number; /** The fill's shares of the zenith's, the horizon's and the sea's light of light(), the body's own (a small body is fitted to its own picture, not to the large cloud's vapour). Unset: the glass's own named fill (GLASS.milkFill) times its gain. */ fill?: readonly [number, number, number]; thinBright?: number; /** The vapour comes in over this share of a lobe's radius from the tube's inner line (0: a hard edge, as before). */ rimSoft?: number; /** The share by which the vapour is shaded on the side turned from the sun of light() (0: none, as before). */ facet?: number; /** The masses' near face is lit by its own normal, its slope times this (0 or none: by the side the ray passes on, as before). */ billow?: number; /** The body's own shade: how many times the light is taken to 1/e on the side of the body away from the sun of light(), across the sight (0 or none: no shade). */ shade?: number };
 }
 
 export interface GlassDress {
@@ -136,6 +136,8 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uBodyRead = { value: new THREE.Vector4(opts.blur ?? 0, GLASS.bodyLod, opts.rim ?? 1, opts.fire?.dome ?? 0) };
     own.uBodyThin = { value: opts.rimThin ?? 1 };
     own.uBodyTube = { value: new THREE.Vector4(opts.tube?.inShare ?? 0, opts.tube?.amount ?? 0, opts.tube?.wideShare ?? 1, opts.tube?.bandShare ?? 0) };
+    own.uBodyForm = { value: new THREE.Vector4(opts.milk?.billow ?? 0, opts.milk && opts.tube?.lobes ? opts.tube.widthM ?? 0 : 0, opts.tube?.footShare ?? 1, opts.tube?.sideLean ?? 0) };
+    if (opts.milk) own.uBodyLobe = { value: new THREE.Vector4(opts.tube?.lobes?.centreTimes ?? 1, opts.tube?.lobes?.radiusTimes ?? 1, opts.tube?.lobes?.joinM ?? 1, opts.milk.shade ?? 0) };
     if (opts.fire) {
       const f = opts.fire;
       own.uFire = { value: new THREE.Vector4(...f.rgb, f.radiusM) };

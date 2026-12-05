@@ -62,6 +62,12 @@ export interface Store {
   onAskLocation(asked: () => void): void;
   /** The app takes the saved places' acts here (the value source's store carries them out). */
   onSavedPlaces(acted: (act: SavedPlacesAct) => void): void;
+  /**
+   * The Map's view as the runtime's hand holds it and the address does not yet (src/app/mapFingers.ts), or null.
+   * Read on the way off the Map: the view is written into the Map's own address first, so the Map reopens on it
+   * and the browser's Back finds it.
+   */
+  onMapView(unwritten: () => string | null): void;
   /** R31: the ids of the places the visitor last put in view, newest first, six at most. A place loaded with the page, or reached by the browser's Back, is not one. */
   opened(): readonly string[];
   /** The list as the device kept it, handed in once when the app starts. */
@@ -120,8 +126,11 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
   let underSearch: Address | null = null;
   let askedLocation: (() => void) | null = null;
   let savedActed: ((act: SavedPlacesAct) => void) | null = null;
+  let mapUnwritten: (() => string | null) | null = null;
   /** A place id as the address writes one; a move goes to a whole position from 0. Anything else is dropped, not passed on. */
   const isPlace = (place: string): boolean => /^[a-z0-9-]+$/.test(place);
+  /** A view as the address reads one (`lat,lon,span`): anything else is not written. */
+  const isMapView = (view: string): boolean => /^-?\d+(\.\d+)?,-?\d+(\.\d+)?,\d+(\.\d+)?$/.test(view);
   // R31: the places the visitor last opened, newest first.
   let opened: string[] = [];
   const listeners = new Set<() => void>();
@@ -138,6 +147,15 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
 
   const commit = (next: Address, how: 'push' | 'replace') => {
     if (same(next, address)) return;
+    // Off the Map with a view the hand holds and the address does not: the Map's own entry takes it first.
+    if (address.route === 'map' && next.route !== 'map') {
+      const view = mapUnwritten?.() ?? null;
+      if (view !== null && view !== address.view && isMapView(view)) {
+        address = { ...address, view };
+        remember();
+        host.replace(write(address));
+      }
+    }
     // A place the visitor put in view is the newest of the places opened (R31): once in the list, six at most.
     if (next.place !== address.place) opened = [next.place, ...opened.filter((id) => id !== next.place)].slice(0, OPENED_MOST);
     address = next;
@@ -234,6 +252,9 @@ export function createStore(config: AppConfig, host: StoreHost, form: WriteForm,
     },
     onAskLocation(asked) {
       askedLocation = asked;
+    },
+    onMapView(unwritten) {
+      mapUnwritten = unwritten;
     },
     onSavedPlaces(acted) {
       savedActed = acted;
