@@ -263,27 +263,28 @@ describe('Now in an opening (SCREENS.md R47; MOTION 9.3)', () => {
     expect(hero('desktop', opening(0.25)).replace(/ data-arriving="0\.25" style="opacity:0\.25"/, '')).toBe(still);
   });
 
-  it('the line through the hour dots comes up with the hours inside a box that stands; the ring\'s control draws nothing and stands', () => {
-    // The frame's browser check holds every part outside the arrivals' own names at full strength, so neither names `arrives`.
+  it('the ring and the line through the hour dots name the hours as their arrival, and the line carries no fade of its own; the frame reads the rest from groups and names', () => {
+    expect(named(give(now, 'ipad'), 'own:ring')!.arrives).toBe('hours');
+    expect(named(give(now, 'iphone'), 'own:ring')!.arrives).toBe('hours');
     const trace = (hours: number | null) => {
       const view = hours === null ? null : { state: 'opening', parts: { condition: 1, readings: 1, hours, week: 0, 'tab-pill': 0 }, numbers: true, words: true };
       const part = now.parts({ ...props(FRAMES.desktop!, day), opening: view } as unknown as ScreenProps).find((one) => one.name === 'own:trace')!;
-      expect(part.arrives).toBeUndefined();
+      expect(part.arrives).toBe('hours');
       return renderToStaticMarkup(createElement(Fragment, null, part.content));
     };
-    expect(trace(0.375)).toContain('data-arriving="0.375"');
-    expect(trace(0.375)).toContain('opacity:0.375');
-    expect(trace(0)).toContain('opacity:0');
+    // The frame fades the part by the hours' share, so the drawing inside is the same at every share.
+    expect(trace(0.375)).toBe(trace(null));
+    expect(trace(0)).toBe(trace(null));
     expect(trace(null)).not.toContain('data-arriving');
     expect(trace(null)).not.toContain('opacity:');
-    expect(trace(1)).toBe(trace(null));
-    for (const layout of ['ipad', 'iphone']) expect(named(give(now, layout), 'own:ring')!.arrives, layout).toBeUndefined();
-  });
-
-  it('the frame reads every arrival of Now from groups and names: the place, the hero, the line, the ring and the swipe stand', () => {
     for (const layout of THREE) {
       for (const part of give(now, layout)) {
-        if (['place', 'hero', 'own:swipe', 'own:trace', 'own:ring'].includes(part.name)) expect(arrivalOf(part), part.name).toBeNull();
+        if (part.name === 'own:trace' || part.name === 'own:ring') expect(arrivalOf(part), part.name).toBe('hours');
+      }
+    }
+    for (const layout of THREE) {
+      for (const part of give(now, layout)) {
+        if (['place', 'hero', 'own:swipe'].includes(part.name)) expect(arrivalOf(part), part.name).toBeNull();
         else expect(arrivalOf(part), part.name).not.toBeNull();
       }
     }
@@ -389,6 +390,36 @@ describe('the hour ring as a control on iPad and iPhone (SCREENS.md 4, R50)', ()
       expect(drawn, layout).toContain('data-touch="ring"');
     }
     for (const layout of ['desktop', 'short']) expect(named(turned(layout, 23), 'own:ring'), layout).toBeUndefined();
+  });
+
+  it('the ring as the layout places it is one function of the frame (D153): on every window it is the laid-out band, within 0.5 px', async () => {
+    const { ringSeen, ringSeenIn } = await import('../src/ui/screens/icons');
+    const seen = JSON.parse(readFileSync(join(__dirname, '..', 'config', 'showcase.json'), 'utf8')).camera.ring;
+    // On the two reference frames it is the ring the world is staged by.
+    expect(ringSeenIn(1194, 834)).toEqual(seen.ipad.seen);
+    expect(ringSeenIn(393, 852, { top: 54, right: 0, bottom: 22, left: 0 })).toEqual(seen.iphone.seen);
+    // The two reference frames and windows that are neither: a short phone with a 20 px top inset, a small tablet, a tall phone, a tablet upright.
+    const windows = [[393, 852, 54, 22], [1194, 834, 0, 0], [375, 667, 20, 0], [1024, 768, 0, 0], [430, 932, 59, 34], [768, 1024, 24, 20]] as const;
+    for (const [W, H, top, bottom] of windows) {
+      const insets = { top, right: 0, bottom, left: 0 };
+      const frame = frameLayout(W, H, insets);
+      const ring = ringSeenIn(W, H, insets)!;
+      expect(ring, `${W} x ${H}`).not.toBeNull();
+      expect(ringSeen(frame), `${W} x ${H}`).toEqual(ring);
+      const band = named(now.parts({ ...props(frame, day), hours: hand(null) }), 'own:ring')!;
+      expect(Math.abs(band.at.x - ring.x), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(band.at.y - ring.y), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      // The band's own circle: the centre line a finger's 44 px lie about.
+      const drawn = Number(/<circle[^>]* r="([\d.]+)"/.exec(markup(band))![1]);
+      expect(Math.abs(drawn - ring.radiusPx), `${W} x ${H}`).toBeLessThanOrEqual(0.5);
+      expect(ring.radiusPx, `${W} x ${H}`).toBeGreaterThan(0);
+    }
+    expect(ringSeenIn(375, 667, { top: 20, right: 0, bottom: 0, left: 0 })).toEqual({ x: 186, y: 364.5, radiusPx: 96.5 });
+    // Where the layout has no ring: Desktop, Short, Glance.
+    for (const [W, H] of [[1408, 792], [1366, 1024], [704, 396], [667, 375], [320, 240]] as const) {
+      expect(ringSeenIn(W, H), `${W} x ${H}`).toBeNull();
+      expect(named(now.parts({ ...props(frameLayout(W, H), day), hours: hand(null) }), 'own:ring'), `${W} x ${H}`).toBeUndefined();
+    }
   });
 
   it('the control\'s own box, and so the focus ring, ends at the tube\'s outer edge, not the band\'s: it stays clear of the hours\' type', () => {

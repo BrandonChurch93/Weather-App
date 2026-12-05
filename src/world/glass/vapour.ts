@@ -57,10 +57,13 @@ float vStill(vec3 pl){ return vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13
 // loop apart, of the one pattern, are blended, each weightless where it starts again.
 vec3 vCarry = vec3(0.0); // how far the flow has brought the body at the last place read (the two phases' weighted mean): the shade is counted on the body there
 float vFold = 0.0; // the eaten share at the last place read: the fold between the filaments there
+vec3 vRay = vec3(0.0, 0.0, -1.0); // the ray the march is on, the sculpture's own space (the fine read is taken flat along it)
+float vBump = 0.0; // the carried read's low part at the last place read
+float vCrease = 0.0; // the creases at the last place read: 1 on a crease's line, 0 off it
 float vLong = 0.0; // how long the march's step may be at the last place read: 1 outside the hollow and where the carried body is thin in both phases, 0 where it is thick, graded between
 float vapourDensityL(vec3 pl){
   float d = vHollow(pl);
-  vFold = 0.0; vLong = 1.0; vCarry = vec3(0.0);
+  vFold = 0.0; vCrease = 0.0; vBump = 0.0; vLong = 1.0; vCarry = vec3(0.0);
   if(d > 0.0) return 0.0;
   vec4 s4 = vNoise(pl / uVTile * ${f(V.baseScale)} + vec3(0.13, 0.41, 0.77)); float n0 = s4.r; float fill = vKind().z;
   // The eddies: standing bends of the place the reads are taken at, at two sizes (the rolls are the third and largest).
@@ -79,7 +82,12 @@ float vapourDensityL(vec3 pl){
   for(int k = 0; k < 2; k++){
     float fk = fract(f0 + 0.5 * float(k));
     vec3 q = vBack(pl, ${f(V.windSeconds)} + (fk - 0.5) * vLoopSec()) + bend;
-    vec4 c = vNoise(q * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
+    // The carried and the fine reads are taken flat along the ray, by a share each: toward the place where the ray
+    // meets the mass's middle plane, so the steps of one ray read nearly one place and the lanes, the threads and
+    // the creases are drawn sharp, not summed to cotton through the depth (and not fanned, as a read stretched along
+    // z was).
+    float rz = abs(vRay.z) < 0.2 ? (vRay.z < 0.0 ? -0.2 : 0.2) : vRay.z; vec3 flatWay = vRay * ((uVMassC.z - pl.z) / rz);
+    vec4 c = vNoise((q + ${f(V.carryFlat)} * flatWay) * vec3(1.0, 1.0, ${f(1 / V.depthStretch)}) / uVTile * ${f(V.carryScale)});
     // The level's billows travel with the body: a share of the bump is the carried read's own low part.
     float body = vBody((mix(pl, q, ${f(V.bodyCarry)}) - uVMassC) / uVMassR, mix(n0, c.r, ${f(V.bumpCarry)}), fill);
     // Short steps through the veil where the march is drawn at half size (ruling D146): the drawer of the small
@@ -91,10 +99,13 @@ float vapourDensityL(vec3 pl){
     #endif
     float thinS = 1.0 - clamp(body / ${f(V.soft)}, 0.0, 1.0); float thin = ${f(V.veilSoft)} * thinS;
     float eat = smoothstep(${f(V.eatLow)} - thin, ${f(V.eatHigh)} + thin, ${f(V.erodeWisp)} * c.g + ${f(V.erodeThread)} * (1.0 - c.b));
-    float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, vNoise(q * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59)).b);
+    vec3 qf = q + ${f(V.fineFlat)} * flatWay;
+    vec4 f4 = vNoise(qf * vec3(1.0, 1.0, ${f(1 / V.fineStretch)}) / uVTile * ${f(V.fineScale)} + vec3(0.37, 0.11, 0.59));
+    float fil = smoothstep(${f(V.filLow)}, ${f(V.filHigh)}, f4.b);
     fil = mix(fil, ${f(V.fineMean)}, ${f(V.veilEven)} * thinS);
     float w = 1.0 - abs(2.0 * fk - 1.0);
     vCarry += w * ${f(V.shadeCarry * V.bodyCarry)} * (q - pl);
+    vCrease += w * (1.0 - smoothstep(0.0, ${f(V.creaseWide)}, abs(f4.a - ${f(V.creaseAt)}))) * (1.0 - thinS); vBump += w * c.r;
     vFold += w * eat * (1.0 - ${f(V.threadLift)} * smoothstep(${f(V.threadLow)}, ${f(V.threadHigh)}, c.b));
     dn += w * vRamp(body) * (1.0 - ${f(V.gapDepth)} * eat * (1.0 - ${f(V.coreKeep)} * body)) * (${f(V.haze)} + ${f(V.filGain)} * fil);
   }
@@ -163,26 +174,31 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
   float s0 = ds * max(ceil(tIn / ds - jitter), 0.0), len = ds; tOut = min(tOut, uVLen - 0.5 * ds);
   // The shade toward the light is found by its six steps and then held for lightHoldM of the ray: the still body it
   // is counted through is smooth over far more than that.
-  float tau6 = 0.0, tauL = 0.0, held = 1e3; vec3 ln = safeNormalize(ll);
+  float tau6 = 0.0, tauL = 0.0, held = 1e3; vec3 ln = safeNormalize(ll); vRay = dl / sqrt(dd);
   for(int i = 0; i < 128; i++){
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
     vec3 pl = ol + dl * t;
-    float dn = vapourDensityL(pl); float fold = vFold; float here = len;
+    float dn = vapourDensityL(pl); float fold = vFold, crease = vCrease, bump = vBump; float here = len;
     held += here; s0 += here; len = max(ds, mix(ds, ${f(V.longStepM)}, vLong));
     if(dn > ${f(V.emptyBelow)}){
       if(held >= ${f(V.lightHoldM)}){
-        tau6 = 0.0; float sl = uVSunStep; held = 0.0;
-        for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
+        held = 0.0;
         // The long shade (ruling D146): how far the way toward the sun runs inside the lobes' own balls from here,
-        // times a mean density. The six steps reach a third of the body; this carries the lit end's shadow across
-        // all of it, so mass far from the sun is lit by the sky alone. No reads: one ball's crossing a lobe.
+        // times a mean density that grows with the length. The six steps reach a third of the body; this carries the
+        // lit end's shadow across all of it. No reads: one ball's crossing a lobe.
         float far = 0.0;
         for(int k = 0; k < NL; k++){
           vec3 oc = pl - uLobe[k].xyz; float R = uLobe[k].w * uVShrink, b = dot(oc, ln), hh = b * b - dot(oc, oc) + R * R;
           if(hh > 0.0) far = max(far, sqrt(hh) - b);
         }
+        far = max(far + ${f(V.shadeRoughM)} * (bump - 0.5), 0.0); // the shadow's edge follows the billows, not a ruled line
         tauL = far * sigma * ${f(V.shadeMean)} * pow(far / ${f(V.shadeLenM)}, ${f(V.shadeBow)});
+        // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
+        if(tauL < ${f(V.shadeSkip)}){
+          tau6 = 0.0; float sl = uVSunStep;
+          for(int j = 0; j < ${V.lightSteps}; j++){ tau6 += vapourCoarseL(pl + ll * sl * (float(j) + 0.5) * (1.0 + 0.5 * float(j))) * sl * (1.0 + float(j)); }
+        } else tau6 = ${f(V.shadeSkipDepth)};
       }
       float tau = tau6 * sigma * ${f(V.shadeDepth)} + ${f(V.foldShade)} * fold;
       // Light scattered many times: two further terms, each a share of the one before and dying that much slower.
@@ -191,7 +207,14 @@ vec4 marchVapour(vec3 ro, vec3 rd, float steps, float jitter){
       // and, by the kind, at the mass's foot.
       float h = clamp((pl.y - uVMassC.y) / (2.0 * uVMassR.y) + 0.5, 0.0, 1.0);
       vec3 fill = Lt.zenith * ${f(V.zenithShare)} * mix(0.6, 1.0, h) + Lt.horizon * ${f(V.horizonShare)} + Lt.seaUp * ${f(V.seaShare)} * (1.0 - h);
-      vec3 L = Lt.sun * Tl * exp(-tauL) * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * mix(uVShade, 1.0, min(Tl, 1.0)) * (1.0 - kind.y * (1.0 - h));
+      // The sun's reach: the six steps' and the long shade's, with a glow left in the deepest shade (light scattered
+      // round the body). The sky's light comes the same way, or from above: more the higher the place stands.
+      float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
+      float reach = max(Tl * mix(exp(-tauL), 1.0, ${f(V.shadeGlow)}), ${f(V.sunTop)} * top);
+      float sky = max(pow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
+      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+      // The creases: dark lines between the ridges, where the carried read crosses its own middle.
+      L *= 1.0 - ${f(V.creaseDepth)} * crease;
       float a = 1.0 - exp(-(dn - ${f(V.emptyBelow)}) * sigma * here);
       // Where strands lie one behind another the light does not add up without bound: each is lit less by the share
       // of the ray already covered.

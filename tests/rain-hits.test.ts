@@ -31,7 +31,7 @@ describe('the hits of the rain', () => {
   });
 
   it('takes the slots in use evenly through the list, so a thinner rain falls all through the loop', () => {
-    const count = 20384, inUse = 3920; // Desktop's slots and the phone's
+    const count = 20384, inUse = 3920; // Desktop's slots and a thinner rain's
     const used = Array.from({ length: count }, (_, id) => slotInUse(id, inUse, count));
     expect(used.filter(Boolean)).toHaveLength(inUse);
     for (let part = 0; part < 16; part++) {
