@@ -22,7 +22,8 @@ import type { Value, ValueName, Values } from '../ui/screens/contract';
 import { AuthoredError } from './parse';
 import { ALERTS_ADDRESS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, STATION_HOLD_MS, callGuard, ceilingOf, courteous, stationsInFlight, withheld, path, liveSet, parseManifest, readSavedPlaces, readSet, recordedFolder, refuseAuthored, screenValues, setValues, type Kept, type LivePlace, type RawSet, type ReadJson, type SetOptions, type SetValues, type Wait, type Way } from './load';
 import { mapNote, pressureStepsOf } from './fields';
-import { parsePlaces, type Places } from './places';
+import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeId, searchPlaces, type Places } from './places';
+import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader } from './shipped';
 
 /** Where recorded days sit, from the root of the build that holds them. */
@@ -33,6 +34,14 @@ export const LIVE_REFRESH_MS = 5 * 60 * 1000;
 /** The values of the address in view. One object fits both contracts. */
 export interface SourceValues extends Values, SceneValues {
   get(name: ValueName | string): Value | undefined;
+  /** As the contract's, and the rows of Search (`result`): at most six, for the typed text of the address (9.2). */
+  count(of: 'hour' | 'day' | 'city' | 'place' | 'storm' | 'result'): number;
+  /** As the contract's, and the place ids of the rows of Search, in the order shown. */
+  ids(of: 'city' | 'place' | 'storm' | 'result'): readonly string[];
+  /** True while the rows of Search are the last places opened (R31): the field is empty and the app hands the list in. */
+  recent: boolean;
+  /** The values of another place the set holds (a cell of Places, a row of Search). Undefined for a place it does not hold. */
+  of(placeId: string): SourceValues | undefined;
   /** The id of the recorded day in play, or null. A recorded day is Showcase mode with its own words (SCREENS.md 6, rows 9 and 36). */
   recorded: string | null;
   /** The world instant the values are for: the set's own in Showcase mode and on a recorded day. Null while nothing has arrived. */
@@ -62,6 +71,8 @@ export interface SourceOptions {
   kept?: Kept | null;
   /** Live: true while the device gives its position. */
   locationOn?: boolean;
+  /** The ids of the places last opened, newest first, for the empty field of Search (R31). Left out: Search has no recent rows. */
+  opened?: () => readonly string[];
 }
 
 export interface Source {
@@ -75,6 +86,8 @@ export interface Source {
   onChange(listener: () => void): () => void;
   /** What was ignored or refused, in plain lines (1.3: ignored parameters are logged). */
   log(): readonly string[];
+  /** The app wrote the saved places (9.4): Live asks for the new list on the next read. */
+  savedChanged(): void;
 }
 
 type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number } | { failed: string };
@@ -134,6 +147,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   /** Live: true after a round in which every call failed; the instant of the last round asked. */
   let offline = false;
   let asked: number | null = null;
+  let changedWhileAsking = false;
   /** Live: the replies of the first round so far, shown as each arrives; the instant the warnings were last asked. */
   let arriving: { raw: RawSet; worldMs: number; values: SetValues | null } | null = null;
   let alertsAsked: number | null = null;
@@ -359,6 +373,11 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         if (key === 'live' && worldMs !== undefined) asked = worldMs;
       } finally {
         loading.delete(key);
+        // The saved places changed while the round ran: the new list is asked on the next read.
+        if (key === 'live' && changedWhileAsking) {
+          changedWhileAsking = false;
+          asked = null;
+        }
       }
       // A recorded day that could not play: the address is read as if it were not given.
       const after = held.get(key);
@@ -386,16 +405,101 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
       if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}`;
-    if (live && arriving !== null && !isHeld(found)) return makeArriving(address);
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}`;
+    if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     if (cache !== null && cache.key === cacheKey) return cache.values;
-    const made = make(address, key, live);
+    const made = withRows(address, key, live, make(address, key, live));
     cache = { key: cacheKey, values: made };
     return made;
   }
 
+  /** PLACES for Search: read once, when the first text is typed or a recent place is not in the set. */
+  const listForSearch = (): Places | null => {
+    if (placesRead === null && gazetteer === null) {
+      gazetteer = (options.places ?? shippedPlaces)()
+        .then((list) => (placesRead = list === null ? null : parsePlaces(list)))
+        .catch(() => {
+          log('PLACES could not be read: Search has no rows.');
+          return null;
+        });
+      void gazetteer.then(tell);
+    } else if (placesRead === null) void gazetteer!.then((list) => (list !== null && placesRead === null ? ((placesRead = list), tell()) : undefined));
+    return placesRead;
+  };
+  let listIds: { of: Places; at: Map<string, number> } | null = null;
+  const indexOf = (list: Places, id: string): number | undefined => {
+    if (listIds === null || listIds.of !== list) {
+      const at = new Map<string, number>();
+      for (let i = 0; i < list.count; i += 1) at.set(placeId(list.name[i]!, list.state[i]!), i);
+      listIds = { of: list, at };
+    }
+    return listIds.at.get(id);
+  };
+
+  /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>): SourceValues {
+    const typed = (address.q ?? '').split(',')[0]!.trim();
+    const searching = typed.length >= SEARCH_FROM_LETTERS;
+    const others = new Map<string, SourceValues | undefined>();
+    const setNow = (): SetValues | null => {
+      const found = held.get(key);
+      return isHeld(found) ? found.values : live ? (arriving?.values ?? null) : null;
+    };
+    const of = (id: string): SourceValues | undefined => {
+      if (!others.has(id)) {
+        const holds = setNow()?.places.some((p) => p.id === id) === true;
+        const there = { ...address, place: id };
+        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live)) : undefined);
+      }
+      return others.get(id);
+    };
+    let rows: { id: string; name: string; state: string }[] | null = null;
+    const theRows = () => {
+      if (rows !== null) return rows;
+      const row = (list: Places, i: number) => ({ id: placeId(list.name[i]!, list.state[i]!), name: list.name[i]!, state: list.state[i]! });
+      if (searching) {
+        const list = listForSearch();
+        if (list === null) return [];
+        return (rows = searchPlaces(list, address.q, STATE_NAMES).map((i) => row(list, i)));
+      }
+      const made: { id: string; name: string; state: string }[] = [];
+      for (const id of (options.opened?.() ?? []).slice(0, SEARCH_ROWS)) {
+        const own = of(id);
+        const [name, state] = [own?.get('place.name')?.text, own?.get('place.state')?.raw];
+        if (typeof name === 'string' && typeof state === 'string') made.push({ id, name, state });
+        else {
+          const list = listForSearch();
+          const i = list === null ? undefined : indexOf(list, id);
+          if (list !== null && i !== undefined) made.push(row(list, i));
+        }
+      }
+      return made;
+    };
+    const RESULT = /^result\[(\d+)\]\.(name|state|icon|temp)$/;
+    return {
+      ...base,
+      get: (name) => {
+        const asked = typeof name === 'string' && name.startsWith('result[') ? RESULT.exec(name) : null;
+        if (asked === null) return base.get(name);
+        const found = theRows()[Number(asked[1])];
+        if (!found) return undefined;
+        if (asked[2] === 'name') return { text: found.name, spoken: found.name, raw: found.name };
+        if (asked[2] === 'state') {
+          const state = stateName(found.state) ?? found.state;
+          return { text: state, spoken: state, raw: found.state };
+        }
+        // The weather of a row is given for a place the set holds, and for no other: Search asks no source.
+        return of(found.id)?.get(asked[2] === 'icon' ? 'now.condition' : 'now.temp');
+      },
+      count: (what) => (what === 'result' ? theRows().length : base.count(what)),
+      ids: (what) => (what === 'result' ? theRows().map((r) => r.id) : base.ids(what)),
+      recent: !searching && options.opened !== undefined,
+      of,
+    };
+  }
+
   /** Live, first round: the values of the replies that have landed. Nothing is called down while a call may still answer. */
-  function makeArriving(address: Readonly<Address>): SourceValues {
+  function makeArriving(address: Readonly<Address>): Omit<SourceValues, 'recent' | 'of'> {
     const now = arriving!;
     try {
       now.values ??= setValues(now.raw, 'live', { gazetteer: placesRead, instantMs: now.worldMs, currentPlace: livePlaces().find((p) => p.isCurrent)?.id ?? null });
@@ -407,7 +511,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
     const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
     return {
       get: (name) => slot.get(name as ValueName),
       count: slot.count,
@@ -421,7 +525,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean): SourceValues {
+  function make(address: Readonly<Address>, key: string, live: boolean): Omit<SourceValues, 'recent' | 'of'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));
@@ -441,7 +545,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const set = found.values;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
     const quiet = live && guard.stopped(NWS_HOST);
@@ -488,5 +592,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return () => listeners.delete(listener);
     },
     log: () => lines,
+    savedChanged() {
+      if (!loading.has('live')) asked = null;
+      else changedWhileAsking = true;
+      tell();
+    },
   };
 }

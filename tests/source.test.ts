@@ -645,3 +645,97 @@ describe('the source: the air of a scene (air.*, for scenes only)', () => {
     expect((await air('heavy_rain'))('air.rain')).toBeUndefined();
   });
 });
+
+describe('the source: Search, Places and the words of the Map (item 5)', () => {
+  const list = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+  const rowsFor = async (typed: string) => {
+    const address = at(`/search?mode=capture&q=${encodeURIComponent(typed)}`);
+    const source = createSource(config, address, { places: list });
+    await source.load(address);
+    source.values(address, INSTANT).count('result');
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await list();
+    await Promise.resolve();
+    const v = source.values(address, INSTANT);
+    return { v, rows: Array.from({ length: v.count('result') }, (_, i) => `${v.get(`result[${i}].name`)?.text} ${String(v.get(`result[${i}].state`)?.raw)}`) };
+  };
+
+  it('ranks the rows of Search as 9.2 says: prefix first, larger first, six at most', async () => {
+    const sea = await rowsFor('Sea');
+    expect(sea.rows).toEqual(['Seattle WA', 'SeaTac WA', 'Seaside CA', 'Seal Beach CA', 'Searcy AR', 'Seagoville TX']);
+    expect(sea.v.ids('result')).toEqual(['seattle-wa', 'seatac-wa', 'seaside-ca', 'seal-beach-ca', 'searcy-ar', 'seagoville-tx']);
+    expect(sea.v.recent).toBe(false);
+    // The state is written in full and carries its code; the weather of a row comes from the set and from no call.
+    expect(sea.v.get('result[0].state')?.text).toBe('Washington');
+    expect(sea.v.get('result[0].temp')?.text).toMatch(/^-?\d+°$/);
+    expect(sea.v.get('result[0].icon')?.raw).toMatch(/^I\d\d$/);
+    expect((await rowsFor('Sea, OR')).rows[0]).toBe('Seaside OR');
+    expect((await rowsFor('sea, oregon')).rows[0]).toBe('Seaside OR');
+    expect((await rowsFor('Wash')).rows[0]).toBe('Washington DC');
+    expect((await rowsFor('Nash')).rows[0]).toBe('Nashville TN');
+    expect((await rowsFor('Baton')).rows).toEqual(['Baton Rouge LA']);
+    // A later word that starts with the text comes after every name that starts with it.
+    const rouge = (await rowsFor('Rouge')).rows;
+    expect(rouge[0]).toBe('Rougemont NC');
+    expect(rouge[1]).toBe('Baton Rouge LA');
+    // One letter asks nothing of the list.
+    expect((await rowsFor('S')).rows).toEqual([]);
+  });
+
+  it('an empty field shows the last six places opened, and says so (R31)', async () => {
+    const address = at('/search?mode=capture');
+    const opened = ['atlanta-ga', 'boise-id', 'seattle-wa', 'denver-co', 'nampa-id', 'new-york-ny', 'searcy-ar'];
+    const source = createSource(config, address, { places: list, opened: () => opened });
+    await source.load(address);
+    source.values(address, INSTANT).count('result');
+    await list();
+    await Promise.resolve();
+    await Promise.resolve();
+    const v = source.values(address, INSTANT);
+    expect(v.recent).toBe(true);
+    expect(v.ids('result')).toEqual(opened.slice(0, 6));
+    expect(v.get('result[0].name')?.text).toBe('Atlanta');
+    // Boise is not in the set: its name comes from the place list, and it has no weather.
+    expect(v.get('result[1].name')?.text).toBe('Boise');
+    expect(v.get('result[1].temp')).toBeUndefined();
+    // With no list of opened places handed in there are no recent rows.
+    const bare = createSource(config, address);
+    await bare.load(address);
+    expect(bare.values(address, INSTANT).recent).toBe(false);
+    expect(bare.values(address, INSTANT).count('result')).toBe(0);
+  });
+
+  it('gives the values of another place of the set, the saved places with the current place first, and the short condition', async () => {
+    const address = at('/places?mode=capture&place=seattle-wa');
+    const source = createSource(config, address);
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    expect(v.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    const atlanta = v.of('atlanta-ga');
+    expect(atlanta?.get('place.name')?.text).toBe('Atlanta');
+    expect(atlanta?.get('place.is_current')?.raw).toBe(false);
+    expect(v.of('denver-co')?.get('place.is_current')?.raw).toBe(true);
+    expect(atlanta?.get('now.temp')?.text).toMatch(/^\d+°$/);
+    expect(atlanta?.get('now.condition')?.text).toBe('Thunderstorms');
+    expect(atlanta?.get('now.condition_short')?.text).toBe('Storms');
+    expect(atlanta?.get('day[0].high')?.text).toMatch(/^\d+°$/);
+    expect(v.of('atlanta-ga')).toBe(atlanta);
+    expect(v.of('boise-id')).toBeUndefined();
+    expect(v.get('city[atlanta-ga].cloud')?.text).toMatch(/^\d+%$/);
+  });
+
+  it('writes the headline and the line of the Map on the rain layer while a warning is active, and on no other layer', async () => {
+    const address = at('/map?mode=capture&layer=rain');
+    const source = createSource(config, address, { places: list });
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    expect(v.get('map.headline')?.text).toBe('Storms over Atlanta.');
+    expect(v.get('map.line')?.text).toBe('Thunderstorms until 11 PM EDT.');
+    const wind = at('/map?mode=capture&layer=wind');
+    expect(source.values(wind, INSTANT).get('map.headline')).toBeUndefined();
+    const quiet = at('/map?mode=capture&kind=sunny&layer=rain');
+    const calm = createSource(config, quiet);
+    await calm.load(quiet);
+    expect(calm.values(quiet, INSTANT).get('map.headline')).toBeUndefined();
+  });
+});

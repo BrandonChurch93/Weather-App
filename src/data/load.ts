@@ -8,9 +8,11 @@ import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseF
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
 import { PRESSURE_STEPS } from './fields';
-import { parseStormsIndex, type Places } from './places';
-import { placesSummary, sortStorms, stormValuesWith } from './storm';
-import { LADDER_STATIONS, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
+import { copy } from '../ui/copy';
+import type { Warning } from './parse';
+import { milesBetween, parseStormsIndex, type Places } from './places';
+import { placesSummary, sortStorms, stormPosition, stormValuesWith } from './storm';
+import { LADDER_STATIONS, THUNDERSTORM_WARNING, placeValues, type PlaceMeta, type PlaceReplies, type PlaceValues, type Written } from './values';
 
 export type Way = 'showcase' | 'recorded' | 'live';
 /** A set: the list file and the raw replies by path (`points/denver-co.json`). A reply that did not come is absent or null. */
@@ -127,6 +129,8 @@ export interface SetValues {
   storms: { id: string; values: Record<string, Written> }[];
   /** `places.headline` and `places.line` (3.11). */
   summary: Record<string, Written>;
+  /** `map.headline` and `map.line` by layer (3.8, 3.11). A layer with no rule that fits has no entry: both are hidden. */
+  mapWords: Record<string, Record<string, Written>>;
 }
 
 /** A reply of the wrong shape counts as a reply that did not come (12.2). */
@@ -168,6 +172,30 @@ export function refuseAuthored(set: RawSet): void {
 }
 
 /** The values of every place of a set. Pure: the same set and options give the same values. */
+/**
+ * The map's headline and line on the rain layer while a warning is active (3.11, first rule): "Storms over
+ * {city}." and "{Kind word} until {end time, short form}." The city is the set's city nearest the first storm
+ * of 8.2 (a city inside its polygon first). The view is not known here: the set's cities stand for it.
+ */
+export function mapRainWords(w: Warning, storm: Record<string, Written>, cities: readonly SetPlace[], places: readonly PlaceValues[]): Record<string, Written> | null {
+  const id = w.stormId ?? w.id ?? null;
+  const position = stormPosition(w);
+  const inside = cities.find((city) => id !== null && places.find((p) => p.id === city.id)?.warnings.includes(id));
+  const near = position === null ? null : [...cities].sort((a, b) => milesBetween(position.latitude, position.longitude, a.latitude, a.longitude) - milesBetween(position.latitude, position.longitude, b.latitude, b.longitude))[0];
+  const city = (inside ?? near ?? null)?.name ?? null;
+  if (city === null) return null;
+  const words: Record<string, Written> = {};
+  const headline = `${copy.thunderstorms.short} over ${city}.`;
+  words['map.headline'] = { text: headline, spoken: headline, raw: city };
+  const until = storm['storm.untilTime'];
+  if (until?.short) {
+    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
+    const line = `${kind} ${copy.until.short(until.short)}.`;
+    words['map.line'] = { text: line, spoken: `${kind} ${copy.until.short(until.spoken)}.`, raw: until.raw };
+  }
+  return words;
+}
+
 export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetValues {
   if (way !== 'showcase') refuseAuthored(set);
   const manifest = parseManifest(set.manifest, set.files);
@@ -183,7 +211,11 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const savedPlaces = manifest.places.filter((place) => place.saved !== false);
   const saved = savedPlaces.map((place) => place.id);
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => ({ id: w.stormId ?? w.id ?? `storm-${index}`, values: stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }) }));
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null) };
+  const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
+  const mapWords: SetValues['mapWords'] = {};
+  const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);
+  if (rain !== null) mapWords.rain = rain;
+  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), mapWords };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -366,6 +398,12 @@ export function readSavedPlaces(kept: Kept | null | undefined): LivePlace[] {
     return [];
   }
 }
+/** The most places the device keeps (9.4). */
+export const SAVED_PLACES_MOST = 12;
+/** The saved list with a place added at its end. A place already saved, or a thirteenth, changes nothing. */
+export function withSavedPlace(places: readonly LivePlace[], place: LivePlace): LivePlace[] {
+  return places.some((p) => p.id === place.id) || places.length >= SAVED_PLACES_MOST ? [...places] : [...places, place];
+}
 export function writeSavedPlaces(kept: Kept, places: readonly LivePlace[]): void {
   kept.set(KEPT_PLACES, JSON.stringify(places.map(({ id, name, state, latitude, longitude, isCurrent }) => ({ id, name, state, latitude, longitude, ...(isCurrent ? { isCurrent } : {}) }))));
 }
@@ -447,10 +485,11 @@ export interface ScreenValues {
   state: string | null;
 }
 const CITY_NAME = /^city\[([^\]]+)\]\.(.+)$/;
-const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', sky: 'now.condition', condition: 'now.condition' };
+const CITY_FROM: Record<string, string> = { temp: 'now.temp', wind: 'wind.speed', cloud: 'air.cover', sky: 'now.condition', condition: 'now.condition' };
+const SHORT_NAME = /^(.+)_short$/;
 
 /** The values of one place of a set, behind the names of 3.12. City values are read from the saved places' own values. */
-export function screenValues(set: SetValues, placeId: string, stormId?: string): ScreenValues {
+export function screenValues(set: SetValues, placeId: string, stormId?: string, layer?: string): ScreenValues {
   const place = set.places.find((p) => p.id === placeId) ?? null;
   const pick = (w: Written | undefined) => (w ? { text: w.text, spoken: w.spoken, raw: w.raw } : undefined);
   // The storm read: the one named, else the first that holds the place, else the first of the order.
@@ -464,7 +503,13 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string):
       }
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
-      return pick(place?.values[name]);
+      if (name.startsWith('map.')) return pick(set.mapWords[layer ?? '']?.[name]);
+      const own = place?.values[name];
+      if (own) return pick(own);
+      // `now.condition_short` ("Storms"): the short form of a value that has one, under the name with `_short`.
+      const long = SHORT_NAME.exec(name);
+      const short = long ? place?.values[long[1]!] : undefined;
+      return short?.short ? { text: short.short, spoken: short.spoken, raw: short.raw } : undefined;
     },
     count(of) {
       if (of === 'hour') return place?.hourCount ?? 0;
@@ -473,7 +518,10 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string):
       return set.saved.length;
     },
     ids(of) {
-      return of === 'storm' ? set.storms.map((s) => s.id) : [...set.saved];
+      if (of === 'storm') return set.storms.map((s) => s.id);
+      // The saved places as Places shows them: the current place first (R33), the rest in saved order.
+      const current = set.currentPlace;
+      return of === 'place' && current !== null && set.saved.includes(current) ? [current, ...set.saved.filter((id) => id !== current)] : [...set.saved];
     },
     mode: set.way === 'live' ? 'live' : 'showcase',
     state: place?.state ?? null,
