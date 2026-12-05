@@ -114,6 +114,45 @@ export function measure(file, layout = 'desktop') {
   return out;
 }
 
+// The cloud's lower rim, read from the pixels: in each column, going up from the open sky under the belly, the first
+// row where the ground (threads taken out) leaves the sky's own brightness and stays away. A thread drawn over the
+// front of the glass crosses that row unbroken: it stands out of the ground from `need` rows under the rim to `need`
+// rows over it without a break. Returns the columns read and the columns where a thread crosses.
+export const RIM = { fromY: 815, step: 0.1, hold: 3, need: 10, x: [1060, 1640] };
+export function rimCrossings(image, layout = 'desktop') {
+  const Lw = MEASURE.layouts[layout].width, k = image.width / Lw;
+  const half = Math.max(1, Math.round((MEASURE.openPx * k - 1) / 2));
+  const xa = Math.round(RIM.x[0] * k), xb = Math.round(RIM.x[1] * k), y1 = Math.round(RIM.fromY * k), y0 = Math.max(0, y1 - Math.round(260 * k));
+  const w = xb - xa + 2 * half, h = y1 - y0 + 1;
+  const L = new Float32Array(w * h), ground = new Float32Array(w * h), low = new Float32Array(w);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) { const i = ((y + y0) * image.width + x + xa - half) * 3; L[y * w + x] = (0.2126 * image.rgb[i] + 0.7152 * image.rgb[i + 1] + 0.0722 * image.rgb[i + 2]) / 255; }
+    for (let x = 0; x < w; x++) { let m = 1; for (let q = Math.max(0, x - half); q <= Math.min(w - 1, x + half); q++) m = Math.min(m, L[y * w + q]); low[x] = m; }
+    for (let x = 0; x < w; x++) { let m = 0; for (let q = Math.max(0, x - half); q <= Math.min(w - 1, x + half); q++) m = Math.max(m, low[q]); ground[y * w + x] = m; }
+  }
+  const need = Math.round(RIM.need * k);
+  const rim = new Int32Array(w).fill(-1);
+  for (let x = half; x < w - half; x++) {
+    let sky = 0; const n = Math.round(10 * k); for (let y = h - n; y < h; y++) sky += ground[y * w + x]; sky /= n;
+    let run = 0;
+    for (let y = h - n; y >= 0; y--) { run = Math.abs(ground[y * w + x] - sky) > RIM.step ? run + 1 : 0; if (run >= RIM.hold * k) { rim[x] = y + run - 1; break; } }
+    if (rim[x] < need + 1 || rim[x] + need >= h) rim[x] = -1;
+  }
+  const on = (x, y) => x >= 0 && x < w && y >= 0 && y < h && L[y * w + x] - ground[y * w + x] > MEASURE.over;
+  let read = 0, crossing = 0;
+  for (let x = half; x < w - half; x++) {
+    if (rim[x] < 0) continue; read++;
+    // An unbroken run of thread, from `need` rows under the rim to `need` rows over it, stepping at most one column a row.
+    let at = x, whole = on(x, rim[x] + need);
+    for (let y = rim[x] + need - 1; whole && y >= rim[x] - need; y--) {
+      if (on(at, y)) continue;
+      if (on(at + 1, y)) at += 1; else if (on(at - 1, y)) at -= 1; else whole = false;
+    }
+    if (whole) { crossing++; if (process.env.RIM_DEBUG) console.log('crossing at', x + xa - half, rim[x] + y0); }
+  }
+  return { read, crossing };
+}
+
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
 const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)})`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
@@ -138,5 +177,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
       console.log(`  ${name.padEnd(6)} ${pct(s.count, t.count)}, ${pct(s.long.median, t.long.median)}, ${pct(s.wide.median, t.wide.median)}, ${pct(s.lean.median, t.lean.median)} (${f(s.lean.median - t.lean.median)} deg), ${pct(s.bright.median - 1, t.bright.median - 1)}`);
     }
   }
+  if (still && args.includes('--rim')) { const r = rimCrossings(readImage(still), layout); console.log(`The rim: ${r.read} columns read, a thread crosses the rim in ${r.crossing}`); }
   if (args.includes('--json')) console.log(JSON.stringify({ layout, picture: target, still: mine }));
 }
