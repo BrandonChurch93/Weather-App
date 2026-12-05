@@ -3,11 +3,12 @@
 import { existsSync, readdirSync, createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { ROOT } from './facts.mjs';
 
-export const DIST = join(ROOT, 'dist');
+/** The built app. WEATHER_DIST names another build's folder, so a check can be run against a build that is not this tree's. */
+export const DIST = process.env.WEATHER_DIST ? resolve(process.env.WEATHER_DIST) : join(ROOT, 'dist');
 
 /** The flags that make WebGL2 work with no window and no graphics card (software drawing, SwiftShader behind ANGLE). */
 export const LAUNCH_FLAGS = [
@@ -90,9 +91,13 @@ export function formatFor(config, name) {
   return { name, query: '', viewport: { width: Number(found[1]), height: Number(found[2]) }, scale: 1 };
 }
 
-/** A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files. */
-export async function openCapture(browser, origin, format, extraQuery = '', route = '') {
+/**
+ * A fresh page on the built app in capture, at one format. Fails on any call outside the page's own files.
+ * `init` is a script run in the page before any of its own (a check's own probe; the app's files are not changed).
+ */
+export async function openCapture(browser, origin, format, extraQuery = '', route = '', init = null) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: format.scale });
+  if (init) await context.addInitScript(init);
   const page = await context.newPage();
   const outside = [];
   const errors = [];
