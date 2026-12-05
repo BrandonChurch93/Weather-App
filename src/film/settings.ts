@@ -236,8 +236,15 @@ export const STAGE = {
 } as const;
 
 /**
- * The film's own bodies as stand-in boxes in the blockout (the lead's order of Dec 5, 2026, 4:05 PM MT): no words on
- * them; their names stand in the frame's state. Sizes of a person in metres; the hand's in shares of the phone's box.
+ * Off, and no recording sets it (the lead, Dec 5, 2026, 4:34 PM MT; D256 b): the film stands on FILM's named fallback,
+ * which has no walker and no hand; each touch is a ripple of light. The stand-in boxes below (a walker box, a hand
+ * box, a thumb point) are drawn only with this on, and only Brandon brings the walker or the hand back.
+ */
+export const BODIES_SHOWN: boolean = false;
+
+/**
+ * The film's own bodies as stand-in boxes, behind `BODIES_SHOWN`: no words on them; their names stand in the frame's
+ * state. Sizes of a person in metres; the hand's in shares of the phone's box.
  */
 export const BODIES = {
   walker: {

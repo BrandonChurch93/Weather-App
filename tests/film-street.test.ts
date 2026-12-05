@@ -119,33 +119,27 @@ describe('film-street', () => {
     expect(street.streetFrame(rain + 80).standIns).toContain('ground rings');
   });
 
-  it('a touch is a ripple; the walker, the hand and the thumb are stand-in boxes with no words, named in the frame\'s state', () => {
+  it('no walker, no hand and no thumb in any frame\'s state (FILM\'s fallback, D256 b): a touch is a ripple', async () => {
     const layer = readFileSync('src/film/layer.ts', 'utf8');
     expect(layer).toContain('RIPPLE');
+    const settings = await import('../src/film/settings');
+    expect(settings.BODIES_SHOWN).toBe(false);
+    for (let frame = 0; frame < 6600; frame += 15) {
+      const made = shots.shotState(frame);
+      expect(made.layer.bodies, `frame ${frame}`).toBeNull();
+      expect(made.layer.standIns, `frame ${frame}`).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand box|thumb/i)]));
+    }
+    // The touches of the fallback are ripples: on the icon's press and on the ring.
     const cue = timeline.cueFrame;
-    // Part 1: the walker's boxes and the hand that holds the phone, from the first frame.
-    const first = shots.shotState(0);
-    expect(first.layer.bodies?.walker.length).toBe(2);
-    expect(first.layer.bodies?.hand.length).toBeGreaterThan(0);
-    expect(first.layer.standIns).toEqual(expect.arrayContaining(['walker box', 'hand box', 'thumb point']));
-    // The thumb is on the icon on the frame of the tap, and at rest a bar before it.
-    const tap = shots.shotState(cue('home:tap'));
-    const icon = tap.layer.icon!.rect;
-    expect(tap.layer.bodies?.thumb?.x).toBeCloseTo(icon.x + icon.width / 2, 0);
-    expect(tap.layer.bodies?.thumb?.y).toBeCloseTo(icon.y + icon.height / 2, 0);
-    const before = shots.shotState(cue('home:glint'));
-    expect(before.layer.bodies?.thumb?.x).toBeGreaterThan(before.layer.phone!.pane.x + before.layer.phone!.pane.width * 0.8);
-    // The hand is gone where the pane is the frame, and the walker walks on smaller through the ring-out.
-    // In the hand the thumb names the app's own mark it rides: the ring's point of light, then NOW; at rest, none.
-    expect(shots.shotState(cue('hand:close') + 40).layer.bodies?.thumb).toMatchObject({ on: 'ring', reach: 1 });
-    expect(shots.shotState(cue('hand:now') + 6).layer.bodies?.thumb).toMatchObject({ on: 'now', reach: 1 });
-    expect(first.layer.bodies?.thumb).toMatchObject({ on: null, reach: 0 });
-    expect(shots.shotState(cue('sizes:phone') - 1).layer.bodies?.opacity).toBeLessThan(0.01);
-    expect(shots.shotState(cue('sizes:phone')).layer.bodies).toBeNull();
-    const [near, far] = [shots.shotState(cue('return:bow')), shots.shotState(6599)];
-    expect(near.layer.bodies?.walker[0].width).toBeGreaterThan(far.layer.bodies!.walker[0].width * 4);
-    expect(far.layer.standIns).toContain('walker box');
-    // No words: the layer's texts on those frames name none.
+    expect(shots.shotState(cue('hand:close') + 10).layer.touch).not.toBeNull();
+    // The boxes behind the switch stay pure and wordless: a hand behind the phone, a thumb carried to its place.
+    const bodies = await import('../src/film/shots/bodies');
+    const pane = { x: 800, y: 100, width: 400, height: 860 };
+    const hand = bodies.handFor(pane, pane, { x: 900, y: 500 }, 1, 1, 'ring');
+    expect(hand.hand.length).toBeGreaterThan(0);
+    expect(hand.thumb).toMatchObject({ x: 900, y: 500, on: 'ring', reach: 1 });
+    expect(bodies.walkerBoxes(35, 0.9, 0.42).length).toBe(2);
+    // No words of the film name a body on the frames where one would stand.
     for (const frame of [0, 300, cue('home:tap'), cue('hand:close'), 6599]) expect(texts.layerTexts(shots.shotState(frame), { shortName: 'Weather' }, [])).not.toEqual(expect.arrayContaining([expect.stringMatching(/walker|hand|thumb/i)]));
   });
 });

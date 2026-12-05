@@ -4,7 +4,7 @@
 
 import type { StreetFrame } from '../street';
 import { CUTLIST, cueFrame } from '../timeline';
-import { APP_FRAMES, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
+import { APP_FRAMES, BODIES_SHOWN, FILM_GATE_HEIGHT_MM, FILM_PAGE, PHONE_BODY_MARGIN, PHONE_PANE_HEIGHT_M, DRIFT_PER_BAR, type AppFrameName } from '../settings';
 
 /** Film px on the page of 1920 by 1080. */
 export interface Rect {
@@ -191,7 +191,17 @@ export function emptyLayer(): FilmLayer {
 }
 
 export function state(frame: number, part: string, shot: number, rest: Partial<Omit<ShotState, 'frame' | 'part' | 'shot' | 'camera' | 'layer'>> & { camera: FilmCamera; layer: FilmLayer }): ShotState {
-  return { frame, part, shot, address: null, appFrame: null, interface: true, hoursAhead: 0, ...rest };
+  const made: ShotState = { frame, part, shot, address: null, appFrame: null, interface: true, hoursAhead: 0, ...rest };
+  // FILM's fallback has no walker, no hand and no thumb (D256 b): with the switch off no frame's state holds them.
+  return BODIES_SHOWN ? made : withoutBodies(made);
+}
+
+/** The names of the bodies' stand-ins in a frame's state. */
+export const BODY_STAND_INS: readonly string[] = ['walker box', 'hand box', 'thumb point'];
+
+/** The same state with no walker, no hand and no thumb, and none of their names. */
+export function withoutBodies(made: ShotState): ShotState {
+  return { ...made, layer: { ...made.layer, bodies: null, standIns: made.layer.standIns.filter((name) => !BODY_STAND_INS.includes(name)) } };
 }
 
 /** The last cue of `ids` on or before `frame`. */

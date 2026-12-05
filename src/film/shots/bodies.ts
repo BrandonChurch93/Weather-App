@@ -1,7 +1,7 @@
-// The film's own bodies as named stand-ins (the lead's order on round R4's second report, Dec 5, 2026, 4:05 PM MT):
-// a walker box, a hand box and a thumb point, so the story street, person, phone is on the screen of the blockout.
-// They carry no words. The final bodies are the plan's (generated video on the street, a layered photograph of the
-// hand, a 3D phone); none of that is here. Pure: rects in, rects out.
+// The film's own bodies as named stand-ins: a walker box, a hand box and a thumb point. OFF (`BODIES_SHOWN` in the
+// settings; the lead, Dec 5, 2026, 4:34 PM MT, D256 b): the film stands on FILM's named fallback, with no walker and
+// no hand, and no recording sets the switch. With it off `state()` drops what these make from every frame's state.
+// They carry no words. Pure: rects in, rects out.
 
 import { BODIES, FILM_GATE_HEIGHT_MM, FILM_PAGE } from '../settings';
 import { lerp, type FilmLayer, type Rect } from './common';
