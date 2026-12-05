@@ -18,7 +18,7 @@ import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
 import { layoutClass } from '../type';
 import { SearchDim } from './dim';
-import { OVER_ROUTES, screenPropsOf, underPropsOf } from './face';
+import { OVER_ROUTES, controlShares, screenPropsOf, underPropsOf } from './face';
 import { PartView } from './PartView';
 import { arrivedShare, controlsShare } from './opening';
 import { Review, type ReviewProps } from './Review';
@@ -281,6 +281,12 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
   // The screen's props, built where the canvas's frame builds them (src/ui/frame/face.ts).
   const screenProps: ScreenProps = screenPropsOf({ frame, address, nav: store.nav, values, motionBars, worldMinutes, reducedMotion, moving, opening, hours, timeBar, touch: touchRead, scroll });
   const state = screenProps.state;
+  // The Back pill and the bottom row go and come with their screen through a move (R05), under the opening's share.
+  const through = controlShares(moving, address, frame);
+  const fading = <T extends object>(style: T, share: number): T & { opacity?: number } => {
+    const shownShare = controlsArrived * share;
+    return shownShare < 1 ? { ...style, opacity: shownShare } : style;
+  };
   // What the frame being drawn reads of the two, on the interface for a test to see: the hour shown on Now's
   // ring (absent while the hand rests on now) and the knob's hours from NOW on the Map.
   const hand = route === 'now' && hours ? hours.read() : null;
@@ -322,7 +328,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       ) : null}
       {searching && frame.layout !== 'glance' ? <SearchDim key="dim" plain={!wide} onLeave={store.nav.closeSearch} /> : null}
       {places.backPill && backTo ? (
-        <div key="back-pill" className={styles.part} style={arriving(boxStyle(places.backPill))} data-part="back-pill">
+        <div key="back-pill" className={styles.part} style={fading(boxStyle(places.backPill), through.backPill)} data-part="back-pill">
           {/* Over the iPhone Warning sheet the dialog holds the focus: the pill is no stop, and a tap on it is a tap outside, which closes the sheet (the store's `escape`). */}
           <BackPill
             s={frame.s}
@@ -374,7 +380,7 @@ export function Frame({ W, H, insets, store, values, worldMinutes, motionBars, r
       ) : null}
       <ScreenHost key={definition.route} definition={definition} props={screenProps} />
       {places.bottomRow ? (
-        <div key="bottom-row" className={styles.part} style={arriving(boxStyle(places.bottomRow))} data-part="bottom-row">
+        <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />
         </div>
       ) : null}

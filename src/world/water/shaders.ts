@@ -30,6 +30,7 @@ ${GUARD}${ENV}
 varying vec2 vUv;
 uniform vec2 uRes; uniform vec3 uCam; uniform vec3 uCamPos; uniform float uPix; uniform mat4 uInvProj, uCamWorld;
 uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
+uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
 uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
@@ -106,10 +107,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
-    // The sky the water gives back is the mean over the heights its small faces send the ray to: one read over the
-    // ray and one under it (see settings, skySpan).
-    vec3 rUp = safeNormalize(vec3(r.x, r.y + ${WATER.skySpan.toFixed(4)}, r.z)), rDown = safeNormalize(vec3(r.x, max(r.y - ${WATER.skySpan.toFixed(4)}, 1e-3), r.z));
-    vec3 sky = (skyColor(rUp) + skyColor(rDown)) * 0.5 * (1.0 - ${WATER.underDark.toFixed(4)} * under);
+    // The sky the water gives back is the mean over the heights its small faces send the ray to (see settings,
+    // skySpan): the light's own read of the sky's soft panorama over that span of height (skySpan in ENV).
+    vec3 sky = skySpan(r, ${WATER.skySpan.toFixed(4)}) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
     float share = standShare(tz);
     vec2 muv = vUv + share * vec2(2.0 * sl.x * (-d.y) * uCam.x / uRes.x, 2.0 * sl.y * uCam.x / uRes.y);
@@ -137,7 +137,15 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float rim = max(uStand.x - uRow.y, 1e-4);
     float high = clamp((rim - tz) / rim, 0.0, 1.0);
     vec2 from = vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}) / (uCamPos.y + vec2(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}));
-    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own));
+    // The tight image is a plate's alone (D88). Under a plate's width the mirror may hold a thing that stands
+    // behind the plates (the sculpture, down to the plates' row on iPad): read tight, it stood as a pale box with
+    // hard upright edges as wide as the plate (D162). The mirror's depth at the read's place tells the two apart:
+    // past the plates' far rim, by tightPast of the way to the farthest thing, the water takes the column.
+    float md = texture2D(uMirrorDepth, muv).r;
+    float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
+    float rimFar = uStand.x + uRow.y;
+    float past = smoothstep(${WATER.tightPast[0].toFixed(4)}, ${WATER.tightPast[1].toFixed(4)}, (mz - rimFar) / max(uStand.y - rimFar, 1e-4));
+    m = mix(m, soft / max(sum, 1e-4) * (uColumnDim * steep), max(max(smoothstep(from.x, from.y, mix(high, share, behind)), 1.0 - own), past));
     // Water beyond the farthest mirrored thing mirrors none of them.
     m *= 1.0 - smoothstep(uStand.y + ${WATER.mirrorPastM[0].toFixed(4)}, uStand.y + ${WATER.mirrorPastM[1].toFixed(4)}, tz);
     // Where the water stops being a mirror of the sky it shows its own colour (never less than that: with the
@@ -145,7 +153,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // A mirrored thing keeps the whole share and covers the water's colour by it.
     float Fs = F * steep;
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
-    col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), smoothstep(-0.01, 0.0, d.y) * 0.55);
+    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    float rowShare = smoothstep(-0.01, 0.0, d.y) * 0.55;
+    if(rowShare > 0.0) col = mix(col, skyColor(safeNormalize(vec3(d.x, 0.004, d.z))), rowShare);
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

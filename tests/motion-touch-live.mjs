@@ -5,6 +5,7 @@
 // The limit is 8 minutes; the time is printed by step.
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
+import { GATE_OFF } from './motion-steps.mjs';
 
 const LIMIT_MS = 8 * 60 * 1000;
 const WIDE = 704;
@@ -119,7 +120,7 @@ await withApp(async ({ browser, origin }) => {
     const page = await context.newPage();
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
-    await page.goto(`${origin}/#${ADDRESS}`, { waitUntil: 'load' });
+    await page.goto(`${origin}/?${GATE_OFF}#${ADDRESS}`, { waitUntil: 'load' });
     await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
     await page.evaluate(() => window.drawn.ready);
     const step = async (ms) => {
