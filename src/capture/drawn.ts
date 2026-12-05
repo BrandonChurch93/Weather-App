@@ -9,9 +9,14 @@ import type { AppConfig, Layout, Level } from '../core/config';
 import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
+import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
+import { stageFrame, stagingOf } from '../scenes';
+import { FIRST_PLACE_AT } from '../scenes/settings';
+import { layoutOf } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
-import { LAYOUT_BREAKS, PLACE_UTC_OFFSET_MINUTES, STANDINS_COLOUR } from '../app/settings';
+import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
+import { HEAVY_VIEW, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR } from './settings';
 
 declare const __CODE_HASH__: string;
 declare const __CONFIG_HASH__: string;
@@ -102,11 +107,14 @@ export interface Runtime {
 
 const STAND_INS = (parts as { parts: { name: string; state: string }[] }).parts.filter((part) => part.state === 'stand-in');
 
-function layoutFor(address: Address, width: number): Layout {
+/** The staging of the frame: the named size, else the frame's own layout rule (R03, `layoutOf`), and for a short or very small window the nearest of the three. */
+function layoutFor(address: Address, width: number, height: number, config: AppConfig): Layout {
   if (address.size.name === 'desktop' || address.size.name === 'ipad' || address.size.name === 'iphone') return address.size.name;
-  if (width < LAYOUT_BREAKS.iphoneBelow) return 'iphone';
-  return width < LAYOUT_BREAKS.ipadBelow ? 'ipad' : 'desktop';
+  return stagingOf(layoutOf(width, height), width, height, config);
 }
+
+/** What the canvas shows: the stage drawn through the world, the heavy test scene of Phase 0, or no world at all. */
+type View = 'stage' | typeof HEAVY_VIEW | typeof INTERFACE_VIEW;
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes as unknown as ArrayBuffer);
@@ -129,7 +137,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let motionBars = 0;
   let framesDrawn = 0;
 
-  const layout = () => layoutFor(address, css.width);
+  const layout = () => layoutFor(address, css.width, css.height, config);
   // Capture draws at the full size of the frame; the live caps on pixel ratio do not apply there.
   const pixelRatio = () =>
     address.mode === 'capture' ? devicePixelRatio : Math.min(devicePixelRatio, config.tiers.budgets[layout()][level].pixelRatioCap);
@@ -148,22 +156,65 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const renderer = createRenderer(canvas, { ...css, pixelRatio: pixelRatio() });
   const random = createRandom(config.seed);
-  let world: TestWorld;
+  // In capture `diag=heavy` shows the heavy test scene and `diag=interface` shows no world (D19). Everything else is the stage.
+  const view = (): View => {
+    if (address.mode !== 'capture') return 'stage';
+    return diagnostic === HEAVY_VIEW ? HEAVY_VIEW : diagnostic === INTERFACE_VIEW ? INTERFACE_VIEW : 'stage';
+  };
+  let built: View = 'stage';
+  let world: World | null = null;
+  let heavy: TestWorld | null = null;
   // A scene reads its random streams while it is built, and never after: the
   // streams are sealed again before a frame is drawn.
   const buildWorld = () => {
+    built = view();
+    if (built === INTERFACE_VIEW) return;
     unsealRandom();
-    world = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio() });
+    if (built === HEAVY_VIEW) {
+      heavy = createTestWorld({ renderer: renderer.three, config, seed: random.seed, width: css.width, height: css.height, pixelRatio: pixelRatio(), capture: address.mode === 'capture' });
+    } else {
+      world = createWorld({ renderer: renderer.three, config, seed: random.seed });
+    }
     sealRandom();
+  };
+  const disposeWorld = () => {
+    world?.dispose();
+    heavy?.dispose();
+    world = null;
+    heavy = null;
   };
   buildWorld();
 
+  const tier = (): 'final' | Level => (address.mode === 'capture' ? 'final' : level);
+
+  /** The one object the world draws this frame from. */
+  const frameNow = () =>
+    stageFrame({
+      address,
+      format: { layout: layout(), width: css.width, height: css.height, pixelRatio: pixelRatio(), tier: tier(), capture: address.mode === 'capture', diagnostic },
+      motionBars,
+      worldMs,
+      place: { id: address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: PLACE_UTC_OFFSET_MINUTES },
+      values: null,
+      config,
+    });
+
+  const worldInfo = (): object => {
+    if (built === INTERFACE_VIEW) return { view: built, built: false, drawn: false, says: 'The interface view: the world is neither built nor drawn; the canvas is one flat colour.' };
+    if (built === HEAVY_VIEW) return { view: built, ...heavy!.info() };
+    return { view: built, ...world!.info() };
+  };
+
   const draw = () => {
-    world!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
-    if (diagnostic === 'standins' && STAND_INS.length > 0) {
-      // The test world is a stand-in from edge to edge, so every pixel is flagged.
-      renderer.three.setClearColor(STANDINS_COLOUR, 1);
+    if (built === INTERFACE_VIEW) {
+      renderer.three.setRenderTarget(null);
+      renderer.three.setClearColor(INTERFACE_VIEW_COLOUR, 1);
       renderer.three.clear(true, true, false);
+    } else if (built === HEAVY_VIEW) {
+      heavy!.render(motionBars, minutesOfLocalDay(worldMs, PLACE_UTC_OFFSET_MINUTES));
+    } else {
+      // The `standins` view is the world's: the stand-in drawer paints its own pixels in the flat colour.
+      world!.draw(frameNow());
     }
     renderer.gl.finish();
     framesDrawn += 1;
@@ -171,7 +222,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
 
   const rebuild = () => {
     renderer.resize({ ...css, pixelRatio: pixelRatio() });
-    world!.dispose();
+    disposeWorld();
     buildWorld();
   };
 
@@ -190,7 +241,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       pixelWidth: renderer.gl.drawingBufferWidth,
       pixelHeight: renderer.gl.drawingBufferHeight,
     },
-    tier: address.mode === 'capture' ? 'final' : level,
+    tier: tier(),
     samples: config.tiers.final.samples,
     hashes: { code: __CODE_HASH__, config: __CONFIG_HASH__ },
     versions: { app: __APP_VERSION__, three: `r${REVISION}`, react: reactVersion },
@@ -208,7 +259,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     diagnostic,
     address: formatAddress(address),
     framesDrawn,
-    world: world!.info(),
+    world: worldInfo(),
   });
 
   const drawn: Drawn = {
@@ -231,6 +282,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         canvas.style.width = `${css.width}px`;
         canvas.style.height = `${css.height}px`;
       }
+      diagnostic = address.diag;
       rebuild();
       frameNumber = null;
       motionBars = motionTime;
@@ -244,7 +296,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
         case 'times':
           return { motionTime, ...splitBars(motionTime), loopShare: (((motionTime / loopBars) % 1) + 1) % 1 };
         case 'world':
-          return world!.info();
+          return worldInfo();
         case 'standins':
           return { count: STAND_INS.length, names: STAND_INS.map((part) => part.name) };
         default:
@@ -260,6 +312,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     },
     async setDiagnostic(name) {
       diagnostic = address.mode === 'capture' ? name : null;
+      if (view() !== built) rebuild();
     },
     pixelHash: () => sha256Hex(renderer.readPixels()),
   };

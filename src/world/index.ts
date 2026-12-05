@@ -8,9 +8,9 @@
 // resources (geometry, programs, targets) by object id, but nothing that
 // reaches a pixel is carried from one frame to the next.
 
-import { Camera, type WebGLRenderer } from 'three';
+import { Camera, type Texture, type WebGLRenderer } from 'three';
 import type { AppConfig } from '../core/config';
-import type { WorldFrame, WorldObject } from '../core/frame';
+import type { Vec3, WorldFrame, WorldObject } from '../core/frame';
 import { createStandInDrawer } from './standin';
 
 const RAD = Math.PI / 180;
@@ -21,8 +21,32 @@ export interface PartContext {
   seed: number;
 }
 
-/** What a drawer is handed for one frame. */
+/**
+ * The whole-frame passes of the picture, in their one order (agreed with the
+ * world's pipeline, src/world/pipeline.ts, which will own and run them):
+ * a part's own offscreen targets; the scene flipped about the water; all that
+ * lies behind glass; the glass's back faces; the glass, which reads a copy of
+ * what lies behind it; what is in front of the glass. Until the pipeline
+ * runs them, the world draws the one pass `behind` into the frame.
+ */
+export const PASSES = ['stamp', 'mirror', 'behind', 'glass-back', 'glass', 'front'] as const;
+export type PassName = (typeof PASSES)[number];
+
+/** The light of one frame, worked out once by the pipeline from the frame's instant, place and heading. */
+export interface LightOfFrame {
+  /** Toward the sun, in stage space. */
+  sunDirection: Vec3;
+  [name: string]: unknown;
+}
+
+/** What a drawer is handed for one pass of one frame. The target is bound before the call: a drawer binds none and clears nothing. */
 export interface PartPass {
+  /** The pass being drawn. */
+  name: PassName;
+  /** True in `mirror`: the camera handed in is already the flipped one. */
+  mirrored: boolean;
+  /** What the pipeline shares with every drawer; each is null until the pipeline makes it. */
+  shared: { behind: Texture | null; mirror: Texture | null; light: LightOfFrame | null };
   frame: WorldFrame;
   /** The frame's objects of this drawer's part, in the frame's order. */
   objects: readonly WorldObject[];
@@ -32,6 +56,8 @@ export interface PartPass {
 
 /** Draws every object of one part into the frame being drawn. It clears nothing. */
 export interface PartDrawer {
+  /** The passes this drawer draws in. Absent means `behind` alone. */
+  passes?: readonly PassName[];
   draw(pass: PartPass): void;
   info?(): object;
   dispose(): void;
@@ -115,10 +141,11 @@ export function createWorld(options: WorldOptions): World {
       renderer.setClearColor(0x000000, 1);
       renderer.clear(true, true, false);
       // The stand-ins first (they hold the sky and the sea until those are built), then the built parts in the registry's order.
-      standIn.draw({ frame, objects: unbuilt, camera });
+      const shared = { behind: null, mirror: null, light: null };
+      standIn.draw({ name: 'behind', mirrored: false, shared, frame, objects: unbuilt, camera });
       for (const part of registry.keys()) {
         const objects = byPart.get(part);
-        if (objects) drawerOf(part)!.draw({ frame, objects, camera });
+        if (objects) drawerOf(part)!.draw({ name: 'behind', mirrored: false, shared, frame, objects, camera });
       }
       renderer.autoClear = autoClear;
       last = {

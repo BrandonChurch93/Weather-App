@@ -224,6 +224,14 @@
       "file": "src/world/standin/index.ts",
       "sha256": "a2715941cb41e5450f5083a6dc01cb355d16017df47c1eb0f20a09c15a94d63b",
       "says": "The icons the moment shows on the platforms (method part 11). Stand-in: one turning box over each plate."
+    },
+    {
+      "name": "place-at",
+      "unit": "rainbow",
+      "state": "stand-in",
+      "file": "src/scenes/settings.ts",
+      "sha256": "c4d914d564865be2a054d62a210fedc8cee3605289af225589349e0745a71da4",
+      "says": "Where a place is on the earth. Stand-in: until src/data/ gives each place its own latitude, longitude and height, every place stands where the first place does, Denver, Colorado (39.7392 N, 104.9903 W, 1609 m)."
     }
   ]
 }
