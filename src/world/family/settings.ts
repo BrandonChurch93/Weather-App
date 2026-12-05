@@ -172,7 +172,7 @@ export const SUN = {
    *   so thin with cream); `ballRim`, `ballRimThin`: the ball's own
    *   line, its amount and the power that thins it to the shell's width.
    */
-  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 4.3, root: 0.7, rootReach: 0.3, blur: 1, glint: 40, glintPower: 2500, dome: 0.25, rim: 50, rayRimThin: 0.7, ballRim: 0.4, ballRimThin: 8,
+  bodyShare: 0.655, skinShare: 0.2, skinTimes: 3, glow: 1.5, glowLow: 0.07, glowReach: 0.29, climb: 5.0, root: 0.7, rootReach: 0.3, blur: 1, glint: 40, glintPower: 2500, dome: 0.1, rim: 50, rayRimThin: 0.7, ballRim: 0.4, ballRimThin: 8,
   /** The least share of the sky the rays mirror (the lead's piece 7: a ray's light is the sky's mirror, its lit rim and its warm root, not what is seen through it). Fitted against approved Desktop 01's rays on FRI and SUN. */
   rayMirror: 0.5,
 } as const;
