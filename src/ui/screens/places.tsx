@@ -1,19 +1,24 @@
 // Screen 16, Places (kit/spec/SCREENS.md 4): the headline block, a cell of
 // type under each dome, the page dots and the word "Sources" on the foot
-// line. The domes and their platforms are the world's.
+// line. A sideways swipe, the dots and the Left and Right keys change page (R33). The domes and their platforms are the world's.
+import type { ReactNode } from 'react';
+import { PageDots, usePageSwipe } from '../controls/PageDots';
 import { copy } from '../copy';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from './contract';
-import { placeValues, read } from './group4/slot';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
-/** Each cell's left and right edge and the top of the row, reference px, as the approved pictures draw them. */
-const CELLS: Record<Size, { y: readonly number[]; edges: readonly (readonly [number, number])[] }> = {
-  desktop: { y: [670], edges: [[50, 237], [329, 512.5], [607, 794], [886, 1071.5], [1166, 1358]] },
-  ipad: { y: [718], edges: [[44, 205], [285, 438.5], [517, 674.5], [753.5, 908.5], [990, 1150]] },
-  iphone: { y: [416, 685], edges: [[20, 186], [207, 373], [20, 186], [207, 373]] },
+/**
+ * Each cell's left and right edge and the top of the row, reference px, as the approved pictures draw them.
+ * iPhone holds one row of two cells, the lower row of approved iPhone 16 (ruling D79: SCREENS' fallback and
+ * MOTION 12.6 stand, R33's "two under the fallback"); its upper row is not drawn.
+ */
+const CELLS: Record<Size, { y: number; edges: readonly (readonly [number, number])[] }> = {
+  desktop: { y: 670, edges: [[50, 237], [329, 512.5], [607, 794], [886, 1071.5], [1166, 1358]] },
+  ipad: { y: 718, edges: [[44, 205], [285, 438.5], [517, 674.5], [753.5, 908.5], [990, 1150]] },
+  iphone: { y: 685, edges: [[20, 186], [207, 373]] },
 };
 /** Tops inside a cell, reference px: the time, the name and temperature, the third line; and the cell's height. */
 const ROWS: Record<Size, { time: number; name: number; third: number; height: number }> = {
@@ -27,7 +32,28 @@ const HEAD: Record<Size, { x: number; y: number; line: number; step: number }> =
   iphone: { x: 20, y: 61.3, line: 26.5, step: 19.3 },
 };
 const FOOT: Record<Size, number> = { desktop: 768, ipad: 812, iphone: 765 };
-const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 4 };
+/** Cells to a page (R33): five on Desktop and iPad, two on iPhone (D79). */
+const PER_PAGE: Record<Size, number> = { desktop: 5, ipad: 5, iphone: 2 };
+
+/**
+ * How far over the cells' tops a finger's swipe is taken, reference px: the band the near domes stand in.
+ * START: no page of the kit gives the band; on iPhone it reaches up to y 416, where the far row stood before D79.
+ */
+const SWIPE_OVER: Record<Size, number> = { desktop: 190, ipad: 190, iphone: 269 };
+
+/** The pages of Places: the page shown, counted from 0, how many there are, and the call that shows another. */
+interface Turn {
+  s: number;
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+}
+
+/** A finger's sideways swipe over what it holds changes page (R33); a mouse does not swipe. It fills the part it stands in. */
+function Swipe({ turn, children }: { turn: Turn; children?: ReactNode }) {
+  const swipe = usePageSwipe(turn.s, turn.page, turn.pages, turn.onPage);
+  return <span data-swipe="" style={{ position: 'absolute', inset: 0, touchAction: 'pan-y' }} {...swipe}>{children}</span>;
+}
 
 /** The small arrow that marks the current place. */
 function Arrow({ size }: { size: number }) {
@@ -53,40 +79,41 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   );
 }
 
-function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size): ScreenPart | null {
+function cell(props: ScreenProps, id: string, own: Values, at: { x: number; y: number; width: number; space?: 'frame' }, size: Size, turn: Turn | null): ScreenPart | null {
   const { frame, nav } = props;
   const name = own.get('place.name');
   if (!name) return null;
   const time = own.get('place.time');
   const temp = own.get('now.temp');
-  const condition = read(own, 'now.condition_short') ?? own.get('now.condition');
+  const condition = own.get('now.condition_short') ?? own.get('now.condition');
   const high = own.get('day[0].high');
   const low = own.get('day[0].low');
   const current = own.get('place.is_current')?.raw === true && props.state.name !== 'location-off' && props.state.name !== 'outside-us';
   const rows = ROWS[size];
   const width = at.width;
+  const type = (
+    <Box fill>
+      {time ? (
+        <Put frame={frame} y={rows.time}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
+            <T role="label" lit>{time.text}</T>
+            {current ? <Arrow size={frame.px(9)} /> : null}
+          </span>
+        </Put>
+      ) : null}
+      <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
+      {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400 }}>{temp.text}</T></Put> : null}
+      {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
+      {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
+    </Box>
+  );
   return {
     name: `cell:${id}`,
     group: 'cells',
     at: { x: at.x, y: at.y, width: at.space === 'frame' ? width * frame.s : width, height: at.space === 'frame' ? rows.height * frame.s : rows.height, space: at.space },
     press: () => nav.go('now', { place: id }),
     spoken: temp && condition && time ? copy.readAloud.dome(name.spoken, current, temp.spoken.replace(/\D+$/, ''), condition.text, time.spoken) : `${name.spoken}. ${copy.readAloud.opens(copy.screen.now)}`,
-    content: (
-      <Box fill>
-        {time ? (
-          <Put frame={frame} y={rows.time}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: frame.px(7) }}>
-              <T role="label" lit>{time.text}</T>
-              {current ? <Arrow size={frame.px(9)} /> : null}
-            </span>
-          </Put>
-        ) : null}
-        <Put frame={frame} y={rows.name}><T role="title">{name.text}</T></Put>
-        {temp ? <Put frame={frame} x={width} y={rows.name} align="right"><T role="title" style={{ fontWeight: 400 }}>{temp.text}</T></Put> : null}
-        {condition ? <Put frame={frame} y={rows.third}><T role="secondLine">{condition.text}</T></Put> : null}
-        {high && low ? <Put frame={frame} x={width} y={rows.third} align="right"><HighLow high={high} low={low} /></Put> : null}
-      </Box>
-    ),
+    content: turn ? <Swipe turn={turn}>{type}</Swipe> : type,
   };
 }
 
@@ -143,32 +170,37 @@ function parts(props: ScreenProps): ScreenPart[] {
   const pages = Math.max(1, Math.ceil(ids.length / per));
   const page = Math.min(Math.max(1, address.page ?? 1), pages);
   const shown = ids.slice((page - 1) * per, page * per);
+  // A page change stays on Places and leaves no step in the browser's history, as a drag of the map leaves none.
+  const onPage = (to: number) => nav.set({ page: to + 1 }, 'replace');
+  const turn: Turn | null = pages > 1 ? { s, page: page - 1, pages, onPage } : null;
   const grid = CELLS[size];
+  if (turn && !inFrame) {
+    // Under the cells, over the band the domes stand in: a swipe that starts on a dome turns the page too.
+    out.push({
+      name: 'own:pages',
+      at: { x: frame.area.x, y: frame.y(grid.y - SWIPE_OVER[size]), width: frame.area.width, height: (SWIPE_OVER[size] + ROWS[size].height) * s, space: 'frame' },
+      content: <Swipe turn={turn} />,
+    });
+  }
   shown.forEach((id, i) => {
-    const own = placeValues(values, id) ?? (id === address.place || ids.length === 1 ? values : undefined);
+    const own = values.of?.(id) ?? (id === address.place || ids.length === 1 ? values : undefined);
     if (!own) return;
     const edge = grid.edges[i % grid.edges.length]!;
     const at =
       layout === 'short'
         ? { x: frame.margin + i * 187, y: frame.H - 100, width: 166, space: 'frame' as const }
-        : { x: edge[0], y: grid.y[size === 'iphone' ? Math.floor(i / 2) : 0]!, width: edge[1] - edge[0] };
-    const made = cell(props, id, own, at, size);
+        : { x: edge[0], y: grid.y, width: edge[1] - edge[0] };
+    const made = cell(props, id, own, at, size, turn);
     if (made) out.push(made);
   });
 
   const footY = layout === 'short' ? frame.H - 20 : frame.y(FOOT[size], 'bottom');
   if (pages > 1) {
-    // The dots show the page. They are not yet a control: no word is written for them to be read aloud by.
+    // The page dots (R33, D66): one control of the frame's, read aloud by the copy's words.
     out.push({
       name: 'own:dots',
       at: { x: frame.area.x + frame.area.width / 2, y: footY, space: 'frame', hang: ['centre', 'middle'] },
-      content: (
-        <span aria-hidden="true" style={{ display: 'flex', alignItems: 'center', gap: frame.px(8) }}>
-          {Array.from({ length: pages }, (_, k) => (
-            <span key={k} data-dot={k + 1 === page ? 'lit' : ''} style={{ width: frame.px(6), height: frame.px(6), borderRadius: '50%', background: k + 1 === page ? '#fff' : 'rgb(255 255 255 / 0.4)' }} />
-          ))}
-        </span>
-      ),
+      content: <PageDots s={s} count={pages} page={page - 1} spoken={copy.readAloud.pageOf(page, pages)} onPage={onPage} />,
     });
   }
   out.push({

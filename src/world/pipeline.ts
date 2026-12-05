@@ -22,6 +22,7 @@ import { buildSlots, type Slot } from './weather/slots';
 import { RAIN_VERT, RAIN_FRAG } from './weather/shaders';
 import { rainUniforms, updateRainUniforms } from './weather/setup';
 import { RINGS, CROWN, WATER } from './water/settings';
+import { waveTrains } from './water/trains';
 import { backgroundFrag, RING_VERT, RING_FRAG, CROWN_VERT, CROWN_FRAG } from './water/shaders';
 import { BOW, GRADE } from './light/settings';
 import { BOW_VERT, BOW_FRAG } from './light/bow';
@@ -44,7 +45,7 @@ export interface PipelineConfig {
   sizes: Record<Layout, { width: number; height: number; pixelRatio: number }>;
   tiers: { budgets: Record<Layout, Record<Level, { pixelRatioCap: number }>> };
   kinds: { rainbow: { testTime: string; windFromDeg: number; headingDeg: number } };
-  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number };
+  camera: { now: Record<Layout, { box: { x0: number; x1: number; y0: number; y1: number }; axisX: number; horizonY: number; heightM: number; distanceM: number }>; focalPx: Record<Layout, number>; minDrawPx: number; plates?: Record<Layout, { distanceM: number }> };
   world: { sculptureWidthM: number; sculptureLowM: number };
   motion: { liveBeatSeconds: number };
   look: { grain: { sd: number }; dither: { steps: number } };
@@ -234,21 +235,14 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const single = (mesh: THREE.Mesh) => { const s = new THREE.Scene(); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; s.add(mesh); return s; };
 
   // Sky and sea.
-  const rnd = (i: number) => { const x = Math.sin((seed % 9973) * 0.137 + i * 12.9898) * 43758.5453; return x - Math.floor(x); };
   const windTo = rad(kind.windFromDeg + 180 - kind.headingDeg);
-  const waves: THREE.Vector4[] = [], wavePh: number[] = [];
-  for (let i = 0; i < WATER.trains; i++) {
-    const lam = WATER.longestM * Math.pow(0.62, i);
-    const k = (2 * Math.PI) / lam;
-    const spread = rad(WATER.spreadDeg[0] + (WATER.spreadDeg[1] - WATER.spreadDeg[0]) * rnd(i)) * (i % 2 ? -1 : 1) * (i === 0 ? 0.3 : 1);
-    const a = windTo + spread;
-    const period = (2 * Math.PI) / Math.sqrt(MOTION.g * k + 7.3e-5 * k * k * k) / MOTION.S;
-    waves.push(new THREE.Vector4(Math.sin(a) * k, -Math.cos(a) * k, WATER.slopeAmp * Math.pow(lam / WATER.longestM, 0.25), Math.max(1, Math.round(loopSec / period))));
-    wavePh.push(rnd(i + 40) * 6.2831853);
-  }
+  const trains = waveTrains(windTo, loopSec, seed, MOTION.g, MOTION.S);
+  const waves = trains.map((t) => new THREE.Vector4(t.kx, t.kz, t.slope, t.turns)), wavePh = trains.map((t) => t.phase);
+  const groups = trains.map((t) => new THREE.Vector4(t.gx, t.gz, t.groupTurns, t.groupPhase));
+  const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(WATER.trains), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uWave: { value: waves }, uWavePh: { value: wavePh }, uGroup: { value: groups }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uGroupDepth: { value: WATER.groupDepth } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
