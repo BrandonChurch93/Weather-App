@@ -119,22 +119,22 @@ export const SUN = {
   ballShare: 0.27, ringAtShare: 0.282, ringTubeShare: 0.012, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
-  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.98, 0.61, 0.14). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
-  amberAcross: [0.05, 1.4, 3.5],
+  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.74, 0.11, 0.007). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
+  amberAcross: [0.3, 2.2, 5.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
   /** The ball is a solid of its true radius (the small bodies' glass, D80): amber by what the glass takes along the chord, the sky and the sea turned over in it. */
   ballBody: 'solid',
-  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; twice the ball's amber). */
-  ringPathShare: 2,
+  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; four times the ball's amber, so the ring reads red-brown). */
+  ringPathShare: 4,
   /**
    * The ball's inside is amber glass with a body: no image survives in it (`blur` 1), and it glows, more at its foot than at its top (`glowLow`: icons/platform I01 runs from deep orange-red at the top to yellow-gold at the foot). `glow` is the
    * sun's own light inside the ball, white, at full strength across the ball's middle; the amber filters it. It is the
    * one inner light of the family (METHOD line 73: the sun sculpture's glow) and is a stand-in while it is not entered
    * in light(): see STAND_IN_SUN_GLOW.
    */
-  blur: 1, glow: 0.8, glowLow: 0.8,
+  blur: 1, glow: 0.8, glowLow: 0.95,
   /** The rays: clear thick glass that takes the sky's colours and keeps no picture of the sea's lines (`rayBlur`), with brighter edges (`rayRim`, times the glass's own lines). */
   rayBlur: 0.5, rayRim: 6,
   /**
@@ -213,13 +213,13 @@ export const BOLT = {
   /** Its depth and its height as shares of its height and of the span. */
   depthShare: 0.16, heightShare: 0.44,
   /** How far the cap's edge leans outward: the share of the outline's direction in a cap vertex's normal. */
-  bevel: 0.6,
+  bevel: 1.5,
   /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
   narrowShare: 0.2,
   /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
   pulsesPerLoop: 2,
   /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
-  blur: 0.8, rim: 4,
+  blur: 0.8, rim: 6,
 } as const;
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */
