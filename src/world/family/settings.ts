@@ -54,6 +54,19 @@ export const PLATE = {
   rimWidthShare: 0.05, dishDepthShare: 0.012, ringAtShare: 0.075, ringWidthShare: 0.012, ringHeightShare: 0.003,
   /** The foot's rounding radius as a share of the thickness. */
   footRoundShare: 0.25,
+  /** The side wall is flat from this share of a rounding's radius past each rounding (so the wall is seen through, not turned over). */
+  wallLipShare: 0.25,
+  /**
+   * The least share of the sky's mirror on the flat top (the small bodies' glass: slabMirror). Fresnel alone gives
+   * about a quarter at the row's angle, which leaves the top as dark as the sea; the picture's top is far brighter
+   * than its sea (approved Desktop 01: top (81, 96, 123), sea beside it (17, 28, 48)). A starting number set against
+   * that picture's top, to be set again when the sky's band and the plate's beads are in.
+   */
+  topMirror: 0.5,
+  /** The share of the sky's dome the beaded, wet top scatters to the eye (the small bodies' glass: slabDew). A starting number, with `topMirror`, against the same picture's top. */
+  topDew: 0.13,
+  /** How far behind the rolled rim and the foot's rounding their leaving rays are landed, metres: near, so a rounding 2 mm across does not read the picture 2.5 m off and off the frame. */
+  roundReachM: 0.06,
   /**
    * The body the glass draws it as: a solid slab (the small bodies' glass, D80). Its flat faces are given
    * SMALL_GLASS.flatRadiusM and its thickness is told to the glass, so a ray goes in at the top face, across the
@@ -106,16 +119,35 @@ export const SUN = {
   ballShare: 0.27, ringAtShare: 0.282, ringTubeShare: 0.012, rayFromShare: 0.286, rayToShare: 0.5, rayFootShare: { medium: 0.04, small: 0.05 }, rayTipShare: 0.4,
   /** The rays turn one ray spacing a loop (MOTION 3.1 and 4.5: Rays turn), so the loop closes on itself. */
   turnsPerLoop: 1,
-  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.98, 0.61, 0.14). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
-  amberAcross: [0.02, 0.5, 2.0],
+  /** The amber of the sun's ball: what the glass takes of red, green and blue across the ball's own middle (its transmission there is 0.74, 0.11, 0.007). A starting number: against tonight's sea the middle reads gold-brown, darker than I01's orange (about 240, 150, 50 of 255), and no absorption can make it brighter than what stands behind it. */
+  amberAcross: [0.3, 2.2, 5.0],
   /** The sun's whole width as a share of the icon's span, alone (I01: its side rays, 0.93 of the longest, then span the icon) and behind a cloud (I03). */
   aloneShare: 1.08, behindShare: 0.76,
   steps: { medium: 24, small: 12 }, rings: { medium: 12, small: 6 }, raySteps: { medium: 6, small: 4 }, tubeSteps: 6,
   /** The ball is a solid of its true radius (the small bodies' glass, D80): amber by what the glass takes along the chord, the sky and the sea turned over in it. */
   ballBody: 'solid',
-  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; twice the ball's amber). */
-  ringPathShare: 2,
+  /** The thin darker ring round the ball: the path its glass is reckoned across, as a share of the ball's own middle (a starting number; four times the ball's amber, so the ring reads red-brown). */
+  ringPathShare: 4,
+  /**
+   * The ball's inside is amber glass with a body: no image survives in it (`blur` 1), and it glows, more at its foot than at its top (`glowLow`: icons/platform I01 runs from deep orange-red at the top to yellow-gold at the foot). `glow` is the
+   * sun's own light inside the ball, white, at full strength across the ball's middle; the amber filters it. It is the
+   * one inner light of the family (METHOD line 73: the sun sculpture's glow) and is a stand-in while it is not entered
+   * in light(): see STAND_IN_SUN_GLOW.
+   */
+  blur: 1, glow: 0.8, glowLow: 0.95,
+  /** The rays: clear thick glass that takes the sky's colours and keeps no picture of the sea's lines (`rayBlur`), with brighter edges (`rayRim`, times the glass's own lines). */
+  rayBlur: 0.5, rayRim: 6,
+  /**
+   * The same one light is led into the rays, which are of one glass with the ball: `rayGlow` times the ball's glow,
+   * coloured by the amber it crossed on the way (`rayGlowPath` of the ball's middle). A reading of the ruling (one
+   * inner light for the sun, none for anything else); it stands under STAND_IN_SUN_GLOW with the ball's.
+   */
+  rayGlow: 0.6, rayGlowPath: 0.25,
+  /** The one-draw sun of the small size: the path its rays' glass is reckoned across, as a share of the ball's radius (see sunMesh). */
+  smallRayPathShare: 0.5,
 } as const;
+/** The sun's glow is a number of the family's own until light() carries it (the sky's builder, src/world/light/env.ts, is asked): the plate and the water do not receive it yet. */
+export const STAND_IN_SUN_GLOW = true;
 
 // The small cloud: balls joined, as the large cloud is (src/world/glass/shape.ts builds it). Centre x, y, z and radius
 // in shares of the cloud's width. MEASURED by eye on icons/platform I12 (the cloud 407 px wide at half size): a low
@@ -142,6 +174,18 @@ export const CLOUD = {
   slideShare: 0.02 / 0.6, slideCycles: 1,
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
   smokeAcross: [1.0, 1.0, 0.9],
+  /**
+   * The cloud's white body (METHOD part 11: clouds by the formula of part 2, no march; the lead's ruling of 3:48 AM,
+   * Dec 5). The cloud is a solid of clear glass with a body inside: each of its balls, less the clear rim (`rimShare`
+   * of the cloud's width, the same all round so the balls stay one mass), filled with vapour whose thickness along the
+   * ray is summed by formula. `depthAcross`: how
+   * many times the light is taken to 1/e across the widest ball's middle. `tileShare`, `noise`: the one noise read's
+   * tile as a share of the cloud's width and how deep it eats. `bright`: times the light, the white cloud's and the
+   * thunder cloud's (starting numbers, set by eye against icons/platform I12 and I17).
+   */
+  milk: { rimShare: 0.03, depthAcross: 1.6, tileShare: 0.5, noise: 0.8, bright: 0.35, smokeBright: 0.05 },
+  /** The clear rim's bright lines, times the glass's own. */
+  rim: 1.5,
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
@@ -160,6 +204,8 @@ export const DROPS = {
    * hang, as icons/platform I12 shows them, for three tenths of every cycle.
    */
   cycles: 2, swellShare: 0.2, holdShare: 0.5, fallShare: 0.2,
+  /** A drop is clear glass that keeps half of what it reads as soft light, with brighter edges (times the glass's own lines). */
+  blur: 0.4, rim: 3,
   steps: { medium: 12, small: 8 }, rings: { medium: 8, small: 5 },
 } as const;
 
@@ -169,11 +215,13 @@ export const BOLT = {
   /** Its depth and its height as shares of its height and of the span. */
   depthShare: 0.16, heightShare: 0.44,
   /** How far the cap's edge leans outward: the share of the outline's direction in a cap vertex's normal. */
-  bevel: 0.6,
+  bevel: 1.5,
   /** The narrowest arm of the outline, as a share of its height (the step at the middle). */
   narrowShare: 0.2,
   /** The pulse of light runs down the bolt this many times a loop (METHOD part 11). */
   pulsesPerLoop: 2,
+  /** The bolt is a thick solid, not a pane: it bends by half its narrowest arm, keeps little picture of what is behind it (`blur`) and carries brighter edges (`rim`, times the glass's own lines). Its pulse of light waits for light() to carry the lightning (METHOD line 73). */
+  blur: 0.8, rim: 6,
 } as const;
 
 /** Where the pieces of each icon stand: x, y in shares of the span from the icon's centre, z toward the camera. */

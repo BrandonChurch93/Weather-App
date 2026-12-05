@@ -4,7 +4,9 @@
 import { describe, expect, it } from 'vitest';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
-import { lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallPlace, wallShapes } from '../src/world/glass/lines';
+import { faceKeep, faceShare, faceSky, lineLobe, lineShare, skyFace, skyLine, skyShare, sunFar, sunGlint, sunLine, wallLook, wallPlace, wallShapes, wallTurnRadius, wallUneven } from '../src/world/glass/lines';
+import { BLOOM, BLOOM_CUT_FRAG, bloomWidth } from '../src/world/light/bloom';
+import { POST_FRAG } from '../src/world/light/post';
 
 const R = 0.118, Ri = R - GLASS.wallM;
 const V = [0, 0, -1] as const; // the view ray, into the picture
@@ -64,9 +66,11 @@ describe('the glass\'s bright lines', () => {
     for (const share of [lineShare, skyShare]) {
       expect(share(DARK)).toBeLessThan(0.5 * share(BAND));
       expect(share(DARK)).toBeLessThan(0.5 * share(SECOND));
-      // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart (a wall is about 27 px)
+      // crisp, not stepped: no step larger than 0.7 of the brightest line between neighbours a pixel apart
+      // (the desktop picture draws about 1,500 px to the metre at the sculpture, so a wall of wallM is about 20 px)
+      const px = Math.round(GLASS.wallM * 1500);
       let worst = 0;
-      for (let k = 0; k < 40; k++) worst = Math.max(worst, Math.abs(share((k + 1) / 27) - share(k / 27)));
+      for (let k = 0; k < 2 * px; k++) worst = Math.max(worst, Math.abs(share((k + 1) / px) - share(k / px)));
       expect(worst).toBeLessThan(0.7 * Math.max(share(EDGE), share(BAND), share(SECOND)));
     }
     expect(skyShare(3)).toBeCloseTo(GLASS.skyLine.inside, 9);
@@ -83,12 +87,58 @@ describe('the glass\'s bright lines', () => {
     const src = glassFrag(0, true);
     expect(src).toContain('vec3 bodyLight(Light L){ return L.sun; }');
     expect(src).toContain('Light L = light(vWp, N); vec3 sunNow = bodyLight(L);');
-    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(V, N) * (uSkyLine.x * skyShare);');
-    expect(src).toContain('vec3 skyLight(vec3 V, vec3 N){ vec3 d = skyDome(N); return d * (dot(skyThere(V), LUMA) / max(dot(d, LUMA), 1e-6)); }');
+    expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar)) + skyLight(N, look) * (uSkyLine.x * skyShare);');
+    expect(src).toContain('vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); return mix(d * (dot(t, LUMA) / max(dot(d, LUMA), 1e-6)), t, uWallLens.y); }');
     expect(src).toContain('vec3 skyThere(vec3 V){ return envLod(safeNormalize(vec3(V.x, abs(V.y) + uSkyDome.y, V.z)), uSkyThere); }');
     expect(src).toContain('vec3 skyDome(vec3 N){ return envLod(safeNormalize(vec3(N.x, abs(N.y) + uSkyDome.y, N.z)), uSkyDome.x); }');
     expect(src).toContain('env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir)');
     expect(src).not.toMatch(/sunGlow|sunDisc|uRimGuide/);
+  });
+
+  it('carry the sky over a whole face and the one sun on the faces turned to it, and nothing when both are dark', () => {
+    const V: [number, number, number] = [0, 0, -1], S = sunAt(-38, 7.5), SKY: [number, number, number] = [0.2, 0.3, 0.6], NONE: [number, number, number] = [0, 0, 0];
+    const toSun: [number, number, number] = [-0.8, 0.1, 0.59], away: [number, number, number] = [0.8, 0.1, 0.59];
+    // nothing of its own: black sky and no sun give exactly zero, at the rim and in the middle
+    for (const place of [0.5, 1.2, 3, 12]) expect(faceSky(NONE, NONE, V, toSun, S, 0.4, place)).toEqual([0, 0, 0]);
+    // seen in the middle of a lobe, more toward the rim, and only a named share of it over the wall
+    expect(faceShare(1, 12)).toBeCloseTo(GLASS.faceSky.middle, 9);
+    expect(faceShare(0.3, 3)).toBeGreaterThan(faceShare(0.9, 3));
+    expect(faceShare(0.3, 0.5)).toBeCloseTo(GLASS.faceLook.wall * (Math.pow(0.7, GLASS.faceSky.tight) + GLASS.faceSky.middle + GLASS.faceBand.gain), 9);
+    // warm and bright on the faces turned to the sun, the sky alone on those turned away
+    const lit = faceSky(SKY, SUN, V, toSun, S, 0.4, 3), far = faceSky(SKY, SUN, V, away, S, 0.4, 3), sky = faceSky(SKY, NONE, V, away, S, 0.4, 3);
+    expect(lit[0]).toBeGreaterThan(2 * far[0]);
+    expect(far[2]).toBeCloseTo(sky[2], 3);
+    // a face turned down to the sea keeps a named share; a seam keeps its sheen only as far as its face looks up
+    expect(faceKeep(0)).toBe(1);
+    expect(faceKeep(1)).toBeCloseTo(GLASS.faceLook.under, 9);
+    expect(faceKeep(0, 1, 0)).toBeCloseTo(GLASS.faceLook.seam, 9);
+    expect(faceKeep(0, 1, 1)).toBe(1);
+    // the wall is a lens: it looks to the body's side at the outline and outward where the hollow begins
+    const Ns: [number, number, number] = [-1, 0, 0];
+    expect(wallLook(V, Ns, 0)[0]).toBeGreaterThan(0);
+    expect(wallLook(V, Ns, 1)[0]).toBeLessThan(0);
+    expect(wallLook(V, Ns, 0.5)).toEqual(V);
+    // and not of one thickness: pooled low on the body, thin at the top, swelling and thinning between
+    expect(wallUneven(0, 0)).toBeCloseTo(GLASS.wallPool.low, 9);
+    expect(wallUneven(1, 0)).toBeCloseTo(GLASS.wallPool.top, 9);
+    expect(wallUneven(0, 0)).toBeGreaterThan(wallUneven(1, 0));
+    expect(wallUneven(0.5, 1)).toBeGreaterThan(wallUneven(0.5, -1));
+    // wide on a slow curve, tight in a crease, but not in proportion (a share of a named radius)
+    expect(wallTurnRadius(0.02)).toBeGreaterThan(0.02);
+    expect(wallTurnRadius(0.3)).toBeLessThan(0.3);
+    const src = glassFrag(0, true);
+    expect(src).toContain('vec3 lit = envLod(d, uFaceSky.x) * uFaceSky.y + sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y));');
+    expect(src).toContain('return lit * (share * mix(uFaceWall, 1.0, smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place)));');
+    expect(src).toContain('face = faceSky(V, N, ci, place, sunNow, L.sunDir) * mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0)));');
+  });
+
+  it('glow only from what is brighter than the look\'s threshold, spread by its share of the frame\'s width', () => {
+    // three bells, each twice the one before: sqrt(1 + 4 + 16) sigmas of the first, counted to spreadSigmas, are radiusShare of the width
+    const w = bloomWidth(0.04);
+    expect(Math.sqrt(21) * BLOOM.sigmaTexels * BLOOM.spreadSigmas / w).toBeCloseTo(0.04, 3);
+    expect(bloomWidth(0.08)).toBeLessThan(w);
+    expect(BLOOM_CUT_FRAG).toContain('sum += c * (max(l - uCut.y, 0.0) / max(l, 1e-6));');
+    expect(POST_FRAG).toContain('uBloom');
   });
 
   it.todo('the same on a drawn frame: light at zero, a black sky, the sun on the other side (heavy, for --full)');
