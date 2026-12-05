@@ -7,6 +7,8 @@
       the two pictures largest is chosen: stacked for wide frames, side by side for tall ones.
   npm run status -- one --new <file> --what "<words>" --slug <slug> [--standin]
       One picture alone, scaled, with its caption.
+  npm run status -- row --new <file> <file> ... --what "<words>" --slug <slug> [--standin]
+      Several pictures in one row at one height (for example the three sizes), under one caption.
 
 Writes out/status/<MMDD-HHMM>-<slug>.jpg (Mountain Time) and prints its path, size and bytes.
 The caption sits on a strip outside the picture, so no pixel of either picture is covered.
@@ -63,19 +65,31 @@ def fit(size, w=None, h=None):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument('cmd', choices=['beside', 'one'])
-    p.add_argument('--new', required=True)
+    p.add_argument('cmd', choices=['beside', 'one', 'row'])
+    p.add_argument('--new', required=True, nargs='+')
     p.add_argument('--approved')
     p.add_argument('--what', required=True)
     p.add_argument('--slug', required=True)
     p.add_argument('--standin', action='store_true')
     a = p.parse_args()
 
-    new = load(a.new)
+    news = [load(f) for f in a.new]
+    new = news[0]
     head_new = 'NEW, STAND-IN:' if a.standin else 'NEW:'
     col_new = (255, 196, 96) if a.standin else (140, 220, 160)
 
-    if a.cmd == 'one':
+    if a.cmd == 'row':
+        aspect_sum = sum(im.size[0] / im.size[1] for im in news)
+        h = min(EDGE - CAP, int((EDGE - GAP * (len(news) - 1)) / aspect_sum))
+        widths = [round(im.size[0] * h / im.size[1]) for im in news]
+        total = sum(widths) + GAP * (len(news) - 1)
+        sheet = Image.new('RGB', (total, h + CAP), BG)
+        x = 0
+        for im, w in zip(news, widths):
+            sheet.paste(im.resize((w, h), Image.LANCZOS), (x, CAP))
+            x += w + GAP
+        caption(ImageDraw.Draw(sheet), 0, 0, total, head_new, a.what, col_new)
+    elif a.cmd == 'one':
         w, h = fit(new.size, w=EDGE)
         if h + CAP > EDGE:
             w, h = fit(new.size, h=EDGE - CAP)

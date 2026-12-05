@@ -18,7 +18,7 @@
     "sharedRulesUrl": "https://github.com/BrandonChurch93/studio-workflow"
   },
   "host": {
-    "whileBuilding": null,
+    "whileBuilding": "https://www.perplexity.ai/computer/a/weather-app-alSxEu1JR6C08oSaQPre5Q",
     "public": null
   },
   "quality": {
