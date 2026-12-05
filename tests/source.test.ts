@@ -3,7 +3,8 @@ import { loadConfig } from '../src/core/config';
 import { parseAddress } from '../src/app/address';
 import { createSource } from '../src/data/source';
 import { shippedKinds } from '../src/data/shipped';
-import { browserOptions, sameOriginReader, waitOn } from '../src/data/browser';
+import { browserOptions, outsideReader, sameOriginReader, waitOn } from '../src/data/browser';
+import { ALLOWED_HOSTS, CEILING_WINDOW_MS, STATION_HOLD_MS, DATA_REPO, DATA_REPO_HOST, NWS_HOST, callGuard, ceilingOf, lawfulMinute, readSavedPlaces, writeSavedPlaces } from '../src/data/load';
 import { RECORDED, fromDisk } from './dataSet';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -158,6 +159,22 @@ describe('the source: Live on a fake reader', () => {
     expect(v.down).toBe('warnings');
     expect(v.get('places.headline')?.text ?? '').not.toContain('Quiet');
   });
+  it('`no-storm`: ALERTS answered with no warning, so a Storm address is told there is none; a failed ALERTS is never this', async () => {
+    const storm = { ...address, route: 'storm' as const };
+    const quiet = createSource(config, address, { outside: reader(() => false), wait, livePlaces: denver });
+    await quiet.load(storm, RECORDED_AT);
+    expect(quiet.values(storm, RECORDED_AT).count('storm')).toBe(0);
+    expect(quiet.values(storm, RECORDED_AT).state).toBe('no-storm');
+    expect(quiet.values({ ...address, route: 'warning' as const }, RECORDED_AT).state).toBe('no-storm');
+    expect(quiet.values(address, RECORDED_AT).state).toBeNull();
+    const failing = createSource(config, address, { outside: reader((a) => a.includes('/alerts/')), wait, livePlaces: denver });
+    await failing.load(storm, RECORDED_AT);
+    expect(failing.values(storm, RECORDED_AT).state).toBe('source-down');
+    const day = createSource(config, at('/storm?mode=capture'));
+    await day.load(at('/storm?mode=capture'));
+    expect(day.values(at('/storm?mode=capture'), INSTANT).count('storm')).toBeGreaterThan(0);
+    expect(day.values(at('/storm?mode=capture'), INSTANT).state).toBeNull();
+  });
   it('`offline`: every call fails; what was held stays on screen', async () => {
     let failing = false;
     const source = createSource(config, address, { outside: reader(() => failing), wait, livePlaces: denver });
@@ -178,11 +195,400 @@ describe('the source: Live on a fake reader', () => {
     const source = createSource(config, address, { outside: reader(() => false, called), wait, livePlaces: denver });
     await source.load(address, RECORDED_AT);
     const first = called.length;
-    source.values(address, RECORDED_AT + 60 * 1000);
+    source.values(address, RECORDED_AT + 59 * 1000);
     expect(called.length).toBe(first);
     source.values(address, RECORDED_AT + 5 * 60 * 1000);
     await source.load(address, RECORDED_AT + 5 * 60 * 1000);
     expect(called.length).toBeGreaterThan(first);
+  });
+});
+
+describe('the source: Live, what DATA asks beyond the first round', () => {
+  const RECORDED_AT = Date.parse('2026-12-05T06:39:00Z');
+  const manifest = JSON.parse(readFileSync(join(RECORDED, 'manifest.json'), 'utf8')) as { files: { path: string; address: string }[]; places: { id: string; name: string; state: string; latitude: number; longitude: number }[] };
+  const byAddress = new Map(manifest.files.map((f) => [f.address, f.path]));
+  const denver = manifest.places.filter((p) => p.id === 'denver-co');
+  const answer = (address: string): unknown | null => {
+    const file = byAddress.get(address);
+    return file ? JSON.parse(readFileSync(join(RECORDED, file), 'utf8')) : null;
+  };
+  const wait = async (): Promise<void> => undefined;
+  const address = at('/');
+  const settle = async () => {
+    for (let i = 0; i < 50; i += 1) await Promise.resolve();
+  };
+
+  it('shows a value when its reply lands, not after the whole round: a forecast call that hangs holds back nothing but itself', async () => {
+    let release: () => void = () => undefined;
+    const hung = new Promise<void>((resolve) => (release = resolve));
+    const outside = async (a: string) => {
+      if (a.endsWith('/forecast/hourly')) await hung;
+      return answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    const whole = source.load(address, RECORDED_AT);
+    await settle();
+    const early = source.values(address, RECORDED_AT);
+    expect(early.get('now.temp')?.text).toBe('36°');
+    expect(early.state).toBeNull();
+    expect(early.down).toBeNull();
+    expect(early.get('hour[2].temp')).toBeUndefined();
+    release();
+    await whole;
+    const late = source.values(address, RECORDED_AT);
+    expect(late.get('now.temp')?.text).toBe('36°');
+    expect(late.get('hour[2].temp')?.text).toMatch(/°$/);
+  });
+  it('holds a reading for its station up to 2.0 s, so no number shows and then changes; after that the next step of the ladder shows', async () => {
+    // A clock the test moves: `wait` ends when the clock reaches its time.
+    const run = async (lateMs: number) => {
+      let nowMs = RECORDED_AT;
+      const timers: { at: number; done: () => void }[] = [];
+      const waitOnClock = (ms: number) => new Promise<void>((done) => timers.push({ at: nowMs + ms, done }));
+      const to = async (ms: number) => {
+        nowMs = RECORDED_AT + ms;
+        for (const timer of timers.splice(0)) if (timer.at <= nowMs) timer.done(); else timers.push(timer);
+        await settle();
+      };
+      // The nearest station (KBJC, 36°) answers late; the others at once (the ladder then gives 30°).
+      const outside = async (a: string) => {
+        if (a.includes('/stations/KBJC/')) await waitOnClock(lateMs);
+        return answer(a);
+      };
+      const source = createSource(config, address, { outside, wait: waitOnClock, livePlaces: denver });
+      const seen = new Set<string>();
+      const look = () => {
+        const v = source.values(address, nowMs);
+        seen.add(v.get('now.temp')?.text ?? 'none');
+        return v;
+      };
+      source.onChange(look);
+      const whole = source.load(address, nowMs);
+      await settle();
+      return { source, seen, look, to, whole };
+    };
+    // Late by 250 ms: the page waits, then shows the station's own number. The ladder's next number, 30°, is never shown.
+    const quick = await run(250);
+    expect(quick.look().get('now.temp')).toBeUndefined();
+    expect(quick.look().state).toBe('loading');
+    expect(quick.look().get('hour[2].temp')?.text).toMatch(/°$/);
+    expect(quick.look().get('place.name')?.text).toBe('Denver');
+    expect(quick.look().get('wind.speed')).toBeUndefined();
+    await quick.to(250);
+    await quick.whole;
+    expect(quick.look().get('now.temp')?.text).toBe('36°');
+    expect([...quick.seen].sort()).toEqual(['36°', 'none']);
+    // Late by 3 s: at 1.9 s still waiting; at 2.0 s the next station's reading shows; at 3 s the nearest takes its place.
+    const slow = await run(3000);
+    await slow.to(1900);
+    expect(slow.look().get('now.temp')).toBeUndefined();
+    await slow.to(STATION_HOLD_MS);
+    expect(slow.look().get('now.temp')?.text).toBe('30°');
+    expect(slow.look().state).toBeNull();
+    expect([...slow.seen].sort()).toEqual(['30°', 'none']);
+    await slow.to(3000);
+    await slow.whole;
+    expect(slow.look().get('now.temp')?.text).toBe('36°');
+  });
+  it('`storm-ended`: a storm on screen that leaves the warnings keeps its last facts and is called ended', async () => {
+    // The warnings of the showcase day, read as a plain reply: Live refuses a file marked as written by hand (10.1).
+    const { authored: _mark, ...day } = JSON.parse(readFileSync(join(RECORDED, '..', '..', 'showcase', 'day', 'alerts.json'), 'utf8')) as { authored: unknown; features: unknown[] };
+    let warned = true;
+    const outside = async (a: string) => (a.includes('/alerts/') ? (warned ? day : { ...day, features: [] }) : answer(a));
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, INSTANT);
+    const id = source.values(address, INSTANT).ids('storm')[0]!;
+    const storm = { ...address, route: 'storm' as const, storm: id };
+    const until = source.values(storm, INSTANT).get('storm.until')?.text;
+    expect(until).toMatch(/^Until /);
+    expect(source.values(storm, INSTANT).state).not.toBe('storm-ended');
+    warned = false;
+    source.values(storm, INSTANT + 61 * 1000);
+    await settle();
+    const after = source.values(storm, INSTANT + 61 * 1000);
+    expect(after.count('storm')).toBe(0);
+    expect(after.state).toBe('storm-ended');
+    expect(after.get('storm.until')?.text).toBe(until);
+    expect(`Ended ${after.get('storm.untilTime' as never)?.text}`).toBe(until!.replace('Until', 'Ended'));
+    expect(after.get('warning.event')?.text).toBe(source.values(storm, INSTANT + 61 * 1000).get('warning.event')?.text);
+    // A storm never shown is not "ended": with none left the Map draws.
+    expect(source.values({ ...storm, storm: 'never-seen' }, INSTANT + 61 * 1000).state).toBe('no-storm');
+    expect(source.values(address, INSTANT + 61 * 1000).state).not.toBe('storm-ended');
+  });
+  it('asks the warnings alone again after 60 seconds, and the time ticks with no other call', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    const first = called.length;
+    const before = source.values(address, RECORDED_AT).get('place.time')?.text;
+    source.values(address, RECORDED_AT + 61 * 1000);
+    await settle();
+    expect(called.slice(first)).toEqual(['https://api.weather.gov/alerts/active?event=Severe%20Thunderstorm%20Warning,Tornado%20Warning']);
+    const after = source.values(address, RECORDED_AT + 61 * 1000).get('place.time')?.text;
+    expect(before).toBe('11:39 PM');
+    expect(after).toBe('11:40 PM');
+  });
+  it('warnings that stop answering are unknown, never quiet', async () => {
+    let down = false;
+    const outside = async (a: string) => (down && a.includes('/alerts/') ? null : answer(a));
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    expect(source.values(address, RECORDED_AT).state).toBeNull();
+    down = true;
+    source.values(address, RECORDED_AT + 61 * 1000);
+    await settle();
+    const v = source.values(address, RECORDED_AT + 61 * 1000);
+    expect(v.state).toBe('source-down');
+    expect(v.down).toBe('warnings');
+  });
+  it('keeps POINT and STATIONS on the device for 7 days per place, and reads the saved places from it', async () => {
+    const text = new Map<string, string>();
+    const kept = { get: (key: string) => text.get(key) ?? null, set: (key: string, value: string) => void text.set(key, value) };
+    writeSavedPlaces(kept, denver.map((p) => ({ ...p, isCurrent: true })));
+    expect(readSavedPlaces(kept).map((p) => p.id)).toEqual(['denver-co']);
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    const isKept = (a: string) => a.includes('/points/') || a.endsWith('/stations');
+    const one = createSource(config, address, { outside, wait, kept });
+    await one.load(address, RECORDED_AT);
+    expect(one.values(address, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+    expect(called.filter(isKept).length).toBe(2);
+    called.length = 0;
+    const two = createSource(config, address, { outside, wait, kept });
+    await two.load(address, RECORDED_AT + 6 * 24 * 3600 * 1000);
+    expect(called.filter(isKept).length).toBe(0);
+    expect(called.length).toBeGreaterThan(0);
+    // A kept reply lands in the turn that asks: a page that reads the values when it is told starts no second round.
+    const round = called.length;
+    called.length = 0;
+    const told = createSource(config, address, { outside, wait, kept });
+    told.onChange(() => void told.values(address, RECORDED_AT + 1000));
+    void told.values(address, RECORDED_AT + 1000);
+    await told.load(address, RECORDED_AT + 1000);
+    expect(called.length).toBe(round);
+    expect(new Set(called).size).toBe(called.length);
+    called.length = 0;
+    const three = createSource(config, address, { outside, wait, kept });
+    await three.load(address, RECORDED_AT + 7 * 24 * 3600 * 1000);
+    expect(called.filter(isKept).length).toBe(2);
+  });
+  it('on the Map says which note the data repo owes: `radar` with no list, `rain-map` with no rain to draw, none on the other layers', async () => {
+    const map = { ...address, route: 'map' as const };
+    const iso = (ms: number) => new Date(ms).toISOString();
+    const HOUR = 3600 * 1000;
+    const hourOf = Math.floor(RECORDED_AT / HOUR) * HOUR;
+    const list = (rainAgeMs: number | null, forecastRain: boolean) => ({
+      schema: 1,
+      families: {
+        ...(rainAgeMs === null ? {} : { rain: { meta: 'rain/meta.json', files: [{ path: 'rain/a.png', valid: iso(RECORDED_AT - rainAgeMs) }] } }),
+        forecast: { meta: 'forecast/r/meta.json', files: [{ valid: iso(hourOf), files: forecastRain ? ['forecast/r/rain-f02.png', 'forecast/r/pres-f02.png'] : ['forecast/r/pres-f02.png'] }] },
+      },
+    });
+    const seen = async (index: unknown | null, at = map) => {
+      const called: string[] = [];
+      const source = createSource(config, address, {
+        outside: async (a) => {
+          called.push(a);
+          return a === `${DATA_REPO}index.json` ? index : a.startsWith(DATA_REPO) ? null : answer(a);
+        },
+        outsideBytes: async () => null,
+        wait,
+        livePlaces: denver,
+      });
+      await source.load(at, RECORDED_AT);
+      source.values(at, RECORDED_AT);
+      await new Promise<void>((resolve) => source.onChange(resolve));
+      const v = source.values(at, RECORDED_AT);
+      return { state: v.state, down: v.down, asked: called.filter((a) => a === `${DATA_REPO}index.json`).length };
+    };
+    expect(await seen(list(10 * 60 * 1000, false))).toMatchObject({ state: null, down: null, asked: 1 });
+    expect(await seen(list(61 * 60 * 1000, true))).toMatchObject({ state: null, down: null });
+    expect(await seen(list(61 * 60 * 1000, false))).toMatchObject({ state: 'source-down', down: 'rain-map' });
+    expect(await seen(list(null, false))).toMatchObject({ state: 'source-down', down: 'rain-map' });
+    expect(await seen(list(null, false), { ...map, layer: 'wind' as const })).toMatchObject({ state: null, down: null });
+    expect(await seen(null)).toMatchObject({ state: 'source-down', down: 'radar' });
+    expect(await seen({ families: 3 }, { ...map, layer: 'wind' as const })).toMatchObject({ state: 'source-down', down: 'radar' });
+    // Off the Map the list is not asked for at all.
+    const called: string[] = [];
+    const off = createSource(config, address, { outside: async (a) => (called.push(a), a.startsWith(DATA_REPO) ? null : answer(a)), outsideBytes: async () => null, wait, livePlaces: denver });
+    await off.load(address, RECORDED_AT);
+    off.values(address, RECORDED_AT);
+    expect(called.includes(`${DATA_REPO}index.json`)).toBe(false);
+  });
+  it('the ceiling (D55): twice the most a lawful minute asks of a host, by the sum DATA gives', () => {
+    // One place: POINT, STATIONS, GRID, HOURLY, FORECAST and OBS and OBSLIST of 4 stations = 13; ALERTS twice; each tried 3 times.
+    expect(lawfulMinute(NWS_HOST, 1)).toBe((13 + 2) * 3);
+    expect(ceilingOf(NWS_HOST, 1)).toBe(90);
+    expect(ceilingOf(NWS_HOST, 3)).toBe(2 * (3 * 13 + 2) * 3);
+    expect(ceilingOf(NWS_HOST, 0)).toBe(90);
+    // The data repo: STORMS, aurora, the list twice, two meta files, 9 pictures = 15, each tried 3 times.
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(90);
+    expect(ceilingOf('example.com', 3)).toBe(0);
+  });
+  it('the ceiling holds against a loop inside one turn, and the host is asked again 60 seconds on', async () => {
+    let now = 1000;
+    const guard = callGuard(() => 90, () => now);
+    let reached = 0;
+    // A reader that answers in the same turn, and a caller that asks again from inside each answer: the loop of Dec 5.
+    const reader = (address: string): unknown => {
+      if (!guard.allow(address)) return null;
+      reached += 1;
+      return reached < 5000 ? reader(address) : null;
+    };
+    reader('https://api.weather.gov/alerts/active');
+    for (let i = 0; i < 5000; i += 1) reader('https://api.weather.gov/points/1,2');
+    expect(reached).toBe(90);
+    expect(guard.stopped('api.weather.gov')).toBe(true);
+    expect(guard.stopped('brandonchurch93.github.io')).toBe(false);
+    now += CEILING_WINDOW_MS - 1;
+    expect(guard.allow('https://api.weather.gov/points/1,2')).toBe(false);
+    now += 1;
+    expect(guard.allow('https://api.weather.gov/points/1,2')).toBe(true);
+    // Calls spread over time are counted in any 60 seconds, not from a fixed start.
+    const spread = callGuard(() => 3, () => now);
+    for (const at of [0, 30000, 59000]) {
+      now = at;
+      expect(spread.allow('https://api.weather.gov/a')).toBe(true);
+    }
+    now = 61000;
+    expect(spread.allow('https://api.weather.gov/a')).toBe(true);
+    now = 62000;
+    expect(spread.allow('https://api.weather.gov/a')).toBe(false);
+  });
+  it('past the ceiling the source asks nothing more of the host for 60 seconds, keeps what it shows, says `source-down`, and the page still reads', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    // A full round of one place is 14 calls. The first passes whole; the ceiling is then set under a round.
+    let most = 14;
+    const source = createSource(config, address, { outside, wait, livePlaces: denver, ceiling: () => most });
+    let told = 0;
+    source.onChange(() => {
+      told += 1;
+      void source.values(address, RECORDED_AT);
+    });
+    await source.load(address, RECORDED_AT);
+    expect(called.length).toBe(14);
+    expect(source.values(address, RECORDED_AT).state).toBeNull();
+    expect(source.values(address, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+    // Five minutes on the set is due again. A page gone wrong reads the values 5,000 times in that instant.
+    most = 5;
+    const later = RECORDED_AT + 5 * 60 * 1000;
+    for (let i = 0; i < 5000; i += 1) void source.values(address, later);
+    await settle();
+    await source.load(address, later);
+    for (let i = 0; i < 5000; i += 1) void source.values(address, later + 1000);
+    await settle();
+    expect(called.length).toBe(14 + 5);
+    const stopped = source.values(address, later + 1000);
+    expect(stopped.state).toBe('source-down');
+    expect(stopped.down).toBe('forecast');
+    expect(stopped.get('now.temp')?.text).toBe('36°');
+    expect(stopped.get('place.time')?.text).toBe('11:44 PM');
+    expect(stopped.get('places.headline')?.text ?? '').not.toBe('');
+    // Sixty seconds after the ceiling was met the host is asked again, and the state clears.
+    most = 14;
+    void source.values(address, later + CEILING_WINDOW_MS);
+    await settle();
+    await source.load(address, later + CEILING_WINDOW_MS);
+    expect(called.length).toBe(14 + 5 + 14);
+    expect(source.values(address, later + CEILING_WINDOW_MS).state).toBeNull();
+    expect(told).toBeGreaterThan(0);
+  });
+  it('a first round cut short by the ceiling shows what landed and is asked again when the host may be asked', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver, ceiling: () => 6 });
+    source.onChange(() => void source.values(address, RECORDED_AT));
+    await source.load(address, RECORDED_AT);
+    for (let i = 0; i < 1000; i += 1) void source.values(address, RECORDED_AT + i);
+    await settle();
+    expect(called.length).toBe(6);
+    const v = source.values(address, RECORDED_AT + 1000);
+    expect(v.state).toBe('source-down');
+    expect(v.down).toBe('forecast');
+    expect(v.get('place.name')?.text).toBe('Denver');
+    void source.values(address, RECORDED_AT + CEILING_WINDOW_MS);
+    await settle();
+    expect(called.length).toBe(12);
+  });
+  it('a lawful minute with every forecast call failing and tried again stays under the ceiling', async () => {
+    const called: string[] = [];
+    const fails = (a: string) => a.includes('/gridpoints/') && !a.endsWith('/stations');
+    const outside = async (a: string) => {
+      called.push(a);
+      return fails(a) ? null : answer(a);
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    void source.values(address, RECORDED_AT + 59 * 1000);
+    await settle();
+    expect(called.length).toBeLessThanOrEqual(lawfulMinute(NWS_HOST, 1));
+    expect(called.filter(fails).length).toBe(9);
+    expect(source.log().join(' ')).not.toContain('ceiling');
+    expect(source.values(address, RECORDED_AT + 59 * 1000).down).toBe('forecast');
+  });
+  it('a Live round that is refused is not asked again on every read', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      const reply = answer(a);
+      return a.includes('/alerts/') && reply !== null ? { ...(reply as object), authored: true } : reply;
+    };
+    const source = createSource(config, address, { outside, wait, livePlaces: denver });
+    await source.load(address, RECORDED_AT);
+    const round = called.length;
+    for (let i = 0; i < 200; i += 1) {
+      void source.values(address, RECORDED_AT + i);
+      await settle();
+    }
+    expect(called.length).toBe(round);
+  });
+  it('reads STORMS and the aurora grid from the data repo only when it is given a reader for its pictures, and the `pres` steps only on Pressure', async () => {
+    const called: string[] = [];
+    const outside = async (a: string) => {
+      called.push(a);
+      return answer(a);
+    };
+    const plain = createSource(config, address, { outside, wait, livePlaces: denver });
+    await plain.load(address, RECORDED_AT);
+    expect(called.some((a) => a.startsWith(DATA_REPO))).toBe(false);
+    called.length = 0;
+    const withRepo = createSource(config, address, { outside, wait, livePlaces: denver, outsideBytes: async () => null });
+    await withRepo.load(address, RECORDED_AT);
+    expect([...new Set(called.filter((a) => a.startsWith(DATA_REPO)))].sort()).toEqual([`${DATA_REPO}sky/aurora.json`, `${DATA_REPO}storms/index.json`]);
+    expect(withRepo.values(address, RECORDED_AT).get('now.temp')?.text).toBe('36°');
+    called.length = 0;
+    withRepo.values(at('/pressure'), RECORDED_AT);
+    await settle();
+    expect(called).toEqual([`${DATA_REPO}index.json`]);
+    expect(ALLOWED_HOSTS.live).toEqual(['api.weather.gov', 'brandonchurch93.github.io']);
+    expect(ALLOWED_HOSTS.showcase).toEqual([]);
+    expect(ALLOWED_HOSTS.recorded).toEqual([]);
+  });
+  it('the data repo index is checked again with its host; no other call turns the cache off', async () => {
+    const seen: [string, unknown][] = [];
+    const fetchOf = async (a: string, init?: { cache: 'no-cache' }) => {
+      seen.push([a, init]);
+      return { ok: true, json: async () => ({}), arrayBuffer: async () => new ArrayBuffer(0) };
+    };
+    const read = outsideReader(fetchOf);
+    await read(`${DATA_REPO}index.json`);
+    await read(`${DATA_REPO}sky/aurora.json`);
+    await read('https://api.weather.gov/points/39.7392,-104.9903');
+    expect(seen.map(([, init]) => init)).toEqual([{ cache: 'no-cache' }, undefined, undefined]);
   });
 });
 
@@ -209,5 +615,127 @@ describe('the source: the browser readers', () => {
   it('in capture no outside reader is made', () => {
     const made = browserOptions({ fetch: async () => ({ ok: false, json: async () => null, arrayBuffer: async () => new ArrayBuffer(0) }), root: 'http://127.0.0.1:1/', clock: null, nextFrame: null });
     expect(made.outside).toBeNull();
+  });
+});
+
+describe('the source: the air of a scene (air.*, for scenes only)', () => {
+  const air = async (kind: string) => {
+    const address = at(`/?mode=capture&kind=${kind}`);
+    const source = createSource(config, address);
+    await source.load(address);
+    const v = source.scene(address, INSTANT);
+    return (name: string) => v?.get(name)?.raw;
+  };
+  it('fog: 400 m of visibility in miles, a full cover, no rain rate, no snow word', async () => {
+    const raw = await air('fog');
+    expect((raw('air.visibility') as number) * 1609.344).toBeCloseTo(400, 3);
+    expect(raw('air.cover')).toBe(100);
+    expect(raw('air.rain')).toBeUndefined();
+    expect(raw('air.snow')).toBeUndefined();
+  });
+  it('snow and blizzard carry the strength word; rain does not', async () => {
+    expect((await air('snow'))('air.snow')).toBe('moderate');
+    expect((await air('blizzard'))('air.snow')).toBe('moderate');
+    expect((await air('rain'))('air.snow')).toBeUndefined();
+  });
+  it('sunny: a cover of 5 percent', async () => {
+    expect((await air('sunny'))('air.cover')).toBe(5);
+  });
+  it('a kind set whose rain amount spans days gives no rain rate: the scene keeps the figure of the kind', async () => {
+    expect((await air('heavy_rain'))('air.rain')).toBeUndefined();
+  });
+});
+
+describe('the source: Search, Places and the words of the Map (item 5)', () => {
+  const list = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+  const rowsFor = async (typed: string) => {
+    const address = at(`/search?mode=capture&q=${encodeURIComponent(typed)}`);
+    const source = createSource(config, address, { places: list });
+    await source.load(address);
+    source.values(address, INSTANT).count('result');
+    await new Promise<void>((resolve) => queueMicrotask(resolve));
+    await list();
+    await Promise.resolve();
+    const v = source.values(address, INSTANT);
+    return { v, rows: Array.from({ length: v.count('result') }, (_, i) => `${v.get(`result[${i}].name`)?.text} ${String(v.get(`result[${i}].state`)?.raw)}`) };
+  };
+
+  it('ranks the rows of Search as 9.2 says: prefix first, larger first, six at most', async () => {
+    const sea = await rowsFor('Sea');
+    expect(sea.rows).toEqual(['Seattle WA', 'SeaTac WA', 'Seaside CA', 'Seal Beach CA', 'Searcy AR', 'Seagoville TX']);
+    expect(sea.v.ids('result')).toEqual(['seattle-wa', 'seatac-wa', 'seaside-ca', 'seal-beach-ca', 'searcy-ar', 'seagoville-tx']);
+    expect(sea.v.recent).toBe(false);
+    // The state is written in full and carries its code; the weather of a row comes from the set and from no call.
+    expect(sea.v.get('result[0].state')?.text).toBe('Washington');
+    expect(sea.v.get('result[0].temp')?.text).toMatch(/^-?\d+°$/);
+    expect(sea.v.get('result[0].icon')?.raw).toMatch(/^I\d\d$/);
+    expect((await rowsFor('Sea, OR')).rows[0]).toBe('Seaside OR');
+    expect((await rowsFor('sea, oregon')).rows[0]).toBe('Seaside OR');
+    expect((await rowsFor('Wash')).rows[0]).toBe('Washington DC');
+    expect((await rowsFor('Nash')).rows[0]).toBe('Nashville TN');
+    expect((await rowsFor('Baton')).rows).toEqual(['Baton Rouge LA']);
+    // A later word that starts with the text comes after every name that starts with it.
+    const rouge = (await rowsFor('Rouge')).rows;
+    expect(rouge[0]).toBe('Rougemont NC');
+    expect(rouge[1]).toBe('Baton Rouge LA');
+    // One letter asks nothing of the list.
+    expect((await rowsFor('S')).rows).toEqual([]);
+  });
+
+  it('an empty field shows the last six places opened, and says so (R31)', async () => {
+    const address = at('/search?mode=capture');
+    const opened = ['atlanta-ga', 'boise-id', 'seattle-wa', 'denver-co', 'nampa-id', 'new-york-ny', 'searcy-ar'];
+    const source = createSource(config, address, { places: list, opened: () => opened });
+    await source.load(address);
+    source.values(address, INSTANT).count('result');
+    await list();
+    await Promise.resolve();
+    await Promise.resolve();
+    const v = source.values(address, INSTANT);
+    expect(v.recent).toBe(true);
+    expect(v.ids('result')).toEqual(opened.slice(0, 6));
+    expect(v.get('result[0].name')?.text).toBe('Atlanta');
+    // Boise is not in the set: its name comes from the place list, and it has no weather.
+    expect(v.get('result[1].name')?.text).toBe('Boise');
+    expect(v.get('result[1].temp')).toBeUndefined();
+    // With no list of opened places handed in there are no recent rows.
+    const bare = createSource(config, address);
+    await bare.load(address);
+    expect(bare.values(address, INSTANT).recent).toBe(false);
+    expect(bare.values(address, INSTANT).count('result')).toBe(0);
+  });
+
+  it('gives the values of another place of the set, the saved places with the current place first, and the short condition', async () => {
+    const address = at('/places?mode=capture&place=seattle-wa');
+    const source = createSource(config, address);
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    expect(v.ids('place')).toEqual(['denver-co', 'nampa-id', 'seattle-wa', 'atlanta-ga', 'new-york-ny']);
+    const atlanta = v.of('atlanta-ga');
+    expect(atlanta?.get('place.name')?.text).toBe('Atlanta');
+    expect(atlanta?.get('place.is_current')?.raw).toBe(false);
+    expect(v.of('denver-co')?.get('place.is_current')?.raw).toBe(true);
+    expect(atlanta?.get('now.temp')?.text).toMatch(/^\d+°$/);
+    expect(atlanta?.get('now.condition')?.text).toBe('Thunderstorms');
+    expect(atlanta?.get('now.condition_short')?.text).toBe('Storms');
+    expect(atlanta?.get('day[0].high')?.text).toMatch(/^\d+°$/);
+    expect(v.of('atlanta-ga')).toBe(atlanta);
+    expect(v.of('boise-id')).toBeUndefined();
+    expect(v.get('city[atlanta-ga].cloud')?.text).toMatch(/^\d+%$/);
+  });
+
+  it('writes the headline and the line of the Map on the rain layer while a warning is active, and on no other layer', async () => {
+    const address = at('/map?mode=capture&layer=rain');
+    const source = createSource(config, address, { places: list });
+    await source.load(address);
+    const v = source.values(address, INSTANT);
+    expect(v.get('map.headline')?.text).toBe('Storms over Atlanta.');
+    expect(v.get('map.line')?.text).toBe('Thunderstorms until 11 PM EDT.');
+    const wind = at('/map?mode=capture&layer=wind');
+    expect(source.values(wind, INSTANT).get('map.headline')).toBeUndefined();
+    const quiet = at('/map?mode=capture&kind=sunny&layer=rain');
+    const calm = createSource(config, quiet);
+    await calm.load(quiet);
+    expect(calm.values(quiet, INSTANT).get('map.headline')).toBeUndefined();
   });
 });

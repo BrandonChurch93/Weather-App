@@ -1,0 +1,258 @@
+// Screens 1 to 3 (Now, Tonight, This week): for the showcase day each screen
+// gives the parts kit/spec/SCREENS.md 4 names on each layout, with the texts
+// of section 7; with an empty slot no part that needs a value is given.
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { createElement, Fragment } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { screenValues, setValues } from '../src/data/load';
+import { frameLayout } from '../src/ui/layout/layout';
+import type { FrameLayout, ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
+import now from '../src/ui/screens/now';
+import tonight from '../src/ui/screens/tonight';
+import week from '../src/ui/screens/week';
+import { diskSet, SHOWCASE } from './dataSet';
+
+const FRAMES: Record<string, FrameLayout> = {
+  desktop: frameLayout(1408, 792),
+  ipad: frameLayout(1194, 834),
+  iphone: frameLayout(393, 852, { top: 54, right: 0, bottom: 22, left: 0 }),
+  short: frameLayout(704, 396),
+};
+const THREE = ['desktop', 'ipad', 'iphone'] as const;
+
+let day: Values;
+const went: string[] = [];
+beforeAll(async () => {
+  day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as Values;
+});
+
+function props(frame: FrameLayout, values: Values, mode = 'capture', state: ScreenProps['state'] = { name: null, words: [], slot: null, note: null, bare: false }): ScreenProps {
+  return {
+    frame,
+    address: { mode, data: 'showcase', state: null } as unknown as ScreenProps['address'],
+    nav: { go: (route: string) => went.push(route), set: () => {}, back: () => {}, openSearch: () => {}, closeSearch: () => {} } as unknown as ScreenProps['nav'],
+    values,
+    state,
+    time: { motionBars: 0, worldMinutes: 0 },
+    reducedMotion: false,
+  };
+}
+// The empty slot: every value absent (the frame's stand-in file that gave this is gone since the value source's plug).
+const empty = (): Values => ({ get: () => undefined, count: () => 0, ids: () => [], mode: 'showcase', state: null }) as unknown as Values;
+/** The pieces of type a part draws, in order. */
+const pieces = (part: ScreenPart): string[] => renderToStaticMarkup(createElement(Fragment, null, part.content)).replace(/<[^>]+>/g, '\u0001').split('\u0001').map((t) => t.replace(/&#x27;/g, "'").trim()).filter((t) => t !== '');
+const give = (screen: ScreenDefinition, layout: string, values: Values = day, mode = 'capture', state?: ScreenProps['state']) => screen.parts(props(FRAMES[layout]!, values, mode, state));
+const named = (parts: ScreenPart[], name: string) => parts.find((part) => part.name === name);
+const text = (parts: ScreenPart[], name: string) => pieces(named(parts, name)!);
+
+describe('every screen, every layout', () => {
+  it('part names are unique and exactly one part carries the title', () => {
+    for (const screen of [now, tonight, week]) {
+      for (const layout of Object.keys(FRAMES)) {
+        const parts = give(screen, layout);
+        expect(new Set(parts.map((p) => p.name)).size, `${screen.route} ${layout}`).toBe(parts.length);
+        expect(parts.filter((p) => p.title).length, `${screen.route} ${layout}`).toBe(1);
+      }
+    }
+  });
+  it('the three screens are real: standIn is false', () => {
+    for (const screen of [now, tonight, week]) expect(screen.standIn).toBe(false);
+  });
+  it('each control has a name read aloud and a touch target of at least 44 x 44 px (SCREENS.md 9)', () => {
+    for (const screen of [now, tonight, week]) {
+      for (const [layout, frame] of Object.entries(FRAMES)) {
+        for (const part of give(screen, layout).filter((p) => p.press)) {
+          const scale = part.at.space === 'frame' ? 1 : frame.s;
+          expect(part.spoken, `${screen.route} ${layout} ${part.name}`).toBeTruthy();
+          expect(part.at.width! * scale, `${screen.route} ${layout} ${part.name} width`).toBeGreaterThanOrEqual(44);
+          expect(part.at.height! * scale, `${screen.route} ${layout} ${part.name} height`).toBeGreaterThanOrEqual(44);
+        }
+      }
+    }
+  });
+  it('with an empty slot no part that needs a value is given, and the one title part stays', () => {
+    for (const layout of Object.keys(FRAMES)) {
+      const parts = give(now, layout, empty());
+      expect(parts.map((p) => p.name), `now ${layout}`).toEqual(['place']);
+      expect(parts[0]!.title).toBe(true);
+      expect(renderToStaticMarkup(createElement(Fragment, null, parts[0]!.content))).toMatch(/<h1[^>]*>Now<\/h1>/);
+      for (const screen of [tonight, week]) {
+        const parts = give(screen, layout, empty());
+        expect(parts.map((p) => p.name), `${screen.route} ${layout}`).toEqual(['title']);
+        expect(pieces(parts[0]!).length).toBe(1);
+      }
+    }
+    const glance = now.parts(props(frameLayout(300, 300), empty()));
+    expect(glance.map((p) => [p.name, p.title])).toEqual([['hero', true]]);
+  });
+  it('the words of the state stand in their slot, one element to a line, and a bare state hides the numbers (SCREENS.md 5)', () => {
+    const words = (part: ScreenPart) => Array.from(renderToStaticMarkup(createElement(Fragment, null, part.content)).matchAll(/data-state-words="([a-z-]+)"[^>]*>(?:<[^>]+>)*([^<]+)/g)).map((m) => `${m[1]}: ${m[2]}`);
+    const sizes: Record<string, FrameLayout> = { ...FRAMES, glance: frameLayout(300, 300) };
+    for (const [layout, frame] of Object.entries(sizes)) {
+      for (const values of [day, empty()]) {
+        const reading = now.parts(props(frame, values, 'capture', { name: 'first-open', words: ['Reading the sky.'], slot: 'condition', note: null, bare: true }));
+        expect(reading.filter((p) => p.title).length, layout).toBe(1);
+        expect(reading.flatMap(words), layout).toEqual(['condition: Reading the sky.']);
+        expect(reading.flatMap(pieces).join(' '), layout).not.toMatch(/[0-9]/);
+        const offline = now.parts(props(frame, values, 'capture', { name: 'offline', words: ['No connection.', 'The weather returns when you are back online.'], slot: 'hero', note: null, bare: true }));
+        expect(offline.filter((p) => p.title).length, layout).toBe(1);
+        expect(offline.flatMap(words), layout).toEqual(['hero: No connection.', 'hero: The weather returns when you are back online.']);
+        expect(offline.flatMap(pieces).join(' '), layout).not.toMatch(/[0-9]/);
+      }
+      const loading = now.parts(props(frame, day, 'capture', { name: 'loading', words: ['Reading the sky.'], slot: 'condition', note: null, bare: false }));
+      expect(loading.flatMap(words), layout).toEqual(['condition: Reading the sky.']);
+      expect(text(loading, 'hero')[0], layout).toBe('64°');
+      expect(loading.flatMap(pieces), layout).not.toContain('Light rain');
+    }
+  });
+  it('the data note of R49 ends the date line on Now and follows the place on Tonight and This week', () => {
+    const noted = { name: 'stale' as const, words: [], slot: null, note: 'Updated 6:12 PM', bare: false };
+    const markup = (part: ScreenPart) => renderToStaticMarkup(createElement(Fragment, null, part.content));
+    expect(text(give(now, 'desktop', day, 'capture', noted), 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM ·', 'Updated 6:12 PM']);
+    expect(text(give(now, 'desktop', day, 'live', noted), 'place').slice(1)).toEqual(['Thursday, June 18 · 7:42 PM · Showcase ·', 'Updated 6:12 PM']);
+    for (const screen of [tonight, week]) {
+      for (const layout of THREE) {
+        const title = named(give(screen, layout, day, 'capture', noted), 'title')!;
+        expect(markup(title), `${screen.route} ${layout}`).toContain('Denver, Colorado · <span data-state-note="">Updated 6:12 PM</span>');
+      }
+    }
+    expect(markup(named(give(now, 'iphone', day, 'capture', noted), 'place')!)).toContain('Thursday, June 18 · <span data-state-note="">Updated 6:12 PM</span>');
+  });
+  it('nothing reads a clock or a random number, and no screen formats a number', () => {
+    const folder = join(__dirname, '..', 'src', 'ui', 'screens');
+    const files = ['now.tsx', 'tonight.tsx', 'week.tsx', ...['now', 'shared'].flatMap((d) => readdirSync(join(folder, d)).map((f) => join(d, f)))];
+    for (const file of files) {
+      const code = readFileSync(join(folder, file), 'utf8');
+      expect(code, file).not.toMatch(/\bDate\b|performance\.|Math\.random|setTimeout|setInterval|requestAnimationFrame/);
+      expect(code, file).not.toMatch(/toFixed|toLocale|Intl\.|Math\.round/);
+    }
+  });
+});
+
+describe('Now', () => {
+  it('Desktop: the place block, the hero block, six hours, four readings with a third line, seven days', () => {
+    const parts = give(now, 'desktop');
+    expect(parts.map((p) => p.name)).toEqual(['place', 'hero', 'hour:1', 'hour:2', 'hour:3', 'hour:4', 'hour:5', 'hour:6', 'own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    expect(text(parts, 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM']);
+    expect(text(parts, 'hero')).toEqual(['64°', 'Light rain', 'Feels like 62° · High 84° · Low 57°', 'Sun breaking through.', 'Rainbow in the eastern sky.']);
+    expect([1, 2, 3, 4, 5, 6].map((k) => text(parts, `hour:${k}`))).toEqual([['8 PM', '40%', '62°'], ['9 PM', '61°'], ['10 PM', '60°'], ['11 PM', '59°'], ['12 AM', '59°'], ['1 AM', '58°']]);
+    expect(text(parts, 'reading:wind')).toEqual(['WIND', 'W 9', 'mph', 'Gusts 17']);
+    expect(text(parts, 'reading:humidity')).toEqual(['HUMIDITY', '71', '%', 'Dew point 54°']);
+    expect(text(parts, 'reading:pressure')).toEqual(['PRESSURE', '29.92', 'in', 'Steady']);
+    expect(text(parts, 'reading:sun')).toEqual(['SUNSET', '8:30', 'PM', 'In 48 min']);
+    expect([0, 1, 2, 3, 4, 5, 6].map((d) => text(parts, `day:${d}`))).toEqual([['TODAY', '84°', '57°'], ['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°'], ['TUE', '74°', '54°'], ['WED', '79°', '55°']]);
+  });
+  it('Desktop: the names read aloud, and where each control goes', () => {
+    const parts = give(now, 'desktop');
+    expect(named(parts, 'hero')!.spoken).toBe('64 degrees. Light rain. Feels like 62. High 84, low 57.');
+    expect(named(parts, 'reading:wind')!.spoken).toBe('Wind, 9 miles per hour from the west, gusts 17. Opens Wind.');
+    expect(named(parts, 'day:1')!.spoken).toBe('Friday, sunny, high 86, low 58. Opens This week.');
+    went.length = 0;
+    for (const name of ['own:hours', 'reading:wind', 'reading:humidity', 'reading:pressure', 'reading:sun', 'day:3']) named(parts, name)!.press!();
+    expect(went).toEqual(['tonight', 'wind', 'humidity', 'pressure', 'sun', 'week']);
+  });
+  it('iPad: twelve hours round the ring with the word NOW, the readings with label and value only', () => {
+    const parts = give(now, 'ipad');
+    expect(parts.filter((p) => p.name.startsWith('hour:')).map((p) => pieces(p).slice(0, 2).join(' '))).toEqual(['8 PM 62°', '9 PM 61°', '10 PM 60°', '11 PM 59°', '12 AM 59°', '1 AM 58°', '2 AM 58°', '3 AM 57°', '4 AM 57°', '5 AM 57°', '6 AM 58°', '7 AM 61°']);
+    expect(text(parts, 'hour:1')).toEqual(['8 PM', '62°', '40%']);
+    expect(text(parts, 'own:now-mark')).toEqual(['NOW']);
+    expect(text(parts, 'place')).toEqual(['Denver, Colorado', 'Thursday, June 18 · 7:42 PM']);
+    expect(text(parts, 'hero').length).toBe(5);
+    expect(text(parts, 'reading:wind')).toEqual(['WIND', 'W 9', 'mph']);
+    expect(text(parts, 'reading:sun')).toEqual(['SUNSET', '8:30', 'PM']);
+    expect(parts.filter((p) => p.name.startsWith('day:')).length).toBe(7);
+  });
+  it('iPhone: the short place block, no note, six hours round the ring, the four readings as one control', () => {
+    const parts = give(now, 'iphone');
+    expect(text(parts, 'place')).toEqual(['Denver', 'Thursday, June 18']);
+    expect(text(parts, 'hero')).toEqual(['64°', 'Light rain', 'Feels like 62° · High 84° · Low 57°']);
+    expect(parts.filter((p) => p.name.startsWith('hour:')).map((p) => pieces(p).slice(0, 2).join(' '))).toEqual(['8 PM 62°', '10 PM 60°', '12 AM 59°', '2 AM 58°', '4 AM 57°', '6 AM 58°']);
+    expect(text(parts, 'reading:pressure')).toEqual(['PRESSURE', '29.92', 'in']);
+    expect(parts.filter((p) => p.press).map((p) => p.name)).toEqual(['own:readings', 'day:0', 'day:1', 'day:2', 'day:3', 'day:4', 'day:5', 'day:6']);
+    const one = named(parts, 'own:readings')!;
+    expect([one.at.width, one.at.height]).toEqual([140, 94]);
+    expect(text(parts, 'day:4')).toEqual(['MON', '85°', '59°']);
+  });
+  it('a value that is absent takes its separator with it: no feels line ends in a hanging dot', () => {
+    const without = (...gone: string[]): Values => ({ ...day, get: (name: string) => (gone.includes(name) ? undefined : day.get(name as never)), count: day.count } as unknown as Values);
+    for (const layout of THREE) {
+      expect(text(give(now, layout, without('day[0].high')), 'hero')[2], layout).toBe('Feels like 62°');
+      expect(text(give(now, layout, without('day[0].low')), 'hero')[2], layout).toBe('Feels like 62°');
+      expect(text(give(now, layout, without('now.feels')), 'hero')[2], layout).toBe('High 84° · Low 57°');
+      expect(text(give(now, layout, without('now.feels', 'day[0].high')), 'hero').slice(0, 2), layout).toEqual(['64°', 'Light rain']);
+      for (const screen of [now, tonight, week]) {
+        for (const gone of ['place.state', 'place.time', 'place.date', 'wind.dir', 'wind.gust', 'hum.dew', 'sun.until', 'day[0].high', 'day[2].low', 'day[3].pop', 'hour[1].pop', 'now.feels']) {
+          for (const part of give(screen, layout, without(gone))) {
+            for (const piece of pieces(part)) expect(piece, `${screen.route} ${layout} ${part.name} without ${gone}`).not.toMatch(/^[·,]|[·,]$|·\s*·|undefined|null/);
+          }
+        }
+      }
+    }
+  });
+  it('the date line carries the word Showcase outside capture, and not in capture', () => {
+    expect(text(give(now, 'desktop', day, 'live'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM · Showcase');
+    expect(text(give(now, 'desktop', day, 'capture'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM');
+    expect(text(give(now, 'desktop', { ...day, get: day.get, recorded: '20261205T0639Z' }, 'live'), 'place')[1]).toBe('Thursday, June 18 · 7:42 PM · Recorded');
+    expect(text(give(now, 'iphone', day, 'live'), 'place')[1]).toBe('Thursday, June 18 · Showcase');
+  });
+  it('an absent note hides the note and its bar (R11); an absent value leaves its part out', () => {
+    const without = (...gone: string[]): Values => ({ ...day, get: (name) => (gone.includes(name) ? undefined : day.get(name)) });
+    const hero = named(give(now, 'desktop', without('now.note')), 'hero')!;
+    expect(pieces(hero).length).toBe(3);
+    expect(renderToStaticMarkup(createElement(Fragment, null, hero.content))).not.toContain('data-bar');
+    const parts = give(now, 'desktop', without('pres.value', 'hour[3].temp', 'wind.gust'));
+    expect(named(parts, 'reading:pressure')).toBeUndefined();
+    expect(named(parts, 'hour:3')).toBeUndefined();
+    expect(text(parts, 'reading:wind')).toEqual(['WIND', 'W 9', 'mph']);
+  });
+  it('Short keeps the hero block, the four readings, six hours and seven days; Glance keeps the temperature and the condition, with no control', () => {
+    const short = give(now, 'short').map((p) => p.name);
+    expect(short.filter((n) => n.startsWith('reading:')).length).toBe(4);
+    expect(short.filter((n) => n.startsWith('hour:')).length).toBe(6);
+    expect(short.filter((n) => n.startsWith('day:')).length).toBe(7);
+    expect(short).toContain('hero');
+    const glance = now.parts(props({ ...FRAMES.short!, layout: 'glance' }, day));
+    expect(glance.map((p) => p.name)).toEqual(['hero']);
+    expect(pieces(glance[0]!)).toEqual(['64°', 'Light rain']);
+    expect(glance.some((p) => p.press)).toBe(false);
+  });
+});
+
+describe('Tonight', () => {
+  it('the title block and the sentence on two lines, on the three layouts', () => {
+    for (const layout of THREE) {
+      const parts = give(tonight, layout);
+      expect(text(parts, 'title'), layout).toEqual(['Tonight', 'Denver, Colorado']);
+      expect(text(parts, 'headline'), layout).toEqual(['Rain ends by 10 PM. Clear overnight.', 'A sunny morning.']);
+      expect(parts.some((p) => p.press), layout).toBe(false);
+    }
+  });
+  it('Desktop and iPad: nine labelled points; iPhone: five', () => {
+    const nine = ['NOW 64°', '9 PM 61°', '11 PM 59°', '1 AM 58°', '3 AM 57°', '5 AM 57°', '7 AM 61°', '9 AM 68°', '11 AM 74°'];
+    const points = (layout: string) => give(tonight, layout).filter((p) => p.name.startsWith('hour:')).map((p) => pieces(p).join(' '));
+    expect(points('desktop')).toEqual(nine);
+    expect(points('ipad')).toEqual(nine);
+    expect(points('iphone')).toEqual(['NOW 64°', '12 AM 59°', '3 AM 57°', '6 AM 58°', '9 AM 68°']);
+  });
+  it('R15: the title reads Today when the nearest whole hour is from 4 AM to 3 PM', () => {
+    const at = (label: string): Values => ({ ...day, get: (name) => (name === 'hour[1].label' ? { text: label, spoken: label, raw: 0 } : day.get(name)) });
+    expect(text(give(tonight, 'desktop', at('4 AM')), 'title')[0]).toBe('Today');
+    expect(text(give(tonight, 'desktop', at('3 PM')), 'title')[0]).toBe('Today');
+    expect(text(give(tonight, 'desktop', at('4 PM')), 'title')[0]).toBe('Tonight');
+    expect(text(give(tonight, 'desktop', at('3 AM')), 'title')[0]).toBe('Tonight');
+  });
+});
+
+describe('This week', () => {
+  it('the title block, the sentence, and four rows a day with the chance of rain only where the value map gives one', () => {
+    for (const layout of THREE) {
+      const parts = give(week, layout);
+      expect(text(parts, 'title'), layout).toEqual(['This week', 'Denver, Colorado']);
+      expect(text(parts, 'headline'), layout).toEqual(['Warmest on Sunday.', 'Thunderstorms Monday afternoon.']);
+      expect([0, 1, 2, 3, 4, 5, 6].map((d) => text(parts, `day:${d}`)), layout).toEqual([['TODAY', '84°', '57°', '40%'], ['FRI', '86°', '58°'], ['SAT', '88°', '60°'], ['SUN', '91°', '62°'], ['MON', '85°', '59°', '60%'], ['TUE', '74°', '54°', '40%'], ['WED', '79°', '55°']]);
+      expect(parts.some((p) => p.press), `${layout}: a day is not a control (R17)`).toBe(false);
+    }
+  });
+});

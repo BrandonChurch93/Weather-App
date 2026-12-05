@@ -1,7 +1,50 @@
-// STAND-IN (`screen-week` in parts/PARTS.json): a plain block naming the screen.
-// The screen's owner replaces this file; README.md beside it says how.
-import { standInScreen } from './standIn';
+// Screen 3, This week (kit/spec/SCREENS.md 4): the title block and four rows
+// of type under each pillar: day, high, low, chance of rain. The pillars and
+// their icons are the world's. A day is not a control (R17).
+import { copy } from '../copy';
+import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
+import { DayColumn } from './shared/DayColumn';
+import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 
-export const STAND_IN = true;
+type Size = 'desktop' | 'ipad' | 'iphone';
 
-export default standInScreen('week', 'This week');
+/** The columns of type, reference px: first centre, step, top of the rows, width, and the tops of the four rows inside. Each day's type is centred on its own plate as the approved pictures draw it. */
+const COLUMNS: Record<Size, { first: number; step: number; y: number; width: number; rows: readonly [number, number, number, number] }> = {
+  desktop: { first: 236, step: 156.4, y: 668, width: 110, rows: [2, 17.5, 39.5, 58.5] },
+  ipad: { first: 180, step: 138.7, y: 716, width: 100, rows: [2, 19.5, 39.5, 57.5] },
+  iphone: { first: 42, step: 51.3, y: 699, width: 48, rows: [1.5, 16.5, 36, 52] },
+};
+const BLOCK: Record<Size, readonly [number, number]> = { desktop: [50, 124], ipad: [44, 118], iphone: [20, 120] };
+
+function parts(props: ScreenProps): ScreenPart[] {
+  const { frame, values } = props;
+  const layout = frame.layout;
+  if (layout === 'short' || layout === 'glance') {
+    return titleBlock(props, { x: frame.margin, y: frame.top + frame.px(layout === 'short' ? 56 : 0), space: 'frame' }, TITLE_ROWS.iphone, copy.title.thisWeek, layout === 'short' ? 'week.summary' : null);
+  }
+  const out = titleBlock(props, { x: BLOCK[layout][0], y: BLOCK[layout][1] }, TITLE_ROWS[layout], copy.title.thisWeek, 'week.summary');
+  if (props.state.bare) return out;
+  const col = COLUMNS[layout];
+  for (let d = 0; d < 7 && d < values.count('day'); d += 1) {
+    const name = values.get(`day[${d}].name`);
+    if (!name) continue;
+    out.push({
+      name: `day:${d}`,
+      group: 'days',
+      at: { x: col.first + d * col.step - col.width / 2, y: col.y, width: col.width, height: 74 },
+      content: (
+        <DayColumn frame={frame} name={name} high={values.get(`day[${d}].high`)} low={values.get(`day[${d}].low`)} pop={values.get(`day[${d}].pop`)} lit={d === 0} width={col.width} form="stack" rows={col.rows} />
+      ),
+    });
+  }
+  return out;
+}
+
+const week: ScreenDefinition = {
+  route: 'week',
+  title: copy.screen.thisWeek,
+  standIn: false,
+  parts,
+};
+
+export default week;
