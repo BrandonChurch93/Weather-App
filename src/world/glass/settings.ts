@@ -160,6 +160,10 @@ export const GLASS = {
   fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
+  // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
+  // wall shows on the straight ray; floor: the share of the wall's floor of sky light that the mass's cover takes off;
+  // inner: the share of the inner wall's mirror that it takes off. Starting numbers (1: all).
+  seamMass: { wall: 1, floor: 1, inner: 1 },
   radiusBlendM: 0.03, // over what distance a face's radius turns from one lobe's to the next through a seam
   meshDetail: 44, // starting number
   ontoShape: 4, // starting number: the steps that move a drawn point of the large cloud from its mesh onto the lobes' smooth shape

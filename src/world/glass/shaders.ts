@@ -391,18 +391,28 @@ const VAPOUR_RAY = /* glsl */ `
   vec3 vapourFrom = P2, vapourDir = dc;
   if(uArrival.x < 1.0){ vapourFrom = mix(Wp, P2, uArrival.x); vapourDir = safeNormalize(mix(V, dc, uArrival.x)); }
 `;
-const WALL_VAPOUR = /* glsl */ `
-    if(uArrival.x < 1.0){
+// The wall of the large cloud reads the vapour on the straight sight line from its face, where the ray cannot enter
+// the hollow. `when` is the text's own test: at a seam (the glass runs on into the body behind it, and the wall
+// stood as a dark line of bare sky across the mass) and, in a text that reads its arrival, while the glass clouds.
+const wallVapour = (when: string, arrival: boolean): string => /* glsl */ `
+    vec4 wallVap = vec4(0.0);
+    if(${when}){
 #if VAPOUR_AT == 2
       gl_FragColor = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy)); return;
 #elif VAPOUR_AT == 3
       gl_FragColor = vec4(length(Wp - cameraPosition) - uVHalfRef, 0.0, 0.0, 1.0); return;
 #elif VAPOUR_AT == 1
-      vapourAlone = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(Wp - cameraPosition) - uVHalfRef);
+      wallVap = vapourLift(uVHalf, uVHalfKey, suv, uVHalfSize, length(Wp - cameraPosition) - uVHalfRef);
 #else
-      vapourAlone = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy));
+      wallVap = marchVapour(Wp, V, uVSteps, ign(gl_FragCoord.xy));
 #endif
     }
+${arrival ? '    if(uArrival.x < 1.0) vapourAlone = wallVap;\n' : ''}    massCover = wallVap.a;
+`;
+// A seam before the mass (the lead's order, Dec 5, 2026: a front lobe before a back one reads as one body, a bright
+// rim and no dark line beside it across the mass). The seam's wall shows the mass behind it on the straight ray.
+const SEAM_MASS_WALL = /* glsl */ `
+    seen = seen * (1.0 - wallVap.a * seamAt * uSeamMass.x) + wallVap.rgb * (seamAt * uSeamMass.x);
 `;
 
 // The end of a text that reads its arrival. Whole (both 1) takes no line of it. The glass clears from its core
@@ -435,7 +445,7 @@ ${own.vapour === 'march' ? '#define VAPOUR_HALF\n' : '' /* the vapour's own word
 varying vec3 vWp, vN; varying float vR;
 ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' : ''}${own.gleam ? gleamText(own.gleam).slice(1) : ''}uniform sampler2D uBehind, uBack; uniform vec2 uRT; uniform mat4 uViewProj;
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.arrival ? 'uniform vec3 uArrival;\n' : ''}uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
+${own.arrival ? 'uniform vec3 uArrival;\n' : ''}${ownShape ? 'uniform vec3 uSeamMass;\n' : ''}uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
@@ -692,6 +702,7 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   whole = mix(uLineBreak.x, 1.0, smoothstep(uLineBreak.z, uLineBreak.w, uneven.y));
 #endif
   float seamAt = 0.0;
+  float massCover = 0.0; // the vapour's cover behind this pixel (the large cloud's; none elsewhere)
   float sunFar = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
@@ -762,6 +773,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float dn = max(-Ns.y, 0.0);
   // The wall's own floor of sky light does not stop short where the hollow begins (it left a hard dark band between
   // there and the second line): it runs on and fades into the second line.
+  float skyFloor = mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) * skyFace(Ns); // the wall's floor of sky light, by itself (a seam before the mass takes it off)
   float skyShare = (mix(shp.x, shp.x * firstCrisp(place), dn) * step(place, 1.0) + mix(uLineShares.x, uSkyUnder, dn) * (1.0 - smoothstep(1.0, uLineSecond.x, place)) + (uSkyLine.y * shp.y + uSkyLine.z * shp.z) * (1.0 - dn)) * skyFace(Ns) + uSkyLine.w * smoothstep(uLineSecond.x, uLineSecond.x + uLineSecond.y, place);
   // The sun stands behind the body: its light crosses the glass and comes out in the first line on the side of the
   // outline that faces away from it, a narrow warm line there with a named share of its shoulder. The sun's own light, zero when light() gives none.
@@ -776,7 +788,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);
   sunFar = uSunFar.x * (safePow(farAt, uSunFar.y) * shp.x * mix(firstCrisp(place), 1.0, uSunFar.z) * step(place, 1.0) + safePow(farAt, uSunFill.z) * uSunFill.x * (1.0 - smoothstep(1.0 - uSunFill.y, 1.0, place)));
 ${own.arrival ? VAPOUR_RAY.slice(1) : ''}  if(dot(dc, dc) < 0.5){
-${own.arrival && ownShape ? WALL_VAPOUR.slice(1) : ''}    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
+${ownShape ? wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', own.arrival === true).slice(1) : ''}    // The ray cannot leave the wall into the hollow: it is thrown back by the inner wall, crosses the wall again
     // and leaves by the outer face further round. By the shell's symmetry the way out is as long as the way in.
     vec3 dr = reflect(dg, N2);
     vec3 P3r = P2 + dr * t1; vec3 N3r = safeNormalize(P3r - C);
@@ -792,7 +804,7 @@ ${own.arrival && ownShape ? WALL_VAPOUR.slice(1) : ''}    // The ray cannot leav
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
     seen = mix(seen, texture2D(uBehind, suv).rgb, seamAt * uSeamThrough);
 #endif
-    trans = seen;
+${ownShape ? SEAM_MASS_WALL.slice(1) : ''}    trans = seen;
     path += t1;
   } else {
 #if ROUTE == 1
@@ -808,6 +820,7 @@ ${own.arrival && ownShape ? WALL_VAPOUR.slice(1) : ''}    // The ray cannot leav
     vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
+    massCover = vp.a;
 ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     path += t1;
 #elif ROUTE == 2
@@ -862,6 +875,7 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     vec4 vp = marchVapour(${own.arrival ? 'vapourFrom, vapourDir' : 'P2, dc'}, uVSteps, ign(gl_FragCoord.xy));
 #endif
     trans = trans * (1.0 - vp.a) + vp.rgb;
+    massCover = vp.a;
 ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
 #endif
     // The inner wall mirrors the sky too: the second rim line of a thick shell, one wall inside the first.
@@ -870,6 +884,11 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     // not at grazing: the mirror strength is read by the angle the ray would leave at, in the hollow.
     float ct2 = sqrt(max(1.0 - uIor * uIor * (1.0 - ci2 * ci2), 0.0));
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
+#if OWN_SHAPE == 1
+    // At a seam before the mass there is no hollow's edge to mirror the sky: the inner wall's mirror (it stood as the
+    // dark line beside the seam's bright one) falls off by the mass's cover behind it.
+    F2 *= 1.0 - seamAt * massCover * uSeamMass.z;
+#endif
     // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
     vec3 ri = reflect(dg, N2);
     vec3 Nri = safeNormalize(P2 + ri * t1 - C);
@@ -877,6 +896,10 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     if(dot(ro, ro) < 0.5) ro = reflect(ri, -Nri);
     refl2 = env(ro) * uSheen;
   }
+#endif
+#if OWN_SHAPE == 1 && ROUTE == 0
+  // So does the wall's own floor of sky light (a pale band along the seam, over the mass).
+  skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
