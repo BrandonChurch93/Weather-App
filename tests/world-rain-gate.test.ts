@@ -15,6 +15,18 @@ describe('the rain is drawn while the frame holds a rain object', () => {
     expect(lines).toContain("if (part === 'water' && rainHere) r.render(pass.name === 'stamp' ? sRing : sCrown, c);");
   });
 
+  // MOTION 9.1 and 9.2: nothing new is born once unform starts; what is in the air finishes its fall. The frame's
+  // rain object goes untouched to the rain's own reader (src/world/weather/setup.ts); the crowns and the rings
+  // follow the same births.
+  it('the frame\'s rain object is handed to the rain\'s reader once a frame, after the air', () => {
+    const call = "rainBirthsNow = updateRainWeather(rainOwn, frame.objects.find((object) => object.part === 'rain'), { bars: frame.motionBars, loopSeconds: loopSec });";
+    expect(lines).toContain(call);
+    expect(lines.indexOf(call)).toBe(lines.findIndex((line) => line.startsWith('updateRainUniforms(rainOwn,')) + 2);
+    expect(pipeline).toContain('uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uCrownLife:');
+    expect(lines).toContain('if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;');
+    expect(lines).toContain('ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, MOTION.S, ringData);');
+  });
+
   it('only the bow still waits on the sculpture', () => {
     const gated = lines.filter((line) => line.startsWith('if (') && line.includes('sculptureHere'));
     expect(gated).toEqual(["if (part === 'rainbow' && sculptureHere && pass.frame.air.kind === 'rainbow') {"]);
