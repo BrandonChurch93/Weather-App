@@ -19,12 +19,21 @@ describe('the rain is drawn while the frame holds a rain object', () => {
   // rain object goes untouched to the rain's own reader (src/world/weather/setup.ts); the crowns and the rings
   // follow the same births.
   it('the frame\'s rain object is handed to the rain\'s reader once a frame, after the air', () => {
-    const call = "rainBirthsNow = updateRainWeather(rainOwn, frame.objects.find((object) => object.part === 'rain'), { bars: frame.motionBars, loopSeconds: loopSec });";
+    const call = "rainBirthsNow = updateRainWeather(rainOwn, rain, { bars: frame.motionBars, loopSeconds: loopSec, reducedMotion: frame.reducedMotion === true });";
     expect(lines).toContain(call);
-    expect(lines.indexOf(call)).toBe(lines.findIndex((line) => line.startsWith('updateRainUniforms(rainOwn,')) + 2);
-    expect(pipeline).toContain('uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uCrownLife:');
+    expect(lines.indexOf(call)).toBe(lines.findIndex((line) => line.startsWith('updateRainUniforms(rainOwn,')) + 3);
+    expect(lines[lines.indexOf(call) - 1]).toBe("const rain = frame.objects.find((object) => object.part === 'rain');");
+    expect(pipeline).toContain('uniforms: { ...envU, ...slotU, uBirths: rainOwn.uBirths, uPlace: rainOwn.uPlace, uCrownLife:');
     expect(lines).toContain('if (!moved && ringsAt === loop && rainBirthsNow === BIRTHS_WHOLE) return;');
     expect(lines).toContain('ringGeo.instanceCount = ringStamps(rainBirthsNow === BIRTHS_WHOLE ? hits : hits.filter((hit) => slotBorn(slots.list[hit.id], loop, loopSec, rainBirthsNow)), loop, loopSec, MOTION.S, ringData);');
+  });
+
+  // The place: the rain stands where its object stands (the rain's holder uPlace, metres from the sculpture's axis);
+  // the stamps stay about the axis and the water reads them at the place.
+  it('the rain and its rings stand at the rain object\'s place', () => {
+    expect(lines).toContain('rainOwn.uPlace.value.set(rain?.at.position[0] ?? 0, rain?.at.position[2] ?? 0);');
+    expect(lines).toContain('ringRect.x = rainOwn.uPlace.value.x; ringRect.y = rainOwn.uPlace.value.y;');
+    expect(pipeline).toContain('uniforms: { uRingRect: { value: ringStampRect }, uReach:');
   });
 
   it('only the bow still waits on the sculpture', () => {
