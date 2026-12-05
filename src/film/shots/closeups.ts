@@ -4,9 +4,9 @@
 // the phone and pulls out of its screen (joins, not cuts).
 
 import { cueFrame, shotAt } from '../timeline';
-import { CLOSEUP, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
-import {
-  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, drift, emptyLayer, fillsHeight, lerp, paneHeightAt, phoneBody, phonePane, placed, share, sizeOf, state, swell, widening,
+import { STAGE, CAMERA, CLOSEUP, FILM_PAGE, HAND_DISTANCE_M, HAND_LENS_MM } from '../settings';
+import { BAR_FRAMES,
+  APP_STAND_IN, CENTRE, WHOLE_FRAME, addressOf, beatFrame, emptyLayer, fillsHeight, lerp, paneHeightAt, phoneBody, phonePane, placed, share, sizeOf, state, swell, widening,
   type Rect, type ShotState,
 } from './common';
 import { streetFrame } from './street';
@@ -14,9 +14,18 @@ import { streetFrame } from './street';
 /** The frame the bow lands on in the last shot: 43.3. From it the frame pulls back. */
 export const PULL_BACK_FROM = '43.3';
 
-/** The close framing of the desktop pane, with the slow push from the shot's first frame. */
-export function closePane(frame: number, fromFrame: number): Rect {
-  const scale = CLOSEUP.scale * drift(frame, fromFrame);
+/** The shots of the fast run on bar 40: one beat each, pushed 2% a beat. */
+const RUN = ['closeups:run', 'closeups:run2', 'closeups:run3', 'closeups:run4'];
+
+/** How far a close-up's one move has come: a push of 4% a bar from the shot's first frame, 2% a beat in the run (starting numbers). */
+export function closePush(frame: number, fromFrame: number, startsOn: string | null = null): number {
+  const perBar = startsOn !== null && RUN.includes(startsOn) ? CAMERA.closeup.runPushPerBeat * 4 : CAMERA.closeup.pushPerBar;
+  return 1 + (perBar * Math.max(0, frame - fromFrame)) / BAR_FRAMES;
+}
+
+/** The close framing of the desktop pane, with the shot's push from its first frame. */
+export function closePane(frame: number, fromFrame: number, startsOn: string | null = null): Rect {
+  const scale = CLOSEUP.scale * closePush(frame, fromFrame, startsOn);
   return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, CLOSEUP.centre, CENTRE);
 }
 
@@ -31,7 +40,7 @@ export function shotState(frame: number): ShotState {
       address: addressOf('now', { kind: 'thunderstorm', size: 'desktop' }),
       appFrame: sizeOf('desktop'),
       interface: false,
-      camera: { move: 'close', lensMm: null, distanceM: null, share: share(frame, cueFrame('closeups:first'), shot.to_frame - 1), pane: closePane(frame, cueFrame('closeups:first')) },
+      camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, cueFrame('closeups:first')), share: share(frame, cueFrame('closeups:first'), shot.to_frame - 1), pane: closePane(frame, cueFrame('closeups:first')) },
       layer,
     });
   }
@@ -43,7 +52,7 @@ export function shotState(frame: number): ShotState {
       address: addressOf('now', { kind: shot.kind, size: 'desktop' }),
       appFrame: sizeOf('desktop'),
       interface: false,
-      camera: { move: 'close', lensMm: last ? 85 : null, distanceM: null, share: share(frame, shot.from_frame, (last ? landing : shot.to_frame) - 1), pane: closePane(frame, shot.from_frame) },
+      camera: { move: 'close', lensMm: CAMERA.closeup.lensMm, distanceM: CAMERA.closeup.distanceM / closePush(frame, shot.from_frame, shot.starts_on), share: share(frame, shot.from_frame, (last ? landing : shot.to_frame) - 1), pane: closePane(frame, shot.from_frame, shot.starts_on) },
       layer,
     });
   }
@@ -53,13 +62,13 @@ export function shotState(frame: number): ShotState {
   if (frame < desktop) {
     // The pull back: 85 mm widening to 50 mm, to the framing of desktop Now.
     const t = swell(share(frame, landing, desktop));
-    const scale = Math.exp(lerp(Math.log(CLOSEUP.scale * drift(landing, shot.from_frame)), 0, t));
+    const scale = Math.exp(lerp(Math.log(CLOSEUP.scale * closePush(landing, shot.from_frame)), 0, t));
     const pane = placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale, { x: 0.5, y: lerp(CLOSEUP.centre.y, 0.5, t) }, CENTRE);
     return state(frame, 'closeups', shot.shot, {
       address: addressOf('now', { kind: shot.kind, size: 'desktop' }),
       appFrame: sizeOf('desktop'),
       interface: false,
-      camera: { move: 'pull back', lensMm: lerp(85, 50, t), distanceM: null, share: share(frame, landing, desktop), pane },
+      camera: { move: 'pull back', lensMm: lerp(CAMERA.closeup.lensMm, 50, t), distanceM: null, share: share(frame, landing, desktop), pane },
       layer,
     });
   }
@@ -67,6 +76,11 @@ export function shotState(frame: number): ShotState {
     // The pane narrows: iPad size on `closeups:ipad`, the phone's on `closeups:iphone`.
     const u = 1 - swell(share(frame, desktop, iphone));
     const size = frame === cueFrame('closeups:ipad') ? widening(0.5) : widening(u);
+    if (frame > desktop) {
+      // The frosted stage shows round the pane again as it narrows; its corner goes from the desktop's to the phone's.
+      layer.stage = { corner: (lerp(STAGE.corner.desktop, STAGE.corner.iphone, share(frame, desktop, iphone)) * FILM_PAGE.height) / size.height };
+      layer.standIns = ['frosted stage', APP_STAND_IN];
+    }
     return state(frame, 'closeups', shot.shot, {
       address: addressOf('now', { kind: shot.kind, size: size.size }),
       appFrame: { width: size.width, height: size.height },
