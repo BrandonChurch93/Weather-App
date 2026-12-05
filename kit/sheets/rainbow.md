@@ -163,11 +163,11 @@ Ranks on this screen: the showcase is the hero (large); platform icons and hour 
 | Aspect | What the kit says | Source |
 |---|---|---|
 | What it is | Every landing drop is the same drop that fell, by its number; a ring starts where and when its thread ends. A ring is a short train of unequal crests that spreads and weakens | `kit/03-METHOD.md`, 3. Water |
-| 0.5 to 1.2 mm drop | Dimple, 3 crests, to 5 cm, 1 s | `kit/spec/MOTION.md`, 2.2 The water |
-| 1.2 to 2 mm drop | Low crown 6 to 15 mm wide, 3 to 6 mm tall; 4 crests, to 20 cm, 2 s | `kit/spec/MOTION.md`, 2.2 The water |
-| 2 mm and over | Tall crown 20 to 35 mm wide, 8 to 15 mm tall; jet 10 to 30 mm; 5 to 6 crests, to 0.5 m, 3 to 4 s | `kit/spec/MOTION.md`, 2.2 The water |
-| Speed | Ring front 0.23 to 0.30 m/s real, 0.115 to 0.15 shown | `kit/spec/MOTION.md`, 2.2 The water |
-| Floating bead | 1 landing in 8 leaves a floating bead for 0.3 to 1.5 s | `kit/spec/MOTION.md`, 2.2 The water |
+| 0.5 to 1.2 mm drop | A dimple and a bright point; no crown; 3 crests, seen out to 5 cm, gone in 1 s real | `kit/spec/MOTION.md`, 2.2 The water |
+| 1.2 to 2 mm drop | A low crown 6 to 15 mm wide, 3 to 6 mm tall; 4 crests, seen out to 20 cm, gone in 2 s real | `kit/spec/MOTION.md`, 2.2 The water |
+| 2 mm and over | A tall crown 20 to 35 mm wide, 8 to 15 mm tall; a jet rises 10 to 30 mm; 5 or 6 crests, seen out to 0.5 m or more, gone in 3 to 4 s real | `kit/spec/MOTION.md`, 2.2 The water |
+| Speed | The front runs at 0.23 to 0.30 m/s real, 0.115 to 0.15 m/s shown at S 0.5 | `kit/spec/MOTION.md`, 2.2 The water |
+| Floating bead | On about 1 impact in 8 a bead or a bubble is left floating for 0.3 to 1.5 s real (starting numbers) | `kit/spec/MOTION.md`, 2.2 The water |
 | How drawn | Stamped squares into the top-down slope texture (1024x1024 desktop, 512x512 iPad and iPhone, the 2 m square under and round the sculptures) from the list of drops alive at this frame; nothing carried from the frame before | `kit/03-METHOD.md`, 3. Water |
 | Crowns | A ring of 16 segments of thin glass (`light glass`); rises, breaks into 3 to 6 beads on plain arcs; largest drops raise a thin jet that sheds one bead. All formulas of age | `kit/03-METHOD.md`, 3. Water |
 | Bow's foot | On desktop a `ring` spreads from the bow's foot at the landing of `bow.shoot` | `kit/spec/MOTION.md`, 3.6 (Events) |
@@ -183,7 +183,7 @@ Ranks on this screen: the showcase is the hero (large); platform icons and hour 
 |---|---|---|
 | What it is | One flat sea to the horizon, dark and near still; slope from three sources added: the wind's waves, the rings of drops, the wake of things that touch it | `kit/03-METHOD.md`, 3. Water |
 | Wind waves | 64 waves from a wind-sea spectrum, seeded headings and phases, summed into a 256x256 tiling slope texture each frame, laid at two scales; each wave's rate rounded to a whole number of turns in the loop | `kit/03-METHOD.md`, 3. Water |
-| Sea state at the moment | Wind 4 to 12 mph row: longest wave 0.40 m, height 5 to 10 mm, a few glassy crests from 8 mph; at least five trains 20° to 35° either side of the wind | `kit/spec/MOTION.md`, 2.2 The water |
+| Sea state at the moment | Wind 4 to 12 mph row: longest wave 0.40 m, height 5 to 10 mm, crests none below 8 mph, then a few glassy ones; at least five trains, spread 20° to 35° either side of the wind | `kit/spec/MOTION.md`, 2.2 The water |
 | Mirror | The scene drawn once more, mirrored in the water plane, at half size (sculptures, rain, bolt); sky from the panorama. Far off the mirror is read 4 times along the up-and-down line with fixed offsets | `kit/03-METHOD.md`, 3. Water |
 | Glass meets water | A rim 3 mm wide where water climbs the glass; darker close under a platform; the part under the surface is seen bent and dim | `kit/03-METHOD.md`, 3. Water |
 | Laws | One sea and one sky, never cut, reset or redrawn from the start | `kit/spec/MOTION.md`, 9.2 Laws for every move (M11) |
@@ -203,7 +203,7 @@ Ranks on this screen: the showcase is the hero (large); platform icons and hour 
 | No bow in the sky | On Now the panorama holds no rainbow and no halo; those belong to the sculpture (SP26) | `kit/03-METHOD.md`, 4. Sky and light; `config/showcase.json`, settled |
 | One light | `light()` returns the direct light, zenith light, horizon light, light the sea throws up and up to 4 short-lived lights. Every material and the water call it and nothing else | `kit/03-METHOD.md`, 4. Sky and light |
 | The look of the light | A low warm light from screen left, a deep blue fill from above, a rose band; no key, fill or rim lamp | `kit/04-LOOK.md`, 3. The light |
-| Motion | The evening cloud billows (a stream); glow ±3% | `kit/spec/MOTION.md`, 3.6 (Ambient); 2.3 The sky and the light |
+| Motion | The evening cloud billows; the glow round the sun's disc breathes ±3% (cycle, 1 per loop) | `kit/spec/MOTION.md`, 3.6 (Ambient); 2.3 The sky and the light |
 | Event `sunbreak` | Direct light on the sculpture and water rises 15% over 2 beats, holds 2 beats, eases back over 4 beats; reduced motion: half strength. Rate: see section 10, Q4 | `kit/spec/MOTION.md`, 2.3 The sky and the light |
 | Named fallback | Same sun, moon and stars; air from a table made ahead for sun heights from 18° below to 90° above in steps of 2°; sky clouds as two drifting layers of tiling texture | `kit/03-METHOD.md`, 4. Sky and light |
 | Tests | `sun-place` (within 0.25°), `one-light`, `sky-steady`, `dusk-order`, `level-horizon`, `upright-edges` | `kit/03-METHOD.md`, 4. Sky and light |
@@ -307,7 +307,7 @@ Positions are CSS px of the reference frame. Full pixel list: `kit/spec/SCREENS.
 | Hours (iPad adds): "2 AM" "58°"; "3 AM" "57°"; "4 AM" "57°"; "5 AM" "57°"; "6 AM" "58°"; "7 AM" "61°"; the "NOW" mark on iPad and iPhone | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Readings: "WIND" "W 9 mph" "Gusts 17"; "HUMIDITY" "71%" "Dew point 54°"; "PRESSURE" "29.92 in" "Steady"; "SUNSET" "8:30 PM" "In 48 min" (third lines on desktop only) | `kit/spec/SCREENS.md`, Screen 1. Now |
 | Week: "TODAY" 84°/57°; "FRI" 86°/58°; "SAT" 88°/60°; "SUN" 91°/62°; "MON" 85°/59°; "TUE" 74°/54°; "WED" 79°/55° | `kit/spec/SCREENS.md`, Screen 1. Now |
-| Address: Now is route `/`; queries `kind`, `time`, `size`, `chrome`, `mode=capture`, `diag`, `data` | `kit/spec/SCREENS.md`, 3. The journey, Addresses |
+| Address: Now is route `/` with `place`; queries a builder uses here: `kind`, `time`, `size`, `chrome`, `state`, `mode` (`live`, `autopilot`, `capture`, `probe`), `diag`, `data` (`live`, `showcase`). Any of `kind`, `time` or `data=showcase` puts the app in Showcase mode | `kit/spec/SCREENS.md`, 3. The journey, Addresses |
 | Gestures a 3D builder must leave room for: R10 (pointer drag turns the view), R50 (ring drag turns the hours; a sideways swipe outside the ring's band is place to place) | `kit/spec/SCREENS.md`, Screen 1. Now; `kit/spec/MOTION.md`, 9.2 Laws for every move (M11) |
 | States no picture shows: `kit/spec/SCREENS.md`, 5. States no picture shows (read there; not copied) | `kit/spec/SCREENS.md`, 5. States no picture shows |
 
@@ -349,8 +349,8 @@ Showcase mode reads only authored files that ship with the app, with no outside 
 | Glow | `look.bloom`: threshold 1.0, strength 0.15, radiusShare 0.04, maxVeil 0.03; test `no-veil` | `config/showcase.json`, look; `kit/04-LOOK.md`, 6. Glow |
 | Grain and banding | `look.grain.sd` 0.5, `look.dither.steps` 1, `look.bandMaxRunPx` 24; grain from the seed and the frame number; tests run on the view `raw`; test `no-banding` | `config/showcase.json`, look; `kit/04-LOOK.md`, 7. Grain and banding |
 | Samples | `tiers.final.samples` 1 | `config/showcase.json`, tiers; `kit/04-LOOK.md`, 8. Samples |
-| Depth of field | On the three Now pictures the sculpture, the ring and the plates are sharp; the far sea and horizon are soft (`camera.farSoftPx`) | `kit/04-LOOK.md`, 4. The lens and camera |
-| What sells it | Glass that bends and has thickness; weather that falls and lands; the inner vapour; the sea and sky | `kit/04-LOOK.md`, 2. What sells the subject |
+| Depth of field | On the three Now pictures the sculpture, the ring and the plates are all sharp and only the far sea is a little soft; the one number is `camera.farSoftPx.<layout>` | `kit/04-LOOK.md`, 4. The lens and camera |
+| What sells it | Four things, in this order: glass that reads as thick cast glass; weather that falls and lands; an inner volume of vapour; a sea that carries the image of the sculpture, under a sky with a real sun or moon in the right place | `kit/04-LOOK.md`, 2. What sells the subject |
 | Panels | A panel is the scene behind it, blurred and lifted to a blue grey (search field about rgb(41, 48, 73)), with a lit upper rim and a soft shadow, never a flat dark box | `kit/04-LOOK.md`, 5. Exposure, tone and colour |
 | Diagnostic views and the ladder | Read there; not copied | `kit/04-LOOK.md`, 9. Diagnostic views; 10. The ladder |
 
@@ -369,7 +369,7 @@ Settled points that name this unit's keys. A settled point is never raised as a 
 | SP24 | The ring is a true circle of radius 183 px (`ipad-01`) | `config/showcase.json`, settled; `kit/spec/SCREENS.md`, 12 (row 24) |
 | SP26 | The bow and the halo are the sculpture's own (`showcase-rainbow` among its keys) | `config/showcase.json`, settled; `kit/spec/MOTION.md`, 3.6 |
 | SP35 | Plates change size between layouts only inside a move | `config/showcase.json`, settled; `kit/spec/MOTION.md`, 12.3 The ring and the plates |
-| SP20 (`settledAll`) | Laws M1 to M11 hold; no picture shows motion | `config/showcase.json`, settledAll; `kit/spec/MOTION.md`, 1.2 The motion laws |
+| SP20 (`settledAll`) | Laws M1 to M11 of `kit/spec/MOTION.md`; sections 4 and 9 of `kit/spec/SCREENS.md` (the pictures show no motion, no hover, pressed or focus look, no move between sizes) | `config/showcase.json`, settledAll; `kit/spec/SCREENS.md`, 12 (row 20) |
 | SP27 (`settledAll`) | Round glass is true circles | `config/showcase.json`, settledAll; `kit/spec/MOTION.md`, 12.6 |
 
 ## 8. Budgets and determinism rules that bind it
@@ -413,7 +413,7 @@ Settled points that name this unit's keys. A settled point is never raised as a 
 | Close-up fill 0.55 to 0.9 | Framing checks | `kit/02-SUBJECT.md`, Framing checks |
 | Data: the twelve hours test; each kind yields its row; words and numbers equal the picture's list | 10.5, 10.10, 10.11 | `kit/spec/DATA.md`, 10.5 Denver's hours and week; 10.11 Tests for the whole section |
 | No outside call; repeatable; same path | 1.4 | `kit/spec/DATA.md`, 1.4 How Showcase mode is pinned with no outside call |
-| Numbers that agree: tests 1 to 9, 14, 15, 18, 21, 23, 25, 27, 28, 39 touch Now | 7 | `kit/spec/SCREENS.md`, 7. Numbers that must agree |
+| Numbers that agree: every row of that table that names a value shown on Now (read there; the rows are not copied) | 7 | `kit/spec/SCREENS.md`, 7. Numbers that must agree |
 | Legibility 4.5 to 1 | 8 | `kit/spec/SCREENS.md`, 8. Type, spacing and legibility over live weather |
 | Machine checks before any critic: `npm run build`, `npm run strict`, `npm run determinism`, `npm run budget`, approved pictures unchanged, `no-debug-pixels`, `fonts-first`, stand-in count | Machine checks | `kit/07-QUALITY-BAR.md`, Machine checks |
 | Lenses: R1 Match, R3 Surface and detail (a rainbow on the wrong side of the sky is a named fault), R4 Motion (judged on the clip), R8 Interface. Clocked rounds R1, R3 and R4 run on `rainbow` in Phase 3 | The critics | `kit/07-QUALITY-BAR.md`, R1, R3, R4, R8; Rounds and their limits |
@@ -423,7 +423,7 @@ Settled points that name this unit's keys. A settled point is never raised as a 
 
 ## 10. Open questions
 
-Each cites both places and is not resolved here (lead's brief for this sheet, Dec 4, 2026, 11:50 PM MT).
+Each cites both places and is not resolved here (lead's brief for this sheet, Dec 4, 2026, 11:50 PM MT). Which file wins where two differ is in `kit/00-README.md`, Which file wins.
 
 | No. | The question | The two places |
 |---|---|---|
@@ -441,5 +441,5 @@ Each cites both places and is not resolved here (lead's brief for this sheet, De
 | Q12 | UNKNOWN: each hour sculpture's and each list icon's drawn size in CSS px on each layout (Phase 2) | `kit/spec/MOTION.md`, 11.3 What is still unknown |
 | Q13 | Not measured: `camera.farSoftPx` 4, 4, 3 (set on the look sample); the focal lengths are soft to about 15% | `kit/spec/MOTION.md`, 12.1 What the camera fixes; 12.2 Now; Open measurements in section 12 |
 | Q14 | UNKNOWN: every frame rate on a real iPhone or iPad, and what any budget costs on a real card | `kit/03-METHOD.md`, 16. Devices and budgets; The live picture |
-| Q15 | UNKNOWN: legibility of bright kinds at noon on iPhone, tested in Phase 3 (it is this unit's type over a bright sky that proves the means) | `kit/spec/SCREENS.md`, 8. Type, spacing and legibility over live weather; `kit/08-BUILD-ORDER.md`, Phase 3 · The look sample |
+| Q15 | UNKNOWN: whether composition and the soft shade are enough in `blizzard`, `fog` and `snow` at noon on iPhone; Phase 3 (the look sample) runs the test on those three with the interface over them | `kit/spec/SCREENS.md`, 8. Type, spacing and legibility over live weather; `kit/08-BUILD-ORDER.md`, Phase 3 · The look sample |
 | Q16 | Every number marked "starting number" or "(start)" on this sheet is open until the eye on the look sample tunes it | `kit/spec/MOTION.md`, 11.3 What is still unknown |
