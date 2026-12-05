@@ -50,9 +50,9 @@ export const PLATE = {
   /** The share of the thickness under the resting water. The stage stands the plate's foot on the water; the drawer lowers it by this. */
   draughtShare: 0.33,
   /** Shares of the plate's width: the rolled rim's width, how far the dished top lies under the rim's crown, where the fine ring lies inside the outer edge, and the ring's width and height. */
-  rimWidthShare: 0.05, dishDepthShare: 0.012, ringAtShare: 0.075, ringWidthShare: 0.012, ringHeightShare: 0.003,
+  rimWidthShare: 0.085, dishDepthShare: 0.012, ringAtShare: 0.11, ringWidthShare: 0.012, ringHeightShare: 0.003,
   /** The foot's rounding radius as a share of the thickness. */
-  footRoundShare: 0.25,
+  footRoundShare: 0.45,
   /** The side wall is flat from this share of a rounding's radius past each rounding (so the wall is seen through, not turned over). */
   wallLipShare: 0.25,
   /**
@@ -77,7 +77,10 @@ export const PLATE = {
    * - `ripple`: a soft ring of ripples in the top's mirror about the middle: the most slope, the wavelength and the
    *   reach as shares of the plate's width. Starting numbers, by eye against the same two pictures.
    */
-  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 8, rimThin: 7,
+  // The lead's D145 (plates dark slabs with a thin line, nearly gone on iPhone): the rolled rim wider (0.05 to 0.085 of the
+  // width), the foot rounder (0.25 to 0.45 of the thickness) and the lines broader (rimThin 7 to 3, rim 8 to 5), so the rim
+  // reads thick, bright and round and the wall is a dark band between two bright ones, not one flat band.
+  edgeLight: 0.05, edgeFootShare: 0.15, edgeTimes: 2.0, rim: 5, rimThin: 3,
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
