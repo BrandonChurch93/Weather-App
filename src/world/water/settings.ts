@@ -5,39 +5,40 @@ export const RINGS = {
   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
   crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2], heightM: [0.00012, 0.0003, 0.0008],
   crestGapM: 0.017, squareM: 2.0, // METHOD 3: the 2 m square
-  // The front's radius as the drop lands, m (the size of the hit), and the pad round a ring's stamp, m: one texel
-  // of the smallest slope texture. A ring is stamped only as far as its front has run and only inside the frame
-  // (D95: the stamp was MEASURED by the world's builder at 15% of a frame).
-  frontStartM: 0.004, padM: 0.004,
+  // The front's radius as the drop lands, m (the size of the hit).
+  frontStartM: 0.004,
+  // The ring's crests are tightest at its front. Where the wave turns by more than fineRad[0] radians across one
+  // texel of the rings' texture it begins to fade, and is gone at fineRad[1] (a texel can carry half a turn, pi).
+  fineRad: [1.0, 3.0],
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
 };
 
 export const CROWN = {
   lifeS: 0.11, // real: MOTION 2.2 (20 to 110 ms)
-  // The crown's radius at its foot and its height, in metres, low and tall. The low crown is at the approved
-  // pictures' size: MOTION 2.1 MEASURED the crowns of the Rain picture 50 to 80 px wide and about 30 px tall at
-  // 0.43 mm a px, so 21 to 34 mm wide (the foot flares by half at the lip) and about 13 mm tall. The tall crown keeps
-  // MOTION 2.2's numbers.
-  lowR: [0.008, 0.012], lowH: [0.02, 0.03], tallR: [0.011, 0.015], tallH: [0.03, 0.04],
-  // The crown's own light, through light(): the share of the sun on its sun side (a splash is white where the low
-  // sun strikes it), and the share of the sky's fills it scatters. Starting numbers, looked at beside Desktop 01.
-  // `sunAll`: the share of that sun a bead on the far side still shows (a bead of spray is a ball of water: it
-  // throws a glint of the sun from wherever it stands). The lead's ruling D96: bright bursts, about 60 px wide at
-  // 2816 (40 mm at the lip), seen at the app's size; so the low crown is wider and taller than MOTION 2.1's.
-  sun: 9.0, sunAll: 0.6, sky: 8.0,
-  // How much of what is behind it the sheet covers where it is seen square on.
-  sheet: 0.0,
-  // The spray (the lead's ruling, Dec 5): the beads of a crown stand in this many cells around it and this many up
-  // it, each of this radius in cells, and a cell holds a bead when its seeded number is over the last number.
-  beads: [16, 8, 0.16, 0.35],
-  // How far the lip is thrown out past the foot, as a share of the radius, at the crown's end.
-  flare: 0.6,
-  // The spray's height over the crown's life, as the half-turns of a throw: it starts at the first share of a
-  // half-turn and goes on by the second, so it stands up from the first frame and is still in the air as it fades.
-  rise: [0.15, 0.6],
-  // The smallest drop that raises a crown, in mm. Desktop 01 holds about 11 crowns at once; at 2,450 drops born a
-  // shown second and a crown's 0.22 shown seconds, that is one drop in fifty: 1.8 mm and over.
-  fromMm: 1.8,
+  // The crown is a burst of beads from a dense white core (the lead's ruling D107), about 60 px across at 2816 wide,
+  // which is 40 mm (D96). `lowR`, `tallR`: the core's radius in metres, for a low and a tall crown. `lowH`, `tallH`:
+  // the height in metres the highest beads rise to (MOTION 2.2's numbers for the tall crown).
+  lowR: [0.0015, 0.0025], lowH: [0.02, 0.03], tallR: [0.002, 0.003], tallH: [0.03, 0.04],
+  // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
+  // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
+  // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
+  sun: 2.2, sunAll: 0.5, sky: 2.6,
+  // The burst. `beads`: how many beads a crown throws. Each bead's own numbers come from the drop's seed:
+  // `outMS`: its speed away from the hit, m/s, least and most (the mean, 0.29 m/s, for half the
+  // crown's life is 16 mm: the burst is about 32 mm across at its middle age);;
+  // `upShare`: its speed up, as a share of the speed that reaches the crown's height, least and most (such a bead
+  // falls back into the sea inside the crown's life and is gone); `highShare`: the share of beads thrown high;
+  // `highUp`: a high bead's least share of that speed (the most is all of it); `highOut`: a high bead's speed away,
+  // as a share of the others' (it goes up more than out); `sizeM`: a bead's radius in metres, least and most;
+  // `tilt`: how far a bead thrown toward or away from the eye stands up or down the picture, as a share of its way
+  // (the eye looks a little down on the sea); `core`: the core's cover at the hit, its height as a share of its
+  // width, and the share of its cover it has lost at the crown's end; `dim`: the cover of the faintest bead (the
+  // picture's spray is many faint dots about a few bright ones).
+  burst: { beads: 24, outMS: [0.08, 0.5], upShare: [0.4, 0.9], highShare: 0.2, highUp: 0.75, highOut: 0.5, sizeM: [0.0004, 0.0013], tilt: 0.5, core: [0.6, 1.4, 0.8], dim: 0.4 },
+  // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
+  // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
+  // 1.6 mm and over.
+  fromMm: 1.6,
 };
 
 export const WATER = {
@@ -53,14 +54,20 @@ export const WATER = {
   // The root mean square slope of each set. FITTED to approved Desktop 01 Now (tests/water-measure.mjs, the contrast
   // and the length of the bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting
   // numbers; METHOD 3 gives about 0.02 near calm.
-  slopeRms: [0.024, 0.012],
-  // The slope of every wave times this, by layout. FITTED to approved iPhone 01 Now, whose near water is choppy where
-  // Desktop 01 is a calm sheet (tests/water-measure.mjs --layout iphone, the windows nearLeft and nearRight: the
-  // picture's band contrast 0.39 and 0.33; at 1 ours stood at 0.23 and 0.13). iPad 01 is not yet measured: 1.
-  chop: { desktop: 1, ipad: 1, iphone: 2.2 },
-  // How a wave's slope goes with its length inside a set (as length to this power). FITTED with slopeRms: at
-  // 0.35 the bands in the windows left and right stood 10 px tall and 80 long against the picture's 4 and 28.
-  slopeFall: [-0.3, 0.0],
+  // D106: the slope lies with the fine set. With 0.024 and 0.012 the lower third of Desktop was broad pale bands
+  // (window left: 8 px tall, 80 long) where the picture has a fine crisp ripple (4 and 28); the sum of the squares,
+  // which the far read gets, is kept (7.2e-4 before, 7.4e-4 now).
+  slopeRms: [0.008, 0.026],
+  // The drawn slope's gain by layout: the long set's, then the fine set's. FITTED per layout, since the pictures
+  // disagree and the picture wins (D106): approved Desktop 01 Now is a calm sheet with a fine crisp ripple, iPhone 01
+  // and iPad 01 are choppy (tests/water-measure.mjs, the windows left and right on Desktop, nearLeft and nearRight
+  // with --layout iphone and --layout ipad: band contrast, height and length). The gain is on what is drawn alone:
+  // the far read keeps the wind's own slope, so the far water near the horizon does not change with it.
+  chop: { desktop: [1.7, 1.7], ipad: [2.6, 1.6], iphone: [7, 4] },
+  // How a wave's slope goes with its length inside a set (as length to this power). FITTED: the long set's slope
+  // lies with its shorter waves (-0.8), or the sea reads as level bands many plates long (at -0.3 the bands of
+  // iPhone 01's near water stood 44 and 36 px long against the picture's 22 and 24, Desktop's 80 against 28).
+  slopeFall: [-0.8, 0.0],
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
@@ -99,6 +106,11 @@ export const WATER = {
   // `columnRowSoft` of the frame's height below that row, for water from the plates' depth to `columnBehind` of it
   // farther. (Without it the suns on the plates stood as bright upright streaks behind the plates' row on iPhone.)
   columnRowSoft: 0.01, columnBehind: 0.1,
+  // A plate's tight image is no wider than the plate (LOOK): beside a plate's width, seen along the view, the mirror
+  // is read as a column, the change soft over this share of the plate's radius. (Without it the sculpture's own
+  // image, which on iPad falls on the plates' row, was read tight between and beside the plates: a bright wobbling
+  // shape right of SUN's plate.)
+  tightEdge: 0.15,
   // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
@@ -111,7 +123,15 @@ export const WATER = {
   // of the mirror falls by `underDark` at a plate's rim and recovers over `underReachM` away from it. FITTED by eye
   // to approved Desktop 01 Now (each plate meets the water in a dark line); not yet measured by the ruler.
   underDark: 0.75, underReachM: 0.008, platesMost: 8,
+  // Toward the frame's foot the water stops being a mirror of the sky sooner than Fresnel's law alone gives (LOOK:
+  // the sheet "deepens to navy ... toward the bottom"). The sky's share of the mirror, and the columns' with it,
+  // falls to `steepLeast` of itself as the cosine between the view and the face seen goes from steepFall[0] to
+  // steepFall[1]; a plate's tight image keeps its whole share. FITTED to approved Desktop 01 Now, window left
+  // (x 12 to 92): the water's light over the sky's at the same count of rows from the horizon is 0.72 at 10 rows,
+  // 0.68 at 80, 0.35 at 160, 0.27 at 240 and 0.18 at 280 in the picture, where Fresnel alone gave 0.82, 0.65, 0.79,
+  // 0.59 and 0.39; the picture's last rows are the body colour alone, the same at the left as at the right.
+  steepFall: { desktop: [0.02, 0.2], ipad: [0.06, 0.18], iphone: [0.08, 0.24] }, steepLeast: 0,
   // The body colour of the water where it is not mirror. FITTED to approved Desktop 01 Now, the bottom rows of the
   // windows left and right (picture 7, 14, 28 of 255; with 0.003, 0.006, 0.02 ours stood at 1, 7, 28).
-  deep: [0.012, 0.017, 0.02],
+  deep: [0.023, 0.025, 0.044],
 };

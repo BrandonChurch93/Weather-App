@@ -7,6 +7,7 @@ import type { ScreenDefinition, ScreenPart, ScreenProps } from './contract';
 import { Point } from './shared/Point';
 import { TITLE_ROWS, titleBlock } from './shared/TitleBlock';
 import { hourOfDay } from './shared/words';
+import { moved } from './shared/move';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -222,4 +223,4 @@ const tonight: ScreenDefinition = {
   parts,
 };
 
-export default tonight;
+export default moved(tonight);

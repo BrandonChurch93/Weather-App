@@ -19,3 +19,7 @@ export const SUN_LOWEST_DEG = -18;
 // roughness 1 as a tangent (about 35 degrees), the centre tap's weight, and the roughness by which the copy is fully blurred.
 // Starting numbers.
 export const ROUGH = { coneTan: 0.7, centreWeight: 2, fullBy: 4 };
+
+// The small lights of the scene itself that light() carries beside the sun: at most this many. STATED by the family's
+// builder: one for each sun body of the week at the Showcase (FRI, SAT, SUN, WED).
+export const NEAR = { count: 4 } as const;

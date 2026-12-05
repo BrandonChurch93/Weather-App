@@ -29,4 +29,13 @@ describe('mirror-depth', () => {
     expect(resize).toContain('rtMirror.setSize(');
     expect(resize.slice(0, resize.indexOf('\n  }\n'))).not.toContain('depthTexture');
   });
+  it('the mirror\'s smaller copies are made once a frame after its last draw, and asked for again after a change of size', () => {
+    // every draw into the mirror stands before the frame's one `mirrorCopies()`; none after it
+    for (const frame of src.split('mirrorCopies(); // the water\'s').slice(1)) expect(frame.split('\n  }\n')[0]).not.toMatch(/pass\(rtMirror|call\('mirror'/);
+    expect(src.split('mirrorCopies(); // the water\'s').length - 1).toBe(2); // the app's frame and the capture's
+    const resize = src.slice(src.indexOf('rtMirror.setSize('));
+    expect(resize.slice(0, resize.indexOf('glowRT.forEach'))).toContain('rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;');
+    // where it is first made: the depth texture is on the target before the renderer makes the target
+    expect(src.indexOf('rtMirror.depthTexture = mirrorDepth;')).toBeLessThan(src.indexOf('renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;'));
+  });
 });

@@ -179,6 +179,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const rtBehind = mkRT(rtW, rtH, false), rtScene = mkRT(rtW, rtH, true), rtBack = mkRT(rtW, rtH, true, THREE.NearestFilter);
   const rtMirror = mkRT(Math.round(rtW * ms), Math.round(rtH * ms), true);
   // The sea reads the mirror's smaller copies for the soft columns (METHOD 3: a blurred level, read four times).
+  // They are built once a frame, after the mirror's last draw (`mirrorCopies`), never after each draw into it: the
+  // target is made with its levels, then three.js is told not to rebuild them on its own.
   rtMirror.texture.generateMipmaps = true; rtMirror.texture.minFilter = THREE.LinearMipmapLinearFilter;
   // The mirror's depth, for the water (uMirrorDepth): the mirrored camera's own depth of what was drawn into the
   // mirror, the mirror's size, read to the nearest texel with no small copies, 0 near to 1 far and 1 where nothing
@@ -187,6 +189,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const mirrorDepth = new THREE.DepthTexture(rtMirror.width, rtMirror.height);
   mirrorDepth.minFilter = THREE.NearestFilter; mirrorDepth.magFilter = THREE.NearestFilter; mirrorDepth.generateMipmaps = false;
   rtMirror.depthTexture = mirrorDepth;
+  renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
+  const sNone = new THREE.Scene();
+  const mirrorCopies = () => { rtMirror.texture.generateMipmaps = true; renderer.setRenderTarget(rtMirror); renderer.render(sNone, cam); rtMirror.texture.generateMipmaps = false; };
   const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
   const rtRings = mkRT(ringPx, ringPx, false);
 
@@ -268,7 +273,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: WATER.chop[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
+    uniforms: { ...envU, uMirrorDepth: { value: mirrorDepth }, uMirrorNearFar: { value: new THREE.Vector2(CAMERA_NEAR_M, CAMERA_FAR_M) }, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: new THREE.Vector2(...WATER.chop[layout]) }, uSteep: { value: new THREE.Vector2(...WATER.steepFall[layout]) }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -418,6 +423,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // 2. The mirrored draw: the sculpture (light glass), its rain, its crowns and the bow.
     cloudMesh.material = glassMirrorMat;
     pass(rtMirror, sBow, camMirror, true); pass(rtMirror, sCloud, camMirror, false); pass(rtMirror, sCrown, camMirror, false); pass(rtMirror, sRain, camMirror, false);
+    mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     if (sPhys) {
       // three.js transmission route: its own pass order; three draws the scene again for the glass.
       sPhys.userData.vq.matrix.copy(model); sPhys.userData.gq.matrix.copy(model); sPhys.userData.vq.matrixWorldNeedsUpdate = sPhys.userData.gq.matrixWorldNeedsUpdate = true;
@@ -483,6 +489,9 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     rtSize.set(rtW, rtH);
     for (const target of [rtBehind, rtScene, rtBack]) target.setSize(rtW, rtH);
     rtMirror.setSize(Math.round(rtW * ms), Math.round(rtH * ms));
+    // The water's: a target that changed size is made again by the renderer, so its smaller copies are asked for
+    // once more here (as where it was first made), then left to `mirrorCopies` alone. Its depth texture comes with it.
+    rtMirror.texture.generateMipmaps = true; renderer.initRenderTarget(rtMirror); rtMirror.texture.generateMipmaps = false;
     glowRT.forEach(([a, b], i) => { const [w, h] = glowSize(i); a.setSize(w, h); b.setSize(w, h); });
     bgMat.uniforms.uRes.value.set(width, height);
   }
@@ -544,6 +553,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     };
     call('stamp', rtRings, true);
     call('mirror', rtMirror, true);
+    mirrorCopies(); // the water's: the mirror's smaller copies, once, after its last draw
     // Behind the glass: the sky first, then the stand-ins (which would be covered by it), then the rest.
     const behind = inPass('behind');
     const first = behind.filter((d) => !d.standIn && BEFORE_STAND_INS.includes(d.part ?? ''));

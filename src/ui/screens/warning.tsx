@@ -7,6 +7,7 @@ import { copy } from '../copy';
 import type { ScreenDefinition } from './contract';
 import { SHEET, type Group3Layout } from './group3/places';
 import { Sheet } from './group3/sheet';
+import { moved } from './shared/move';
 
 /** The Short and Glance layouts: the sheet fills the frame under the top row, inside the margin. */
 const SHORT_TOP = 60;
@@ -40,4 +41,4 @@ const warning: ScreenDefinition = {
   },
 };
 
-export default warning;
+export default moved(warning);

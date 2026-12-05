@@ -4,7 +4,25 @@
 import { SKY, SKY_DECLARE } from '../sky/shaders';
 import { AIR, PANORAMA } from '../sky/constants';
 import { SEA_SHORT } from '../water/seaShort';
-import { ROUGH } from './settings';
+import { NEAR, ROUGH } from './settings';
+
+// The small lights that stand in the scene itself (the week's sun bodies): each a ball that glows, given by its centre
+// and radius in world metres and its linear colour at its own surface. What falls on a face at p turned to n is the
+// colour times (radius / distance) squared, the inverse square counted from the ball's surface, times the cosine. No
+// shadow. Unwritten, every ball has radius 0 and gives nothing.
+const NEAR_LIGHT = /* glsl */ `uniform vec4 uGlowAt[${NEAR.count}];
+uniform vec3 uGlowCol[${NEAR.count}];
+vec3 lightNear(vec3 p, vec3 n){
+  vec3 sum = vec3(0.0);
+  for(int i = 0; i < ${NEAR.count}; i++){
+    vec3 to = uGlowAt[i].xyz - p;
+    float r = uGlowAt[i].w;
+    float d = max(length(to), r);
+    sum += uGlowCol[i] * (r * r / max(d * d, 1e-8)) * max(dot(n, safeNormalize(to)), 0.0);
+  }
+  return sum;
+}
+`;
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}
 vec3 env(vec3 d){ return d.y >= 0.0 ? skyColor(d) : seaShort(d); }
@@ -28,8 +46,8 @@ vec3 lightFill(vec3 n){
 // The short-lived lights of part 6 join here when lightning is built.
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }
 `;
 
 const n = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -73,6 +91,6 @@ vec3 lightFill(vec3 n){
 }
 // sun is the direct light that reaches the stage: the sun after the air times sunShare, the share the sky's cloud
 // lets through (0 under full cover, so the bow, the bright lines and the glints go out together).
-struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; };
-Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare); }
+${NEAR_LIGHT}struct Light { vec3 sun; vec3 sunDir; vec3 zenith; vec3 horizon; vec3 seaUp; vec3 sunShare; vec3 nearby; };
+Light light(vec3 p, vec3 n){ return Light(uSunCol * uSunShare, uSunDir, uZenithLight, uHorizonLight, uSeaUp, uSunShare, lightNear(p, n)); }
 `;

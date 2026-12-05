@@ -24,6 +24,13 @@ export const MEASURE = {
   minLong: 4, // px: shorter patches are grain
   leanFrom: 2.5, // a mark has a lean when it is this many times longer than wide
   tail: [20, 40], // px of the approved picture: the long streaks, the marks that lead the eye, are counted over each
+  speckPx: 6, // a mark shorter than this is a speck
+  // The streak's light (D107): summed across the streak, out to `acrossPx` either side of its axis, per px of its
+  // length: lift above ground times width, in px, so a soft halo counts though it is under `over`.
+  acrossPx: 4,
+  // The bead at a streak's foot: looked for in the last `beadPx` of its length; it is as tall as the run of rows
+  // there that are at least half way from the streak's own width to the bead's widest.
+  beadPx: 14,
   // The iPad's and the iPhone's windows were laid over approved iPad 01 and iPhone 01 and looked at: each stands
   // under the belly, clear of the word NOW, of the hour ring and of the ring's icons. The bow crosses the right one.
   layouts: {
@@ -97,7 +104,27 @@ export function marksIn(image, box, scale = 1) {
     const long = hi - lo + 1;
     if (long < MEASURE.minLong * scale) continue;
     const wide = px.length / long;
-    marks.push({ x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
+    // The streak's light summed across it, per px of length, and the bead at its foot (the low end: t toward `hi`).
+    let across = NaN, acrossWhite = NaN, bead = null;
+    if (long >= MEASURE.tail[0] * scale) {
+      const reach = MEASURE.acrossPx * scale; let sum = 0, white = 0;
+      const bx0 = Math.max(0, Math.floor(mx - long)), bx1 = Math.min(w - 1, Math.ceil(mx + long)), by0 = Math.max(0, Math.floor(my - long)), by1 = Math.min(h - 1, Math.ceil(my + long));
+      for (let yy2 = by0; yy2 <= by1; yy2++) for (let xx2 = bx0; xx2 <= bx1; xx2++) {
+        const t = (xx2 - mx) * ax + (yy2 - my) * ay, d = Math.abs((xx2 - mx) * ay - (yy2 - my) * ax);
+        if (t < lo || t > hi || d > reach) continue;
+        const q = yy2 * w + xx2; sum += Math.max(L[q] / Math.max(ground[q], 1e-4) - 1, 0); white += Math.max(L[q] - ground[q], 0);
+      }
+      across = sum / long / scale; acrossWhite = white / long / scale;
+      const rows = new Float32Array(Math.ceil(long) + 1), lift = new Float32Array(rows.length);
+      for (const q of px) { const t = Math.min(rows.length - 1, Math.max(0, Math.round(((q % w) - mx) * ax + (Math.floor(q / w) - my) * ay - lo))); rows[t] += 1; lift[t] += L[q] / Math.max(ground[q], 1e-4); }
+      const body = [...rows.slice(0, Math.max(1, rows.length - Math.round(MEASURE.beadPx * scale)))].sort((a, b) => a - b); const own = body[Math.floor(body.length / 2)];
+      let most = 0; const from = Math.max(0, rows.length - Math.round(MEASURE.beadPx * scale));
+      for (let t = from; t < rows.length; t++) most = Math.max(most, rows[t]);
+      let tall = 0, sl2 = 0, n2 = 0;
+      for (let t = from; t < rows.length; t++) if (rows[t] >= 0.5 * (own + most)) { tall++; sl2 += lift[t]; n2 += rows[t]; }
+      bead = { wide: most / scale, tall: tall / scale, lift: n2 ? sl2 / n2 : NaN, over: most / Math.max(own, 1) };
+    }
+    marks.push({ across, acrossWhite, bead, ground: sg / px.length, x: mx + x0, y: my + y0, long: long / scale, wide: wide / scale, lean: long >= MEASURE.leanFrom * wide ? Math.atan2(ax, ay) * 180 / Math.PI : null, bright: sl / Math.max(sg, 1e-4), warm: red / Math.max(blue, 1), upper: my + y0 < (y0 + y1) / 2 });
   }
   return marks;
 }
@@ -105,11 +132,15 @@ export function marksIn(image, box, scale = 1) {
 // The upper tail: the marks longer than `px`, their count, their mean brightness over the ground behind them, their
 // mean width and their mean red over blue. The median of all marks hides these; they are the picture's leading mark.
 const mean = (values) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : NaN);
-function tailOf(marks, px) { return { px, count: marks.length, bright: mean(marks.map((m) => m.bright)), wide: mean(marks.map((m) => m.wide)), warm: mean(marks.map((m) => m.warm)), long: mean(marks.map((m) => m.long)) }; }
+function tailOf(marks, px) {
+  const beads = marks.map((m) => m.bead).filter((b) => b);
+  return { px, count: marks.length, bright: mean(marks.map((m) => m.bright)), wide: mean(marks.map((m) => m.wide)), warm: mean(marks.map((m) => m.warm)), long: mean(marks.map((m) => m.long)),
+    across: mean(marks.map((m) => m.across).filter(Number.isFinite)), acrossWhite: mean(marks.map((m) => m.acrossWhite).filter(Number.isFinite)), ground: mean(marks.map((m) => m.ground)), beadWide: mean(beads.map((b) => b.wide)), beadTall: mean(beads.map((b) => b.tall)), beadLift: mean(beads.map((b) => b.lift).filter(Number.isFinite)), beadOver: mean(beads.map((b) => b.over)) };
+}
 
 export function summary(marks) {
   const leans = marks.map((m) => m.lean).filter((v) => v !== null);
-  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
+  return { count: marks.length, long: three(marks.map((m) => m.long)), wide: three(marks.map((m) => m.wide)), lean: three(leans), leaning: leans.length, bright: three(marks.map((m) => m.bright)), warm: three(marks.map((m) => m.warm)), tail: MEASURE.tail.map((px) => tailOf(marks.filter((m) => m.long > px), px)), specks: marks.filter((m) => m.long < MEASURE.speckPx).length, upper: marks.filter((m) => m.upper).length, lower: marks.filter((m) => !m.upper).length };
 }
 
 /** Every window of a layout, read from one image. Lengths are in px of the approved picture's size. */
@@ -121,6 +152,53 @@ export function measure(file, layout = 'desktop') {
   for (const [name, b] of Object.entries(L.windows)) out[name] = summary(marksIn(image, [b[0] * kx, b[1] * ky, b[2] * kx, b[3] * ky], kx));
   return out;
 }
+
+// The crowns' reader (D107): in windows of open sea between the glass bodies, the bright blobs (patches this much
+// over the mean of the sea about them, not longer than `round` times their width: a streak of rain is not a bead of
+// spray), and the bursts they stand in (blobs nearer than `joinPx` to one another, `minBlobs` and over). A burst's
+// width and height are those of the box about its blobs; its core is its largest blob.
+export const CROWNS = { windows: [[1165, 1070, 1300, 1175], [1495, 1070, 1650, 1175]], over: 0.14, overBright: 0.3, aboutPx: 20, round: 2.5, joinPx: 12, minBlobs: 4 };
+export function crownsIn(image, layout = 'desktop', over = CROWNS.over) {
+  const L0 = MEASURE.layouts[layout]; const k = image.width / L0.width;
+  const bursts = []; let blobCount = 0;
+  for (const b of CROWNS.windows) {
+    const x0 = Math.round(b[0] * k), y0 = Math.round(b[1] * k), x1 = Math.round(b[2] * k), y1 = Math.round(b[3] * k), w = x1 - x0, h = y1 - y0;
+    const L = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * image.width + x + x0) * 3; L[y * w + x] = (0.2126 * image.rgb[i] + 0.7152 * image.rgb[i + 1] + 0.0722 * image.rgb[i + 2]) / 255; }
+    const sums = new Float64Array((w + 1) * (h + 1));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) sums[(y + 1) * (w + 1) + x + 1] = L[y * w + x] + sums[y * (w + 1) + x + 1] + sums[(y + 1) * (w + 1) + x] - sums[y * (w + 1) + x];
+    const r = Math.round(CROWNS.aboutPx * k), on = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const ax = Math.max(0, x - r), bx = Math.min(w, x + r + 1), ay = Math.max(0, y - r), by = Math.min(h, y + r + 1);
+      const about = (sums[by * (w + 1) + bx] - sums[ay * (w + 1) + bx] - sums[by * (w + 1) + ax] + sums[ay * (w + 1) + ax]) / ((bx - ax) * (by - ay));
+      if (L[y * w + x] - about > over) on[y * w + x] = 1;
+    }
+    const blobs = [], stack = [];
+    for (let s = 0; s < w * h; s++) {
+      if (on[s] !== 1) continue;
+      on[s] = 2; stack.push(s); let n = 0, bx0 = w, bx1 = 0, by0 = h, by1 = 0;
+      while (stack.length > 0) {
+        const p = stack.pop(), px = p % w, py = (p - px) / w; n++;
+        bx0 = Math.min(bx0, px); bx1 = Math.max(bx1, px); by0 = Math.min(by0, py); by1 = Math.max(by1, py);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const qx = px + dx, qy = py + dy; if (qx < 0 || qy < 0 || qx >= w || qy >= h) continue; const q = qy * w + qx; if (on[q] === 1) { on[q] = 2; stack.push(q); } }
+      }
+      const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+      if (Math.max(bw, bh) > CROWNS.round * Math.min(bw, bh) && Math.max(bw, bh) > 6 * k) continue; // a streak of rain
+      blobs.push({ x: (bx0 + bx1) / 2, y: (by0 + by1) / 2, x0: bx0, x1: bx1, y0: by0, y1: by1, wide: bw / k, tall: bh / k, area: n / (k * k) });
+    }
+    blobCount += blobs.length;
+    const group = blobs.map((_, i) => i); const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+    for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < blobs.length; j++) if (Math.hypot(blobs[i].x - blobs[j].x, blobs[i].y - blobs[j].y) < CROWNS.joinPx * k) group[find(i)] = find(j);
+    const sets = new Map(); blobs.forEach((bl, i) => { const g = find(i); if (!sets.has(g)) sets.set(g, []); sets.get(g).push(bl); });
+    for (const set of sets.values()) {
+      if (set.length < CROWNS.minBlobs) continue;
+      const core = set.reduce((m, bl) => (bl.area > m.area ? bl : m));
+      bursts.push({ blobs: set.length, wide: (Math.max(...set.map((bl) => bl.x1)) - Math.min(...set.map((bl) => bl.x0)) + 1) / k, tall: (Math.max(...set.map((bl) => bl.y1)) - Math.min(...set.map((bl) => bl.y0)) + 1) / k, coreWide: core.wide, coreTall: core.tall, blobArea: mean(set.map((bl) => bl.area)) });
+    }
+  }
+  return { blobs: blobCount, bursts: bursts.length, perBurst: mean(bursts.map((x) => x.blobs)), wide: mean(bursts.map((x) => x.wide)), tall: mean(bursts.map((x) => x.tall)), coreWide: mean(bursts.map((x) => x.coreWide)), coreTall: mean(bursts.map((x) => x.coreTall)), blobArea: mean(bursts.map((x) => x.blobArea)) };
+}
+const crownLine = (c) => `bright blobs ${c.blobs} | bursts ${c.bursts}, ${f(c.perBurst)} blobs each, ${f(c.wide)} px wide, ${f(c.tall)} px tall | core ${f(c.coreWide)} px wide, ${f(c.coreTall)} px tall | a blob ${f(c.blobArea)} px of area`;
 
 // The cloud's lower rim, read from the pixels: in each column, going up from the open sky under the belly, the first
 // row where the ground (threads taken out) leaves the sky's own brightness and stays away. A thread drawn over the
@@ -164,6 +242,7 @@ export function rimCrossings(image, layout = 'desktop') {
 const f = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : 'none');
 const line = (s) => `count ${String(s.count).padStart(3)} | length ${f(s.long.median)} px (${f(s.long.q25)} to ${f(s.long.q75)}) | width ${f(s.wide.median, 2)} px (${f(s.wide.q25, 2)} to ${f(s.wide.q75, 2)}) | lean ${f(s.lean.median)} deg (${f(s.lean.q25)} to ${f(s.lean.q75)}; ${s.leaning} marks) | brightness ${f(s.bright.median, 2)} x ground (${f(s.bright.q25, 2)} to ${f(s.bright.q75, 2)}) | upper half ${s.upper}, lower half ${s.lower} | red over blue ${f(s.warm.median, 2)}`;
 const tailLine = (s) => s.tail.map((t) => `over ${t.px} px: ${String(t.count).padStart(2)}, mean ${f(t.long)} px long, ${f(t.wide, 2)} px wide, ${f(t.bright, 2)} x ground, red over blue ${f(t.warm, 2)}`).join(' | ');
+const lightLine = (s) => `specks under ${MEASURE.speckPx} px: ${String(s.specks).padStart(3)} of ${s.count} | streaks over ${s.tail[0].px} px: light across ${f(s.tail[0].across, 2)} px of lift a px of length (${f(s.tail[0].acrossWhite, 2)} px of white, on ground ${f(s.tail[0].ground, 2)}) | bead at the foot ${f(s.tail[0].beadWide)} px wide (${f(s.tail[0].beadOver, 2)} x its streak), ${f(s.tail[0].beadTall)} px tall, ${f(s.tail[0].beadLift, 2)} x ground`;
 const pct = (a, b) => (Number.isFinite(a) && Number.isFinite(b) && b !== 0 ? `${(100 * (a / b - 1) >= 0 ? '+' : '')}${(100 * (a / b - 1)).toFixed(0)}%` : 'none');
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
@@ -176,12 +255,14 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   console.log(`The picture (${layout}): ${picture.slice(ROOT.length + 1)}`);
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
   for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
+  for (const [name, s] of Object.entries(target)) console.log(`  ${name.padEnd(6)} ${lightLine(s)}`);
   let mine = null;
   if (still) {
     mine = measure(still, layout);
     console.log(`The still: ${still}`);
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${line(s)}`);
     for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${tailLine(s)}`);
+    for (const [name, s] of Object.entries(mine)) console.log(`  ${name.padEnd(6)} ${lightLine(s)}`);
     console.log('The still against the picture (count, length, width, lean, brightness over ground):');
     for (const [name, s] of Object.entries(mine)) {
       const t = target[name];
@@ -189,5 +270,11 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     }
   }
   if (still && args.includes('--rim')) { const r = rimCrossings(readImage(still), layout); console.log(`The rim: ${r.read} columns read, a thread crosses the rim in ${r.crossing}`); }
+  if (args.includes('--crowns') && layout === 'desktop') {
+    for (const over of [CROWNS.over, CROWNS.overBright]) {
+      console.log(`The crowns over ${over}, the picture: ${crownLine(crownsIn(readImage(picture), layout, over))}`);
+      if (still) console.log(`The crowns over ${over}, the still:   ${crownLine(crownsIn(readImage(still), layout, over))}`);
+    }
+  }
   if (args.includes('--json')) console.log(JSON.stringify({ layout, picture: target, still: mine }));
 }

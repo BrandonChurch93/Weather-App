@@ -10,6 +10,8 @@ import type { ScreenDefinition, ScreenPart, ScreenProps, Value, Values } from '.
 import { setEditing, useEditing } from './shared/editing';
 import { Box, Put, StateWords, T, Unseen } from './shared/Type';
 import { sentences } from './shared/words';
+import { moved } from './shared/move';
+import { whiteAt } from '../type';
 
 type Size = 'desktop' | 'ipad' | 'iphone';
 
@@ -139,6 +141,22 @@ const cellOf = (element: Element | null): { id: string; part: HTMLElement } | nu
 };
 
 /**
+ * The keys of a cell in edit state (R35): Delete removes it, Alt with Left or Right moves it one place. The
+ * first `held` cells (the current place) are neither removed nor moved, and nothing goes before them. Null:
+ * the key is not one of these; 'none': it is, and there is nothing to do.
+ */
+export function editKey(key: string, alt: boolean, id: string, ids: readonly string[], held: number): { act: 'remove' } | { act: 'move'; index: number } | 'none' | null {
+  const at = ids.indexOf(id);
+  if (at < 0 || at < held) return null;
+  if (key === 'Delete') return { act: 'remove' };
+  if (alt && (key === 'ArrowLeft' || key === 'ArrowRight')) {
+    const to = at + (key === 'ArrowRight' ? 1 : -1);
+    return to >= held && to < ids.length ? { act: 'move', index: to } : 'none';
+  }
+  return null;
+}
+
+/**
  * The word "Edit", "Done" in edit state (R35). In edit state it also reads the keys and the drags of the cells:
  * Delete removes the cell in focus, Alt with Left or Right moves it, a cell dragged sideways goes to where it is
  * let go, and a tap on a cell opens nothing.
@@ -155,17 +173,14 @@ function EditWord({ view }: { view: EditView }) {
     const movable = (id: string): boolean => latest.current.ids.indexOf(id) >= latest.current.held;
     const key = (event: KeyboardEvent) => {
       const cell = cellOf(page.activeElement);
-      if (!cell || !movable(cell.id)) return;
-      const { props, ids } = latest.current;
-      if (event.key === 'Delete') {
-        props.nav.removePlace(cell.id);
-        event.preventDefault();
-      } else if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
-        const to = ids.indexOf(cell.id) + (event.key === 'ArrowRight' ? 1 : -1);
-        if (to >= latest.current.held && to < ids.length) props.nav.movePlace(cell.id, to);
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      if (!cell) return;
+      const { props, ids, held } = latest.current;
+      const asked = editKey(event.key, event.altKey, cell.id, ids, held);
+      if (asked === null) return;
+      if (asked !== 'none' && asked.act === 'remove') props.nav.removePlace(cell.id);
+      else if (asked !== 'none') props.nav.movePlace(cell.id, asked.index);
+      event.preventDefault();
+      if (event.key !== 'Delete') event.stopPropagation();
     };
     let drag: { id: string; part: HTMLElement; pointer: number; x: number; moved: boolean } | null = null;
     const down = (event: PointerEvent) => {
@@ -236,8 +251,8 @@ function Remove({ props, id, name, size }: { props: ScreenProps; id: string; nam
   const stroke = size / 22;
   return (
     <Press glass part={`remove:${id}`} spoken={copy.readAloud.removePlace(name)} onPress={() => props.nav.removePlace(id)} style={{ display: 'block', width: size, height: size, borderRadius: size / 2, background: FLAT.glass, boxShadow: `inset 0 0 0 ${Math.max(1, stroke)}px ${FLAT.edge}` }}>
-      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" style={{ display: 'block' }}>
-        <path d="M15 22 H29" stroke="#fff" strokeWidth="2" strokeLinecap="round" />
+      <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+        <path d="M15 22 H29" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </Press>
   );
@@ -246,8 +261,8 @@ function Remove({ props, id, name, size }: { props: ScreenProps; id: string; nam
 /** The small arrow that marks the current place. */
 function Arrow({ size }: { size: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" style={{ display: 'block' }}>
-      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="#fff" />
+    <svg width={size} height={size} viewBox="0 0 10 10" aria-hidden="true" className={whiteAt(1).className} style={{ ...whiteAt(1).style, display: 'block' }}>
+      <path d="M9 1 L5.6 9 L4.6 5.4 L1 4.4 Z" fill="currentColor" />
     </svg>
   );
 }
@@ -260,7 +275,7 @@ function HighLow({ high, low }: { high: Value; low: Value }) {
   return (
     <T role="secondLine" style={{ whiteSpace: 'pre' }}>
       {line.slice(0, at)}
-      <span style={{ fontWeight: 600, color: '#fff' }}>{line.slice(at, end)}</span>
+      <span className={whiteAt(1).className} style={{ ...whiteAt(1).style, fontWeight: 600 }}>{line.slice(at, end)}</span>
       {' '}
       {line.slice(end)}
     </T>
@@ -431,4 +446,4 @@ const places: ScreenDefinition = {
   parts,
 };
 
-export default places;
+export default moved(places);

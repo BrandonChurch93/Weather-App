@@ -69,7 +69,7 @@ export function makeVapourModel(scene: ModelScene) {
     const level = VAPOUR.levelMid - VAPOUR.levelSlope * u[0] + VAPOUR.levelBump * (n0 - 0.5);
     const right = 1 + (VAPOUR.rightShare - 1) * smoothstep(VAPOUR.rightFrom, VAPOUR.rightTo, u[0]);
     const b = (1 - smoothstep(level - VAPOUR.levelBand, level + VAPOUR.levelBand, u[1])) * right;
-    const veil = VAPOUR.veil * (1 - smoothstep(level, VAPOUR.veilTop, u[1]));
+    const veil = VAPOUR.veil * (1 - smoothstep(level, VAPOUR.veilTop, u[1])) * right;
     return Math.min(Math.max(Math.max(b * (VAPOUR.bodyMax + VAPOUR.floorMore * (1 - smoothstep(-0.9, 0.1, u[1]))), veil) * kind.fill, 0), 1);
   };
   /** The whole density at a place (object space, metres) at a share of the loop. */
@@ -109,7 +109,7 @@ export function makeVapourModel(scene: ModelScene) {
     const col = [0, 0, 0]; let T = 1;
     const mu = rd[0] * Lt.sunDir[0] + rd[1] * Lt.sunDir[1] + rd[2] * Lt.sunDir[2];
     const lxy = Math.max(Math.hypot(Lt.sunDir[0], Lt.sunDir[1]), 1e-3), bend = VAPOUR.lightBend;
-    const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend, Lt.sunDir[2] * (1 - bend)];
+    const lm: Vec3 = [Lt.sunDir[0] + (Lt.sunDir[0] / lxy - Lt.sunDir[0]) * bend, (Lt.sunDir[1] + (Lt.sunDir[1] / lxy - Lt.sunDir[1]) * bend) * (1 - VAPOUR.lightLevel), Lt.sunDir[2] * (1 - bend)];
     const ll = Math.max(Math.hypot(lm[0], lm[1], lm[2]), 1e-6); const ld: Vec3 = [lm[0] / ll, lm[1] / ll, lm[2] / ll];
     const phase = (hg(mu, VAPOUR.hgBack) + (hg(mu, VAPOUR.hgForward) - hg(mu, VAPOUR.hgBack)) * VAPOUR.hgForwardShare) * 12.566;
     for (let i = 0; i < 128; i++) {
