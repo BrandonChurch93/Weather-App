@@ -81,13 +81,14 @@ describe('film-shots', () => {
     }
   });
 
-  it('the street is a card named as a stand-in, and the app is not in the picture there', () => {
+  it('the street is the fallback, its stand-ins named on the frame, and the app is not in the picture there', () => {
     for (let frame = 0; frame < cueFrame('home:phone'); frame += 1) {
       const state = shotState(frame);
       expect(state.address).toBeNull();
       expect(state.layer.street).toEqual(streetFrame(frame));
-      expect(state.layer.street!.standIn).toBe(true);
-      expect(state.layer.street!.label).toContain('stand-in');
+      expect(state.layer.street!.fallback).toBe(true);
+      expect(state.layer.street!.label).toContain('Stand-ins: phone box');
+      expect(state.layer.phone!.screen).toBe('asleep');
     }
   });
 

@@ -12,7 +12,8 @@ import type { SceneDefinition as Scene, Staged } from '../src/scenes/contract';
 import { loopBars } from '../src/motion/clock';
 import { worldWeather } from '../src/scenes/now/weather';
 import { airOfValues } from '../src/scenes/now/stage';
-import { WORLD_SKY, WORLD_WATER, WORLD_THINGS, isWorldId, worldObjectsOf, worldThingsOf } from '../src/scenes/now/world';
+import { BORN, BORN_FULL } from '../src/scenes/now/settings';
+import { WORLD_FALLING, WORLD_SKY, WORLD_WATER, WORLD_THINGS, isWorldId, worldObjectsOf, worldThingsOf } from '../src/scenes/now/world';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -49,7 +50,7 @@ describe('the kinds on Now', () => {
     for (const kind of KINDS) expect(scenes.has(kind), kind).toBe(true);
   });
 
-  it('rainbow stages what it staged before the shared Now was lifted out, object for object', () => {
+  it('rainbow stages what it staged before the shared Now was lifted out, object for object (the world ids of D47 and the born of the rain, D48, apart)', () => {
     const rainbow = scenes.get('rainbow')!;
     for (const layout of LAYOUTS) {
       for (const path of ['/now', '/now?kind=rainbow']) {
@@ -207,6 +208,24 @@ describe('the kinds on Now', () => {
       }
     }
     expect(worldWeather({ address: parseAddress('/tonight', config), format: { layout: 'desktop', width: 1408, height: 792, pixelRatio: 2, tier: 'final', capture: true, diagnostic: null }, motionBars: 0, worldMs: 0, place: { id: 'denver-co', latDeg: 39.7392, lonDeg: -104.9903, heightM: 1609, utcOffsetMinutes: -360 }, values: null, config } as never).map((object) => object.id)).toEqual(['world.rain']);
+  });
+
+  it('every falling part carries the full share being born, and nothing else carries it (D48)', () => {
+    expect(BORN).toBe('born');
+    const held = new Set<string>();
+    for (const kind of KINDS) {
+      for (const layout of LAYOUTS) {
+        for (const object of stage(scenes.get(kind)!, layout, `/now?kind=${kind}`).objects) {
+          const falls = WORLD_FALLING.includes(object.id);
+          expect(BORN in object.values, `${kind} ${layout} ${object.id}`).toBe(falls);
+          if (falls) {
+            expect(object.values[BORN], `${kind} ${layout} ${object.id}`).toBe(BORN_FULL);
+            held.add(object.id);
+          }
+        }
+      }
+    }
+    expect([...held].sort()).toEqual([...WORLD_FALLING].sort());
   });
 
   it.todo('each kind\'s own set gives its air through src/data/source.ts (createSource, source.scene): waits for agent/values on main');

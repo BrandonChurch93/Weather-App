@@ -41,8 +41,8 @@ export function shotState(frame: number): ShotState {
   const layer = emptyLayer();
   layer.room = true;
   layer.devices = [
-    { name: 'ipad', rect: carried(DESK.ipad, pane) },
-    { name: 'iphone', rect: carried(DESK.iphone, pane) },
+    { name: 'ipad', rect: carried(DESK.ipad, pane), address: addressOf('now', { kind: deskKind(frame), size: 'ipad' }), size: sizeOf('ipad') },
+    { name: 'iphone', rect: carried(DESK.iphone, pane), address: addressOf('now', { kind: deskKind(frame), size: 'iphone' }), size: sizeOf('iphone') },
   ];
   layer.standIns = ['desk boxes', APP_STAND_IN];
   const diving = frame >= cueFrame('desk:dive');

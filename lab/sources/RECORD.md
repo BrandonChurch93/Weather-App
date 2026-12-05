@@ -227,3 +227,40 @@ Worked for the showcase polygon of DATA.md 10.7 (-84.50 to -83.86, 33.66 to 34.0
 ```
 
 `profile` counts only cells whose centre lies inside the polygon. `maxDbz` is the strongest echo there, to 0.5, or null with no echo. `areaKm2` is the area of those cells at 20 dBZ or more (each cell 1.11195 km by 1.11195 x cos(its latitude) km), 0 with none, to one decimal. `centre` is the mean longitude and latitude of those cells, to 3 decimals, or null with none.
+
+## Third piece (Dec 5, 2026, 12:50 to 1:35 AM MST)
+
+Every line is MEASURED unless it says STATED or UNKNOWN. Times are Mountain Time.
+
+### Ruling A, the schedule (DATA 13 row 2)
+
+- Both crons (`job.yml`, `measure-schedule.yml`) changed from the on-the-five marks to `3-58/5 * * * *` and pushed to the data repo's `main` as `c475a88` at 12:51:12 AM. `measure/schedule-gaps.mjs` now counts lateness from the minute 3, 8, 13 marks and prints the first ten runs and their gaps.
+- At 1:17:09 AM, 26 minutes after the push, `gh api "repos/BrandonChurch93/Weather-App-Data/actions/runs?event=schedule"` still counted 0 scheduled runs. At 1:31:25 AM, 40 minutes and 13 seconds after the push, the same call still counted 0: no scheduled run has started, so there is no first `created_at` and no gap to write. The three workflows are `active`, the repo is public, Actions is enabled, `main` is the default branch, and the repo was created at 11:34:48 PM Dec 4 (1 hour 57 minutes before this reading). The named fallback of DATA for row 2 is the lead's to rule on.
+- The 24-hour measure is unchanged and ends Sunday Dec 6, 12:00 AM. No second trigger was built.
+
+### Ruling B, publishing (DATA 13 row 3)
+
+- One concurrency group, `publish`, cancel in progress off, now holds every job that deploys Pages: the three publish jobs of `job.yml` and the job of `measure-publish.yml` (which had none).
+- `job/publish.sh` waits until the newest `github-pages` bundle is 70 seconds old before it uploads its own (a bundle is uploaded a few seconds before its deployment, so two deployments are at least 60 seconds apart). It prints `MEASURE spacing lastBundleAgeSeconds=N waitedSeconds=N`. The retry of the second piece is kept.
+- Found while reading the runs: a waiting publish was cancelled by a newer waiting publish. In run 47490898253 (11:49 PM Dec 4) `publish-now` ended `cancelled` with the note "Canceling since a higher priority waiting request for publish exists", so that run's `now` files were not published. GitHub keeps one waiting job per group unless the group says `queue: max` (STATED by GitHub's workflow syntax page). The spacing wait makes waiting publishes more common, so the four `publish` groups now carry `queue: max`, pushed as `1fb6f60` at 1:11 AM.
+- Checked on the runner at 1:11 to 1:17 AM. Run 47497787541: the workflow is accepted with `queue: max`; `publish-rain` printed `lastBundleAgeSeconds=1087 waitedSeconds=0`, `publish-now` printed `lastBundleAgeSeconds=20 waitedSeconds=50` and succeeded, so the wait itself ran. Then three job runs started inside 5 seconds (47497988423, 47497991056, 47497993934): their rain tasks ended at 1:13:52, 1:13:53 and 1:13:54 AM, so two publishes waited at once behind the first; all three `publish-rain` jobs succeeded, none was cancelled, they waited 0, 41 and 50 seconds, and the three deployment steps started at 1:14:11, 1:15:24 and 1:16:36 AM, 73 and 72 seconds apart. `index.json` answered 200 at the live address at 1:17 AM. Not checked: a retry after a lost deployment, since none was lost.
+- The row 3 measure was not run again. The three-branch fallback stays named and unused.
+
+### Showcase fields (`data/showcase/`, checker `npm run showcase`)
+
+Checks: 1276 at the start, 1424 with the storm blocks, 1484 with the forecast, 1493 with the region lines, 1576 with the rainbow kind's families; 0 failed each time.
+
+- Storm block. `fields/storms/index.json` in every set (`storms: []` where the set has no warning). Blocks for the day and `kinds/rainbow` (`kffc-sv-0142`, scan 2026-06-19T01:36Z) and for `kinds/tornado` (`kbou-to-0031`, scan 2026-06-18T22:54Z). The day's block: box -84.83, 33.32 to -83.53, 34.40, 130 by 108 cells, PNG 4,290 by 108, echo top 15.24 km, strongest 62 dBZ from 4.5 to 6.5 km, widest 694 km² from 8.5 to 9 km, the centre leans northeast above 11 km, `flashRate`, `motion` and `probSevere` null, `source: "authored"`. The tornado kind uses the same authored column, since the kit gives that kind no echo figures (STATED). Two shapes were added, copies of the job's own output: `shapes/fields-storms-index-listed.json`, `shapes/fields-storm-block.json`. No shape was changed.
+- Forecast. `day/fields/forecast/2026061818/` holds rain, temp, wind, cloud and pres for f08 to f32 (25 steps, 126 files, 4.6 MB) and `meta.json`. Step 0 equals the `now` fields. Denver follows its HOURLY and GRID and the pressure changes of DATA 10.5; the other cities follow an authored daily curve (STATED); the rain band fades over steps 0 to 3 and is 0 after. This is the named fallback of 10.8, smooth fields from the table, not the archived run.
+- The `now` meta carried the recorded Dec 5 run by mistake; it now carries run 2026061901, valid 2026-06-19T02:00Z, `source: "authored"`.
+- Region lines of 10.8 and the regions of 7.5. `pipeline/showcase/regions.mjs` judges a point by the Census Bureau's state lines (`pipeline/showcase/states.json`, 48 states and the District, from https://www2.census.gov/geo/tiger/GENZ2023/kml/cb_2023_us_state_20m.zip). At step 0, cells at 88 percent cloud or more: Great Lakes 14,934, Northwest 4,456 (all north of Boise), Southeast 2,224, South 1,287, Mid-Atlantic 362, Midwest 58; Montana and Wyoming reach 71 at most; 219,500 cells over the 48 states fall in exactly one region each; wind of 20 mph or more over western Kansas (2,059 cells west of 99 west) and western Nebraska (2,307). The lines that name the iPhone opening view are judged on the western regions and the chip cities of the Mountain West, not on the view itself.
+- `kinds/rainbow` carries the `now` and `forecast` families as the day does (its Map shows the day). The other 24 kinds carry rain, sky and the storms index only: DATA gives a kind no values away from its own place, and the June table around a blizzard would be wrong on its face. Left for a ruling.
+
+### The place list (DATA 9.1, rows 13 and 18)
+
+- `data/places/places.json`, baked by `pipeline/places/bake.mjs` from the three Census files of 9.1, checked by `npm run places` (34 checks, 0 failed) and `tests/places.test.mjs`.
+- 32,333 gazetteer rows, 34 inactive, 32,299 kept; population from the 2024 estimate for 19,479, from the 2010 count for 9,811, none for 3,009; 213 pairs drop 225 rows; 32,074 places; 16 aliases. All equal to the kit's figures.
+- Row 13: 1,748,306 bytes plain, 562,662 bytes gzip, under 0.6 MB with every place kept. PASS. The file is lists by field in GEOID order; rows with stored ids packed to 918,805 bytes gzip, over the limit, so the id is not stored: it is `placeId(name, state)`, and the bake stops if two places share one (0 found).
+- The tests of 9.2 ("Sea", "Sea, OR", "Wash", "Nash", "Baton") and of 8.4 (Athens, bearing 77, 55 miles, 128,691) pass on the baked file.
+- Row 18: `node lab/sources/point-places.mjs 200`, the 200 most populous places: 200 of 200 answer POINT as land with a forecast address (1:03:45 AM). Not covered: the 100 most populous places in counties that touch the sea or the Great Lakes, since none of the three files lists those counties; the 32 of 32 coast and lake cities of the first piece stand.
+- The field list of 9.1 has no time zone, while the table of section 3 says the place list carries a zone for every place. The file follows 9.1. Left for a ruling.

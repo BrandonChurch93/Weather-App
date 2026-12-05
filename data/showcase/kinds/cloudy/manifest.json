@@ -24,6 +24,7 @@
         "fields/rain/20260618-185500.png",
         "fields/rain/meta.json",
         "fields/sky/aurora.json",
+        "fields/storms/index.json",
         "forecast/denver-co.json",
         "grid/denver-co.json",
         "hourly/denver-co.json",

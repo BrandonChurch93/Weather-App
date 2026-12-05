@@ -1,0 +1,280 @@
+// The one layout the five reading pages share (kit/spec/SCREENS.md, section
+// 4): the label, the large reading, the line, the sentence, the facts and the
+// hour chart. A page names what each slot holds; this file places it. The
+// bottom row is the frame's and the instrument is the world's.
+
+import type { ReactNode } from 'react';
+import { copy } from '../../copy';
+import { typeClass, unitClass } from '../../type';
+import type { FrameLayout, ReadingPage, ScreenPart, ScreenProps, Value, ValueName, Values } from '../contract';
+import { CHART_COLUMNS, DOT, DOT_LIT, READING_PLACES, SHORT_CHART_LEAST, type ReadingPlaces } from './places';
+import styles from './reading.module.css';
+
+/** The units a written value may end in; the unit is set smaller than its number. */
+const UNITS = ['mph', 'mi', 'in', '%', 'AM', 'PM'] as const;
+
+/**
+ * The number and the unit of a value that is already written: "9 mph" is
+ * "9" and "mph", "71%" is "71" and "%". Nothing is formatted: the two halves
+ * are the characters of the text. A text with no unit comes back whole.
+ */
+export function splitUnit(text: string): { number: string; unit: string | null } {
+  for (const unit of UNITS) {
+    if (text.length > unit.length && text.endsWith(unit)) {
+      const head = text.slice(0, -unit.length);
+      const number = head.trimEnd();
+      if (/[0-9]$/.test(number) && !number.includes(' ')) return { number, unit };
+    }
+  }
+  return { number: text, unit: null };
+}
+
+/** A large value with its unit beside it. */
+export function Reading({ text }: { text: string }): ReactNode {
+  const { number, unit } = splitUnit(text);
+  return (
+    <div className={styles.reading} data-reading="">
+      <span className={typeClass('reading')}>{number}</span>
+      {unit !== null ? <span className={unitClass({ reading: true, percent: unit === '%' })}>{unit}</span> : null}
+    </div>
+  );
+}
+
+/** The small words a fact sets after a number, as the approved pictures set them. */
+const FACT_UNITS: readonly string[] = ['mph', 'mi', 'in', 'AM', 'PM', 'h', 'min'];
+const endsInFigure = (word: string): boolean => /[0-9]$/.test(word);
+
+/**
+ * A written value as the pieces a fact sets: its words, and each unit after
+ * a number set small ("17" and "mph", "5:32" and "AM", "14", "h", "58",
+ * "min", "64" and "%"). The characters and their order are the text's own.
+ */
+export function factPieces(text: string): { text: string; unit: boolean }[] {
+  const pieces: { text: string; unit: boolean }[] = [];
+  let before = '';
+  for (const word of text.split(' ')) {
+    const last = pieces[pieces.length - 1];
+    if (FACT_UNITS.includes(word) && endsInFigure(before)) pieces.push({ text: word, unit: true });
+    else if (word.length > 1 && word.endsWith('%') && endsInFigure(word.slice(0, -1))) {
+      if (last !== undefined && !last.unit) last.text += ` ${word.slice(0, -1)}`;
+      else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word.slice(0, -1)}`, unit: false });
+      pieces.push({ text: '%', unit: true });
+    } else if (last !== undefined && !last.unit) last.text += ` ${word}`;
+    else pieces.push({ text: `${last !== undefined ? ' ' : ''}${word}`, unit: false });
+    before = word;
+  }
+  return pieces;
+}
+
+/** One or more written values in the value role, each unit set small. */
+export function FactValue({ texts, gap }: { texts: readonly string[]; gap: number }): ReactNode {
+  return (
+    <div className={`${styles.factValue} ${typeClass('value')}`} style={{ marginTop: gap }}>
+      {factPieces(texts.join(' ')).map((piece, i) =>
+        piece.unit ? (
+          <span key={i} className={unitClass({ percent: piece.text === '%' })}>{piece.text}</span>
+        ) : (
+          <span key={i}>{piece.text}</span>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** A small capitals label over a value. */
+export function Fact({ label, texts, width, gap = 0 }: { label: string; texts: readonly string[]; width: number; gap?: number }): ReactNode {
+  return (
+    <div className={styles.fact} style={{ width }} data-fact={label}>
+      <span className={typeClass('label')}>{label}</span>
+      <FactValue texts={texts} gap={gap} />
+    </div>
+  );
+}
+
+export interface ChartColumn {
+  value: Value;
+  label: Value | undefined;
+}
+
+/**
+ * The eight columns of an hour chart: the reading now, then the seven whole
+ * hours after the nearest one (`hour[2]` to `hour[8]`; `hour[1]` is that
+ * nearest hour, which NOW stands in for). A column whose value is absent
+ * ends the chart there, so no column is ever empty.
+ */
+export function chartColumns(values: Values, field: 'wind' | 'hum' | 'pres'): ChartColumn[] {
+  const columns: ChartColumn[] = [];
+  for (let c = 0; c < CHART_COLUMNS; c += 1) {
+    const k = c === 0 ? 0 : c + 1;
+    const value = values.get(`hour[${k}].${field}` as ValueName);
+    if (value === undefined) break;
+    columns.push({ value, label: values.get(`hour[${k}].label` as ValueName) });
+  }
+  return columns;
+}
+
+/** Where each dot stands in the band: 0 at the foot, 1 at the top. All equal, all in the middle. */
+export function dotHeights(raws: readonly number[]): number[] {
+  const low = Math.min(...raws);
+  const high = Math.max(...raws);
+  return raws.map((raw) => (high > low ? (raw - low) / (high - low) : 0.5));
+}
+
+/** The hour chart. `px` turns reference px into frame px. */
+export function HourChart({ columns, places, px }: { columns: readonly ChartColumn[]; places: NonNullable<ReadingPlaces['chart']>; px: (n: number) => number }): ReactNode {
+  const heights = dotHeights(columns.map((column) => (typeof column.value.raw === 'number' ? column.value.raw : 0)));
+  const width = px(places.step * CHART_COLUMNS);
+  const height = px(places.labels - places.values + 17);
+  // A dot's centre keeps half a px inside the band at its top and at its foot.
+  const bandTop = px(places.band - places.values + 0.5);
+  const band = px(places.bandHeight - 1);
+  const points = heights.map((h, i) => ({ x: px(places.step * (i + 0.5)), y: bandTop + band * (1 - h) }));
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const lead = px(places.step * 0.5);
+  let path = `M ${(first.x - lead).toFixed(2)} ${first.y.toFixed(2)} L ${first.x.toFixed(2)} ${first.y.toFixed(2)}`;
+  // A smooth curve through the dots: each bend leans on its two neighbours.
+  for (let i = 1; i < points.length; i += 1) {
+    const before = points[Math.max(0, i - 2)]!;
+    const a = points[i - 1]!;
+    const b = points[i]!;
+    const after = points[Math.min(points.length - 1, i + 1)]!;
+    const c1 = { x: a.x + (b.x - before.x) / 6, y: a.y + (b.y - before.y) / 6 };
+    const c2 = { x: b.x - (after.x - a.x) / 6, y: b.y - (after.y - a.y) / 6 };
+    path += ` C ${c1.x.toFixed(2)} ${c1.y.toFixed(2)} ${c2.x.toFixed(2)} ${c2.y.toFixed(2)} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
+  }
+  path += ` L ${(last.x + lead).toFixed(2)} ${last.y.toFixed(2)}`;
+  return (
+    <ol className={styles.chart} style={{ width, height }} aria-label={copy.readAloud.hours} data-chart="">
+      <svg className={styles.curve} width={width} height={height} aria-hidden="true">
+        <defs>
+          <linearGradient id="reading-curve" gradientUnits="userSpaceOnUse" x1={first.x - lead} y1={0} x2={last.x + lead} y2={0}>
+            <stop offset="0" stopColor="#ffc890" stopOpacity="0" />
+            <stop offset="0.06" stopColor="#ffc890" stopOpacity="1" />
+            <stop offset="0.45" stopColor="#dfe6f5" stopOpacity="1" />
+            <stop offset="0.94" stopColor="#8ec5ff" stopOpacity="1" />
+            <stop offset="1" stopColor="#8ec5ff" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={path} fill="none" stroke="url(#reading-curve)" strokeWidth={px(2)} strokeLinecap="round" />
+      </svg>
+      {columns.map((column, i) => {
+        const lit = i === 0;
+        const labelled = places.labelled.includes(i) && column.label !== undefined;
+        const said = column.label !== undefined ? `${column.label.spoken}, ${column.value.spoken}` : column.value.spoken;
+        const side = px(lit ? DOT_LIT : DOT);
+        return (
+          <li key={i} className={styles.column} style={{ left: px(places.step * i), width: px(places.step) }} aria-label={said} data-column={i}>
+            <span className={`${styles.cell} ${styles.chartValue} ${lit ? styles.lit : ''} ${typeClass('secondLine')}`} style={{ top: px(places.drop[0]) }} aria-hidden="true" data-chart-value="">
+              {column.value.text}
+            </span>
+            <span className={`${styles.dot} ${lit ? styles.lit : ''}`} style={{ left: '50%', top: points[i]!.y, width: side, height: side }} aria-hidden="true" data-dot="" />
+            {labelled ? (
+              <span className={`${styles.cell} ${typeClass('label', { lit })}`} style={{ top: px(places.labels - places.values + places.drop[1]) }} aria-hidden="true" data-chart-label="">
+                {column.label!.text}
+              </span>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** What one fact holds: its label and the values that make its text. An absent value leaves the fact out. */
+export interface FactSlot {
+  label: string;
+  values: readonly (Value | undefined)[];
+}
+
+/** What a reading page puts in the shared layout. Anything absent is left out and what follows closes up. */
+export interface ReadingSpec {
+  page: ReadingPage;
+  /** The small capitals label beside the glyph. */
+  label: string;
+  /** How much narrower than its box this page's glyph is drawn, so the word sits as near it as the pictures set it. Left out, 0. */
+  glyphTrim?: number;
+  /** The large value. */
+  reading: Value | undefined;
+  /** The line under it, already in words. */
+  line: string | undefined;
+  /** The written sentence. */
+  sentence: Value | undefined;
+  facts: readonly FactSlot[];
+  /** The field of the hours the chart reads; left out, the page has no chart. */
+  chart?: 'wind' | 'hum' | 'pres';
+}
+
+function placesOf(frame: FrameLayout): ReadingPlaces {
+  return READING_PLACES[frame.layout];
+}
+
+/** The parts of a reading page in the layout in view. */
+export function readingParts({ frame, state, values }: ScreenProps, spec: ReadingSpec): ScreenPart[] {
+  const places = placesOf(frame);
+  const reference = frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone';
+  const space = reference ? ('reference' as const) : ('frame' as const);
+  // Short and Glance are written in px of the frame: the block starts at the margin.
+  const left = reference ? places.left : frame.margin;
+  const down = reference ? 0 : frame.layout === 'glance' ? frame.top : 0;
+  const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
+  const at = (x: number, y: number) => ({ x, y: y + down, space, from: ['left', 'top'] as ['left', 'top'] });
+  const bare = state.bare;
+  const parts: ScreenPart[] = [];
+
+  parts.push({
+    name: 'title',
+    title: true,
+    at: at(left, places.top),
+    content: (
+      <h1 className={`${styles.label} ${typeClass('label')}`} style={{ paddingLeft: px(places.glyph + places.glyphGap - (spec.glyphTrim ?? 0)), height: px(places.glyph), lineHeight: `${px(places.glyph)}px` }} data-reading-label={spec.page}>
+        {spec.label}
+      </h1>
+    ),
+  });
+
+  if (!bare && spec.reading !== undefined) {
+    parts.push({
+      name: 'own:reading',
+      at: at(left, places.reading),
+      content: <Reading text={spec.reading.text} />,
+    });
+  }
+  if (frame.layout === 'glance') return parts;
+
+  const words = state.slot === 'line' && state.words.length > 0 ? state.words.join(' ') : bare ? undefined : spec.line;
+  if (words !== undefined) {
+    parts.push({ name: 'own:line', at: at(left, places.line), content: <p className={`${styles.row} ${typeClass('line')}`} data-reading-line="">{words}</p> });
+  }
+  if (bare) return parts;
+
+  if (spec.sentence !== undefined) {
+    parts.push({ name: 'own:sentence', at: at(left, places.sentence), content: <p className={`${styles.row} ${typeClass('sentence')}`} data-reading-sentence="">{spec.sentence.text}</p> });
+  }
+
+  // A fact with an absent value is left out and the facts after it close up.
+  let place = 0;
+  spec.facts.forEach((fact, i) => {
+    if (fact.values.some((value) => value === undefined)) return;
+    const texts = fact.values.map((value) => value!.text);
+    parts.push({
+      name: `fact:${i}`,
+      at: at(left + places.fact * place, places.facts),
+      content: <Fact label={fact.label} texts={texts} width={px(places.fact)} gap={px(places.factGap)} />,
+    });
+    place += 1;
+  });
+
+  if (spec.chart !== undefined && places.chart !== null && (frame.layout !== 'short' || frame.H >= SHORT_CHART_LEAST)) {
+    const columns = chartColumns(values, spec.chart);
+    if (columns.length >= 2) {
+      const chart = places.chart;
+      parts.push({
+        name: 'own:chart',
+        at: { x: (reference ? 0 : left) + chart.x, y: chart.values, space, from: ['left', chart.from] },
+        content: <HourChart columns={columns} places={chart} px={px} />,
+      });
+    }
+  }
+  return parts;
+}

@@ -8,6 +8,7 @@ import { defineScene } from '../contract';
 import { inSculpture, underSculpture } from '../now/boxes';
 import { SHARED_PARTS, stageNow } from '../now/stage';
 import { SCULPTURE_HEIGHT_SHARE, SCULPTURE, LIGHTNING, BOLT, RAIN } from './settings';
+import { BORN, BORN_FULL } from '../now/settings';
 
 const UNIT = 'thunderstorm';
 
@@ -23,7 +24,7 @@ export default defineScene({
           inSculpture(ctx, 'now.sculpture', 'thunderstorm-cloud', SCULPTURE, { phase: 0 }),
           inSculpture(ctx, 'now.lightning', 'thunderstorm-lightning', LIGHTNING, { phase: 0 }),
           underSculpture(ctx, 'world.bolt', 'thunderstorm-bolt', BOLT, {}),
-          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH }),
+          underSculpture(ctx, 'world.rain', 'rain', RAIN, { rateMmH: ctx.air.rateMmH, [BORN]: BORN_FULL }),
         ];
       },
     });
