@@ -53,7 +53,7 @@ export interface SourceOptions {
 }
 
 export interface Source {
-  /** Resolves when the values of this address have arrived (or cannot). Never rejects. In Live it resolves after the first round of calls. */
+  /** Resolves when the values of this address have arrived (or cannot). Never rejects. In Live it needs the instant, and resolves after the round of calls it starts or finds running. */
   load(address: Readonly<Address>, worldMs?: number): Promise<void>;
   /** The values of the address at the instant, at once: empty and `loading` until they arrive. */
   values(address: Readonly<Address>, worldMs: number): SourceValues;
@@ -170,6 +170,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const found = held.get(key);
     if (found && 'failed' in found && key.startsWith('recorded:')) return load(withoutRecorded(address), worldMs);
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
+    // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
+    if (key === 'live' && worldMs === undefined) return loading.get(key) ?? Promise.resolve();
     const fresh = key === 'live' ? asked !== null && (worldMs === undefined || worldMs - asked < LIVE_REFRESH_MS) : isHeld(found);
     if (fresh) return Promise.resolve();
     const running = loading.get(key);
