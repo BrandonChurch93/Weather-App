@@ -35,5 +35,27 @@ describe('glass dressed on any closed mesh', () => {
     expect(glassFrag(1, false, 'solid', false)).toContain('vec3 refl = env(rd) * uSheen + sunNow * glintLobe(rd, L.sunDir);');
   });
 
+  it('softens a small body\'s outline in the sea by the blend, reading nothing of the frame', () => {
+    const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
+    expect(dress).toContain('const mirrorCoverPx = small ? opts.edgeCoverPx ?? 0 : 0;');
+    expect(dress).toContain("transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms })"); // a minus before it on the mirror's material alone
+    const small = glassFrag(1, false, 'solid', false, { small: true });
+    const mine = small.slice(small.indexOf('  if(uEdgeCover < 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
+    expect(mine).toBe('  if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }\n');
+    expect(small.indexOf('  if(uEdgeCover < 0.0){')).toBeGreaterThan(small.indexOf('  if(uEdgeCover > 0.0){')); // after the cover that reads the picture behind, which a minus keeps off
+    expect(glassFrag(0, true)).not.toContain('uEdgeCover'); // the large cloud's alpha stays 1
+  });
+
+  it('lights the small bodies\' vapour by the glass\'s own named fill, not by the large cloud\'s vapour\'s fit', () => {
+    // The sixteenth join: the family's lines hold the fill as the body's own uniform (uMilkFill), and where a body hands
+    // none the default is the glass's named fill times its gain (agreed by the world's and the family's builders).
+    const text = readFileSync(join(__dirname, '../src/world/glass/shaders.ts'), 'utf8');
+    expect(text).not.toContain("from '../vapour/settings'");
+    expect(text).toContain('vec3 fill = L.zenith * uMilkFill.x * mix(0.6, 1.0, hm) + L.horizon * uMilkFill.y + L.seaUp * uMilkFill.z * (1.0 - hm);');
+    const dress = readFileSync(join(__dirname, '../src/world/glass/dress.ts'), 'utf8');
+    expect(dress).not.toContain("from '../vapour/settings'");
+    expect(dress).toContain('opts.milk.fill ?? [GLASS.milkFill.zenith * GLASS.milkFill.gain, GLASS.milkFill.horizon * GLASS.milkFill.gain, GLASS.milkFill.sea * GLASS.milkFill.gain]');
+  });
+
   it.todo('a dressed solid ball and disc on a drawn frame (heavy, for --full)');
 });
