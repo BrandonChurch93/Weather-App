@@ -231,7 +231,7 @@ function workshop(context: PartContext) {
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, px, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where));
       const pieces = recipes.get(sized);
       if (!pieces) return { id, code, drawn: false, scale: null, px, triangles: 0, draws: 0 };
-      const moment: Moment = { loop: loopOf(pass.frame.motionBars, startOf(context.seed, id)), px, windMph: pass.frame.air.windMph };
+      const moment: Moment = { loop: loopOf(pass.frame.motionBars, startOf(context.seed, id)), px, windMph: pass.frame.air.windMph, reduced: pass.frame.reducedMotion };
       let triangles = 0, draws = 0;
       for (const piece of pieces) {
         const key = `${sized}|${piece.key}`;
@@ -355,7 +355,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
         tubeM = radius * RING.tubeShare;
         // The ring's lights go into light() before anything of the ring is drawn, so its own tube receives them: the NOW mark and the light that runs round the ticks.
-        const swell = markSwell(frame.motionBars);
+        const swell = markSwell(frame.motionBars, frame.reducedMotion);
         for (const mark of pass.objects.filter((object) => object.values.mark === true && here(object))) lights.push({ centreM: [mark.at.position[0], mark.at.position[1], mark.at.position[2]], radiusM: tubeM * RING.markTubes, colour: [RING.mark.near * swell, RING.mark.near * swell, RING.mark.near * swell] });
         const turn = runnerTurn(frame.motionBars) * 2 * Math.PI;
         lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
@@ -372,7 +372,7 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
         const [x, y, z] = mark.at.position, dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, front = (tubeM * RING.frontTubes) / (Math.hypot(dx, dy, dz) || 1);
         // Its light swells on beat 1 of every bar (MOTION 7.1); the dress takes its light when it is made, so the swell is drawn in `levels` steps, each its own dress.
-        const level = Math.round(((markSwell(frame.motionBars) - 1) / RING.mark.swell) * RING.mark.levels);
+        const level = Math.round(((markSwell(frame.motionBars, frame.reducedMotion) - 1) / RING.mark.swell) * RING.mark.levels);
         shop.plain(pass, `mark|${Math.round(r * MICRO)}|${level}`, () => ball(r, 16, 8), markDress(r, RING.mark.glow * (1 + (RING.mark.swell * level) / RING.mark.levels)), base.makeTranslation(x + dx * front, y + dy * front, z + dz * front));
       }
       if (pass.name === 'glass') { last = readout; tell(RING_PART_NAME, readout); }

@@ -7,6 +7,8 @@
 // Struck Dec 5, 2026: the bead of glass that stood for a light inside a body (every gleam, sliding light and swelling
 // core is now a light of the glass's own, `GLEAM`), and a draw a piece on the hour ring (every hour sculpture is 2 draws
 // or fewer, METHOD part 15's figure for Medium; tests/small-shapes.test.ts holds it).
+// Struck Dec 5, 2026: the reduced-motion constant. The frame's own word (`WorldFrame.reducedMotion`, the stage's) is read:
+// with it the NOW point swells once per loop and every icon keeps its reduced form (`REDUCED`; MOTION 7.1, 4.4, 4.5).
 /**
  * STAND-IN, flagged, the icon boxes only (part `icon-boxes`, unit `icons`; the lead's ruling of Dec 5, 2026, 1:24 PM MT):
  * METHOD part 15 gives a small thing 1 draw. At 1 draw: I01, I06, I07, `clear-night`, `wind`, I25, `drop`. Over it, at 2
@@ -15,8 +17,6 @@
  * milk bodies, or a fire); one draw needs one shared body look, a fit against the pictures (Phase 4, unit `icons`).
  */
 export const STAND_IN_ICON_BOX_DRAWS = true;
-/** STAND-IN, flagged: the frame carries no reduced-motion word yet, so the full motion is drawn and the once-a-loop forms of MOTION 7.1 and 2.1 are not made (the lead's ruling of Dec 5, 2026, 1:19 PM MT: a seam not made). */
-export const STAND_IN_REDUCED_MOTION = true;
 /** The reduced forms of MOTION 4.4, 4.5 and 7.1 (M10), where the tables give a number: the bars slide half the distance, the moon's gleam is half as bright, the ribbons' light makes 1 pass a loop, and the still needle's tip and the still half sun show a light once per loop. */
 export const REDUCED = { barsShare: 0.5, gleamShare: 0.5, ribbonPasses: 1, tip: { amount: 0.8, radius: 0.03 }, dome: { amount: 0.5, radius: 0.12 } } as const;
 
