@@ -24,6 +24,25 @@ export interface GlassMesh {
   indices: Uint16Array | Uint32Array;
   /** Per vertex, metres: the radius of the ball that fits the body at that vertex (a ball: its radius; a lobe: the lobe's radius). One number stands for every vertex. */
   radius: Float32Array | number;
+  /**
+   * Per vertex, a whole number from 0 to GLASS.piecesMost - 1: the piece the vertex belongs to. A mesh that names
+   * pieces is still one mesh and one draw; `draw` then takes a place for each piece, in the model's own space, and a
+   * vertex stands at model x its piece's place. A place is a turn, a shift and an even scale (the normals go by the
+   * same matrix). What the glass reads of the body as a whole (its middle, its milk's lobes, its fire) stays the model's.
+   */
+  piece?: Float32Array;
+}
+
+/** The count of pieces a list names (its largest number and one); throws where the list is not whole numbers from 0 to `most` - 1, one for each vertex. */
+export function pieceCount(piece: Float32Array, vertices: number, most: number = GLASS.piecesMost): number {
+  if (piece.length !== vertices) throw new Error(`GlassMesh.piece holds ${piece.length} numbers for ${vertices} vertices`);
+  let top = 0;
+  for (let i = 0; i < piece.length; i++) {
+    const n = piece[i];
+    if (!Number.isInteger(n) || n < 0 || n >= most) throw new Error(`GlassMesh.piece[${i}] is ${n}: a piece is a whole number from 0 to ${most - 1}`);
+    if (n > top) top = n;
+  }
+  return top + 1;
 }
 
 export interface GlassDressOptions {
@@ -90,9 +109,11 @@ export interface GlassDress {
   /**
    * Draws the mesh in the pass that is bound, by the pass's own camera. `model` is the mesh's place in the world
    * (column-major, 16 numbers). Returns false, and draws nothing, when no pipeline is drawing a frame on this renderer
-   * or the pass is not one of GLASS_PASSES.
+   * or the pass is not one of GLASS_PASSES. `pieces` is for a mesh that names pieces (GlassMesh.piece): the place of
+   * each piece in the model's space, by its number; a piece with no place given stands unmoved. Given to a mesh that
+   * names none, it throws.
    */
-  draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4): boolean;
+  draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, pieces?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean;
   dispose(): void;
 }
 
@@ -114,11 +135,17 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   geometry.setAttribute('normal', new THREE.BufferAttribute(mesh.normals, 3));
   geometry.setAttribute('aRadius', new THREE.BufferAttribute(radius, 1));
   geometry.setIndex(new THREE.BufferAttribute(mesh.indices, 1));
+  // One mesh with moved pieces: the vertex's piece, and a place for each of them (the whole list, unmoved until drawn).
+  const pieces = mesh.piece ? pieceCount(mesh.piece, count) : 0;
+  const pieceU = { value: Array.from({ length: GLASS.piecesMost }, () => new THREE.Matrix4()) };
+  if (mesh.piece) geometry.setAttribute('aPiece', new THREE.BufferAttribute(mesh.piece, 1));
+  const pieced: THREE.ShaderMaterialParameters = pieces > 0 ? { defines: { GLASS_PIECES: GLASS.piecesMost } } : {};
   const own: Uniforms = {
     uWall: { value: opts.wall ?? GLASS.wallShare },
     uAbsorb: { value: new THREE.Vector3(...(opts.absorbPerM ?? GLASS.absorbPerM)) },
   };
   if (opts.sheen !== undefined) own.uSheen = { value: opts.sheen };
+  if (pieces > 0) own.uPiece = pieceU;
   // The small bodies' branch is taken only where a solid names one of its settings; a shell may name its floor alone.
   const bodied = opts.body === 'solid' && (opts.blur !== undefined || opts.rim !== undefined || opts.fire !== undefined || opts.milk !== undefined);
   const small = bodied || (opts.body === 'solid' && (opts.floorM !== undefined || opts.slabM !== undefined || opts.slabReachM !== undefined || opts.reachM !== undefined || opts.slabMirror !== undefined || opts.slabDew !== undefined));
@@ -169,14 +196,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     if (!m) {
       const uniforms = { ...u, ...own };
       m = {
-        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide }),
-        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms }),
+        'glass-back': mk({ vertexShader: GLASS_VERT, fragmentShader: BACK_FRAG, side: THREE.BackSide, ...pieced, ...(pieces > 0 ? { uniforms: { uPiece: pieceU } } : {}) }),
+        glass: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms, ...pieced }),
         // The mirror is drawn before the picture behind the glass is: a small body's own cover at its outline reads that
         // picture, which in this pass still holds the frame before (a frame after another was not the frame drawn fresh:
         // twice-same caught it). So the mirror's small body takes no cover of that kind; every other body's uniforms are the same object as before.
         // Its outline in the sea is softened by the blend instead: with an edge cover asked, the mirror's material is drawn
         // with alpha and hands out the share of the pixel it covers (uEdgeCover with a minus before it: the same width in pixels; MIRROR_COVER).
-        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms }),
+        mirror: mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE.light, false, opts.body, false, glassOwn), side: THREE.BackSide, transparent: mirrorCoverPx > 0, uniforms: 'uEdgeCover' in own ? { ...uniforms, uEdgeCover: { value: -mirrorCoverPx } } : uniforms, ...pieced }),
       };
       made.set(u, m);
     }
@@ -186,9 +213,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
   object.frustumCulled = false; object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(object);
 
-  function draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4): boolean {
+  function draw(pass: { name: string; camera: THREE.Camera }, model: ArrayLike<number> | THREE.Matrix4, places?: readonly (ArrayLike<number> | THREE.Matrix4)[]): boolean {
+    if (places && pieces === 0) throw new Error('GlassDress.draw: places given for pieces, but the mesh names none (GlassMesh.piece)');
     const u = live.get(renderer);
     if (!u || !GLASS_PASSES.includes(pass.name as GlassPass)) return false;
+    for (let i = 0; i < pieces; i++) {
+      const place = places?.[i];
+      if (!place) pieceU.value[i].identity(); else if (place instanceof THREE.Matrix4) pieceU.value[i].copy(place); else pieceU.value[i].fromArray(place);
+    }
     object.material = materials(u)[pass.name as GlassPass];
     if (model instanceof THREE.Matrix4) object.matrix.copy(model); else object.matrix.fromArray(model);
     object.matrixWorld.copy(object.matrix);

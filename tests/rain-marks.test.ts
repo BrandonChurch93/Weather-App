@@ -31,7 +31,7 @@ describe('the rain\'s marks', () => {
     expect(wide[0]).toBeLessThan(1); expect(wide[1]).toBeGreaterThan(1); // parts of uneven width
     expect(gapLight).toBeGreaterThan(0); // a gap is dimmed, never cut
     expect(RAIN.bead.round).toBeLessThan(1); // a bead is a ball, not a cone
-    expect(RAIN_FRAG).toContain('body *= 1.0 - vLead.x * (1.0 - vKind.x)'); // no streak carries a ball (D155)
+    expect(RAIN_FRAG).toContain('body *= 1.0 - leadL * (1.0 - vKind.x)'); // no streak carries a ball (D155)
     expect(RAIN_FRAG).toContain('uBreak');
     expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
     expect(RAIN).not.toHaveProperty('dash');
@@ -57,11 +57,14 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    expect(RAIN.bead.fromMm).toBeLessThanOrEqual(RAIN.lead.fromMm);
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0); expect(RAIN.lead.foot.share).toBeLessThan(1); // a share of the streaks end in a bead (piece 8)
+    expect(RAIN.lead.foot.wide[1]).toBeLessThanOrEqual(2); // no wider than about twice its streak (D155)
     // A bead is its own mark, fewer than the streaks (D155).
     expect(RAIN.bead.apart).toBeGreaterThan(0); expect(RAIN.bead.apart).toBeLessThan(0.5);
     expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
-    expect(RAIN.streak.speck).toBeLessThan(1);
+    // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
+    // (its lens and its cover) than a speck is given.
+    expect(RAIN.streak.speck).toBeLessThan(RAIN.lead.sky * RAIN.lead.cover);
     expect(RAIN.lead.sun).toBeGreaterThan(RAIN.sunRim[1]); // the long streak takes more of the sun than a speck
     expect(RAIN.hangSeen).toBeGreaterThan(0); expect(RAIN.hangSeen).toBeLessThan(1);
   });
@@ -83,6 +86,17 @@ describe('the rain\'s marks', () => {
     expect(u.uVeil.value.x).toBeCloseTo(veilPerM(4000), 9);
     expect(VEIL_VERT).toContain('uBehindAll'); // never over the front of glass, as the marks
     expect(VEIL_FRAG).toContain('light('); // no lamp of its own
+  });
+
+  it('gives the veil no edge (D193): it thins to nothing at the rim, toward the sea and toward the belly', () => {
+    expect(RAIN.veil.soft.side).toBeGreaterThanOrEqual(1); // no step at the oval's rim
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(0.2); // a long fade toward the sea
+    expect(RAIN.veil.soft.top).toBeLessThan(0.8); // and toward the belly
+    expect(RAIN.veil.soft.foot).toBeGreaterThan(RAIN.veil.soft.top - 0.3); // widest and brightest in the middle
+    expect(RAIN.veil.hide).toBe(0); // it adds light only: no step of its own along the horizon
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    expect(u.uVeilSoft.value.w).toBe(RAIN.veil.hide);
+    expect(VEIL_FRAG).toContain('path * thin');
   });
 
   it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {

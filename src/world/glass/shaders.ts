@@ -5,12 +5,22 @@ import { ENV_PANO } from '../light/env';
 import { VAPOUR } from './vapour';
 import { GLASS } from './settings';
 
+// With GLASS_PIECES defined (a dressed mesh that names pieces, ./dress.ts) each vertex stands at the model's place
+// times its own piece's: one mesh, one draw, its pieces moved by the frame. Without it nothing is read but the model.
 export const GLASS_VERT = /* glsl */ `
 attribute float aRadius;
+#ifdef GLASS_PIECES
+attribute float aPiece; uniform mat4 uPiece[GLASS_PIECES];
+#endif
 varying vec3 vWp, vN; varying float vR;
 void main(){
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vWp = wp.xyz; vN = mat3(modelMatrix) * normal; vR = aRadius;
+#ifdef GLASS_PIECES
+  mat4 own = modelMatrix * uPiece[int(aPiece + 0.5)];
+#else
+  mat4 own = modelMatrix;
+#endif
+  vec4 wp = own * vec4(position, 1.0);
+  vWp = wp.xyz; vN = mat3(own) * normal; vR = aRadius;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;
 
@@ -267,6 +277,14 @@ const EDGE_COVER = /* glsl */ `
 // before it (so the cover above stays off and no new uniform is needed); on every other it is zero or more and the
 // alpha stays 1. It reads nothing of the frame. (Asked by the family's builder, whose plates' and icons' images in the
 // sea kept stair-stepped outlines; the figure is its own to change.)
+// A large body's cover at its outline (the lead's piece 14, Dec 5, 2026: the target gives no partial cover, so the
+// outline stood stepped by one device pixel). The face fades into the picture behind over its last `px` pixels by the
+// square of its turn to the eye, which falls to nothing at the outline in step with the distance to it (the small
+// bodies' own measure, EDGE_COVER). Only where no part of the body stands behind the point (seamAt, the seams' own
+// measure): a lobe's outline before another lobe keeps its whole pixel, or the picture behind the body would show
+// through as a thin line inside it. It reads the picture behind, so the mirror's text must not ask for it.
+const outlineCover = (px: number): string => /* glsl */ `  { float oq = dot(N, V); oq *= oq; float oc = max(clamp(oq / max(fwidth(oq) * ${px.toFixed(2)}, 1e-6), 0.0, 1.0), seamAt); col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, oc); }
+`;
 const MIRROR_COVER = /* glsl */ `
   if(uEdgeCover < 0.0){ float mq = dot(N, V); mq *= mq; gl_FragColor = vec4(col, clamp(mq / max(fwidth(mq) * -uEdgeCover, 1e-6), 0.0, 1.0)); return; }
 `;
@@ -297,6 +315,8 @@ export interface GlassOwn {
    * 'lift': the glass reads the two with vapourLift in place of marching.
    */
   vapour?: 'march' | 'key' | 'lift';
+  /** A large body's cover at its outline, device pixels (outlineCover). Left out or 0: none, the text as before. Never for a text drawn into the mirror. */
+  outlinePx?: number;
 }
 
 // ROUTE 0: full glass (two surfaces, reads the picture behind). 1: light glass (sky, sea and its own inside,
@@ -317,7 +337,7 @@ uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHa
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
 uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
-uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec3 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
+uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 ${smallUniforms(own)}// The glass's bright lines (lead's ruling D63): all three are the ONE body of light(), its colour, its direction and
@@ -358,12 +378,16 @@ vec3 skyLight(vec3 N, vec3 look){ vec3 d = skyDome(N); vec3 t = skyThere(look); 
 vec3 faceSky(vec3 V, vec3 N, float ci, float place, vec3 sun, vec3 S){
   vec3 side = N - V * dot(N, V);
   vec3 d = safeNormalize(vec3(side.x, side.y * uFaceLook.y, side.z) + V * uFaceLook.x);
+  // A named share of it is the sky in the far wall's mirror, seen through the body: the far wall is hollow toward the
+  // eye, so its mirror looks across to the other side (the side of the look turned over). The lobe turned from the
+  // low sun so carries the sun's side of the sky, warm, and the lobe turned to it the cool side.
+  vec3 db = safeNormalize(vec3(-side.x, side.y * uFaceLook.y, -side.z) + V * uFaceLook.x);
   // With it the ONE sun of light() (D63), broad and warm on the faces whose look is toward it: its own colour and
   // strength of the instant, zero when light() gives none.
   // Over the wall itself the sky's part keeps only a named share (the wall is clear glass, not frost) and the sun's
   // part its own: the rim turned to the low sun glows warm across its whole wall, the rim turned away stays clear.
   float past = smoothstep(uLineSecond.x, uLineSecond.x + uFaceLook.z, place);
-  vec3 sky = envLod(d, uFaceSky.x) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));
+  vec3 sky = mix(envLod(d, uFaceSky.x), envLod(db, uFaceSky.x), uFaceLook.w) * (uFaceSky.y * mix(uFaceWall.x, 1.0, past));
   vec3 warm = sun * (uFaceSun.x * safePow(max(dot(d, S), 0.0), uFaceSun.y) * mix(uFaceWall.y, 1.0, past));
   // Its share over the face: a soft band just inside the second line (the bulb's own pale band, as wide as the wall
   // is thick there), a rise toward the rim beyond it, and a small named share left in the middle of the face.
@@ -570,14 +594,15 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float sunFar = 0.0;
   float sunHeart = 0.0;
   vec3 face = vec3(0.0); vec3 look = V;
-#if ROUTE == 0
-  // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
-  // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
+  // The pixel's place in the frame, for every route (the single route's lift of the smaller vapour reads it too).
 #if VAPOUR_AT >= 2
   vec2 suv = gl_FragCoord.xy / uVHalfSize; // drawn into the smaller target: the pixel's place in it is its place in the frame
 #else
   vec2 suv = gl_FragCoord.xy / uRT;
 #endif
+#if ROUTE == 0
+  // One cast body: the wall's long path shows at the body's outer outline only. Where more of the body stands behind
+  // this lobe on the same view ray, the lobe's edge is a seam, a thin bright line with a thin dark one beside it.
   vec4 bk = texture2D(uBack, suv);
 #if OWN_SHAPE == 1
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
@@ -760,6 +785,6 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
 #elif VAPOUR_AT == 3
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
-${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : ''}  gl_FragColor = vec4(col, 1.0);
+${own.small ? EDGE_COVER.slice(1) + MIRROR_COVER.slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}  gl_FragColor = vec4(col, 1.0);
 #endif
 }`; }
