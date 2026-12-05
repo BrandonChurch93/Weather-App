@@ -94,6 +94,29 @@ describe('film-street', () => {
     expect(street.streetFrame(6599).plate.scale).toBeGreaterThan(street.streetFrame(bow).plate.scale);
   });
 
+  it('rings on the wet ground: none before the first drops, steady in the rain, thin in the ring-out, all on the ground', () => {
+    const drops = timeline.cueFrame('street:drops');
+    const rain = timeline.cueFrame('street:rain');
+    for (let frame = 0; frame < drops; frame += 7) expect(street.streetFrame(frame).rings).toHaveLength(0);
+    const first = street.streetFrame(rain - 1).rings.length;
+    const steady = street.streetFrame(rain + 80).rings.length;
+    const ringOut = street.streetFrame(6500).rings.length;
+    expect(steady).toBeGreaterThan(first * 3);
+    expect(ringOut).toBeGreaterThan(0);
+    expect(ringOut).toBeLessThan(steady / 3);
+    expect(street.streetFrame(6500).rings).not.toEqual(street.streetFrame(6501).rings);
+    const g = settings.GROUND_RINGS.ground;
+    for (const ring of street.streetFrame(rain + 80).rings) {
+      expect(ring.x).toBeGreaterThanOrEqual(g.left);
+      expect(ring.x).toBeLessThanOrEqual(g.right);
+      expect(ring.y).toBeGreaterThanOrEqual(g.top);
+      expect(ring.y).toBeLessThanOrEqual(g.bottom);
+      expect(ring.spread).toBeGreaterThanOrEqual(0);
+      expect(ring.spread).toBeLessThan(1);
+    }
+    expect(street.streetFrame(rain + 80).standIns).toContain('ground rings');
+  });
+
   it('no hand and no thumb: a touch is a ripple', () => {
     const layer = readFileSync('src/film/layer.ts', 'utf8');
     expect(layer).toContain('RIPPLE');

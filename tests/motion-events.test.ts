@@ -235,3 +235,109 @@ describe("the hours an address holds ahead (capture's `ahead`)", () => {
     expect(motion.timeBarHeld(5.5)).toEqual({ hoursFromNow: 5.5, hourLit: 5, playing: false });
   });
 });
+
+describe("the film's cues: the written length, the instant on the beat, what it is on (FILM, the column Instant)", () => {
+  const beat = motion.barsOfBeats(1);
+  const run = (cue: motion.FilmCue, bars: number, kind: string | null = null) => at(bars, { kind, cues: [cue] }).find((one) => one.name === cue.name) ?? null;
+  it('a null length is the written length of the event on the kind the cue names', () => {
+    const cue: motion.FilmCue = { name: 'gust', atBars: 4, lengthBeats: null, on: 'blizzard' };
+    expect(motion.cueSpan(cue, 'rainbow').endBars).toBeCloseTo(4 + 3 * beat, 12);
+    expect(motion.cueSpan({ ...cue, on: undefined }, 'rainbow').endBars).toBeCloseTo(4 + 6 * beat, 12);
+    expect(run(cue, 4)).toMatchObject({ share: 0, by: 'cue', on: 'blizzard' });
+    expect(run(cue, 4 + 3 * beat)).toBeNull();
+  });
+  it("the moon's glint peaks on the cue, a drop lets go on it, the funnel touches on it", () => {
+    const glint = motion.cueSpan({ name: 'glint', atBars: 35.5, lengthBeats: null, instant: 'peak', on: 'full_moon' }, null);
+    expect(glint.startBars).toBeCloseTo(35.5 - 0.25 * beat, 12);
+    expect(motion.cueShare(glint, 35.5)).toBeCloseTo(1 / 3, 12);
+    const drip = motion.cueSpan({ name: 'drip', atBars: 15.5, lengthBeats: null, instant: 'let-go', on: 'rainbow' }, null);
+    expect(drip.startBars).toBeCloseTo(15.5 - beat, 12);
+    expect(motion.cueShare(drip, 15.5)).toBeCloseTo(0.5, 12);
+    const funnel = motion.cueSpan({ name: 'funnel.touch', atBars: 41.75, lengthBeats: null, instant: 'touch', on: 'tornado' }, null);
+    expect(funnel.startBars).toBeCloseTo(41, 12);
+    expect(motion.cueShare(funnel, 41.75)).toBeCloseTo(3 / 4, 12);
+  });
+  it("where the cue sheet says the start, the event is fitted: start on its bar, the instant on the cue's", () => {
+    const mercury = motion.cueSpan({ name: 'mercury.set', atBars: 37.25, startBars: 37, lengthBeats: null, instant: 'overshoot', on: 'hot' }, null);
+    expect(mercury.startBars).toBe(37);
+    expect(motion.cueShare(mercury, 37)).toBe(0);
+    expect(motion.cueShare(mercury, 37.25)).toBeCloseTo(2 / 3, 12);
+    expect(mercury.endBars).toBeCloseTo(37.25 + beat, 12);
+    // The share never goes back, and a frame asked twice is the same.
+    let before = -1;
+    for (let b = 37; b < mercury.endBars; b += FRAME) {
+      const share = motion.cueShare(mercury, b)!;
+      expect(share).toBeGreaterThanOrEqual(before);
+      expect(motion.cueShare(mercury, b)).toBe(share);
+      before = share;
+    }
+  });
+  it('a cue that cannot be placed is refused by name', () => {
+    expect(motion.cueFault({ name: 'lull', atBars: 2, lengthBeats: null, instant: 'peak' })).toContain('no instant "peak"');
+    expect(() => motion.cueSpan({ name: 'lull', atBars: 2, lengthBeats: null, instant: 'peak' }, null)).toThrow(/cannot be placed/);
+    expect(motion.cueFault({ name: 'mercury.set', atBars: 2, startBars: 3, lengthBeats: null, instant: 'overshoot' })).toContain('starts after');
+    expect(motion.cueFault({ name: 'gust', atBars: 2, lengthBeats: null })).toBeNull();
+  });
+  it('a bow the film cues is the only bow: a move into the rainbow shoots none of its own', () => {
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: 3, endBars: 4, spec, fromKind: 'thunderstorm', toKind: 'rainbow', reduced: false };
+    const own = (cues: motion.FilmCue[] | null) => {
+      const seen: string[] = [];
+      for (let b = 3; b < 6; b += FRAME) for (const one of at(b, { moves: [move], cues })) if (one.name === 'bow.shoot') seen.push(one.by);
+      return new Set(seen);
+    };
+    expect(own(null)).toEqual(new Set(['move']));
+    expect(own([])).toEqual(new Set(['move']));
+    const cue: motion.FilmCue = { name: 'bow.shoot', atBars: 5, lengthBeats: null, instant: 'launch', on: 'rainbow' };
+    expect(own([cue])).toEqual(new Set(['cue']));
+    // Launch on the cue's beat, landing one beat later, at rest two beats after the launch (3.6).
+    expect(run(cue, 5, 'rainbow')).toMatchObject({ share: 0, startBars: 5 });
+    expect(run(cue, 5 + beat, 'rainbow')!.share).toBeCloseTo(0.5, 12);
+    expect(run(cue, 5 + 2 * beat, 'rainbow')).toBeNull();
+    expect(run(cue, 5 - FRAME, 'rainbow')).toBeNull();
+  });
+});
+
+describe('the event lines of the 25 kinds (section 3, Events)', () => {
+  const kinds = Object.keys(config.kinds);
+  it('every kind has its lines, and at least one event the film can stand on a beat (3.0)', () => {
+    expect(Object.keys(motion.KIND_EVENT_LINES).sort()).toEqual([...kinds].sort());
+    for (const kind of kinds) {
+      const lines = motion.KIND_EVENT_LINES[kind];
+      expect(lines.length, kind).toBeGreaterThan(0);
+      for (const line of lines) {
+        expect(motion.EVENT_NAMES, `${kind} ${line.name}`).toContain(line.name);
+        expect(line.lengthBeats, `${kind} ${line.name}`).toBeGreaterThan(0);
+        for (const beats of Object.values(line.instants ?? {})) expect(beats).toBeLessThanOrEqual(line.lengthBeats);
+        if (line.arrival) expect(line.timesPerSchedule, `${kind} ${line.name}`).toBe(0);
+      }
+    }
+  });
+  it('each kind fires its written count per schedule, each start on a whole beat, the same on a second asking', () => {
+    for (const kind of kinds) {
+      const found = starts({ kind });
+      for (const line of motion.KIND_EVENT_LINES[kind]) expect(count(found, line.name), `${kind} ${line.name}`).toBe(line.timesPerSchedule);
+      for (const one of found) expect(Math.abs(motion.beatsOfBars(one.startBars) - Math.round(motion.beatsOfBars(one.startBars))), `${kind} ${one.name}`).toBeLessThan(1e-9);
+      expect(at(3.3, { kind })).toEqual(at(3.3, { kind }));
+    }
+  });
+  it('an event of arrival fires once, on the first beat after the move that brings the kind, and the film can hold it', () => {
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: 3, endBars: 4, spec, fromKind: 'rainbow', toKind: 'hot', reduced: false };
+    const mercury = (bars: number, more: Partial<motion.EventsInput> = {}) => at(bars, { kind: 'hot', moves: [move], ...more }).find((one) => one.name === 'mercury.set') ?? null;
+    expect(mercury(4 - FRAME)).toBeNull();
+    expect(mercury(4)).toMatchObject({ share: 0, startBars: 4, by: 'move', on: 'hot' });
+    expect(mercury(4 + motion.barsOfBeats(2))!.share).toBeCloseTo(2 / 3, 12);
+    expect(mercury(4 + motion.barsOfBeats(3))).toBeNull();
+    expect(mercury(4, { cues: [{ name: 'mercury.set', atBars: 9, lengthBeats: null }] })).toBeNull();
+    expect(mercury(4, { moves: [{ ...move, fromKind: 'hot' }] })).toBeNull();
+    expect(mercury(4, { moves: [{ ...move, reduced: true }] })).toBeNull();
+    expect(count(starts({ kind: 'hot' }), 'mercury.set')).toBe(0);
+  });
+  it('reduced motion: nothing that flashes or gusts, half the count of the rest', () => {
+    const names = (kind: string) => motion.linesFor(kind, true).filter((line) => line.timesPerSchedule > 0).map((line) => line.name);
+    expect(names('thunderstorm')).toEqual([]);
+    expect(names('windy')).toEqual(['glint']);
+    expect(motion.linesFor('ice', true).find((line) => line.name === 'drip')!.timesPerSchedule).toBe(4);
+  });
+});

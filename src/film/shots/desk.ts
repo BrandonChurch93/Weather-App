@@ -48,6 +48,37 @@ export function deskGlow(frame: number): number {
   return 1 + DESK_ROOM.glow.swing * Math.cos(2 * Math.PI * turns);
 }
 
+/** The room lit by lightning: 1 on the frame of `desk:strike`, less on each glow, each gone in half a beat. */
+export function deskFlash(frame: number): number {
+  const { strikeCue, glowCues, strike, glow, beats } = DESK_ROOM.flash;
+  const life = beats * (BAR_FRAMES / 4);
+  let flash = 0;
+  for (const [id, strength] of [[strikeCue, strike], ...glowCues.map((cue) => [cue, glow] as const)] as const) {
+    const since = frame - cueFrame(id);
+    if (since >= 0 && since < life) flash = Math.max(flash, strength * (1 - since / life) ** 2);
+  }
+  return flash;
+}
+
+/** The colour of the screens' light on the desk: the kind's own, mixed over the bar in which the kind changes. */
+export function deskLight(frame: number): string {
+  const { colours } = DESK_ROOM.pools;
+  const steps = [['desk:lights', 'clear_night', 'northern_lights'], ['desk:gather', 'northern_lights', 'thunderstorm']] as const;
+  let rgb: readonly number[] = colours.clear_night;
+  for (const [cue, from, to] of steps) {
+    const t = share(frame, cueFrame(cue), cueFrame(cue) + BAR_FRAMES);
+    if (t > 0) rgb = colours[from].map((channel, i) => Math.round(lerp(channel, colours[to][i], t)));
+  }
+  return rgb.join(',');
+}
+
+/** A screen's pool of light on the desk: under the screen, on the line where the desk begins. */
+function pool(screen: Rect, surfaceY: number): Rect {
+  const width = screen.width * DESK_ROOM.pools.reach;
+  const height = width * DESK_ROOM.pools.depth;
+  return { x: screen.x + screen.width / 2 - width / 2, y: Math.max(surfaceY, screen.y + screen.height) - height / 2, width, height };
+}
+
 /** A box of the desk carried by the same move as the monitor's pane. */
 function carried(box: Rect, pane: Rect): Rect {
   const k = pane.width / DESK.monitor.width;
@@ -64,7 +95,13 @@ export function shotState(frame: number): ShotState {
   ];
   layer.glow = deskGlow(frame);
   layer.surface = carried(DESK_ROOM.surface, pane);
-  layer.standIns = ['desk boxes', 'desk surface', 'violet glow', APP_STAND_IN];
+  const colour = deskLight(frame);
+  layer.desk = {
+    stand: [carried(DESK_ROOM.stand.neck, pane), carried(DESK_ROOM.stand.foot, pane)],
+    pools: [pane, ...layer.devices.map((device) => device.rect)].map((screen) => ({ rect: pool(screen, layer.surface!.y), colour })),
+    flash: deskFlash(frame),
+  };
+  layer.standIns = ['desk boxes', 'desk surface', 'monitor stand', 'light on the desk', 'violet glow', APP_STAND_IN];
   const diving = frame >= cueFrame('desk:dive');
   return state(frame, 'desk', shotAt(frame).shot, {
     address: addressOf('now', { kind: deskKind(frame), size: 'desktop' }),
