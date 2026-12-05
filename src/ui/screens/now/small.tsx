@@ -51,7 +51,8 @@ export function shortParts(props: ScreenProps): ScreenPart[] {
       ),
     });
   }
-  out.push(...weekRow(props, { first: from + room / 14, step: room / 7, y: frame.H - 60 * s, width: 50 * s, height: 44 * s, form: 'line', rows: [4, 22, 0], inFrame: true }));
+  // Seven days in half the frame are 46 px apart: the low goes under the high, where a line of both would run into the next day.
+  out.push(...weekRow(props, { first: from + room / 14, step: room / 7, y: frame.H - 70 * s, width: 44 * s, height: 58 * s, form: 'stack', rows: [3, 20, 40], inFrame: true }));
   return out;
 }
 
