@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "264c0d5c6818ec8cfa4107700a56257b896247aa7e2b4e8a506b974d323293cf",
+      "sha256": "1a9bc30f86d16f6ff2d5f1f46793ac379f7c1f832ff28661f4a012ff0c138ad4",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
