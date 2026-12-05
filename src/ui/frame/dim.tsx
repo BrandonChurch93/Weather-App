@@ -8,11 +8,13 @@ import styles from './Frame.module.css';
 
 export const STAND_IN_DIM = true;
 
-export function SearchDim({ plain, onLeave }: { plain: boolean; onLeave: () => void }) {
+/** `canvas`: the canvas draws the dim over the picture (the panel `search-dim`) and the frame dims the interface underneath itself, so this layer only takes the tap outside. */
+export function SearchDim({ plain, canvas = false, onLeave }: { plain: boolean; canvas?: boolean; onLeave: () => void }) {
   return (
     <div
       className={styles.dim}
-      style={{ background: plain ? SEARCH_PLAIN_DARK : `rgb(0 0 0 / ${(1 - SEARCH_DIM_BRIGHTNESS).toFixed(2)})` }}
+      style={{ background: plain ? SEARCH_PLAIN_DARK : canvas ? 'none' : `rgb(0 0 0 / ${(1 - SEARCH_DIM_BRIGHTNESS).toFixed(2)})` }}
+      data-dim-by={plain ? 'page' : canvas ? 'canvas' : 'page'}
       data-standin="search-dim"
       aria-hidden="true"
       // A tap outside the list returns to the screen underneath (Desktop and iPad).

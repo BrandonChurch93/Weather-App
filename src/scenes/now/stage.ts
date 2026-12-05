@@ -8,10 +8,11 @@
 
 import type { SceneInput, Staged, Vec3, WorldAir, WorldObject, ObjectValue, Layout } from '../contract';
 import { cameraConfig, type CameraConfig, type RestValue } from '../camera';
-import { metresPerPx, restCamera } from '../camera';
+import { metresPerPx, restCamera, ringFraming } from '../camera';
 import { iconCodeOf } from '../contract';
 import { clockDegOfHour, hourOfLocalDay, ringHourAt } from '../ring';
 import { M_PER_MILE, MM_PER_INCH } from '../../data/units';
+import { closeupAsked, closeupRest } from './closeup';
 import { AIR_FROM_VALUES } from './settings';
 import { WORLD_SKY, WORLD_WATER } from './world';
 import { ICON_GAP_SHARE, ICON_SIDE_SHARES, PLATE_COUNT, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATES_SEEN_X, PLATE_THICK_SHARE, RING_HOURS, RING_HOUR_BOX, RING_MARK_BOX, RING_MARK_ID, SCULPTURE_DEPTH_SHARE } from './settings';
@@ -126,6 +127,9 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const objects: WorldObject[] = [place(WORLD_SKY, 'sky', [0, 0, 0], [0, 0, 0]), place(WORLD_WATER, 'water', [0, 0, 0], [0, 0, 0])];
   objects.push(...spec.own({ ...base, air, place }));
 
+  // The close-up (D126): the same world, the camera nearer, and nothing of what stands under the interface's words.
+  if (closeupAsked(format)) return { camera: restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg), air, objects };
+
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   const seen = camera.ring[layout].seen;
   if (seen) {
@@ -174,5 +178,6 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
     objects.push(place(`now.plate.${index}.icon`, 'small-icons', [x, thick + plateWidth * ICON_GAP_SHARE + side / 2, z], [side, side, side], { index, phase, shear, code: iconCodeOf(input.values, `day[${index}].icon`) }));
   }
 
-  return { camera: restCamera(config, format, rest, kind.headingDeg), air, objects };
+  // The ring's own framing (O13): where the frame names the interface's ring, the camera lays the picture so the world's ring is that circle.
+  return { camera: restCamera(config, format, rest, kind.headingDeg, ringFraming(config, format)), air, objects };
 }
