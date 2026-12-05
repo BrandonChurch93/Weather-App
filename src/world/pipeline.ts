@@ -171,6 +171,8 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const ms = WATER.mirrorScale[layout];
   const rtBehind = mkRT(rtW, rtH, false), rtScene = mkRT(rtW, rtH, true), rtBack = mkRT(rtW, rtH, true, THREE.NearestFilter);
   const rtMirror = mkRT(Math.round(rtW * ms), Math.round(rtH * ms), true);
+  // The sea reads the mirror's smaller copies for the soft columns (METHOD 3: a blurred level, read four times).
+  rtMirror.texture.generateMipmaps = true; rtMirror.texture.minFilter = THREE.LinearMipmapLinearFilter;
   const ringPx = RINGS.sizePx[layout] * (level === 'low' ? 0.5 : 1);
   const rtRings = mkRT(ringPx, ringPx, false);
 
@@ -252,7 +254,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   const standNear = config.camera.plates?.[layout]?.distanceM ?? camCfg.distanceM;
   const bgMat = mat({
     vertexShader: FULLSCREEN_VERT, fragmentShader: backgroundFrag(seaLevels), depthTest: false, depthWrite: false,
-    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) } },
+    uniforms: { ...envU, uRes: { value: new THREE.Vector2(width, height) }, uCam: { value: new THREE.Vector3(focal, axisX, horizonY) }, uCamPos: { value: cam.position }, uInvProj: { value: cam.projectionMatrixInverse }, uCamWorld: { value: cam.matrixWorld }, uPix: { value: 1 / (focal * pr) }, uRings: { value: rtRings.texture }, uMirror: { value: rtMirror.texture }, uRingRect: { value: ringRect }, uSea: { value: rtSea.texture }, uTile: { value: new THREE.Vector4(1 / WATER.tileM[0], 1 / WATER.tileM[1], WATER.tileM[0] / WATER.tilePx, WATER.tileM[1] / WATER.tilePx) }, uLostA: { value: lostByLevel(trains, 0, seaLevels) }, uLostB: { value: lostByLevel(trains, 1, seaLevels) }, uPlates: { value: plateDiscs([], WATER.platesMost).map((d) => new THREE.Vector4(...d)) }, uStand: { value: new THREE.Vector4(standNear, camCfg.distanceM, WATER.standBlend[0], WATER.standBlend[1]) }, uChop: { value: WATER.chop[layout] }, uRow: { value: new THREE.Vector2(0, 0) } },
   });
   const sBg = single(new THREE.Mesh(quad, bgMat));
 
@@ -425,6 +427,7 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
   }
 
   // The frame's camera, written into the two cameras this pipeline keeps (the rest view and its mirror in the water).
+  const onWater = new THREE.Vector3(); // a place on the water, brought to the frame
   function setCameras(frame: WorldFrame, camera: THREE.Camera) {
     const c = frame.camera;
     cam.projectionMatrix.copy(camera.projectionMatrix); cam.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
@@ -438,7 +441,13 @@ export function createPipeline(opts: PipelineOptions): Pipeline {
     // The mirror read's two depths, from the frame's own plates and sculpture (the stage's seam).
     const stood = standDepths(frame.objects, [cam.position.x, cam.position.z], [-cam.matrixWorld.elements[8], -cam.matrixWorld.elements[10]]);
     bgMat.uniforms.uStand.value.set(stood.nearM, stood.farM, WATER.standBlend[0], WATER.standBlend[1]);
-    plateDiscs(frame.objects, WATER.platesMost).forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(...d));
+    // Where the plates' row meets the water on the frame (0 at the bottom, 1 at the top): water behind the plates
+    // mirrors nothing that stands at their row.
+    const lookX = -cam.matrixWorld.elements[8], lookZ = -cam.matrixWorld.elements[10], lookLen = Math.hypot(lookX, lookZ) || 1;
+    const onFrame = (x: number, z: number) => onWater.set(x, 0, z).applyMatrix4(viewProj);
+    const discs = plateDiscs(frame.objects, WATER.platesMost);
+    discs.forEach((d, i) => bgMat.uniforms.uPlates.value[i].set(...d));
+    bgMat.uniforms.uRow.value.set(0.5 + 0.5 * onFrame(cam.position.x + lookX / lookLen * stood.nearM, cam.position.z + lookZ / lookLen * stood.nearM).y, Math.max(...discs.map((d) => d[2])));
     bgMat.uniforms.uCam.value.set(c.focalPx, c.axisX, c.horizonY ?? height / 2); // only the focal length is read
     bgMat.uniforms.uPix.value = 1 / (c.focalPx * pr);
   }

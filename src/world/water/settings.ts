@@ -5,6 +5,10 @@ export const RINGS = {
   // per class (under 1.2 mm, 1.2 to 2 mm, 2 mm and over): crests, reach m, life real s, height m
   crests: [3, 4, 5.5], reachM: [0.05, 0.2, 0.5], lifeS: [1, 2, 3.2], heightM: [0.00012, 0.0003, 0.0008],
   crestGapM: 0.017, squareM: 2.0, // METHOD 3: the 2 m square
+  // The front's radius as the drop lands, m (the size of the hit), and the pad round a ring's stamp, m: one texel
+  // of the smallest slope texture. A ring is stamped only as far as its front has run and only inside the frame
+  // (D95: the stamp was MEASURED by the world's builder at 15% of a frame).
+  frontStartM: 0.004, padM: 0.004,
   sizePx: { desktop: 1024, ipad: 512, iphone: 512 },
 };
 
@@ -44,6 +48,10 @@ export const WATER = {
   // and the length of the bands in the windows left, right, far and low): MOTION 2.2 calls its heights starting
   // numbers; METHOD 3 gives about 0.02 near calm.
   slopeRms: [0.024, 0.012],
+  // The slope of every wave times this, by layout. FITTED to approved iPhone 01 Now, whose near water is choppy where
+  // Desktop 01 is a calm sheet (tests/water-measure.mjs --layout iphone, the windows nearLeft and nearRight: the
+  // picture's band contrast 0.39 and 0.33; at 1 ours stood at 0.23 and 0.13). iPad 01 is not yet measured: 1.
+  chop: { desktop: 1, ipad: 1, iphone: 2.2 },
   // How a wave's slope goes with its length inside a set (as length to this power). FITTED with slopeRms: at
   // 0.35 the bands in the windows left and right stood 10 px tall and 80 long against the picture's 4 and 28.
   slopeFall: [-0.3, 0.0],
@@ -60,19 +68,35 @@ export const WATER = {
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'
   // row and the sculpture (values handed in by the pipeline); past the sculpture only far things are mirrored.
   // `standBlend` is the share of the plates' depth over which the first case passes to the second, before the plates
-  // and behind them: slow behind, or the water behind a plate reads the plate's image.
-  standBlend: [0.04, 0.6],
+  // and behind them. Behind it was 0.6 (slow, or the water behind a plate read the plate's image); the column read
+  // now leaves out the rows of the plates' own images for water behind them (`columnBehind`), so it is short, and
+  // the sculpture's image is no longer read tight just behind the plates' row.
+  standBlend: [0.04, 0.12],
   // The column (METHOD 3, the test `column`; lead's ruling of Dec 5, 2026, 4:18 AM MT: no body but a plate has a
   // copy in the water). The same share says how high over the water the mirrored thing stands: a plate's rim lies
   // at the water and keeps its tight image; a thing that stands over the water is read `columnTaps` times along the
   // up-and-down line with fixed offsets, spread over the share times `columnTallRad`, and across by `columnWide` of
-  // that (at an eighth, METHOD 3's arithmetic, each small glint on a plate's rim stood as a grid of dots; at 0.03
-  // the reads join into one soft streak), and dimmed to `columnDim`. `columnFrom` is the share
-  // where the tight image ends and where the column is whole. FITTED to approved Desktop 01 Now, iPad 01 and
-  // iPhone 01, which show no copy of any body.
+  // that, each read from a blurred level of the mirror (`columnSoft`), and dimmed to `columnDim`. `columnFromM` is
+  // the height over the water, m, up to which a thing keeps its tight image and from which its column is whole. A
+  // plate's top lies about 8 mm over the water (its thickness less its draught), so the plate keeps its image and
+  // what stands on it does not; to be read from the stage's `plateDepths(frame).plates[].topM` once that is on
+  // main. FITTED to approved Desktop 01 Now, iPad 01 and iPhone 01, which show no copy of any body.
   // `columnLevel` is the level of the slope texture the column is moved by: the long waves alone, so the fine
   // ripple does not comb it row by row.
-  columnTaps: 24, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.25, columnFrom: [0.03, 0.12], columnLevel: 3,
+  columnTaps: 4, columnTallRad: 0.35, columnWide: 0.03, columnDim: 0.7, columnFromM: [0.008, 0.014], columnLevel: 3,
+  // D95: the sculpture's column must be seen (MOTION 2.2: "the mirror image of the sculpture and of the sky's
+  // lights, drawn out into long columns that waver"; LOOK 2 names "water that shows nothing of the sculpture" a
+  // failure). `columnDim` was 0.25 with 24 sharp reads; with the blurred reads no body can be read as a shape, so
+  // one number serves the sculpture and the small bodies. FITTED by eye to approved Desktop 01 Now.
+  // Water behind a thing cannot mirror it. A thing at the plates' row has its image in the rows below the row where
+  // the plates meet the water, so water behind the plates does not read those rows: the read fades out over
+  // `columnRowSoft` of the frame's height below that row, for water from the plates' depth to `columnBehind` of it
+  // farther. (Without it the suns on the plates stood as bright upright streaks behind the plates' row on iPhone.)
+  columnRowSoft: 0.01, columnBehind: 0.1,
+  // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
+  // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
+  // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
+  columnSoft: 1.5,
   // Nothing drawn into the mirror stands farther than the bow's plane behind the sculpture, and water beyond a thing
   // cannot mirror it: the mirror's share of the water fades out between these distances past the sculpture, m.
   // (Without it the far water's column reads reached down into the plates' images: blocks under the horizon.)
