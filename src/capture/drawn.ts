@@ -11,7 +11,7 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  breathing, cameraTurned, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarPlay,
+  breathing, cameraTurned, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   READOUT_NAMES, type EventCue, type EventMove, type Hand, type HandRead, type HandScript, type Pointer, type RunningEvent, type ViewTurn, type LoopFrame, type MoveNow, type Mover, type Shown, type TimeBarRead,
@@ -260,8 +260,12 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let reducedAsked = false;
   let barSeconds = liveSecondsOfBars(1);
   const scripted = (): HandRead | null => (handScript ? handScripted({ ...handScript, nowHour: minutesOfLocalDay(worldStartNow(), PLACE_UTC_OFFSET_MINUTES) / 60 }, motionBars) : null);
-  /** Capture: the address's own instant, with the film's hours when it turns them. */
-  const captureWorldMs = (): number => worldStartNow() + (scripted()?.skyHoursFromNow ?? 0) * HOUR_MS;
+  /** The hours the address holds ahead (capture's `ahead`): through a move they glide from one state's to the next. */
+  const aheadOf = (of: Address): number => (of as Address & { hoursAhead?: number }).hoursAhead ?? 0;
+  const aheadNow = (): number => moverNumber(mover, motionBars, (shown) => aheadOf(shown.address));
+  const held = (): HandRead | null => (aheadNow() !== 0 ? handHeld(minutesOfLocalDay(worldStartNow(), PLACE_UTC_OFFSET_MINUTES) / 60, aheadNow()) : null);
+  /** Capture: the address's own instant, with the film's hours when it turns them, or the hours the address holds ahead. */
+  const captureWorldMs = (): number => worldStartNow() + (scripted()?.skyHoursFromNow ?? aheadNow()) * HOUR_MS;
   const nowHour = (): number => minutesOfLocalDay(nowMs, PLACE_UTC_OFFSET_MINUTES) / 60;
   /** The world time's start through the moves running: it glides from one state's to the next and never steps. */
   const worldStartNow = (): number => moverNumber(mover, motionBars, (shown) => worldStartOf(shown.address));
@@ -446,14 +450,15 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     toNow() {
       if (hand) hand = handToNow(hand, motionBars);
     },
-    read: () => scripted() ?? (hand ? handRead(hand, motionBars) : null),
+    read: () => scripted() ?? (hand ? handRead(hand, motionBars) : held()),
     nowHour,
   };
   const timeBar: TimeBar = {
     play() {
       timeBarPlayedAt = timeBarPlay(motionBars);
     },
-    read: () => timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion }),
+    // On the Map the hours the address holds ahead are where the knob stands.
+    read: () => (timeBarPlayedAt === null && address.route === 'map' && aheadNow() !== 0 ? timeBarHeld(aheadNow()) : timeBarAt(timeBarPlayedAt, motionBars, { reducedMotion: mover.reducedMotion })),
   };
 
   const viewHand: ViewHand = {

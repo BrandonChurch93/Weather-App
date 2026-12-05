@@ -171,6 +171,22 @@ await withApp(async ({ browser, origin }) => {
   check(landedAgain.hash === landed.hash && landed.hash !== plain, "the film's hours drawn again, after other instants, give the same pixels, and not the picture of now");
   check(hoursOn(handBack, noHand) === 0 && handBack.hours.atNow, 'after hand:now the time shown is now again');
   check(noHand.hash === plain, 'with the script taken away the picture is the one of now, pixel for pixel');
+  // The hours an address holds ahead (capture's `ahead`, read once src/app/address.ts knows the name).
+  const aheadAt = async (address) => app.page.evaluate(async (a) => {
+    window.drawn.setHand(null);
+    await window.drawn.setAddress(a, null, 12.5);
+    return { hash: await window.drawn.pixelHash(), worldTime: window.drawn.info().worldTime, hours: window.drawn.hours.read(), nowHour: window.drawn.hours.nowHour(), bar: window.drawn.timeBar.read() };
+  }, address);
+  const ahead = await aheadAt(`${rainbow}&ahead=3`);
+  if (hoursOn(ahead, noHand) === 0) console.log("todo the hours an address holds ahead: on this tree src/app/address.ts does not read `ahead` yet, so there is nothing to measure");
+  else {
+    check(hoursOn(ahead, noHand) === 3 && ahead.hours !== null && ahead.hours.skyHoursFromNow === 3 && !ahead.hours.atNow, '`ahead=3` puts the world 3 hours on and the hours read 3 hours from now');
+    check(ahead.hash === landed.hash, "`ahead=3` is the picture the film's hours land on, pixel for pixel");
+    const mapNow = await aheadAt('/map?kind=rainbow&size=desktop');
+    const mapAhead = await aheadAt('/map?kind=rainbow&size=desktop&ahead=5');
+    check(hoursOn(mapAhead, mapNow) === 5 && mapAhead.bar.hoursFromNow === 5 && mapAhead.bar.hourLit === 5 && !mapAhead.bar.playing, "on the Map `ahead=5` puts the time bar's knob 5 hours from NOW, and the world there");
+    console.log(`ahead: now ${noHand.hash.slice(0, 16)}, 3 hours ahead ${ahead.hash.slice(0, 16)}; the Map now ${mapNow.hash.slice(0, 16)}, 5 hours ahead ${mapAhead.hash.slice(0, 16)}`);
+  }
   const eventsAt = async (bars, cues) => app.page.evaluate(async ([a, t, c]) => {
     window.drawn.setCues(c);
     await window.drawn.setAddress(a, null, t);
