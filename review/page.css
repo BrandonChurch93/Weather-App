@@ -37,9 +37,8 @@ body {
   font-feature-settings: 'tnum' 1, 'cv11' 1;
   color: var(--ink);
   background:
-    radial-gradient(120% 60% at 50% 0%, rgba(86, 96, 168, 0.28), rgba(86, 96, 168, 0) 70%),
+    radial-gradient(1400px 620px at 50% 0%, rgba(86, 96, 168, 0.28), rgba(86, 96, 168, 0) 70%) no-repeat,
     linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 46%, var(--sky-low) 100%);
-  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
 }
 
