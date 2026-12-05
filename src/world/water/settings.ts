@@ -25,7 +25,7 @@ export const CROWN = {
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
-  sun: 0.9, sunAll: 0.5, sky: 11.0,
+  sun: 0.9, sunAll: 0.35, sky: 11.0,
   // The burst. `parts`: how many parts a crown throws, blobs and beads together (ten: the picture's bursts hold
   // nine bright blobs each); `blobs`: how many of them are the tall blobs at the hit. Every part's own numbers come
   // from the drop's seed.
@@ -53,8 +53,8 @@ export const CROWN = {
   burst: {
     parts: 10, blobs: 3, outMS: [0.07, 0.4], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
     sizeM: [0.0008, 0.0016], tilt: 0.5, dim: 0.45, most: 0.9,
-    fine: { cellMS: 0.07, share: 0.6, outMS: 0.35, sizeM: [0.0006, 0.0011], cover: [0.03, 0.1], stray: 0.5 },
-    blobWide: [0.35, 0.7], blobTall: [2.0, 3.4], blobOutMS: 0.07, blobUp: [0.15, 0.45], blobApart: 1.0, uneven: 0.35, blobFade: 0.5,
+    fine: { cellMS: 0.07, share: 0.35, outMS: 0.25, sizeM: [0.0006, 0.0011], cover: [0.01, 0.04], stray: 0.5 },
+    blobWide: [0.55, 1.0], blobTall: [1.5, 2.6], blobOutMS: 0.12, blobUp: [0.15, 0.45], blobApart: 1.8, uneven: 0.35, blobFade: 0.5,
   },
   // The smallest drop that raises a crown, in mm. Desktop 01 holds about six bursts in the 600 px of sea under the
   // cloud; at 2,548 drops born a shown second and a crown's 0.22 shown seconds, one drop in twenty-eight raises one:
