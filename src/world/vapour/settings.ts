@@ -9,9 +9,18 @@ export const VAPOUR = {
   shrink: 0.76, // METHOD part 2 has the balls 12% smaller than the lobes; with the wall at 0.2 of the radius the hollow is 0.8, so the balls stand 4% inside the hollow
   steps: { desktop: 48, ipad: 32, iphone: 20, capture: 96 }, // METHOD part 2
   lightSteps: 6, // same
+  // THE MARCH'S COST. boundPad: the lobes' balls are taken this many smooth-join widths larger when the ray's stretch
+  // inside them is found (the join bulges past the balls). lightHoldM: 0 finds the shade toward the light at every
+  // step (METHOD part 2); above 0 the six steps are taken once and held for this length of the ray. stopLight: the
+  // march stops when less than this share of the light comes through.
+  boundPad: 1, lightHoldM: 0.014, stopLight: 0.02,
+  // longStepM, thinRamp: outside the hollow, and where the still body's share (after its ramp) is under thinRamp (the
+  // veils and the thin right), a step is longStepM long where the steps are shorter than that, and counts for that
+  // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step.
+  longStepM: 0.0105, thinRamp: 0.03,
   levelSteps: { high: 1, medium: 0.75, low: 0.5 }, // starting numbers
   hgForward: 0.8, hgBack: -0.3, hgForwardShare: 0.75, // METHOD part 2; the share is a starting number
-  marchLenM: 0.34, sigmaPerM: 130, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
+  marchLenM: 0.34, sigmaPerM: 260, // starting numbers: the march's length from the inner wall, and how much light a metre of full vapour takes
   tileM: 0.12, // one tile of the fine read; 64 cells of 1.9 mm, the picture's finest thread
 
   // THE MASS (static: it holds its place and shape through the loop; only its inside turns, MOTION 2.4).
@@ -22,7 +31,7 @@ export const VAPOUR = {
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: -0.2, levelSlope: 0.6, levelBump: 0.4, levelBand: 0.25,
   rightShare: 0.2, rightFrom: -0.2, rightTo: 0.6,
-  floorMore: 0.32, // the body is this much fuller at the floor than at its level: densest low
+  floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.55, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.2, veilTop: 0.9,
   wallSoftM: 0.03, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
@@ -83,7 +92,13 @@ export const VAPOUR = {
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 6 on the thin body, so the side away from the light is in shade though the body is seen through
  
-  sunGain: 12.5, sunFloor: 0.02, skyGain: 1.0, zenithShare: 14, horizonShare: 0.15, seaShare: 0.4,
+  // coverShade: FITTED. Where strands lie one behind another along the eye's way, each is lit less by this share of
+  // the cover already passed, so merged strands do not add up to white (the core).
+  coverShade: 0.6,
+  // sunGain 6 with sigmaPerM 260 (12.5 with 130 through piece 4): FITTED so the core is not white. With the thinner
+  // body the light had to be so strong that every place with any cover stood at the top of the tone curve; twice the
+  // cover with half the light leaves the edges seen through and the core below white.
+  sunGain: 6, sunFloor: 0.02, skyGain: 1.0, zenithShare: 14, horizonShare: 0.15, seaShare: 0.4,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

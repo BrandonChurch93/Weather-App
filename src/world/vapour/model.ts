@@ -131,7 +131,7 @@ export function makeVapourModel(scene: ModelScene) {
         const a = 1 - Math.exp(-dn * sigma * ds);
         for (let c = 0; c < 3; c++) {
           const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
-          col[c] += T * a * (Lt.sun[c] * Tl * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * kind.bright;
+          col[c] += T * a * (Lt.sun[c] * Tl * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
       }
