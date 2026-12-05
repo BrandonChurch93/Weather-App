@@ -181,27 +181,45 @@ export const CLOUD = {
   /** The thunder cloud (I17) at medium size: smoke-dark glass, by what its wall takes of the light that crosses it twice (a starting number; never paint). A solid body was tried and read as black balls (the still of the first shapes); the picture's dark inside is vapour, which is the vapour builder's. */
   smokeAcross: [1.0, 1.0, 0.9],
   /**
-   * The cloud's white body (METHOD part 11: clouds by the formula of part 2, no march; the lead's ruling of 3:48 AM,
-   * Dec 5). The cloud is a solid of clear glass with a body inside: each of its balls, less the clear rim (`rimShare`
-   * of the cloud's width, the same all round so the balls stay one mass), filled with vapour whose thickness along the
-   * ray is summed by formula. `depthAcross`: how
-   * many times the light is taken to 1/e across the widest ball's middle. `tileShare`, `noise`: the one noise read's
-   * tile as a share of the cloud's width and how deep it eats. `bright`: times the light, the white cloud's and the
-   * thunder cloud's (starting numbers, set by eye against icons/platform I12 and I17).
+   * The cloud's vapour (METHOD part 11: clouds by the formula of part 2, no march; the lead's rulings of 3:48 and 4:29
+   * AM, Dec 5). The cloud is a solid of clear glass with vapour inside: one soft mass at each lobe's middle, summed
+   * along the eye's straight ray by formula, so there is no seam between one and the next.
+   * - `rimShare`: the clear rim, a share of the cloud's width (the picture's is about an eighth: icons/platform I12,
+   *   MEASURED 80 to 100 px of 818); a mass's soft radius is `softShare` of its lobe's radius less that rim, and no
+   *   less than `leastShare` of the width (the outer lobes are little wider than the rim).
+   * - `drawIn`: the masses stand this share of the way from the cloud's middle to their lobes' middles, so the rim
+   *   stays clear all round.
+   * - `depthAcross`: how many times the light is taken to 1/e across the widest mass's middle.
+   * - `cover`, `smokeCover`: the most the vapour covers of what is behind it (the far wall and the sky show through
+   *   at about a third), the white cloud's and the thunder cloud's.
+   * - `tileShare`, `noise`: the one noise read's tile as a share of the cloud's width and how deep it eats.
+   * - `bright`, `smokeBright`: times the light, the white cloud's and the thunder cloud's; `sun`: the share of the sun
+   *   of light() on the side that looks to it (grey with rose, never cream). Starting numbers, set by eye and by the
+   *   means of icons/platform I12 and I17.
    */
-  milk: { rimShare: 0.03, depthAcross: 1.6, tileShare: 0.5, noise: 0.8, bright: 0.35, smokeBright: 0.05 },
-  /** The clear rim's bright lines, times the glass's own. */
-  rim: 1.5,
+  milk: { rimShare: 0.08, softShare: 0.9, leastShare: 0.115, drawIn: 0.62, depthAcross: 5, cover: 0.67, smokeCover: 0.92, tileShare: 0.5, noise: 0.5, bright: 2.2, smokeBright: 0.12, sun: 0.5 },
+  /** How round the join between two lobes is, a share of the cloud's width: the picture's cloud is one outline with no seam between lobes (icons/platform I12). */
+  smoothShare: 0.09,
+  /** The clear rim's bright lines, times the glass's own, and the power that thins them to lines at the outline. */
+  rim: 6, rimThin: 4,
 } as const;
 
 // The drops of I12. MEASURED by eye on icons/platform I12 (cloud 407 px wide at half size): three hang under the
 // foot at -0.235, -0.02 and +0.195 of the cloud's width, 87, 132 and 80 px long, each a thin neck with a round head
 // about 16 px in radius.
 export const DROPS = {
-  /** MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, how much of a cycle after the centre lane it lets go, and its length as a share of the longest. */
-  lanes: [{ x: -0.02, start: 0, reach: 1 }, { x: -0.235, start: 0.1, reach: 0.66 }, { x: 0.195, start: 0.2, reach: 0.6 }],
+  /**
+   * MOTION 4.5, I12: three lanes, the centre lane lets go first. Each lane: x as a share of the span, how much of a
+   * cycle after the centre lane it lets go, its length as a share of the longest and its head's girth as a share of
+   * the widest. MEASURED on icons/platform I12 (the cloud 818 px wide): the drops stand at -0.24, -0.026 and +0.19 of
+   * the width from its middle, hang 0.20, 0.33 and 0.196 of it under the cloud's foot, and are 0.076, 0.095 and 0.080
+   * of it across at their heads; the neck is 0.022 across at its narrowest, about seven tenths of the way up.
+   */
+  lanes: [{ x: -0.026, start: 0, reach: 1, head: 1 }, { x: -0.24, start: 0.1, reach: 0.66, head: 0.8 }, { x: 0.19, start: 0.2, reach: 0.65, head: 0.84 }],
   /** Shares of the span: the longest drop's height, the round head's radius, the neck's radius, and how far a hanging drop's top stands inside the cloud's foot. */
-  heightShare: 0.32, headShare: 0.04, neckShare: 0.011, intoCloudShare: 0.05,
+  heightShare: 0.38, headShare: 0.0475, neckShare: 0.011, intoCloudShare: 0.05,
+  /** A hanging drop's shape: how far over its widest the head's ball runs before it draws up (radians), where the neck is narrowest as a share of the height, the power of the draw, how many times the neck's width the join with the cloud is, and the draw's steps. */
+  headLean: 0.35, neckAtShare: 0.72, drawPower: 1.6, joinTimes: 2.6, drawSteps: 5,
   /** At small size a drop is a plain tear: its widest radius as a share of its height. */
   radiusShare: 0.24,
   /**

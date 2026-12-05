@@ -28,24 +28,24 @@ export interface IconPiece {
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
-  blur?: number; rim?: number; fire?: boolean; milk?: { lobes: readonly (readonly [number, number, number, number])[]; widthM: number; bright: number };
+  blur?: number; rim?: number; rimThin?: number; fire?: boolean; milk?: { lobes: readonly (readonly [number, number, number, number])[]; widthM: number; bright: number; cover: number };
 }
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout. */
 export function iconPieces(code: BuiltCode, spanM: number, scale: Scale): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
-  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SMALL_GLASS.fingerReachM, blur: SUN.blur, rim: SUN.rim, fire: true })];
+  const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SMALL_GLASS.fingerReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
   // The cloud: a solid of clear glass with a white body inside, summed by formula through its own balls (the thunder cloud's is dark).
   const cloud = (share: number, smoke = false) => {
     const mesh = cloudMesh(spanM * share, scale);
-    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, milk: { lobes: mesh.lobes, widthM: spanM * share, bright: smoke ? CLOUD.milk.smokeBright : CLOUD.milk.bright } });
+    return piece('cloud', 'cloud', 'solid', null, mesh, { reachM: SMALL_GLASS.fingerReachM, rim: CLOUD.rim, rimThin: CLOUD.rimThin, milk: { lobes: mesh.lobes, widthM: spanM * share, bright: smoke ? CLOUD.milk.smokeBright : CLOUD.milk.bright, cover: smoke ? CLOUD.milk.smokeCover : CLOUD.milk.cover } });
   };
   if (code === 'I01') return sun(SUN.aloneShare);
   if (code === 'I03') return [...sun(SUN.behindShare), cloud(CLOUD.beforeSunShare)];
   if (code === 'I12') return [cloud(CLOUD.aloneShare), ...DROPS.lanes.map((lane, n) => piece(`drop${n}`, 'drop', 'solid', null, scale === 'small'
     ? dropMesh(spanM * DROPS.heightShare * lane.reach, scale)
-    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
+    : hangingDropMesh(spanM * DROPS.heightShare * lane.reach, spanM * DROPS.headShare * lane.head, spanM * DROPS.neckShare, scale), { lane: n, reachM: SMALL_GLASS.fingerReachM, blur: DROPS.blur, rim: DROPS.rim }))];
   // The bolt: a thick clear solid with bright edges.
   return [cloud(CLOUD.aloneShare, true), piece('bolt', 'bolt', 'solid', null, boltMesh(spanM * BOLT.heightShare), { reachM: SMALL_GLASS.fingerReachM, blur: BOLT.blur, rim: BOLT.rim })];
 }
@@ -67,10 +67,14 @@ export function dressOf(piece: IconPiece, scale: Scale): GlassDressOptions {
   if (across && piece.acrossM) solid.absorbPerM = across.map((v) => v / (piece.acrossM! * (piece.fire ? SUN.bodyShare : 1))) as [number, number, number];
   if (piece.blur !== undefined) solid.blur = piece.blur;
   if (piece.rim !== undefined) solid.rim = piece.rim;
-  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin, rayRimThin: SUN.rayRimThin };
+  if (piece.rimThin !== undefined) solid.rimThin = piece.rimThin;
+  if (piece.fire && piece.acrossM) solid.fire = { rgb: [SUN.glow, SUN.glow, SUN.glow], radiusM: piece.acrossM / 2, bodyShare: SUN.bodyShare, skinShare: SUN.skinShare, skinTimes: SUN.skinTimes, low: SUN.glowLow, reach: SUN.glowReach, root: SUN.root, rootReach: SUN.rootReach, climb: SUN.climb, glint: SUN.glint, glintPower: SUN.glintPower, dome: SUN.dome, ballRim: SUN.ballRim, ballRimThin: SUN.ballRimThin };
   if (piece.milk) {
-    const rim = piece.milk.widthM * CLOUD.milk.rimShare, widest = Math.max(...piece.milk.lobes.map((lobe) => lobe[3])) - rim;
-    solid.milk = { lobes: piece.milk.lobes.map((lobe) => [lobe[0], lobe[1], lobe[2], lobe[3] - rim] as const), sigmaPerM: CLOUD.milk.depthAcross / (2 * widest), tileM: piece.milk.widthM * CLOUD.milk.tileShare, noise: CLOUD.milk.noise, bright: piece.milk.bright };
+    // Each soft mass of the vapour: its lobe's middle, and a soft radius that leaves the clear rim all round.
+    const W = piece.milk.widthM, M = CLOUD.milk;
+    const soft = (lobe: readonly [number, number, number, number]) => M.softShare * Math.max(lobe[3] - W * M.rimShare, W * M.leastShare);
+    const widest = Math.max(...piece.milk.lobes.map(soft));
+    solid.milk = { lobes: piece.milk.lobes.map((lobe) => [lobe[0] * M.drawIn, lobe[1] * M.drawIn, lobe[2] * M.drawIn, soft(lobe)] as const), sigmaPerM: M.depthAcross / (Math.sqrt(Math.PI) * widest), tileM: W * M.tileShare, noise: M.noise, bright: piece.milk.bright, cover: piece.milk.cover, sun: M.sun };
   }
   return solid;
 }

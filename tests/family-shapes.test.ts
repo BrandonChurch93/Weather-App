@@ -114,10 +114,16 @@ describe('family shapes: closed bodies for the one glass', () => {
     const span = 0.05, of = (code: 'I01' | 'I12' | 'I17', name: string) => dressOf(iconPieces(code, span, 'medium').find((piece) => piece.name === name)!, 'medium');
     const cloud = of('I12', 'cloud'), mesh = cloudMesh(span * CLOUD.aloneShare, 'medium');
     expect(cloud.body).toBe('solid'); expect(cloud.milk!.lobes.length).toBe(CLOUD.lobes.length);
-    // Each ball of the body is its lobe less the clear rim, and lies inside the mesh's box.
-    cloud.milk!.lobes.forEach((ball, n) => { expect(ball[3]).toBeCloseTo(mesh.lobes[n][3] - span * CLOUD.aloneShare * CLOUD.milk.rimShare, 9); expect(ball[3]).toBeGreaterThan(0); expect(Math.abs(ball[0]) + ball[3]).toBeLessThan(span * CLOUD.aloneShare / 2); });
-    // Across the widest ball's middle the light is taken to 1/e `depthAcross` times.
-    expect(cloud.milk!.sigmaPerM * 2 * Math.max(...cloud.milk!.lobes.map((ball) => ball[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
+    // Each soft mass of the vapour stands drawn in from its lobe's middle, its soft radius leaves the clear rim, and all lie inside the mesh's box.
+    cloud.milk!.lobes.forEach((mass, n) => {
+      const W = span * CLOUD.aloneShare, lobe = mesh.lobes[n];
+      expect(mass[3]).toBeCloseTo(CLOUD.milk.softShare * Math.max(lobe[3] - W * CLOUD.milk.rimShare, W * CLOUD.milk.leastShare), 9);
+      expect(mass[0]).toBeCloseTo(lobe[0] * CLOUD.milk.drawIn, 9); expect(mass[1]).toBeCloseTo(lobe[1] * CLOUD.milk.drawIn, 9);
+      expect(mass[3]).toBeGreaterThan(0); expect(Math.abs(mass[0]) + mass[3]).toBeLessThan(W / 2);
+    });
+    // Across the widest mass's middle the light is taken to 1/e `depthAcross` times, and it never closes: a third of what is behind shows through.
+    expect(cloud.milk!.sigmaPerM * Math.sqrt(Math.PI) * Math.max(...cloud.milk!.lobes.map((mass) => mass[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
+    expect(cloud.milk!.cover).toBeLessThanOrEqual(0.7); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);

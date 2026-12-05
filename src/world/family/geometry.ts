@@ -1,6 +1,5 @@
 // The family's shapes, made in code: every one a closed mesh (each edge shared by two triangles), outward normals,
 // counter-clockwise faces, in metres about its own middle. Each is handed whole to the one glass (src/world/glass/dress.ts).
-import { GLASS } from '../glass/settings';
 import { buildCloudGeometry, type Lobe } from '../glass/shape';
 import { BOLT, CLOUD, DROPS, PLATE, SMALL_GLASS, SUN } from './settings';
 
@@ -136,13 +135,21 @@ export function sunRaysMesh(widthM: number, scale: Scale): FamilyMesh {
 /** The whole sun as one mesh, one draw, at every size: the ball and its rays, one body of glass about the origin. */
 export const sunMesh = (widthM: number, scale: Scale): FamilyMesh => merge([sunBallMesh(widthM, scale), sunRaysMesh(widthM, scale)]);
 
-/** A hanging drop: a round head under a thin neck. Its middle is the origin; `heightM` from the head's foot to the neck's top. */
+/**
+ * A hanging drop, as icons/platform I12 shows it: a round head that draws up into a thin neck and widens again where it
+ * joins the cloud. Its middle is the origin; `heightM` from the head's foot to the neck's top.
+ */
 export function hangingDropMesh(heightM: number, headM: number, neckM: number, scale: Scale): FamilyMesh {
-  const c = -heightM / 2 + headM, profile: [number, number, number][] = [[0, -heightM / 2, headM]];
-  const rings = DROPS.rings[scale];
-  for (let k = 1; k <= rings; k++) { const t = -Math.PI / 2 + ((Math.PI * 7) / 9) * (k / rings); profile.push([headM * Math.cos(t), c + headM * Math.sin(t), headM]); }
-  const top = heightM / 2;
-  profile.push([neckM * 1.6, Math.min(c + headM * 1.5, top - neckM * 3), neckM], [neckM, Math.min(c + headM * 2.2, top - neckM * 2), neckM], [neckM, top - neckM, neckM], [0, top, neckM]);
+  const foot = -heightM / 2, c = foot + headM, profile: [number, number, number][] = [[0, foot, headM]];
+  const rings = DROPS.rings[scale], lean = DROPS.headLean;
+  // The head: a ball from its foot to a little above its widest.
+  for (let k = 1; k <= rings; k++) { const t = -Math.PI / 2 + (Math.PI / 2 + lean) * (k / rings); profile.push([headM * Math.cos(t), c + headM * Math.sin(t), headM]); }
+  // The draw: from there up to the neck's narrowest, steep at first and then nearly straight.
+  const r1 = headM * Math.cos(lean), y1 = c + headM * Math.sin(lean), y2 = Math.max(foot + heightM * DROPS.neckAtShare, y1 + neckM);
+  for (let k = 1; k <= DROPS.drawSteps; k++) { const u = k / DROPS.drawSteps, r = neckM + (r1 - neckM) * Math.pow(1 - u, DROPS.drawPower); profile.push([r, y1 + (y2 - y1) * u, Math.max(r, neckM)]); }
+  // The join: the neck widens into the cloud's foot.
+  const top = heightM / 2, wide = neckM * DROPS.joinTimes;
+  profile.push([neckM + (wide - neckM) * 0.3, y2 + (top - y2) * 0.6, neckM * 1.5], [wide, top - neckM * 0.5, wide], [0, top, wide]);
   return lathe(profile, DROPS.steps[scale]);
 }
 
@@ -217,7 +224,7 @@ function cloudBuilt(scale: Scale) {
   const kept = builtClouds.get(scale);
   if (kept) return kept;
   const lobes = CLOUD.lobes.map((L): Lobe => [L[0] * CLOUD.builtWidthM, L[1] * CLOUD.builtWidthM, L[2] * CLOUD.builtWidthM, L[3] * CLOUD.builtWidthM]);
-  const { geometry } = buildCloudGeometry(lobes, GLASS.smoothK, CLOUD.detail[scale]);
+  const { geometry } = buildCloudGeometry(lobes, CLOUD.smoothShare * CLOUD.builtWidthM, CLOUD.detail[scale]);
   const p = geometry.getAttribute('position').array as Float32Array, nn = geometry.getAttribute('normal').array as Float32Array, rr = geometry.getAttribute('aRadius').array as Float32Array;
   // Weld: the builder gives each triangle its own corners; corners at one place become one vertex.
   const cell = CLOUD.weldM * 4, grid = new Map<string, number[]>();
