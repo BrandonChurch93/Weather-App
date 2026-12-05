@@ -12,6 +12,9 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenDefinition, ScreenPart, ScreenProps, Values } from '../src/ui/screens/contract';
 import { SCREENS } from '../src/ui/screens/registry';
+import { chipWords, stormCity, type ChipKind, type ChipWords } from '../src/ui/screens/group3/chips';
+import type { Layer } from '../src/ui/screens/group3/mapPlaces';
+import { skyWord } from '../src/data/units';
 import { diskSet, RECORDED, SHOWCASE } from './dataSet';
 
 const CONFIG = JSON.parse(readFileSync('config/showcase.json', 'utf8'));
@@ -83,7 +86,107 @@ describe.each(DAYS)('numbers that must agree on the screens (SCREENS 7), $name',
       expect(of(draw('#/places', layout), `cell:${PLACE}`)).toContain(temp);
     }
   });
-  it.todo('1, 2, 3, 29, 30, 31: the Map\'s chips (the Map draws no chip until the world gives its projection)');
+  // ------------------------------------------------------------------ the Map's chips
+  // The words of a chip are `chipWords`, the one function the Map draws its chips with. The source names a
+  // city's own name from the values' commit `ce395db` on; a tree without it has no chip to read, and says so.
+  const chip = (layer: Layer, id: string, kind: ChipKind = id === PLACE ? 'selected' : 'plain'): ChipWords => {
+    const words = chipWords(layer, id, values, kind, id === stormCity(values));
+    if (!words) throw new Error(`no chip for ${id}`);
+    return words;
+  };
+  const named = (): boolean => values.get(`city[${PLACE}].name` as Parameters<Values['get']>[0]) !== undefined;
+  const short = (name: string): string | undefined => values.get(name as Parameters<Values['get']>[0])?.short;
+
+  it('1, 2, 3: the selected chip reads the temperature now on Rain and on Temperature, the condition as its Rain note, the feels-like in its Temperature note', (ctx) => {
+    if (!named()) return ctx.skip();
+    const temp = get('now.temp')!;
+    expect(chip('rain', PLACE).value).toBe(temp);
+    expect(chip('temperature', PLACE).value).toBe(temp);
+    expect(of(draw('#/'), 'hero')[0]).toBe(temp);
+    // 2: only the short form of row 25 may stand for the condition.
+    expect([get('now.condition'), get('now.condition_short')]).toContain(chip('rain', PLACE).notes[0]);
+    // 3: the same characters as Now's feels line.
+    expect(chip('temperature', PLACE).notes).toEqual([`Feels like ${get('now.feels')!}`]);
+    expect(of(draw('#/'), 'hero').join(' ')).toContain(`Feels like ${get('now.feels')!}`);
+    if (showcase) expect([chip('rain', PLACE).notes, chip('temperature', PLACE).notes]).toEqual([['Light rain'], ['Feels like 62°']]);
+  });
+
+  it('9, 10: the selected chip on Wind reads the wind\'s speed and, where the wind gusts, its gust', (ctx) => {
+    if (!named()) return ctx.skip();
+    const words = chip('wind', PLACE);
+    expect([words.value, words.unit]).toEqual([short('wind.speed'), 'mph']);
+    expect(`${words.value} ${words.unit}`).toBe(get('wind.speed'));
+    const gust = short('wind.gust');
+    expect(words.notes).toEqual(gust === undefined ? [] : [`Gusts ${gust}`]);
+    if (showcase) expect([words.value, words.notes]).toEqual(['9', ['Gusts 17']]);
+  });
+
+  it('29, 30: a city\'s temperature and wind on its chip are the characters of its cell on Places and of the source', (ctx) => {
+    if (!named()) return ctx.skip();
+    const places = draw('#/places');
+    for (const id of values.ids('city')) {
+      const temp = get(`city[${id}].temp`)!;
+      expect(chip('rain', id).value, id).toBe(temp);
+      expect(chip('temperature', id).value, id).toBe(temp);
+      if (places.has(`cell:${id}`)) expect(of(places, `cell:${id}`), id).toContain(temp);
+      const wind = chip('wind', id);
+      expect(`${wind.value} ${wind.unit}`, id).toBe(get(`city[${id}].wind`));
+    }
+    if (showcase) expect(['seattle-wa', 'atlanta-ga', 'new-york-ny'].map((id) => [chip('rain', id).value, chip('wind', id).value])).toEqual([['63°', '6'], ['79°', '18'], ['75°', '9']]);
+  });
+
+  it.runIf(showcase)('31, 35: the storm chip reads the storm\'s gust on Wind and its end on Rain, the same as Storm', (ctx) => {
+    if (!named()) return ctx.skip();
+    const storm = draw('#/storm');
+    const warned = stormCity(values)!;
+    expect(warned).toBe('atlanta-ga');
+    // 31: "Gusts 70", the number of the fact on Storm.
+    expect(chip('wind', warned).notes).toEqual([`Gusts ${of(storm, 'fact:1')[1]!}`]);
+    expect(chip('wind', warned).notes).toEqual(['Gusts 70']);
+    // 35: the end in its short form, "11 PM EDT" for Storm's "Until 11:00 PM EDT".
+    const until = of(storm, 'title').find((word) => word.startsWith('Until '))!;
+    expect(until).toBe(`Until ${get('storm.untilTime')!}`);
+    expect(chip('rain', warned, 'storm').notes[0]).toBe(`Thunderstorms until ${short('storm.untilTime')!}`);
+    expect(chip('rain', warned, 'storm').notes).toEqual(['Thunderstorms until 11 PM EDT', 'Thunderstorms', 'Storms']);
+  });
+
+  it('37: a city\'s sky word is row 62\'s word for its cloud cover, and stands as the Cloud note beside that cover', (ctx) => {
+    if (!named()) return ctx.skip();
+    for (const id of values.ids('city')) {
+      const cloud = values.get(`city[${id}].cloud` as Parameters<Values['get']>[0])!;
+      const sky = get(`city[${id}].sky`)!;
+      expect(sky, id).toBe(skyWord(cloud.raw as number));
+      const words = chip('cloud', id);
+      expect(words.value, id).toBe(cloud.text);
+      expect(id === PLACE ? words.notes : [words.hover], id).toEqual([sky]);
+    }
+    if (showcase) expect([chip('cloud', PLACE).value, chip('cloud', PLACE).notes]).toEqual(['70%', ['Mostly cloudy']]);
+  });
+
+  // The same lines on the chips the Map draws. The Map draws no chip until the stage's points
+  // (`src/scenes/map/chips.ts`) are on main: each of these is expected to fail until then, and is turned
+  // on with the commit that draws the chips.
+  it.fails('1, 2, 3, 9, 10 (drawn): the place\'s chip on the Map, layer by layer', () => {
+    expect(of(draw('#/map'), `chip:${PLACE}`).slice(1)).toEqual([get('now.temp')!, get('now.condition')!]);
+    expect(of(draw('#/map?layer=temperature'), `chip:${PLACE}`).slice(1)).toEqual([get('now.temp')!, `Feels like ${get('now.feels')!}`]);
+    const gust = short('wind.gust');
+    expect(of(draw('#/map?layer=wind'), `chip:${PLACE}`).slice(1)).toEqual([short('wind.speed')!, 'mph', ...(gust === undefined ? [] : [`Gusts ${gust}`])]);
+  });
+  it.fails('29, 30, 37 (drawn): every city\'s chip on the Map', () => {
+    const [rain, wind, cloud] = [draw('#/map'), draw('#/map?layer=wind'), draw('#/map?layer=cloud')];
+    const ids = values.ids('city').filter((id) => rain.has(`chip:${id}`));
+    expect(ids.length).toBeGreaterThan(1);
+    for (const id of ids) {
+      expect(of(rain, `chip:${id}`)[1], id).toBe(get(`city[${id}].temp`));
+      expect(of(wind, `chip:${id}`).slice(1, 3).join(' '), id).toBe(get(`city[${id}].wind`));
+      expect(of(cloud, `chip:${id}`)[1], id).toBe(get(`city[${id}].cloud`));
+    }
+    expect(of(cloud, `chip:${PLACE}`)[2]).toBe(get(`city[${PLACE}].sky`));
+  });
+  it.runIf(showcase).fails('31, 35 (drawn): the storm chip on the Map', () => {
+    expect(of(draw('#/map?layer=wind'), 'chip:atlanta-ga').slice(1)).toEqual(['18', 'mph', 'Gusts 70']);
+    expect(['Thunderstorms until 11 PM EDT', 'Thunderstorms', 'Storms']).toContain(of(draw('#/map'), 'chip:atlanta-ga')[2]);
+  });
   it.todo('1, 29: the place\'s row in Search (the value source lists no result for a typed query in a test yet)');
 
   it('2: the condition is the same on Now and in the cell on Places, allowing only its short form', () => {
