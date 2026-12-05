@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { RAIN } from '../src/world/weather/settings';
 import { RAIN_FRAG, RAIN_VERT } from '../src/world/weather/shaders';
-import { rainUniforms } from '../src/world/weather/setup';
+import { rainUniforms, updateRainUniforms, veilPerM } from '../src/world/weather/setup';
+import { VEIL_FRAG, VEIL_VERT } from '../src/world/weather/shaders';
+import { CROWN } from '../src/world/water/settings';
+import { CROWN_FRAG } from '../src/world/water/shaders';
 
-// The rain is two kinds of mark, hairs and beads, and never a broken dash.
+// The rain is two kinds of mark, streaks and beads. A long streak is a string of parts (the lead's ruling D107): at
+// the app's size, 1408 wide, it reads as one line.
 describe('the rain\'s marks', () => {
   it('draws hairs and beads, each from its named settings', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
@@ -16,8 +20,15 @@ describe('the rain\'s marks', () => {
     expect(RAIN.hair.widthShare).toBeLessThanOrEqual(1);
   });
 
-  it('has no broken dash and no fitted lean', () => {
-    expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash|dash/i);
+  it('draws a long streak as a string of parts that reads as one line at the app\'s size, and has no fitted lean', () => {
+    // The parts are cells of this many floors: at 1408 wide a floor is one px of the frame, so a gap between two
+    // parts is under two px there and the dimmed part between keeps a share of its light. The line does not break.
+    const [cellFloors, wholeShare, partedLight] = RAIN.lead.parts;
+    expect(cellFloors * RAIN.floorDevicePx.desktop / 2).toBeLessThan(3); // px of the 1408 frame a cell
+    expect(wholeShare).toBeLessThan(0.5); // more of the string stands whole than has parted
+    expect(partedLight).toBeGreaterThan(0); // a parted cell is dimmed, never cut
+    expect(RAIN_FRAG).toContain('uBreak');
+    expect(RAIN_VERT + RAIN_FRAG).not.toMatch(/uDash/); // no dash of the clock: the string rides with its drop
     expect(RAIN).not.toHaveProperty('dash');
     expect(RAIN).not.toHaveProperty('leanDegTimesMm');
   });
@@ -29,6 +40,12 @@ describe('the rain\'s marks', () => {
     expect(RAIN.hair.share).toBeGreaterThan(0);
     expect(RAIN.hair.share).toBeLessThan(0.25);
     expect(RAIN_VERT).toContain('uStreak');
+  });
+
+  it('keeps a mark\'s light at the floor: widened to the floor, it is dimmed by the same ratio (D107)', () => {
+    expect(RAIN.streak.light).toBe(1); // a speck's cover is its own width over its drawn width, no more
+    expect(RAIN_VERT).toMatch(/keep = min\(aSlot\.w \* 0\.001 \/ lineW, 1\.0\)/); // the streak's line the same
+    expect(RAIN_FRAG).toMatch(/uBead\.w \* min\(vInfo\.y, 1\.0\)/); // and a bead narrower than the floor
   });
 
   it('leads with the long bright streak: a heavy drop draws one of its own length, and the specks sit dimmer', () => {
@@ -44,5 +61,24 @@ describe('the rain\'s marks', () => {
 
   it('keeps the phone at the 3,920 marks its frame was measured at', () => {
     expect(Math.round(RAIN.bornPerShownSecond * 8 * RAIN.iphoneCount)).toBe(3920);
+  });
+
+  it('dims what stands behind the rain by the frame\'s visibility (D78): the veil, by Koschmieder\'s law', () => {
+    expect(veilPerM(10000)).toBeCloseTo((3.912 * RAIN.veil.scale) / 10000, 9);
+    expect(veilPerM(5000)).toBeGreaterThan(veilPerM(10000)); // thicker air, a deeper veil
+    expect(veilPerM(null)).toBeCloseTo(veilPerM(RAIN.veil.clearM), 9);
+    const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
+    updateRainUniforms(u, { visibilityM: 4000, windFromDeg: 270, windMph: 8, headingDeg: 0 });
+    expect(u.uVeil.value.x).toBeCloseTo(veilPerM(4000), 9);
+    expect(VEIL_VERT).toContain('uBehindAll'); // never over the front of glass, as the marks
+    expect(VEIL_FRAG).toContain('light('); // no lamp of its own
+  });
+
+  it('throws a crown as a burst of beads from the drop\'s own seed (D107)', () => {
+    expect(CROWN.burst.beads).toBeGreaterThan(8);
+    expect(CROWN.burst.outMS[0]).toBeLessThan(CROWN.burst.outMS[1]);
+    expect(CROWN.burst.highShare).toBeGreaterThan(0);
+    expect(CROWN.burst.highShare).toBeLessThan(0.5); // a few high beads
+    expect(CROWN_FRAG).toContain('vSeed'); // each bead's way from the drop's seed
   });
 });

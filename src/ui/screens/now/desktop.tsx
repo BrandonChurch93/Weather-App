@@ -1,5 +1,5 @@
 // Now on Desktop (and on iPad through `wide`): numbers are px of the reference frame.
-import { useState, type CSSProperties } from 'react';
+import { useSyncExternalStore, type CSSProperties } from 'react';
 import { Press } from '../../controls/Press';
 import { FLAT } from '../../controls/standIn';
 import { copy, SEPARATOR } from '../../copy';
@@ -75,9 +75,31 @@ export function readings({ values }: ScreenProps): ReadingLines[] {
  */
 const ADD = { gap: 12, height: 28, pad: 12, holdBeats: 2, beatsPerBar: 4, most: 12 };
 
+/** The last tap on "Add": which place, at what motion time, and whether it was refused. Kept beside the pill, so the answer stands however the pill is drawn again. */
+interface AddTap {
+  place: string;
+  bars: number;
+  refused: boolean;
+}
+let tapped: AddTap | null = null;
+const addTold = new Set<() => void>();
+const addListen = (changed: () => void): (() => void) => {
+  addTold.add(changed);
+  return () => void addTold.delete(changed);
+};
+const addRead = (): AddTap | null => tapped;
+
+/** What stands after the place name: the pill, "Added", the line of R34, or nothing. */
+export function addShows(tap: AddTap | null, place: string, bars: number, offer: boolean): 'add' | 'added' | 'refused' | null {
+  const held = tap !== null && tap.place === place && bars >= tap.bars && (bars - tap.bars) * ADD.beatsPerBar < ADD.holdBeats ? tap : null;
+  if (held) return held.refused ? 'refused' : 'added';
+  return offer ? 'add' : null;
+}
+
 function AddPill({ s, place, offer, full, bars, save }: { s: number; place: string; offer: boolean; full: boolean; bars: number; save: (place: string) => void }) {
-  const [tapped, setTapped] = useState<{ place: string; bars: number; refused: boolean } | null>(null);
-  const held = tapped !== null && tapped.place === place && (bars - tapped.bars) * ADD.beatsPerBar < ADD.holdBeats ? tapped : null;
+  const tap = useSyncExternalStore(addListen, addRead, addRead);
+  const shows = addShows(tap, place, bars, offer);
+  const held = shows === 'added' || shows === 'refused' ? { refused: shows === 'refused' } : null;
   if (held?.refused) return <span role="status" data-add="refused"><T role="body">{copy.placesLimit}</T></span>;
   if (!held && !offer) return null;
   const height = ADD.height * s;
@@ -88,7 +110,8 @@ function AddPill({ s, place, offer, full, bars, save }: { s: number; place: stri
       glass
       part="add"
       onPress={() => {
-        setTapped({ place, bars, refused: full });
+        tapped = { place, bars, refused: full };
+        addTold.forEach((changed) => changed());
         if (!full) save(place);
       }}
       style={look}

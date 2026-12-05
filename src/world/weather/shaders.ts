@@ -80,7 +80,10 @@ void main(){
   vUv = position.xy + 0.5; vInfo = vec4(len / wdt, D / seen, aSlot2.z, lit);
   // In widths of the card: how long the head tapers, the hair's half width, the hair's light (it goes as it thins
   // away), and how far the hair has let go (0 hanging from the belly, 1 gone).
-  vHead = vec4(taper / wdt, 0.5 * mix(uHair.x, uLead.z, lead) * minW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back), back);
+  // The floor's law for a streak (MOTION, Planner's ruling Dec 4; the lead's D107): the water of a streak is as wide
+  // as its drop. Drawn wider than that, at the floor, it is dimmed by the same ratio, so its light is unchanged.
+  float lineW = mix(uHair.x, uLead.z, lead) * minW; float keep = min(aSlot.w * 0.001 / lineW, 1.0);
+  vHead = vec4(taper / wdt, 0.5 * lineW / wdt, hairOn * mix(uTail.x, uTail.y, 1.0 - back) * keep, back);
   // Under the belly the cloud hides the sky above a drop; the sky opens to it as it falls clear.
   vKind = vec3(bead, hang, mix(uOpen.x, 1.0, smoothstep(0.0, uOpen.y, drop)));
   vDir = safeNormalize(c - cameraPosition);
@@ -96,7 +99,7 @@ void main(){
 
 export const RAIN_FRAG = /* glsl */ `
 ${GUARD}${ENV_PANO}
-uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec3 uBreak; uniform vec2 uLeadSky;
+uniform vec2 uRim; uniform vec3 uGain, uFine; uniform float uEdge; uniform vec4 uHair, uBead, uShade, uLeadLight; uniform vec3 uBreak; uniform vec3 uLeadSky;
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 void main(){
   float asp = vInfo.x; float px = vUv.x - 0.5;
@@ -135,14 +138,51 @@ void main(){
   // across the fall, pale and cool.
   vec3 fineCol = (env(vDir) * uGain.y + sunLight.zenith * uFine.y) * vKind.z;
   fineCol *= mix(1.0, uLeadSky.x, vLead.x); // a long streak is a wider lens: it gathers more of the sky
+  // The bead at a streak's foot is the streak's own water gathered: it is white as its streak for this share, and
+  // shows the world upside down for the rest.
+  beadCol = mix(beadCol, fineCol * mix(uBead.z, 1.0, smoothstep(-0.6, 0.6, sunSide)), uLeadSky.z);
   vec3 col = mix(fineCol, beadCol, vKind.x * step(hair, body));
   // Every drop is lit from the sun's side (MOTION 3.6) by the one sun: a bead on its sun side, a hair by the mean.
   // A long streak is a rod of water lit from the side by the low sun: it takes more of the sun than a speck does.
   col += sunLight.sun * lit * mix(mix(uRim.y, uLeadLight.x, vLead.x), uRim.x * sunEdge, vKind.x * step(hair, body));
   // A speck drawn at the floor is dimmed by the same ratio the floor widened it: its light is unchanged.
-  float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w, vKind.x);
+  // A bead narrower than the floor is drawn at the floor and dimmed by the same ratio, as a speck is.
+  float aHead = body * mix(min(vInfo.y * uFine.x, 1.0), uBead.w * min(vInfo.y, 1.0), vKind.x);
   float aHair = hair * uGain.z * mix(1.0, uLeadSky.y, vLead.x);
   // The specks are the quieter voice: they keep this share of their light beside the long streaks.
   float a = max(aHead, aHair) * (0.6 + 0.4 * vInfo.z) * uGain.x * mix(uLeadLight.w, 1.0, max(vLead.x, vKind.x)) * vLead.y;
   gl_FragColor = vec4(col * a, a);
+}`;
+
+// The veil (D78, D107): the rain's oval column, from the sea to the belly, drawn after the streaks. The pipeline
+// gives it the unit ring of faces; it is drawn at the far end of the depth range as the marks are, never over glass.
+export const VEIL_VERT = /* glsl */ `
+${GUARD}
+uniform vec4 uVeil; uniform vec2 uAreaMid, uVeilOval; uniform float uBehindAll;
+varying vec3 vWp;
+void main(){
+  vec3 wp = vec3(uAreaMid.x + position.x * uVeilOval.x, (position.y + 0.5) * uVeil.y, uAreaMid.y + position.z * uVeilOval.y);
+  vWp = wp; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+  gl_Position.z = gl_Position.w * (1.0 - uBehindAll);
+}`;
+
+export const VEIL_FRAG = /* glsl */ `
+${GUARD}${ENV_PANO}
+uniform vec4 uVeil; uniform vec2 uAreaMid, uVeilOval;
+varying vec3 vWp;
+void main(){
+  // The way of the eye's ray through the column: across the oval (a circle in the oval's own units), and between the
+  // sea and the belly.
+  vec3 d = safeNormalize(vWp - cameraPosition);
+  vec2 o = (cameraPosition.xz - uAreaMid) / uVeilOval; vec2 e = d.xz / uVeilOval;
+  float qa = max(dot(e, e), 1e-9), qb = dot(o, e), qc = dot(o, o) - 1.0; float disc = qb * qb - qa * qc;
+  float root = sqrt(max(disc, 0.0)); float t0 = (-qb - root) / qa, t1 = (-qb + root) / qa;
+  float dy = abs(d.y) > 1e-6 ? d.y : 1e-6;
+  float ya = (0.0 - cameraPosition.y) / dy, yb = (uVeil.y - cameraPosition.y) / dy;
+  t0 = max(max(t0, min(ya, yb)), 0.0); t1 = min(t1, max(ya, yb));
+  float path = max(t1 - t0, 0.0) * step(0.0, disc);
+  float cover = min(1.0 - exp(-uVeil.x * path), uVeil.w);
+  Light veilLight = light(vWp, vec3(0.0, 1.0, 0.0)); // the sky's fills, through light(): no lamp of its own
+  vec3 col = 0.5 * (veilLight.zenith + veilLight.horizon) * uVeil.z;
+  gl_FragColor = vec4(col * cover, cover);
 }`;
