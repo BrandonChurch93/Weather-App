@@ -512,7 +512,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       barSeconds = liveSecondsOfBars(1);
       hand = null;
       timeBarPlayedAt = null;
-      worldMs = worldTime === null ? worldStart() : parseInstant(worldTime);
+      worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
       await shown();
     },

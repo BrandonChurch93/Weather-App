@@ -12,33 +12,16 @@
 //   and the weather's box stay, and the weather reads motion time alone.
 // - The air goes across with the move; the time scale S eases and never steps.
 
-import type { ObjectValue, Vec3, WorldAir, WorldCamera, WorldObject, WorldPose } from '../core/frame';
+import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
 import { FORM_BEATS } from './settings';
 import type { MoveState, TravellerState } from './moves';
 
-/**
- * How much of an object is here while it arrives or leaves. The same shape
- * is asked of `WorldObject` in src/core/frame.ts as the named field
- * `arrival`. Absent: the object is whole.
- */
-export interface ObjectArrival {
-  /** `form` arriving, `unform` leaving, `cloud` one object changing under vapour, `fade` under reduced motion. */
-  way: 'form' | 'unform' | 'cloud' | 'fade';
-  /** The share of its way done, 0 to 1. */
-  share: Share;
-  /** How far the vapour stands in the object's outline, 0 to 1. */
-  vapour: Share;
-  /** How far the glass is clear, from its core outward, 0 to 1. */
-  glass: Share;
-  /** 1 but in a fade. */
-  opacity: Share;
-  /** Whether the object's own weather is being born. What is in the air finishes its fall. */
-  weatherBorn: boolean;
-}
-export type MovedObject = WorldObject & { arrival?: ObjectArrival };
+/** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
+export type ObjectArrival = WorldArrival;
+export type MovedObject = WorldObject;
 export interface StagedMove extends Staged { objects: MovedObject[] }
 
 const HALF = 0.5;
