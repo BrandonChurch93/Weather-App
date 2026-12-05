@@ -170,7 +170,7 @@ const fireLight = /* glsl */ `
   }
 `;
 const smallBody = (own: GlassOwn): string => own.body === undefined ? '' : /* glsl */ `
-${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  if(!isSlab){ sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z; }'}
+${own.fire ? fireShape.slice(1) : '  float bodyIn = 1.0;\n'}  trans = mix(trans, envLod(dout, uBodyRead.y), uBodyRead.x * bodyIn);${milkBody(own.body)}${own.fire ? fireLight : '\n  // A thick clear rim reads as a tube: besides the line at the outline a second, inner line stands where the sight has gone a named share of the face\'s radius in from it (uBodyTube.x), of its own amount (.y; 0: none) and width (.z of the radius, along the path).\n  if(!isSlab){ float tubeAt = 2.0 * R * sqrt(max(uBodyTube.x * (2.0 - uBodyTube.x), 0.0)); float tubeIn = (chord - tubeAt) / max(uBodyTube.z * R, 1e-6); float tube = uBodyTube.y * exp(-tubeIn * tubeIn); sunShare = safePow(sunShare, uBodyThin) * uBodyRead.z + tube; skyShare = safePow(skyShare, uBodyThin) * uBodyRead.z + tube; }'}
 `;
 // A small body's own cover at its outline (the lead's D127 item 4: the rims' stair-steps). A small body is a few tens
 // of pixels wide and its brightest light sits on its outline, many times white: a pixel there is all line or none,
@@ -184,7 +184,14 @@ const EDGE_COVER = /* glsl */ `
     col = mix(texture2D(uBehind, gl_FragCoord.xy / uRT).rgb, col, cover);
   }
 `;
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
+// A small body whose drawer leans it (a sheared model matrix: the stage's shear of a plate group, the lead's D111)
+// needs its own normal matrix: the shared vertex text turns normals by the model's own 3 by 3, which is right for a
+// turn and an even scale only. Where the model's x and z axes are not square to each other the face's normal is put
+// right here; where they are (every body not leaned) nothing is done and no pixel moves.
+const LEAN_NORMAL = /* glsl */ `
+  if(abs(dot(modelMatrix[0].xyz, modelMatrix[2].xyz)) > 1e-6){ mat3 leanInv = inverse(mat3(modelMatrix)); N = safeNormalize(transpose(leanInv) * (leanInv * N)); }
+`;
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uEdgeCover; uniform vec3 uSlabEdge; uniform vec3 uSlabRipple; uniform mat4 modelMatrix;\n' + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec3 uBodyTube;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec2 uMilkLook;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 export interface GlassOwn {
@@ -311,7 +318,7 @@ void main(){
 #else
   vec3 N = safeNormalize(vN);
 #endif
-  float ci = max(dot(-V, N), 0.0);
+${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
