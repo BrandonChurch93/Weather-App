@@ -30,7 +30,7 @@ import type { LayoutName } from '../ui/layout/layout';
 import { formatAddress, parseAddress, type Address } from '../app/address';
 import { PLACE_UTC_OFFSET_MINUTES } from '../app/settings';
 import { frameLayoutOf, stagingFor } from './layout';
-import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB } from './settings';
+import { HEAVY_VIEW, HOURS_PER_DAY, INTERFACE_VIEW, INTERFACE_VIEW_COLOUR, MAP_BOX_ORDER, MAP_SLAB, PROOF_PIXEL } from './settings';
 import { createStill } from './still';
 import { OPENING_BLUE } from '../motion/settings';
 
@@ -158,7 +158,7 @@ export interface DrawnMove {
 export interface Drawn {
   ready: Promise<void>;
   info(): DrawnInfo;
-  /** Draws film frame n and resolves when it is drawn. */
+  /** Draws film frame n and resolves when its pixels exist (one is read back after the draw) and the browser has shown it. */
   frame(n: number): Promise<void>;
   /** Puts the app in any state without the film: an address, a world time (ISO instant, or null for the address's own) and a motion time in bars. */
   setAddress(address: string, worldTime: string | null, motionTime: number): Promise<void>;
@@ -660,6 +660,18 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     renderer.gl.finish();
     framesDrawn += 1;
   };
+  /**
+   * Waits until the pixels of the frame drawn last exist, by reading one of them back: `gl.finish()` alone returns
+   * before the drawing is done in software drawing, and the cost then lands in whatever reads the picture next (a
+   * hash, a PNG). Called by the calls that answer with a promise, never by a live frame: on a graphics card a read
+   * back each frame would hold the page for the card. It changes no pixel.
+   */
+  const proof = new Uint8Array(PROOF_PIXEL.bytes);
+  const pixelsExist = () => {
+    const gl = renderer.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(PROOF_PIXEL.x, PROOF_PIXEL.y, PROOF_PIXEL.width, PROOF_PIXEL.height, gl.RGBA, gl.UNSIGNED_BYTE, proof);
+  };
 
   /**
    * Fits the renderer and the world to the frame as it now is. The stage's
@@ -802,6 +814,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       eventMoves = [];
       barSeconds = liveSecondsOfBars(1);
       draw();
+      pixelsExist();
       await shown();
     },
     async setAddress(next, worldTime, motionTime) {
@@ -824,6 +837,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       timeBarPlayedAt = null;
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      pixelsExist();
       await shown();
     },
     async setMove(move, worldTime, motionTime) {
@@ -852,6 +866,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       fit();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      pixelsExist();
       await shown();
     },
     // Called on the page's own object, so that the page's `setMove` (the one that carries the frame and the interface) is the one used.
