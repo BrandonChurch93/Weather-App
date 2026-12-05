@@ -33,15 +33,15 @@ mkdirSync(OUT, { recursive: true });
 const READING = ['wind', 'humidity', 'pressure', 'sun', 'moon'];
 const ALL_SCREENS = [
   { name: '01-now', route: '', tab: 'Now', back: null },
-  { name: '02-tonight', route: 'tonight', tab: 'Now', back: '‹ Now' },
-  { name: '03-week', route: 'week', tab: 'Now', back: '‹ Now' },
-  ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: '‹ Now', row: route })),
+  { name: '02-tonight', route: 'tonight', tab: 'Now', back: 'Now' },
+  { name: '03-week', route: 'week', tab: 'Now', back: 'Now' },
+  ...READING.map((route, i) => ({ name: `0${4 + i}-${route}`, route, tab: 'Now', back: 'Now', row: route })),
   ...['rain', 'temperature', 'wind', 'cloud'].map((layer, i) => ({ name: `${String(9 + i).padStart(2, '0')}-map-${layer}`, route: 'map', query: `layer=${layer}`, tab: 'Map', back: null })),
-  { name: '13-storm', route: 'storm', tab: 'Map', back: '‹ Map' },
-  { name: '14-warning', route: 'warning', tab: 'Map', back: '‹ Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
+  { name: '13-storm', route: 'storm', tab: 'Map', back: 'Map' },
+  { name: '14-warning', route: 'warning', tab: 'Map', back: 'Map', hiddenOnPhone: ['tab-pill', 'back-pill'] },
   { name: '15-search', route: 'search', tab: 'Now', back: null, hiddenOnPhone: ['tab-pill'] },
   { name: '16-places', route: 'places', tab: 'Places', back: null },
-  { name: '17-sources', route: 'sources', tab: 'Places', back: '‹ Places' },
+  { name: '17-sources', route: 'sources', tab: 'Places', back: 'Places' },
 ];
 const SHORT_SCREENS = ['01-now', '04-wind', '09-map-rain'];
 const SCREENS = SHORT ? ALL_SCREENS.filter((screen) => SHORT_SCREENS.includes(screen.name)) : ALL_SCREENS;
@@ -67,6 +67,7 @@ const readPage = () => {
     tabPill: part('tab-pill'),
     lit: face.querySelector('[data-part="tab-pill"] [aria-current="page"]')?.textContent ?? null,
     backPill: part('back-pill'),
+    chevron: face.querySelector('[data-part="back-pill"] svg[data-chevron]') !== null,
     search: part('search-field'),
     searchWords: face.querySelector('[data-part="search-field"] input')?.getAttribute('placeholder') ?? face.querySelector('[data-part="search-field"] button')?.getAttribute('aria-label') ?? null,
     bottomRow: part('bottom-row'),
@@ -158,6 +159,7 @@ await withApp(async ({ browser, origin }) => {
       } else if (!seen.backPill) fail('no Back pill');
       else {
         if (seen.backPill.text !== screen.back) fail(`Back pill reads ${seen.backPill.text}`);
+        if (!seen.chevron) fail('the Back pill draws no chevron');
         if (!near(seen.backPill.x, preset.marginPx) || !near(seen.backPill.y, top) || !near(seen.backPill.height, 44)) fail(`Back pill at ${seen.backPill.x}, ${seen.backPill.y}, ${seen.backPill.height} tall`);
       }
       // The search field or the round button.
@@ -165,9 +167,8 @@ await withApp(async ({ browser, origin }) => {
         if (seen.search) fail('the search button should be hidden');
       } else if (!seen.search) fail('no search field');
       else {
-        const open = screen.route === '' || screen.route === 'search';
         const phoneSearch = size === 'iphone' && screen.route === 'search';
-        const width = phoneSearch ? 289 : size === 'iphone' ? 44 : open && size === 'desktop' ? 300 : 236;
+        const width = phoneSearch ? 289 : size === 'iphone' ? 44 : size === 'desktop' ? 300 : 236;
         if (seen.searchWords !== 'Search a city') fail(`search words: ${seen.searchWords}`);
         if (!near(seen.search.width, width) || !near(seen.search.height, 44)) fail(`search ${seen.search.width} x ${seen.search.height}`);
         if (!near(phoneSearch ? seen.search.x : seen.search.x + seen.search.width, phoneSearch ? preset.marginPx : preset.width - preset.marginPx) || !near(seen.search.y, top)) fail(`search at ${seen.search.x}, ${seen.search.y}`);
@@ -357,7 +358,7 @@ await withApp(async ({ browser, origin }) => {
     const { page, context } = await openAt('ipad', `/index.html?${CAPTURE}&size=ipad#/`);
     await page.evaluate(() => window.drawn.setAddress('/storm?size=ipad', null, 0));
     const seen = await page.evaluate(readPage);
-    if (seen.route !== 'storm' || seen.backPill?.text !== '‹ Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
+    if (seen.route !== 'storm' || seen.backPill?.text !== 'Map') failures.push(`setAddress: ${seen.route}, ${seen.backPill?.text}`);
     // The film's names: `ui=0` draws no interface at all; `touch` is told back through `info()`; both leave when the address does.
     const faces = () => page.evaluate(() => document.querySelectorAll('[data-interface]').length);
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad&ui=0', null, 0));
@@ -395,6 +396,29 @@ await withApp(async ({ browser, origin }) => {
     if (!near(looks.down.touch?.x ?? -1, looks.down.centre.x) || !near(looks.down.touch?.y ?? -1, looks.down.centre.y)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is ${looks.down.centre.x}, ${looks.down.centre.y}`);
     await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());
     await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    // `touch=ring`: the point of light is the picture's, so its place is the stage's formula: on the ring of iPad and
+    // iPhone a point inside the frame that moves with the hours held ahead; on Desktop, which has no ring, none.
+    {
+      const ringAt = async (address) => {
+        await page.evaluate((to) => window.drawn.setAddress(to, null, 0), address);
+        return page.evaluate(() => window.drawn.info().touch);
+      };
+      const now = await ringAt('/?size=ipad&touch=ring,down');
+      const ahead = await ringAt('/?size=ipad&touch=ring,drag&ahead=1.5');
+      const phone = await ringAt('/?size=iphone&touch=ring,down&ahead=3');
+      const desk = await ringAt('/?size=desktop&touch=ring,down&ahead=1.5');
+      record.ringTouch = { now, ahead, phone, desk };
+      const inside = (at, W, H) => at && typeof at.x === 'number' && typeof at.y === 'number' && at.x > 0 && at.x < W && at.y > 0 && at.y < H;
+      if (!inside(now, 1194, 834) || !inside(ahead, 1194, 834)) failures.push(`touch=ring on iPad: ${JSON.stringify(now)}, ahead 1.5 ${JSON.stringify(ahead)}`);
+      else {
+        // 1.5 hours are 45 degrees of a clock face: the two points and the ring's centre make that angle.
+        if (near(now.x, ahead.x, 1) && near(now.y, ahead.y, 1)) failures.push('touch=ring: the point does not move with the hours ahead');
+        if (ahead.state !== 'drag' || ahead.control !== 'ring') failures.push(`touch=ring,drag: ${JSON.stringify(ahead)}`);
+      }
+      if (!inside(phone, 393, 852)) failures.push(`touch=ring on iPhone: ${JSON.stringify(phone)}`);
+      if (!desk || desk.x !== null || desk.y !== null) failures.push(`touch=ring on Desktop (no ring): ${JSON.stringify(desk)}`);
+      await page.evaluate(() => window.drawn.setAddress('/?size=ipad', null, 0));
+    }
     if ((await page.evaluate(() => window.drawn.info().touch)) !== null) failures.push('no touch in the address, but info().touch is not null');
     await context.close();
   }

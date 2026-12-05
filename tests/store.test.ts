@@ -244,6 +244,38 @@ describe('"Use my location" (R31)', () => {
   });
 });
 
+describe('the saved places\' three acts (DATA 9.4)', () => {
+  it('save, remove and move go to whoever took them, as they were asked; with nobody there nothing happens', () => {
+    const { store } = open('/places');
+    expect(() => store.nav.savePlace('seattle-wa')).not.toThrow();
+    const acts: unknown[] = [];
+    store.onSavedPlaces((act) => acts.push(act));
+    store.nav.savePlace('seattle-wa');
+    store.nav.movePlace('seattle-wa', 0);
+    store.nav.removePlace('seattle-wa');
+    expect(acts).toEqual([
+      { act: 'save', place: 'seattle-wa' },
+      { act: 'move', place: 'seattle-wa', index: 0 },
+      { act: 'remove', place: 'seattle-wa' },
+    ]);
+    expect(store.address().route).toBe('places');
+  });
+  it('a move goes to a whole position from 0; an id the address could not write, or a position that is no number, is dropped', () => {
+    const { store } = open('/places');
+    const acts: unknown[] = [];
+    store.onSavedPlaces((act) => acts.push(act));
+    store.nav.movePlace('nampa-id', 2.7);
+    store.nav.movePlace('nampa-id', -3);
+    store.nav.movePlace('nampa-id', Number.NaN);
+    store.nav.savePlace('Not A Place');
+    store.nav.removePlace('');
+    expect(acts).toEqual([
+      { act: 'move', place: 'nampa-id', index: 2 },
+      { act: 'move', place: 'nampa-id', index: 0 },
+    ]);
+  });
+});
+
 describe('the places last opened (R31)', () => {
   it('a place the visitor puts in view is the newest; one already in the list moves to the front; six at most', () => {
     const { store } = open('/');

@@ -54,10 +54,23 @@ export function TabPill<T extends string>({ s, tabs, lit, dimmed, onTab, spoken 
   );
 }
 
+/** The Back pill's chevron, a shape (the approved pictures), in the word's own colour so it brightens and dims with it. */
+function Chevron({ s }: { s: number }) {
+  const { backChevron: wide, backChevronTall: tall, backStroke: stroke } = CONTROL;
+  const half = stroke / 2;
+  return (
+    <svg className={styles.glyph} width={wide * s} height={tall * s} viewBox={`0 0 ${wide} ${tall}`} aria-hidden="true" data-standin="glyph" data-chevron="">
+      <path d={`M${wide - half} ${half} L${half} ${tall / 2} L${wide - half} ${tall - half}`} fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/** `word` is the tab's own word ("Now"): the pill is read aloud by it, without a sign (D27). */
 export function BackPill({ s, word, onBack }: { s: number; word: string; onBack: () => void }) {
   const height = CONTROL.pillHeight * s;
   return (
-    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${18 * s}px` }}>
+    <Press part="back" glass onPress={onBack} className={styles.pill} style={{ ...glass(s, height), padding: `0 ${CONTROL.backRight * s}px 0 ${CONTROL.backLeft * s}px`, gap: CONTROL.backGap * s }}>
+      <Chevron s={s} />
       <span className={typeClass('rowWord', { lit: true })}>{word}</span>
     </Press>
   );
@@ -80,29 +93,79 @@ export interface SearchFieldProps {
   inUse: boolean;
   onOpen: () => void;
   onType: (text: string) => void;
+  /** The clear button's spoken name (it has no visible word) and its act. */
+  clearWord: string;
+  onClear: () => void;
   field: RefObject<HTMLInputElement | null>;
 }
 
-export function SearchField({ s, words, value, inUse, onOpen, onType, field }: SearchFieldProps) {
+/** The field's right padding in CSS px at scale 1: 16 at rest; in use the text stops 8 px short of the clear button. */
+export const fieldPaddingRight = (clearShown: boolean): number => (clearShown ? CONTROL.clearInset + CONTROL.clearDisc + 8 : 16);
+/** The clear button is there while the field in use holds a letter (approved 15, all three layouts). */
+export const clearShown = (inUse: boolean, value: string): boolean => inUse && value.length > 0;
+
+export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord, onClear, field }: SearchFieldProps) {
   const height = CONTROL.pillHeight * s;
+  const look = glass(s, height);
+  const clear = clearShown(inUse, value);
+  const disc = CONTROL.clearDisc * s;
+  const cross = CONTROL.clearCross / 2;
   return (
-    <label className={styles.pill} style={{ ...glass(s, height), position: 'relative', width: '100%', padding: `0 ${16 * s}px`, gap: 10 * s, fontSize: 15 * s }} data-control="search-field">
-      <SearchGlyph size={18 * s} />
-      <input
-        ref={field}
-        className={`${typeClass('rowWord', { lit: true })} ${styles.field}`}
-        type="search"
-        role="searchbox"
-        aria-label={words}
-        placeholder={words}
-        value={inUse ? value : ''}
-        autoComplete="off"
-        spellCheck={false}
-        onFocus={onOpen}
-        onChange={(event) => onType(event.target.value)}
-      />
-      <span className={styles.targetUnder} data-target="" />
-    </label>
+    <>
+      <label
+        className={styles.pill}
+        style={{
+          ...look,
+          // The halo round the field in use: outside the border, so the field's own box does not change.
+          boxShadow: inUse ? `${look.boxShadow}, 0 0 0 ${CONTROL.searchHalo * s}px rgb(255 255 255 / ${CONTROL.searchHaloWhite})` : look.boxShadow,
+          position: 'relative',
+          width: '100%',
+          padding: `0 ${fieldPaddingRight(clear) * s}px 0 ${16 * s}px`,
+          gap: 10 * s,
+          fontSize: 15 * s,
+        }}
+        data-control="search-field"
+        data-in-use={inUse ? '' : undefined}
+      >
+        <SearchGlyph size={18 * s} />
+        <input
+          ref={field}
+          className={`${typeClass('rowWord', { lit: true })} ${styles.field}`}
+          type="search"
+          role="searchbox"
+          aria-label={words}
+          placeholder={words}
+          value={inUse ? value : ''}
+          autoComplete="off"
+          spellCheck={false}
+          onFocus={onOpen}
+          onChange={(event) => onType(event.target.value)}
+        />
+        <span className={styles.targetUnder} data-target="" />
+      </label>
+      {clear ? (
+        <Press
+          part="clear"
+          onPress={onClear}
+          spoken={clearWord}
+          className={styles.word}
+          style={{
+            position: 'absolute',
+            right: CONTROL.clearInset * s,
+            top: (height - disc) / 2,
+            width: disc,
+            height: disc,
+            borderRadius: disc / 2,
+            background: `rgb(255 255 255 / ${CONTROL.clearWhite})`,
+            justifyContent: 'center',
+          }}
+        >
+          <svg width={disc} height={disc} viewBox="-9 -9 18 18" aria-hidden="true" data-standin="glyph" style={{ display: 'block' }}>
+            <path d={`M${-cross} ${-cross} L${cross} ${cross} M${cross} ${-cross} L${-cross} ${cross}`} stroke={CONTROL.clearCrossColour} strokeWidth={CONTROL.clearStroke} strokeLinecap="round" fill="none" />
+          </svg>
+        </Press>
+      ) : null}
+    </>
   );
 }
 
