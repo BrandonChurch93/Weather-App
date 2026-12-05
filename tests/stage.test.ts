@@ -199,6 +199,8 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
 ];
 
 const offsets: string[] = [];
+/** The whole box of each hero on the frame, all eight corners: what a still of the stand-in shows, for the measure against a still. */
+const outlines: string[] = [];
 
 for (const screen of SCREENS) {
   describe(`the ${screen.route} screen`, () => {
@@ -228,6 +230,8 @@ for (const screen of SCREENS) {
         const cut = picture.x0 <= 0 && picture.x1 >= width;
         const off = { x0: cut ? 0 : seen.x0 - picture.x0, x1: cut ? 0 : seen.x1 - picture.x1, y0: seen.y0 - picture.y0, y1: seen.y1 - picture.y1 };
         offsets.push(`${screen.route} ${layout}${screen.logged?.[layout] ? ' (logged)' : ''}: staged ${[seen.x0, seen.x1, seen.y0, seen.y1].map((n) => n.toFixed(1)).join(' ')} picture ${picture.x0} ${picture.x1} ${picture.y0} ${picture.y1} off ${[off.x0, off.x1, off.y0, off.y1].map((n) => n.toFixed(1)).join(' ')}`);
+        const whole = seenBox(frame, screen.hero, undefined, [-0.5, 0.5]);
+        outlines.push(`${screen.route} ${layout} ${[whole.x0, whole.x1, whole.y0, whole.y1].map((n) => n.toFixed(2)).join(' ')}`);
         if (screen.logged?.[layout]) continue;
         const within = Math.max(framing.boxPx, framing.boxShare * (seen.x1 - seen.x0));
         for (const value of Object.values(off)) expect(Math.abs(value), `${screen.route} ${layout}`).toBeLessThanOrEqual(within);
@@ -239,6 +243,7 @@ for (const screen of SCREENS) {
 describe('the offsets', () => {
   it('are written down', () => {
     if (process.env.STAGE_OFFSETS) console.log(offsets.join('\n'));
+    if (process.env.STAGE_OUTLINES) console.log(outlines.map((line) => `outline ${line}`).join('\n'));
     expect(offsets.length).toBeGreaterThan(0);
   });
 });

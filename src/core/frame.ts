@@ -166,9 +166,16 @@ export interface WorldObject {
 /** A panel of the interface: its glass is drawn by the canvas (kit/03-METHOD.md, 15; kit/sheets/interface.md 4.1). */
 export interface WorldPanel {
   id: string;
+  /** CSS px of the frame, from its top left. */
   rect: FrameRect;
   /** Corner radius, CSS px. */
   radius: number;
+  /** `glass`: a glass panel. `dim`: a flat layer that darkens what lies behind it (behind Search on Desktop and iPad, the whole frame). */
+  kind: 'glass' | 'dim';
+  /** For `dim` only: the share of brightness kept, 0 to 1 (0.72 behind Search). 1 on a glass panel. */
+  brightness: number;
+  /** Its state, by the interface's own names (rest, hover, pressed, chosen), as `WorldIcon.state` (D24). */
+  state: string;
   /** 0 to 1: how much of the panel has arrived. */
   phase: number;
 }
@@ -199,7 +206,7 @@ export interface WorldFrame {
   camera: WorldCamera;
   air: WorldAir;
   objects: readonly WorldObject[];
-  /** Empty until the interface gives them. */
+  /** Back to front: a later panel lies on an earlier one (the inner pill on the tab pill, the dim over the screen under Search). Empty until the interface gives them. */
   panels: readonly WorldPanel[];
   icons: readonly WorldIcon[];
 }
