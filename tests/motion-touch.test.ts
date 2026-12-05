@@ -3,6 +3,19 @@
 
 import { describe, expect, it } from 'vitest';
 import * as motion from '../src/motion';
+import { parseAddress } from '../src/app/address';
+import { loadConfig } from '../src/core/config';
+import { stageFrame } from '../src/scenes';
+import { FIRST_PLACE_AT } from '../src/scenes/settings';
+
+const config = loadConfig();
+const stagedAt = (path: string) => {
+  const size = config.sizes.desktop;
+  return stageFrame({
+    address: parseAddress(`${path}${path.includes('?') ? '&' : '?'}mode=capture`, config), format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: 1, tier: 'final', capture: true, diagnostic: null },
+    motionBars: 0, worldMs: 0, place: { id: parseAddress('/now?mode=capture', config).place, ...FIRST_PLACE_AT, utcOffsetMinutes: -420 }, values: null, config,
+  });
+};
 
 const BEAT = motion.barsOfBeats(1);
 const FRAME = BEAT / 30;
@@ -103,5 +116,34 @@ describe('scroll on the frame (9.7)', () => {
     expect(furthest).toBeGreaterThanOrEqual(-600 - 0.05 * 600 - 1e-9);
     expect(motion.scrollAt(past, 5 + BEAT * 3).panel).toBeCloseTo(-600, 6);
     expect(motion.scrollAt(past, 5 + BEAT * 3).scene).toBeCloseTo(-180, 6);
+  });
+});
+
+describe('the staged object under a point of the frame (9.6, for the frame\'s pointer)', () => {
+  const height = config.sizes.desktop.height;
+  it('on Now: a plate under its own middle, its icon above it, the sculpture behind them, and nothing on the sky or the water', () => {
+    const frame = stagedAt('/now?kind=rainbow');
+    const at = (id: string) => motion.pointOnFrame(frame.objects.find((one) => one.id === id)!.at.position, frame.camera, height)!;
+    for (const id of ['now.plate.0', 'now.plate.3', 'now.plate.6', 'now.plate.3.icon', 'now.sculpture']) {
+      const point = at(id);
+      expect(motion.objectUnder(frame.objects, frame.camera, height, point.xPx, point.yPx), id).toBe(id);
+    }
+    // The projection is the world's own: a point on the camera's axis at the camera's height stands at the axis column on the horizon row.
+    const ahead = motion.pointOnFrame([frame.camera.position[0], frame.camera.position[1], 0], frame.camera, height)!;
+    expect([ahead.xPx, ahead.yPx]).toEqual([frame.camera.axisX, frame.camera.horizonY]);
+    expect(motion.objectUnder(frame.objects, frame.camera, height, 4, 4)).toBeNull();
+    expect(motion.objectUnder(frame.objects, frame.camera, height, 4, height - 4)).toBeNull();
+    // Between two plates there is the water, not a plate.
+    const gap = (at('now.plate.2').xPx + at('now.plate.3').xPx) / 2;
+    expect(motion.objectUnder(frame.objects, frame.camera, height, gap, at('now.plate.3').yPx)).toBeNull();
+  });
+  it('on the Map: a cell or a cloud, never the slab, which a drag turns', () => {
+    const frame = stagedAt('/map');
+    const slab = motion.pointOnFrame(frame.objects.find((one) => one.id === 'map.slab')!.at.position, frame.camera, height)!;
+    const found = motion.objectUnder(frame.objects, frame.camera, height, slab.xPx, slab.yPx);
+    expect(found === null || found.startsWith('map.c')).toBe(true);
+    const cell = frame.objects.find((one) => one.id.startsWith('map.cell.'))!;
+    const point = motion.pointOnFrame(cell.at.position, frame.camera, height)!;
+    expect(motion.objectUnder(frame.objects, frame.camera, height, point.xPx, point.yPx)).toBe(cell.id);
   });
 });

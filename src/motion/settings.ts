@@ -141,3 +141,8 @@ export const OPENING_BLUE = [0x0b, 0x1f, 0x4a] as const;
 /** How a staged object's id ends where it is a small thing of 9.6 (a small icon over its plate) and where it is the screen's one large sculpture. kit/spec/MOTION.md, 9.6; the ids are the stage's (D47). */
 export const SMALL_ID_END = '.icon';
 export const LARGE_ID_END = '.sculpture';
+/** What a pointer does not touch as an object of 9.6: the sky, the water and the falling weather (the stage's ids under `world.`) and the Map's slab, which a drag turns instead (12.9). kit/spec/MOTION.md, 9.6; this file's own reading. */
+export const UNTOUCHED_ID_START = 'world.';
+export const UNTOUCHED_IDS: readonly string[] = ['map.slab'];
+/** Degrees in a half turn, for the angles of a staged object and of the camera. */
+export const HALF_TURN_DEG = 180;

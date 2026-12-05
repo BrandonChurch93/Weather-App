@@ -7,7 +7,7 @@ import { barsOfBeats, beatsOfBars, clamp01, type Beats, type Share } from './clo
 import { settle, spring } from './ease';
 import {
   HOVER_BEATS, HOVER_RIM, HOVER_RISE, PRESSED_SINK, PRESS_RING_BEATS, RELEASE_BEATS, SCROLL_BACK_BEATS, SCROLL_PAST_EDGE,
-  LARGE_ID_END, SCROLL_SCENE_SHARE, SCROLL_STOP_BEATS, SKY_HOURS_PER_BEAT, SMALL_ID_END, VAPOUR_HOURS_PER_BEAT,
+  HALF_TURN_DEG, LARGE_ID_END, SCROLL_SCENE_SHARE, SCROLL_STOP_BEATS, SKY_HOURS_PER_BEAT, SMALL_ID_END, UNTOUCHED_IDS, UNTOUCHED_ID_START, VAPOUR_HOURS_PER_BEAT,
 } from './settings';
 
 // ------------------------------------------------------------------ the hours
@@ -199,6 +199,57 @@ export function objectTouched<T extends Posed>(object: T, touch: ObjectTouch | n
   const [x, y, z] = object.at.position;
   const height = object.box[1] * object.at.scale[1];
   return { ...object, at: { ...object.at, position: [x, y + touch.rise * height, z] as const }, touch };
+}
+
+type Vec = readonly [number, number, number];
+interface Boxed { id: string; at: { position: Vec; rotation: Vec; scale: Vec }; box: Vec }
+/** The camera as a pointer needs it: the frame's own (src/core/frame.ts, `WorldCamera`). */
+export interface PointerCamera { position: Vec; yawDeg: number; pitchDeg: number; focalPx: number; axisX: number; horizonY: number | null; near: number }
+const RAD = Math.PI / HALF_TURN_DEG;
+/** A point of stage space on the frame, CSS px, and how far in front of the camera it is; null behind the near plane. The world's own projection (src/world/index.ts, `cameraOf`). */
+export function pointOnFrame(point: Vec, camera: PointerCamera, heightPx: number): { xPx: number; yPx: number; depthM: number } | null {
+  const [dx, dy, dz] = [point[0] - camera.position[0], point[1] - camera.position[1], point[2] - camera.position[2]];
+  const [cy, sy, cp, sp] = [Math.cos(camera.yawDeg * RAD), Math.sin(camera.yawDeg * RAD), Math.cos(camera.pitchDeg * RAD), Math.sin(camera.pitchDeg * RAD)];
+  const x = dx * cy - dz * sy;
+  const back = dx * sy + dz * cy;
+  const y = dy * cp - back * sp;
+  const depthM = -(dy * sp + back * cp);
+  if (depthM <= camera.near) return null;
+  return { xPx: camera.axisX + (camera.focalPx * x) / depthM, yPx: (camera.horizonY ?? heightPx / 2) - (camera.focalPx * y) / depthM, depthM };
+}
+/** The eight corners of an object's box in stage space: its size by its scale, turned about x, y and z in that order, about its centre. */
+function cornersOf(object: Boxed): Vec[] {
+  const [rx, ry, rz] = [object.at.rotation[0] * RAD, object.at.rotation[1] * RAD, object.at.rotation[2] * RAD];
+  const corners: Vec[] = [];
+  for (const i of [-0.5, 0.5]) for (const j of [-0.5, 0.5]) for (const k of [-0.5, 0.5]) {
+    let [x, y, z] = [i * object.box[0] * object.at.scale[0], j * object.box[1] * object.at.scale[1], k * object.box[2] * object.at.scale[2]];
+    [y, z] = [y * Math.cos(rx) - z * Math.sin(rx), y * Math.sin(rx) + z * Math.cos(rx)];
+    [x, z] = [x * Math.cos(ry) + z * Math.sin(ry), -x * Math.sin(ry) + z * Math.cos(ry)];
+    [x, y] = [x * Math.cos(rz) - y * Math.sin(rz), x * Math.sin(rz) + y * Math.cos(rz)];
+    corners.push([object.at.position[0] + x, object.at.position[1] + y, object.at.position[2] + z]);
+  }
+  return corners;
+}
+/**
+ * The staged object under a point of the frame (9.6): the one in front among those whose box, as the frame sees it,
+ * holds the point; of two at one distance the smaller. The sky, the water, the falling weather and the Map's slab are
+ * not such objects. Null: none.
+ */
+export function objectUnder(objects: readonly Boxed[], camera: PointerCamera, heightPx: number, xPx: number, yPx: number): string | null {
+  let found: { id: string; depthM: number; areaPx: number } | null = null;
+  for (const object of objects) {
+    if (object.id.startsWith(UNTOUCHED_ID_START) || UNTOUCHED_IDS.includes(object.id) || object.box.some((side) => side <= 0)) continue;
+    const centre = pointOnFrame(object.at.position, camera, heightPx);
+    const seen = cornersOf(object).map((corner) => pointOnFrame(corner, camera, heightPx));
+    if (!centre || seen.some((one) => one === null)) continue;
+    const xs = seen.map((one) => one!.xPx);
+    const ys = seen.map((one) => one!.yPx);
+    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    if (xPx < x0 || xPx > x1 || yPx < y0 || yPx > y1) continue;
+    const areaPx = (x1 - x0) * (y1 - y0);
+    if (!found || centre.depthM < found.depthM || (centre.depthM === found.depthM && areaPx < found.areaPx)) found = { id: object.id, depthM: centre.depthM, areaPx };
+  }
+  return found ? found.id : null;
 }
 
 /** The scroll as the app's state holds it: under the finger, or let go and gliding to its stop. */

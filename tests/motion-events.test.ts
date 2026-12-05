@@ -354,3 +354,22 @@ describe('the event lines of the 25 kinds (section 3, Events)', () => {
     expect(motion.linesFor('ice', true).find((line) => line.name === 'drip')!.timesPerSchedule).toBe(4);
   });
 });
+
+describe('a drawer draws an event only on the kind it names', () => {
+  const running = (name: string, on: string | null) => ({ name, on });
+  it('an event whose `on` is not a kind the frame draws reaches no drawer; one with no `on` reaches every kind', () => {
+    // The film's fast run: smoke's flare is still running when the cut brings ice.
+    const events = [running('flare', 'smoke'), running('drop', 'ice'), running('gust', null)];
+    expect(motion.eventsForDrawers(events, ['ice', undefined, undefined]).map((one) => one.name)).toEqual(['drop', 'gust']);
+    expect(motion.eventsForDrawers(events, ['dust', undefined, undefined]).map((one) => one.name)).toEqual(['gust']);
+    expect(motion.eventsForDrawers(events, ['smoke']).map((one) => one.name)).toEqual(['flare', 'gust']);
+  });
+  it('inside a move the frame draws the two kinds its air is between: the bow of the move that brings the rainbow reaches its drawer before the air changes hands', () => {
+    const spec = motion.MOVES['kind-to-kind'];
+    const move: motion.EventMove = { startBars: 3, endBars: 3 + motion.barsOfBeats(spec.lengthBeats), spec, fromKind: 'thunderstorm', toKind: 'rainbow', reduced: false };
+    const bow = motion.eventsOfFrame({ seed: 1, kind: 'thunderstorm', motionBars: move.endBars - motion.barsOfBeats(1), moves: [move], cues: null, reducedMotion: false }).filter((one) => one.name === 'bow.shoot');
+    expect(bow).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', 'thunderstorm', 'rainbow'])).toHaveLength(1);
+    expect(motion.eventsForDrawers(bow, ['thunderstorm', undefined, undefined])).toHaveLength(0);
+  });
+});

@@ -11,7 +11,7 @@ import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
 import type { WorldFrame } from '../core/frame';
 import {
-  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsOfFrame, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
+  breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, objectUnder, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
   moveNow, moverAt, moverFollow, moverNumber, moverOfMove, moverStaged, moverTarget, readout as motionReadout, setReducedMotion as moverReducedMotion,
   objectTouched, scrollAt, scrollStop, touchedAt, touchHover, touchLeave, touchPress, touchRelease,
@@ -80,6 +80,8 @@ export interface DrawnInfo {
   move: { name: string; from: string; to: string; share: number } | null;
   /** The events running in the frame (MOTION M6): the kind's schedule or the film's cues, and `bow.shoot` in a move that brings the rainbow. */
   events: RunningEvent[];
+  /** Those of `events` the frame's drawers were handed: an event reaches a drawer only on the kind it names (`on`). */
+  eventsDrawn: RunningEvent[];
   /** The opening (MOTION 9.3, SCREENS R47 and `first-open`): what stands and how far each thing has come. Null: the screen has arrived. */
   opening: OpeningRead | null;
   /** Now's hour mark: the hour of the place's local day the point of light stands on, 0 to 24; null when the hours are not turned. The same number the stage is handed as `hourTouched`. */
@@ -120,6 +122,8 @@ export interface TouchHand {
   release(atBars?: number): void;
   /** What the thing stands at this frame: null at rest. */
   read(id: string): ObjectTouch | null;
+  /** The staged object in front at a point of the frame, CSS px: a plate, a pillar, an icon, the sculpture, a cloud or a cell of the Map. Null: none. */
+  under(xPx: number, yPx: number): string | null;
 }
 /** Scroll (MOTION 9.7): the panels follow the finger, the frame behind them shifts by 30% of that. Px are CSS px of the frame. */
 export interface ScrollHand {
@@ -333,6 +337,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let handScript: Omit<HandScript, 'nowHour'> | null = null;
   let eventMoves: EventMove[] = [];
   let events: RunningEvent[] = [];
+  let eventsDrawn: RunningEvent[] = [];
   let turn: ViewTurn = VIEW_AT_REST;
   let turnReleasedAt: number | null = null;
   // The pointer's answer (12.10): where the answer stood when the pointer last moved, the place it moved to, and the bar it moved on.
@@ -475,7 +480,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       const frame = stageShown(shown);
       return { camera: frame.camera, air: frame.air, objects: [...frame.objects] };
     });
-    return { ...stageShown(moverTarget(mover)), camera: staged.camera, air: staged.air, objects: staged.objects };
+    const arrived = stageShown(moverTarget(mover));
+    // The frame's layout in a move is the layout of the instant (D58, R04), as `info().layout` says it: the world sizes its work by it,
+    // so the start of a move between two sizes is the left address drawn alone and its end the arrived one.
+    return { ...arrived, format: { ...arrived.format, layout: layout() }, camera: staged.camera, air: staged.air, objects: staged.objects };
   };
   /** The moves the events are told of: those running, and those ended less than one schedule ago. */
   const tellEventsOfMoves = () => {
@@ -503,6 +511,10 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     read(id) {
       const one = touched.get(id);
       return one ? touchedAt(one, motionBars) : null;
+    },
+    under(xPx, yPx) {
+      const frame = frameNow();
+      return objectUnder(frame.objects, frame.camera, css.height, xPx, yPx);
     },
   };
   /** Scroll (9.7). */
@@ -538,7 +550,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     const drift = driftBounded(cameraDrift(breathing(motionBars, mover.reducedMotion), answerNow()), frame.camera, MAX_DRIFT_PX);
     // Scroll (9.7): the frame behind the panels shifts as one rigid whole; the camera stays level.
     const camera = cameraScrolled(cameraTurned(cameraWithDrift(frame.camera, drift), viewHand.read()), scrollAt(scroll, motionBars, mover.reducedMotion).scene);
-    return { ...frame, camera, events };
+    // A drawer draws an event only on the kind it names: the rest of `info().events` reaches none.
+    eventsDrawn = eventsForDrawers(events, [frame.air.kind, frame.air.kindFrom, frame.air.kindTo]);
+    return { ...frame, camera, events: eventsDrawn };
   };
   /**
    * Reduced motion (D53): the fade running, or null: the newest move, when it
@@ -705,6 +719,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     address: formatAddress(address),
     move: moveInfo(),
     events,
+    eventsDrawn,
     opening: openingRead(),
     hourTouched: hourTouched(),
     mapBox: mapBox(),
