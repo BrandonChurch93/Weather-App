@@ -253,6 +253,12 @@ export interface WorldShadeBlock {
    * (`src/world/shared/shade.ts`) does not read it.
    */
   limit: number;
+  /**
+   * How much of the block stands, 0 to 1: the share its type is seen at while it arrives, leaves or crosses with another side in a
+   * move. The field under it is this share of the depth, so the shade comes and goes with the type and never at one frame. Left
+   * out: 1, the block whole.
+   */
+  share?: number;
 }
 
 /**

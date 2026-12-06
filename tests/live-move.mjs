@@ -29,6 +29,8 @@ const H = 792;
 /** The first frames of a hand-stepped live page (see openLive): how many, and one frame of a browser in ms. */
 const FIRST_FRAMES = 2;
 const FIRST_FRAME_MS = 20;
+/** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
+const KIND = 'rainbow';
 const failures = [];
 const record = { moves: [] };
 const check = (ok, text) => {
@@ -41,8 +43,10 @@ await withApp(async ({ browser, origin }) => {
   const openLive = async (address) => {
     const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
     const page = await context.newPage();
-    // Counted, not held (the lead's ruling, Dec 6, 2026, 12:46 AM MT): the addresses here carry no kind, so these
-    // pages stand on live data and ask the weather's hosts; the count is printed at the end and fails nothing.
+    // Held (the lead's ruling, Dec 6, 2026, 1:31 AM MT): a line of the gate reaches no outside host, so that its
+    // result is repeatable. Every address here carries a kind (KIND), which stands the page on fixed data; a page
+    // that asks another host than its own fails the run at the end. MEASURED before, on live data: 50 asks a run
+    // of api.weather.gov and brandonchurch93.github.io.
     await ownHostOnly(page, origin);
     const problems = [];
     page.on('console', (message) => {
@@ -82,7 +86,7 @@ await withApp(async ({ browser, origin }) => {
     return { page, context, problems, step, passed: () => passed };
   };
 
-  const live = await openLive('/');
+  const live = await openLive(`/now?kind=${KIND}`);
   /** One beat of the live page's time, from the page itself (`info().barSeconds`, four beats to a bar). */
   const beatMs = (await live.page.evaluate(() => window.drawn.info().barSeconds)) * 250;
   // Past the opening of a first visit (2 bars), so the move is the only thing that plays.
@@ -131,9 +135,9 @@ await withApp(async ({ browser, origin }) => {
   // The tap is made without a pointer in the frame: a mouse over the frame moves the camera (the pointer's answer,
   // MOTION 12.10, `view.point`), and the twin has no pointer.
   await play('tap-map', () => live.page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click()), 'map');
-  await play('link-tonight', () => live.page.evaluate(() => {
-    window.location.hash = '#/tonight';
-  }), 'tonight');
+  await play('link-tonight', () => live.page.evaluate((kind) => {
+    window.location.hash = `#/tonight?kind=${kind}`;
+  }, KIND), 'tonight');
   for (const problem of live.problems) check(false, problem);
   await live.context.close();
 });
@@ -141,7 +145,7 @@ await withApp(async ({ browser, origin }) => {
 {
   const held = ownHostHeld();
   record.askedOutside = held.asked;
-  console.log(`     (counted, not held) ${held.text}`);
+  check(held.ok, held.text);
 }
 record.failures = failures;
 writeFileSync(join(OUT, 'live-move.json'), `${JSON.stringify(record, null, 2)}\n`);
