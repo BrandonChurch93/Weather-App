@@ -67,6 +67,19 @@ export const LIVE_LENGTHEN_BEATS = 1;
  * rain's builder's (its longest fall, in beats); until it answers, 4 beats.
  */
 export const FALL_AFTER_BEATS = 4;
+/**
+ * The moves in which the sky, the light and the water cross over with no travel of the sun or moon and no turn of the camera
+ * drawn (kit/spec/MOTION.md, lines 1129 and 1130; O27, ruled by the lead at 5:21 PM MT of December 5): the frame's own instant,
+ * place, heading and air are the arriving end's from the move's first frame, and `WorldFrame.skyFrom` holds the leaving end
+ * whole with its share of the mix. Hour to hour (line 1133) is not one: it keeps its glide.
+ */
+export const SKY_CROSS_MOVES: readonly string[] = ['kind-to-kind', 'place-to-place'];
+/**
+ * Whether the cross-over is handed. Off, the glide of the instant and the short arc of the heading stand in (O27's stand-in):
+ * with the pair handed and one sky drawn, the first frame of such a move would step to the arriving sky. It goes on when the
+ * world draws the two skies of `skyFrom` and mixes them (the world's half of O27).
+ */
+export const SKY_CROSSES_OVER = false;
 /** Reduced motion: every move is a 1-beat fade. kit/spec/MOTION.md, 9.2. */
 export const REDUCED_FADE_BEATS = 1;
 /** In a move of 4 beats or more the bow launches 2 beats before the end. kit/spec/MOTION.md, the ruling after 9.7. */

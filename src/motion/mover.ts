@@ -15,8 +15,8 @@ import type { MotionBars } from '../core/time';
 import type { Staged } from '../scenes/contract';
 import type { Beats } from './clock';
 import { MOVES, fallInTheAir, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
-import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
-import { changedHands, fallStops, stageMove, travelPlace, type StagedMove } from './stageMove';
+import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR, SKY_CROSSES_OVER } from './settings';
+import { changedHands, fallStops, skyCrosses, skyFromShare, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
 export interface Shown {
@@ -198,7 +198,7 @@ export function moverStages(mover: Mover, nowBars: MotionBars): boolean {
  * `FALL_AFTER_BEATS` (9.2 law 2: what is in the air lands): a move done and dropped still says them to every state of the kind it
  * arrived at. From the frame they go null on, the frame is the arrived state drawn alone.
  */
-export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown, falls?: FallWords) => Staged): StagedMove {
+export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Shown, falls?: FallWords) => Staged, crossOver: boolean = SKY_CROSSES_OVER): StagedMove {
   const after = fallAfter(mover, nowBars, stage);
   const plainOf = (shown: Shown): Staged => {
     const plain = stage(shown);
@@ -209,22 +209,45 @@ export function moverStaged(mover: Mover, nowBars: MotionBars, stage: (shown: Sh
     const state = legState(leg, nowBars);
     const plain = plainOf(leg.to);
     const words = fallStops(staged, plain) ? fallWords(staged.air.kind, state) : null;
-    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state);
+    staged = stageMove(staged, words ? stage(leg.to, words) : plain, state, crossOver);
   }
   return staged;
 }
 
-/** A number of the state (the world time's start, for one) carried through the moves as the camera is: it glides and never steps. */
-export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number): number {
+/**
+ * A number of the state (the world time's start, for one) carried through the moves as the camera is: it glides and never steps.
+ * With `crossOver`, in a move whose sky crosses over (O27) it does not glide: it is the arriving end's from the move's first frame
+ * (the leaving end's goes whole on `WorldFrame.skyFrom`: `moverSkyFrom`).
+ */
+export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number, crossOver = false): number {
   let value = of(mover.shown);
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
     const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
-    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : sky?.place ?? travelPlace(state);
+    const begun = state.running || state.done;
+    const place = state.done ? 1 : state.move === 'reduced-fade' ? (state.share > 0 ? 1 : 0) : crossOver && skyCrosses(state.move) ? (begun ? 1 : 0) : sky?.place ?? travelPlace(state);
     const to = of(leg.to);
     value = value === to ? value : value + (to - value) * place;
   }
   return value;
+}
+
+/** A number of the sky (the start of its instant) through the moves: as `moverNumber`, and where the cross-over is handed (O27) it is the arriving end's from the first frame of a move whose sky crosses over. */
+export function moverSkyNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => number, crossOver: boolean = SKY_CROSSES_OVER): number {
+  return moverNumber(mover, nowBars, of, crossOver);
+}
+
+/** The leaving end of the frame's cross-over (O27): the state the newest move whose sky crosses over left, and its sky's part of the mix. Null outside such a move. */
+export interface SkyFrom { from: Shown; share: number }
+export function moverSkyFrom(mover: Mover, nowBars: MotionBars, crossOver: boolean = SKY_CROSSES_OVER): SkyFrom | null {
+  if (!crossOver) return null;
+  for (let i = mover.legs.length - 1; i >= 0; i -= 1) {
+    const leg = mover.legs[i];
+    if (!skyCrosses(leg.move.name)) continue;
+    const state = legState(leg, nowBars);
+    if (state.running) return { from: leg.from, share: skyFromShare(state) };
+  }
+  return null;
 }
 
 /** A place on the earth as a frame carries it (the seam's `WorldPlace`, src/core/frame.ts): its name and its numbers. */
@@ -235,13 +258,14 @@ export interface PlaceAt { id: string; latDeg: number; lonDeg: number; heightM: 
  * never steps: at the start of a move the place is the left state's own, at its end the arrived one's. Its name cannot
  * ease: it changes hands where a word does (`changedHands`).
  */
-export function moverPlace(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => PlaceAt): PlaceAt {
-  const number = (read: (place: PlaceAt) => number): number => moverNumber(mover, nowBars, (shown) => read(of(shown)));
+export function moverPlace(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => PlaceAt, crossOver: boolean = SKY_CROSSES_OVER): PlaceAt {
+  const number = (read: (place: PlaceAt) => number): number => moverNumber(mover, nowBars, (shown) => read(of(shown)), crossOver);
   let id = of(mover.shown).id;
   for (const leg of mover.legs) {
     const state = legState(leg, nowBars);
     // Under reduced motion the frame is the arrived one whole as soon as the fade has begun (`stageMove`): so is its place.
-    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) id = of(leg.to).id;
+    // In a cross-over (O27) the frame's place is the arriving end's whole, its name with it, from the move's first frame.
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : crossOver && skyCrosses(state.move) ? state.running : changedHands(state))) id = of(leg.to).id;
   }
   return {
     id,

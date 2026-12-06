@@ -19,7 +19,7 @@ import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObjec
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, NOTHING_WHEN_ABSENT_KEYS, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, NOTHING_WHEN_ABSENT_KEYS, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
 import { CARRIED, OF_THE_SEA, idOf, numberIn } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
@@ -212,8 +212,23 @@ const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): M
   return arrival ? { ...rest, arrival } : rest;
 };
 
-/** The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new screen's, object for object. */
-export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMove {
+/** Whether the sky crosses over in this move (O27; `SKY_CROSS_MOVES`): two whole skies mixed, with no travel and no turn drawn. */
+export function skyCrosses(move: string): boolean {
+  return SKY_CROSS_MOVES.includes(move);
+}
+/** The leaving sky's part of the mix in a move whose sky crosses over: 1 on its first frame, 0 at its end, by the sky's own traveller (`swell` over the whole move). */
+export function skyFromShare(state: MoveState): Share {
+  const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+  return 1 - (state.done ? 1 : sky?.place ?? travelPlace(state));
+}
+
+/**
+ * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
+ * screen's, object for object. With `crossOver`, in a move whose sky crosses over the camera's heading and the air's own numbers
+ * and words are the arriving end's from the first frame (the leaving end's go whole on `WorldFrame.skyFrom`); what the air says of
+ * the move itself (`kindFrom`, `kindTo`, `kindShare`, and S, which never steps: M11) stays as in any move.
+ */
+export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver: boolean = SKY_CROSSES_OVER): StagedMove {
   if (state.done) return to;
   if (!state.running && state.share <= 0) return from;
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
@@ -317,9 +332,14 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
   }
-  return {
-    camera: cameraBetween(from.camera, to.camera, place),
-    air: airBetween(from.air, to.air, state, late),
-    objects,
-  };
+  const camera = cameraBetween(from.camera, to.camera, place);
+  const air = airBetween(from.air, to.air, state, late);
+  if (crossOver && skyCrosses(state.move)) {
+    return {
+      camera: { ...camera, headingDeg: to.camera.headingDeg },
+      air: { ...to.air, kindFrom: air.kindFrom, kindTo: air.kindTo, kindShare: air.kindShare, timeScale: air.timeScale },
+      objects,
+    };
+  }
+  return { camera, air, objects };
 }
