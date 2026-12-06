@@ -4,7 +4,8 @@
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { AIR_WIDE_SHARE, SHAPES, THIN_SEEN_SHARES } from '../src/world/standin/settings';
+import { standInCorners } from '../src/world/standin';
+import { AIR_WIDE_SHARE, SHAPES, THIN_CORNER_SHARE, THIN_SEEN_SHARES } from '../src/world/standin/settings';
 
 const SCENES = 'src/scenes';
 /** A part staged by a kind's folder with `farAway` or `inAir`: the kind, the part, the helper and the name of its box's setting. */
@@ -43,5 +44,25 @@ describe('the thin stand-ins', () => {
       expect(share, part).toBeGreaterThan(0);
       expect(share, part).toBeLessThan(1);
     }
+  });
+
+  it('a thin part\'s lines are its box\'s corners alone: 24 ticks, each from a corner along one edge, none the length of an edge', () => {
+    const points = standInCorners();
+    expect(points.length).toBe(8 * 3 * 2 * 3);
+    expect(THIN_CORNER_SHARE).toBeGreaterThan(0);
+    expect(THIN_CORNER_SHARE).toBeLessThan(0.25);
+    const seen = new Set<string>();
+    for (let n = 0; n < points.length; n += 6) {
+      const from = points.slice(n, n + 3);
+      const to = points.slice(n + 3, n + 6);
+      // It starts at a corner of the unit box and runs along one axis alone, inward, by the named share.
+      for (const value of from) expect(Math.abs(value)).toBe(0.5);
+      const moved = from.map((value, axis) => to[axis] - value);
+      expect(moved.filter((step) => step !== 0).length).toBe(1);
+      const axis = moved.findIndex((step) => step !== 0);
+      expect(moved[axis]).toBeCloseTo(-Math.sign(from[axis]) * THIN_CORNER_SHARE, 12);
+      seen.add(`${from.join(',')} ${axis}`);
+    }
+    expect(seen.size).toBe(24);
   });
 });

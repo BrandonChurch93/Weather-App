@@ -37,12 +37,12 @@ const FLAG_STEP = 8;
 const FLAG_VIEW = 'standins';
 
 /**
- * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned. The ring's NOW label
- * is set inside the ring at the hour of now (the screens'); on iPad at 10 PM it stands on the thunderstorm's box, and on iPhone its
- * top touches the foot of the ice's icicles; the night's light turns both white. It is printed and does not fail the proof; it is
- * judged again on the built sculptures.
+ * Left, named: a word that stands on a kind's own sculpture, which is the screen's figure and is not thinned, would be named here,
+ * printed, and would not fail the proof. None is left: the ring's NOW label on the thunderstorm's box (iPad, 10 PM) and at the foot
+ * of the ice's icicles (iPhone) was lost while the night's light turned a pale box white; a stand-in's body is now held to a grey
+ * at night (`BODY_LIFT`, src/world/standin/settings.ts), and both read (MEASURED Dec 6, 2026).
  */
-const LEFT = { 'ipad thunderstorm night': ['NOW'], 'iphone ice night': ['NOW'] };
+const LEFT = {};
 
 const config = readJson('config/showcase.json');
 const only = (name, all) => (process.env[name] ? process.env[name].split(',') : all);
