@@ -480,6 +480,26 @@ float gleamAt(vec3 ro, vec3 rd){
   return sum;
 }
 `;
+// A slab's top by picture (./dress.ts, `slabTop`; the Map's land). The dress hands two pictures the size of the body's top
+// and the matrix from a point of the stage to them: the top's normal, which stands in the mesh's own place where the face
+// looks up (between the two tilts of uSlabTopTilt), and its lines, each a soft bell about the line's middle (uSlabTopBell.x
+// its width in texels, .yz the picture's size), so the distance to the middle is read back between texels. A line is as wide
+// as the frame's pixels say (whole within uSlabTopPx.x of its middle, none beyond .y), not as the texel is shown, and is
+// laid over the body's colour in a steady light of its own (uSlabTopLine: its colour times the frame's white after the
+// exposure, uSlabTopWhite.x, and its share). Every number is the dress's. Compiled only for a dress that names it.
+const SLAB_TOP_UNIFORMS = 'uniform sampler2D uSlabTopNormal, uSlabTopLines; uniform mat3 uSlabTopUv; uniform vec2 uSlabTopTilt, uSlabTopWhite, uSlabTopPx; uniform vec3 uSlabTopBell; uniform vec4 uSlabTopLine; float slabTopLineAt = 0.0;\n';
+const SLAB_TOP_NORMAL = /* glsl */ `
+  {
+    vec2 stUv = (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy;
+    float stTop = smoothstep(uSlabTopTilt.x, uSlabTopTilt.y, N.y);
+    N = safeNormalize(mix(N, texture2D(uSlabTopNormal, stUv).xyz * 2.0 - 1.0, stTop));
+    vec2 stTexel = stUv * uSlabTopBell.yz;
+    float stPerPx = sqrt(abs(dFdx(stTexel).x * dFdy(stTexel).y - dFdx(stTexel).y * dFdy(stTexel).x)); // texels to a pixel of the frame
+    float stFar = uSlabTopBell.x * sqrt(-log(max(texture2D(uSlabTopLines, stUv).r, 1.0 / 255.0))) / max(stPerPx, 1e-4); // pixels to the line's middle (the picture holds 255 steps)
+    slabTopLineAt = (1.0 - smoothstep(uSlabTopPx.x, uSlabTopPx.y, stFar)) * stTop;
+  }
+`;
+const SLAB_TOP_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uSlabTopLine.rgb * uSlabTopWhite.x, slabTopLineAt * uSlabTopLine.a); // the top\'s lines: a steady light of their own, not lit as the body is\n';
 export interface GlassOwn {
   /** The least radius, metres, a face is bent by. GLASS.floorM where none is given. */
   floorM?: number;
@@ -523,6 +543,8 @@ export interface GlassOwn {
    * cover, so its material blends while an arrival runs. Left out: the text is as before.
    */
   arrival?: boolean;
+  /** A slab whose top is given by picture (./dress.ts, `slabTop`): its normal and its lines (SLAB_TOP_NORMAL, SLAB_TOP_LINE). Left out: none, and the text is as before. */
+  slabTop?: boolean;
 }
 
 // The vapour's ray. At rest it starts on the inner wall and runs as the wall bends it. While the glass clouds the
@@ -632,7 +654,7 @@ ${own.pieceLook ? 'varying vec2 vPieceLook;\n#define PIECE_MILK vPieceLook.x\n' 
 uniform vec2 uRing;
 #endif
 uniform sampler2D uVHalf, uVHalfKey; uniform vec2 uVHalfSize; uniform float uVHalfRef;
-${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
+${own.slabTop ? SLAB_TOP_UNIFORMS : ''}${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 // uNearLine: the weather's own short-lived light on the large cloud's glass (lightning: light()'s nearby lights, entered by the pipeline while a flash runs).
 // .x its share on the wall's bright lines, .y on the rims seen through the body; both 0 while no flash gives light: nothing is read and the frame is as it was.
@@ -961,7 +983,7 @@ void main(){
 #else
   vec3 N = safeNormalize(vN);
 #endif
-${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
+${own.slabTop ? SLAB_TOP_NORMAL.slice(1) : ''}${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
   float ciW = ci; // the turn to the eye the wall's lines stand by
 #if OWN_SHAPE == 1
   ciW = max(dot(-V, Nown), 0.0);
@@ -1277,7 +1299,7 @@ ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V)
   gl_FragColor = vec4(0.0); // no start: the cleared target's zero stands, far from every key (they start a share of the width off)
 #else
 ${own.small ? (own.smallArrival ? SMALL_ARRIVAL.slice(1) : '') + EDGE_COVER.slice(1) + (own.smallArrival ? SMALL_ARRIVAL_MIRROR : MIRROR_COVER).slice(1) : own.outlinePx ? outlineCover(own.outlinePx) : ''}${own.arrival ? ARRIVAL_OUT.slice(1) : own.small && own.smallArrival ? SMALL_ARRIVAL_OUT.slice(1) : '  gl_FragColor = vec4(col, 1.0);\n'}#endif
-#ifdef GLASS_RING
+${own.slabTop ? SLAB_TOP_LINE : ''}#ifdef GLASS_RING
   gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT
 #endif
 }`; }
