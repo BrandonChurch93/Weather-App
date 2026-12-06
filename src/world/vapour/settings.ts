@@ -87,7 +87,11 @@ export const VAPOUR = {
 
   // THE DENSITY (the Perlin-Worley way: a low body, eaten by finer reads). The body AND what eats it are read at the
   // place the flow brought them from, so the mass's own edge rolls and the reads are wound into curled filaments.
-  baseScale: 0.27, // the still read of the mass's top: one tile is tileM / baseScale = 0.36 m. It alone is not carried: the mass holds its place
+  // LOOK i10 (the form, Dec 6): baseScale 0.27 to 0.15. The still read sets the size of the patches: its puffs (the heads, 45 / 22 /
+  // 11 mm at 0.27) and its low part (the bumps, 90 / 45 / 22 mm) both stand on it; at 0.15 they are 80 / 40 / 20 and 160 / 80 / 40 mm.
+  // Taken alone, the heads' height (formHead 0), the bumps (formBump 0), the winding (windSeconds, curlTurns, windTurns,
+  // eddyLargeM), the carried read's size and gaps and the creases each left the patches where they stood.
+  baseScale: 0.15, // the still read of the mass's top: one tile is tileM / baseScale = 0.65 m (0.36 m at 0.27). It alone is not carried: the mass holds its place
   depthStretch: 1.5, // the carried read is drawn out this many times along the eye's way: its sheets stand edge on to the eye, so filaments stay sharp and the march does not step over them. 1.5 in piece 9 (2 in piece 8 read as strands; 1 left the march stepping over the sheets)
   carryScale: 0.3, // the carried read: one tile 0.2 m; its puffs (G) 6 to 25 mm, its threads (B) 12 to 50 mm before the winding thins them
   coreKeep: 0.5, // how much of the gaps the body's own fullness holds off (0: the core is opened like the edge; 1: a full core has no gap)
@@ -211,7 +215,8 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.12, shadeLenM: 1.6, shadeBow: 3,
+  // LOOK i10 (the form, Dec 6): shadeMean 0.12 to 0.16: the long shade deeper, so the middle third stays inside its fence with the softer body.
+  shadeMean: 0.16, shadeLenM: 1.6, shadeBow: 3,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
@@ -396,7 +401,8 @@ export const VAPOUR = {
   // read's puffs (its G: round, bright at their middles, three sizes one on another) push the surface out by this
   // share of the half width at a puff's middle and draw it in between two puffs; formHeadAt: the puff's value at
   // which the surface stands where the bodies put it.
-  formHead: 0.26, formHeadAt: 0.5,
+  // LOOK i10 (the form, Dec 6): formHead 0.26 to 0.34: larger heads need more height to stand as masses and not lie flat.
+  formHead: 0.34, formHeadAt: 0.5,
   // formHeadFloor, formHeadRound: below this puff value all heads stand level, and the rise from it starts with no
   // corner over this much (0, 0: the puff as read), so the straight lines where two puffs' cells meet are not seen.
   formHeadFloor: 0.3, formHeadRound: 0.1,
@@ -433,7 +439,10 @@ export const VAPOUR = {
   // body round the bore. The place is the turned one (vWind), so the eye at the same place winds the bore's rim.
   // Radius 0: off, and not in the text.
   formHollow: [-0.2, -0.54, 0.08, 0.0, 0.8, 0.3, 0.0],
-  formSoft: 0.05, formJoin: 0.036, formBump: 0.2, formVeil: 0.03, formCleft: 0.5, formCleftW: 0.08, formCleftBump: 0.1,
+  // LOOK i10 (the form, Dec 6): formSoft 0.05 to 0.08: a softer edge between a mass's lit side and its shade.
+  // LOOK i10: formBump 0.2 to 0.3 and formCleft 0.5 to 0.7: the low read lumps the outline more and the clefts between
+  // the bodies cut deeper, so the body stands as a few masses with shade between them and not as one drift.
+  formSoft: 0.08, formJoin: 0.036, formBump: 0.3, formVeil: 0.03, formCleft: 0.7, formCleftW: 0.08, formCleftBump: 0.1,
   // ONE MASS (order of 10:05 PM, Dec 5). billowBounce: the share of the sun's own light put back on a mound's shaded
   // side, by the share the mound takes away (the mass lights its own hollows: warm grey, not the sky's navy; 0: the
   // hollows are lit by what the mound leaves alone). billowBounceBow: the power of the sun's reach it follows into the
@@ -450,7 +459,8 @@ export const VAPOUR = {
   // plane (0 for depthOut: it fills the hollow to every wall, and its front is each lobe's own bulge); depthBump: how
   // far the still read moves that face.
   depthIn: 0.2, depthOut: 0.32, depthBump: 0.05,
-  massRefM: 0.3, allEven: 0.5,
+  // LOOK i10 (the form, Dec 6): allEven 0.5 to 0.7: the threads and gaps evened more everywhere, so fewer lines run side by side.
+  massRefM: 0.3, allEven: 0.7,
   litEven: 0.7, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
