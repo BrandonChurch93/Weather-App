@@ -4,7 +4,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookOf, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookOf, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, wornAt, type Look, type LookMove, type PressState } from './look';
+import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookOf, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookOf, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, wornAt, wornWith, type Look, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -128,8 +128,7 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
   const lookShown = useContext(LookShown);
   const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
   // What the control wears at this frame: its own, with the hover of the thing it is one with where that is the larger.
-  const own = wornAt(move.current, bars);
-  const wornNow = hoverShared > own.hover ? { hover: hoverShared, dim: own.dim } : own;
+  const wornNow = wornWith(wornAt(move.current, bars), hoverShared);
   const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookOf(wornNow);
   const glassLook = !glass ? null : worn === 'pressed' ? PRESSED_GLASS_LOOK : worn === 'hover' ? HOVER_GLASS_LOOK : glassLookOf(wornNow);
   const looked: CSSProperties | undefined = look.share === 0 ? style : { ...style, [LOOK_WHITE_VARIABLE as string]: look.white, [LOOK_VARIABLE as string]: look.share, ...(glassLook ? { [GLASS_LOOK_HOVER_VARIABLE as string]: glassLook.hover, [GLASS_LOOK_PRESS_VARIABLE as string]: glassLook.press } : null) };

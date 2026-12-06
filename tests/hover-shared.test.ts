@@ -10,7 +10,7 @@ import type { AppConfig } from '../src/core/config';
 import { BEATS_PER_BAR } from '../src/core/settings';
 import { screenValues, setValues } from '../src/data/load';
 import { settle, touchedAt, touchHover, touchLeave, touchPress, type Touched } from '../src/motion';
-import { LOOK_BEATS } from '../src/ui/controls/look';
+import { LOOK_AT_REST, LOOK_BEATS, lookAt, lookOf, lookTo, wornAt, wornWith } from '../src/ui/controls/look';
 import { Frame } from '../src/ui/frame/Frame';
 import { hoverShared, ONE_WITH, oneWith } from '../src/ui/frame/touched';
 import type { TouchRead, Values } from '../src/ui/screens/contract';
@@ -50,6 +50,27 @@ describe('the things a control is one with', () => {
     // The pointer gone: back to nothing within 1 beat.
     const left = touchLeave(hover, 9);
     expect(hoverShared('now', 'day:3', readOf(left, 9 + LOOK_BEATS.release * BEAT))).toBe(0);
+  });
+});
+
+describe('what a control wears with a hover shared', () => {
+  it('the larger hover of the two, the control\'s own dim', () => {
+    expect(wornWith({ hover: 0, dim: 0 }, 1)).toEqual({ hover: 1, dim: 0 });
+    expect(wornWith({ hover: 0.25, dim: 0.2 }, 0.5)).toEqual({ hover: 0.5, dim: 0.2 });
+    expect(wornWith({ hover: 0.75, dim: 0 }, 0.5)).toEqual({ hover: 0.75, dim: 0 });
+  });
+  it('with none shared it is the control\'s own to the last figure, also a hair past rest on the release (found by tests/frame-checks.mjs, `wears own:hours`)', () => {
+    // Pressed under the pointer, let go off it: half a beat on, the spring has carried both a hair past rest.
+    const release = lookTo(lookTo(lookTo(LOOK_AT_REST, 1, 'hover'), 2, 'pressed'), 3, 'rest');
+    let past = 0;
+    for (let i = 1; i < 60; i += 1) {
+      const bars = 3 + (i / 60) * LOOK_BEATS.release * BEAT;
+      const own = wornAt(release, bars);
+      if (own.hover < 0) past += 1;
+      expect(wornWith(own, 0)).toBe(own);
+      expect(lookOf(wornWith(own, 0))).toEqual(lookAt(release, bars));
+    }
+    expect(past).toBeGreaterThan(0);
   });
 });
 
