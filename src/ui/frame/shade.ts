@@ -23,6 +23,7 @@
 import type { MoveNow } from '../../motion';
 import type { FrameLayout, OpeningView, Place, ScreenPart, ScreenProps } from '../screens/contract';
 import { partShown } from '../screens/shared/move';
+import { SHADE_LIMIT_WHITE } from './ink';
 import { arrivedShare } from './opening';
 import { searchCoversCanvas, type InterfacePanel } from './panels';
 
@@ -32,8 +33,8 @@ export interface BlockRect { x: number; y: number; width: number; height: number
 /** One block as the stage takes it (`WorldShadeBlock` of src/core/frame.ts): `share` left out is 1, the block whole. */
 export interface ShadeBlock { rect: BlockRect; limit: number; share?: number }
 
-/** The limit handed where a part states none: white type (SCREENS 8: 4.5 to 1 needs the ground at most 0.183). */
-export const SHADE_LIMIT_WHITE = 0.183;
+/** The limit handed where a part states none: white type's row of the one table (ink.ts; SCREENS 8). */
+export { SHADE_LIMIT_WHITE };
 
 /**
  * Two blocks are one where they tile one box: the box around both is at most this many times the ground the two
