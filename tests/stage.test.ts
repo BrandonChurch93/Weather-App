@@ -299,7 +299,7 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same; one row of two (D79), where the picture has two rows' } },
-  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
+  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the slab\'s box is the plain box about the land\'s rim, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
 ];
 
 const offsets: string[] = [];

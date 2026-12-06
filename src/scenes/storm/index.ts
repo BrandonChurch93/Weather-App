@@ -14,7 +14,7 @@ const UNIT = 'storm';
 
 export default defineScene({
   unit: UNIT,
-  parts: ['sky', 'light', 'water', 'storm-sculpture', 'rain', 'rod', 'map-slab'],
+  parts: ['sky', 'light', 'water', 'storm-sculpture', 'rain', 'rod', 'storm-slab'],
   stage(input) {
     const { address, format, config } = input;
     const layout = format.layout;
@@ -30,7 +30,7 @@ export default defineScene({
     const objects: WorldObject[] = worldOf(input);
     // Rigid glass (SP35): the slab is one box on the three layouts; where it lies is the layout's own (`slabOf`).
     const slab = slabOf(config, layout);
-    objects.push(box(UNIT, 'storm.slab', 'map-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], {}, [0, slab.turnDeg, 0]));
+    objects.push(box(UNIT, 'storm.slab', 'storm-slab', [0, SLAB_TOP_M / 2, slab.z], [slab.widthM, SLAB_TOP_M, slab.depthM], {}, [0, slab.turnDeg, 0]));
     // Three boxes of the one part, top to bottom (the lead's ruling c): the anvil, the tower, the base disc. Still a named stand-in.
     // Desktop and iPad share the make; iPhone has its own (the lead's ruling 4 of 7:35 AM MT).
     let top = SLAB_TOP_M + hover + heroes.storm.heightM;
