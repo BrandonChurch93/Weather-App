@@ -948,3 +948,23 @@ What moved, by the staging (STATED from the fixture's rows before and after, thr
 
 The largest change of any one number in the 84 rows: a plate's place 0.0103 m (along the depth, Desktop) and its box 0.0022 m (the thickness); an icon's place 0.0103 m and its box 0.0009 m. The plate stands a little nearer the sculpture's plane and is a little smaller in metres, and is seen as wide and on the same row. The water's builder was given the top's heights (its `WATER.columnFromM` follows the top).
 
+## 27. After the plates' head: ruling E, the top face's ellipse, the horizon's step (Dec 6, 2026, 4:00 AM MT)
+
+Ruling E (the lead's): by DATA 4.3 `clear_night`, `partly_cloudy_night` and `stars` are handed by night alone, so the type's proof (`tests/standin-type.mjs`, `NIGHT_ALONE`) reads them by night only: 147 cases in place of 150. MEASURED on a build of `cbaf7e56`, the three kinds and `fog` on the three layouts: 15 cases, none of a night kind by day, PASSED in 109.0 s. No test pins that the data never hands a night kind by day (`tests/codes.test.ts` holds only that each code has an icon and words by day and by night); told to the lead, who places it with the data's owner. `full_moon` and `northern_lights` (night alone) and `sunny`, `partly_cloudy` and `rainbow` (day alone) are still read across the line: not ruled.
+
+`time=` apart from the made moment: reachable by a typed address (`?time=HH:MM` is a query of SCREENS' Addresses table and works without `review=1`) and by the review menu's time setting (`review=1`); by no film shot (`cut/CUTLIST.json` and `config.film` name no `time`) and by no control of the app itself. MEASURED: under `kind=fog&time=12:00` the date line reads "Thursday, June 18 · 1:00 PM", the kind's own instant, while the sky follows `time`; DATA's own test (line 50) says such an address opens at the time given. Not the stage's: the date line is the values'.
+
+The top face's ellipse on SAT's plate, read on the approved 01 Now pictures and on ours (rows and px of the picture: 2x on Desktop and iPad, 3x on iPhone; the outer back edge at the plate's mid column to the rim's last lit row; by eye on a 6x to 10x enlargement, to about a row and a half):
+
+| | approved: back, rim, short, width, short over width | ours: back, rim, short, width, short over width | the staging's own (by projection) |
+|---|---|---|---|
+| Desktop | 1264.5, 1303.5, 39, 258, 0.151 | 1262, 1302, 40, 265, 0.151 | 38.3 px, 0.145 |
+| iPad | 1408.5, 1446.5, 38, 223, 0.170 | 1407, 1444.5, 37.5, 221.5, 0.169 | 37.8 px, 0.170 |
+| iPhone | 2081.5, 2111.5, 30, 143.4, 0.209 | 2078.5, 2108.5, 30, 147, 0.204 | 33.3 px, 0.225 |
+
+By this read the two ellipses are the same to a row on the three sizes, and ours is not the rounder on iPhone. The family's read (about 50, 46 and 32 rows in the picture against 36, 32 and 34 of ours) agrees with the staging's own on ours and not with this read on the picture; UNKNOWN which line of the picture it took as the top's front edge (the approved plate has a second lit line about 11 rows under the rim's on Desktop, the bevel's lower edge).
+
+The horizon and the plates (CSS px of the frame): the plate's top stands 150.7 (Desktop), 243.6 (iPad) and 200.0 (iPhone) under the config's horizon, a depression of 8.2, 9.65 and 12.67 degrees. A top as round as the family's read of the picture would need a focal of about 763 in place of 1046 (Desktop) and 1156 in place of 1433 (iPad), or the tops tilted 3.0 and 2.3 degrees toward the camera; iPhone needs neither (874 against 890). This read supports neither change.
+
+A find beside it, MEASURED on the same pictures (the mean brightness of each row over the frame's left fifth): the step from sky to water sits lower in ours than in the picture, by 5.5 px of the picture on Desktop (989.5 against 984), 8.5 on iPad (948.5 against 940) and 14.5 on iPhone (1506.5 against 1492): 2.75, 4.25 and 4.8 CSS px. The approved step's middle is the config's `horizonY` on Desktop (492) and within a pixel on iPad and iPhone, so on Desktop the camera's horizon is the picture's, and the plates' rows agree on the three sizes (the rim within three rows of the picture); on iPad and iPhone the frame passes through the ring's framing, so the drawn horizon's own row is UNKNOWN there. What is drawn at the horizon (the water's far band taking the sky's brightness) is the water's or the sky's, not the stage's.
+
