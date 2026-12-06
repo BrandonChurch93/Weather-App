@@ -134,8 +134,8 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/ui/controls/standIn.ts",
-      "sha256": "2b3dba5aaf56fcd911af33e50f989379e5006332b13c1a3def7740c0e64a9176",
-      "says": "The shared controls are in their true places with their true sizes, words and behaviour; their glass is a flat fill, their type is the system's and the search glyph is a plain ring and stroke."
+      "sha256": "fb1e6fac48f507dc0b6efc30344176c930895368a37e5c8881ec18af3b54146f",
+      "says": "The shared controls are in their true places with their true sizes, words and behaviour, their words in the type's roles, and their glass is the canvas's (src/world/panels/). What still stands in: the search glyph and the Back chevron are plain strokes drawn by the page, and where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page', and Search on iPhone, whose plain dark screen covers the canvas) the page lays a flat fill, the named fallback of D214; two of the screens' own buttons still lay that fill themselves."
     },
     {
       "name": "values-slot",
@@ -150,16 +150,16 @@
       "unit": "interface",
       "state": "stand-in",
       "file": "src/ui/frame/dim.tsx",
-      "sha256": "980cf6175d67889e4a4cade25ba06c77b20e250649d2ec8f93bccd5505f0e4c8",
-      "says": "Behind Search on Desktop and iPad the dim is one flat layer over the whole frame, the interface underneath and the picture alike, until the canvas takes panels from the interface; on iPhone it is a flat dark ground."
+      "sha256": "fb25f82d4d2a345eab95cd79200c3bc779be1eddc5626249ecb739bc7d114161",
+      "says": "Behind Search on Desktop and iPad the dim is a panel the interface hands the canvas, which dims the picture, and the frame dims the interface underneath by the same share; the page's own layer only takes the tap outside. What still stands in: where the canvas draws no panels (no WebGL2, `drawer=standins` in capture, `PANELS_BY` 'page') the dim is one flat layer over the whole frame, the interface underneath and the picture alike, and on iPhone Search is a plain dark screen over the canvas (SCREENS line 547). It stands until a test shows the flat layer is reached in those cases and in no other."
     },
     {
       "name": "interface-panels",
       "unit": "interface",
       "state": "built",
       "file": "src/world/panels/index.ts",
-      "sha256": "e1fe9eadb8d16e7d1f5f6a3295e3687c334e317bf3681f64ea318672732d9696",
-      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, hover and pressed are first numbers that no caller gives yet, and the rim bends the blurred picture and not the sharp one."
+      "sha256": "fe4ddd917c97df5f37b18759433ae89e6d378e337bac485131db1c936d639763",
+      "says": "The canvas draws every panel the interface hands it as glass, in its own pass over the finished scene: the scene behind it blurred, tinted to a blue grey, bent a little at the rim, with a lit line on its upper arc and a soft shadow; Search's list and its lit row are quieter glass of their own, and the dim behind Search is one dark layer of the same pass. Built: it is drawn in every view wherever the pipeline draws the picture, and the page lays no fill under those panels and cuts the screen underneath away under Search's list, where the interface hands no icon of that screen either (the page's flat fill is the named fallback where the canvas draws none, and stands under Search on iPhone, where a plain dark screen covers the canvas). Listed faults, not placeholders: a small icon that stands on a panel would lie under its glass, because the small icons are drawn before this pass (held back meanwhile by the interface, row `icons-on-panels`); its numbers are fitted to the approved Now pictures and Desktop Search at one hour, no look round has judged it, the interface gives hover and pressed by the touch's shares and their strengths are first numbers (hover: the tint 1.5 times and the rim 1.1 times; pressed: the tint 2.2 times and the rim 1.2 times), the ring of light of a pressed control (MOTION 9.6) is not drawn, and the rim bends the blurred picture and not the sharp one."
     },
     {
       "name": "icons-on-panels",
