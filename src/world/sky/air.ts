@@ -206,20 +206,26 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   }) as Rgb;
 }
 
-// The mean of the night's ground (NIGHT) over the whole dome, even by solid angle: what lights a cloud or a fog by night, and the sea.
-export const nightAround = ((): [number, number, number] => {
+// The mean of the night's ground (NIGHT) between two heights and round the whole compass, even by solid angle.
+function nightMean(lowDeg: number, highDeg: number): [number, number, number] {
   const sum = [0, 0, 0];
   const N = 2000, B = 360;
+  const lo = Math.sin(lowDeg * RAD), hi = Math.sin(highDeg * RAD);
   let side = 0;
   for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
   for (let i = 0; i < N; i += 1) {
-    const h = (i + 0.5) / N;
+    const h = lo + ((hi - lo) * (i + 0.5)) / N;
     const band = Math.exp(-h / NIGHT.bandUp);
     const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
     for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
   }
   return [sum[0]!, sum[1]!, sum[2]!];
-})();
+}
+/** Over the whole dome: what lights a cloud or a fog by night. */
+export const nightAround = nightMean(0, 90);
+/** Over the heights the day's fills read: the sky overhead (30 to 90 degrees) and the ring of the horizon (0 to 15). */
+export const nightOverhead = nightMean(30, 90);
+export const nightRing = nightMean(0, 15);
 
 /** The night's share at a sun height: 0 to the end of civil twilight, 1 from the end of astronomical twilight (as the sky's shader reads it). */
 export function nightShare(sunAltitudeDeg: number): number {
@@ -243,14 +249,15 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   // Overhead: the clear air in the gaps, and under cloud only the light scattered many times.
   const clear = mean(30, 90), under = skyAir([0, 1, 0], sun, heightM, 0, visibilityKm, ownLight);
   const top = skyAir([0, 1, 0], sun, heightM, 1, visibilityKm, ownLight);
-  const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover) as Rgb;
-  const horizon = mean(0, 15);
+  // By night the day's air above gives next to nothing, and the night's own ground (NIGHT) is the light there is:
+  // its mean over the same heights, by the night's share, joins the sky overhead and the horizon's ring, and through
+  // them what the sea throws up. It is exactly 0 by day.
+  const night = nightShare(sunAltitudeDeg);
+  const zenith = [0, 1, 2].map((i) => clear[i] * (1 - cover) + (under[i] * DECK.underGain + top[i] * DECK.throughShare) * cover + night * nightOverhead[i]!) as Rgb;
+  const horizon = mean(0, 15).map((v, i) => v + night * nightRing[i]!) as Rgb;
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
-  // By night the sea is lit by the night's own ground (NIGHT, which the day's air above does not hold): its mean
-  // over the dome by the night's share, thrown back by the same albedo. It is 0 by day, to the bit.
-  const night = nightShare(sunAltitudeDeg);
-  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI + night * nightAround[i]!)) as Rgb;
+  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 

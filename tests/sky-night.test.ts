@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
 import { FILL, NIGHT } from '../src/world/sky/constants';
-import { fills, nightAround, nightShare } from '../src/world/sky/air';
+import { fills, nightAround, nightOverhead, nightRing, nightShare } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -122,7 +122,7 @@ describe('what stands before the night\'s ground hides it and sends the ground\'
   });
 });
 
-describe('the night\'s own light on the sea (Q54)', () => {
+describe('the night\'s own light in the fills: overhead, the horizon\'s ring and the sea (Q54, Q55 a)', () => {
   const H = SHOWCASE_PLACE.heightM;
   const luma = (c: readonly number[]): number => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
 
@@ -134,13 +134,27 @@ describe('the night\'s own light on the sea (Q54)', () => {
     expect(nightShare(-9)).toBeLessThan(nightShare(-12));
   });
 
-  it('gives the sea the albedo\'s share of the ground\'s mean at full night, where the day\'s light is gone', () => {
-    const up = fills(-21, H).seaUp;
+  it('gives the sky overhead and the horizon\'s ring the ground\'s mean over their own heights at full night', () => {
+    const f = fills(-21, H);
     for (let i = 0; i < 3; i += 1) {
-      expect(up[i]!).toBeGreaterThanOrEqual(FILL.seaAlbedo * nightAround[i]!);
-      expect(up[i]!).toBeLessThan(FILL.seaAlbedo * nightAround[i]! * 1.01);
+      expect(f.zenith[i]!).toBeGreaterThanOrEqual(nightOverhead[i]!);
+      expect(f.zenith[i]!).toBeLessThan(nightOverhead[i]! * 1.01);
+      expect(f.horizon[i]!).toBeGreaterThanOrEqual(nightRing[i]!);
+      expect(f.horizon[i]!).toBeLessThan(nightRing[i]! * 1.01);
+      expect(nightOverhead[i]!).toBeLessThan(nightAround[i]!);
+      expect(nightRing[i]!).toBeGreaterThan(nightAround[i]!);
+      expect(Math.abs(fills(-30, H).zenith[i]! / f.zenith[i]! - 1)).toBeLessThan(1e-4);
     }
-    for (let i = 0; i < 3; i += 1) expect(Math.abs(fills(-30, H).seaUp[i]! / up[i]! - 1)).toBeLessThan(1e-4);
+  });
+
+  it('lights the sea by those two as by day, by the same albedo and the same shares', () => {
+    const f = fills(-21, H);
+    for (let i = 0; i < 3; i += 1) expect(f.seaUp[i]!).toBeCloseTo(FILL.seaAlbedo * (0.75 * f.zenith[i]! + 0.25 * f.horizon[i]!), 12);
+  });
+
+  it('adds exactly nothing while the sun is over the end of civil twilight', () => {
+    expect(nightShare(-5.9)).toBe(0);
+    expect(nightShare(20)).toBe(0);
   });
 
   it('stands at full night at a few hundredths of the sea\'s light at sunset, not at nothing', () => {
