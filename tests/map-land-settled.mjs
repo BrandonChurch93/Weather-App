@@ -12,8 +12,12 @@
 //
 // Run alone:  node tests/map-land-settled.mjs --build     (without --build it reads dist/ as it stands, or WEATHER_DIST)
 // Seven pages. Limit 10 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
-// `--short`: the smallest size alone and no refused read (two pages, under a minute of browser time), for the default
-// `npm run test` through tests/map-land-settled.test.ts, since one headless browser runs at a time on a builder's machine.
+// `--short`: the smallest size alone and no refused read, for the default `npm run test` through tests/map-land-settled.test.ts.
+// To stay under 20 s (the lead's order of Dec 6, 2026, 12:40 PM MT) the short pass differs from the whole in three named ways,
+// every line of the size kept: the page is drawn at `SHORT_SCALE` device pixels to a CSS pixel; its two pages are open at once
+// (neither has the other's files: each page is its own browser context); and between the two draws of the Map's address stands
+// the film frame alone, without the walk to Now and back. MEASURED Dec 6, 2026, 12:51 PM MT, alone on a builder's machine:
+// 65 s before, of which Now's draw 12.5 s; 16 s after, the build's check included.
 // The whole runs under `npm run test -- --full`, or alone as above.
 import { spawnSync } from 'node:child_process';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
@@ -26,6 +30,8 @@ if (process.argv.includes('--build')) {
 const SHORT = process.argv.includes('--short');
 /** The size the short pass draws: the fewest pixels. */
 const SHORT_SIZE = 'iphone';
+/** The short pass's device pixels to a CSS pixel: the same page and layout as the phone's, a 36th of its pixels (the phone's own is 3). The whole pass draws each size at its own. */
+const SHORT_SCALE = 0.5;
 
 const LIMIT_MINUTES = 10;
 /** The film frame drawn: the Map's judged still on Desktop. */
@@ -53,29 +59,39 @@ const say = (holds, words) => { if (!holds) failed += 1; console.log(`${holds ? 
 
 await withApp(async ({ browser, origin }) => {
   for (const size of SIZES) {
-    const format = formatFor(config, size);
+    const format = SHORT ? { ...formatFor(config, size), scale: SHORT_SCALE } : formatFor(config, size);
     const map = `/map?size=${size}`;
     // A page opened on Now: the land is not asked for.
-    const first = await openCapture(browser, origin, format);
-    const before = await first.page.evaluate(landOf, PART);
-    const fresh = await first.page.evaluate(atAddress, [map, BAR_READ]);
-    const land = await first.page.evaluate(landOf, PART);
-    const frameFresh = await first.page.evaluate(atFrame, FRAME);
-    await first.page.evaluate(atAddress, [`/now?size=${size}`, BAR_READ]);
-    const after = await first.page.evaluate(atAddress, [map, BAR_READ]);
-    const frameAfter = await first.page.evaluate(atFrame, FRAME);
-    const errors = first.errors.length;
-    await first.close();
+    const onNow = async () => {
+      const first = await openCapture(browser, origin, format);
+      const before = await first.page.evaluate(landOf, PART);
+      const fresh = await first.page.evaluate(atAddress, [map, BAR_READ]);
+      const land = await first.page.evaluate(landOf, PART);
+      const frameFresh = await first.page.evaluate(atFrame, FRAME);
+      if (!SHORT) await first.page.evaluate(atAddress, [`/now?size=${size}`, BAR_READ]);
+      const after = await first.page.evaluate(atAddress, [map, BAR_READ]);
+      const frameAfter = await first.page.evaluate(atFrame, FRAME);
+      const errors = first.errors.length;
+      await first.close();
+      return { before, fresh, land, frameFresh, after, frameAfter, errors };
+    };
+    // A page opened on the Map: its first call is the film frame.
+    const onMap = async () => {
+      const second = await openCapture(browser, origin, format, '', 'map');
+      const frameFirst = await second.page.evaluate(atFrame, FRAME);
+      const landSecond = await second.page.evaluate(landOf, PART);
+      await second.close();
+      return { frameFirst, landSecond };
+    };
+    const firstPage = SHORT ? onNow() : await onNow();
+    const secondPage = SHORT ? onMap() : await onMap();
+    const { before, fresh, land, frameFresh, after, frameAfter, errors } = await firstPage;
+    const { frameFirst, landSecond } = await secondPage;
     say(before === null || before.asked === false, `${size}: before the Map is drawn the land is not asked for (${JSON.stringify(before)})`);
     say(land !== null && land.read === true && land.failed === null && land.triangles > 0 && land.draws > 0, `${size}: the first call that holds the slab answers with the land drawn (${JSON.stringify(land)})`);
     say(fresh === after, `${size}: the Map's address on a fresh page ${short(fresh)}, and after its files are in ${short(after)}`);
     say(frameFresh === frameAfter, `${size}: film frame ${FRAME} on that page ${short(frameFresh)}, and again ${short(frameAfter)}`);
     say(errors === 0, `${size}: no error on the page (${errors})`);
-    // A page opened on the Map: its first call is the film frame.
-    const second = await openCapture(browser, origin, format, '', 'map');
-    const frameFirst = await second.page.evaluate(atFrame, FRAME);
-    const landSecond = await second.page.evaluate(landOf, PART);
-    await second.close();
     say(frameFirst === frameFresh && landSecond !== null && landSecond.triangles > 0, `${size}: film frame ${FRAME} as a fresh page's first call ${short(frameFirst)}, the other page's ${short(frameFresh)}`);
   }
   if (SHORT) return;

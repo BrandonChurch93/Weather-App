@@ -5,11 +5,13 @@
 // The path is METHOD's: a line split again and again with smaller sideways steps. Its shape is fixed for a flash and
 // new for the next: a formula of the seed and the flash's own start, nothing else. It is drawn as a thin ribbon that
 // faces the camera, a near white core with a soft violet glow round it, in the front pass and in the mirror's, so
-// the water carries its image. It lights nothing itself: the light a strike gives the scene is the flash's sources
-// and its foot in light() (./lightning.ts).
+// the water carries its image, with a glare where it meets the water. Its drawing lights nothing: the light a strike
+// gives the scene is in light(), the flash's sources and its foot (./lightning.ts) and the channel's own places
+// along its line (channelLights, below).
 import * as THREE from 'three';
 import { hashSeed, hashToUnit } from '../../core/random';
 import { GUARD } from '../shared/glsl';
+import type { NearLight } from './bodies';
 import { LIGHTNING, type Stroke } from './lightning';
 
 /**
@@ -27,6 +29,31 @@ import { LIGHTNING, type Stroke } from './lightning';
  *   picture's near white and its violet (LIGHTNING.rgb's hue).
  * - `growS`: on a strike's first stroke the channel runs to the water over this long (2 frames at 60): half of it on
  *   the first frame.
+ * - `foot`: the glare where the channel meets the water (the lead's c of 10:05 AM MT, Dec 6: the picture has a bright
+ *   splash at the foot). A soft half disc of light that stands on the water at the foot and falls to nothing at its
+ *   rim, so nothing far from the bolt is lit by it. `reach`: its half width, a share of the channel's length; `flat`:
+ *   its height as a share of that; `bow`: the power of its fall from the middle; `light`: its linear colour at the
+ *   middle as shown; `hot`: how much of the core's white the middle takes. Lit only once the channel has reached the
+ *   water (`from` of its run: the run's last step is a hair under 1 by the frame's clock).
+ * - `image`: the channel's and the glare's image in the water (the picture has a long image down the water). The
+ *   water draws out and dims what stands over it (its column), so a line one px wide left nothing: in the mirror's
+ *   pass the ribbon is `wide` times as wide and gives `gain` times the light, with `glow` for the glow's share
+ *   (so the image is the violet's more than the core's white), and the glare gives `footGain` times its light at
+ *   `footWide` of its width (the water's column spreads it again) and `footTall` times its height: a narrow
+ *   column of light over the foot. MEASURED Dec 6: the image the water gives is about 200 px wide of 2816 with
+ *   straight sides whatever the source's width (its column reads a blurred copy of the mirror), where the
+ *   picture's is a broken streak 70 to 150 px wide: the width is the water's read, not these numbers.
+ * - `light`: the channel's own light in light() (the lead's order of 12:25 PM MT, Dec 6: nothing stood along the
+ *   channel between the heart in the cloud and the foot on the water, so the rain beside the bolt at mid height took
+ *   almost nothing). `places`: how many falling places of light stand on the main line; `span`: between which
+ *   shares of the way from the heart to the water (the heart and the foot have their own, ./lightning.ts);
+ *   `radius`: a place's radius, a share of the channel's length (its light falls by the square of the distance
+ *   beyond it, so nothing far from the bolt is whitened), no less than half the step between two places so
+ *   the eye reads a line of light and not beads; `share`: a place's light, a share of the flash's own
+ *   (LIGHTNING.rgb, by the strokes and the hour's exposure as the channel's seen light is). Why two places and
+ *   no more: light() carries ten (the sky's NEAR.count) and the week's suns must keep theirs. MEASURED Dec 6 on
+ *   Thunderstorm, frame 1321, iPad and iPhone: the ring asks 2, the suns 4, the flash's source and foot 2; with
+ *   four places here two suns were dropped for the stroke's length, with two none is.
  */
 export const BOLT = {
   splits: 5,
@@ -47,6 +74,9 @@ export const BOLT = {
   core: [3.4, 3.3, 3.7] as const,
   glow: [1.2, 1.0, 1.6] as const,
   growS: 2 / 60,
+  foot: { reach: 0.06, flat: 1.0, bow: 3, light: [4.0, 3.5, 5.6] as const, hot: 0.8, from: 0.999 },
+  image: { wide: 3, gain: 2, glow: 0.3, footGain: 10, footWide: 0.3, footTall: 8 },
+  light: { places: 2, span: [0.3, 0.9] as const, radius: 0.15, share: 0.6 },
 } as const;
 
 type V3 = [number, number, number];
@@ -97,6 +127,24 @@ export function boltShare(strokes: readonly Stroke[], sinceS: number): number {
   for (const stroke of strokes) { const d = sinceS - stroke.atS; if (d >= 0 && d < LIGHTNING.fadeS) share = Math.max(share, stroke.share * (1 - d / LIGHTNING.fadeS)); }
   return share;
 }
+/**
+ * The channel's own light as light() takes it: BOLT.light.places falling places on the main line of the strike that
+ * starts at `startBars`, each only where the channel has run to (`grown`). `share`: the channel's light now (the
+ * strokes' by the hour's exposure). Empty while the channel gives no light.
+ */
+export function channelLights(seed: number, startBars: number, top: V3, foot: V3, share: number, grown: number): NearLight[] {
+  if (share <= 0) return [];
+  const main = boltLines(seed, startBars, top, foot)[0], last = main.points.length - 1, c = BOLT.light;
+  const length = Math.hypot(top[0] - foot[0], top[1] - foot[1], top[2] - foot[2]), k = share * c.share;
+  const lights: NearLight[] = [];
+  for (let n = 0; n < c.places; n++) {
+    const along = c.span[0] + (c.span[1] - c.span[0]) * ((n + 0.5) / c.places);
+    if (along > grown) continue;
+    const p = main.points[Math.round(along * last)];
+    lights.push({ centreM: [p[0], p[1], p[2]], radiusM: c.radius * length, colour: [LIGHTNING.rgb[0] * k, LIGHTNING.rgb[1] * k, LIGHTNING.rgb[2] * k] });
+  }
+  return lights;
+}
 /** How much of the channel has run from the core toward the water, 0 to 1: half on the strike's first frame, all of it `growS` on. */
 export const boltGrown = (sinceS: number): number => Math.min(1, Math.max(0, 0.5 + sinceS / BOLT.growS));
 
@@ -129,16 +177,50 @@ void main(){
   gl_FragColor = vec4((uCore * core + uGlow * glow) * seen, 0.0);
 }`;
 
+// The glare at the foot: a quad that faces the camera across and stands on the water.
+const FOOT_VERT = /* glsl */ `
+attribute vec2 aCorner; // x: -1 to 1 across, y: 0 to 1 up
+uniform vec3 uFootAt;
+uniform vec2 uFootSize; // half width and height, metres
+varying vec2 vCorner;
+void main(){
+  vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+  right = right / max(length(right.xz), 1e-6); right.y = 0.0;
+  gl_Position = projectionMatrix * viewMatrix * vec4(uFootAt + right * (aCorner.x * uFootSize.x) + vec3(0.0, aCorner.y * uFootSize.y, 0.0), 1.0);
+  vCorner = aCorner;
+}`;
+const FOOT_FRAG = /* glsl */ `
+precision highp float;
+${GUARD}uniform vec3 uCore;
+uniform vec3 uFootLight;
+uniform vec3 uFootLook; // x: the glare's light now, y: the power of its fall, z: the core's share at the middle
+varying vec2 vCorner;
+void main(){
+  float fall = safePow(max(1.0 - length(vCorner), 0.0), uFootLook.y);
+  gl_FragColor = vec4(mix(uFootLight, uCore, uFootLook.z * fall) * (fall * uFootLook.x), 0.0);
+}`;
+
 /** The channel's drawer for one pipeline: `set` gives it the strike of the frame (or null: nothing is drawn), `scene` is what the passes render. */
 export function createBolt() {
   const geometry = new THREE.BufferGeometry();
   const uniforms = { uRT: { value: new THREE.Vector2(1, 1) }, uHalfPx: { value: 1 }, uCore: { value: new THREE.Vector3() }, uGlow: { value: new THREE.Vector3() }, uBolt: { value: new THREE.Vector4() } };
+  const footUniforms = { uCore: uniforms.uCore, uFootAt: { value: new THREE.Vector3() }, uFootSize: { value: new THREE.Vector2(1, 1) }, uFootLight: { value: new THREE.Vector3() }, uFootLook: { value: new THREE.Vector3() } };
   // The light is added, and the target's fourth channel is left as it stands (the mirror's and the scene's are others' marks).
   const material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
-  const scene = new THREE.Scene(); scene.add(mesh);
+  const footGeometry = new THREE.BufferGeometry();
+  footGeometry.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+  footGeometry.setAttribute('aCorner', new THREE.Float32BufferAttribute([-1, 0, 1, 0, 1, 1, -1, 1], 2));
+  footGeometry.setIndex([0, 1, 2, 0, 2, 3]);
+  const footMaterial = material.clone();
+  footMaterial.vertexShader = FOOT_VERT; footMaterial.fragmentShader = FOOT_FRAG; footMaterial.uniforms = footUniforms;
+  const footMesh = new THREE.Mesh(footGeometry, footMaterial);
+  footMesh.frustumCulled = false; footMesh.matrixAutoUpdate = false;
+  const scene = new THREE.Scene(); scene.add(mesh); scene.add(footMesh);
   let built = '', lit = false;
+  // The frame's own numbers, kept so the mirror's pass can ask for its wider, brighter image and give them back.
+  const own = { half: 1, share: 0, grown: 0, foot: 0, reach: 1 };
   const build = (lines: readonly BoltLine[]) => {
     const position: number[] = [], dir: number[] = [], look: number[] = [], index: number[] = [];
     for (const line of lines) {
@@ -170,7 +252,23 @@ export function createBolt() {
       uniforms.uCore.value.set(BOLT.core[0] * over, BOLT.core[1] * over, BOLT.core[2] * over);
       uniforms.uGlow.value.set(BOLT.glow[0] * over, BOLT.glow[1] * over, BOLT.glow[2] * over);
       uniforms.uBolt.value.set(strike.share, strike.grown, (BOLT.corePx / 2) / half, BOLT.glowShare);
+      // The glare at the foot: there only once the channel has run to the water.
+      const length = Math.hypot(strike.top[0] - strike.foot[0], strike.top[1] - strike.foot[1], strike.top[2] - strike.foot[2]);
+      own.half = half; own.share = strike.share; own.grown = strike.grown; own.foot = strike.grown >= BOLT.foot.from ? strike.share : 0;
+      footUniforms.uFootAt.value.set(strike.foot[0], strike.foot[1], strike.foot[2]);
+      own.reach = BOLT.foot.reach * length;
+      footUniforms.uFootSize.value.set(own.reach, own.reach * BOLT.foot.flat);
+      footUniforms.uFootLight.value.set(BOLT.foot.light[0] * over, BOLT.foot.light[1] * over, BOLT.foot.light[2] * over);
+      footUniforms.uFootLook.value.set(own.foot, BOLT.foot.bow, BOLT.foot.hot);
     },
-    dispose() { geometry.dispose(); material.dispose(); },
+    /** Which pass draws next: the mirror's takes the wider, brighter image (BOLT.image), every other the channel as it is seen. */
+    mirrored(on: boolean) {
+      const wide = on ? BOLT.image.wide : 1;
+      uniforms.uHalfPx.value = own.half * wide;
+      uniforms.uBolt.value.set(own.share * (on ? BOLT.image.gain : 1), own.grown, (BOLT.corePx / 2) / own.half, on ? BOLT.image.glow : BOLT.glowShare);
+      footUniforms.uFootLook.value.x = own.foot * (on ? BOLT.image.footGain : 1);
+      footUniforms.uFootSize.value.set(own.reach * (on ? BOLT.image.footWide : 1), own.reach * BOLT.foot.flat * (on ? BOLT.image.footTall : 1));
+    },
+    dispose() { geometry.dispose(); material.dispose(); footGeometry.dispose(); footMaterial.dispose(); },
   };
 }
