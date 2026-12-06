@@ -183,15 +183,18 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // water). It is a plate's own glass when it lies no higher than a plate's top (columnFromM) and inside one of
     // the plates' discs (soft over plateEdge of the radius). All else, a body on a plate with it, is read as the
     // column: soft, drawn out and dimmed, never a copy. Where nothing was drawn the depth is the far plane.
-    // The colour is read between four texels of the mirror and the depth from one, so the mark is the least of the
-    // four round the read's place: a body's edge does not bleed into the plate's image. Only under a plate's width.
+    // The colour is read between four texels of the mirror and the depth from one, so the mark is the four texels'
+    // marks round the read's place, weighted as the colour is and tightened (plateMark): a body's edge does not
+    // bleed into the plate's image and the image's edge does not move in whole texels. Only under a plate's width.
     float plate = 0.0;
     if(own > 0.0){
       vec4 meye = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0);
       vec3 mdir = safeNormalize(mat3(uCamWorld) * (meye.xyz / meye.w));
       float along = max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4);
-      vec2 texel = 0.5 / vec2(textureSize(uMirrorDepth, 0));
-      plate = 1.0;
+      vec2 msize = vec2(textureSize(uMirrorDepth, 0));
+      vec2 texel = 0.5 / msize;
+      vec2 mf = fract((muv + mo) * msize - 0.5);
+      plate = 0.0;
       for(int k = 0; k < 4; k++){
         float md = texture2D(uMirrorDepth, muv + mo + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
         float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
@@ -200,8 +203,10 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
         for(int i = 0; i < ${WATER.platesMost}; i++){
           inDisc = max(inDisc, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.plateEdge).toFixed(4)}, length(q.xz - uPlates[i].xy))));
         }
-        plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
+        vec2 mw = mix(1.0 - mf, mf, vec2(float(k & 1), float(k >> 1)));
+        plate += mw.x * mw.y * inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y));
       }
+      plate = smoothstep(${WATER.plateMark[0].toFixed(4)}, ${WATER.plateMark[1].toFixed(4)}, plate);
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
     // only when the band has a foot. The world's depth-only mark stands at the bow's plane where the band has light.

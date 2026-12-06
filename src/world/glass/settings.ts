@@ -96,14 +96,20 @@ export const GLASS = {
   // sunCore: the sun's heart on the rim (the two flares), a soft spot inside the wall: gain is the sun's light at its
   // middle (many times white, so it clips pale and the glow stands round it), halfDeg the half angle of outline it
   // takes, at the place in the wall its middle stands (in walls), reach how far to either side of that place it
-  // stands (in walls; at + reach under 1, it stays in the wall), tight how fast it falls (the light at squared
+  // stands (in walls), tight how fast it falls (the light at squared
   // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
   // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
   // to where the picture's two flares stand).
   // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
   // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
   // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
-  sunCore: { gain: 18, halfDeg: 12, at: 0.45, reach: 0.5, tight: 6, end: 0.5, lift: 0.45 },
+  // The rim on iPad and iPhone (Dec 6, 2026: the picture's rim is brightest at the upper left with a white core;
+  // mine stood as a thin warm line 6 to 11 px wide, raised toward the dome's top, cut where the dome meets the left
+  // lobe): before, halfDeg 12, at 0.45, reach 0.5, lift 0.45, and nothing at a seam. Now the spot stands on the
+  // sun's own side (lift 0), shorter along the outline for its width and wider than the wall (at + reach over 1: its
+  // tail runs past the second line into the hollow, as the picture's glare does), and `seam` is the share of it a
+  // seam takes off (0: the heart crosses the join of two lobes whole, where the picture's flare stands).
+  sunCore: { gain: 18, halfDeg: 13, at: 0.6, reach: 1.3, tight: 6, end: 0.5, lift: 0.0, seam: 0.0 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
