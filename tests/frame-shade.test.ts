@@ -265,9 +265,11 @@ describe('the type blocks of the real screens', () => {
 
   it('the parts that state no box, counted: the number may only fall', () => {
     // MEASURED Dec 6, 2026 on the showcase day at Denver, 14 routes: 378 parts, 285 with no box (90, 104, 91); with
-    // Now's three layouts stated, 254 (87, 87, 80). A screen states a
+    // Now's three layouts stated, 254 (87, 87, 80); with the reading pages, the title block, Tonight's hours, the
+    // rods, Places, Sources and the phone's Search stated, 40 (14, 14, 12): the Map's parts, the Storm's heading and
+    // facts, and Tonight's travelling label, whose seat is the pointer's. A screen states a
     // part's type with `block` (src/ui/screens/contract.ts) and the number falls; it is never raised.
-    const NO_BOX_AT_MOST = { desktop: 87, ipad: 87, iphone: 80 } as const;
+    const NO_BOX_AT_MOST = { desktop: 14, ipad: 14, iphone: 12 } as const;
     const found = { desktop: 0, ipad: 0, iphone: 0 };
     let all = 0;
     for (const route of ROUTES) {

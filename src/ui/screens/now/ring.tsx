@@ -37,6 +37,55 @@ export interface Ring {
   gap?: number;
   /** Which hours carry type: 1 to 12 on iPad, every second one on iPhone. */
   hours: readonly number[];
+  /**
+   * iPhone (the lead's ruling of Dec 6, 2026, 7:09 AM MT): the first hour is always named, so with an odd first hour the
+   * six names stand at the odd clock positions, where the picture set none by hand. An hour's type is then seated by
+   * rule: from where the reach puts it, straight out from the ring's centre until its box is clear of its own hour
+   * sculpture's box and of the ring's drawn tube, then sideways into the frame's side margins. A seat that is already
+   * clear and inside is left where it is, so the picture's own six stay to the pixel.
+   */
+  fit?: RingFit;
+}
+
+export interface RingFit {
+  /** The side margins: no type's box left of `left` or right of `right`, px of the frame. */
+  left: number;
+  right: number;
+  /** Half the side of an hour sculpture's box as seen, px of the frame: the box stands upright on the ring's centre line at its hour. */
+  box: number;
+  /** How high an hour's type stands as set, px of the frame, from its hang point: two lines, and three with a chance of rain. */
+  two: number;
+  three: number;
+}
+
+/** How far out, at most, an hour's type is moved to stand clear, and the step it is tried in, px of the frame. */
+const FIT_MOST = 48;
+const FIT_STEP = 0.25;
+
+/** True where the box `x0..x1`, `y0..y1` lies over an hour sculpture's box or over the ring's drawn tube. */
+function overRing(x0: number, y0: number, x1: number, y1: number, face: number, ring: Ring, half: number): boolean {
+  const [cx, cy] = ring.centre;
+  const bx = cx + Math.sin(face * TURN) * ring.radius, by = cy - Math.cos(face * TURN) * ring.radius;
+  if (x0 < bx + half && x1 > bx - half && y0 < by + half && y1 > by - half) return true;
+  // The tube: the box's nearest and farthest points from the ring's centre against the tube's two edges.
+  const nx = Math.min(Math.max(cx, x0), x1) - cx, ny = Math.min(Math.max(cy, y0), y1) - cy;
+  const fx = Math.max(Math.abs(x0 - cx), Math.abs(x1 - cx)), fy = Math.max(Math.abs(y0 - cy), Math.abs(y1 - cy));
+  return Math.hypot(nx, ny) < ring.radius + ring.tube / 2 && Math.hypot(fx, fy) > ring.radius - ring.tube / 2;
+}
+
+/**
+ * The seat of an hour's type by the fit: `x` is its middle and `y` its hang point (its top) as the reach gives them; the box of
+ * its type is `wide` across and `high` down from there. The answer is the hang point to use, and whether the box there is clear
+ * of its sculpture and the tube and inside the margins (false: no seat was found within `FIT_MOST`, or the margin pushed it
+ * back over the sculpture).
+ */
+export function ringSeat(ring: Ring, fit: RingFit, face: number, x: number, y: number, wide: number, high: number): { x: number; y: number; clear: boolean } {
+  const dx = Math.sin(face * TURN), dy = -Math.cos(face * TURN);
+  const at = (px: number, py: number): boolean => overRing(px - wide / 2, py, px + wide / 2, py + high, face, ring, fit.box);
+  let out = 0;
+  while (out < FIT_MOST && at(x + dx * out, y + dy * out)) out += FIT_STEP;
+  const px = Math.min(Math.max(x + dx * out, fit.left + wide / 2), fit.right - wide / 2), py = y + dy * out;
+  return { x: px, y: py, clear: !at(px, py) && px - wide / 2 >= fit.left - 1e-9 && px + wide / 2 <= fit.right + 1e-9 };
 }
 
 const TURN = Math.PI / 6;
@@ -268,16 +317,15 @@ export function ringType(props: ScreenProps, ring: Ring): ScreenPart[] {
     // The box of the label's type, for the scene's shade (`block`, contract.ts): as wide as its widest line, hung as
     // the part is (centred on its point), from 2 px over its top (the label's line box) down its two or three lines.
     const wide = Math.max(labelWide(label.text, frame), frame.px(lineWide(temp.text, roleSize('value', frame.layout))), pop ? frame.px(lineWide(pop.text, roleSize('chanceOfRain', frame.layout))) : 0);
+    const high = frame.px(pop ? 60 : 41);
+    const reachX = ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX;
+    const reachY = ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY;
+    const seat = ring.fit ? ringSeat(ring, ring.fit, face, reachX, reachY, wide, pop ? ring.fit.three : ring.fit.two) : { x: reachX, y: reachY };
     out.push({
       name: `hour:${k}`,
       group: 'hours',
-      block: { y: -frame.px(2), width: wide, height: frame.px(pop ? 60 : 41) },
-      at: {
-        x: ring.cx + Math.sin(face * TURN) * ring.rx + shiftX + nudgeX,
-        y: ring.cy - Math.cos(face * TURN) * (ring.ry + (ring.sides ?? 0) * Math.sin(face * TURN) ** 2) - frame.px(17) + shiftY + (ring.drop ?? 0) * Math.sin(face * TURN) ** 2 + nudgeY,
-        space: 'frame',
-        hang: ['centre', 'top'],
-      },
+      block: { y: -frame.px(2), width: wide, height: high },
+      at: { x: seat.x, y: seat.y, space: 'frame', hang: ['centre', 'top'] },
       content: (
         <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: ring.gap ?? frame.px(4) }}>
           <T role="label">{label.text}</T>
