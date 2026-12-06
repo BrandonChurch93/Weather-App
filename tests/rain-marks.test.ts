@@ -59,15 +59,19 @@ describe('the rain\'s marks', () => {
     const u = rainUniforms({ shutterS: 1 / 60, minDrawPx: 2, focalPx: 1000 });
     for (const name of ['uLead', 'uLeadLight', 'uLeadSky', 'uBreak', 'uSeen']) { expect(u).toHaveProperty(name); expect(RAIN_VERT + RAIN_FRAG).toContain(name); }
     expect(RAIN.lead.fromMm).toBeLessThan(RAIN.lead.fullMm);
-    // The first look's rulings (Dec 5, 8:48 and 9:38 PM MT) over piece 8 and D155: most threads end in a teardrop,
-    // and only a few fat drops fall without a thread. The drop stays inside the streak's card: 1.4 of its half width
-    // under 0.4 of the card.
-    expect(RAIN.lead.foot.share).toBeGreaterThanOrEqual(0.5);
-    expect(RAIN.lead.foot.share).toBeLessThan(1);
+    // The first look's rulings (Dec 5, 8:48, 9:38 and 10:06 PM MT) over piece 8 and D155: by the count on the
+    // picture's tile about one thread in five ends in a drop, the rest end in nothing, and more drops fall alone
+    // than hang on a thread. The drop stays inside the streak's card: 1.4 of its half width under 0.4 of the card.
+    expect(RAIN.lead.foot.share).toBeGreaterThan(0.05);
+    expect(RAIN.lead.foot.share).toBeLessThan(0.4);
+    for (const k of ['core', 'coreAt', 'glint', 'sun'] as const) expect(RAIN.lead.foot.lens[k]).toBeGreaterThan(0);
+    expect(RAIN.lead.foot.lens.core).toBeLessThan(1); // a dark core, never a hole
+    expect(RAIN_FRAG).toContain('uFootLens');
     expect(1.4 * 0.5 * RAIN.lead.foot.wide[1] / RAIN.lead.card).toBeLessThanOrEqual(0.4);
     expect(RAIN.bead.apart).toBeGreaterThan(0);
-    expect(RAIN.bead.apart).toBeLessThanOrEqual(0.2);
-    expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.04); // 60 px of 2816 and over at the longest
+    expect(RAIN.bead.apart).toBeLessThan(1);
+    expect(RAIN.bead.apart).toBeGreaterThan(RAIN.lead.foot.share); // more drops fall alone than end a thread
+    expect(RAIN.streak.lenM * RAIN.streak.most).toBeGreaterThan(0.03); // 45 px of 2816 and over at the longest
     // A speck is a round bright dot (piece 8), and still the quieter voice: a long streak gathers more of the sky
     // (its lens and its cover) than a speck is given.
     expect(RAIN.streak.speck).toBeLessThan(RAIN.lead.sky * RAIN.lead.cover);
