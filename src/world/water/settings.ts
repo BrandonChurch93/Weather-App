@@ -312,10 +312,11 @@ export const WATER = {
   // read as sky; the low sky's darkening before the row is the sky's builder's share). MEASURED on frame 240, the
   // row of the steepest fall of luma at the left (x 2 to 12% of the width), the picture / 0.0076 / 0.0038 / 0.0019
   // / 0.0008: Desktop 988 / 991 / 987 / 985 / 984 (the camera's row 984), iPad 938 / 949 / 945 / 943 / 942 (942);
-  // that fall in L a row: Desktop 3.7 / 5.6 / 10.9 / 18.8 / 23.2, iPad 3.7 / 3.7 / 6.8 / 11.4 / 15.5. 0.0076 goes
-  // to 0.0038 (6 rows at 1584): the fall stands on the picture's row on Desktop and the line is not yet the
-  // ruler's; shorter is harder than the picture until the sky above the row is darker.
-  horizonSoft: 0.0038,
+  // that fall in L a row: Desktop 3.7 / 5.6 / 10.9 / 18.8 / 23.2, iPad 3.7 / 3.7 / 6.8 / 11.4 / 15.5; iPhone's
+  // row 1492 / 1501 / 1501 / 1496 / 1495 and fall 2.6 / 3.0 / 5.5 / 9.0 / 13.9. A shorter join is a harder line:
+  // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
+  // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
+  horizonSoft: 0.0076,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
