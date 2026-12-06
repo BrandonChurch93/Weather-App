@@ -68,6 +68,44 @@ describe('the source: a recorded day', () => {
   });
 });
 
+describe('the source: a city under a warning is the storm place (DATA 7.6, 8.1, 8.2), recorded day two', () => {
+  const id = '20261206T0001Z';
+  const DAY_TWO = Date.parse('2026-12-06T00:01:00Z');
+  const read = async (layer: string) => {
+    const address = at(`/map?recorded=${id}&layer=${layer}`);
+    const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+    const source = createSource(config, address, { sameOrigin: repo, sameOriginBytes: bytes });
+    await source.load(address);
+    await vi.waitFor(() => expect(source.values(address, DAY_TWO).ids('city').length).toBeGreaterThan(8));
+    return source.values(address, DAY_TWO);
+  };
+  it('Fort Worth, the storm\'s own city, has a chip on Wind and on Rain, after the place in view and before the anchors', async () => {
+    for (const layer of ['wind', 'rain', 'temperature', 'cloud']) {
+      const v = await read(layer);
+      expect(v.get('storm.city')?.raw).toBe('fort-worth-tx');
+      const ids = v.ids('city');
+      expect(ids, layer).toContain('fort-worth-tx');
+      expect(ids.indexOf('fort-worth-tx'), layer).toBe(1);
+      expect(v.get('city[fort-worth-tx].name')?.text).toBe('Fort Worth');
+    }
+  });
+  it('one city per storm in the storms\' order; a tornado warning gives no gust, so the chip keeps the field\'s (3.8)', async () => {
+    const v = await read('wind');
+    expect(v.ids('storm').length).toBe(8);
+    expect(v.ids('city').slice(0, 5)).toEqual(['denver-co', 'fort-worth-tx', 'oklahoma-city-ok', 'lubbock-tx', 'garland-tx']);
+    expect(v.get('storm.event')?.text).toBe('TORNADO WARNING');
+    expect(v.get('storm.gust')).toBeUndefined();
+    expect(v.get('city[fort-worth-tx].wind')?.text).toBe('8 mph');
+    expect(v.get('city[fort-worth-tx].gust')?.text).toBe('19 mph');
+  });
+  it('the note of the storm\'s city on Rain is its own storm\'s kind word and end (3.8, line 244); each city under a warning says its own', async () => {
+    const v = await read('rain');
+    expect(v.get('city[fort-worth-tx].condition')).toMatchObject({ text: 'Tornado until 6:45 PM CST', short: 'Tornado' });
+    for (const id of ['oklahoma-city-ok', 'lubbock-tx', 'garland-tx']) expect(v.get(`city[${id}].condition`)?.text, id).toMatch(/^(Tornado|Thunderstorms) until \d{1,2}(:\d\d)? [AP]M C[SD]T$/);
+    expect((await read('wind')).get('city[fort-worth-tx].condition')?.text).toBe('Gusts 19');
+  });
+});
+
 describe('the source: the instant of a recorded day, in the manifest\'s own word (DATA 48)', () => {
   it('null until the manifest is held, then the manifest\'s instant as ISO in UTC; the address\'s kind and time do not move it', async () => {
     const id = '20261205T0639Z';
@@ -569,6 +607,93 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(repo.filter((file) => /temp-f\d+\.png$/.test(file)).length).toBe(24);
     expect(repo.filter((file) => file === 'index.json').length).toBe(1);
   }, 20000);
+  it('a lawful minute of the Map (D55): NOW, the rain\'s cells and three layers stepped inside one minute are counted, and the data repo is not left alone', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    // No ceiling is handed in: the source's own stands.
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places });
+    await source.load(address, INSTANT);
+    const rainy = at('/map?layer=rain');
+    source.values(rainy, INSTANT);
+    await vi.waitFor(() => expect(source.values(rainy, INSTANT).get('map.headline')?.text).toBe('Rain over the Front Range.'), { timeout: 8000 });
+    const wanted: [string, string][] = [['temperature', 'temp'], ['wind', 'wind'], ['cloud', 'cloud']];
+    for (const [layer, field] of wanted) {
+      const stepped = at(`/map?layer=${layer}&step=5`);
+      source.values(stepped, INSTANT);
+      await vi.waitFor(() => expect(source.values(stepped, INSTANT).get(`city[phoenix-az].${field}` as never)).toBeDefined(), { timeout: 8000 });
+      await settle();
+    }
+    // Every one of them asked inside the one minute, and none refused.
+    expect(repo.filter((file) => /-f\d+\.png$/.test(file)).length).toBe(72);
+    expect(repo.filter((file) => file.startsWith('rain/')).length).toBe(3);
+    expect(repo.filter((file) => file.startsWith('now/') && !/pres/.test(file)).length).toBeGreaterThanOrEqual(4);
+    expect(repo.length).toBeLessThanOrEqual(lawfulMinute(DATA_REPO_HOST, 1) / 3);
+    const last = source.values(at('/map?layer=cloud&step=5'), INSTANT);
+    expect(last.state).toBeNull();
+    expect(last.down ?? null).toBeNull();
+    for (const [layer, field] of wanted) expect(source.values(at(`/map?layer=${layer}&step=24`), INSTANT).get(`city[atlanta-ga].${field}` as never), layer).toBeDefined();
+  }, 30000);
+  it('a step read the ceiling refuses is asked again once the host may be asked: the layer is not left with bare steps (D55)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    // A ceiling the first layer's steps pass and the second layer's do not.
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places, ceiling: (host) => (host === DATA_REPO_HOST ? 45 : 1000) });
+    await source.load(address, INSTANT);
+    const warm = at('/map?layer=temperature&step=3');
+    source.values(at('/map?layer=temperature'), INSTANT);
+    await vi.waitFor(() => expect(source.values(at('/map?layer=temperature'), INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
+    source.values(warm, INSTANT);
+    await vi.waitFor(() => expect(source.values(warm, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('96°'), { timeout: 8000 });
+    const windy = at('/map?layer=wind&step=3');
+    source.values(windy, INSTANT);
+    await settle();
+    await settle();
+    // Refused part of the way: the wind's steps are bare, and the host is left alone.
+    const asked = repo.filter((file) => /wind-f\d+\.png$/.test(file)).length;
+    expect(asked).toBeGreaterThan(0);
+    expect(asked).toBeLessThan(24);
+    expect(source.values(windy, INSTANT).get('city[phoenix-az].wind' as never)).toBeUndefined();
+    expect(source.values(windy, INSTANT + 30 * 1000).get('city[phoenix-az].wind' as never)).toBeUndefined();
+    await settle();
+    expect(repo.filter((file) => /wind-f\d+\.png$/.test(file)).length).toBe(asked);
+    // 61 seconds on the host may be asked: the layer's steps are read whole, with no new act of the visitor.
+    const LATER = INSTANT + 61 * 1000;
+    source.values(windy, LATER);
+    await vi.waitFor(() => expect(source.values(windy, LATER).get('city[phoenix-az].wind' as never)?.text).toMatch(/^\d+ mph$|^Calm$/), { timeout: 8000 });
+    // The pictures that landed before the refusal are kept: each of the 24 was asked once in all.
+    const pictures = repo.filter((file) => /wind-f\d+\.png$/.test(file));
+    expect(pictures.length).toBe(24);
+    expect(new Set(pictures).size).toBe(24);
+    expect(source.values(at('/map?layer=wind&step=24'), LATER).get('city[atlanta-ga].wind' as never)).toBeDefined();
+  }, 30000);
+  it('the Map\'s stamp off the rain layer (12.2, line 1301): NOW while the field read is the nearest whole hour\'s; once the nearest hour moves on and the field has not, its own time and not NOW', async () => {
+    const day = dayWarnings();
+    const { outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places });
+    const MIN = 60 * 1000;
+    const map = at('/map?layer=temperature');
+    const stamp = async (atMs: number, layer = 'temperature') => {
+      await source.load(map, atMs);
+      source.values(map, atMs);
+      await vi.waitFor(() => expect(source.values(map, atMs).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
+      await settle();
+      return source.values(at(`/map?layer=${layer}`), atMs).updated?.('field');
+    };
+    // 7:42 PM in Denver: the field on hand is of 8 PM, the nearest whole hour. So it is at 8:29 PM.
+    expect(await stamp(INSTANT)).toBeUndefined();
+    expect(await stamp(INSTANT + 47 * MIN)).toBeUndefined();
+    // 8:31 PM: the nearest whole hour is 9 PM and the newest field is still of 8 PM. The chips keep its values (the
+    // named limit) and the stamp says whose they are.
+    expect(await stamp(INSTANT + 49 * MIN)).toMatchObject({ text: '8:00 PM', raw: 'old' });
+    expect(await stamp(INSTANT + 49 * MIN, 'wind')).toMatchObject({ text: '8:00 PM', raw: 'old' });
+    expect(await stamp(INSTANT + 49 * MIN, 'cloud')).toMatchObject({ text: '8:00 PM', raw: 'old' });
+    // The rain layer has its own form, and off the Map nothing is said.
+    expect(await stamp(INSTANT + 49 * MIN, 'rain')).toBeUndefined();
+    expect(source.values(at('/'), INSTANT + 49 * MIN).updated?.('field')).toBeUndefined();
+  }, 30000);
   it('Live on the Map, rain layer, no warning: the rain\'s cells are read off the data repo and the headline is written from them (3.11)', async () => {
     const day = dayWarnings();
     const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
@@ -588,12 +713,13 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     await vi.waitFor(() => expect(second.values(at('/map?layer=temperature'), INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
     expect(other.repo.filter((file) => file.startsWith('rain/'))).toEqual([]);
   }, 20000);
-  it('`updated(\'storm\')`: a block 20 to 40 minutes old gives its own time with zone letters and the state `stale`; younger or older says nothing (6.5, 8.6)', async () => {
+  it('`updated(\'storm\')`: a block 20 to 40 minutes old or an ALERTS reply over 15 minutes old gives the older time with zone letters; the state is not raised (6.5, 8.6, 12.2)', async () => {
     const day = dayWarnings();
     const MIN = 60 * 1000;
-    // The block of the showcase day is of 9:36 PM EDT, 6 minutes before its instant.
-    const seen = async (laterMin: number, route: 'storm' | 'warning' | 'map' = 'storm') => {
-      const { outside, outsideBytes } = fakedRepo(() => day);
+    // The block of the showcase day is of 9:36 PM EDT, 6 minutes before its instant. The ALERTS reply says its own
+    // time (`updated`): `alertsAgoMin` minutes before the moment of the round.
+    const seen = async (laterMin: number, route: 'storm' | 'warning' | 'map' = 'storm', alertsAgoMin = 0) => {
+      const { outside, outsideBytes } = fakedRepo(() => ({ ...day, updated: new Date(INSTANT + (laterMin - alertsAgoMin) * MIN).toISOString() }));
       const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
       await source.load(address, INSTANT + laterMin * MIN);
       const v = source.values({ ...address, route }, INSTANT + laterMin * MIN);
@@ -601,12 +727,22 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     };
     expect(await seen(0)).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING' });
     expect(await seen(14)).toMatchObject({ state: null, storm: undefined });
-    expect(await seen(15)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
-    expect(await seen(15, 'warning')).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
-    expect(await seen(34)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
+    // The block alone: its words are given and the state stays the readings' own (DATA line 1281).
+    expect(await seen(15)).toMatchObject({ state: null, storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
+    expect(await seen(15, 'warning')).toMatchObject({ state: null, storm: { text: '9:36 PM EDT' } });
+    expect(await seen(34)).toMatchObject({ state: null, storm: { text: '9:36 PM EDT' } });
     expect(await seen(35)).toMatchObject({ state: null, storm: undefined });
-    // Off Storm and Warning nothing is said of the block.
-    expect(await seen(15, 'map')).toMatchObject({ state: null, storm: undefined });
+    // The ALERTS reply alone: 15 minutes old says nothing, 16 gives its time.
+    expect(await seen(0, 'storm', 15)).toMatchObject({ state: null, storm: undefined });
+    expect(await seen(0, 'storm', 16)).toMatchObject({ state: null, storm: { text: '9:26 PM EDT', raw: INSTANT - 16 * MIN } });
+    expect(await seen(0, 'warning', 16)).toMatchObject({ storm: { text: '9:26 PM EDT' } });
+    // Both old: the older of the two times. The block is of 9:36 PM; the reply of 9:27 PM, then of 9:40 PM.
+    expect(await seen(15, 'storm', 30)).toMatchObject({ storm: { text: '9:27 PM EDT' } });
+    expect(await seen(15, 'storm', 17)).toMatchObject({ storm: { text: '9:36 PM EDT' } });
+    // A block past 40 minutes is not used: the reply's time alone.
+    expect(await seen(35, 'storm', 16)).toMatchObject({ state: null, storm: { text: '10:01 PM EDT' } });
+    // Off Storm and Warning nothing is said.
+    expect(await seen(15, 'map', 30)).toMatchObject({ state: null, storm: undefined });
   });
   it('Live on Storm with no storm: the wind is not asked for', async () => {
     const day = dayWarnings();
@@ -776,8 +912,11 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(ceilingOf(NWS_HOST, 1)).toBe(90);
     expect(ceilingOf(NWS_HOST, 3)).toBe(2 * (3 * 13 + 2) * 3);
     expect(ceilingOf(NWS_HOST, 0)).toBe(90);
-    // The data repo: STORMS, aurora, the list twice, two meta files, 9 pictures = 15, each tried 3 times.
-    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(90);
+    // The data repo. The round: STORMS, aurora, the list twice, two meta files, 9 pictures = 15. The Map: the meta
+    // file and the three pictures of NOW = 4; three layers stepped, a meta file and 24 pictures each = 75; the
+    // rain's meta file and two pictures = 3. 97 in all, each tried 3 times.
+    expect(lawfulMinute(DATA_REPO_HOST, 3)).toBe((15 + 4 + 75 + 3) * 3);
+    expect(ceilingOf(DATA_REPO_HOST, 3)).toBe(582);
     expect(ceilingOf('example.com', 3)).toBe(0);
   });
   it('the ceiling holds against a loop inside one turn, and the host is asked again 60 seconds on', async () => {

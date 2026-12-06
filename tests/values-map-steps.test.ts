@@ -202,8 +202,37 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(forced.updated?.('storm')).toEqual({ text: '9:36 PM EDT', spoken: forced.updated?.('storm')?.spoken, raw: Date.parse('2026-06-19T01:36:00Z') });
     expect(forced.updated?.('storm')?.spoken ?? '').toContain('9:36');
     expect(whole.values(parseAddress('/warning?mode=capture&storm=kffc-sv-0142&state=stale', config), SHOWN_AT).updated?.('storm')?.text).toBe('9:36 PM EDT');
+    // The Map's stamp off the rain layer (line 1301): the showcase field is of 8 PM, the nearest whole hour to 7:42 PM.
+    for (const layer of ['temperature', 'wind', 'cloud', 'rain']) expect(whole.values(parseAddress(`/map?mode=capture&layer=${layer}`, config), SHOWN_AT).updated?.('field'), layer).toBeUndefined();
     // Off Storm and Warning the forced state says nothing of the storm.
     expect(whole.values(parseAddress('/map?mode=capture&state=stale', config), SHOWN_AT).updated?.('storm')).toBeUndefined();
+  });
+
+  it('the per city note, `city.condition`, by the layer (DATA 3.8, line 244): the condition words, "Feels like", "Gusts", the sky word; a city under a warning on Rain says its storm', () => {
+    const note = (address: string, id: string) => whole.values(parseAddress(address, config), SHOWN_AT).get(`city[${id}].condition` as never);
+    // Rain: the place's condition words; Atlanta is the storm place of the day's one warning.
+    expect(note('/map?mode=capture&layer=rain', 'denver-co')?.text).toBe('Light rain');
+    expect(note('/map?mode=capture&layer=rain', 'atlanta-ga')).toMatchObject({ text: 'Thunderstorms until 11 PM EDT', short: 'Thunderstorms' });
+    expect(note('/map?mode=capture&layer=rain', 'phoenix-az')).toBeUndefined();
+    // Temperature: "Feels like" and the place's own value, at NOW alone.
+    expect(note('/map?mode=capture&layer=temperature', 'denver-co')?.text).toBe('Feels like 62°');
+    expect(note('/map?mode=capture&layer=temperature', 'atlanta-ga')?.text).toBe(`Feels like ${whole.values(parseAddress('/?mode=capture&place=atlanta-ga', config), SHOWN_AT).get('now.feels')?.text}`);
+    expect(note('/map?mode=capture&layer=temperature', 'phoenix-az')).toBeUndefined();
+    // Wind: "Gusts" and the gust the chip shows; the storm's city carries the warning's own gust.
+    expect(note('/map?mode=capture&layer=wind', 'denver-co')?.text).toBe('Gusts 17');
+    expect(note('/map?mode=capture&layer=wind', 'atlanta-ga')?.text).toBe('Gusts 70');
+    // Cloud: the sky word.
+    expect(note('/map?mode=capture&layer=cloud', 'denver-co')?.text).toBe(whole.values(parseAddress('/map?mode=capture&layer=cloud', config), SHOWN_AT).get('city[denver-co].sky' as never)?.text);
+    expect(note('/map?mode=capture&layer=cloud', 'denver-co')?.text).toMatch(/^[A-Z][a-z ]+$/);
+    // At a step off NOW (SCREENS section 4: "each chip shows its forecast value for that step or no value"): no
+    // "Feels like", no storm word; the gust and the sky word are the step's own.
+    expect(note('/map?mode=capture&layer=temperature&step=3', 'denver-co')).toBeUndefined();
+    expect(note('/map?mode=capture&layer=rain&step=3', 'atlanta-ga')).toBeUndefined();
+    const windy = whole.values(parseAddress('/map?mode=capture&layer=wind&step=3', config), SHOWN_AT);
+    const gust = windy.get('city[atlanta-ga].gust' as never);
+    expect(windy.get('city[atlanta-ga].condition' as never)?.text).toBe(gust === undefined ? undefined : `Gusts ${gust.short}`);
+    const cloudy = whole.values(parseAddress('/map?mode=capture&layer=cloud&step=3', config), SHOWN_AT);
+    expect(cloudy.get('city[denver-co].condition' as never)?.text).toBe(cloudy.get('city[denver-co].sky' as never)?.text);
   });
 
   it('the step is read on the Map alone: Now at ?step=4 reads as Now', () => {

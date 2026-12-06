@@ -7,7 +7,7 @@ import { auroraAt } from './codes';
 import { AuthoredError, ShapeError, isAuthored, parseAlerts, parseAurora, parseForecast, parseGrid, parseHourly, parseObs, parseObsList, parsePoint, parseStations, type Alerts, type Observation } from './parse';
 import { sky as theSky } from './sky';
 import type { SkyPort } from './skyPort';
-import { PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
+import { MAP_STEPS, PRESSURE_STEPS, centreOfArea, type WindAt } from './fields';
 import { copy } from '../ui/copy';
 import { isRainKind } from './codes';
 import { ANCHOR_CITIES, COOLER_BY_F, boxOf, headlineCities, inBox, leastPopulationIn, mapFieldNamed, mapFieldUnder, mapFieldWords, viewKey, type MapContext, type MapRead, type MapSeen, type MapSteps } from './mapWords';
@@ -137,6 +137,8 @@ export interface SetValues {
   saved: string[];
   currentPlace: string | null;
   alerts: Alerts | null;
+  /** The time the ALERTS reply gives for itself (`updated`), in ms; null with no reply or no time. */
+  alertsMs: number | null;
   /** The storms shown, in the order of 8.2, each with the values its warning writes. */
   /** `blockMs`: the time of the storm's block in STORMS, or null; `endsIso`: the warning's own end, whose offset is the storm's zone. */
   storms: { id: string; values: Record<string, Written>; blockMs?: number | null; endsIso?: string | null }[];
@@ -164,6 +166,8 @@ export interface SetValues {
    * of 8.2, and the cities each layer's headline or line names, by layer.
    */
   cityOrder: { underWarning: string[]; named: Record<string, string[]> };
+  /** The note of a city under a warning on the rain layer (3.8): the kind word and "until" with the end time, by city id. */
+  stormNotes: Record<string, Written>;
   /** What the Map's words were worked from, kept so that a view (D71) can have its own: the fields read and the set's part in them. Absent with no field read. */
   mapParts?: { read: MapRead; context: MapContext };
   /** The first storm's words on the rain layer and the city they name, while a warning is active (3.11). */
@@ -299,6 +303,9 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   if (instantMs === null) throw new ShapeError('manifest', 'no instant');
   const currentPlace = way === 'live' ? options.currentPlace ?? null : manifest.currentPlace;
   const alerts = read(set.files, path.alerts, parseAlerts);
+  const alertsStamp = (set.files[path.alerts] as { updated?: unknown } | null | undefined)?.updated;
+  const alertsAt = typeof alertsStamp === 'string' ? Date.parse(alertsStamp) : Number.NaN;
+  const alertsMs = Number.isFinite(alertsAt) ? alertsAt : null;
   const aurora = read(set.files, path.aurora, parseAurora);
   const places = manifest.places.map((place) => {
     // The height of the ground (5.2, D16): in Showcase mode the fixture's own where its manifest gives one; else the
@@ -348,7 +355,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
         first === null
           ? null
           : { city: typeof rain?.['map.headline']?.raw === 'string' ? (rain['map.headline'].raw as string) : null, cityId: stormCityId, ...(stormAt ? { latitude: stormAt.latitude, longitude: stormAt.longitude } : {}), gustMph: typeof storms[0]!.values['storm.gust']?.raw === 'number' ? (storms[0]!.values['storm.gust']!.raw as number) : null },
-      underWarning: new Set(options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id)),
+      underWarning: new Set([...options.mapRead.cities.filter((city) => warnings.some((w) => holdsPlace(w, city))).map((city) => city.id), ...storms.flatMap((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? [storm.values['storm.city']!.raw as string] : []))]),
     };
     // The first storm's words hold on the rain layer while a warning is active (3.11): the field's words fill the rest.
     Object.assign(mapWords, mapFieldWords(options.mapRead, context), rain !== null ? { rain } : {});
@@ -358,9 +365,11 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   // The cities of the Map (3.8, D8): point values for the current place and the saved places, the field for the rest.
   const cities: SetValues['cities'] = {};
   const active = sortStorms(alerts, instantMs, savedPlaces);
-  /** The highest gust of the first warning that holds the point, in mph; null with none. */
-  const warningGust = (point: { latitude: number; longitude: number }): number | null => {
-    const at = active.findIndex((w) => holdsPlace(w, point));
+  // A city under a warning (7.6): the storm place of 8.1, one per storm, in the storms' order of 8.2.
+  const stormPlaces = storms.map((storm) => (typeof storm.values['storm.city']?.raw === 'string' ? (storm.values['storm.city']!.raw as string) : null));
+  /** The highest gust of the first warning that holds the point or has the city as its storm place, in mph; null with none. */
+  const warningGust = (point: { latitude: number; longitude: number }, id: string): number | null => {
+    const at = active.findIndex((w, index) => holdsPlace(w, point) || stormPlaces[index] === id);
     const gust = at < 0 ? undefined : storms[at]!.values['storm.gust']?.raw;
     return typeof gust === 'number' && gust > 0 ? gust : null;
   };
@@ -369,7 +378,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     // A city with no value still has its name: outside the grid a chip shows the name alone (7.6).
     if (point.name !== null) city.name = { text: point.name, spoken: point.name, raw: point.name };
     // A city under a warning: the gust is the warning's highest gust (3.8).
-    const gust = warningGust(point);
+    const gust = warningGust(point, id);
     if (gust !== null) city.gust = speedOf(gust);
     // The gust is shown only when it is 3 mph or more above the speed, both rounded.
     const speed = city.wind?.raw;
@@ -427,16 +436,22 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     }
     (citySteps ??= {})[Number(step)] = cityAt;
   }
-  // A city under a warning (7.6): of the cities known here, the largest one each storm's polygon holds, in the storms' order.
   const known = [...manifest.places.map((p) => ({ ...p, population: options.mapRead?.cities.find((c) => c.id === p.id)?.population ?? 0 })), ...(options.mapRead?.cities ?? []).filter((c) => !manifest.places.some((p) => p.id === c.id))];
   const underWarning: string[] = [];
-  for (const w of active) {
-    const held = known.filter((city) => cities[city.id] !== undefined && holdsPlace(w, city)).sort((a, b) => b.population - a.population)[0];
-    if (held && !underWarning.includes(held.id)) underWarning.push(held.id);
-  }
+  for (const id of stormPlaces) if (id !== null && cities[id] !== undefined && !underWarning.includes(id)) underWarning.push(id);
+  // 3.8, the per city note of a city under a warning on the rain layer: its own storm's kind word and end, the
+  // first storm of the order that has the city as its place. The short form is the kind word alone.
+  const stormNotes: SetValues['stormNotes'] = {};
+  active.forEach((w, index) => {
+    const id = stormPlaces[index];
+    if (id == null || !underWarning.includes(id) || stormNotes[id] !== undefined) return;
+    const kind = w.event === THUNDERSTORM_WARNING ? copy.thunderstorms.canonical : w.event.replace(/ Warning$/, '');
+    const until = storms[index]!.values['storm.untilTime'];
+    stormNotes[id] = until?.short ? { text: `${kind} ${copy.until.short(until.short)}`, spoken: `${kind} ${copy.until.short(until.spoken)}`, raw: until.raw, short: kind } : { text: kind, spoken: kind, raw: kind };
+  });
   const cityPoints: NonNullable<SetValues['cityPoints']> = {};
   for (const city of known) if (cities[city.id] !== undefined) cityPoints[city.id] = { latitude: city.latitude, longitude: city.longitude, population: city.population };
-  return { way, instantMs, places, saved, currentPlace, alerts, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
+  return { way, instantMs, places, saved, currentPlace, alerts, alertsMs, storms, summary: placesSummary(places.filter((p) => saved.includes(p.id)), alerts !== null), cities, ...(citySteps ? { citySteps } : {}), mapWords, cityOrder: { underWarning, named }, stormNotes, ...(rain !== null ? { stormRain: { words: rain, cityId: stormCityId } } : {}), ...(mapParts ? { mapParts } : {}), cityPoints };
 }
 
 // ---- Reading a set from a folder (Showcase and a recorded day) ----
@@ -497,7 +512,19 @@ export const CALLS_A_PLACE = 5 + 2 * LADDER_STATIONS;
 /** ALERTS is asked with the round and again 60 seconds on: twice inside one minute at most. */
 export const ALERTS_A_MINUTE = 2;
 /** What a minute asks of the data repo: STORMS and the aurora grid, the list for Pressure and for the Map, two meta files, and the `pres` pictures (the reading and its steps). */
-export const REPO_CALLS_A_MINUTE = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+export const REPO_ROUND_CALLS = 2 + 2 + 2 + (PRESSURE_STEPS + 1);
+/** The layers of the Map whose steps are read off the fields: temperature, wind and cloud. */
+export const MAP_STEP_LAYERS = 3;
+/** The Map at NOW: one meta file and the pictures of its three layers. */
+export const MAP_NOW_CALLS = 1 + MAP_STEP_LAYERS;
+/** One layer stepped: the forecast's meta file and a picture for each step. */
+export const MAP_LAYER_STEP_CALLS = 1 + MAP_STEPS;
+/** The rain layer's own words: its meta file and its two pictures. */
+export const MAP_RAIN_CALLS = 3;
+/** What the Map can ask in one minute (6.6): the read at NOW, each of its three layers stepped, and the rain's cells. Its list is counted with the round's. */
+export const MAP_CALLS_A_MINUTE = MAP_NOW_CALLS + MAP_STEP_LAYERS * MAP_LAYER_STEP_CALLS + MAP_RAIN_CALLS;
+/** What a minute asks of the data repo: the round's calls and the Map's. */
+export const REPO_CALLS_A_MINUTE = REPO_ROUND_CALLS + MAP_CALLS_A_MINUTE;
 export const NWS_HOST = new URL(NWS).host;
 export const DATA_REPO_HOST = new URL(DATA_REPO).host;
 
@@ -845,6 +872,9 @@ function wordsUnder(set: SetValues, view: MapSeen): { words: Record<string, Reco
   return made;
 }
 
+/** The name of a city's note (3.12, `city.condition`) and the layers it is written by. */
+const NOTE_FIELD = 'condition';
+const MAP_LAYER = { temperature: 'temperature', wind: 'wind', cloud: 'cloud' } as const;
 /** The parts of a city that are no reading of an hour: they hold at every step. */
 const CITY_STANDING = ['name', 'lat', 'lon'];
 
@@ -879,6 +909,23 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
     get(name) {
       const city = CITY_NAME.exec(name);
       // At a step other than 0 every chip shows the field's value for that step, or no value (7.6).
+      if (city && city[2] === NOTE_FIELD && layer !== undefined && set.cities[city[1]!] !== undefined) {
+        // The per city note (3.8), by the layer. Rain: the condition words of the place, and for a city under a
+        // warning the kind word and its end. Temperature: "Feels like" and the place's own value, at NOW alone: at a
+        // step a chip shows its forecast value or no value. Wind: "Gusts" and the gust shown. Cloud: the sky word.
+        const id = city[1]!;
+        const of = (field: string): Written | undefined => (step !== 0 ? set.citySteps?.[step]?.[id]?.[field] : set.cities[id]?.[field]);
+        if (layer === MAP_LAYER.temperature) {
+          const feels = step === 0 && (set.saved.includes(id) || id === set.currentPlace) ? set.places.find((p) => p.id === id)?.values['now.feels'] : undefined;
+          return feels ? { text: copy.feelsLike(feels.text), spoken: copy.feelsLike(feels.spoken), raw: feels.raw } : undefined;
+        }
+        if (layer === MAP_LAYER.wind) {
+          const gust = of('gust');
+          return gust ? { text: copy.gusts.short(gust.short ?? gust.text), spoken: copy.gusts.canonical(gust.spoken), raw: gust.raw } : undefined;
+        }
+        if (layer === MAP_LAYER.cloud) return pick(of('sky'));
+        if (step === 0 && set.stormNotes[id] !== undefined) return pick(set.stormNotes[id]);
+      }
       if (city && step !== 0 && !CITY_STANDING.includes(city[2]!)) return pick(set.cities[city[1]!] === undefined ? undefined : set.citySteps?.[step]?.[city[1]!]?.[city[2]!]);
       if (city) return pick(set.cities[city[1]!]?.[city[2]!]);
       // A storm by its id: `storm[kffc-sv-0142].lat` is that storm's `storm.lat`.
