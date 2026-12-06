@@ -1,10 +1,10 @@
 // One control: a real button with a touch target of at least 44 x 44 px
 // centred on what is drawn (SCREENS.md 9), the focus ring, Enter and Space.
 
-import { createContext, useContext, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import { LOOK_VARIABLE, LOOK_WHITE_VARIABLE } from '../type';
 import styles from './controls.module.css';
-import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookAt, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, type LookMove, type PressState } from './look';
+import { GLASS_LOOK_HOVER_VARIABLE, GLASS_LOOK_PRESS_VARIABLE, glassLookAt, HOVER_GLASS_LOOK, HOVER_LOOK, LOOK_AT_REST, lookAt, lookTo, PRESSED_GLASS_LOOK, PRESSED_LOOK, type Look, type LookMove, type PressState } from './look';
 
 export type { PressState } from './look';
 
@@ -54,10 +54,55 @@ export const FocusShown = createContext<string | null>(null);
  */
 export const LookShown = createContext<{ control: string; state: 'hover' | 'pressed' } | null>(null);
 
+/**
+ * The looks the controls wear, by the control's `part`: a control writes its own look's move here as its state
+ * changes, and a part that wears a control's look (`ScreenPart.wears`, src/ui/screens/contract.ts) reads it and
+ * hears of each change, so the two are drawn with one look in one frame. The frame holds one and provides it.
+ */
+export interface LookBook {
+  read(control: string): LookMove;
+  write(control: string, move: LookMove | null): void;
+  listen(heard: () => void): () => void;
+}
+export function createLookBook(): LookBook {
+  const moves = new Map<string, LookMove>();
+  const hearers = new Set<() => void>();
+  return {
+    read: (control) => moves.get(control) ?? LOOK_AT_REST,
+    write(control, move) {
+      if (move === null) moves.delete(control);
+      else moves.set(control, move);
+      for (const heard of hearers) heard();
+    },
+    listen(heard) {
+      hearers.add(heard);
+      return () => void hearers.delete(heard);
+    },
+  };
+}
+export const LooksWorn = createContext<LookBook | null>(null);
+const NOT_HEARD = (): (() => void) => () => undefined;
+
+/**
+ * The look a part wears from the control named (`ScreenPart.wears`): the control's own at this frame, by the same
+ * move at the same motion time, and whole where a capture frame shows the control's look (`look=<control>,<state>`).
+ * With no control named, or outside a frame's book: the look at rest.
+ */
+export function useLookWorn(control: string | undefined): Look {
+  const book = useContext(LooksWorn);
+  const bars = useContext(LookTime);
+  const shown = useContext(LookShown);
+  const read = (): LookMove => (book !== null && control !== undefined ? book.read(control) : LOOK_AT_REST);
+  const move = useSyncExternalStore(book !== null && control !== undefined ? book.listen : NOT_HEARD, read, read);
+  if (control !== undefined && shown !== null && shown.control === control) return shown.state === 'pressed' ? PRESSED_LOOK : HOVER_LOOK;
+  return lookAt(move, bars);
+}
+
 export function Press({ onPress, spoken, current, selected, stop = true, role, style, className, part, glass = false, children }: PressProps) {
   const [state, setPressState] = useState<PressState>('rest');
   const bars = useContext(LookTime);
   const focusShown = useContext(FocusShown);
+  const book = useContext(LooksWorn);
   const move = useRef<LookMove>(LOOK_AT_REST);
   const at = useRef({ state, bars });
   at.current = { state, bars };
@@ -66,8 +111,14 @@ export function Press({ onPress, spoken, current, selected, stop = true, role, s
     if (to === at.current.state) return;
     move.current = lookTo(move.current, at.current.bars, to);
     at.current = { state: to, bars: at.current.bars };
+    // What wears this control's look hears of it in the same frame.
+    if (part !== undefined) book?.write(part, move.current);
     setPressState(to);
   };
+  // A control that goes takes its look out of the book.
+  useEffect(() => () => {
+    if (part !== undefined) book?.write(part, null);
+  }, [book, part]);
   const lookShown = useContext(LookShown);
   const worn = lookShown !== null && lookShown.control === part ? lookShown.state : null;
   const look = worn === 'pressed' ? PRESSED_LOOK : worn === 'hover' ? HOVER_LOOK : lookAt(move.current, bars);
