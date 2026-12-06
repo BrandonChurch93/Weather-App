@@ -27,7 +27,9 @@ import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, search
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
-import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, viewKey, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
+import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, rainCellsOf, viewKey, withRain, type MapRead, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
+
+type RainCells = NonNullable<MapRead['rain']>;
 import { parseStateLines, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
@@ -156,7 +158,7 @@ export interface Source {
   locate(worldMs: number): Promise<'here' | 'location-off' | 'outside-us' | 'source-down'>;
 }
 
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[] } | { failed: string };
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; winds?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[]; rainReader?: () => Promise<RainCells | null>; rainAsked?: boolean } | { failed: string };
 
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
@@ -333,6 +335,22 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** FIELDS of a set in a folder, the `rain` family: the cells the rain headline with no warning in view is judged on (3.11). Read when the Map's rain layer is in view. */
+  const rainFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null): Promise<RainCells | null> => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      if (manifest.instantMs === null) return null;
+      const lines = (): Promise<StateLines | null> =>
+        (stateLines ??= (options.stateLines ?? shippedStateLines)()
+          .then(parseStateLines)
+          .catch(() => null));
+      return await rainCellsOf(lines, manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -349,7 +367,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return;
     }
     const made: SetOptions = { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, folder, shipped, options.shippedBytes ?? null) };
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, folder, shipped, options.shippedBytes ?? null, layer) });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, folder, shipped, options.shippedBytes ?? null, layer), rainReader: () => rainFor(raw, folder, shipped, options.shippedBytes ?? null) });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {
@@ -391,7 +409,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
         mapRead: await mapFor(raw, folder, real, bytes),
       };
-      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, folder, real, bytes, layer) });
+      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, folder, real, bytes, layer), rainReader: () => rainFor(raw!, folder, real, bytes) });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
       held.set(key, { failed: 'authored' });
@@ -499,6 +517,30 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       .catch(() => undefined);
   }
 
+  /**
+   * Live, on Storm: the `wind` layer of the data repo at the centre of each storm's polygon (3.9; 6.6: only what the
+   * screen in view needs). Asked once for a set as it is held; a set read anew asks again. No storm: nothing is called.
+   */
+  function askWinds(key: string, worldMs: number): void {
+    const found = held.get(key);
+    const bytes = outsideBytes;
+    if (!isHeld(found) || outside === null || bytes === null) return;
+    held.set(key, { ...found, winds: 'asked' });
+    const points = stormCentres(found.raw, 'live', { instantMs: worldMs });
+    if (points.length === 0) return;
+    void windsAt(points, worldMs, (file) => outside(`${DATA_REPO}${file}`), (file) => bytes(`${DATA_REPO}${file}`))
+      .then((stormWinds) => {
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        // Left alone mid-read: the wind is asked again later.
+        if (guard.stopped(DATA_REPO_HOST)) return void held.set(key, { ...now, winds: undefined });
+        held.set(key, { ...now, winds: 'read' });
+        readAgain(key, now.made?.instantMs ?? worldMs, { stormWinds });
+        tell();
+      })
+      .catch(() => undefined);
+  }
+
   /** Live, on the Map: the list of the data repo, for the two notes of the map (D49). Asked again when it is 5 minutes old. */
   function askMap(key: string, worldMs: number): void {
     const found = held.get(key);
@@ -517,6 +559,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
 
   /** The reads of the steps under way, by set and layer. */
   const stepsRunning = new Map<string, Promise<void>>();
+  const rainRunning = new Map<string, Promise<void>>();
   /**
    * 6.6: the Map loads the layer in view, the NOW step first, later steps as the time bar reaches them. The first
    * time the Map stands at a step other than 0 on a layer, that layer's steps are read at the headline cities (7.6)
@@ -550,8 +593,38 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return work;
   }
 
+  /**
+   * 6.6 for the rain layer's own words (3.11): the first time the Map stands on its rain layer, the two `rain`
+   * pictures are read and the set is written again with their cells; `onChange` tells when they land. Not read with
+   * the set, so the first load asks for no rain picture. Resolved at once when there is nothing to read.
+   */
+  function loadRain(address: Readonly<Address>): Promise<void> {
+    if (address.route !== 'map' || address.layer !== 'rain') return Promise.resolve();
+    const key = keyOf(address);
+    const found = held.get(key);
+    if (!isHeld(found) || !found.rainReader || found.rainAsked) return Promise.resolve();
+    const running = rainRunning.get(key);
+    if (running) return running;
+    const work = found
+      .rainReader()
+      .catch(() => null)
+      .then((read) => {
+        rainRunning.delete(key);
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        if (read === null) return void held.set(key, { ...now, rainAsked: true });
+        const made: SetOptions = { ...now.made, mapRead: withRain(now.made?.mapRead, read) };
+        held.set(key, { ...now, made, values: setValues(now.raw, now.way, made), rainAsked: true });
+        tell();
+      });
+    rainRunning.set(key, work);
+    return work;
+  }
+
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
-    return loadSet(address, worldMs).then(() => loadSteps(address));
+    return loadSet(address, worldMs)
+      .then(() => loadSteps(address))
+      .then(() => loadRain(address));
   }
 
   function loadSet(address: Readonly<Address>, worldMs?: number): Promise<void> {
@@ -748,6 +821,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!quiet && !loading.has(key) && !alertsRunning && alertsAsked !== null && worldMs - alertsAsked >= ALERTS_REFRESH_MS) askAlerts(key, worldMs);
       if (found.made && Math.floor(worldMs / MINUTE_MS) !== Math.floor((found.made.instantMs ?? worldMs) / MINUTE_MS)) readAgain(key, worldMs);
       if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
+      if (!repoQuiet && address.route === 'storm' && found.winds === undefined) askWinds(key, worldMs);
       if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
     const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}`;
