@@ -61,6 +61,7 @@ describe('the crown of every rain: fine spray and short jets', () => {
   });
   it('takes the flash through light() by a share that is 0 with no flash', () => {
     expect(CROWN.near).toBeGreaterThan(0);
+    expect(CROWN.near).toBeLessThanOrEqual(20); // the lead's ruling of Dec 6, 2:24 PM MT: by night the line is not white dots before the bolt lands
     expect(CROWN_FRAG).toContain('uniform float uCrownNear;');
     expect(CROWN_FRAG).toContain('col += crownLight.nearby * uCrownNear;');
     const pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
