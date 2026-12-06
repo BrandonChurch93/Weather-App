@@ -125,8 +125,8 @@ describe('the small lights enter in a stated order', () => {
     expect(pipeline.indexOf('nearDesks.open({ ring: ringLightsAsked(')).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
     expect(pipeline).toContain('shared: { ...shared, near: nearDesks.deskOf(d.part) }');
     expect(pipeline).toContain('near: nearDesks.count(),');
-    // The flash is entered at the frame's start, with the week's suns by the family's own formula of the frame: the glass reads light() in the mirror pass.
-    expect(pipeline).toContain("if (bolts.length > 0) { setNear(nearDesks.deskOf('light'), bolts); setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg))); }");
+    // The flash is entered at the frame's start while it gives light; the week's suns at every frame's start, by the family's own formula of the frame: the glass reads light() in the mirror pass.
+    expect(pipeline).toContain("    if (bolts.length > 0) setNear(nearDesks.deskOf('light'), bolts);\n    setNear(nearDesks.deskOf('platforms'), sunLights(frame, fireShare(sunAt.altitudeDeg)));\n");
     expect(pipeline.indexOf("setNear(nearDesks.deskOf('light'), bolts)")).toBeLessThan(pipeline.indexOf('ringsNow(); call(\'stamp\', rtRings, true);'));
   });
 });
