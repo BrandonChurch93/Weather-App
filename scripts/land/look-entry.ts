@@ -24,14 +24,31 @@ const RELIEFS: Record<string, Partial<LandReading>> = {
   first: { band: undefined },                                // the first kind: ridges over a broad base
   flat: { baseShare: 0, band: { ...BAND, share: 0 } },       // no relief at all: the lines alone
 };
+// `mesh=n`: the mesh's coarse step in texels of the country picture (a finer picture keeps the same lattice by a larger step);
+// `fine=k`: a set `k` times as fine as the settings' is read by the same kilometres: every width of the reading that carries the
+// broad shape goes by `k` (the base, the wide band, the mesh's and the coast's softening, the shortest crest, the ground near a
+// crest, the lines' bell and the shore's line), and the widths that carry the grain stay in texels (the narrow band, the crests'
+// finding, lip and flank), which is where a finer set shows. For the look of the phone's relief (the lead's ask B of Dec 6).
+const fineTry = Number(asked.get('fine') ?? 0), meshTry = Number(asked.get('mesh') ?? 0);
+const byFine = (k: number): { reading: LandReading; lines: typeof TOP_PICTURE; stepTexels: number } => {
+  const r = LAND_READING, band = r.band, crest = band.crest;
+  return {
+    reading: { ...r, baseTexels: r.baseTexels * k, ridgeOverTexels: r.ridgeOverTexels * k, meshTexels: r.meshTexels * k, coastTexels: r.coastTexels * k,
+      band: { ...band, wideTexels: band.wideTexels * k, crest: { ...crest, shorterTexels: crest.shorterTexels * k, near: { ...crest.near, texels: crest.near.texels * k } } } } as LandReading,
+    lines: { ...TOP_PICTURE, bellTexels: TOP_PICTURE.bellTexels * k, shoreAtTexels: TOP_PICTURE.shoreAtTexels * k } as unknown as typeof TOP_PICTURE,
+    stepTexels: 8 * k,
+  };
+};
 const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
 const trial = {
+  ...(fineTry > 0 ? byFine(fineTry) : {}),
+  ...(meshTry > 0 ? { stepTexels: meshTry } : {}),
   ...(reliefTry ? { reading: { ...LAND_READING, ...(RELIEFS[reliefTry] ?? (JSON.parse(reliefTry) as Partial<LandReading>)) } } : {}),
   ...(linesTry ? { lines: { ...TOP_PICTURE, ...(JSON.parse(linesTry) as object) } } : {}),
 };
 const nightTry = asked.get('night');
 const look: Partial<LandGiven> = {
-  ...(reliefTry || linesTry ? { trial } : {}),
+  ...(reliefTry || linesTry || fineTry > 0 || meshTry > 0 ? { trial: trial as LandGiven['trial'] } : {}),
   ...(asked.get('top') === 'plain' ? { plain: true } : {}),
   ...(lineTry ? { line: JSON.parse(lineTry) as number[] } : {}),
   ...(tried ? { dress: JSON.parse(tried) } : {}),

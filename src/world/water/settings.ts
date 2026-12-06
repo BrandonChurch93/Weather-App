@@ -512,6 +512,18 @@ export const WATER = {
   // image, which on iPad falls on the plates' row, was read tight between and beside the plates: a bright wobbling
   // shape right of SUN's plate.)
   tightEdge: 0.15,
+  // The near sea's calm and the column's own width (the lead's rulings of Dec 6, 12:29 and 1:09 PM MT, 2a and 2b).
+  // `nearCalm`: from the eye to behind the plates (whole to `behind[0]` of the plates' depth, none by `behind[1]`)
+  // the share of the sky the water gives back swings with the wave's slope by 1 - `share` of the whole swing; 0
+  // with the camera close and under a steep camera. With the whole swing each wave's far face stood as a long
+  // light streak across the lower third. MEASURED on Desktop Now, frame 240 (the streak relief: the sd of the level
+  // less its mean over 21 rows, x 561..600, y 1335..1435): the picture 1.80, before 3.96, with share 0.7 1.37, 0.6
+  // 1.61, 0.55 1.70.
+  // `columnOwn`: before the plates the soft column stands under its plate's own width, taken along the eye's ray
+  // (whole within `wide[0]` of the plate's radius from its middle, down to `strip` of itself by `wide[1]`), so the
+  // warm stands under its own body and does not wash into the strip between two plates. 0 with the camera close.
+  nearCalm: { share: 0.55, behind: [1.1, 1.7] as [number, number] },
+  columnOwn: { wide: [0.45, 0.95] as [number, number], strip: 0.25 },
   // METHOD 3: the softness comes from a blurred level of the mirror, read four times (D95). Each read takes the
   // level of the mirror whose texel is the step between two reads times `columnSoft`, so the reads join into one
   // soft column with no streak and no dot. FITTED by eye to approved Desktop 01 Now and iPhone 01 Now.
