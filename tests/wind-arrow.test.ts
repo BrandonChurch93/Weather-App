@@ -6,7 +6,7 @@ import type { AppConfig, Layout } from '../src/core/config';
 import { stageFrame } from '../src/scenes';
 import { cameraConfig } from '../src/scenes/camera';
 import type { SceneValues } from '../src/scenes/contract';
-import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_LENGTH_SHARE } from '../src/scenes/instruments.settings';
+import { ARROW_HEAD_LENGTH_SHARE, ARROW_HEAD_WIDTH_SHARE, ARROW_HUB_EAST_SHARE, ARROW_LENGTH_SHARE } from '../src/scenes/instruments.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
 
@@ -35,6 +35,22 @@ describe('Wind\'s arrow', () => {
       expect(Math.abs(head.box![0] * px - APPROVED_PX.headWidth), layout).toBeLessThanOrEqual(WITHIN_PX);
       expect(arrow.box![1]).toBeCloseTo(ring * ARROW_LENGTH_SHARE, 12);
       expect(head.box).toEqual([ring * ARROW_HEAD_WIDTH_SHARE, ring * ARROW_HEAD_LENGTH_SHARE, arrow.box![2]]);
+    }
+  });
+
+  it('turns about the ring\'s hub where the pictures have it: west of the outline\'s middle on Desktop and iPad, on it on iPhone', () => {
+    /** The hub (the arrow's middle) east of the outline's middle on approved 04, px, and the outline's width there. */
+    const approved: Record<Layout, { east: number; ring: number }> = { desktop: { east: -27.5, ring: 479 }, ipad: { east: -29, ring: 495 }, iphone: { east: 0, ring: 216 } };
+    const ringWidth = cameraConfig(config).heroes.instrumentRing.widthM;
+    for (const layout of LAYOUTS) {
+      for (const fromDeg of [270, 0, null]) {
+        const { ring, arrow } = partsOf(layout, fromDeg);
+        const east = arrow.at.position[0] - ring.at.position[0];
+        expect(east, layout).toBeCloseTo(ringWidth * ARROW_HUB_EAST_SHARE[layout], 12);
+        expect(Math.abs((east / ringWidth) * approved[layout].ring - approved[layout].east), layout).toBeLessThanOrEqual(WITHIN_PX);
+        expect(arrow.at.position[1], layout).toBe(ring.at.position[1]);
+        expect(arrow.at.position[2], layout).toBe(ring.at.position[2]);
+      }
     }
   });
 

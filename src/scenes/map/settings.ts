@@ -7,13 +7,13 @@ import type { Layout } from '../../core/config';
 /**
  * The land's rim: the far points of the lower 48 the stand-in slab's box is sized and placed by, degrees, east and north positive, to
  * a hundredth of a degree (STATED from the map, not measured on the pictures): Cape Alava, Cape Mendocino, the Northwest Angle, Maine's north tip, West
- * Quoddy Head, Ballast Key, Texas' south tip and the border's west end at the Pacific. The box is as wide as `camera.map.slabWidthM`
- * and as deep as the rim is in the slab's own turned frame at that width (it was 0.47 of the width, MOTION 12.7's 415 px under a camera
- * at 45 degrees; the pitch has been 60 since D150 and the box stood 512 px deep where the land is 436). One rigid size on the three
- * layouts (SP35); a layout places it: its far edge on the rim's northmost point as that layout's land has it (`mapGround`), its middle
- * west to east on the land's. The config's width is coast to coast, Cape Alava to West Quoddy Head; Cape Mendocino stands west of Cape
- * Alava in the turned frame, so the rim is wider than coast to coast and stands past the box west and east alike (MEASURED by `tests/map-slab.test.ts`: 0.03 m a
- * side on Desktop, 0.06 on iPad, about 10 and 18 px; on iPhone the box is the wider).
+ * Quoddy Head, Ballast Key, Texas' south tip and the border's west end at the Pacific. The box is the rectangle that holds the rim in
+ * the slab's own turned frame: one rigid size on the three layouts (SP35), since the land is `camera.map.slabWidthM` coast to coast
+ * on every one (the second reading, `LAND_ON_STAGE`); a layout only places it. The config's width is coast to coast, Cape Alava to
+ * West Quoddy Head; Cape Mendocino stands west of Cape Alava in the turned frame, so the rim's rectangle is wider than coast to coast:
+ * 3.213 by 1.401 m (MEASURED by `tests/map-slab.test.ts`). Until 7:03 PM MT on Dec 5, 2026 the box was the config's width with the
+ * rim's shape (3.0 by 1.308 m) on a land each layout scaled; at the land's whole size that box leaves San Francisco's dot 20 px west
+ * of it on Desktop and iPad and Miami's on its near edge.
  */
 export const LAND_RIM_DEG: readonly { lat: number; lon: number }[] = [
   { lat: 48.16, lon: -124.73 },
@@ -93,7 +93,7 @@ export const VIEW_WIDTH_DEG = { least: 3, most: 62 } as const;
 /**
  * The width of the opening view of each layout, in degrees of longitude: the width `address.view` would name for the rest camera of
  * MOTION 12.7. Desktop and iPad open on the lower 48 states, R23's widest view; iPhone opens on the region round the place, and its
- * 393 px at Denver's row cross 0.985 m, where the land's 57.78 degrees stand 2.17 m wide (`LAND_ON_STAGE`): 26 degrees (worked from
+ * 393 px at Denver's row cross 1.364 m, where the land's 57.78 degrees stand 3.0 m wide (0.985 of 2.17 m before the second reading, `LAND_ON_STAGE`): 26 degrees (worked from
  * `camera.map`, not measured on a picture). A view half as wide stands the camera half as far along the same line of sight.
  */
 export const REST_VIEW_WIDTH_DEG: Readonly<Record<Layout, number>> = { desktop: 62, ipad: 62, iphone: 26 };
@@ -111,9 +111,17 @@ export const LAND_DEPTH_SHARE = 0.7245;
 /** FITTED: the land's turn about the vertical on the stage, degrees. With the central meridian east of the land's middle the far edge still falls to the right. */
 export const LAND_TURN_DEG = 4.92;
 /**
- * FITTED, per layout: the land's width coast to coast as a share of `camera.map.slabWidthM`, and where Denver stands on the stage, metres
- * east (x) and toward the camera (z) of the origin under the cloud. On iPhone the land is drawn smaller than its cloud's scale gives the
- * slab (the lead's D149: the slab's scale and the sculptures' scale are two numbers there).
+ * FITTED, per layout: the land's width coast to coast as a share of `camera.map.slabWidthM` as the picture draws it at the cloud's
+ * scale, and where Denver stands at that scale, metres east (x) and toward the camera (z) of the origin under the cloud. On iPhone the
+ * land is drawn smaller than its cloud's scale gives the slab (the lead's D149: the slab's scale and the sculptures' scale are two
+ * numbers there).
+ *
+ * How the stage takes it (the second reading, the lead's order of Dec 5, 2026, 7:03 PM MT): the land is whole and rigid, the config's
+ * width on every layout (SP35), and the camera stands `sightM` over this share from it: 3.21, 4.40 and 3.09 m on Desktop, iPad and
+ * iPhone against `sightM` 3.06, 4.26 and 2.23. Denver's place is this one over the share. The sculptures keep `sightM`: each is raised
+ * on the rest camera's line of sight (`mapRaised`), Denver's cloud about 0.13, 0.12 and 0.74 m higher than on the first reading. Every
+ * point of the land, the cloud and the cells are drawn where the first reading drew them at the opening view; the slab's box alone is
+ * drawn smaller, by the share.
  *
  * The fit (Dec 5, 2026, 8:05 AM MT): the chips' dots read by machine on approved Desktop 09, iPad 09 and iPhone 09 (the white discs'
  * centres, about 0.5 px; the table is in `tests/map-cities.test.ts`), least squares through the config's cameras with

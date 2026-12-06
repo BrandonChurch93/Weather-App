@@ -683,3 +683,46 @@ The two rows left open, measured (item 5). Neither is changed by this head: the 
 | Sun, iPad 07: the sun's body, west to east and top to bottom | 966 to 1052 and 529 to 616 (with its rays 926 to 1085 and 485 to 655) | the same code, not redrawn | 933 to 1075 and 509 to 650 |
 
 The approved column is read on a grid of 10 px, about 2 px either way; this head's is by machine on drawn stills. What stands out: the staged sun's disc (142 px) is between the picture's body (86 px) and its rays (159 px), its middle 5 px west and 8 px low of the picture's (1004, 580 against 1009, 572); the picture's right leg is wider than its left, the staged legs are one width.
+
+## 19. The lead's order of Dec 5, 2026, 7:03 PM MT
+
+Three things, each with three columns: approved / main `6f684392` (join 27; its stage is this branch's `ce89cf9c`) / this head. CSS px, frame 240, `ui=0`; main and this head by machine on drawn stills, the approved column read on grids (the Map's is MOTION 12.7's reading).
+
+The Map's second reading, staged on the three layouts by one rule (`LAND_ON_STAGE`, `mapRaised`). The land is whole and rigid, `camera.map.slabWidthM` coast to coast on every layout; the rest camera stands `sightM` over the layout's share from Denver's spot on it (3.214, 4.396 and 3.089 m on Desktop, iPad and iPhone; `sightM` is 3.06, 4.26 and 2.23); Denver's cloud and the storm cells are raised on the rest camera's line of sight, so each keeps its own distance from the camera and its drawn size (the cloud's foot 0.134, 0.118 and 0.744 m over the land and 0.077, 0.068 and 0.429 m toward the camera). Every point of the land is seen where the first reading had it (`tests/map-cities.test.ts` passes unchanged), and the cloud is drawn in the same px as on main (409 to 630, 333 to 544 and 61 to 330). The stand-in slab's box is the rectangle that holds the rim, 3.213 by 1.401 m on the three layouts. It was 3.0 by 1.308 m; at the land's whole size that box leaves San Francisco's dot 20 px west of it on Desktop and iPad (computed), so the box holds the whole rim instead.
+
+| The Map's slab | approved 09 | main | this head |
+|---|---|---|---|
+| Desktop, west to east | 176 to 1188 | 110 to 1291 | 125 to 1322 |
+| Desktop, far edge to near | 241 to 676 | 214 to 719 | 244 to 683 |
+| iPad, west to east | 97 to 1102 | 49 to 1160 | 55 to the frame's edge (1193) |
+| iPad, far edge to near | 272 to 711 | 234 to 722 | 273 to 709 |
+| iPhone, far edge at the frame's left and right | 301 and 337 | 230 and 250 | 298 and 304 |
+| iPhone, near edge at the left and right | the land ends at 537 at the left; Texas' tip at 691 | 744 and 773 | 671 and 677 |
+
+Against the head before (`3a8b0fec`: Desktop 138 to 1308 by 244 to 674, iPad 77 to 1187 by 272 to 695, iPhone's near edge 817 and 827): iPhone's near edge rises 146 px to within 20 px of Texas' tip, iPad's near edge comes within 2 px, and the box is 13 to 22 px wider a side on Desktop and iPad, which is the rim's own rectangle. What a rectangle cannot do stays: the east side past Florida (the lead's ruling c), the straight far edge, and on iPhone the land's west part ending at 537 where the box runs to 671.
+
+Wind's arrow about the hub (`ARROW_HUB_EAST_SHARE`): the pictures see the ring turned on Desktop and iPad, so its hub stands west of its outline's middle; the stand-in ring faces the camera, so the arrow is moved and the ring is not.
+
+| Wind's arrow, tail to tip | approved 04 | main | this head |
+|---|---|---|---|
+| Desktop (ring 610 to 1089; staged 603 to 1090) | 657 to 985 | 710 to 983 | 652 to 985 |
+| iPad (ring 585 to 1080; staged 588 to 1074) | 635 to 972 | 695 to 968 | 636 to 970 |
+| iPhone (ring 87 to 303; staged 89 to 299) | its tip at 265, its tail under the vapour, not read | 136 to 253 | 124 to 266 |
+
+Left: the picture's arrow lies about 4 degrees off level on Desktop (tail at row 458, tip at 436, the turned ring again); the staged arrow is level at row 440.
+
+Sun's disc and legs (`ARCH_SUN_SHARE` 0.2 to 0.215, `ARCH_LEG_SHARE` 0.05 to 0.06). The staged disc stands for the sun with its rays.
+
+| Sun | approved 07 | main | this head |
+|---|---|---|---|
+| Desktop, the arch's outer edges | 498 to 1212 | 497 to 1212 | 498 to 1212 |
+| Desktop, legs at the water, left and right | 40 and 47 | 35 and 35 | 42 and 42 |
+| Desktop, the sun with its rays | 997 to 1152 by 478 to 640 | 1004 to 1144 by 497 to 637 | 998 to 1150 by 487 to 637 |
+| iPad, the arch's outer edges | 419 to 1147 | 422 to 1143 | 421 to 1144 |
+| iPad, legs at the water, left and right | 41 and 50 | 34 and 34 | 43 and 43 |
+| iPad, the sun with its rays (its body alone 966 to 1052) | 926 to 1085 by 485 to 655 | 933 to 1075 by 509 to 651 | 928 to 1081 by 498 to 651 |
+| iPhone, legs and the sun | not read | 15 and 13; 254 to 309 | 16 and 16; 252 to 310 |
+
+Left: the picture's right leg is wider than its left (the arch seen turned); the staged legs are one width between the two. The rays reach 9 to 13 px higher than the staged disc's top.
+
+Tests: `tests/map-slab.test.ts` (the land one size, the camera's two distances, the cloud on the line, every raised point seen where its ground point is), `tests/wind-arrow.test.ts` (the hub's place on the three layouts).

@@ -1,10 +1,16 @@
 // Named settings the instrument pages' stand-ins share. Starting numbers.
 
+import type { Layout } from '../core/config';
+
 /** A stand-in ring's depth as a share of its width. */
 export const RING_DEPTH_SHARE = 0.08;
 
-/** The arch's legs and its beam, as shares of the arch's width, and its depth. */
-export const ARCH_LEG_SHARE = 0.05;
+/**
+ * The arch's legs and its beam, as shares of the arch's width, and its depth. The leg is MEASURED on approved 07 at the water, about
+ * 3 px either way: Desktop 40 and 47 px (left and right) on an arch 714 px wide, iPad 41 and 50 on 728. The pictures see the arch
+ * turned, its right leg nearer and so wider; the stand-in faces the camera and has one width, between the two (it was 0.05, 36 px).
+ */
+export const ARCH_LEG_SHARE = 0.06;
 export const ARCH_DEPTH_SHARE = 0.05;
 /** The straight pieces the stand-in arch's half ellipse is made of. */
 export const ARCH_PIECES = 24;
@@ -17,9 +23,10 @@ export const ARCH_PIECES = 24;
  * path). Its path is a half ellipse inside the arch: `ARCH_SUN_ACROSS_SHARE` of the arch's half width either way and `ARCH_SUN_UP_SHARE`
  * of the arch's height up from the sun resting on the water. MEASURED on Desktop 07 with a grid, about 10 px either way (the floor round
  * R4 blockout, fault 15): an arch 717 px wide and 385 px high about column 856, the sun 153 px wide with its rays at (1076, 558), which
- * is 0.61 of the half width across and 0.25 of the height up at 0.947 of the day.
+ * is 0.61 of the half width across and 0.25 of the height up at 0.947 of the day. The width is the sun's with its rays, read again on
+ * a grid of 10 px (about 3 px either way): 155 px of 714 on Desktop 07 and 159 of 728 on iPad 07 (its body alone 86); it was 0.2.
  */
-export const ARCH_SUN_SHARE = 0.2;
+export const ARCH_SUN_SHARE = 0.215;
 export const ARCH_SUN_NO_VALUE_SHARE = 0.5;
 export const ARCH_SUN_ACROSS_SHARE = 0.62;
 export const ARCH_SUN_UP_SHARE = 0.39;
@@ -34,6 +41,14 @@ export const ARROW_LENGTH_SHARE = 0.685;
 export const ARROW_THICK_SHARE = 0.012;
 export const ARROW_HEAD_LENGTH_SHARE = 0.13;
 export const ARROW_HEAD_WIDTH_SHARE = 0.098;
+/**
+ * Wind: where the arrow's middle (the ring's hub, which it turns about) stands east of the middle of the ring's outline, as a share of
+ * the ring's width. The pictures see the ring turned on Desktop and iPad, its near side at the right, so its hub is drawn west of its
+ * outline's middle; the stand-in ring faces the camera, so the arrow is moved and the ring is not. MEASURED on approved 04, about 4 px
+ * either way: Desktop the outline 610 to 1089 and the hub at 822 (27.5 px west of 849.5), iPad the outline 585 to 1080 and the arrow
+ * 635 to 972 (its middle 29 px west of 832.5), iPhone the ring face on (87 to 303) and the arrow about its middle.
+ */
+export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop: -0.057, ipad: -0.058, iphone: 0 };
 
 /** Pressure (SCREENS R20): the needle stands straight up at this pressure, turns this many degrees an inch, and stops this far either way. */
 export const NEEDLE_UP_INHG = 29.92;
