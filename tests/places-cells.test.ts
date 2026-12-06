@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
 import type { WorldFormat, WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { BASE_OVER_CELL_PX } from '../src/scenes/places/settings';
+import { BASE_OVER_CELL_PX, DOME_WEATHER_DEPTH_SHARE, PLATE_THICK_M } from '../src/scenes/places/settings';
+import { standInThin } from '../src/world/standin';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { config, LAYOUTS } from './camera-shared';
 
@@ -64,5 +65,35 @@ describe('the Places bases stand clear above their cells (fault 61)', () => {
     const width = config.sizes.iphone.width * 1.2;
     const wide = frameOf({ layout: 'iphone', width, places: { cells: [{ id: 'denver-co', x: 24, y: 685 * 1.2, width: 200, height: 77 }] } });
     expect(footRow(wide, 'places.plate.0')).toBeCloseTo((685 - BASE_OVER_CELL_PX) * 1.2, 6);
+  });
+
+  it('the weather in each dome stands in two boxes of one part: the body the showcase\'s width, the fall from its base to the plate\'s top (the lead\'s ruling of Dec 6, 2026, 6:20 AM MT)', () => {
+    for (const layout of LAYOUTS) {
+      const frame = frameOf({ layout });
+      const domes = frame.objects.filter((one) => /^places\.dome\.\d+$/.test(one.id));
+      expect(domes.length).toBeGreaterThan(0);
+      for (const dome of domes) {
+        const body = frame.objects.find((one) => one.id === `${dome.id}.weather`)!;
+        const fall = frame.objects.find((one) => one.id === `${dome.id}.fall`)!;
+        expect([body.part, body.values.piece, fall.part, fall.values.piece]).toEqual(['dome-weather', 'body', 'dome-weather', 'fall']);
+        // MOTION 12.6: the weather inside is the 0.60 m showcase, 0.70 of the dome's 0.84 m; one real size on the three layouts.
+        expect(body.box[0]).toBe(config.world.sculptureWidthM);
+        expect(body.box[0] / dome.box[0]).toBeCloseTo(0.6 / 0.84, 9);
+        expect(body.box[2]).toBeCloseTo(config.world.sculptureWidthM * DOME_WEATHER_DEPTH_SHARE, 12);
+        // The fall: under the body on its axis, from the body's base down to the plate's top, and no wider than the body.
+        expect([fall.at.position[0], fall.at.position[2]]).toEqual([body.at.position[0], body.at.position[2]]);
+        expect(fall.at.position[1] + fall.box[1] / 2).toBeCloseTo(body.at.position[1] - body.box[1] / 2, 12);
+        expect(fall.at.position[1] - fall.box[1] / 2).toBeCloseTo(PLATE_THICK_M, 12);
+        expect(fall.values.gapM).toBeCloseTo(fall.box[1], 12);
+        expect(fall.box[0]).toBeLessThanOrEqual(body.box[0]);
+        // Both inside the glass: the body's top under the dome's, the two no wider than it.
+        expect(body.at.position[1] + body.box[1] / 2).toBeLessThan(dome.at.position[1] + dome.box[1] / 2);
+        expect(body.box[0]).toBeLessThan(dome.box[0]);
+        // The stand-in draws the body solid and the fall as air (its corners), so no pillar stands under a sun or a moon.
+        expect(standInThin(body)).toBeNull();
+        expect(standInThin(fall)).toBeGreaterThan(0);
+        expect(body.values.kind).toBeNull();
+      }
+    }
   });
 });
