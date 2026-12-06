@@ -133,7 +133,17 @@ describe('the small icons of a screen', () => {
         expect(icons.map((icon) => [icon.id, icon.code, icon.state, icon.phase]), `${page} ${layout}`).toEqual([['title:glyph', code, page === 'moon' ? 'mirrored' : 'rest', 1]]);
         const title = boxOf(partsOf(props).get('title')!, props);
         const side = layout === 'desktop' || layout === 'ipad' ? 20 : 18;
-        expect(icons[0]!.rect, `${page} ${layout}`).toEqual({ x: title.x, y: title.y, width: side * (layout === 'short' || layout === 'glance' ? 1 : props.frame.s), height: side * (layout === 'short' || layout === 'glance' ? 1 : props.frame.s) });
+        const whole = side * (layout === 'short' || layout === 'glance' ? 1 : props.frame.s);
+        if (page === 'humidity') {
+          // The drop of the pictures (Desktop 05, iPad 05, iPhone 05): 0.8 of the box, its middle 0.2 of the box left of the box's middle, level with it.
+          const rect = icons[0]!.rect;
+          expect(rect.width, `${page} ${layout}`).toBeCloseTo(whole * 0.8, 6);
+          expect(rect.height, `${page} ${layout}`).toBeCloseTo(whole * 0.8, 6);
+          expect(rect.x + rect.width / 2, `${page} ${layout}`).toBeCloseTo(title.x + whole / 2 - whole * 0.2, 6);
+          expect(rect.y + rect.height / 2, `${page} ${layout}`).toBeCloseTo(title.y + whole / 2, 6);
+          continue;
+        }
+        expect(icons[0]!.rect, `${page} ${layout}`).toEqual({ x: title.x, y: title.y, width: whole, height: whole });
       }
     }
     // SCREENS 4: left 50, top 124 on Desktop; 44, 118 on iPad; 20, 120 on iPhone (the top follows R02 on a frame with no inset).

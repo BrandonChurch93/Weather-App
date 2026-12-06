@@ -10,8 +10,12 @@ import { regionByCells, regionOfCity, regionWords, type StateLines } from './reg
 import * as u from './units';
 import type { Written } from './values';
 
-/** 7.6: the eleven anchor cities, by place id. */
-export const ANCHOR_CITIES = ['denver-co', 'atlanta-ga', 'phoenix-az', 'chicago-il', 'new-york-ny', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'] as const;
+/**
+ * 7.6: the eleven anchor cities, by place id, in the order they are tried for a chip. R24 names them as a set; the
+ * order inside it is fitted to the approved maps: New York stands before Chicago, so that where the two cannot both
+ * stand (the iPad's wind map) New York is the one drawn.
+ */
+export const ANCHOR_CITIES = ['denver-co', 'atlanta-ga', 'phoenix-az', 'new-york-ny', 'chicago-il', 'seattle-wa', 'miami-fl', 'dallas-tx', 'los-angeles-ca', 'san-francisco-ca', 'minneapolis-mn'] as const;
 /** 7.6: every place of this many people or more is a headline city. */
 export const HEADLINE_POPULATION = 250000;
 /** 3.11: "Heat in {region}." from this temperature on, in degrees Fahrenheit. */

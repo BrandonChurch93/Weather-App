@@ -16,7 +16,7 @@ import type { Staged } from '../scenes/contract';
 import type { Beats } from './clock';
 import { MOVES, hourMove, kindShortMove, moveState, reducedMove, screenMove, sizeMove, type MoveSpec, type MoveState } from './moves';
 import { MAX_RUNNING_MOVES, MINUTES_PER_HOUR } from './settings';
-import { stageMove, travelPlace, type StagedMove } from './stageMove';
+import { changedHands, stageMove, travelPlace, type StagedMove } from './stageMove';
 
 /** A state a move starts or ends in: the address, and the layout the frame has. */
 export interface Shown {
@@ -156,6 +156,31 @@ export function moverNumber(mover: Mover, nowBars: MotionBars, of: (shown: Shown
     value = value === to ? value : value + (to - value) * place;
   }
   return value;
+}
+
+/** A place on the earth as a frame carries it (the seam's `WorldPlace`, src/core/frame.ts): its name and its numbers. */
+export interface PlaceAt { id: string; latDeg: number; lonDeg: number; heightM: number; utcOffsetMinutes: number }
+/**
+ * The place of the frame through the moves (kit/spec/MOTION.md, 9.2, M11: nothing is cut or reset). Its numbers (where it
+ * stands on the earth, its height, its clock's offset) glide with the sky as world time does (`moverNumber`), so the light
+ * never steps: at the start of a move the place is the left state's own, at its end the arrived one's. Its name cannot
+ * ease: it changes hands where a word does (`changedHands`).
+ */
+export function moverPlace(mover: Mover, nowBars: MotionBars, of: (shown: Shown) => PlaceAt): PlaceAt {
+  const number = (read: (place: PlaceAt) => number): number => moverNumber(mover, nowBars, (shown) => read(of(shown)));
+  let id = of(mover.shown).id;
+  for (const leg of mover.legs) {
+    const state = legState(leg, nowBars);
+    // Under reduced motion the frame is the arrived one whole as soon as the fade has begun (`stageMove`): so is its place.
+    if (state.done || (state.move === 'reduced-fade' ? state.share > 0 : changedHands(state))) id = of(leg.to).id;
+  }
+  return {
+    id,
+    latDeg: number((place) => place.latDeg),
+    lonDeg: number((place) => place.lonDeg),
+    heightM: number((place) => place.heightM),
+    utcOffsetMinutes: number((place) => place.utcOffsetMinutes),
+  };
 }
 
 /** The newest move running at this motion time, for the interface's own parts. Null when none runs. */
