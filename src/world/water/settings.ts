@@ -84,7 +84,7 @@ export const CROWN = {
   // The crown's own light, through light(): the share of the sun a bead's glint shows (a splash is white where the
   // low sun strikes it), the share of that the dimmest bead still shows (a bead of spray is a ball of water: it
   // throws a glint of the sun from wherever it stands), and the share of the sky's fills the broken water scatters.
-  sun: 3.5, sunAll: 0.3, sky: 8.0,
+  sun: 3.5, sunAll: 0.45, sky: 8.0,
   // The sun's glint on a blob or a bead (the picture's crowns are pale broken water with small warm glints, not flat
   // white): `wide`: the glint's radius as a share of the part's own; `at`: where it stands from the part's middle,
   // toward the sun's side and up, as shares of the part's radius. Outside it the part shows `sunAll` of the sun.
@@ -115,11 +115,25 @@ export const CROWN = {
   // the middle of its place, as a share of the place; `warm`: the most of the sun's glint a bead of the plume shows
   // (the plume is pale, with a warm bead here and there: all glint, it read as a cloud of orange dots).
   burst: {
-    parts: 8, blobs: 3, outMS: [0.04, 0.15], upShare: [0.6, 0.95], highShare: 0.3, highUp: 0.8, highMost: 1.0, highOut: 0.5,
-    sizeM: [0.0006, 0.0012], tilt: 0.5, dim: 0.22, most: 0.75,
-    fine: { cellMS: 0.07, share: 0.28, outMS: 0.18, sizeM: [0.0004, 0.0008], cover: [0.01, 0.06], stray: 0.5, warm: 0.4 },
-    blobWide: [0.5, 0.9], blobTall: [1.2, 2.0], blobOutMS: 0.045, blobUp: [0.05, 0.25], blobApart: 0.45, uneven: 0.35, blobFade: 0.5,
+    // THE LEAD'S RULING of Dec 6, 11:16 AM MT (from thunderstorm's close-up and the approved Rain With a Rainbow,
+    // box x 900..2000, y 1360..1560): in both pictures a landing is one or two small bright jets standing on a short
+    // dark ridge, with fine bright specks of 1 to 3 px flung about them in a band along the water's line, a few
+    // higher. No blob in either. So for every rain: the beads a quarter of their old size (0.0006 to 0.0012 m) with
+    // a hard edge (`hard`: the share of a bead's radius inside which it is whole) and never under `leastPx` of a
+    // pixel in radius (a bead under a pixel greys out); their rise 0.55 of the old; the fine spray's field twice as
+    // fine each way, `share` of its places at the water's line holding a bead and `high` of that above `low` of the
+    // crown's top speed (least and most: a few are flung higher), bright (`cover`); and the tall blobs become the
+    // jets: two, thin (`blobWide`) and tall (`blobTall`).
+    parts: 8, blobs: 2, outMS: [0.04, 0.15], upShare: [0.33, 0.52], highShare: 0.3, highUp: 0.44, highMost: 0.55, highOut: 0.5,
+    sizeM: [0.00024, 0.00052], tilt: 0.5, dim: 0.5, most: 0.95, hard: 0.55, leastPx: 0.75,
+    fine: { cellMS: 0.035, share: 0.75, high: 0.08, low: [0.15, 0.4] as [number, number], outMS: 0.18, sizeM: [0.00022, 0.00048], cover: [0.15, 0.95], stray: 0.5, warm: 1.0 },
+    blobWide: [0.16, 0.3], blobTall: [1.8, 3.4], blobOutMS: 0.045, blobUp: [0.05, 0.25], blobApart: 0.45, uneven: 0.35, blobFade: 0.5,
   },
+  // The share of light()'s nearby lights the broken water shows while a flash runs (the pipeline sets `uCrownNear`
+  // to this then and to 0 otherwise, as it does the glass's `nearLine`: so no trace of the week's suns, which stand
+  // in `nearby` too, is in a crown). The flash's own level is low on purpose (LIGHTNING.rgb, D11) and each seat that
+  // is to brighten shows it by its own share, large for it. By eye on thunderstorm's close-up.
+  near: 60.0,
   // The smallest drop that raises a crown, in mm. FITTED to Desktop 01 with the rain off as the base
   // (tests/rain-measure.mjs --crowns --base): the picture holds eight bursts over 0.3 of white in the two windows
   // of sea under the cloud; at 1.6 mm and over (one drop in twenty-eight) ours held three, at 1.4 mm and over (one
