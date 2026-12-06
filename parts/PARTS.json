@@ -283,7 +283,7 @@
     },
     {
       "name": "today-night-moon",
-      "unit": "rainbow",
+      "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/crescent.ts",
       "sha256": "b78e01fea9a04d652cd6c5e4d6865bdef4444561bcef72fc5fee5719fbcc7545",
@@ -291,11 +291,11 @@
     },
     {
       "name": "unbuilt-code-bead",
-      "unit": "rainbow",
+      "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/bead.ts",
       "sha256": "5ca834235a57d4699adc4e247f57996b4982039aa1a5aa90e2d4a30a81d326c6",
-      "says": "STAND-IN. A plate is never empty: every code of I01 to I29 the family has not built (it builds I01, I03, I12 and I17, and I06 has the stand-in today-night-moon) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built."
+      "says": "STAND-IN. A plate is never empty: every code of I01 to I29 the family has not built (it builds I01, I03, I12 and I17, and I06 has the stand-in today-night-moon) draws one clear bead of the family's small glass over its plate, the same for all of them, lit by light() alone. It says nothing of the weather and is no icon of icons/platform; a code leaves it when its own make is built. The lead's reading on the merge (Dec 6, 2026, 1:27 AM MT): the icon codes are 39, I01 to I39 (kit/00-README.md); the list here stops at I29, so I30 to I39 still draw nothing on a plate (fault 92, open)."
     },
     {
       "name": "place-at",
