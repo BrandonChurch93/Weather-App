@@ -18,6 +18,14 @@
       "says": "World time is turned into the local hour with one fixed offset (Denver in summer) until src/data/ gives each place its own clock."
     },
     {
+      "name": "page-icon",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "index.html",
+      "sha256": "991aa51fa0fb8c2ad43e0a66422f2e6b26dcc1099c6a76f997f441ba839411da",
+      "says": "The page's own icon (O28). Stand-in: the page's head declares an empty icon (`data:,`), so that no browser asks the host for `/favicon.ico`; the kit names no icon, so none is drawn."
+    },
+    {
       "name": "screen-now",
       "unit": "interface",
       "state": "built",
