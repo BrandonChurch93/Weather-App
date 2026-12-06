@@ -231,6 +231,13 @@ export const BEARING_KEYS: readonly string[] = ['windFromDeg', 'towardDeg', 'hea
 export const UNDER_SEA_M = 0.02;
 
 /**
+ * How far glass that lifts off what it stands on has risen when it has cleared away, as a share of its own height
+ * (kit/spec/MOTION.md, 9.4, Places to Now: "The chosen dome's glass lifts off its plate and clears away"; the kit gives
+ * no height). Its own height: the jar's foot ends where its top stood.
+ */
+export const LIFT_HEIGHT_SHARE = 1;
+
+/**
  * A number of an object that is nothing where the object does not have it, so that between a thing that has it and its
  * other name that does not it eases to nothing and never steps. `shear` is the lean the stage gives Now's plates and
  * their icons (src/scenes/now/settings.ts, `PLATE_SHEAR_SHARE`); "no `shear` on an object is no lean"

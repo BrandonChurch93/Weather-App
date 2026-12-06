@@ -7,9 +7,15 @@
 // - A thing of the sea: it rises out of the sea or sinks under it as a rigid whole. Where it is said to stand beneath
 //   another thing, it leaves the sea (or goes back to it) at that thing's place on the other screen.
 //
+// - A pair carried of the place chosen: the same, for the one object of the old screen that stands for the place the new
+//   screen is of. Its number is that of the object named `holder` whose value `key` is that place's id.
+// - A thing lifted: glass that lifts off what it stands on and clears away, of the place chosen, as above.
+//
 // Going back runs the same table the other way (9.4, "Going back: the same move run the other way").
 
 export interface CarriedPair { traveller: string; one: string; other: string }
+export interface ChosenPair extends CarriedPair { holder: string; key: string }
+export interface LiftedThing { traveller: string; id: string; key: string }
 export interface SeaThing { traveller: string; id: string; beneath: string | null }
 
 /** 9.4, Now to This week: "The seven icons of the platforms row rise". */
@@ -20,6 +26,15 @@ export const CARRIED: readonly CarriedPair[] = [
 export const OF_THE_SEA: readonly SeaThing[] = [
   { traveller: 'pillars-rise', id: 'week.pillar.#', beneath: 'now.plate.#' },
   { traveller: 'plates-sink', id: 'now.plate.#', beneath: null },
+];
+
+/** 9.4, Places to Now: "The weather that was inside it is the showcase." The chosen dome's weather and Now's sculpture are one thing. */
+export const CHOSEN: readonly ChosenPair[] = [
+  { traveller: 'dome-glass-lifts', one: 'places.dome.#.weather', other: 'now.sculpture', holder: 'places.dome.#', key: 'place' },
+];
+/** 9.4, Places to Now: "The chosen dome's glass lifts off its plate and clears away". */
+export const LIFTED: readonly LiftedThing[] = [
+  { traveller: 'dome-glass-lifts', id: 'places.dome.#', key: 'place' },
 ];
 
 const NUMBER_MARK = '#';
