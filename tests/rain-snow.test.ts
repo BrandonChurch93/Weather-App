@@ -173,11 +173,11 @@ describe('the snow', () => {
     const streak = streakTriangles(0.02), sx = streak.flat().map((p) => p[0]!), sy = streak.flat().map((p) => p[1]!);
     expect(streak.length).toBe(8); expect(Math.max(...sx) - Math.min(...sx)).toBeCloseTo(0.02, 12); expect(Math.max(...sy) - Math.min(...sy)).toBeCloseTo(0.02 * SNOW.driving.wide, 12);
     expect(flakesMesh(0.02, 'driving', SNOW.perDraw).indices.length).toBe(24 * SNOW.perDraw);
-    // A grain: twenty faces, closed, every corner half its size from its middle, every face looking out.
-    const grain = grainTriangles(0.007);
-    expect(grain.length).toBe(20); closed(grain);
+    // A grain: twenty faces each split into four by the named count, closed, every corner half its size from its middle, every face looking out.
+    const grain = grainTriangles(0.007), faces = 20 * 4 ** SNOW.shape.grainSplit;
+    expect(grain.length).toBe(faces); closed(grain);
     for (const triangle of grain) for (const corner of triangle) expect(Math.hypot(corner[0]!, corner[1]!, corner[2]!)).toBeCloseTo(0.0035, 12);
-    expect(flakesMesh(0.007, 'small', SNOW.perDraw).indices.length).toBe(60 * SNOW.perDraw);
+    expect(flakesMesh(0.007, 'small', SNOW.perDraw).indices.length).toBe(faces * 3 * SNOW.perDraw);
     const mesh = flakesMesh(0.03, 'large', SNOW.perDraw), each = flakeTriangles(0.03, true).length * 3;
     expect(mesh.positions.length).toBe(each * 3 * SNOW.perDraw); expect(mesh.indices.length).toBe(each * SNOW.perDraw);
     expect(mesh.piece![0]).toBe(0); expect(mesh.piece![each]).toBe(1); expect(mesh.piece![mesh.piece!.length - 1]).toBe(SNOW.perDraw - 1);

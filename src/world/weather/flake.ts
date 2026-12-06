@@ -61,14 +61,17 @@ export function hubTriangles(sizeM: number): P[][] {
   return out;
 }
 
-/** A grain of snow: a round body of twenty flat faces, `sizeM` across, each face turned outward. */
+/** A grain of snow: a round body `sizeM` across, twenty faces each split `SNOW.shape.grainSplit` times into four, every corner on the ball, each face flat and turned outward. */
 export function grainTriangles(sizeM: number): P[][] {
-  const g = (1 + Math.sqrt(5)) / 2, k = sizeM / 2 / Math.hypot(1, g);
-  const v: P[] = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map((p) => [p[0]! * k, p[1]! * k, p[2]! * k] as P);
+  const g = (1 + Math.sqrt(5)) / 2, onBall = (p: P): P => { const k = sizeM / 2 / Math.hypot(p[0], p[1], p[2]); return [p[0] * k, p[1] * k, p[2] * k]; };
+  const v: P[] = ([[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]] as P[]).map(onBall);
   const faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  return faces.map(([a, b, c]) => {
-    const A = v[a!]!, B = v[b!]!, C = v[c!]!, middle: P = [(A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, (A[2] + B[2] + C[2]) / 3];
-    return dot(cross(sub(B, A), sub(C, A)), middle) >= 0 ? [A, B, C] : [A, C, B];
+  let out: P[][] = faces.map(([a, b, c]) => [v[a!]!, v[b!]!, v[c!]!]);
+  const half = (a: P, b: P): P => onBall([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]);
+  for (let split = 0; split < SNOW.shape.grainSplit; split++) out = out.flatMap(([A, B, C]) => { const ab = half(A!, B!), bc = half(B!, C!), ca = half(C!, A!); return [[A!, ab, ca], [ab, B!, bc], [ca, bc, C!], [ab, bc, ca]]; });
+  return out.map(([A, B, C]) => {
+    const middle: P = [(A![0] + B![0] + C![0]) / 3, (A![1] + B![1] + C![1]) / 3, (A![2] + B![2] + C![2]) / 3];
+    return dot(cross(sub(B!, A!), sub(C!, A!)), middle) >= 0 ? [A!, B!, C!] : [A!, C!, B!];
   });
 }
 
