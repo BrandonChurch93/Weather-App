@@ -583,7 +583,7 @@ await withApp(async ({ browser, origin }) => {
         if (carried.length !== 1 || !(carried[0].phase > 0 && carried[0].phase < 1)) failures.push(`face in a move: the world is handed the carried glyph ${JSON.stringify(carried)} at share 0.95, wanted the one ${CARRIED} with a phase above 0 and under 1`);
         const back = moving.handed.panels.find((panel) => panel.id === 'back-pill');
         if (!back || !(back.phase > 0 && back.phase < 1)) failures.push(`face in a move: the Back pill's panel has phase ${back ? back.phase : 'none'} at share 0.95, wanted between 0 and 1`);
-        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box, at rest and in a move`);
+        console.log(`face: the world is handed ${rest.handed.panels.length} panels and ${rest.handed.icons.length} icons on Desktop Now, the page's own answer box for box at rest, and in a move but for the carried glyph ${CARRIED} (phase ${carried.map((icon) => icon.phase).join(', ')})`);
       }
       for (const problem of problems) failures.push(`face: ${problem}`);
       await context.close();
@@ -893,6 +893,104 @@ await withApp(async ({ browser, origin }) => {
       told('one finger lifted', oneLeft, [['drag', 0, 0, 2, inFrame(scene.x - 100, scene.y)]]);
       told('the last finger lifted', lifted.pop(), ['letGo']);
       if (record.mapFingers.pinch.cancelled > 0) failures.push(`map fingers: the browser took ${record.mapFingers.pinch.cancelled} finger(s) of the pinch for itself (pointercancel)`);
+      // A press that goes down on a place chip (the lead's ruling D264, Dec 5, 2026, 9:34 PM MT, where the kit is
+      // silent; `TAP_SLOP_PX` in src/app/pointer.ts): past the slop it is the map's drag and selects nothing; a second
+      // finger makes a pinch; let go within the slop it is a tap, and the chip's city becomes the place in view.
+      const chip = await page.evaluate(() => {
+        // The place in view is in the address's query, before the hash or in it.
+        const place = new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place');
+        const all = [...document.querySelectorAll('[data-control^="chip:"], [data-part^="chip:"]')];
+        const named = (el) => (el.getAttribute('data-control') ?? el.getAttribute('data-part')).slice('chip:'.length);
+        const seen = new Set();
+        const found = [];
+        for (const el of all) {
+          const id = named(el);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          const box = el.getBoundingClientRect();
+          const at = { x: Math.round(box.left + box.width / 2), y: Math.round(box.top + box.height / 2) };
+          // The chip's own middle and 20 px to its right are the chip's, in front of everything.
+          const own = [0, 20].every((dx) => {
+            const top = document.elementFromPoint(at.x + dx, at.y);
+            return top !== null && top.closest('[data-control^="chip:"], [data-part^="chip:"]') !== null && named(top.closest('[data-control^="chip:"], [data-part^="chip:"]')) === id;
+          });
+          if (own) found.push({ id, ...at, width: box.width });
+        }
+        return { place, found };
+      });
+      // Seattle where it stands (an anchor city, no storm's and not the place in view on the fixed values), else the first.
+      const on = chip.found.find((one) => one.id === 'seattle-wa' && one.id !== chip.place) ?? chip.found.find((one) => one.id !== chip.place) ?? null;
+      record.mapFingers.chip = { place: chip.place, on, chips: chip.found.length };
+      if (!on) failures.push(`map fingers: no place chip with its own middle in front was found on the Map (${chip.found.length} chips, the place in view ${chip.place})`);
+      else {
+        const hrefAt = () => page.evaluate(() => window.location.href);
+        const before = await hrefAt();
+        await calls();
+        // A mouse: 6 px is within the slop and tells nothing; 20 px, still on the chip, is the map's drag from where
+        // the press went down; the click that follows on the chip is not the chip's.
+        await page.mouse.move(on.x, on.y);
+        await page.mouse.down();
+        await page.mouse.move(on.x + 6, on.y);
+        const within = await calls();
+        await page.mouse.move(on.x + 20, on.y);
+        await page.mouse.up();
+        const dragged = await calls();
+        await page.waitForTimeout(200);
+        const afterDrag = await hrefAt();
+        record.mapFingers.chipDrag = { within, dragged, selected: afterDrag !== before };
+        if (within.length > 0) failures.push(`map fingers: a press on a chip moved 6 px, within the slop, already told ${JSON.stringify(within)}`);
+        told('a drag of 20 from a chip, at its start', dragged[0], ['drag', 0, 0, 1, inFrame(on.x, on.y)]);
+        told('a drag of 20 from a chip', dragged.filter((one) => one[0] === 'drag').pop(), ['drag', 20, 0, 1, inFrame(on.x + 20, on.y)]);
+        told('the lift of a drag from a chip', dragged[dragged.length - 1], ['letGo']);
+        if (afterDrag !== before) failures.push(`map fingers: a drag from the chip ${on.id} selected something (${before} became ${afterDrag})`);
+        // A finger: the same drag, 40 and 20 px, off the chip.
+        await touch('touchStart', [[1, on.x, on.y]]);
+        for (const share of [0.25, 0.5, 0.75, 1]) await touch('touchMove', [[1, on.x + 40 * share, on.y + 20 * share]]);
+        await heard(() => window.__calls.some((one) => one[0] === 'drag' && one[1] === 40));
+        await touch('touchEnd', []);
+        await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+        const fingered = await calls();
+        await page.waitForTimeout(200);
+        const afterFinger = await hrefAt();
+        record.mapFingers.chipFinger = { fingered, selected: afterFinger !== before };
+        told('a finger dragged 40, 20 from a chip', fingered.filter((one) => one[0] === 'drag').pop(), ['drag', 40, 20, 1, inFrame(on.x + 40, on.y + 20)]);
+        told('the lift of a finger dragged from a chip', fingered[fingered.length - 1], ['letGo']);
+        if (afterFinger !== before) failures.push(`map fingers: a finger dragged from the chip ${on.id} selected something (${before} became ${afterFinger})`);
+        // A pinch whose first finger is on the chip and stays there: the second, on the scene, moves as far again from it.
+        const far = { x: 2 * scene.x - on.x, y: 2 * scene.y - on.y };
+        const size = page.viewportSize();
+        if (far.x < 1 || far.y < 1 || far.x > size.width - 1 || far.y > size.height - 1) failures.push(`map fingers: the pinch from the chip ${on.id} at ${on.x}, ${on.y} through the scene's ${scene.x}, ${scene.y} would leave the window`);
+        else {
+          await touch('touchStart', [[1, on.x, on.y]]);
+          await touch('touchStart', [[1, on.x, on.y], [2, scene.x, scene.y]]);
+          for (const share of [0.25, 0.5, 0.75, 1]) await touch('touchMove', [[1, on.x, on.y], [2, scene.x + (far.x - scene.x) * share, scene.y + (far.y - scene.y) * share]]);
+          await heard(() => window.__calls.some((one) => one[0] === 'drag' && Math.abs(one[3] - 2) < 1e-6));
+          await touch('touchEnd', [[1, on.x, on.y]]);
+          await touch('touchEnd', []);
+          await heard(() => window.__calls.some((one) => one[0] === 'letGo'));
+          const pinchedFrom = await calls();
+          await page.waitForTimeout(200);
+          const afterPinch = await hrefAt();
+          const widest = pinchedFrom.filter((one) => one[0] === 'drag').reduce((most, one) => Math.max(most, one[3]), 0);
+          record.mapFingers.chipPinch = { told: pinchedFrom, scale: widest, selected: afterPinch !== before };
+          told('the first finger of a pinch, on a chip', pinchedFrom[0], ['drag', 0, 0, 1, inFrame(on.x, on.y)]);
+          if (Math.abs(widest - 2) > 1e-6) failures.push(`map fingers: a pinch whose first finger is on the chip ${on.id}, the second moved as far again, scaled by ${widest}, not 2 (${JSON.stringify(pinchedFrom).slice(0, 400)})`);
+          if (pinchedFrom.length === 0 || pinchedFrom[pinchedFrom.length - 1][0] !== 'letGo') failures.push(`map fingers: a pinch from the chip ${on.id} was not let go at the lift (${JSON.stringify(pinchedFrom).slice(-200)})`);
+          if (afterPinch !== before) failures.push(`map fingers: a pinch from the chip ${on.id} selected something (${before} became ${afterPinch})`);
+        }
+        // A tap: down, 3 px, up. The map is told nothing and the chip's city is the place in view, the Map still open.
+        await page.mouse.move(on.x, on.y);
+        await page.mouse.down();
+        await page.mouse.move(on.x + 3, on.y);
+        await page.mouse.up();
+        const tapped = await page.waitForFunction((id) => (new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place')) === id, on.id, { timeout: 30000 }).then(() => true, () => false);
+        const tappedTold = await calls();
+        record.mapFingers.chipTap = { tapped, told: tappedTold, href: await hrefAt() };
+        if (!tapped) failures.push(`map fingers: a tap on the chip ${on.id} did not make it the place in view (${await hrefAt()})`);
+        if (!(await hrefAt()).includes('#/map')) failures.push(`map fingers: a tap on the chip ${on.id} left the Map (${await hrefAt()})`);
+        if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
+        console.log(`map fingers: from the chip ${on.id}: a mouse's drag of 20 px told ${JSON.stringify(dragged.filter((one) => one[0] === 'drag').pop())} and ${afterDrag === before ? 'selected nothing' : 'SELECTED'}; a finger's of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch scaled by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${record.mapFingers.chipTap.href.split('/').pop()})`);
+      }
       await cdp.detach();
       // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
       const hrefNow = () => page.evaluate(() => decodeURIComponent(window.location.href));

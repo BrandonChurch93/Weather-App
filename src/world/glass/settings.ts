@@ -16,6 +16,10 @@ export const GLASS = {
   // CSS px, about 5 mm. seamBehindM: how much of the body must stand behind a lobe, on the view ray, for its edge to
   // count as a seam and not as the outline (from, to; starting numbers).
   seamM: 0.004, seamBehindM: [0.0, 0.06],
+  // seamBehindCloud: the share of that measure the large cloud takes (0: none). MEASURED by trial on the close-up,
+  // Dec 5, 2026: with the joins round (smoothK 0.045) the measure cut hard pieces at the dome's foot, at the left
+  // join and round the mass's right side; with it off they are gone. The small bodies keep the measure whole.
+  seamBehindCloud: 0,
   // seamOut: a crease between two lobes side by side is a seam too. The test steps outward across the view ray by
   // `past` times the pixel's distance inside its face's own outline plus `moreM`; if the body still stands there, the
   // place is a seam and not the outline. Asked within `walls` walls of that outline (full to the first, none by the second).
@@ -93,7 +97,10 @@ export const GLASS = {
   // distance q, 1 at the bound, is 1 / (1 + tight * q)^2 of the middle's: a long tail), end the last share of its radius over which what is left goes to nothing, lift
   // how far it is raised toward the top of the outline from the sun's own side (a share of the up direction; FITTED
   // to where the picture's two flares stand).
-  sunCore: { gain: 25000, halfDeg: 3.5, at: 0.45, reach: 0.5, tight: 410, end: 0.3, lift: 0.45 },
+  // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
+  // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
+  // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
+  sunCore: { gain: 18, halfDeg: 12, at: 0.45, reach: 0.5, tight: 6, end: 0.5, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
@@ -147,7 +154,13 @@ export const GLASS = {
   // two equal), written here so the pipeline is made the same whatever a frame hands (Q39): a frame's own box
   // reaches the cloud's place each frame, never what the pipeline is made for.
   fitStartShare: 0.618,
-  smoothK: 0.012, // starting number: how round a seam between lobes is
+  // smoothK: how round a join between lobes is, metres before fitting. The First look's fault 65 (the lead's order
+  // of Dec 5, 2026, 8:04 PM MT: the approved outline is ONE broad cloud of four or five soft lobes, ours read as five
+  // or six separate round lobes): 0.012 before, a crease at every join; at 0.045 the three front lobes and the back
+  // row are one body, the outline has four bumps (left, dome, shoulder, right) and a level underside. The lobes'
+  // places and radii are not moved: laid on the approved picture they already stand on its outline. By eye and by
+  // lab/glass/outline-overlap.py against the approved close-up.
+  smoothK: 0.045,
   crease: [0.004, 0.03], // starting numbers, metres: the large cloud is at a seam from and to this much further in from the whole body's outline than from its own lobe's (see insideLobes)
   // lens: the world far behind the large cloud is bent by the whole body as one lens, so the bow does not jump at a
   // seam: roundM the wide roundness the lobes are joined over for it, share how much of this reading is taken (1 all),
@@ -164,7 +177,7 @@ export const GLASS = {
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
   fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
-  // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, is not moved).
+  // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
   // roundM that join's roundness; reach how many of it away a lobe's face still counts as standing at the point;
   // open the turn to the eye (0 across the sight, 1 toward it) of the least turned of those faces from and to which
@@ -177,6 +190,19 @@ export const GLASS = {
   // row the round face comes in from and to the turn openOneRow, where a lobe of another row stands, from open.
   // Starting numbers, by eye against the approved close-up.
   melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 },
+  // innerRim (the lead's ruling of Dec 5, 2026, 8:44 PM MT: with the joins round and no seam the body read as one
+  // smooth pillow; the approved reads as clear bubbles pressed together, each lobe's own rim seen through the clear
+  // body as a thin bright line, no dark band beside it, no step in the vapour where it crosses). The line comes from
+  // the lobes' own shapes where the view ray grazes them, not from the joined surface, so smoothK keeps the outline
+  // and the lines keep the bubbles. front: the lobes of the front row, joined as the body is, so their rim is ONE
+  // long arc and no disc cuts another; back: the lobes behind whose own rim shows (the dome's foot), each alone.
+  // widthM: the line's whole width inward from the graze, peak the share of it where it is brightest (a crisp outer
+  // edge, a soft tail inward); sky, sun: its shares of the sky's and the sun's line; backShare: a back lobe's line
+  // against the front's; overMass: the share of a back lobe's line the vapour before it takes off; in: the line
+  // comes in from and to this many walls inside the whole body's outline (at the outline the wall's own lines stand).
+  // behindFront: the share of a back lobe's line left where the front row stands before it. Starting numbers, by
+  // eye against the approved close-up.
+  innerRim: { front: [4, 5, 6], back: [0], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
