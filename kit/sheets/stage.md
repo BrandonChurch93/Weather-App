@@ -1024,3 +1024,10 @@ MEASURED by the model (`tests/closeup-share.test.ts`), film frames, the seven in
 | whole | 5863 | 5867 | 5870 | 5874 | 5878 | 5882 | 5888 |
 
 The row's first frame and its last are the ones it had before the stagger (5839, 5888: nine frames before the cue). Before it the fourteen were first seen at 5839, their glass began at 5864 and they were whole at 5888, all at once. On iPhone's row of five the same rule runs over five. Start numbers: the stagger's share and the order are for the lead to rule by the picture.
+
+What the eye finds on the look (Dec 6, 2026, 5:18 AM MT; `out/looks/stage/`, "small bodies one after another", Desktop, thunderstorm, film frames 5853 to 5878 drawn by the film's law, before = a build of tree 33 `28f2d41e`, after = a build of `e918e75e`), MEASURED by looking:
+
+- Before: the frame's lower band is empty at 5853, 5857 and 5860, and at 5864 every body in the frame stands there whole, all at once.
+- After: one body at 5857, two at 5860, three and an edge at 5864, then one more every three or four frames; the seventh is in at 5874 and the two rows are alike at 5874 and 5878.
+- The fault that stays: each body still comes whole at its turn. The stagger moved one pop of seven into seven pops of one. The three numbers reach the family as `{ glass, vapour, opacity }`, and the family's `here` draws a body whole once `opacity x glass` is over 0, so the forming itself is not seen. It needs the dress to name `arrival` (the world's `dress.arrival(glass, vapour, opacity)`, in tree 33 with `703e2857`): the next head.
+- The first body (the first day) is outside the frame's left edge until 5864, so its turn is not seen; the first seen arrival is the second body's, cut by the frame's lower edge at 5857.
