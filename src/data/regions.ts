@@ -135,3 +135,60 @@ export function regionByCells(lines: StateLines, meta: FieldsMeta, layerName: st
   if (!best) return null;
   return best[0] === ROCKIES && frontRange >= FRONT_RANGE_SHARE * best[1] ? FRONT_RANGE.name : best[0];
 }
+
+/** The cells of a layer that meet a rule, each with where its centre lies and the region that holds it: read once, so that any view can be judged on them. */
+export interface CellsMet {
+  latitude: number[];
+  longitude: number[];
+  /** The region of each cell; null over no state, and for every cell when the states' lines are not there. */
+  region: (string | null)[];
+  frontRange: boolean[];
+}
+
+export function cellsMeeting(lines: StateLines | null, meta: FieldsMeta, layerName: string, picture: Picture, meets: (cell: (part: number) => number | null) => boolean): CellsMet {
+  const out: CellsMet = { latitude: [], longitude: [], region: [], frontRange: [] };
+  const layer = meta.layers[layerName];
+  if (!layer) return out;
+  for (let row = 0; row < layer.rows; row += 1) {
+    for (let column = 0; column < layer.columns; column += 1) {
+      if (!meets((part) => cellValue(layer, picture, column, row, part))) continue;
+      const centre = cellCentre(meta, layer, column, row);
+      const state = lines === null ? null : stateAt(lines, centre.longitude, centre.latitude);
+      out.latitude.push(centre.latitude);
+      out.longitude.push(centre.longitude);
+      out.region.push(regionOfState(state, centre.longitude));
+      out.frontRange.push(inFrontRange(state, centre.latitude, centre.longitude));
+    }
+  }
+  return out;
+}
+
+/** `regionByCells` on cells read before, for the cells `within` holds: the same count, the same least and the same Front Range rule. */
+export function regionOfCells(cells: CellsMet, within: (latitude: number, longitude: number) => boolean): string | null {
+  const counts: Record<string, number> = {};
+  let frontRange = 0;
+  for (let i = 0; i < cells.region.length; i += 1) {
+    const region = cells.region[i];
+    if (region === null || region === undefined || !within(cells.latitude[i]!, cells.longitude[i]!)) continue;
+    counts[region] = (counts[region] ?? 0) + 1;
+    if (cells.frontRange[i]) frontRange += 1;
+  }
+  const best = Object.entries(counts).filter(([, count]) => count >= REGION_CELLS_LEAST).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  if (!best) return null;
+  return best[0] === ROCKIES && frontRange >= FRONT_RANGE_SHARE * best[1] ? FRONT_RANGE.name : best[0];
+}
+
+/** The middle of the cells `within` holds: the mean of their centres. Null with none. */
+export function middleOfCells(cells: CellsMet | null | undefined, within: (latitude: number, longitude: number) => boolean): { latitude: number; longitude: number } | null {
+  if (!cells) return null;
+  let count = 0;
+  let latitude = 0;
+  let longitude = 0;
+  for (let i = 0; i < cells.latitude.length; i += 1) {
+    if (!within(cells.latitude[i]!, cells.longitude[i]!)) continue;
+    count += 1;
+    latitude += cells.latitude[i]!;
+    longitude += cells.longitude[i]!;
+  }
+  return count === 0 ? null : { latitude: latitude / count, longitude: longitude / count };
+}

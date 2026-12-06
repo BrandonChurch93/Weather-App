@@ -222,3 +222,33 @@ export const ROUND_SHADES = [0.6, 1] as const;
 
 /** The ground the stand-in drawer clears to when it draws a frame alone (`drawer: 'standins'` in src/world/index.ts): black. */
 export const ALONE_GROUND_COLOUR = 0x000000;
+
+/**
+ * The stand-in's vapour state (fault 27, the lead's order of Dec 5, 2026): during a move a stand-in whose glass is not clear is drawn
+ * as the same box, paler, by the vapour in its outline. At full vapour it is seen at this share of whole, in this colour.
+ */
+export const VAPOUR_SEEN_SHARE = 0.6;
+export const VAPOUR_COLOUR = 0xe8eef6;
+
+/**
+ * The thin stand-ins (Q6 and Q9 of kit/REQUESTS.md, faults 13, 14 and 28): a part named here is light in the sky, not a body, and its
+ * solid box lay on the interface's type or hid a day's object (the aurora's curtains across the top strip, the Milky Way beside the
+ * header's hours, the bolt's pole on a platform). It is drawn as the lines of its box alone, at this share of whole, so what stands
+ * behind or on it reads. The staged box is not changed.
+ */
+export const THIN_SEEN_SHARES: Readonly<Record<string, number>> = {
+  'northern-lights-curtains': 0.25,
+  'milky-way': 0.25,
+  'thunderstorm-bolt': 0.25,
+};
+
+/**
+ * A strike as an event on a stand-in (the lead's order of Dec 5, 2026): while the frame carries the event `STRIKE_EVENT`, a part of
+ * `STRIKE_PARTS` is lit toward `STRIKE_COLOUR` by the event's strength times what is left of it (whole at its start, none at its
+ * end), and a plain bar, the bolt, stands under its box: `STRIKE_BOLT.lengthShare` of the box's height long and
+ * `STRIKE_BOLT.widthShare` of its width across. A stand-in of the strike, as the box is of the sculpture.
+ */
+export const STRIKE_EVENT = 'lightning.strike';
+export const STRIKE_PARTS: ReadonlySet<string> = new Set(['storm-sculpture']);
+export const STRIKE_COLOUR = 0xffffff;
+export const STRIKE_BOLT = { lengthShare: 0.6, widthShare: 0.04 } as const;

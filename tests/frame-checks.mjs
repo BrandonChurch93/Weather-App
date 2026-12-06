@@ -311,7 +311,8 @@ await withApp(async ({ browser, origin }) => {
   // state is the app's (`data-state`), set in the frame the pointer lands on; the look comes from motion time:
   // under the pointer the type is on its way a quarter beat later (three quarters of it, `settle`) and full white
   // at half a beat; pressed it is 80% white at once; let go, it is still on its way half a beat later and at rest
-  // on the beat. A control that is a glass panel brightens by the same share, and the control's box never moves.
+  // on the beat. A control that is a glass panel brightens by the same share: on the canvas where the canvas draws the
+  // glass (the page then lays no lift), by the page's own white lift on the named fallback. The control's box never moves.
   {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
     const page = await context.newPage();
@@ -343,6 +344,9 @@ await withApp(async ({ browser, origin }) => {
           share: el.style.getPropertyValue('--look') === '' ? null : Number(el.style.getPropertyValue('--look')),
           glass: glass.length > 3 ? glass[3] : glass.length === 3 ? 1 : 0,
           bars: window.drawn.info().motionTime,
+          // Who draws the glass (the frame's `data-panels`), and how far the Back pill's hover has come on the canvas (MOTION 9.6: the rim's 15%).
+          panels: document.querySelector('[data-interface]').dataset.panels,
+          canvasHover: ((touch) => (touch ? (touch.rimBrightness - 1) / 0.15 : 0))(window.drawn.touch.read('back-pill')),
           x: box.left + box.width / 2,
           y: box.top + box.height / 2,
           box: [box.left, box.top, box.width, box.height].join(','),
@@ -384,7 +388,13 @@ await withApp(async ({ browser, origin }) => {
       if (after.colour !== rest.colour || after.share !== null) failures.push(`${label}: a beat after letting go the type is ${after.colour} (look ${after.share}), at rest it was ${rest.colour}`);
       if ([landed, onTheWay, hover, pressed, letGo, goingBack, after].some((one) => one.box !== rest.box)) failures.push(`${label}: the control moved (${rest.box} to ${hover.box} to ${pressed.box})`);
       const isGlass = control === 'back';
-      if (isGlass ? !(about(hover.glass, 0.08) && about(pressed.glass, 0.08) && about(onTheWay.glass, 0.06) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
+      if (isGlass && rest.panels === 'canvas') {
+        // The canvas draws the Back pill's glass and its look (src/ui/frame/face.ts `pressedPanels`): the page lays no lift of its own,
+        // and the hover the canvas reads comes in over the half beat and is gone a beat after the pointer left.
+        if ([rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: the page lifts the glass the canvas draws (${[rest, onTheWay, hover, pressed, after].map((one) => one.glass).join(', ')})`);
+        if (!(rest.canvasHover === 0 && onTheWay.canvasHover > 0.5 && onTheWay.canvasHover < 1 && about(hover.canvasHover, 1, 0.01) && Math.abs(after.canvasHover) < 0.06)) failures.push(`${label}: the canvas's hover of the pill is ${[rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => one.canvasHover.toFixed(3)).join(', ')}`);
+        pressLook[control].canvasHover = [rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => Number(one.canvasHover.toFixed(3)));
+      } else if (isGlass ? !(about(hover.glass, 0.08) && about(pressed.glass, 0.08) && about(onTheWay.glass, 0.06) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
     }
     // A press that is let go off the control does nothing; the address is still Wind.
     if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
