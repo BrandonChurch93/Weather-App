@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { makeOf, moonBody } from '../src/world/family';
 import { NIGHT_MOON } from '../src/world/family/crescent';
 import { moonMesh, openEdges, triangleCount, volume } from '../src/world/family/geometry';
-import { BUDGET, BUILT_CODES, MOON } from '../src/world/family/settings';
+import { ARRIVAL, BUDGET, BUILT_CODES, MOON } from '../src/world/family/settings';
 
 const SPAN = 0.08;
 
@@ -47,7 +47,7 @@ describe('the family: I06, the crescent moon', () => {
     expect(a.dress.body).toBe('solid');
     expect(a.dress.inner).toEqual({ own: NIGHT_MOON.light.rgb });
     expect(a.dress.fire).toBeUndefined();
-    expect(a.dress.arrival).toEqual({});
+    expect(a.dress.arrival).toEqual({ ...ARRIVAL });
     expect(a.dress.rim).toBe(NIGHT_MOON.rim);
     const lights = a.lights!(1);
     expect(lights).toHaveLength(NIGHT_MOON.light.bands);

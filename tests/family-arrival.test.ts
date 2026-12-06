@@ -2,10 +2,11 @@
 // dress names the glass's `arrival`, a body is here from its first vapour, a sun still in vapour lights nothing, and a body
 // with no arrival is told (1, 1, 1): the draw of a dress that never heard of one.
 import { describe, expect, it } from 'vitest';
+import { GLASS } from '../src/world/glass/settings';
 import type { WorldArrival, WorldFrame, WorldObject } from '../src/core/frame';
 import { arrivalOf, beadBody, dressOf, glassHere, here, iconPieces, sunLights } from '../src/world/family';
 import { nightMoon } from '../src/world/family/crescent';
-import { BUILT_CODES, ICON } from '../src/world/family/settings';
+import { ARRIVAL, BUILT_CODES, ICON } from '../src/world/family/settings';
 
 const W = 0.12, T = 0.012;
 const at = (glass: number, vapour: number, opacity: number, way: WorldArrival['way'] = 'form'): WorldArrival => ({ way, share: 0.5, vapour, glass, opacity, weatherBorn: false });
@@ -36,9 +37,9 @@ describe('the family: the row\'s bodies arrive by parts', () => {
   it('every piece of every built icon, and both stand-in bodies, name the glass\'s arrival in the dress', () => {
     const span = W * ICON.spanShare;
     for (const code of BUILT_CODES) for (const scale of ['medium', 'small'] as const) for (const piece of iconPieces(code, span, scale, 'one')) {
-      if (piece.body === 'solid') expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({});
+      if (piece.body === 'solid') expect(dressOf(piece, scale).arrival, `${code} ${piece.name} ${scale}`).toEqual({ ...ARRIVAL });
     }
-    for (const scale of ['medium', 'small'] as const) { expect(nightMoon(span, scale).dress.arrival).toEqual({}); expect(beadBody(span, scale).dress.arrival).toEqual({}); }
+    for (const scale of ['medium', 'small'] as const) { expect(nightMoon(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); expect(beadBody(span, scale).dress.arrival).toEqual({ ...ARRIVAL }); }
   });
   it('a sun still in vapour lights nothing; its light is times its glass; a whole arrival and none give the same lights to the bit', () => {
     const none = sunLights(frame(['I01', 'I03']));
@@ -50,5 +51,17 @@ describe('the family: the row\'s bodies arrive by parts', () => {
     const half = sunLights(frame(['I01'], [at(0.5, 1, 1)]));
     expect(half[0].centreM).toEqual(none[0].centreM);
     half[0].colour.forEach((c, k) => expect(c).toBeCloseTo(none[0].colour[k] * 0.5, 12));
+  });
+});
+
+describe('the family: the forming vapour\'s look (fault 115)', () => {
+  it('is thinner than the glass\'s own start and takes the sun\'s warm with the zenith\'s blue, nothing of the sea: a thin grey with the sky\'s cast, not the zenith alone', () => {
+    expect(ARRIVAL.cover).toBeLessThan(GLASS.smallArrival.cover);
+    expect(ARRIVAL.cover).toBeGreaterThan(0);
+    // The glass's start gave the zenith 63 and the sun 0.35; the fit lowers the blue and raises the warm.
+    expect(ARRIVAL.fill[0]).toBeLessThan(GLASS.milkFill.gain * GLASS.smallArrival.fill * GLASS.milkFill.zenith);
+    expect(ARRIVAL.sun).toBeGreaterThan(GLASS.smallArrival.sun);
+    expect(ARRIVAL.fill[2]).toBe(0);
+    expect(ARRIVAL.spread).toBeGreaterThan(0);
   });
 });

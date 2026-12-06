@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeOf, starsBody } from '../src/world/family';
 import { openEdges, starMesh, starsMesh, triangleCount, volume } from '../src/world/family/geometry';
-import { BUDGET, BUILT_CODES, STARS } from '../src/world/family/settings';
+import { ARRIVAL, BUDGET, BUILT_CODES, STARS } from '../src/world/family/settings';
 
 const SPAN = 0.08;
 
@@ -49,6 +49,6 @@ describe('the family: I07, the stars', () => {
     expect(body.dress.inner).toBeUndefined();
     expect(body.dress.fire).toBeUndefined();
     expect(body.lights).toBeUndefined();
-    expect(body.dress.arrival).toEqual({});
+    expect(body.dress.arrival).toEqual({ ...ARRIVAL });
   });
 });

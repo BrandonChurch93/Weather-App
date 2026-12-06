@@ -30,6 +30,21 @@ export const GLASS_FLOOR_RADIUS_M = 0.02;
 // inside the body's edge"): glintSmall, the glint of a body at the small size, with a lower gain so the edge does not bloom past the outline.
 export const SMALL_GLASS = { floorM: 0.0002, flatRadiusM: 100, fingerReachM: 0.06, ballReachM: 0.3, edgeCoverPx: 1.5, glint: { gain: 400, tight: 60 }, glintSmall: { gain: 120, tight: 60 } } as const;
 
+/**
+ * How a forming body's vapour looks on the family's bodies (the glass's `arrival`, kit/spec/MOTION.md 9.1; fault 115, the lead's order of Dec 6, 2026, 6:51 AM MT: "a flat,
+ * bright, saturated periwinkle cut-out ... paper, not vapour"; wanted: never brighter than the body's own finished glass or the sea's lit streaks beside it, no more
+ * saturated than the finished glass, a thin pale grey with the sky's cast of that instant, the plate's rim and the icon's outline read through it, soft-edged). The cause,
+ * read in the glass's text: with none named the vapour's colour is the glass's `milkFill` at half, 63 of light()'s zenith to 0.0105 of its horizon and 0.084 of its sea, so
+ * the zenith's blue alone, and it hides 0.7 of what is behind. `cover`: the most it hides. `fill`: its shares of light()'s zenith, horizon and sea. `sun`: the sun's share
+ * on the side that looks to it. `spread`: how soft the gathering's and the clearing's fronts are. By trial on the film's frames 5876 to 5888, Dec 6, 2026, 6:55 to 7:02 AM MT,
+ * three rounds: each term alone at full cover on frame 5880 (the zenith at 63 reads 132, 165, 217 of 255 on a forming sun, the horizon at 0.5 reads 54, 58, 83, the sea at 2
+ * reads 2, 1, 1, the sun at 0.35 reads 114, 72, 26: the grey with the sky's cast is the zenith's blue with the sun's warm, the sea gives nothing); then cover 0.3 to 0.5 with
+ * the zenith at 8 to 19 and the sun at 0.35 to 0.6 (the zenith at 8 with the sun at 0.6 is salmon, at 19 with 0.35 still lavender); then spread 2 and 3 (at 3 the plate's
+ * middle stands open as a dark hole for longer). What numbers do not give: the vapour's cover is the same on a face and on its outline, so the plate's rim and a body's
+ * creases are not read in it (the glass's text, shaders.ts SMALL_ARRIVAL: `arrLit` and `gather` carry no term by the facing but the fronts' own).
+ */
+export const ARRIVAL = { cover: 0.35, fill: [14, 0.15, 0] as readonly [number, number, number], sun: 0.45, spread: 2 } as const;
+
 /** The icon codes this piece builds (kit/spec/SCREENS.md): the sun, the sun behind a cloud, a cloud with drops, a thunder cloud with a bolt. */
 export const BUILT_CODES = ['I01', 'I03', 'I12', 'I17'] as const;
 export type BuiltCode = (typeof BUILT_CODES)[number];
