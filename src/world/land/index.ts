@@ -1,0 +1,79 @@
+// THE MAP'S LAND (kit/03-METHOD.md part 13; kit/sheets/map.md): the slab of the lower 48, one body of cast glass.
+// The drawer of the part `map-slab`: it reads the baked land (public/land/, made by scripts/land/) the first time it is
+// handed an object to draw, never before (the Map's opening, not the app's first load), builds the body once for a
+// laying of the stage, and hands it to the world's glass with a `solid` dress, as the family's bodies are handed.
+import { Matrix4 } from 'three';
+import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { FieldGrid } from '../../data/fields';
+import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
+import type { PartFactory } from '../index';
+import { loadLand, type LandBaked } from './baked';
+import { buildLandMesh, type LandLay, type LandMesh } from './mesh';
+import type { GridRectangle } from './projection';
+import { FOOT_UNDER_M, LAND_GLASS } from './settings';
+
+export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandSheet } from './baked';
+export { buildLandMesh, landExtent, type LandLay, type LandMesh, type LandMeshOptions } from './mesh';
+export { gridOfTexel, landGrid, landPlace, rectangleOf, texelOf, type GridPoint, type GridRectangle } from './projection';
+
+/** What the land is given by who registers it (the stage). Nothing here is a number of the land's own. */
+export interface LandGiven {
+  /** Reads a file of the app's own address, by its path under the app's folder (`land/land.json`). */
+  read(path: string): Promise<Uint8Array>;
+  /** The fields' grid and the rectangle the map's pictures cover on it, from the data's meta.json; null until the data is in. */
+  fields(frame: WorldFrame): { grid: FieldGrid; rectangle: GridRectangle } | null;
+  /**
+   * The stage's laying for this frame: `lay` puts a point of the grid's plane (cells) on the stage (metres, x and z), and `key`
+   * names it, a new name wherever the laying differs (a layout). The body is built once for a key.
+   */
+  laying(frame: WorldFrame, object: WorldObject): { key: string; lay: LandLay };
+  /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
+  dress?: Partial<GlassDressOptions>;
+}
+
+interface Built { land: LandMesh; dress: GlassDress }
+
+/** The drawer of the Map's land. */
+export function landPart(given: LandGiven): PartFactory {
+  return (context) => {
+    let asked = false, failed: string | null = null;
+    let baked: LandBaked | null = null;
+    const built = new Map<string, Built>();
+    const model = new Matrix4();
+    let draws = 0;
+    return {
+      passes: GLASS_PASSES,
+      draw(pass) {
+        if (pass.objects.length === 0) return;
+        if (pass.name === GLASS_PASSES[0]) draws = 0;
+        if (!asked) {
+          asked = true;
+          loadLand(given.read).then((land) => { baked = land; }, (error: unknown) => { failed = String(error); });
+        }
+        const fields = given.fields(pass.frame);
+        if (!baked || !fields) return;
+        for (const object of pass.objects) {
+          const { key, lay } = given.laying(pass.frame, object);
+          // The top of the coast: the top face of the stage's own slab. Level 0 is the stage's (the resting water's).
+          const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
+          let one = built.get(key);
+          if (!one) {
+            for (const old of built.values()) old.dress.dispose();
+            built.clear();
+            const land = buildLandMesh(baked, fields.rectangle, lay, { cellMetres: fields.grid.cellMetres, wallM });
+            const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
+            one = { land, dress: dressGlass(context.renderer, land.mesh, dress) };
+            built.set(key, one);
+          }
+          // The body is made in the stage's own metres through the stage's laying: its place is the stage's origin.
+          if (one.dress.draw(pass, model)) draws += 1;
+        }
+      },
+      info() {
+        const one = [...built.values()][0];
+        return { asked, failed, read: baked !== null, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0 };
+      },
+      dispose() { for (const one of built.values()) one.dress.dispose(); built.clear(); },
+    };
+  };
+}

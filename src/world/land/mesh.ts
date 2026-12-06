@@ -69,8 +69,10 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
   const det = m00 * m11 - m01 * m10;
   if (!(Math.abs(det) > 0)) throw new Error('the land is laid by a function with no area');
   const X = (u: number, v: number) => o[0] + m00 * u + m01 * v, Z = (u: number, v: number) => o[1] + m10 * u + m11 * v;
-  // Metres on the stage to a texel east, and to a metre of the ground east to west.
-  const texelM = Math.hypot(m00, m10);
+  // Metres on the stage to a texel along the laying's unsquashed line (the greater of the 2 x 2 part's two stretches): the land's
+  // own scale. Heights and the widths of the bevel, the grooves and the shores go by it, so none of them is squashed.
+  const sum = m00 * m00 + m01 * m01 + m10 * m10 + m11 * m11;
+  const texelM = Math.sqrt((sum + Math.sqrt(Math.max(0, sum * sum - 4 * det * det))) / 2);
   const cellsATexel = (rectangle.east - rectangle.west) / W;
   const scale = texelM / (cellsATexel * options.cellMetres);
   const rise = RELIEF_TIMES * scale;
@@ -160,8 +162,9 @@ export function buildLandMesh(baked: LandBaked, rectangle: GridRectangle, lay: L
     const a = cuts[c]!, b = cuts[c + 1]!;
     const dx = positions[b * 3]! - positions[a * 3]!, dz = positions[b * 3 + 2]! - positions[a * 3 + 2]!;
     const l = Math.hypot(dx, dz) || 1;
-    // The land is on the walk's right on the picture; on the stage that is the right (seen from above) where the walk runs clockwise.
-    const ox = (upIsWalk ? dz : -dz) / l, oz = (upIsWalk ? -dx : dx) / l;
+    // The land is on the walk's right on the picture. Seen from above on the stage (x to the right, z toward the eye) the walk runs
+    // clockwise where the laying keeps the picture's hand, and the land is still on its right: outward is its left, (dz, -dx).
+    const ox = (upIsWalk ? -dz : dz) / l, oz = (upIsWalk ? dx : -dx) / l;
     pieceOut.push(ox, oz);
     for (const vertex of [a, b]) { const sum = outward.get(vertex) ?? [0, 0]; sum[0] += ox; sum[1] += oz; outward.set(vertex, sum); }
   }
