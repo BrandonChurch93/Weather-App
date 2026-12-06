@@ -13,7 +13,7 @@ import type { WorldFrame, WorldObject } from '../../core/frame';
 import { MINUTES_PER_DAY } from '../../core/settings';
 import { minutesOfLocalDay } from '../../core/time';
 import type { PartContext, PartDrawer } from '../index';
-import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, TUBE_STEPS } from './settings';
+import { BOB_SHARE, FACE_SHARES, FLAT_PARTS, LOOP_BARS, MOVES, OTHER_COLOUR, PART_COLOURS, QUIET_SIZE_SHARES, RING_TUBE_SHARE, ROUND_SHADES, ROUND_STEPS, SEA_REACH, SEA_SHARE, SHAPES, SKY_NIGHT, SKY_NOON, SLAB_SHARE, THIN_SEEN_SHARES, TUBE_STEPS, VAPOUR_COLOUR, VAPOUR_SEEN_SHARE } from './settings';
 
 /** Flags the stand-in drawer for the stand-in count and the `standins` view. */
 export const STAND_IN_DRAWER = true;
@@ -46,10 +46,23 @@ export function standInMove(object: WorldObject, motionBars: number): { lift: nu
   return { lift: 0, turn: 0 };
 }
 
-/** How much of a stand-in is seen: whole, or during a move its opacity times how far its glass is clear. */
+/**
+ * How much of a stand-in is seen: whole, or during a move its opacity times how far it is here, as clear glass or as the vapour
+ * standing in its outline (`VAPOUR_SEEN_SHARE` of whole at full vapour). So at the half of a kind's change, where the glass is
+ * all vapour, the stand-in is still there, and no frame of a move is empty of its hero. A thin part (`THIN_SEEN_SHARES`) is seen
+ * at its share of that.
+ */
 export function standInHere(object: WorldObject): number {
-  if (!object.arrival) return 1;
-  return Math.min(1, Math.max(0, object.arrival.opacity * object.arrival.glass));
+  const thin = THIN_SEEN_SHARES[object.part] ?? 1;
+  if (!object.arrival) return thin;
+  const vapour = Math.min(1, Math.max(0, object.arrival.vapour)) * VAPOUR_SEEN_SHARE;
+  return thin * Math.min(1, Math.max(0, object.arrival.opacity * Math.max(object.arrival.glass, vapour)));
+}
+
+/** How far a stand-in's colour is the vapour's pale one: by the vapour in its outline where its glass is not clear, 0 to 1. */
+export function standInPale(object: WorldObject): number {
+  if (!object.arrival) return 0;
+  return Math.min(1, Math.max(0, object.arrival.vapour * (1 - object.arrival.glass)));
 }
 
 export function createStandInDrawer(context: PartContext): PartDrawer {
@@ -115,8 +128,13 @@ export function createStandInDrawer(context: PartContext): PartDrawer {
         let material = materialOf(flagged ? flag : new Color(PART_COLOURS[object.part] ?? OTHER_COLOUR), !flagged);
         if (here < 1) {
           material = material.clone();
+          // A thin part is its box's lines alone: where the frame's light is turned up (a night kind), a see-through face is still a
+          // bright slab, and lines hide nothing.
+          material.wireframe = object.part in THIN_SEEN_SHARES;
           material.transparent = true;
           material.opacity = here;
+          // The vapour state: the same box, paler.
+          if (!flagged) material.color.lerp(new Color(VAPOUR_COLOUR), standInPale(object));
           material.depthWrite = false;
           passing.push(material);
         }

@@ -12,7 +12,7 @@ import type { WorldCamera, WorldFrame } from '../src/core/frame';
 import * as motion from '../src/motion';
 import { stageFrame } from '../src/scenes';
 import type { Staged } from '../src/scenes/contract';
-import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT } from '../src/scenes/settings';
+import { BORN_STARTED_VALUE, BORN_STOPPED_VALUE, FALL_HELD_BEATS, FIRST_PLACE_AT, RAIN_ID } from '../src/scenes/settings';
 import { ROOT } from './helpers';
 
 const config = loadConfig();
@@ -95,7 +95,7 @@ const said = (state: motion.Shown) => `/${state.address.route}${state.address.ki
  * went wrong, frame by frame; nothing when the weather never stopped:
  * - `world.sky` and `world.water` are there exactly once in every frame, with no `arrival`;
  * - the phase of anything `world.*` that loops is the motion time's (the one its own staging gives at that motion time);
- * - between two screens of one kind both give the same `world.*` objects, and each holds the same way;
+ * - between two screens of one kind both give the same `world.*` objects (but for the rain, the screen's to show), and each holds the same way;
  * - between two kinds a `world.*` thing both hold never gets an `arrival`, and one that a single end holds leaves by `unform` or arrives by `form`;
  * - but a fall (`born`) in a move that stops the fall: it has no arrival; the old one is held with nothing born and the beats since its
  *   births stopped until its hold has run out (the stage's `FALL_HELD_BEATS`), the new one is there from the beat its weather begins, empty;
@@ -116,8 +116,10 @@ function walk(from: motion.Shown, to: motion.Shown, note = ''): string[] {
   const wrong: string[] = [];
   const stops = motion.fallStops(a, b);
   if (kindOf(from) === kindOf(to)) {
-    const onlyA = [...inA].filter((id) => !inB.has(id));
-    const onlyB = [...inB].filter((id) => !inA.has(id));
+    // The rain alone falls only on a screen whose approved picture shows it (the lead's ruling of Dec 5, 2026, narrowing D47;
+    // `RAIN_FALLS_ON`, src/scenes/settings.ts): between two such screens it is held by one end only and leaves or arrives as below.
+    const onlyA = [...inA].filter((id) => !inB.has(id) && id !== RAIN_ID);
+    const onlyB = [...inB].filter((id) => !inA.has(id) && id !== RAIN_ID);
     if (onlyA.length + onlyB.length > 0) wrong.push(`${label}: two screens of one kind give different world objects (only the first: ${onlyA.join(' ') || 'none'}; only the second: ${onlyB.join(' ') || 'none'})`);
   }
   const most = cameraNumbers(a.camera).map((value, i) => (cameraApart(cameraNumbers(b.camera)[i], value, i) * FASTEST) / lengthFrames + 1e-9);

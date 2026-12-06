@@ -38,3 +38,10 @@ export const DOME_HEIGHT_SHARE = 1.655;
 export const DOME_WEATHER_WIDTH_SHARE = 0.5;
 export const DOME_WEATHER_HEIGHT_SHARE = 0.3;
 export const DOME_WEATHER_MIDDLE_SHARE = 0.64;
+
+/**
+ * The rows a base keeps clear above its cell's label row (fault 61, the lead's ruling of Dec 5, 2026), CSS px of the reference frame:
+ * the lowest row the plate is seen on, its near edge on the water, stands this far above the top of the cell the frame names. A row
+ * of jars whose bases already stand clear is not moved.
+ */
+export const BASE_OVER_CELL_PX = 4;
