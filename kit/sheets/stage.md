@@ -930,3 +930,21 @@ What the eye finds wrong beside the wall: our plate reads as a dark disc with a 
 
 UNKNOWN: which other tests pin a number that follows the thickness (the gate was not run on the trial); how the trial looks in the film.
 
+The lead's ruling (after 3:33 AM MT, Dec 6, 2026) and what was done. The first reading stands (the foot's last row is the water's line). One thickness on the three sizes, a plate being one object: `PLATE_THICK_SHARE` 0.15. The gap is derived so the icons' stand cannot drift: `ICON_STAND_SHARE` 0.0596 (the icon's box over the top face as the plate is drawn, a share of the width) is the number held, and `ICON_GAP_SHARE` is the stand less thickness times draught (0.0101 today). `tests/stage.test.ts` holds the stand at 0.0596 and restates the sum to 0.1601; the draught's test stands. iPhone's remainder is not chased by thickness.
+
+One more pin followed the thickness and was restated on the lead's word (3:43 AM MT): `tests/fixtures/rainbow-staged-before.json`, the rows `now.plate.0..6` and `now.plate.0..6.icon` on its six frames, 84 rows; the camera, the air, the sculpture, the world's objects and every id are as before (checked by a diff of the parsed file).
+
+What moved, by the staging (STATED from the fixture's rows before and after, through the staged camera's own projection on the reference frames):
+
+| | Desktop before, after | iPad before, after | iPhone before, after |
+|---|---|---|---|
+| The plate's top over the resting water, m | 0.00646, 0.00794 | 0.00481, 0.00596 | 0.00441, 0.00549 |
+| The staged box's thickness, m | 0.00964, 0.01185 | 0.00718, 0.00889 | 0.00659, 0.00820 |
+| The plate's width, m | 0.08033, 0.07903 | 0.05981, 0.05928 | 0.05491, 0.05465 |
+| The top face's row on the frame, px | 642.75, 642.75 | 714.61, 714.61 | 698.03, 698.03 |
+| The plate's width on the frame, px | 132.29, 132.29 | 111.06, 111.06 | 49.35, 49.35 |
+| The icon's foot's row, px | 634.86, 634.86 | 707.99, 707.99 | 695.09, 695.09 |
+| The water's line at the plate's front, row, px | 664.28, 667.12 | 733.72, 736.04 | 707.81, 708.83 |
+
+The largest change of any one number in the 84 rows: a plate's place 0.0103 m (along the depth, Desktop) and its box 0.0022 m (the thickness); an icon's place 0.0103 m and its box 0.0009 m. The plate stands a little nearer the sculpture's plane and is a little smaller in metres, and is seen as wide and on the same row. The water's builder was given the top's heights (its `WATER.columnFromM` follows the top).
+
