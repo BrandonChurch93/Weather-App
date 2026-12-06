@@ -23,6 +23,9 @@ export interface PanelRect {
   height: number;
 }
 
+/** A touched panel's shares: `hover` 0 to 1 over its half beat, `press` 1 while held; both spring back to 0 over the release's beat. */
+export interface PanelTouch { hover: number; press: number }
+
 export interface InterfacePanel {
   id: string;
   /** CSS px of the frame, from its top left. */
@@ -37,6 +40,11 @@ export interface InterfacePanel {
   state: string;
   /** 0 to 1: how much of the panel has arrived. 1 here; a move sets it. */
   phase: number;
+  /**
+   * How far the panel's hover and its press have come this frame (MOTION 9.6; face.ts `touchShares`): the canvas
+   * draws the look between `rest`, `hover` and `pressed` by them. Left out: the look is the state's, whole.
+   */
+  touch?: PanelTouch;
 }
 
 export interface InterfaceIcon {

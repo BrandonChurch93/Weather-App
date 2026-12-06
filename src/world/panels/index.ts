@@ -20,8 +20,8 @@ import { BELL_FRAG, PANEL_FRAG, PANEL_VERT, SMALLER_FRAG } from './shaders';
 // its own fill (the named fallback, `glassByCanvas` in src/ui/frame/panels.ts) the interface hands the canvas none.
 // Listed faults, not placeholders: a small icon that stands on a panel lies under its glass (Search's row icons:
 // the icons' pass comes first); the looks are fitted to the approved Now pictures and Desktop Search; the rim's bend reads the soft
-// copy, not the sharp scene; the looks `hover` and `pressed` are first numbers and no caller gives those states yet
-// (the page brightens a control under the pointer itself).
+// copy, not the sharp scene; the looks `hover` and `pressed` are first numbers (the kit
+// gives none), given by the interface's face with the shares of a touch (`lookDrawn`).
 
 /** The sizes of the scene's smaller copies for a frame of this CSS size: a half, a quarter, an eighth. */
 export function copySizes(width: number, height: number): [number, number][] {
@@ -56,6 +56,40 @@ export function quadOf(rect: FrameRect, margin: number, width: number, height: n
 /** The look of a panel: its own where the panel has one by its id, else its state's; a state the table does not name takes the look at rest. */
 export function lookOf(state: string, id = ''): PanelLook {
   return (Object.hasOwn(LOOKS_BY_PANEL, id) ? LOOKS_BY_PANEL[id] : undefined) ?? LOOKS[state] ?? LOOKS[LOOK_DEFAULT]!;
+}
+
+/**
+ * A panel as the interface hands it (src/ui/frame/panels.ts `InterfacePanel.touch`): beside its state, how far its
+ * hover and its press have come this frame (MOTION 9.6). The field rides on the frame's own panel objects.
+ */
+export interface TouchedPanel extends WorldPanel { touch?: { hover: number; press: number } }
+
+const between = (from: number, to: number, share: number): number => from + (to - from) * share;
+const three = (from: readonly [number, number, number], to: readonly [number, number, number], share: number): [number, number, number] =>
+  [between(from[0], to[0], share), between(from[1], to[1], share), between(from[2], to[2], share)];
+
+/** A look a share of the way from one to another, every number of it. */
+export function lookMixed(from: PanelLook, to: PanelLook, share: number): PanelLook {
+  if (share === 0) return from;
+  if (share === 1) return to;
+  return {
+    keep: between(from.keep, to.keep, share), tint: three(from.tint, to.tint, share), sheen: three(from.sheen, to.sheen, share),
+    sheenFallPx: between(from.sheenFallPx, to.sheenFallPx, share), sheenShape: between(from.sheenShape, to.sheenShape, share),
+    inner: between(from.inner, to.inner, share), innerFallPx: between(from.innerFallPx, to.innerFallPx, share),
+    rim: between(from.rim, to.rim, share), rimLeast: between(from.rimLeast, to.rimLeast, share), shadow: between(from.shadow, to.shadow, share),
+    bend: between(from.bend, to.bend, share), reach: between(from.reach, to.reach, share),
+  };
+}
+
+/**
+ * The look a panel is drawn with this frame. A touched panel (its `touch` given, its state `rest` or `pressed`, no
+ * look of its own by id) stands between its states: from `rest` toward `hover` by the hover's share, and from there
+ * toward `pressed` by the press's. Any other panel takes `lookOf`.
+ */
+export function lookDrawn(panel: TouchedPanel): PanelLook {
+  const touch = panel.touch;
+  if (!touch || Object.hasOwn(LOOKS_BY_PANEL, panel.id) || (panel.state !== 'rest' && panel.state !== 'pressed')) return lookOf(panel.state, panel.id);
+  return lookMixed(lookMixed(LOOKS.rest!, LOOKS.hover!, touch.hover), LOOKS.pressed!, touch.press);
 }
 
 /** The panels of a frame that are drawn: those that have arrived at all and have a size. */
@@ -141,7 +175,7 @@ export function createPanelDrawer(context: PartContext): PartDrawer {
       const margin = (SHADOW.dropPx + SHADOW.softPx) * scale + 2;
       const readout: Readout[] = [];
       for (const one of panels) {
-        const glass = one.kind === 'glass', look = lookOf(one.state, one.id);
+        const glass = one.kind === 'glass', look = lookDrawn(one);
         panelU.uRect.value = [one.rect.x, one.rect.y, one.rect.width, one.rect.height];
         panelU.uRadius.value = one.radius; panelU.uPhase.value = Math.min(1, one.phase);
         panelU.uDim.value = glass ? 0 : 1 - Math.max(0, Math.min(1, one.brightness));

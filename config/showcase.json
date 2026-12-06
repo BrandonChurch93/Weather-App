@@ -3596,7 +3596,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "tonight",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-02",
           "compare": "look",
@@ -3612,14 +3612,13 @@
             {
               "name": "ribbon",
               "box": [
-                0.0,
-                0.38,
-                1.0,
-                0.62
+                0.07,
+                0.249,
+                0.93,
+                0.752
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the ribbon exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/tonight/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -3734,7 +3733,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "week",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 480,
           "key": "desktop-03",
           "compare": "look",
@@ -3750,14 +3749,13 @@
             {
               "name": "pillars",
               "box": [
-                0.12,
-                0.25,
-                0.68,
-                0.58
+                0.256,
+                0.06,
+                0.745,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the pillars exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/week/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -3871,7 +3869,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "wind",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-04",
           "compare": "look",
@@ -3887,14 +3885,13 @@
             {
               "name": "instrument",
               "box": [
-                0.42,
-                0.2,
-                0.82,
-                0.88
+                0.267,
+                0.06,
+                0.734,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/wind/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -3998,7 +3995,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "humidity",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-05",
           "compare": "look",
@@ -4014,14 +4011,13 @@
             {
               "name": "instrument",
               "box": [
-                0.48,
-                0.16,
-                0.75,
-                0.9
+                0.364,
+                0.06,
+                0.635,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/humidity/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -4125,7 +4121,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "pressure",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-06",
           "compare": "look",
@@ -4141,14 +4137,13 @@
             {
               "name": "instrument",
               "box": [
-                0.42,
-                0.2,
-                0.82,
-                0.88
+                0.267,
+                0.06,
+                0.734,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/pressure/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -4252,7 +4247,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "sun",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-07",
           "compare": "look",
@@ -4268,14 +4263,13 @@
             {
               "name": "instrument",
               "box": [
-                0.35,
-                0.28,
-                0.92,
-                0.86
+                0.07,
+                0.067,
+                0.93,
+                0.934
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/sun/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -4379,7 +4373,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "moon",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-08",
           "compare": "look",
@@ -4395,14 +4389,13 @@
             {
               "name": "instrument",
               "box": [
-                0.3,
-                0.2,
-                0.82,
-                0.88
+                0.253,
+                0.06,
+                0.748,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view of the instrument exists (diag=closeup is the Now screen's, Desktop only, src/scenes/now/closeup.ts). Missing: a close-up camera for this screen, in src/scenes/moon/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -4515,7 +4508,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "map",
-          "query": "layer=cloud&ui=0",
+          "query": "layer=cloud&diag=closeup&ui=0",
           "frame": 840,
           "key": "desktop-12",
           "compare": "look",
@@ -4531,14 +4524,13 @@
             {
               "name": "cloud-over-the-storm",
               "box": [
-                0.25,
-                0.15,
-                0.6,
-                0.45
+                0.179,
+                0.06,
+                0.822,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view on the Map and no address word that centres the storm on the cloud layer at a close-up scale that I have drawn. Missing: a close-up camera for the Map in src/scenes/map/ (the stage's folder). Drawn here: the cloud layer on Desktop with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -4710,7 +4702,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "storm",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 242,
           "key": "desktop-13",
           "compare": "look",
@@ -4731,14 +4723,13 @@
             {
               "name": "sculpture",
               "box": [
-                0.38,
-                0.1,
-                0.9,
-                0.75
+                0.17,
+                0.06,
+                0.83,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view on Storm, and no strike is drawn as an event on the blockout (MEASURED: frames 240 to 250 with lightning.strike cued on bar 1). Missing: a close-up camera in src/scenes/storm/ (the stage's folder) and the strike's drawer (the sculpture's kind folder, src/world/kinds/ by my reading, UNKNOWN whose)."
+          ]
         }
       ],
       "clip": {
@@ -4850,7 +4841,7 @@
           "id": "closeup",
           "size": "desktop",
           "route": "places",
-          "query": "ui=0",
+          "query": "diag=closeup&ui=0",
           "frame": 240,
           "key": "desktop-16",
           "compare": "look",
@@ -4866,14 +4857,13 @@
             {
               "name": "one-dome",
               "box": [
-                0.42,
-                0.3,
-                0.6,
-                0.78
+                0.35,
+                0.06,
+                0.649,
+                0.94
               ]
             }
-          ],
-          "notDrawable": "No close-up view on Places. Missing: a close-up camera in src/scenes/places/ (the stage's folder). Drawable today only as the Desktop frame with no interface, cut by the region."
+          ]
         }
       ],
       "clip": {
@@ -9290,7 +9280,7 @@
     "maxShots": 23,
     "realDataLine": "Real data from the National Weather Service API and NOAA",
     "realDataShot": "tour:map",
-    "realDataDay": "20261205T0639Z"
+    "realDataDay": "20261206T0001Z"
   },
   "loop": {
     "kinds": [
