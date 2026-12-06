@@ -583,6 +583,34 @@ float insideLobes(vec3 q, vec3 V){
   for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; d = sminf(d, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
   return -d;
 }
+#if OWN_SHAPE == 1
+// innerRimLight: each lobe's own rim seen through the clear body (GLASS.innerRim). The front row's lobes are joined
+// by the shape's own smooth minimum on the picture (each lobe's nearest approach to the view ray, less its radius),
+// so their rim is one long arc; a back lobe's rim stands alone, fainter, and the vapour before it takes its share.
+// The line is light added to the wall's lines, nothing is taken away beside it. Its colour is the sky's and the
+// sun's line on a face turned across the view ray, outward from the lobe.
+vec3 innerRimLine(float g, vec3 n, vec3 V, vec3 sunNow, vec3 S){
+  float s = -g / ${glslFloat(GLASS.innerRim.widthM)};
+  float line = smoothstep(0.0, ${glslFloat(GLASS.innerRim.peak)}, s) * (1.0 - smoothstep(${glslFloat(GLASS.innerRim.peak)}, 1.0, s));
+  if(line <= 0.0) return vec3(0.0);
+  vec3 nW = safeNormalize(mat3(uModel) * n);
+  return line * (sunNow * (uSunLine.x * ${glslFloat(GLASS.innerRim.sun)} * lineLobe(V, nW, S)) + skyLight(nW, wallLook(V, nW, 0.0)) * (uSkyLine.x * ${glslFloat(GLASS.innerRim.sky)}));
+}
+vec3 innerRimLight(vec3 q, vec3 V, vec3 sunNow, vec3 S, float massCover){
+  vec3 ql = (uInvModel * vec4(q, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  float whole = 1e3;
+  for(int i = 0; i < NL; i++){ vec3 c = uLobe[i].xyz - ql; whole = sminf(whole, length(c - vl * dot(c, vl)) - uLobe[i].w, uLobeK); }
+  float inner = smoothstep(${glslFloat(GLASS.innerRim.in[0])} * uWallM, ${glslFloat(GLASS.innerRim.in[1])} * uWallM, -whole);
+  if(inner <= 0.0) return vec3(0.0);
+  vec3 light = vec3(0.0);
+  float g = 1e3; vec3 n = vec3(0.0);
+${GLASS.innerRim.front.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); float d = len - uLobe[${i}].w; g = sminf(g, d, uLobeK); n -= off / max(len, 1e-6) * exp(-clamp(d / uLobeK, -4.0, 20.0)); }`).join('\n')}
+  light += innerRimLine(g, n, V, sunNow, S);
+  float back = ${glslFloat(GLASS.innerRim.backShare)} * (1.0 - massCover * ${glslFloat(GLASS.innerRim.overMass)}) * mix(1.0, ${glslFloat(GLASS.innerRim.behindFront)}, smoothstep(0.0, ${glslFloat(GLASS.innerRim.widthM)}, -g));
+${GLASS.innerRim.back.map((i) => `  { vec3 c = uLobe[${i}].xyz - ql; vec3 off = c - vl * dot(c, vl); float len = length(off); light += innerRimLine(len - uLobe[${i}].w, -off / max(len, 1e-6), V, sunNow, S) * back; }`).join('\n')}
+  return light * inner;
+}
+#endif
 uniform float uRadiusBlend;
 // behindLobes: how much further along the view ray from a point on the shell the lobes still stand than the point's
 // own lobe does: the farthest way out of any lobe the ray passes through, less the way out of the lobe whose face
@@ -772,6 +800,9 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   // The large cloud asks its lobes how far the body reaches behind this point (the drawn back faces are flat
   // triangles, and their corners would show as steps in the wall's width beside a seam).
   float bodyBehind = behindLobes(Wp, V);
+  // Since the First look's faults 65 and 66 the large cloud is ONE body with round joins: no lobe's edge is a seam by
+  // what stands behind it (the hard pieces at the joins were this answer's); the crease's own smooth measure below holds.
+  bodyBehind *= ${glslFloat(GLASS.seamBehindCloud)};
 #else
   float bodyBehind = bk.a - length(Wp - cameraPosition) - 2.0 * R * ci;
 #endif
@@ -958,6 +989,9 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
   skyShare -= skyFloor * seamAt * massCover * uSeamMass.y;
 #endif
   vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);
+#if OWN_SHAPE == 1 && ROUTE == 0
+  lines += innerRimLight(Wp, V, sunNow, L.sunDir, massCover); // each lobe's own rim, seen through the clear body
+#endif
   lines = lines * (1.0 + uTouchRim) + (sunNow + skyLight(N, look)) * touchRing(proj(Wp));
   vec3 col = mix((mix(trans, refl2, min(F2, 1.0)) + lines) * exp(-uAbsorb * ${own.pieceLook ? '(path * vPieceLook.y)' : 'path'}), refl, F) + face;
 ${own.gleam ? '  col += mix(sunNow, uGleamOwn.rgb, uGleamOwn.w) * gleamAt(Wp, V) * (1.0 - min(F, 1.0)); // the body\'s own lights, after its milk: the body carries them to the eye\n' : ''}#if VAPOUR_AT == 2
