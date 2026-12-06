@@ -11,13 +11,8 @@ import type { FieldGrid } from '../../data/fields';
 import { gridOfTexel, landPlace, type GridRectangle } from './projection';
 import { NIGHT } from './settings';
 
-/**
- * STAND-IN (parts/PARTS.json, `map-night`), for the towns' lights alone: the edge of night is drawn in the app (the stage
- * hands the place under the sun, `LandGiven.underSun`, and the drawer lays this file's picture from it), but the lit towns
- * of the night side and their twinkle (MOTION 8.2) are not made: the night side is dark with no towns. Struck when the
- * towns' lights are drawn.
- */
-export const STAND_IN_MAP_NIGHT_TOWNS = true;
+// The night side's towns are the land's own (`./towns.ts`): warm specks lit by this file's picture, by the share of its
+// lines' light a place keeps. What the row still lacks is said in parts/PARTS.json (`map-night`).
 
 const smooth = (t: number): number => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 
