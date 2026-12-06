@@ -148,3 +148,66 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
     expect(later.filter((part) => part.name.startsWith('chip:') && textOf(part).includes('until'))).toEqual([]);
   });
 });
+
+// Recorded day two (ruling B's test): the first storm is a tornado warning at Waurika, Oklahoma (33.98, -98.10),
+// nowhere near Atlanta; the values' headline reads "Storms over Fort Worth." and they name Fort Worth for the storm.
+// Read through the app's own source from the day's folder, as the page reads it. The folder comes with main;
+// until it is there this block is skipped.
+const DAY_TWO = '20261206T0001Z';
+describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, 'manifest.json')))('recorded day two: the storm\'s words stand on the chip of the storm\'s city, not on Atlanta\'s', () => {
+  const config = loadConfig();
+  const ROOT = join(__dirname, '..');
+  const json = (file: string) => fromDisk(join(ROOT, file));
+  const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
+  const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
+  const FRAMES: Record<string, readonly [number, number]> = { desktop: DESKTOP, ipad: [1194, 834], iphone: [393, 852] };
+  const given: Record<string, Values> = {};
+  const drawn = (layer: string, frame: string, went: unknown[] = [], step = 0): ScreenPart[] =>
+    map.parts({ ...props(given[layer]!, { layer, step, recorded: DAY_TWO }, went), frame: frameLayout(FRAMES[frame]![0], FRAMES[frame]![1]) });
+  const stormy = (parts: ScreenPart[]) => parts.filter((part) => part.name.startsWith('chip:') && /until|Tornado|Thunderstorms|Gusts/.test(textOf(part))).map((part) => part.name);
+  beforeAll(async () => {
+    for (const layer of LAYERS) {
+      const address = parseAddress(`/map?mode=capture&place=denver-co&recorded=${DAY_TWO}&layer=${layer}`, config);
+      const source = createSource(config, address, { places: () => json('data/places/places.json'), sameOrigin: json, sameOriginBytes: bytes, shippedBytes: bytes });
+      await source.load(address);
+      given[layer] = source.values(address, Date.parse(config.showcase.moment)) as unknown as Values;
+    }
+  });
+
+  it('the values tell the storm\'s place and name Fort Worth for it, the city of their headline', () => {
+    const rain = given.rain!;
+    expect(rain.get('map.headline')?.text).toBe('Storms over Fort Worth.');
+    expect(rain.get('storm.lat')?.raw).toBeCloseTo(33.98, 2);
+    expect(rain.get('storm.lon')?.raw).toBeCloseTo(-98.1, 2);
+    expect(stormCityNamed(rain)).toBe('fort-worth-tx');
+    expect(rain.ids('city')).toContain('fort-worth-tx');
+  });
+
+  it('Rain on Desktop and iPad: Fort Worth\'s chip alone carries the warning and opens the first storm; Atlanta\'s is a city\'s chip', () => {
+    for (const frame of ['desktop', 'ipad']) {
+      const went: unknown[] = [];
+      const parts = drawn('rain', frame, went);
+      expect(stormy(parts), frame).toEqual(['chip:fort-worth-tx']);
+      expect(textOf(chip(parts, 'fort-worth-tx')), frame).toBe('Fort Worth 78° Tornado');
+      expect(textOf(chip(parts, 'atlanta-ga')), frame).toBe('Atlanta 72°');
+      chip(parts, 'fort-worth-tx')!.press!();
+      chip(parts, 'atlanta-ga')!.press!();
+      expect(went, frame).toEqual([['storm', { storm: given.rain!.ids('storm')[0] }], { place: 'atlanta-ga' }]);
+    }
+  });
+
+  it('on no layer and no layout does Atlanta\'s chip speak of the storm, and no chip but the named city\'s ever does', () => {
+    for (const layer of LAYERS) {
+      for (const frame of Object.keys(FRAMES)) {
+        const parts = drawn(layer, frame);
+        const atlanta = chip(parts, 'atlanta-ga');
+        if (atlanta) expect(textOf(atlanta), `${layer} ${frame}`).toBe({ rain: 'Atlanta 72°', temperature: 'Atlanta 72°', wind: 'Atlanta 6 mph', cloud: 'Atlanta 19%' }[layer]);
+        expect(stormy(parts).filter((name) => name !== 'chip:fort-worth-tx'), `${layer} ${frame}`).toEqual([]);
+      }
+    }
+  });
+
+  it('at a step other than 0 no chip speaks of the storm', () => {
+    expect(stormy(drawn('rain', 'desktop', [], 4))).toEqual([]);
+  });
+});
