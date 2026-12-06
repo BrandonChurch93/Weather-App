@@ -138,7 +138,8 @@ export interface SetValues {
   currentPlace: string | null;
   alerts: Alerts | null;
   /** The storms shown, in the order of 8.2, each with the values its warning writes. */
-  storms: { id: string; values: Record<string, Written> }[];
+  /** `blockMs`: the time of the storm's block in STORMS, or null; `endsIso`: the warning's own end, whose offset is the storm's zone. */
+  storms: { id: string; values: Record<string, Written>; blockMs?: number | null; endsIso?: string | null }[];
   /** `places.headline` and `places.line` (3.11). */
   summary: Record<string, Written>;
   /**
@@ -312,7 +313,7 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
   const stormCities = options.gazetteer ? headlineCities(savedPlaces, options.gazetteer) : savedPlaces;
   const storms = sortStorms(alerts, instantMs, savedPlaces).map((w, index) => {
     const id = stormIdOf(w, index);
-    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, stormCities, places) } };
+    return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null), ...stormPlaceValues(w, stormCities, places) }, blockMs: read(set.files, path.storms, parseStormsIndex)?.find((entry) => entry.id === w.stormId)?.blockMs ?? null, endsIso: w.endsIso };
   });
   // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
   // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
@@ -886,8 +887,7 @@ export function screenValues(set: SetValues, placeId: string, stormId?: string, 
       if (name.startsWith('storm.') || name.startsWith('warning.')) return pick(storm?.values[name]);
       if (name.startsWith('places.')) return pick(set.summary[name]);
       if (name.startsWith('map.')) return pick(wordsOf[layer ?? '']?.[name]);
-      // 7.3: the hours on the Map's time bar are in the zone of the current place, whichever place is in view.
-      if (name.startsWith('bar[')) return pick((set.places.find((p) => p.id === set.currentPlace) ?? place)?.values[name]);
+      // `bar[k].label`: the hours on the Map's time bar are in the zone of the place in view (SCREENS R26), so they are its own values.
       const own = place?.values[name];
       if (own) return pick(own);
       // `now.condition_short` ("Storms"): the short form of a value that has one, under the name with `_short`.

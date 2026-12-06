@@ -170,7 +170,7 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(read(values, id, 'wind')).toBeUndefined();
   });
 
-  it('the time bar\'s labels (7.3): `bar[k].label` for the 25 steps, in the current place\'s hours with no zone letters', () => {
+  it('the time bar\'s labels (7.3): `bar[k].label` for the 25 steps, in the hours of the place in view with no zone letters', () => {
     const values = whole.values(parseAddress('/map?mode=capture', config), SHOWN_AT);
     const label = (k: number) => values.get(`bar[${k}].label` as never);
     // The kit's own test: at 7:42 PM the labels read NOW, 11 PM, 2 AM and so on to 8 PM.
@@ -181,12 +181,29 @@ describe.skipIf(!existsSync(join(SHOWCASE, 'manifest.json')))('the Map\'s chips 
     expect(label(1)?.text).toBe('9 PM');
     for (let k = 1; k <= 24; k += 1) expect(label(k)?.raw).toBe(Date.parse('2026-06-19T02:00:00Z') + k * 3600000);
     expect(label(25)).toBeUndefined();
-    // Nor does the place in view: with New York chosen on the Map the bar keeps the current place's hours (Denver's).
+    // The bar is in the hours of the place in view (SCREENS R26): with New York in view it reads New York's, 10 PM being the whole hour nearest 9:42 PM.
     const newYork = whole.values(parseAddress('/map?mode=capture&place=new-york-ny', config), SHOWN_AT);
     expect(newYork.get('place.name')?.text).toBe('New York');
-    expect([0, 3, 24].map((k) => newYork.get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '8 PM']);
+    expect([0, 1, 3, 24].map((k) => newYork.get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '1 AM', '10 PM']);
+    expect(newYork.get('bar[0].label' as never)?.raw).toBe(Date.parse('2026-06-19T02:00:00Z'));
+    // Denver in view, as before.
+    expect([0, 3, 6].map((k) => whole.values(parseAddress('/map?mode=capture&place=denver-co', config), SHOWN_AT).get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '2 AM']);
     // The step in view does not move the labels.
     expect(whole.values(parseAddress('/map?mode=capture&layer=wind&step=7', config), SHOWN_AT).get('bar[3].label' as never)?.text).toBe('11 PM');
+  });
+
+  it('`updated(\'storm\')` in showcase mode: nothing while the block is fresh; forced by `state=stale`, the block\'s own time with zone letters', () => {
+    const storm = whole.values(parseAddress('/storm?mode=capture&storm=kffc-sv-0142', config), SHOWN_AT);
+    expect(storm.get('storm.event')?.text).toBe('SEVERE THUNDERSTORM WARNING');
+    expect(storm.updated?.('storm')).toBeUndefined();
+    expect(storm.state).toBeNull();
+    const forced = whole.values(parseAddress('/storm?mode=capture&storm=kffc-sv-0142&state=stale', config), SHOWN_AT);
+    expect(forced.state).toBe('stale');
+    expect(forced.updated?.('storm')).toEqual({ text: '9:36 PM EDT', spoken: forced.updated?.('storm')?.spoken, raw: Date.parse('2026-06-19T01:36:00Z') });
+    expect(forced.updated?.('storm')?.spoken ?? '').toContain('9:36');
+    expect(whole.values(parseAddress('/warning?mode=capture&storm=kffc-sv-0142&state=stale', config), SHOWN_AT).updated?.('storm')?.text).toBe('9:36 PM EDT');
+    // Off Storm and Warning the forced state says nothing of the storm.
+    expect(whole.values(parseAddress('/map?mode=capture&state=stale', config), SHOWN_AT).updated?.('storm')).toBeUndefined();
   });
 
   it('the step is read on the Map alone: Now at ?step=4 reads as Now', () => {

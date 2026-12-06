@@ -425,7 +425,7 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     expect(late.get('bar[1].label' as never)?.text).toBe('9 PM');
     expect([0, 3, 6, 9, 12, 15, 18, 21, 24].map((k) => late.get(`bar[${k}].label` as never)?.text)).toEqual(['NOW', '11 PM', '2 AM', '5 AM', '8 AM', '11 AM', '2 PM', '5 PM', '8 PM']);
   });
-  it('the time bar\'s labels are in the hours of the current place: New York\'s, whichever place is in view', async () => {
+  it('the time bar\'s labels are in the hours of the place in view (SCREENS R26): New York\'s with New York in view, Denver\'s with Denver', async () => {
     const places = manifest.places.map((p) => ({ ...p, isCurrent: p.id === 'new-york-ny' }));
     const source = createSource(config, address, { outside: async (a) => answer(a), wait, livePlaces: places });
     // 9:42 PM in New York (Eastern Standard Time), 7:42 PM in Denver.
@@ -436,11 +436,13 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     const own = source.values({ ...map, place: 'new-york-ny' }, at942);
     expect(own.get('place.name')?.text).toBe('New York');
     expect(labels(own)).toEqual(['NOW', '11 PM', '1 AM', '4 AM', '10 AM', '10 PM']);
-    // Denver in view on the Map: the bar keeps New York's hours, with no zone letters.
+    // Denver in view on the Map, New York being the current place: the bar reads Denver's hours, with no zone letters.
     const denverInView = source.values({ ...map, place: 'denver-co' }, at942);
     expect(denverInView.get('place.name')?.text).toBe('Denver');
-    expect(labels(denverInView)).toEqual(['NOW', '11 PM', '1 AM', '4 AM', '10 AM', '10 PM']);
-    expect(source.values(map, at942).get('bar[0].label' as never)?.raw).toBe(Date.parse('2026-12-05T03:00:00Z'));
+    expect(labels(denverInView)).toEqual(['NOW', '9 PM', '11 PM', '2 AM', '8 AM', '8 PM']);
+    // One instant under both: step 0 is the whole hour nearest the instant.
+    expect(own.get('bar[0].label' as never)?.raw).toBe(Date.parse('2026-12-05T03:00:00Z'));
+    expect(denverInView.get('bar[0].label' as never)?.raw).toBe(Date.parse('2026-12-05T03:00:00Z'));
   });
   it('Live Search: the weather of a row the set does not hold is asked 400 ms after typing stops, by its readings alone (3.10)', async () => {
     const called: string[] = [];
@@ -482,6 +484,115 @@ describe('the source: Live, what DATA asks beyond the first round', () => {
     source.values(typing('Seat'), RECORDED_AT);
     await settle();
     expect(called.length).toBe(after);
+  });
+  it('Live Search past the ceiling (D55): its calls pass the same counter; past it a row asks nothing and shows neither icon nor temperature', async () => {
+    const called: string[] = [];
+    const holds: (() => void)[] = [];
+    const waitFor = (ms: number): Promise<void> => (ms === SEARCH_HOLD_MS ? new Promise<void>((go) => holds.push(go)) : Promise.resolve());
+    const SEATTLE = 'https://api.weather.gov/points/47.6062,-122.3321';
+    const outside = async (a: string) => (called.push(a), /\/points\/47\.6\d*,-122\.3\d*$/.test(a) ? answer(SEATTLE) : answer(a));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    // A full round of one place is 14 calls; the ceiling leaves Search two more inside the minute.
+    const source = createSource(config, address, { outside, wait: waitFor, livePlaces: denver, places, ceiling: () => 16 });
+    await source.load(address, RECORDED_AT);
+    expect(called.length).toBe(14);
+    const typing = (q: string) => ({ ...address, route: 'search' as const, q });
+    source.values(typing('Seat'), RECORDED_AT).count('result');
+    await vi.waitFor(() => expect(source.values(typing('Seat'), RECORDED_AT).count('result')).toBeGreaterThan(1), { timeout: 5000 });
+    await vi.waitFor(() => expect(holds.length).toBeGreaterThan(0), { timeout: 5000 });
+    for (const go of holds.splice(0)) go();
+    // Two calls of Search pass, the third meets the ceiling: the host is left alone.
+    await vi.waitFor(() => expect(called.length).toBe(16), { timeout: 5000 });
+    await settle();
+    expect(called.length).toBe(16);
+    const stopped = source.values(typing('Seat'), RECORDED_AT + 1000);
+    expect(stopped.get('result[0].name')?.text).toBe('Seattle');
+    for (let k = 0; k < stopped.count('result'); k += 1) {
+      expect(stopped.get(`result[${k}].icon` as never)).toBeUndefined();
+      expect(stopped.get(`result[${k}].temp` as never)).toBeUndefined();
+    }
+    // More typing inside the 60 seconds: its wait ends and nothing is asked.
+    source.values(typing('Seatt'), RECORDED_AT + 2000).count('result');
+    await settle();
+    for (const go of holds.splice(0)) go();
+    await settle();
+    source.values(typing('Seatt'), RECORDED_AT + 3000);
+    await settle();
+    expect(called.length).toBe(16);
+    expect(source.values(typing('Seatt'), RECORDED_AT + 3000).get('result[0].temp' as never)).toBeUndefined();
+  });
+  it('Live on the Map: the fields of the data repo give the chips of the headline cities at NOW, and at a step once the bar leaves NOW (6.6, 7.6)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => day);
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places });
+    await source.load(address, INSTANT);
+    // Off the Map no picture of the fields is read.
+    expect(repo.filter((file) => /(temp|wind|cloud|rain)/.test(file))).toEqual([]);
+    const map = at('/map?layer=temperature');
+    source.values(map, INSTANT);
+    await vi.waitFor(() => expect(source.values(map, INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
+    // The list, one meta file and the three pictures of NOW; the words of the Map are written from them.
+    expect(repo.filter((file) => !/^(sky|storms)\//.test(file))).toEqual(['index.json', 'now/2026061902/meta.json', 'now/2026061902/temp.png', 'now/2026061902/wind.png', 'now/2026061902/cloud.png']);
+    expect(source.values(map, INSTANT).get('map.headline')?.text).toBe('Heat in the Southwest.');
+    expect(source.values(map, INSTANT).get('city[atlanta-ga].temp' as never)?.text).toMatch(/^\d+°$/);
+    const atNow = repo.length;
+    // Still at NOW: no step picture is asked.
+    expect(repo.filter((file) => /-f\d+\.png$/.test(file))).toEqual([]);
+    const stepped = at('/map?layer=temperature&step=3');
+    source.values(stepped, INSTANT);
+    await vi.waitFor(() => expect(source.values(stepped, INSTANT).get('city[phoenix-az].temp' as never)?.text).toMatch(/^\d+°$/), { timeout: 8000 });
+    await settle();
+    // One read for the layer's 24 steps: the forecast's meta file and its 24 pictures, the list being on hand.
+    const read = repo.slice(atNow);
+    expect(read[0]).toBe('forecast/2026061818/meta.json');
+    expect(read.slice(1)).toEqual(Array.from({ length: 24 }, (_, i) => `forecast/2026061818/temp-f${String(i + 9).padStart(2, '0')}.png`));
+    expect([1, 3, 12, 24].map((k) => source.values(at(`/map?layer=temperature&step=${k}`), INSTANT).get('city[phoenix-az].temp' as never)?.text)).toEqual(['101°', '96°', '80°', '103°']);
+    // A city the set does not hold and the fields do: its value at the step; the layer's other steps ask nothing more.
+    expect(source.values(stepped, INSTANT).get('city[atlanta-ga].temp' as never)?.text).toMatch(/^\d+°$/);
+    const after = repo.length;
+    source.values(at('/map?layer=temperature&step=9'), INSTANT);
+    await settle();
+    expect(repo.length).toBe(after);
+  }, 20000);
+  it('Live on the Map, rain layer, no warning: the rain\'s cells are read off the data repo and the headline is written from them (3.11)', async () => {
+    const day = dayWarnings();
+    const { repo, outside, outsideBytes } = fakedRepo(() => ({ ...day, features: [] }));
+    const places = async () => JSON.parse(readFileSync(join(ROOT, 'data/places/places.json'), 'utf8')) as unknown;
+    const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver, places });
+    await source.load(address, INSTANT);
+    const rain = at('/map?layer=rain');
+    source.values(rain, INSTANT);
+    await vi.waitFor(() => expect(source.values(rain, INSTANT).get('map.headline')?.text ?? '').not.toBe(''), { timeout: 8000 });
+    expect(source.values(rain, INSTANT).get('map.headline')?.text).toBe('Rain over the Front Range.');
+    expect(repo.filter((file) => file.startsWith('rain/'))).toEqual(['rain/meta.json', 'rain/20260619-014000.png', 'rain/20260619-004500.png']);
+    // Off the rain layer the rain's pictures are not asked: the temperature layer of a new source reads none.
+    const other = fakedRepo(() => ({ ...day, features: [] }));
+    const second = createSource(config, address, { outside: other.outside, outsideBytes: other.outsideBytes, wait, livePlaces: denver, places });
+    await second.load(address, INSTANT);
+    second.values(at('/map?layer=temperature'), INSTANT);
+    await vi.waitFor(() => expect(second.values(at('/map?layer=temperature'), INSTANT).get('city[phoenix-az].temp' as never)?.text).toBe('103°'), { timeout: 8000 });
+    expect(other.repo.filter((file) => file.startsWith('rain/'))).toEqual([]);
+  }, 20000);
+  it('`updated(\'storm\')`: a block 20 to 40 minutes old gives its own time with zone letters and the state `stale`; younger or older says nothing (6.5, 8.6)', async () => {
+    const day = dayWarnings();
+    const MIN = 60 * 1000;
+    // The block of the showcase day is of 9:36 PM EDT, 6 minutes before its instant.
+    const seen = async (laterMin: number, route: 'storm' | 'warning' | 'map' = 'storm') => {
+      const { outside, outsideBytes } = fakedRepo(() => day);
+      const source = createSource(config, address, { outside, outsideBytes, wait, livePlaces: denver });
+      await source.load(address, INSTANT + laterMin * MIN);
+      const v = source.values({ ...address, route }, INSTANT + laterMin * MIN);
+      return { state: v.state, storm: v.updated?.('storm'), event: v.get('storm.event')?.text };
+    };
+    expect(await seen(0)).toMatchObject({ state: null, storm: undefined, event: 'SEVERE THUNDERSTORM WARNING' });
+    expect(await seen(14)).toMatchObject({ state: null, storm: undefined });
+    expect(await seen(15)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT', raw: Date.parse('2026-06-19T01:36:00Z') } });
+    expect(await seen(15, 'warning')).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
+    expect(await seen(34)).toMatchObject({ state: 'stale', storm: { text: '9:36 PM EDT' } });
+    expect(await seen(35)).toMatchObject({ state: null, storm: undefined });
+    // Off Storm and Warning nothing is said of the block.
+    expect(await seen(15, 'map')).toMatchObject({ state: null, storm: undefined });
   });
   it('Live on Storm with no storm: the wind is not asked for', async () => {
     const day = dayWarnings();
