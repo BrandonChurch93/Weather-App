@@ -58,6 +58,11 @@ export const AIR = {
   // How fast the sky falls once the sun is under the horizon, per unit of the sine of its depth. From 400 lux at
   // sunset to 3.4 lux at 6 degrees under. STATED: https://en.wikipedia.org/wiki/Twilight . A starting number.
   twilightFall: 46,
+  // The mean of a fall along a way (air.ts slabMean) is worked through exp(-q), and q falls far under zero where a
+  // thick haze lies on a low sun's long way (fog at night: -188). A 32-bit float's exp is infinite past 88.7 (the
+  // natural log of its largest number, 3.4e38), and the sun's own fall beside it is then 0: 0 times infinity is a
+  // not-a-number. q is held at slabLow there; what is left of the light is under 1e-34 either way.
+  slabLow: -80,
   // FITTED and differing from the physics (D90, the picture wins over the physics here): the extra low air the
   // sun's direct light is taken to cross, as a multiple of its true slant way through the molecules and the haze,
   // while the sun stands under lowSunDeg[0]; it falls to nothing by lowSunDeg[1], so the day's sun stays white. It
@@ -160,6 +165,13 @@ export const DECK = {
   // down to the eye (FITTED to the three pictures' bank on the sun's side); sunUnderCos: the cosine of the bearing
   // from the sun between which the way in under the layer opens.
   sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
+  // The light that skims in level under the layer, in the kind with the break (the pictures' rose ground low on the
+  // sun's side). skimLit: its share on the under sides, skimSky: the open sky's share beside it (the pink is a
+  // lilac, not a brick red); skimCos: the cosine of the bearing from the sun over which it opens (none farther
+  // round); skimUp: the sine of the height over which it opens from the horizon (first pair) and dies away in under
+  // the layer (second pair) to the share skimHigh. All FITTED by eye to the three pictures; no measurement is
+  // behind them.
+  skimLit: 0.3, skimSky: 4, skimCos: [0.89, 0.93] as readonly [number, number], skimUp: [0.02, 0.06, 0.075, 0.12] as readonly [number, number, number, number], skimHigh: 0.3,
   massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // D261, the bodies with height (METHOD part 4). The bank's bodies stand bodyTallKm over the layer's base at their
@@ -201,6 +213,23 @@ export const DECK = {
   bodyTallKm: 2.0, bodySteps: 10, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
   bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
   bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
+  // The streaks among the bodies (the pictures' dark mauve streaks with pink light between, low on the sun's side):
+  // denser cloud under the lit sheet, in cells streakAcrossKm by streakAlongKm of the noise's tile, their long way
+  // turned streakTurnDeg from the sun's bearing so they run off across the sight line and stand slanted. streakEdge:
+  // the field's range from none to full, from its mean up, wide, so no streak has a hard edge. streakDensity: the
+  // cloud a streak adds; streakShade: the share of the band's light it stands out of; streakWarm: the share of the
+  // level red light it keeps on its under side (a streak is mauve, not slate). streakFarShut: how far the long run
+  // of a low sight line takes them away (low in the sky a level sheet's streaks lie level; they fade there);
+  // streakUp: the sine of the height over which they end.
+  // All FITTED by eye to the three pictures; no measurement is behind them.
+  streakTurnDeg: 47, streakAcrossKm: 20, streakAlongKm: 56, streakEdge: [0.485, 0.565] as readonly [number, number], streakDensity: 0.6, streakShade: 0.7, streakWarm: 0.15, streakFarShut: 0.8, streakUp: [0.14, 0.22] as readonly [number, number],
+  // The bank's far feet on the sea's edge, in the kind with the break: the lowest sky darkens into the sea.
+  // seaEdgeUp: the sine of 0.22 degrees, MEASURED on the three approved Now pictures (the fall of luma begins 8 px
+  // over the horizon's row at 2816 wide, where 2092 px is the focal length: atan(8 / 2092)). seaEdgeShade: FITTED
+  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values): 0.35 in the trial.
+  // It stands at 0 here: the sea's join reads the sky a little over this height, so with the fall on and the join
+  // unmoved the sea's first rows come up to the sky's undarkened level and a light seam stands on the horizon.
+  seaEdgeUp: 0.0038, seaEdgeShade: 0,
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
