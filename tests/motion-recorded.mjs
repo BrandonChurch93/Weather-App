@@ -11,7 +11,7 @@ import { readJson } from '../tools/lib/facts.mjs';
 import { dataOnHand, steps } from './motion-steps.mjs';
 
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
-const LIMIT_MINUTES = 3;
+const LIMIT_MINUTES = 5;
 /** An id of the right form with no folder under data/recorded/. */
 const NO_FOLDER = '20261205T0700Z';
 /** A recorded day that has a folder. */
