@@ -258,6 +258,20 @@ await withApp(async ({ browser, origin }) => {
     const plain = await openAt('iphone', `/index.html?${CAPTURE}&size=iphone#/`);
     if (await plain.page.evaluate(() => document.querySelector('[data-chrome]') !== null)) failures.push('device bars drawn without chrome=1');
     await plain.context.close();
+    // With no `size=`, or under a size given in px, the insets are not a named size's: there is no band for a device
+    // bar, and none is drawn (src/ui/frame/chrome.ts). Before, the status bar's clock lay on the place's name there.
+    record.chromeBare = {};
+    for (const [name, query] of [['no size=', ''], ['size=393x852', '&size=393x852']]) {
+      const bare = await openAt('iphone', `/index.html?${CAPTURE}${query}&chrome=1#/`);
+      const seenBare = await bare.page.evaluate(() => {
+        const face = document.querySelector('[data-interface]');
+        return { layout: face?.dataset.layout ?? null, insets: face?.dataset.insets ?? null, bars: document.querySelectorAll('[data-chrome]').length };
+      });
+      if (seenBare.layout !== 'iphone') failures.push(`chrome=1 with ${name}: the frame is ${seenBare.layout}, not iphone, so the case is not read`);
+      if (seenBare.bars !== 0) failures.push(`chrome=1 with ${name}: ${seenBare.bars} device bars drawn on a frame with insets ${seenBare.insets}`);
+      record.chromeBare[name] = seenBare;
+      await bare.context.close();
+    }
   }
   // The keys and the journey, on a host that does not rewrite (the `#/` form): "/" opens Search, Escape leaves it; a bottom-row word; Back; Escape.
   if (!SHORT) {
