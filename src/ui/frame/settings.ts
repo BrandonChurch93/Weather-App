@@ -39,9 +39,17 @@ export const ANCHOR_PLACES: readonly { id: string; name: string }[] = ANCHORS.ma
  * Dec 5, 2026): MEASURED on the Back pill, Desktop Wind, the canvas's hover (`LOOKS.hover` of
  * src/world/panels/settings.ts) lifts its glass from (52.0, 58.3, 83.9) to (58.1, 63.2, 90.1) beside the word and
  * from (47.8, 56.0, 80.6) to (52.2, 59.5, 85.6) on its upper strip: 1.8% to 3.6% of the way to white, about 3%.
- * It was 8%, a first number. The canvas's pressed lifts more (about 5.5%); the fallback has one number for both.
+ * It was 8%, a first number.
  */
 export const GLASS_HOVER_WHITE = 0.03;
+/**
+ * The same for a glass control while it is pressed. MEASURED Dec 5, 2026 on one build (`b810ddf3`, Desktop Wind and
+ * Desktop Tonight, the Back pill, the mouse held down on it for a beat, read off the screenshot at 2x): the canvas's
+ * pressed lifts the glass from (23.2, 31.0, 60.7) to (38.3, 43.0, 75.7) on its lower strip, from (45.9, 54.0, 79.3)
+ * to (56.0, 62.0, 90.5) on its upper strip and from (25.0, 32.8, 62.1) to (40.0, 45.1, 78.0) at its left end: 5.1%,
+ * 6.5% and 6.8% of the way to white, about 6%, twice its hover (2.3%, 3.0%, 3.1% on the same strips in the same run).
+ */
+export const GLASS_PRESSED_WHITE = 0.06;
 /** D24: the share of white of a control of type while it is pressed. MEASURED from the ruling's own figure, 80%. */
 export const PRESSED_WHITE = 0.8;
 

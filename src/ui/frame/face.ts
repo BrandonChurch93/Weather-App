@@ -76,13 +76,15 @@ export interface ControlShares {
  * other side goes in the first half and a new one comes in the second). A control both sides have, the Back pill
  * with the same word, stays whole; one that only the side drawn has goes and comes as that screen's own parts do
  * (`partShown`), so it is never there at once. `drawn` is the address the frame draws. No move: both whole.
+ * `side`: how much of the side drawn is there where the frame lays the shares itself (a reduced fade on the page,
+ * fade.ts); null or left out, the screens' word.
  */
-export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route' | 'place'>, frame: FrameLayout): ControlShares {
+export function controlShares(move: MoveNow | null, drawn: Pick<Address, 'route' | 'place'>, frame: FrameLayout, side: number | null = null): ControlShares {
   if (!move || move.state.done || !move.state.running || move.from.route === move.to.route) return { backPill: 1, bottomRow: 1 };
   const other = drawn.route === move.from.route ? move.to.route : move.from.route;
   const otherBack = BACK_TREE[other] ?? null;
   const there = controlPlaces(frame, other, otherBack !== null);
-  const shown = partShown(move, drawn);
+  const shown = side ?? partShown(move, drawn);
   return {
     backPill: there.backPill && otherBack === (BACK_TREE[drawn.route] ?? null) ? 1 : shown,
     bottomRow: there.bottomRow ? 1 : shown,
@@ -114,14 +116,30 @@ export const UNDER_ID = 'under:';
 
 // STAND-IN (`icons-on-panels` in parts/PARTS.json). The canvas draws the small icons in its pass `glass` and the
 // interface's panels after them in `over`, so an icon that stands on a panel would lie under its glass and show as a
-// soft smear through it. Until the small icons have a pass after `over`, the interface hands the canvas no icon of
-// the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and
-// iPad, which stand on its list. The flag is struck, and this filter with it, when that pass lands.
+// soft smear through it. The interface names the panel each icon stands on (`WorldIcon.panel`), and the world has a
+// pass after the panels (`over-glass`); until the small icons are drawn in that pass by that word (MEASURED on main
+// `6f684392`: `src/world/small/index.ts` draws its icon boxes in `passes: ['glass']` and nothing under `src/world/`
+// reads `panel`), the interface hands the canvas no icon of the screen in view whose centre stands on a glass panel
+// of that screen: today Search's row icons on Desktop and iPad, which stand on its list. The flag is struck, and
+// this filter with it, when the icons are drawn there.
 export const STAND_IN_ICONS_ON_PANELS = true;
 
 type Box = { x: number; y: number; width: number; height: number };
 /** Whether the centre of `rect` stands inside `on`. */
 const centreIn = (rect: Box, on: Box): boolean => rect.x + rect.width / 2 > on.x && rect.x + rect.width / 2 < on.x + on.width && rect.y + rect.height / 2 > on.y && rect.y + rect.height / 2 < on.y + on.height;
+
+/**
+ * The icon with the panel it stands on named (`WorldIcon.panel`, the stage's word: the `WorldPanel.id`): the glass
+ * panel its centre stands in, the last of those handed (the one drawn over the others: the lit row on Search's list,
+ * the lit inner pill on the tab pill). On no panel the icon is handed as it is, with no `panel`.
+ */
+export function onPanel<T extends { rect: Box }>(icon: T, panels: readonly InterfacePanel[]): T & { panel?: string } {
+  for (let i = panels.length - 1; i >= 0; i -= 1) {
+    const panel = panels[i]!;
+    if (panel.kind === 'glass' && centreIn(icon.rect, panel.rect)) return { ...icon, panel: panel.id };
+  }
+  return icon;
+}
 
 /** The panel under which the screen underneath is cut away: Search's list. */
 export const UNDER_CUT_BY = 'search-list';
@@ -229,13 +247,15 @@ export function faceOf(props: ScreenProps, under: Readonly<Address> | null, word
   // under the list is not handed either, or the list's glass would show it as a soft smear.
   const list = out.panels.find((panel) => panel.id === UNDER_CUT_BY)?.rect ?? null;
   const cut = (rect: Box): boolean => list !== null && centreIn(rect, list);
-  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => ({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
+  // Every icon names the panel it stands on, among the panels handed in this frame.
+  const named = <T extends { rect: Box }>(icon: T): T & { panel?: string } => onPanel(icon, out.panels);
+  const below = address.route === 'search' && wide && under !== null ? iconsOf(underPropsOf(props, under)).filter((icon) => !cut(icon.rect)).map((icon) => named({ ...icon, id: `${UNDER_ID}${icon.id}` })) : [];
   // STAND-IN (`icons-on-panels`): an icon of the screen in view whose centre stands on a glass panel of that screen is
   // not handed while the canvas draws the small icons under the panels.
   const glass = STAND_IN_ICONS_ON_PANELS && panelsOf ? panelsOf(props).filter((panel) => panel.kind === 'glass').map((panel) => panel.rect) : [];
-  const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect)));
+  const own = iconsOf(props).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map(named);
   // The numbers' cross of a move (cross.ts): the other side's icons stand with this side's, each by its own share
   // (`phase`, the screens' `partShown` for that side), so an icon goes as its number goes and none changes at a cut.
-  const crossed = other ? iconsOf(other).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map((icon) => ({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];
-  return { ...out, icons: [...out.icons, ...below, ...crossed, ...own] };
+  const crossed = other ? iconsOf(other).filter((icon) => !glass.some((rect) => centreIn(icon.rect, rect))).map((icon) => named({ ...icon, id: `${OTHER_ID}${icon.id}` })) : [];
+  return { ...out, icons: [...out.icons.map(named), ...below, ...crossed, ...own] };
 }

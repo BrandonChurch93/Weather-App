@@ -394,7 +394,7 @@ await withApp(async ({ browser, origin }) => {
         if ([rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: the page lifts the glass the canvas draws (${[rest, onTheWay, hover, pressed, after].map((one) => one.glass).join(', ')})`);
         if (!(rest.canvasHover === 0 && onTheWay.canvasHover > 0.5 && onTheWay.canvasHover < 1 && about(hover.canvasHover, 1, 0.01) && Math.abs(after.canvasHover) < 0.06)) failures.push(`${label}: the canvas's hover of the pill is ${[rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => one.canvasHover.toFixed(3)).join(', ')}`);
         pressLook[control].canvasHover = [rest, onTheWay, hover, pressed, letGo, goingBack, after].map((one) => Number(one.canvasHover.toFixed(3)));
-      } else if (isGlass ? !(about(hover.glass, 0.03) && about(pressed.glass, 0.03) && about(onTheWay.glass, 0.0225) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
+      } else if (isGlass ? !(about(hover.glass, 0.03) && about(pressed.glass, 0.06) && about(onTheWay.glass, 0.0225) && rest.glass === 0 && after.glass === 0) : [rest, onTheWay, hover, pressed, after].some((one) => one.glass !== 0)) failures.push(`${label}: glass ${rest.glass}, ${onTheWay.glass}, ${hover.glass}, ${pressed.glass}, ${after.glass}`);
     }
     // A press that is let go off the control does nothing; the address is still Wind.
     if (!(await page.evaluate(() => location.hash)).startsWith('#/wind')) failures.push(`hover and pressed: the address moved to ${await page.evaluate(() => location.hash)}`);
@@ -1012,6 +1012,21 @@ await withApp(async ({ browser, origin }) => {
       if (late.route !== 'places' || late.fills.length !== 1 || off(late.fills[0], late.tabs.places) > 0.5) failures.push(`lit pill, ${size}: past the half of the move the fill is not on the Places word (route ${late.route}, ${JSON.stringify(late.fills)}, the word ${JSON.stringify(late.tabs.places)})`);
       if (over.share !== null || over.fills.length !== 0 || over.filled.join() !== 'places') failures.push(`lit pill, ${size}: the move over, the fill is not the Places word's own (share ${over.share}, ${over.fills.length} travelling fills, the words filled: ${over.filled.join(', ') || 'none'})`);
       for (const problem of problems) failures.push(`lit pill, ${size}: ${problem}`);
+      // Q26: `setAddress` alone carries the Map's steps to the interface. Three steps and back, nothing drawn between,
+      // the stamp read each time. (The film's map shot read one hour at steps 1, 4 and 6: it called `setMove` with a
+      // move long over after each `setAddress`, and a move stands the interface on the address it arrived at. Mended
+      // in the film; this holds the app's half.)
+      if (size === 'desktop') {
+        const stamps = [];
+        for (const step of [1, 4, 6, 0]) {
+          stamps.push(await page.evaluate(async (to) => {
+            await window.drawn.setAddress(`/map?step=${to}`, null, 40 + to);
+            return [...document.querySelectorAll('[data-map-stamp]')].map((el) => el.textContent).join(' | ');
+          }, step));
+        }
+        if (new Set(stamps).size !== stamps.length || stamps.some((stamp) => stamp === '')) failures.push(`the Map's steps by setAddress: the stamp reads ${stamps.map((stamp) => `"${stamp}"`).join(', ')} at steps 1, 4, 6 and 0`);
+        record.mapSteps = stamps;
+      }
       await context.close();
       worstBy[size] = worst;
     }
@@ -1398,16 +1413,18 @@ await withApp(async ({ browser, origin }) => {
   }
 
   // O14: a still is a function of its address and frame alone. Found (Dec 5, 2026): the app reads no clock and no
-  // load order in capture; what differed was the browser. Chromium draws the page's type on its graphics process,
+  // load order in capture; what differed was the browser. Chromium drew the page's type on its graphics process,
   // whose glyph and path store is carried from one page of a browser to the next, so the nth page of one browser
-  // can differ from its first by 1 of 255 in a few dozen px of the large numerals. So two things are checked here
-  // and a third is told:
-  //   1. with the browser's own software drawing of the page (`--disable-gpu-rasterization`), fresh pages whose
-  //      clocks stand ten minutes and half a year apart, other screens drawn between them, the last with the font's
-  //      answer held back 1.5 s, give the same bytes: the app is a function of its address and frame;
-  //   2. with the tools' own flags, the first page of each of two fresh browsers, the clock moved ten minutes
-  //      between them, gives the same bytes: what `npm run still` makes (one browser a still) repeats;
-  //   3. told, not failed: whether a later page of one browser with the tools' flags differs from its first.
+  // could differ from its first by 1 of 255 in a few dozen px of the large numerals. Since O23 the tools' own launch
+  // list (`LAUNCH_FLAGS` of tools/lib/browser.mjs) holds `--disable-gpu-rasterization`: the browser draws the page
+  // in software, and every check here launches with that one list. Three things are checked:
+  //   1. fresh pages of one browser whose clocks stand ten minutes and half a year apart, other screens drawn
+  //      between them, the last with the font's answer held back 1.5 s, give the same bytes: the app is a function
+  //      of its address and frame;
+  //   2. the first page of each of two fresh browsers, the clock moved ten minutes between them, gives the same
+  //      bytes: what `npm run still` makes (one browser a still) repeats;
+  //   3. a later page of this run's own browser, which has drawn many pages by now, gives the world's same pixels;
+  //      told, not failed: whether its page's bytes differ from a first page's.
   // The stand-in drawer, so that a page is quick; `node tests/still-clock.mjs` draws the whole picture, by hand.
   {
     const STILL_URL = '/index.html?mode=capture&size=desktop&drawer=standins#/';
@@ -1433,11 +1450,11 @@ await withApp(async ({ browser, origin }) => {
       await context.close();
       return { clock, slowFont, world: world.slice(0, 16), bytes: createHash('sha256').update(png).digest('hex').slice(0, 16) };
     };
-    const fresh = (flags) => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS, ...flags] });
+    const fresh = () => chromium.launch({ executablePath: findBrowser(), headless: true, args: [...LAUNCH_FLAGS] });
     const differ = (shots) => shots.some((shot) => shot.bytes !== shots[0].bytes || shot.world !== shots[0].world);
 
-    // 1. The page drawn in software: three pages of one browser, other screens between them.
-    const software = await fresh(['--disable-gpu-rasterization']);
+    // 1. Three pages of one browser, other screens between them.
+    const software = await fresh();
     const plain = [];
     try {
       plain.push(await still(software, '2026-12-05T14:00:00Z', false));
@@ -1448,24 +1465,24 @@ await withApp(async ({ browser, origin }) => {
     } finally {
       await software.close();
     }
-    // 2. The tools' flags: the first page of two fresh browsers.
+    // 2. The first page of two fresh browsers.
     const firsts = [];
     for (const clock of ['2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z']) {
-      const one = await fresh([]);
+      const one = await fresh();
       try {
         firsts.push(await still(one, clock, false));
       } finally {
         await one.close();
       }
     }
-    // 3. The tools' flags: a later page of this run's own browser, which has drawn many pages by now.
+    // 3. A later page of this run's own browser, which has drawn many pages by now.
     const later = await still(browser, '2026-12-05T14:10:00Z', false);
     record.stillClock = { software: plain, firstPages: firsts, laterPage: later };
-    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (the page drawn in software): ${JSON.stringify(plain)}`);
+    if (differ(plain)) failures.push(`a still follows the page's clock or a load order (three pages of one browser): ${JSON.stringify(plain)}`);
     if (differ(firsts)) failures.push(`a still follows the page's clock (the first page of two fresh browsers): ${JSON.stringify(firsts)}`);
     if (later.world !== firsts[0].world) failures.push(`the world's pixels differ between two pages: ${later.world} and ${firsts[0].world}`);
     if (later.bytes !== firsts[0].bytes) screenFindings.push(`a later page of one browser gives other bytes than a browser's first page for the same frame (${later.bytes} and ${firsts[0].bytes}): the browser's graphics process carries its glyph store from page to page; the app's side is the same (the world's hash ${later.world})`);
-    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (software drawing, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
+    if (!differ(plain) && !differ(firsts)) console.log(`still: frame 600 on Desktop is the same bytes with the page's clock ten minutes and half a year on, other screens between and the font held back 1.5 s (three pages of one browser, ${plain[0].bytes}), and on the first page of two fresh browsers (${firsts[0].bytes})`);
   }
 });
 
