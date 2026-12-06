@@ -156,6 +156,15 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
 export const COME = { underM: 0.02 } as const;
 
 /**
+ * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
+ * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
+ * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
+ * and the land at rest ends at the waterline (its foot lies `FOOT_UNDER_M` under it). `softPx`: the waterline's soft edge,
+ * pixels of the frame. No config key; STARTS of Dec 6, 2026.
+ */
+export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
+
+/**
  * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
  * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
  * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's

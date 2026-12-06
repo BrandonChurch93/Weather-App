@@ -13,7 +13,7 @@ import { loadFirst } from './first';
 import { buildLandMeshSteps, extentOfBox, landBox, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
 import { nightPicture, type NightPicture } from './night';
 import type { GridRectangle } from './projection';
-import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM } from './settings';
+import { COME, FIRST, FOOT_UNDER_M, LAND_GLASS, NIGHT, TOP_PICTURE, WARM, WATER_CUT } from './settings';
 
 export { loadLand, landSamplers, parseLandSheet, type LandBaked, type LandReading, type LandSheet } from './baked';
 export { buildLandMesh, buildLandMeshOf, extentOfBox, landBox, landExtent, type LandLay, type LandMesh, type LandMeshOptions, type LandPictures } from './mesh';
@@ -57,6 +57,8 @@ export interface LandGiven {
   growShare?: number;
   /** A look's own: other numbers for the edge of night (`NIGHT`), to try them without a build. Never given by the app. */
   night?: Partial<typeof NIGHT>;
+  /** A look's own: the land not cut at the waterline (`WATER_CUT`), to compare. Never given by the app. */
+  uncut?: boolean;
   /** A look's own: glass options laid over the land's (`LAND_GLASS`), to try a dress without a build. Never given by the app. */
   dress?: Partial<GlassDressOptions>;
   /** A look's own: the top with no picture on it (the mesh's own normal, no lines), to compare. Never given by the app. */
@@ -156,7 +158,7 @@ export function landPart(given: LandGiven): (...context: Parameters<PartFactory>
       const middle = lay((box.west + box.east) / 2, (box.south + box.north) / 2);
       const about: LandLay = (gridX, gridY) => { const at = lay(gridX, gridY); return [at[0] - middle[0], at[1] - middle[1]]; };
       const land = yield* buildLandMeshSteps(country, fields.rectangle, about, { cellMetres: fields.grid.cellMetres, wallM, ...given.trial, samplers: read, box: landBoxOf, ...(own ? {} : { stepTexels: FIRST.stepTexels, unlined: true }) });
-      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...given.dress };
+      const dress: GlassDressOptions = { ...LAND_GLASS, slabM: wallM + FOOT_UNDER_M, ...(given.uncut ? {} : { waterCut: WATER_CUT }), ...given.dress };
       // The picture on the top goes to the glass with the side the eye sees (its `slabTop`). The pictures' matrix takes the
       // body's own point; the body stands at its middle, so the stage's point less the middle.
       const top: DataTexture[] = [];
