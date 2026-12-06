@@ -163,7 +163,7 @@ export const VAPOUR = {
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
   lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.06, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  sunStepM: 0.02, deepLight: 0.04, deepReach: 0.25, skyShade: 0.08, shadeDepth: 0.3, foldShade: 2.2, threadLift: 0.85, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -191,7 +191,7 @@ export const VAPOUR = {
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
-  skyBody: 1.25,
+  skyBody: 1.5,
   // The creases (ruling D156): dark lines a few px wide between the lit ridges. Where the fine read's fourth part
   // crosses creaseAt, within creaseWide either side, the light (sun and sky) is cut by creaseDepth; only where the
   // body is thick. The lines are the fine read's own contours, so they curl and travel with it. No new read.
@@ -233,7 +233,14 @@ export const VAPOUR = {
   // (the lit left's green over red 0.889, the picture's 0.863, and 0.863 again at 12.3; the right third's red 68
   // and 60); the sky's gain was second (blue over red 0.783 to 0.798, the picture's 0.798); the rest moved nothing.
   // With the long shade the sun no longer reaches the right, so the shaded sky (skyShade) is set by the middle and right thirds.
-  sunGain: 9.8, sunFloor: 0.02, skyGain: 0.3, zenithShare: 300, horizonShare: 0.05, seaShare: 0.4,
+  // THE THREE REGIONS (order of 4:05 PM, after join 24; lab/vapour/thirds-measure.py, the lobes' mask, Desktop frame 240):
+  // on main 047e0a7b the left third stood 188 159 145 on Desktop 01 against the picture's 174 145 141 (brighter and
+  // yellower, blue over red 0.77 against 0.81) and the right third 58 69 107 against 57 76 104 (luma 69.7 against
+  // 74.7). A lower sun (sunGain 9.8 to 7.2) under more of the sky on the body (skyBody 1.25 to 1.5), the sky's fill
+  // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
+  // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
+  // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
+  sunGain: 7.2, sunFloor: 0.02, skyGain: 0.3, zenithShare: 200, horizonShare: 7, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

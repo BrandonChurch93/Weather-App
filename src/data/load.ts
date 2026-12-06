@@ -273,6 +273,17 @@ export function setValues(set: RawSet, way: Way, options: SetOptions = {}): SetV
     const id = stormIdOf(w, index);
     return { id, values: { ...stormValuesWith(w, { places: options.gazetteer ?? null, storms: read(set.files, path.storms, parseStormsIndex), instantMs }), ...stormWindValues(options.stormWinds?.[id] ?? null) } };
   });
+  // R12: the warning a place lies inside, the first in the storms' order: its event, its "Until" line and the storm's
+  // id. A place inside no active warning has none of the three, so a screen can tell the two apart.
+  for (const place of places) {
+    const over = storms.find((storm) => place.warnings.includes(storm.id));
+    if (!over) continue;
+    const [event, until] = [over.values['storm.event'], over.values['storm.until']];
+    // The event in the source's own case ("Severe Thunderstorm Warning"): the screen sets its capitals.
+    if (event) place.values['place.warning'] = { text: String(event.raw), spoken: event.spoken, raw: event.raw };
+    if (until) place.values['place.warning_until'] = until;
+    place.values['place.warning_storm'] = { text: over.id, spoken: over.id, raw: over.id };
+  }
   const first = sortStorms(alerts, instantMs, savedPlaces)[0] ?? null;
   const mapWords: SetValues['mapWords'] = {};
   const rain = first === null ? null : mapRainWords(first, storms[0]!.values, savedPlaces, places);

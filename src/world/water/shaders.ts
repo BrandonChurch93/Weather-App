@@ -258,6 +258,7 @@ void main(){
 export const CROWN_VERT = /* glsl */ `
 ${GUARD}${SLOT}
 uniform float uCrownLife; uniform vec4 uCrownLow, uCrownTall; // the core's radius r0, r1; the high beads' rise h0, h1
+uniform vec2 uPlace; // where the rain stands, metres from the sculpture's axis (the rain's own holder): a crown rises where its drop lands
 varying vec3 vWp; varying vec4 vBurst; varying vec4 vSeed; varying vec2 vFall;
 void main(){
   float land = slotAge() - uHang - aSlot2.w; float ac = land * uS;
@@ -272,7 +273,7 @@ void main(){
   vec3 right = safeNormalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0]));
   vec2 c = vec2(aSlot.y + slotLean() * slotY0(), aSlot.z);
   float qx = position.x * halfW; float qy = (position.y + 0.5) * tall;
-  vec3 wp = vec3(c.x, 0.0, c.y) + right * qx + vec3(0.0, qy, 0.0);
+  vec3 wp = vec3(c.x + uPlace.x, 0.0, c.y + uPlace.y) + right * qx + vec3(0.0, qy, 0.0);
   vWp = wp; vBurst = vec4(qx, qy, ac, position.z);
   vSeed = vec4(aSlot2.y, aSlot2.z, core, sqrt(max(2.0 * uG * rise, 0.0))); // the highest bead's speed up, m/s
   vFall = vec2(uG, 1.0 - smoothstep(0.75, 1.0, k));
