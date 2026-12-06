@@ -284,7 +284,23 @@ export const RAIN = {
     // drew its foot drop as a white ball at the pairs' size.
     // The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.27 }, card: 16.0,
+    // `cardBare`: the widths of its line a full streak's card keeps where the light shows no body (the lead's ruling
+    // of Dec 6, 9:10 AM MT): its line at its widest part is 0.9 of a width to each side, so 8 holds it with its soft
+    // edge (under a hundred-millionth of its light falls outside) and draws half the pixels of the whole card.
+    // `cardBareFloors`: the cut card is never under this many widths of the floor. A line narrower than a pixel is
+    // drawn `core.floorPx` of a pixel wide, so its soft edge there is a pixel's and not its own. On the desktop the
+    // floor is two pixels of the frame and one of the water's mirror (drawn at half the frame's size), so 6 floors
+    // hold that line with its soft edge on both. On the tablet and the phone the whole card is under 6 floors and
+    // is not cut at all.
+    layoutWide: { desktop: 1.0, ipad: 0.36, iphone: 0.27 }, card: 16.0, cardBare: 8.0, cardBareFloors: 6.0,
+    // `end` (the lead's order of Dec 6, 9:10 AM MT, item b; the picture by night: a thread is head down, and a
+    // share of them end in a small bright point): where the light shows no body, this `share` of the full streaks
+    // end in a round head of the thread's own water and colour. `wide`: its radius in half widths of the line as
+    // drawn; `light`: its light against the thread's at its brightest; `long`: above its middle it is drawn out up
+    // the thread by this many radii, so it is a head and not a ball on a pin. Read by eye on the close-up beside
+    // the picture (the first make, 2.4 wide and round at 2.0 of the light, read as pins with round heads); its
+    // light is to be judged again at the flash's frame once the flash is in the tree.
+    end: { share: 0.5, wide: 1.5, light: 1.6, long: 2.5 },
     parts: { cellFloors: 1.6, most: 4, share: [0.52, 0.9], wide: [0.9, 1.7], gapLight: 0.33, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.

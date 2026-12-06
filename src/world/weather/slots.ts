@@ -56,9 +56,12 @@ export function buildSlots(seed: number, count: number, lobes: Lobe[], k: number
   const list: Slot[] = [];
   for (let tier = 0; tier < tiers; tier++) {
     slotsAlone(seed, count, RAIN, (x, z) => undersideY(lobes, k, x, z), tier === 0 ? undefined : `rain.slots.pool.${tier}`).forEach((s, n) => {
-      const i = tier * count + n, fallShown = Math.sqrt(2 * s.y / g) / S;
+      // The further lists stand woven: after the list, the first drop of each further list, then the second of each,
+      // and so on. A list's births rise with its numbers, so the woven lists stand in the order of birth together and
+      // one run of them (./flight.ts) holds the drops of every further list born in one share of the loop.
+      const i = tier === 0 ? n : count + n * (tiers - 1) + (tier - 1), fallShown = Math.sqrt(2 * s.y / g) / S;
       a.set([s.birth + tier, s.x, s.z, s.sizeMm], i * 4); b.set([s.y, s.seedA, s.seedB, fallShown], i * 4);
-      list.push(tier === 0 ? { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown } : { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown, tier });
+      list[i] = (tier === 0 ? { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown } : { birth: s.birth, x: s.x, z: s.z, sizeMm: s.sizeMm, beadY: s.y, fallShownS: fallShown, tier }) as Slot;
     });
   }
   return { a, b, list };
