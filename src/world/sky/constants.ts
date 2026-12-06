@@ -582,9 +582,11 @@ export const LOW_VEIL = {
  * rectangle is over that section's limit, the scene darkens that zone in its own colour ... and only as far as the
  * limit asks"; the lead's ruling of 8:02 AM MT, Dec 6, 2026). The amount is worked once a frame from the sky's own
  * light at the block, through the last pass's own curve, into one texel a block (./panorama.ts): no pixel of the
- * frame is read. A block whose brightest part stands under its limit gives up nothing; a block over it gives up
- * the one share of its light, the same over the whole block, that brings its brightest part to the limit, so the
- * sky's own gradient inside the block stays.
+ * frame is read. A block whose brightest part stands under its limit needs nothing; a block over it needs the one
+ * share of its light that brings its brightest part to the limit. Blocks whose falls meet are one zone, and a zone
+ * gives up the deepest need in it, the same over the whole zone, so the scene's own gradient inside it stays and no
+ * block's own form is drawn (the lead's ruling of 10:05 AM MT, Dec 6, 2026: one body). A place under the horizon is
+ * worked from the sky mirrored there, the sea's share taken as 1.
  * across, down: the places in a block where the sky is worked, a grid from edge to edge (the sky is smooth beside a
  * block of type, and its brightest part in a block lies on an edge more often than inside it). steps: the halvings
  * that find the share (14: to one part in 16,000). under: the share of the limit the brightest part is brought to,

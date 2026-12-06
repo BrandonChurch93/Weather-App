@@ -47,20 +47,25 @@ void main(){
 }`;
 
 /**
- * The soft shade's amount by block (SHADE_NEED): one texel a block. For block i the sky is worked at a grid of places
- * in the block's rectangle, each place's ray by the frame's own camera (its focal length, its axis and its turn, CSS
- * px of the frame), and its light is carried through the last pass's own steps (the frame's exposure, the tone curve
- * of ../light/post.ts, its saturation and its contrast) to the relative luminance the screen shows. Over the limit,
- * the share of the light that the brightest place keeps at the limit is found by halving, and the texel is what the
- * block gives up: 0 for a block under its limit. Red: the amount. Green: the brightest place's luminance before it,
- * for the proof. The sky's own stars are not in it (none by day), and no place under the horizon is read: the
- * sea's part of a block is the water's.
+ * The soft shade's need picture (SHADE_NEED): one texel a block, the need of the block's zone. A block's own need:
+ * the scene behind it is worked at a grid of places in the block's rectangle, each place's ray by the frame's own
+ * camera (its focal length, its axis and its turn, CSS px of the frame), and its light is carried through the last
+ * pass's own steps (the frame's exposure, the tone curve of ../light/post.ts, its saturation and its contrast) to
+ * the relative luminance the screen shows. Over the limit, the share of the light that the brightest place keeps at
+ * the limit is found by halving, and the need is what the block gives up: 0 for a block under its limit. A place
+ * under the horizon is worked from the sea's light, taken as the sky's own light mirrored at the horizon with the
+ * sea's share at 1 (the lead's ruling of 10:05 AM MT, Dec 6, 2026: a first step, never too little; the sea is
+ * darker than the sky it mirrors, so such a block is taken deeper than its limit asks). The texel is the deepest
+ * need in the block's zone, each block's by how wholly it counts there (../shared/shade.ts, shadeLinks), so a zone
+ * darkens as one body. Red: the zone's need. Green: the block's own brightest place before it, for the proof. The
+ * sky's own stars are not in it (none by day).
  */
 export const SHADE_NEED_FRAG = /* glsl */ `
 #include <common>
 #include <tonemapping_pars_fragment>
 ${GUARD}${SKY}
 uniform float uSoftShadeLimits[SHADE_BLOCKS_MOST];
+uniform sampler2D uSoftShadeLinks; // row i, column j: how wholly block j's need counts under block i
 uniform vec4 uSoftShadeCam;  // the focal length, the axis's column, the axis's row (CSS px of the frame); the frame's exposure
 uniform vec4 uSoftShadeTurn; // the cosine and the sine of the camera's yaw, then of its pitch down
 // The relative luminance the screen shows for a light of the scene: the last pass without its glow and its grain.
@@ -77,23 +82,22 @@ vec3 shadeRay(vec2 p){
   c = vec3(c.x, c.y * uSoftShadeTurn.z + c.z * uSoftShadeTurn.w, c.z * uSoftShadeTurn.z - c.y * uSoftShadeTurn.w);
   return safeNormalize(vec3(c.x * uSoftShadeTurn.x + c.z * uSoftShadeTurn.y, c.y, c.z * uSoftShadeTurn.x - c.x * uSoftShadeTurn.y));
 }
-void main(){
-  int i = int(gl_FragCoord.x);
+// A block's own need, and its brightest place's luminance before it.
+vec2 shadeNeedOf(int j){
   float need = 0.0, most = 0.0;
-  if(i < uSoftShadeBlockCount && uSoftShadeLimits[i] > 0.0){
-    vec4 r = uSoftShadeBlocks[i];
+  if(j < uSoftShadeBlockCount && uSoftShadeLimits[j] > 0.0){
+    vec4 r = uSoftShadeBlocks[j];
     vec3 worst = vec3(0.0);
     for(int a = 0; a < ${SHADE_NEED.across}; a++){
       for(int b = 0; b < ${SHADE_NEED.down}; b++){
         vec3 d = shadeRay(r.xy + r.zw * vec2(float(a) * ${(1 / (SHADE_NEED.across - 1)).toFixed(6)}, float(b) * ${(1 / (SHADE_NEED.down - 1)).toFixed(6)}));
-        if(d.y > 0.0){
-          vec3 lit = skyBlendWith(d, 0.0, 0.0) * uSoftShadeCam.w;
-          float seen = shadeSeen(lit);
-          if(seen > most){ most = seen; worst = lit; }
-        }
+        // Under the horizon: the sky the sea mirrors there, the sea's share taken as 1.
+        vec3 lit = skyBlendWith(vec3(d.x, abs(d.y), d.z), 0.0, 0.0) * uSoftShadeCam.w;
+        float seen = shadeSeen(lit);
+        if(seen > most){ most = seen; worst = lit; }
       }
     }
-    float limit = uSoftShadeLimits[i] * ${SHADE_NEED.under.toFixed(4)};
+    float limit = uSoftShadeLimits[j] * ${SHADE_NEED.under.toFixed(4)};
     if(most > limit){
       // The share kept: under the limit at low, over it at high.
       float low = 0.0, high = 1.0;
@@ -101,11 +105,48 @@ void main(){
       need = 1.0 - low;
     }
   }
+  return vec2(need, most);
+}
+void main(){
+  int i = int(gl_FragCoord.x);
+  float need = 0.0, most = 0.0;
+  if(i < uSoftShadeBlockCount){
+    for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
+      if(j < uSoftShadeBlockCount){
+        float link = texelFetch(uSoftShadeLinks, ivec2(j, i), 0).r;
+        if(link > 0.0){
+          vec2 own = shadeNeedOf(j);
+          need = max(need, link * own.x);
+          if(j == i) most = own.y;
+        }
+      }
+    }
+  }
   gl_FragColor = vec4(need, most, 0.0, 1.0);
 }`;
 
+/** The zones' table as a texture: one row a block, one byte a pair, read as it is. Made once; the frame's table is written into it. */
+export function shadeLinksTexture(): THREE.DataTexture {
+  const t = new THREE.DataTexture(new Uint8Array(SHADE_BLOCKS_MOST * SHADE_BLOCKS_MOST), SHADE_BLOCKS_MOST, SHADE_BLOCKS_MOST, THREE.RedFormat, THREE.UnsignedByteType);
+  t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.colorSpace = THREE.NoColorSpace;
+  t.unpackAlignment = 1; t.needsUpdate = true;
+  return t;
+}
+
+/** Writes a frame's table (../shared/shade.ts, shadeLinks) into the texture: a share as a byte, sent again only where a byte moved. */
+export function writeShadeLinks(t: THREE.DataTexture, links: readonly (readonly number[])[]): void {
+  const data = t.image.data as Uint8Array;
+  let moved = false;
+  for (let i = 0; i < SHADE_BLOCKS_MOST; i++) for (let j = 0; j < SHADE_BLOCKS_MOST; j++) {
+    const byte = Math.round(Math.min(Math.max(links[i]?.[j] ?? 0, 0), 1) * 255);
+    if (data[i * SHADE_BLOCKS_MOST + j] !== byte) { data[i * SHADE_BLOCKS_MOST + j] = byte; moved = true; }
+  }
+  if (moved) t.needsUpdate = true;
+}
+
 /** The holders the amount's pass reads beside the sky's own: the frame's blocks, their limits and the camera. */
-const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeCam', 'uSoftShadeTurn'];
+const SHADE_NAMES = ['uSoftShadeBlocks', 'uSoftShadeBlockCount', 'uSoftShadeLimits', 'uSoftShadeLinks', 'uSoftShadeCam', 'uSoftShadeTurn'];
 
 const SKY_NAMES = ['uSunDir', 'uSunCol', 'uSunSeen', 'uSunBand', 'uHaze', 'uHazeOwn', 'uBreakDir', 'uBreakShape', 'uSunShare', 'uDeep', 'uZenithLight', 'uHorizonLight', 'uSeaUp', 'uLowGlow', 'uLowGlowGain', 'uLowGlowHide', 'uNightCloud', 'uOzoneSeen', 'uDusk', 'uClearDay', 'uClearDayLow', 'uLoop', 'uNoise'] as const;
 
