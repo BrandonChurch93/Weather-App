@@ -108,8 +108,9 @@ const SMALL_SOLID = /* glsl */ `
     // share of the sky's light as its flat top has it (uSlabEdge.x), less toward the slab's foot (uSlabEdge.y of it there), times a named amount (uSlabEdge.z: the top gathers more sky than the side shows). 0: none.
     vec3 so = vWp - modelMatrix[3].xyz;
     // With a named fill the edge shows the same light the wet top scatters (uSlabFill), not the dome's colour.
+    // The blend is held in 0 to 1: past 1 it led the wall's colour past the fill and under nothing (the family's fault of Dec 6, 2026, 12:55 AM MT, footShare 80).
     float fillOn = step(1e-6, uSlabFill.x + uSlabFill.y + uSlabFill.z);
-    trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z, uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)));
+    trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z, clamp(uSlabEdge.x * (1.0 - abs(N.y)) * mix(uSlabEdge.y, 1.0, clamp(0.5 + so.y / uSlabM, 0.0, 1.0)), 0.0, 1.0));
     // The slab's rounded edge carries two bright lines of the sky's own line (uSlabLine.x their share of it; 0: none, as before): one on the shoulder of its rim, where the face's
     // upward tilt N.y passes a named value (.y), and one under it on the foot's rounding (.w), each a bell a named width in N.y (.z), on the faces that look out from the slab's middle only.
     // They are brightest where the edge looks to the eye and fall round the back to a named share (uSlabLineMore.x; 1: even all round, as before); and besides the sky's line they may
@@ -151,6 +152,51 @@ const SMALL_SOLID = /* glsl */ `
   // The small body's own glint: the sun of light() alone, still times F at the end; the last line that touches refl here (a ripple's own mirrored sight where a ripple made it).
   refl += sunNow * smallGlint(rdSmall, L.sunDir);
 `;
+
+// A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT, named by the family's builder: its plates read
+// matte, not clear glass). Compiled only in the text of a dress that names one of them (./dress.ts: `slabEdge.fill`,
+// `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`), as the seed bubbles are: every other small body's text is the same to the letter.
+// uSlabEdgeFill: the edge's own three shares of the zenith's, the horizon's and the sea's light of light() (.w 1 where
+// the dress names them, 0: the top's fill as before), still times uSlabEdge.z and laid by uSlabEdge.x as before.
+// uSlabBand: a dark band where the rim rolls: what is seen in the edge is less by a named share (.x; 0: none) in a bell
+// about a named upward tilt of the face (.y) a named width in N.y (.z), on the rolled faces only (not the flat ones).
+// uSlabSun: the sun's own light of light() on the edge's two lines (the same two bells), brightest where the edge looks
+// toward the sun's azimuth and falling round from there by a named tightness (.y); .x its amount (0: none); and a second
+// such place turned from the sun's azimuth about the up axis by a named angle (.w, radians) at a named share of the first
+// (.z; 0: none). Dark when the light is dark (the lead's D63); it does not follow the eye as the lines' `warm` does.
+// uSlabSpark, uSlabSparkMore: fine bright points in the slab's body (the lead's line of Dec 6, 2026, 2:53 AM MT: "fine bright
+// points in a slab's body. It IS in the picture's plates"). The body's own space is cut in cells of a named size (.y, metres,
+// along the body's own axes, so the points ride with it as it moves and turns); a named share of the cells (.z) holds one
+// small ball at a place of the cell's own, of a named radius in cells (.w); the face shows the balls it cuts, read a named
+// depth (More.x, metres) along the sight inside the glass, so they shift against the outline as the eye moves. Each is lit
+// by the one sun of light() (.x its amount) and by the zenith's light of light() (More.y), dimmer from point to point down
+// to a named least share (More.z): dark when the light is dark (D63). Fixed in the glass: no clock, no chance beyond the
+// cell's own place. On the slab's flat faces the cells are a named share of that size (uSlabSparkTop.x; 1: the same) and the
+// points a named times as bright (.y; 1: the same): the picture's grain is finer over the top than in the wall. Its edge is softened over the pixel's own reach, so a point finer than a pixel dims and does not flicker hard.
+const SLAB_MORE_UNIFORMS = 'uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'
+  + 'float slabSpark(vec3 p){\n  vec3 q = p / uSlabSpark.y; vec3 c = floor(q); float fw = 0.7 * length(fwidth(q));\n'
+  + '  vec4 h = fract(sin(vec4(dot(c, vec3(127.1, 311.7, 74.7)), dot(c, vec3(269.5, 183.3, 246.1)), dot(c, vec3(113.5, 271.9, 124.6)), dot(c, vec3(419.2, 371.9, 17.3)))) * 43758.5453);\n'
+  + '  if(h.w > uSlabSpark.z) return 0.0;\n'
+  + '  float d = length(q - c - mix(vec3(uSlabSpark.w), vec3(1.0 - uSlabSpark.w), h.xyz));\n'
+  + '  return (1.0 - smoothstep(uSlabSpark.w - fw, uSlabSpark.w + fw, d)) * mix(1.0, uSlabSparkMore.z, h.w / max(uSlabSpark.z, 1e-6));\n}\n';
+// The words of the small solid's text the options stand on (each there once; the lines about them are the family's builder's
+// and may change beside these words): the edge's light, the end of what it is made of, the lines' condition, the lines' own light.
+const SLAB_EDGE_FROM = '    trans = mix(trans, mix(skyLight(vec3(0.0, 1.0, 0.0), V), ';
+const SLAB_EDGE_TO = 'L.seaUp * uSlabFill.z, fillOn) * uSlabEdge.z';
+const SLAB_LINE_IF = 'uSlabLineMore.y > 0.0) && !isSlab';
+const SLAB_WARM_LINE = '      trans += (L.horizon + sunNow) * (uSlabLineMore.y * slBell);\n';
+const SLAB_BAND_LINE = '    if(uSlabBand.x > 0.0 && !isSlab){ float sbn = (N.y - uSlabBand.y) / uSlabBand.z; trans *= 1.0 - uSlabBand.x * exp(-sbn * sbn); }\n';
+const SLAB_SPARK_LINE = '    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){ vec3 sq = so + dg * (uSlabSparkMore.x / max(cg, 0.3)); trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark(vec3(dot(sq, normalize(modelMatrix[0].xyz)), dot(sq, normalize(modelMatrix[1].xyz)), dot(sq, normalize(modelMatrix[2].xyz))) / (isSlab ? uSlabSparkTop.x : 1.0))); }\n';
+const SLAB_SUN_LINE = '      if(uSlabSun.x > 0.0){ vec2 ssN = safeNormalize(vec3(N.x, 0.0, N.z)).xz; vec2 ssS = safeNormalize(vec3(L.sunDir.x, 0.0, L.sunDir.z)).xz; trans += sunNow * (uSlabSun.x * (exp(-sl1 * sl1) + exp(-sl2 * sl2)) * (safePow(max(dot(ssN, ssS), 0.0), uSlabSun.y) + uSlabSun.z * safePow(max(dot(ssN, vec2(ssS.x * cos(uSlabSun.w) - ssS.y * sin(uSlabSun.w), ssS.x * sin(uSlabSun.w) + ssS.y * cos(uSlabSun.w))), 0.0), uSlabSun.y))); }\n';
+const slabMore = (text: string): string => {
+  for (const words of [SLAB_EDGE_FROM, SLAB_EDGE_TO, SLAB_LINE_IF, SLAB_WARM_LINE]) if (text.split(words).length !== 2) throw new Error('glass: words the slab\'s options stand on are not in the small solid\'s text once');
+  const edgeEnd = text.indexOf('\n', text.indexOf(SLAB_EDGE_TO)) + 1;
+  return (text.slice(0, edgeEnd) + SLAB_BAND_LINE + SLAB_SPARK_LINE + text.slice(edgeEnd))
+    .replace(SLAB_EDGE_FROM, SLAB_EDGE_FROM.replace('mix(trans, mix(skyLight', 'mix(trans, mix(mix(skyLight'))
+    .replace(SLAB_EDGE_TO, SLAB_EDGE_TO.replace('fillOn)', 'fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w)'))
+    .replace(SLAB_LINE_IF, SLAB_LINE_IF.replace('uSlabLineMore.y > 0.0)', 'uSlabLineMore.y > 0.0 || uSlabSun.x > 0.0)'))
+    .replace(SLAB_WARM_LINE, SLAB_WARM_LINE + SLAB_SUN_LINE);
+};
 
 const glslFloat = (v: number): string => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
@@ -361,7 +407,7 @@ const LEAN_NORMAL = /* glsl */ `
 // only, beside the small glint, so it is still times F at the end and feeds the one bloom; it reads nothing of the frame.
 // Compiled only where a dress names bubbles: every other text is as before.
 const SMALL_BUBBLES = 'uniform vec4 uSmallBubble[4]; uniform vec4 uSmallBubbleLook;\nfloat smallBubbles(vec3 P, vec3 V, vec3 S){\n  float sum = 0.0; float unit = length(modelMatrix[0].xyz);\n  for(int i = 0; i < 4; i++){\n    vec3 c = (modelMatrix * vec4(uSmallBubble[i].xyz, 1.0)).xyz - P; vec3 off = c - V * dot(c, V);\n    float q = length(off) / max(uSmallBubble[i].w * unit, 1e-6); float w = max(fwidth(q), 1e-4);\n    float disc = (1.0 - smoothstep(1.0 - w, 1.0 + w, q)) * step(1e-6, uSmallBubble[i].w);\n    vec3 bn = safeNormalize(-off / max(uSmallBubble[i].w * unit, 1e-6) - V * sqrt(max(1.0 - q * q, 0.0)));\n    sum += disc * (uSmallBubbleLook.y + uSmallBubbleLook.z * smoothstep(0.5, 1.0, q) + safePow(max(dot(reflect(V, bn), S), 0.0), uSmallBubbleLook.w));\n  }\n  return uSmallBubbleLook.x * sum;\n}\n';
-const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
+const smallUniforms = (own: GlassOwn): string => !own.small ? '' : 'uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform vec2 uSmallGlint; uniform mat4 modelMatrix;\n// The glint of a small body (the builder of the family, agreed with the builder of the world Dec 5, 2026, 10:56 PM MT): the sun of light() mirrored on the outer face, as glintLobe has it, with a gain and a tightness of its own (uSmallGlint; gain 0: none, as before).\nfloat smallGlint(vec3 rd, vec3 S){ return uSmallGlint.x * safePow(max(dot(rd, S), 0.0), uSmallGlint.y); }\n' + (own.bubbles ? SMALL_BUBBLES : '') + (own.slabMore ? SLAB_MORE_UNIFORMS : '') + (own.body === undefined ? '' : 'uniform vec4 uBodyRead; uniform float uBodyThin; uniform vec4 uBodyTube; uniform vec4 uBodyForm;\n' + (own.fire ? 'uniform vec4 uFire, uFireBody, uFireLook, uFireMore; uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge; uniform vec2 uFireRay;\n' : '') + (own.body > 0 ? `uniform mat4 uInvModelOwn; uniform vec4 uMilkLobe[${own.body}]; uniform vec4 uMilk; uniform vec4 uMilkLook; uniform float uMilkEven, uMilkNear; uniform vec4 uMilkFill; uniform vec4 uBodyLobe;\n` : ''));
 
 /** What the small bodies' glass is told when a shader is made. Nothing given: the glass as every large body has it. */
 // A dressed body's own lights for a draw (./dress.ts, `inner`): a gleam, a band of light, a swelling core inside the
@@ -396,6 +442,8 @@ export interface GlassOwn {
   body?: number;
   /** A small solid with seed bubbles cast in it (./dress.ts, `bubbles`). Left out: none, and the text is as before. */
   bubbles?: boolean;
+  /** A small solid whose dress names one of the slab's further options (./dress.ts: `slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). Left out: none, and the text is as before. */
+  slabMore?: boolean;
   /** A small solid with a body that carries a fire (the small sun): a coloured body with one inner light inside a clear ball about the mesh's own origin. */
   fire?: boolean;
   /** A dressed body that may hold lights of its own for a draw (./dress.ts, `inner`): the most of them. Left out: none, and the text is as before. */
@@ -496,7 +544,7 @@ ${own.arrival ? 'uniform vec3 uArrival;\n' : ''}#if OWN_SHAPE == 1
 uniform vec3 uSeamMass;
 #endif
 uniform vec3 uSeam; uniform float uSeamFace, uSeamThrough, uSeamLine, uWallM, uWall, uIor, uReach, uSplit, uVSteps, uInner, uSheen, uNormalStep; uniform mat4 uModel; uniform vec3 uAbsorb;
-uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift; uniform vec2 uSunCoreAt;
+uniform vec4 uSunLine, uSunShares; uniform vec2 uSunGlint; uniform vec4 uSunCore; uniform float uSunCoreLift, uSunCoreSeam; uniform vec2 uSunCoreAt;
 uniform vec4 uSkyLine, uLineWall, uLineFirst; uniform vec3 uCurve, uLineShares; uniform vec2 uLineSecond, uSkyFace, uSunWide; uniform vec3 uSkyDome, uSunFill, uLinePeak; uniform vec4 uSeamOut; uniform vec3 uSunFar; uniform float uSkyThere, uSkyUnder, uSeamSoft;
 uniform vec4 uFaceSky, uWallWave, uWallPool; uniform vec2 uWallLens, uWallTurn, uBody; uniform vec4 uFaceLook; uniform vec4 uFaceBand; uniform vec3 uFaceClear; uniform float uWallBehind; uniform vec2 uFaceWall, uFaceUnder; uniform vec4 uLineBreak; uniform vec3 uFaceSun;
 // Rec. 709's weights of a colour's brightness.
@@ -887,7 +935,7 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   w = mix(w, min(w, uSeam.x), seamAt);
 #endif
 #if SOLID == 1
-${own.small ? SMALL_SOLID.slice(1) + (own.bubbles ? '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n' : '') + smallBody(own).slice(1) : SOLID_BODY}#else
+${own.small ? (own.slabMore ? slabMore(SMALL_SOLID) : SMALL_SOLID).slice(1) + (own.bubbles ? '  refl += sunNow * smallBubbles(vWp, V, L.sunDir);\n' : '') + smallBody(own).slice(1) : SOLID_BODY}#else
   float Ri = R - w;
   vec3 C = Wp - N * R;
   vec3 dg = refract(V, N, 1.0 / uIor);
@@ -933,7 +981,7 @@ ${own.small ? SMALL_SOLID.slice(1) + (own.bubbles ? '  refl += sunNow * smallBub
   // dark sliver along a front lobe's edge): by a named share it reads the face's light as just past the second line.
   float facePlace = mix(place, max(place, uLineSecond.x + uFaceLook.z), seamAt * uSeamFace);
   look = wallLook(V, Nh, place); faceLow = mix(1.0, uFaceUnder.x, dn) * mix(1.0, uFaceUnder.y, seamAt * (1.0 - max(Ns.y, 0.0))); face = faceSky(V, N, ci, facePlace, sunNow, L.sunDir) * faceLow;
-  sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);
+  sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);
   // With it a warm fill of the whole wall there (falling off over the last named share of the wall), kept more closely
   // to the point straight across from the sun: the picture's far rim glows warm through its wall low on that side only.
   float farAt = max(dot(Ns, -safeNormalize(L.sunDir - V * dot(L.sunDir, V))), 0.0);

@@ -346,7 +346,15 @@ export const WATER = {
   // (x 1 to 12% of the width): 0 to 2% of the frame's height 56.9 to 49.1 (the picture 45.7), 2 to 5% 52.4 to 47.1
   // (44.9); left of the middle (x 13 to 20%): 53.0 to 44.4 (40.5) and 46.8 to 40.7 (38.7). iPad's and iPhone's
   // shares stay: not tried.
-  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.45], iphone: [0.01, 0.2] }, horizonRowUp: 0.004,
+  // THE HORIZON'S JOINT with the sky's builder (the lead, Dec 6, 1:15 and 3:08 AM MT). The low sky now darkens
+  // into the horizon's row by the sky's own two settings (`DECK.seaEdgeShade` over `DECK.seaEdgeUp`, gated by the
+  // kind with the break, `uBreakShape.z`), whole at height 0. So the row and the join are read at height 0
+  // (`horizonRowUp` 0, it was 0.004) and take that fall themselves, `1 - DECK.seaEdgeShade * uBreakShape.z`: the
+  // sky's soft copy does not carry it, and without it a light seam stood on the line (MEASURED on a trial tree,
+  // frame 240, the three sizes). `horizonRowFall`: the share of that fall the row's own colour takes (1: whole).
+  // iPad's share goes from 0.45 to 0.25: the far sea under the line stood at L 137 against the picture's 104 to
+  // 110 (rows 951 to 960 of 1668, x 2 to 12% of the width), and with the join's fall it reads 111 to 112.
+  horizonRow: { desktop: [0.05, 0.2], ipad: [0.07, 0.25], iphone: [0.01, 0.2] }, horizonRowUp: 0, horizonRowFall: 1,
   horizonRowWarm: [0.8, 1.2], horizonRowCool: 0.3,
   // FAULT 79, "the horizon is a ruler-hard line". `horizonSoft`: over this share of the frame's height under the
   // horizon the sea passes into the sky's lowest row (the soft copy, read at `horizonRowUp`), whole at the line
@@ -360,7 +368,16 @@ export const WATER = {
   // row 1492 / 1501 / 1501 / 1496 / 1495 and fall 2.6 / 3.0 / 5.5 / 9.0 / 13.9. A shorter join is a harder line:
   // 0.0038 was tried on one head and RULED a step away (the lead, Dec 6, 1:15 AM MT: its word was the sea's
   // colour, not the join's length; the line was two to three times harder than the picture's). 0.0076 stands.
-  horizonSoft: 0.0076,
+  // THE JOINT (Dec 6, 3:08 AM MT), by layout, with `horizonCurve`: the join's way down is smoothstep of its depth
+  // to that power, so its steepest part stands 0.37 of the way down in place of half (at 1 it is the old join).
+  // MEASURED on the trial tree with the sky's shade at 0.35, frame 240, x 2 to 12% of the width, steepest row /
+  // fall in L a row, the picture | tree 32 | these: Desktop 988 / 3.7 | 991 / 5.9 | 989 / 3.4; iPad 938 / 3.7 |
+  // 949 / 3.3 | 938 / 3.5; iPhone 1492 / 2.6 | 1508 / 6.2 | 1514 / 3.2. iPhone's row is NOT in: its far sea is
+  // darker than the picture's from 12 rows under the line (L 44 against 63), so the sea's own fall is the steepest
+  // thing there; with the row's share raised to [0.03, 0.3] it read 1489 / 3.2 but the sea turned mauve: not kept.
+  // NOT there on any size: the picture's darker band AT the line with a lighter sea under it (it waits on the
+  // sky's level over the line). Desktop's margin is thin: the sky's own fall is 3.0 a row at 980.
+  horizonSoft: { desktop: 0.0088, ipad: 0.011, iphone: 0.011 }, horizonCurve: 0.75,
   // D116: that softening is along the view alone. A pixel's footprint on the water is long along the view and one
   // pixel across it; read from one small copy of the texture, the slope was blurred as far across as along (at the
   // plates' row of Desktop about 21 px across), which took the fine ripple's short crests and left broad level
@@ -414,6 +431,13 @@ export const WATER = {
   // the disc's edge soft over `plateEdge` of its radius. All else is read as the column. (Before, the height was
   // guessed from the water's own depth before the plates; on iPad the suns over FRI, SAT and SUN kept a sharp
   // upside-down copy. This takes the place of D162's `tightPast`, which told only before from behind.)
+  // `plateMark` (the stair-steps under the plates; the lead, Dec 6, 3:33 AM MT): the mark was the LEAST of the
+  // four texels of the mirror's depth round the read's place, so the edge of a plate's image moved in whole texels
+  // of the mirror (2 frame pixels on Desktop and iPad, 3 on iPhone). Now the four marks are weighted by the
+  // read's place between the texels (as the colour is read; the same four reads) and the sum is tightened from
+  // `plateMark[0]` to `plateMark[1]`: a read with half or more of its weight on a body marks none of the plate's
+  // image, a read wholly on the plate marks all of it, as before (src/world/water/plateMark.ts, the same sum).
+  plateMark: [0.5, 1] as [number, number],
   plateEdge: 0.05,
   // `columnUnderPlate` (D200): the least share of its light the column keeps under a plate's width. The fall of
   // the sky's share toward the frame's foot (`steepFall`) also dims the column, to under a hundredth at the
@@ -565,4 +589,21 @@ export const WATER = {
   // whole comes down by the share Fresnel's law used to take from it there. FITTED on the join 011a70a: the foot's
   // light 1.04 of the picture's, blue over red 3.60 against 4.25.
   deep: [0.0145, 0.0187, 0.0343],
+  // THE SEA AT NIGHT (fault 91; the lead, Dec 6, 2:49 and 3:43 AM MT): "the deep colour takes the light there is".
+  // The deep colour was one number at every hour, and the picture's exposure is a fixed curve of the sun's height
+  // (0.95 at the horizon, 6 at night): under a dark navy sky the sea stood pale grey blue, brighter than the
+  // lowest sky (Clear Night at 11 PM on Desktop, columns 2 to 12 %, row 1250: 78,93,121 against the approved
+  // picture's 4,7,18). Its ONE term is the sky's own `seaUp` (src/world/sky/air.ts, `fills`): the light the sea
+  // throws back, lit by the sky overhead, the horizon's ring and the sun. With the sun under `fullFromDeg` the
+  // deep colour is times the luma of that light now over its luma at `fullFromDeg`, never over 1; at and over that
+  // height it is the fitted colour to the bit (the day's stills do not move: frame 600's hashes equal before and
+  // after on the three sizes, MEASURED). `luma`: the weights of that luma. Way A (the lead): one sea, one colour,
+  // for every reader of `uDeep` (the water, the sky's panorama under the line, the bodies' light from below).
+  // `least`, ON TRIAL: the share it never falls under. It stands in for a night's fill the sky does not yet give:
+  // `seaUp` reads under 0.0001 of its day value from 12 degrees under the line, and by it alone the sea is 0,0,0
+  // from row 1360 down. Fitted to the approved Clear Night, row 1250 and the foot: the picture 4,7,18 and 1,3,12
+  // (Moon Down 0,0,2); with 0 ours is 0,1,4 and 0,0,0; with 0.03: 1,4,12 and 0,2,6; with 0.045: 2,7,17 and
+  // 2,4,13; with 0.06: 4,10,22 and 3,8,19. The sky's builder is asked for a night's `seaUp` (request Q54): when
+  // it gives one, `least` goes to 0.
+  deepLight: { fullFromDeg: 0, least: 0.045, luma: [0.2126, 0.7152, 0.0722] },
 };
