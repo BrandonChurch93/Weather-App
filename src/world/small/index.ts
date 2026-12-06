@@ -109,16 +109,16 @@ function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, 
   return pieces.map((piece): Piece => {
     if (piece.place === 'drop') {
       // Drops fall and fade: no bead, no ring, no plate (MOTION 4.1, 4.2). At the small scale a drop falls and fades with no hanging bead (MOTION 4.4), by this folder's own formula; at the ring's larger size it is the family's.
-      const tall = (n: number): number => (tear ? TEAR.height * TEAR.reach[n] : DROPS.heightShare * DROPS.lanes[n].reach);
+      const tall = (n: number): number => (pale ? TEAR.list.height * TEAR.list.reach[n] : tear ? TEAR.height : DROPS.heightShare * DROPS.lanes[n].reach);
       const lanes = (moment: Moment): (Pose | null)[] => DROPS.lanes.map((lane, n) => {
-        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
+        const slow = moment.reduced === true, state = tear ? tearAt(n, moment.loop, slow, pale ? TEAR.list : TEAR) : dropAt(n, moment.loop * (lanePeriods(slow) / DROPS.cycles)), size = state.size * fadeAtFoot(state.fall);
         if (size <= 0 || !cloud) return null;
         const under = places.cloud[1] - cloud.heightM / spanM / 2;
         const h = tall(n), foot = tear ? under - TEAR.gap : under + DROPS.intoCloudShare;
         return { x: lane.x, y: foot - (h * size) / 2 - FALL_SHARE * state.fall, z: places.cloud[2], turn: 0, size };
       });
       const drops: Piece = {
-        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
+        key: 'drops', mesh: () => (tear ? pieced(DROPS.lanes.map((_, n) => dropMesh(spanM * tall(n), 'small'))) : piece.mesh), dress: pale ? { ...frostWide(scale, spanM, (spanM * TEAR.list.height) / 2, TEAR.frost), rim: TEAR.frost.rim, rimThin: TEAR.frost.rimThin, rimTint: TEAR.frost.tint, rimFar: TEAR.frost.far } : tear ? frostWide(scale, spanM, (spanM * TEAR.height) / 2, FROST) : where === 'ring' ? frostWide(scale, spanM, spanM * TEAR.ringAcross) : dressOf(piece, scale), pose: still(), lanes,
       };
       // The list's drops each hold a white point low on the right with a soft foot (settings: TEAR.light): still lights that go with the drop, in the list's own colour, held to the hour.
       return !pale ? drops : lit(drops, (moment) => lanes(moment).flatMap((pose, n) => {
@@ -159,7 +159,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
     // The list's moon's gleam has a colour of its own (the lead's ruling 5 of Dec 6, 2026, 2:22 AM MT: no orange patch at dusk, the gleam stays; settings: GLEAM.listMoon.own), held to the hour as the half sun's light is (./ownlight.ts).
     const own = where === 'box' ? GLEAM.listMoon.own : undefined;
     const moonAt: readonly [number, number, number] = where === 'box' ? MOON_SHAPES.box.at : MOON.at; // the list's moon stands in the middle of its box (settings: MOON_SHAPES.box.at)
-    // The list's moon holds two still glows inside its glass (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour.
+    // The list's moon holds three still glows inside its glass (settings: GLEAM.listMoonGlow), lights of the gleam's own path and colour.
     const glows = (share: number): GlassInnerLight[] => (where === 'box' ? GLEAM.listMoonGlow.map((glow) => {
       const p = pointOn(middle, glow.along), a = pointOn(middle, glow.along - 0.02), b = pointOn(middle, glow.along + 0.02), run = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, arc = crescentArc(glow.along, shape), out = (arc + glow.rim * crescentHalf(glow.along, shape)) / arc;
       return glint(spanM * shape.size, px, glow, p[0] * out, p[1] * out, share, [(b[0] - a[0]) / run, (b[1] - a[1]) / run]);
