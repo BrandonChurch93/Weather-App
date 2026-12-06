@@ -2,13 +2,14 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { BackPill, clearShown, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
+import { BackPill, CARET, clearShown, FIELD_TEXT, fieldPaddingRight, SearchField } from '../src/ui/controls/Controls';
 import { controlName, copy } from '../src/ui/copy';
 import { controlPlaces, CONTROL } from '../src/ui/controls/places';
-import { nearestControl } from '../src/ui/controls/Press';
+import { FocusShown, LookShown, nearestControl, Press } from '../src/ui/controls/Press';
 import { statusClock } from '../src/ui/frame/Frame';
 import { frameLayout } from '../src/ui/layout/layout';
 import { placeStyle } from '../src/ui/frame/PartView';
+import { typeClass } from '../src/ui/type';
 
 const desktop = frameLayout(1408, 792);
 const ipad = frameLayout(1194, 834);
@@ -167,6 +168,57 @@ describe('the field in use (approved 15)', () => {
   it('the typed word stops 8 px short of the disc', () => {
     expect(fieldPaddingRight(false)).toBe(16);
     expect(fieldPaddingRight(true)).toBe(13 + 18 + 8);
+  });
+});
+
+describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 5, item 3)', () => {
+  const field = (inUse: boolean, value: string, caret: boolean): string =>
+    renderToStaticMarkup(createElement(SearchField, { s: 2, words: copy.searchField, value, inUse, onOpen: () => undefined, onType: () => undefined, clearWord: controlName('clear'), onClear: () => undefined, field: { current: null }, caret }));
+  it('the cursor is drawn after the letters typed while the field is in use in capture, and the browser\'s own is put out under it', () => {
+    const drawn = field(true, 'Sea', true);
+    expect(drawn).toContain('data-caret-drawn');
+    expect(drawn).toContain('<span>Sea</span>');
+    expect(drawn).toContain(`width:${CARET.width * 2}px;height:${CARET.height * 2}px`);
+    expect(drawn).toContain('data-caret=""');
+    // With nothing typed it stands where the first letter will: the placeholder is still read.
+    expect(field(true, '', true)).toContain('<span></span>');
+  });
+  it('the field\'s letters weigh what a line weighs, begin a gap of 8 after the glyph and stand above the middle line by the approved\'s measure', () => {
+    const drawn = field(true, 'Sea', true);
+    expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1.5 });
+    expect(drawn).toContain(`gap:${FIELD_TEXT.gap * 2}px`);
+    expect(drawn).toContain(`padding-top:0;padding-bottom:${2 * FIELD_TEXT.lift * 2}px`);
+    // The lit row word's heavier weight is the tab's and the bottom row's, not the field's.
+    const input = drawn.slice(drawn.indexOf('<input'), drawn.indexOf('>', drawn.indexOf('<input')));
+    expect(input).toContain(typeClass('line'));
+    expect(input).not.toContain(typeClass('rowWord', { lit: true }));
+  });
+  it('live, and at rest, nothing is drawn: the cursor is the browser\'s own', () => {
+    for (const html of [field(true, 'Sea', false), field(false, 'Sea', true), field(false, '', false)]) {
+      expect(html).not.toContain('data-caret');
+    }
+  });
+  it('the control the frame names wears `data-focus`, by its own name, and no other does', () => {
+    const two = (focus: string | null): string =>
+      renderToStaticMarkup(createElement(FocusShown.Provider, { value: focus }, createElement(Press, { part: 'own:ring', onPress: () => undefined }), createElement(Press, { part: 'tab:map', onPress: () => undefined })));
+    expect(two(null)).not.toContain('data-focus');
+    const ring = two('own:ring');
+    expect(ring.match(/data-focus/g)).toHaveLength(1);
+    expect(ring).toMatch(/data-control="own:ring"[^>]*data-focus=""/);
+    expect(two('tab:map')).toMatch(/data-control="tab:map"[^>]*data-focus=""/);
+    expect(two('nothing')).not.toContain('data-focus');
+  });
+  it('the control the frame names wears its hover or its pressed look whole, and no other does (SCREENS.md 4)', () => {
+    const two = (look: { control: string; state: 'hover' | 'pressed' } | null): string =>
+      renderToStaticMarkup(createElement(LookShown.Provider, { value: look }, createElement(Press, { part: 'tab:map', onPress: () => undefined }), createElement(Press, { part: 'tab:places', onPress: () => undefined })));
+    expect(two(null)).not.toContain('--look');
+    const hover = two({ control: 'tab:map', state: 'hover' });
+    // Under the pointer the type goes to full white (`--look` 1); pressed it dims to 80% of its own white, a fifth of the way to none.
+    expect(hover).toMatch(/style="--look-white:1;--look:1"[^>]*data-control="tab:map"[^>]*data-state="hover"/);
+    expect(hover).toMatch(/data-control="tab:places"[^>]*data-state="rest"/);
+    expect(hover.match(/--look-white/g)).toHaveLength(1);
+    expect(two({ control: 'tab:places', state: 'pressed' })).toMatch(/style="--look-white:0;--look:0.2"[^>]*data-control="tab:places"[^>]*data-state="pressed"/);
+    expect(two({ control: 'nothing', state: 'hover' })).not.toContain('--look');
   });
 });
 

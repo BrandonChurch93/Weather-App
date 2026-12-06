@@ -60,6 +60,13 @@ const SAMPLE: Record<TypeRoleName, () => ReactNode> = {
       <span className={typeClass('rowWord')}>{copy.backTo(copy.tab.now)}</span>
     </>
   ),
+  tabWord: () => (
+    <>
+      <span className={typeClass('tabWord', { lit: true })}>{copy.tab.now}</span>
+      <span className={typeClass('tabWord')}>{copy.tab.map}</span>
+      <span className={typeClass('tabWord')}>{copy.tab.places}</span>
+    </>
+  ),
   secondLine: () => (
     <>
       <span className={typeClass('secondLine')}>57°</span>

@@ -2,10 +2,10 @@
 // part is there at this instant. A pure function of the move, so a frame of a move is the same frame however it
 // was reached; no part keeps a timer or a transition of its own.
 //
-// Type is not glass. Where glass arrives by `form` (vapour gathers, then the glass clears), the type that sits
-// on it comes up as the glass clears: over the second half of the window. Where it leaves by `unform`, the type
-// goes as the glass clouds over: over the first half. START, a reading: the kit says so of
-// the Warning sheet (8.4, "the sheet's text fades up over the second beat") and gives no other rule for type.
+// Type is not glass, and it follows the move's own beats (9.3). Between screens the type of the screen left goes
+// over the two beats its `unform` takes and the type of the screen arrived at comes over the two beats of its
+// `form`. Only where the kit gives type a beat of its own does it keep it: the Warning sheet (8.4, "the sheet's
+// text fades up over the second beat") and Search's list with it.
 import type { ReactNode } from 'react';
 import type { MoveNow } from '../../../motion';
 import type { Route, ScreenPart, ScreenProps } from '../contract';
@@ -25,22 +25,24 @@ function traveller(move: MoveNow, name: string): { share: number; clearing: numb
 }
 
 /** The two ends of a move as a screen needs them, and the one being drawn. */
-type Ends = Pick<MoveNow['from'], 'route' | 'place'>;
+type Ends = Pick<MoveNow['from'], 'route' | 'place'> & { kind?: MoveNow['from']['kind'] };
 
 /**
  * How much of the part is there, 0 to 1, in the frame being drawn. `drawn` is the address the screen is drawn
- * for: in capture the interface stands on the address the move leaves until its half and on the one it arrives
- * at from there (src/app/main.tsx, `setMove`), so a screen is asked for both sides and each fades its own way.
- * 1 with no move, and for every move that changes nothing a screen draws (the kind, the hour, the Map's layer,
- * a size, a hover).
+ * for: a screen is asked for either side of a move and each fades its own way, so the two can be drawn over one
+ * another where the kit crosses them. 1 with no move, and for every move that changes nothing a screen draws
+ * (the hour, the Map's layer, a size, a hover).
  *
- * - Screen to screen, 1 bar: the screen left goes as its glass clouds over (beat 1), the one arrived at comes
- *   up as its glass clears (beat 4).
+ * - Screen to screen, 1 bar (9.3): the type of the screen left goes over beats 1 and 2, with its `unform`; the
+ *   type of the screen arrived at comes over beats 3 and 4, with its `form`.
  * - Instrument to instrument, 2 beats: the old page goes through beat 1, the new comes through beat 2.
  * - Search's list and the Warning's sheet, 2 beats: their type comes up over the second beat and goes over the
  *   first; the screen under them stays.
- * - Place to place, 1 bar: the numbers of the place left go through beat 2 and those of the new place come up
- *   through beat 3, as its glass clears. Only on the screens whose numbers are the place's.
+ * - Place to place, 1 bar (9.3, "Beat 2: ... the numbers cross-fade"): through beat 2 the numbers of the place
+ *   left go as those of the new place come, the two at once. Only on the screens whose numbers are the place's.
+ * - Kind to kind: the words and numbers that change with the kind cross the same way, through the beat the
+ *   vapour moves into the new outline (beat 2 of the bar; beat 1 of the 2-beat move under a finger), so no word
+ *   steps. Only on the screens whose numbers are the place's.
  * - Reduced motion, the 1-beat fade: out over the first half, in over the second, with no order.
  * The opening is not a move a screen reads: the frame brings a screen's parts in itself (`ScreenPart.arrives`,
  * `props.opening`).
@@ -49,20 +51,23 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null)
   if (!move || move.state.done || !move.state.running) return 1;
   const routes = move.from.route !== move.to.route;
   const places = move.from.place !== move.to.place;
+  const kinds = move.from.kind !== move.to.kind;
   // The side being drawn: the one the move leaves only where the address says so.
-  const leaving = drawn ? (routes ? drawn.route === move.from.route : places ? drawn.place === move.from.place : false) : false;
+  const leaving = drawn ? (routes ? drawn.route === move.from.route : places ? drawn.place === move.from.place : kinds ? drawn.kind === move.from.kind : false) : false;
   const route = leaving ? move.from.route : move.to.route;
+  const ofThePlace = (places || kinds) && OF_THE_PLACE.includes(route);
 
   const fade = traveller(move, 'fade');
   if (fade) {
-    if (!routes && !(places && OF_THE_PLACE.includes(route))) return 1;
+    if (!routes && !ofThePlace) return 1;
     return leaving ? 1 - clamp01(2 * fade.share) : clamp01(2 * fade.share - 1);
   }
   if (routes) {
-    // The rest of the two screens: the move forms one and unforms the other (going back swaps them).
+    // The rest of the two screens: the move unforms one over its first two beats and forms the other over its
+    // last two (going back swaps them). The type goes and comes over the whole of each, not with the glass alone.
     for (const rest of ['new-rest', 'old-rest']) {
       const one = traveller(move, rest);
-      if (one && one.word === (leaving ? 'unform' : 'form')) return one.clearing;
+      if (one && one.word === (leaving ? 'unform' : 'form')) return leaving ? 1 - one.share : one.share;
     }
     // A list or a sheet over a screen: only its own type comes and goes.
     const list = traveller(move, 'search-list');
@@ -75,11 +80,11 @@ export function partShown(move: MoveNow | null | undefined, drawn?: Ends | null)
     if (goes && comes) return leaving ? 1 - goes.share : comes.share;
     return 1;
   }
-  if (places && OF_THE_PLACE.includes(route)) {
-    const numbers = traveller(move, 'numbers');
-    const clears = traveller(move, 'new-glass-clears');
-    if (leaving) return numbers ? 1 - numbers.share : 1;
-    return clears ? clears.share : 1;
+  if (ofThePlace) {
+    // One beat carries both sides: `numbers` in place to place, the vapour's beat in kind to kind.
+    const cross = traveller(move, 'numbers') ?? traveller(move, 'vapour-moves');
+    if (!cross) return 1;
+    return leaving ? 1 - cross.share : cross.share;
   }
   return 1;
 }
