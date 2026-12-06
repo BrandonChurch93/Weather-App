@@ -61,7 +61,7 @@ describe('film-names', () => {
     expect(names.captureNames(0).noInterface).toBe(false);
   });
 
-  it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', () => {
+  it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', async () => {
     // Shots 8 to 19: cut to cut on one kind, so the app's camera needs no travel between two views.
     expect(names.captureNames(4526).closeView).toBe(true);
     expect(names.captureNames(5142).closeView).toBe(true);
@@ -71,6 +71,12 @@ describe('film-names', () => {
     expect(names.captureNames(4525).closeView).toBe(false);
     expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
     expect(names.captureNames(0).closeView).toBe(false);
+    // The enlarged frame is named a stand-in where it stands, and nowhere else.
+    const named = async (frame: number) => (await import('../src/film/shots')).shotState(frame).layer.standIns;
+    expect(await named(4525)).toContain('close view by the Desktop frame enlarged');
+    expect(await named(5860)).toContain('close view by the Desktop frame enlarged');
+    expect(await named(5142)).not.toContain('close view by the Desktop frame enlarged');
+    expect(await named(timeline.cueFrame('closeups:desktop'))).not.toContain('close view by the Desktop frame enlarged');
     expect(names.withCaptureNames('/now?kind=showers&size=desktop', 5142)).toBe('/now?kind=showers&size=desktop&diag=closeup&ui=0');
     expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', 4525)).toBe('/now?kind=thunderstorm&size=desktop&ui=0');
   });

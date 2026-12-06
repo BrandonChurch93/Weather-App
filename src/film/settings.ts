@@ -99,8 +99,9 @@ export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
 // the main object, whose box on desktop Now stands from 0.167 to 0.507, was cut by the top edge. At 2.0 about 0.37 the
 // frame shows 0.12 to 0.62: the object keeps about 9% of the frame above it at a shot's start and 6% after two bars of push.
 /**
- * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The close-ups today are the
- * desktop frame enlarged by the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
+ * The most the app is drawn at, as a share of the film frame's width in drawn pixels. The two close parts that join
+ * the Desktop frame (the end of the dive, the last shot's close part and pull back) are the desktop frame enlarged by
+ * the film's layer, a stand-in for the app's own camera; past this cap they are enlarged pixels.
  */
 export const APP_PIXELS_CAP = 1;
 /** `desk:dive`: the share of the dive (0 to 1) by which the monitor's pane fills the frame (`desk:glow3`). */

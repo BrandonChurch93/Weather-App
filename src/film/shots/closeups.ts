@@ -43,10 +43,14 @@ export function ownClosePane(frame: number, fromFrame: number, startsOn: string 
   return placed(FILM_PAGE.width * scale, FILM_PAGE.height * scale);
 }
 
+/** The stand-in's name on the frames whose close view is still the Desktop frame enlarged by the film's layer. */
+export const ENLARGED_STAND_IN = 'close view by the Desktop frame enlarged';
+
 export function shotState(frame: number): ShotState {
   const shot = shotAt(frame);
   const layer = emptyLayer();
-  layer.standIns = [APP_STAND_IN];
+  // Named until `closeups:desktop`, where the pane is the Desktop frame at its own size again.
+  layer.standIns = closeViewAt(frame) || frame >= cueFrame('closeups:desktop') ? [APP_STAND_IN] : [ENLARGED_STAND_IN, APP_STAND_IN];
 
   // The end of shot 7: the dive has ended on the storm cloud.
   if (shot.kind === undefined || shot.kind === null) {
