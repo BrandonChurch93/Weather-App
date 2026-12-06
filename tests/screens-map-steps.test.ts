@@ -11,6 +11,9 @@ import { parseAddress } from '../src/app/address';
 import { loadConfig } from '../src/core/config';
 import { createSource } from '../src/data/source';
 import { screenValues, setValues } from '../src/data/load';
+import { parseAlerts } from '../src/data/parse';
+import { parsePlaces, placeId, stormPlace } from '../src/data/places';
+import { sortStorms, stormPosition } from '../src/data/storm';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import { chipWords, stormCityNamed } from '../src/ui/screens/group3/chips';
@@ -165,7 +168,10 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
 });
 
 // Recorded day two (ruling B's test): the first storm is a tornado warning at Waurika, Oklahoma (33.98, -98.10),
-// nowhere near Atlanta; the values' headline reads "Storms over Fort Worth." and they name Fort Worth for the storm.
+// nowhere near Atlanta. The storm's city is not typed here: it is worked out from the day's own alerts and the place
+// list by DATA 8.1 (line 783; the lead's ruling D262 g): the largest place whose point lies inside the first storm's
+// polygon, else the largest within 30 miles of the storm's point. The storm's chip names it; the values' headline names
+// the nearest headline city, Fort Worth, as on main (the lead's ruling of 11:10 PM MT on DATA 3.11 and 7.6).
 // Read through the app's own source from the day's folder, as the page reads it. The folder comes with main;
 // until it is there this block is skipped.
 const DAY_TWO = '20261206T0001Z';
@@ -176,6 +182,13 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
   const bytes = async (file: string) => (existsSync(join(ROOT, file)) ? new Uint8Array(readFileSync(join(ROOT, file))) : null);
   const LAYERS = ['rain', 'temperature', 'wind', 'cloud'] as const;
   const FRAMES: Record<string, readonly [number, number]> = { desktop: DESKTOP, ipad: [1194, 834], iphone: [393, 852] };
+  // The first storm of the day in the order of 8.2, and its place by 8.1, from the day's own files.
+  const dayJson = (file: string) => JSON.parse(readFileSync(join(ROOT, file), 'utf8')) as unknown;
+  const dayInstant = Date.parse((dayJson(`data/recorded/${DAY_TWO}/manifest.json`) as { instant: string }).instant);
+  const firstStorm = sortStorms(parseAlerts(dayJson(`data/recorded/${DAY_TWO}/alerts.json`)), dayInstant, [])[0]!;
+  const stormAt = stormPosition(firstStorm)!;
+  const place = stormPlace(parsePlaces(dayJson('data/places/places.json')), firstStorm, stormAt)!;
+  const CITY = placeId(place.name, place.state);
   const given: Record<string, Values> = {};
   const drawn = (layer: string, frame: string, went: unknown[] = [], step = 0): ScreenPart[] =>
     map.parts({ ...props(given[layer]!, { layer, step, recorded: DAY_TWO }, went), frame: frameLayout(FRAMES[frame]![0], FRAMES[frame]![1]) });
@@ -189,23 +202,30 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
     }
   });
 
-  it('the values tell the storm\'s place and name Fort Worth for it, the city of their headline', () => {
+  it('the values tell the storm\'s place and name its city by 8.1; their headline names the nearest headline city (DATA 3.11 with 7.6)', () => {
     const rain = given.rain!;
     expect(rain.get('map.headline')?.text).toBe('Storms over Fort Worth.');
     expect(rain.get('storm.lat')?.raw).toBeCloseTo(33.98, 2);
     expect(rain.get('storm.lon')?.raw).toBeCloseTo(-98.1, 2);
-    expect(stormCityNamed(rain)).toBe('fort-worth-tx');
-    expect(rain.ids('city')).toContain('fort-worth-tx');
+    expect([rain.get('storm.lat')?.raw, rain.get('storm.lon')?.raw]).toEqual([stormAt.latitude, stormAt.longitude]);
+    expect(stormCityNamed(rain)).toBe(CITY);
+    expect(rain.ids('city')).toContain(CITY);
+    // The storm's own city is no city far from the storm: Fort Worth, about 96 miles off, is the headline's alone.
+    expect(CITY).not.toBe('atlanta-ga');
+    expect(CITY).not.toBe('fort-worth-tx');
   });
 
-  it('Rain on Desktop and iPad: Fort Worth\'s chip alone carries the warning and opens the first storm; Atlanta\'s is a city\'s chip', () => {
+  it('Rain on Desktop and iPad: the chip of the storm\'s city alone carries the warning and opens the first storm; Atlanta\'s is a city\'s chip', () => {
     for (const frame of ['desktop', 'ipad']) {
       const went: unknown[] = [];
       const parts = drawn('rain', frame, went);
-      expect(stormy(parts), frame).toEqual(['chip:fort-worth-tx']);
-      expect(textOf(chip(parts, 'fort-worth-tx')), frame).toBe('Fort Worth 78° Tornado');
+      expect(stormy(parts), frame).toEqual([`chip:${CITY}`]);
+      // The chip's number is the values' own for that city, not typed here.
+      const temp = given.rain!.get(`city[${CITY}].temp` as never)?.text ?? '';
+      expect(temp, frame).toMatch(/^-?\d+°$/);
+      expect(textOf(chip(parts, CITY)), frame).toBe(`${place.name} ${temp} Tornado`);
       expect(textOf(chip(parts, 'atlanta-ga')), frame).toBe('Atlanta 72°');
-      chip(parts, 'fort-worth-tx')!.press!();
+      chip(parts, CITY)!.press!();
       chip(parts, 'atlanta-ga')!.press!();
       expect(went, frame).toEqual([['storm', { storm: given.rain!.ids('storm')[0] }], { place: 'atlanta-ga' }]);
     }
@@ -217,7 +237,7 @@ describe.skipIf(!existsSync(join(__dirname, '..', 'data', 'recorded', DAY_TWO, '
         const parts = drawn(layer, frame);
         const atlanta = chip(parts, 'atlanta-ga');
         if (atlanta) expect(textOf(atlanta), `${layer} ${frame}`).toBe({ rain: 'Atlanta 72°', temperature: 'Atlanta 72°', wind: 'Atlanta 6 mph', cloud: 'Atlanta 19%' }[layer]);
-        expect(stormy(parts).filter((name) => name !== 'chip:fort-worth-tx'), `${layer} ${frame}`).toEqual([]);
+        expect(stormy(parts).filter((name) => name !== `chip:${CITY}`), `${layer} ${frame}`).toEqual([]);
       }
     }
   });

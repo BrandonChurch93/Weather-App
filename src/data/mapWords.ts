@@ -102,6 +102,8 @@ export interface MapRead {
   rain?: { cells: CellsMet; older: CellsMet | null; betweenMs: number } | null;
   /** The cells at 20 mph or more, at 88 percent cloud or more and at 10 percent or less, kept for the regions and the sides of a view. */
   cells?: { windy: CellsMet | null; overcast: CellsMet | null; clear: CellsMet | null };
+  /** The hour and the family of the field read for each layer, for the Map's stamp (12.2). */
+  fields?: Partial<Record<'temp' | 'wind' | 'cloud', { validMs: number; family: 'now' | 'forecast' }>>;
 }
 
 /** 7.6, the headline cities: the set's saved places (the place in view among them), the anchors, and every place of 250,000 people or more. */
@@ -153,7 +155,9 @@ export async function mapReadOf(cities: readonly HeadlineCity[], lines: StateLin
   const all = (): boolean => true;
   const windRegion = lines !== null && cells.windy && !reaches ? regionOfCells(cells.windy, all) : null;
   const cloudRegion = lines !== null && cells.overcast ? regionOfCells(cells.overcast, all) : null;
-  return { cities: read, windRegion, cloudRegion, cells };
+  const fields: NonNullable<MapRead['fields']> = {};
+  for (const [layer, one] of [['temp', temp], ['wind', wind], ['cloud', cloud]] as const) if (one && one.validMs !== undefined && one.family !== undefined) fields[layer] = { validMs: one.validMs, family: one.family };
+  return { cities: read, windRegion, cloudRegion, cells, fields };
 }
 
 /**

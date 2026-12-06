@@ -48,4 +48,16 @@ describe('no stray mark stands in the clear body', () => {
     expect(dress).toContain('if (opts.rimTint !== undefined) own.uRimTint = { value: new THREE.Vector3(...opts.rimTint) };');
     expect(pipeline).toContain('uRimTint: { value: new THREE.Vector3(...GLASS.rimTint) },');
   });
+
+  it('a dress may dim its lit rim where the face turns from the sun; where it names none nothing is dimmed, in every glass', () => {
+    expect(GLASS.rimFacing).toEqual([0, 0]);
+    for (const src of [large, glassFrag(0, false, 'solid', false), glassFrag(0, false, 'solid', false, { small: true })]) {
+      expect(src).toContain('uniform vec2 uRimFacing;');
+      // share 0 gives mix(1.0, x, 0.0), which is 1.0: the lines are times one
+      expect(src).toContain('  lines *= mix(1.0, max(uRimFacing.y, dot(N, L.sunDir)), uRimFacing.x);');
+    }
+    const dress = readFileSync('src/world/glass/dress.ts', 'utf8'), pipeline = readFileSync('src/world/pipeline.ts', 'utf8');
+    expect(dress).toContain('if (opts.rimFacing !== undefined) own.uRimFacing = { value: new THREE.Vector2(opts.rimFacing.share, opts.rimFacing.floor) };');
+    expect(pipeline).toContain('uRimFacing: { value: new THREE.Vector2(...GLASS.rimFacing) },');
+  });
 });

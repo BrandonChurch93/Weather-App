@@ -1,6 +1,6 @@
 # Fault lists
 
-One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 8:21 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (faults 1 to 63) and the First look on `rainbow` (faults 64 to 83) (`kit/PROGRESS.md`, Rounds). Faults 84 and 85 are the lead's own finds, on the status pictures named in their rows (D269).
+One list for each scene, carried from round to round and never started again from nothing (`kit/shared/quality-bar.md`, rules 38 to 45). Kept by the lead. Written 8:21 PM MT, Dec 5, 2026, from the floor round "R4 blockout" (faults 1 to 63) and the First look on `rainbow` (faults 64 to 83) (`kit/PROGRESS.md`, Rounds). Faults 84 and 85 are the lead's own finds, on the status pictures named in their rows (D269). Faults 86 to 88 came from the family's night frame, its builder's line and the lead's reading of the film's spec (D271).
 
 ## How to read it
 
@@ -16,7 +16,7 @@ One list for each scene, carried from round to round and never started again fro
 
 The floor round gave no number: every unit was 4 then (`kit/07-QUALITY-BAR.md`, R4 blockout), and glass, water, sky and weather were not judged in it. The First look gives `rainbow` its first number: 6, with 9 severe faults open (`kit/07-QUALITY-BAR.md`, Until the sets exist: a unit with no stand-in and an open severe fault is recorded 6; the unit held 11 built rows and no stand-in on the judged revision `95d7d6bf`). A 6 is a stand-in number, not a pass. Every other unit still holds a stand-in and is recorded 4, so the project's number is 4.
 
-Counts, made by the tool that wrote this file: 85 faults entered; 75 open (47 severe, 4 major, 21 minor, 3 the lead's) and 10 declined; of the open ones 11 carry a builder's mend and 7 a mend in part, none closed yet.
+Counts, made by the tool that wrote this file: 88 faults entered; 78 open (47 severe, 4 major, 21 minor, 6 the lead's) and 10 declined; of the open ones 11 carry a builder's mend and 7 a mend in part, none closed yet.
 
 ## Film, Preview 02 (recorded from the app on stand-ins)
 
@@ -87,6 +87,9 @@ Counts, made by the tool that wrote this file: 85 faults entered; 75 open (47 se
 | 83 | FB 13 | iPhone B, whole picture | On iPhone the tab pill's Map and Places words are dimmer than the approved's. | type; the two do not match | Minor | open. Seen by the lead before the round (D247, the lit tab's gradient); what is left of it on main is not measured. | frame | none |
 | 84 | the lead, Dec 5, before status forty-nine | eight instants of one 8 s loop, close-up, on the thirtieth tree's vapour `8f09598b` (`out/status/1205-2317-vapour-pinwheel.jpg`) | Over one 8 s loop the cloud inside the glass turns about a fixed centre like a pinwheel. MOTION line 276 asks "a stream that rolls slowly, rising in the middle and sinking along the walls". | movement | the lead's | open. A mend by the vapour's `5df98d19` (`billowSpin` 1 to 0), seen by the lead on eight instants; open until a fresh critic. | vapour | none |
 | 85 | the lead, Dec 5, on the pictures of the walk of the deployed bytes | Now on live data, 10:48 PM MT (`out/status/1205-2317-live-fog-fault.jpg`, `out/status/1205-2258-walk-live-now.jpg`) | On live fog the stand-in's white slab lies behind the white type: "Feels like 26°" and the four facts cannot be read. The night sky is flat black, six of the seven week plates are empty and the hours' icons are missing. | type; layout | the lead's | open. The fog and snow stand-ins are asked off the type (Q48); the night sky is the sky's; the kinds themselves are Phase 4's. | stage, sky | Q48 |
+| 86 | the lead, Dec 5, on the night frame handed with the family's sixth look; the cause by the family's builder, 12:08 AM MT, Dec 6 | Now at night on Desktop, the week row (main `9bb4753f`) | At night the week row's suns burn to white and paint their plates orange. The ball's fire and the suns' lights do not answer to the exposure, which at night is twelve times the dusk's. No approved picture shows the row at night. | light | the lead's | open. A mend by the family's builder is written, not pushed (`fireShare(sunDeg)`: 15.6% of the pixels at 250 or over on main, none with it, STATED by it). | family | none |
+| 87 | the family's builder's line of 12:08 AM MT, Dec 6, on the lead's order | Now at night, the week row, TODAY's plate | At night TODAY's plate stands empty: the row asks the crescent `I06`, the family's drawer skips a code it has not built, and the crescent is made only for the list, the ring and the title. | layout | the lead's | open. Ordered 12:20 AM MT, Dec 6: the small icons' export of the crescent's make, drawn by the family's builder as a named stand-in. | family, small icons | Q51 |
+| 88 | the lead, Dec 6, on the film's report of 12:05 AM MT | the film on the street, from `street:drops` (frame 137) on, plainest in the hold, frames 6309 to 6599 | On the street no rain falls in the air, and after frame 6309 the picture is nearly still. FILM line 212 says the world does not freeze and the rain thins; line 224 says one weather from `street:drops` to the end. | movement | the lead's | open. The film's plan is ruled (D271 i): rain in the air drawn on the plate by the rain part's own functions; building on its branch. | film | Q50 |
 
 ## Tonight (unit `tonight`)
 
