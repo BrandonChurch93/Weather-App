@@ -142,10 +142,12 @@ float softShadeOval(vec2 p, vec4 form, vec4 more, float light){
   float over = mix(more.r / max(1.0 - more.r, ${FALL_LEAST_PX.toExponential()}), more.g / max(1.0 - more.g, ${FALL_LEAST_PX.toExponential()}), side);
   return 1.0 - max(kept, min(1.0, 1.0 / max(over * light, ${FALL_LEAST_PX.toExponential()})));
 }
+// The pool has the same ceiling by place (the lead's word of 2:55 PM MT, Dec 6, 2026): more.r carries one over its level.
 float softShadeScene(vec2 p, float light){
-  vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0);
-  if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, texelFetch(uSoftShadeNeed, ivec2(1, 0), 0), light);
-  return softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);
+  vec4 form = texelFetch(uSoftShadeNeed, ivec2(0, 0), 0), more = texelFetch(uSoftShadeNeed, ivec2(1, 0), 0);
+  if(uSoftShadeRise.y > 0.0) return softShadeOval(p, form, more, light);
+  float pool = softShadeForm(p, form.r, form.g * uSoftShadeRise.z, form.b);
+  return more.r > 0.0 ? min(pool, 1.0 - min(1.0, (1.0 - more.r) / max(more.r * light, ${FALL_LEAST_PX.toExponential()}))) : pool;
 }
 `;
 
@@ -256,12 +258,15 @@ export function shadeUnder(form: ShadeForm, y: number): number {
 /**
  * The scene's field at a pixel (CSS px of the frame from its top left): the share of its own brightness every layer behind type
  * gives up there. `amount`: the depth at the frame's top; `pool`: the pool's size in the showcase's box; `low`: the horizon's
- * depth as a share of the top's (the sky's three numbers a frame). `softShadeForm` of the chunk, line for line. No form: 0.
+ * depth as a share of the top's (the sky's three numbers a frame). `softShadeForm` of the chunk, line for line, and the pool's
+ * ceiling of `softShadeScene` after it. No form: 0.
  */
-export function shadeSceneAt(form: ShadeForm | null | undefined, amount: number, pool: number, low: number, x: number, y: number): number {
+export function shadeSceneAt(form: ShadeForm | null | undefined, amount: number, pool: number, low: number, x: number, y: number, over: number = 0, light: number = 0): number {
   if (!form) return 0;
   const away = form.halfX > 0 ? shadeCurve(shadeOut(form, pool, x, y) / Math.max(form.fallPx, FALL_LEAST_PX)) : 1;
-  return amount * away * (low + (1 - low) * shadeUp(form, y)) * shadeUnder(form, y);
+  const own = amount * away * (low + (1 - low) * shadeUp(form, y)) * shadeUnder(form, y);
+  // The pool's ceiling by place: `over` is one over the pool's level (0: none) and `light` the layer's own light at the place.
+  return over > 0 ? Math.min(own, 1 - Math.min(1, 1 / Math.max(over * light, FALL_LEAST_PX))) : own;
 }
 
 /** The stops: the kept light is the eighth power of one less a straight fall, by three squarings. `softShadeStops` of the chunk. */

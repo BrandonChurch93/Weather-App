@@ -6,6 +6,7 @@ import { SLOT } from '../weather/shaders';
 import { CROWN, RINGS, WATER } from './settings';
 import { DECK } from '../sky/constants';
 import { shadeSceneLine } from '../shared/shade';
+import { ICE_PLATE_COLOUR_GLSL, ICE_PLATE_EDGE_GLSL, ICE_PLATE_SLOPE_GLSL } from './ice';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -59,6 +60,7 @@ uniform float uCloseSoft;  // the footprint's softening with the camera close (s
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
 uniform vec4 uBoltFoot;   // the bolt's foot on the water: its x and z, the glare's reach, m, and 1 while the channel is lit (0: none; see settings, boltFoot)
+uniform vec4 uIcePlate;  // the plate of ice on the water: its x and z, its radius, m, and how far it is here (0: none; see ./ice.ts)
 uniform vec4 uBowFoot;    // the bow's foot on the water: its x, the bow's plane z, the band's width, m, and its strength there (0: none; see settings, bowFoot)
 uniform float uSkyLift;   // how much higher the sky given back is read, in the sine of the height, this layout's (see settings, skyLift)
 uniform float uFootBy;    // this layout's share of the footprint's softening (see settings, footSoftBy)
@@ -77,7 +79,7 @@ float lostAt(float lost[NL], float lod){
   int i = int(floor(lod)); int j = i + 1 < NL ? i + 1 : NL - 1;
   return mix(lost[i], lost[j], fract(lod));
 }
-void main(){
+${ICE_PLATE_EDGE_GLSL}void main(){
   // The pixel's ray from the camera's own matrices: any pitch and yaw, the horizon wherever it falls.
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
@@ -131,7 +133,7 @@ void main(){
       vec3 stamp = texture2D(uRings, ruv).xyz * e.x * e.y; vec2 ring = stamp.xy;
       sl += ring; slow += ring; hollowAt = stamp.z;
     }
-    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
+    // The plate of ice (./ice.ts): where the water lies under it the waves' slope is held; nothing read with no plate.${ICE_PLATE_SLOPE_GLSL}    vec3 n = safeNormalize(vec3(-sl.x, 1.0, -sl.y));
     vec3 r = reflect(d, n); r.y = abs(r.y) + 1e-3; r = safeNormalize(r);
     // The far mirror. Waves too small to draw still tilt the water. Seen at a grazing angle, the faces that show are
     // those tilted toward the eye, so far water returns the sky from above the horizon, not the horizon's own row:
@@ -313,7 +315,7 @@ ${FAR_GLSL}    // The near sea's calm (see settings, nearCalm): from the eye to 
       col += steepCam * (1.0 - m.a) * (L.sun * (uSteepLight.x * safePow(side, ${WATER.steepCam.sidePow[0].toFixed(3)}) * safePow(face, ${WATER.steepCam.sharp.toFixed(3)})) + L.zenith * (uSteepLight.y * turned * (${WATER.steepCam.sky[0].toFixed(4)} + ${WATER.steepCam.sky[1].toFixed(4)} * safePow(side, ${WATER.steepCam.sidePow[1].toFixed(3)}))));
     }
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
-    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The plate of ice (./ice.ts): its own pale colour over the wet face, and the water line round it.${ICE_PLATE_COLOUR_GLSL}    // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
     // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
     // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
     float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;
