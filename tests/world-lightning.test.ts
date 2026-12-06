@@ -137,7 +137,8 @@ describe('the frame\'s flashes become light()\'s nearby lights, and nothing else
 
 describe('the channel (METHOD part 6, the bolt; D3)', () => {
   const TOP: [number, number, number] = [0.01, 0.42, 0], FOOT: [number, number, number] = [0.01, 0, 0];
-  it('one main channel unbroken from the core to the water, and 2 to 4 side forks that die out, one or two of them large', () => {
+  // The forks' count is the lead's ruling D300 of Dec 6, 2026, 2:40 PM MT (five or more, by the picture; it stands in place of D3's 2 to 4).
+  it('one main channel unbroken from the core to the water, and five or more side forks that die out, one or two of them large', () => {
     const forks = new Set<number>(), large = new Set<number>();
     for (const startBars of STARTS) {
       const lines = boltLines(SEED, startBars, TOP, FOOT), [main, ...sides] = lines;
@@ -149,7 +150,7 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
       expect(sides.length).toBeGreaterThanOrEqual(BOLT.forks[0]);
       expect(sides.length).toBeLessThanOrEqual(BOLT.forks[1]);
       forks.add(sides.length);
-      const big = sides.filter((side) => side.share[0] === 1).length;
+      const big = sides.filter((side) => side.share[0] === BOLT.largeShare).length;
       expect(big).toBeGreaterThanOrEqual(BOLT.large[0]);
       expect(big).toBeLessThanOrEqual(BOLT.large[1]);
       large.add(big);
@@ -159,8 +160,40 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
         expect(Math.min(...side.points.map((point) => point[1]))).toBeGreaterThanOrEqual(FOOT[1] - 1e-9); // never under the water
       }
     }
-    expect([...forks].sort()).toEqual([2, 3, 4]);
+    expect(BOLT.forks[0]).toBeGreaterThanOrEqual(5);
+    expect(Math.min(...forks)).toBeGreaterThanOrEqual(5);
+    expect(forks.size).toBeGreaterThan(1); // not one count for every flash
     expect([...large].sort()).toEqual([1, 2]);
+  });
+
+  // The lead's ruling of Dec 6, 2026, 2:40 PM MT (b): the forks hugged the channel and it read as a frayed rope.
+  it('a fork leaves at 30 to 50 degrees, runs out no farther than a third of the channel, and after its first tenth stays clear of the channel', () => {
+    expect([...BOLT.leanDeg]).toEqual([30, 50]);
+    expect(Math.max(...BOLT.largeLength, ...BOLT.fineLength)).toBeLessThanOrEqual(0.34);
+    expect(BOLT.forkClear.away).toBeGreaterThan(0);
+    const length = Math.hypot(TOP[0] - FOOT[0], TOP[1] - FOOT[1], TOP[2] - FOOT[2]);
+    for (const startBars of STARTS) {
+      const [main, ...sides] = boltLines(SEED, startBars, TOP, FOOT), last = main.points.length - 1;
+      const mainX = (y: number) => { const at = Math.min(1, Math.max(0, (TOP[1] - y) / (TOP[1] - FOOT[1]))) * last, lo = Math.min(last - 1, Math.floor(at)); return main.points[lo][0] + (main.points[lo + 1][0] - main.points[lo][0]) * (at - lo); };
+      for (const side of sides) {
+        const end = side.points.length - 1, tip = side.points[end], sign = Math.sign(tip[0] - mainX(tip[1]));
+        expect(sign).not.toBe(0);
+        for (let i = Math.ceil(end * BOLT.forkClear.from); i <= end; i++) expect(sign * (side.points[i][0] - mainX(side.points[i][1]))).toBeGreaterThanOrEqual(BOLT.forkClear.away * length - 1e-9);
+        expect(Math.hypot(tip[0] - side.points[0][0], tip[1] - side.points[0][1])).toBeLessThanOrEqual(0.34 * length + BOLT.forkClear.away * length);
+      }
+    }
+  });
+
+  // The lead's rulings of Dec 6, 2026, 2:20 and 2:40 PM MT (b, f): the core swells and thins with a knot at a turn; the crown is written and off.
+  it('the core\'s width varies along the way by the seed, and the crown at the heart is off by its named switch', () => {
+    const lines = boltLines(SEED, 5.5, TOP, FOOT), main = lines[0];
+    expect(Math.min(...main.wide)).toBeGreaterThanOrEqual(BOLT.vary.least - 1e-12);
+    expect(Math.max(...main.wide)).toBeLessThanOrEqual(1 + BOLT.vary.knot + 1e-12);
+    expect(Math.max(...main.wide) / Math.min(...main.wide)).toBeGreaterThan(1.5); // not an even tube
+    for (const side of lines.slice(1)) expect(Math.max(...side.wide)).toBeLessThanOrEqual(BOLT.forkWide[0] * (1 + BOLT.vary.knot) + 1e-12); // every fork is finer than the channel can be
+    expect(BOLT.crown.drawn).toBe(false);
+    expect(lines.every((line) => line.along.some((along) => along > 0))).toBe(true); // no crawler: each of them stands at the heart's own share, 0
+    expect(lines.length).toBeLessThanOrEqual(1 + BOLT.forks[1]);
   });
 
   it('bolt-steady: a flash drawn twice has the same path, and two flashes have different paths', () => {
@@ -233,7 +266,12 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     expect(BOLT.glow[0]).toBeGreaterThan(BOLT.glow[1]);
     expect(Math.max(...BOLT.glow) * BOLT.glowShare).toBeLessThan(Math.min(...BOLT.core));
     // The sheath falls slowly across (a power, by the guard), and the whole rises from nothing over the first share of the way.
-    expect(material.fragmentShader).toContain('safePow(1.0 - across, ' + BOLT.glowBow.toFixed(2) + ') * uBolt.w');
+    expect(material.fragmentShader).toContain('safePow(1.0 - across, uFall.x) / (1.0 + uFall.y * across * across) * uBolt.w');
+    expect([u.uFall.value.x, u.uFall.value.y, u.uVary.value]).toEqual([BOLT.glowBow, BOLT.glowTail, 1]);
+    bolt.mirrored(true); // the image in the water keeps its own fall and an even width
+    expect([u.uFall.value.x, u.uFall.value.y, u.uVary.value]).toEqual([BOLT.image.bow, 0, 0]);
+    bolt.mirrored(false);
+    expect([u.uFall.value.x, u.uFall.value.y, u.uVary.value]).toEqual([BOLT.glowBow, BOLT.glowTail, 1]);
     expect(material.fragmentShader).toContain('smoothstep(0.0, ' + BOLT.root.toFixed(3) + ', vLook.z)');
     expect(BOLT.root).toBeGreaterThan(0);
     expect(BOLT.root).toBeLessThan(BOLT.rootAt[0]); // every fork leaves the channel where it is at its full light
