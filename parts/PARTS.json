@@ -214,7 +214,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "9cec99d0197dfd3404cce26bd7c4985b4e37c542f560269a9d0caf8d17a24c2d",
+      "sha256": "13637e6ea61ec2e273b67a19832d70fbdf85306b30f1028411cd75a6c7a59d50",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -270,7 +270,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "27dd0f37139ba66fd7aa9a3d6ca225dba9090d65c9b41e12222f7028786452d4",
+      "sha256": "8ddab7ef5eeb7fa0416da9194eae0cdb36f123c4bd47d15dac72dd964e533f02",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -278,7 +278,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "27dd0f37139ba66fd7aa9a3d6ca225dba9090d65c9b41e12222f7028786452d4",
+      "sha256": "8ddab7ef5eeb7fa0416da9194eae0cdb36f123c4bd47d15dac72dd964e533f02",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
@@ -286,8 +286,8 @@
       "unit": "icons",
       "state": "stand-in",
       "file": "src/world/family/crescent.ts",
-      "sha256": "cb99810764a9ee490f280ce738787a308e182049c0ff26e9a8ed184d63dea9f1",
-      "says": "STAND-IN. TODAY's plate at night (faults 87 and 92): the row asks I06 there, or I37, I38 or I39 when the moon is up and 35% lit or more (moonRule), and the family builds no moon of its own, so for all four codes the family's icons drawer draws the Moon page's title crescent on the plate (the small icons' builder's crescentMake, src/world/small/moon.ts), smaller and as clear glass with pale rim lines (NIGHT_MOON), without the title's vapour, no lamp of its own. It is one crescent whatever the phase, not the row's own I06, I37, I38 or I39 of icons/platform; a code leaves it when its own make is built."
+      "sha256": "2e3187fe39608d18151e61bc8e639e38ac169b3607d0582c47252c54a8bedb85",
+      "says": "STAND-IN. TODAY's plate at night (faults 87 and 92): the row asks I06 there, or I37, I38 or I39 when the moon is up and 35% lit or more (moonRule), and the family builds no moon of its own, so for all four codes the family's icons drawer draws the Moon page's title crescent on the plate (the small icons' builder's crescentMake, src/world/small/moon.ts), smaller and as clear glass without the title's vapour, holding a milk-white light of its own inside the glass (NIGHT_MOON.light: the glass's own inner light in the moon's colour, up to 8 bands on the crescent's middle line read from its mesh, held to the hour's exposure; the lead's ruling of Dec 6, 2026, 1:31 AM MT: a moon is a light, as the sun is). No lamp, no pass, no second glass; it lights neither the plate nor the sea. It is one crescent whatever the phase, not the row's own I06, I37, I38 or I39 of icons/platform; a code leaves it when its own make is built."
     },
     {
       "name": "unbuilt-code-bead",
