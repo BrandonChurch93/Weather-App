@@ -140,4 +140,34 @@ describe('glass dressed on any closed mesh', () => {
     const pipe = readFileSync(join(__dirname, '..', 'src', 'world', 'pipeline.ts'), 'utf8');
     expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
   });
+
+  // A slab's further options (the lead's order of Dec 6, 2026, 2:46 AM MT; named by the family's builder).
+  it('compiles a slab\'s further options only for a dress that names one, and leaves every other small text to the letter', () => {
+    const small = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true });
+    const more = glassFrag(0, false, 'solid', false, { floorM: 0.0002, small: true, slabMore: true });
+    for (const word of ['uSlabEdgeFill', 'uSlabBand', 'uSlabSun', 'uSlabSpark', 'slabSpark(']) { expect(small).not.toContain(word); expect(more).toContain(word); }
+    const uniforms = more.slice(more.indexOf('uniform vec4 uSlabEdgeFill; uniform vec3 uSlabBand; uniform vec4 uSlabSun; uniform vec4 uSlabSpark; uniform vec3 uSlabSparkMore; uniform vec2 uSlabSparkTop;\n'), more.indexOf('\n}\n', more.indexOf('float slabSpark(')) + 3);
+    expect(uniforms).not.toContain('texture2D'); expect(uniforms).not.toContain('uTime'); expect(uniforms.length).toBeLessThan(940);
+    expect(more.split(uniforms).length).toBe(2);
+    // The edge's own fill takes the top's place only by its own switch; the edge's amount and reach are as before.
+    expect(more).toContain('mix(mix(skyLight(vec3(0.0, 1.0, 0.0), V), L.zenith * uSlabFill.x + L.horizon * uSlabFill.y + L.seaUp * uSlabFill.z, fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z, ');
+    // The band and the sun's side are each one line behind its own amount: at 0 nothing is reckoned.
+    const band = more.slice(more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){'), more.indexOf('\n', more.indexOf('    if(uSlabBand.x > 0.0 && !isSlab){')) + 1);
+    const sun = more.slice(more.indexOf('      if(uSlabSun.x > 0.0){'), more.indexOf('\n', more.indexOf('      if(uSlabSun.x > 0.0){')) + 1);
+    expect(band).toContain('trans *= 1.0 - uSlabBand.x * exp(-sbn * sbn);'); expect(band.length).toBeLessThan(160);
+    expect(sun).toContain('uSlabSun.z * safePow('); expect(sun.length).toBeLessThan(520);
+    const spark = more.slice(more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){'), more.indexOf('\n', more.indexOf('    if(uSlabSpark.x > 0.0 || uSlabSparkMore.y > 0.0){')) + 1);
+    // The points are lit by the one sun and the zenith of light() alone, and stand in the body's own axes.
+    expect(spark).toContain('trans += (sunNow * uSlabSpark.x + L.zenith * uSlabSparkMore.y) * ((isSlab ? uSlabSparkTop.y : 1.0) * slabSpark('); expect(spark).toContain('normalize(modelMatrix[0].xyz)'); expect(spark.length).toBeLessThan(480);
+    expect(more.split(band).length).toBe(2); expect(more.split(sun).length).toBe(2); expect(more.split(spark).length).toBe(2);
+    // Taking the additions out gives the plain small text back, to the letter.
+    const back = more.replace(uniforms, '').replace(band, '').replace(spark, '').replace(sun, '')
+      .replace('uSlabLineMore.y > 0.0 || uSlabSun.x > 0.0)', 'uSlabLineMore.y > 0.0)')
+      .replace('mix(trans, mix(mix(skyLight', 'mix(trans, mix(skyLight').replace('fillOn), L.zenith * uSlabEdgeFill.x + L.horizon * uSlabEdgeFill.y + L.seaUp * uSlabEdgeFill.z, uSlabEdgeFill.w) * uSlabEdge.z', 'fillOn) * uSlabEdge.z');
+    expect(back).toBe(small);
+    // The sun's side is the one sun of light() alone (dark when the light is dark), and reads nothing of the frame.
+    expect(sun).toContain('trans += sunNow * ('); expect(sun).not.toContain('texture2D'); expect(band).not.toContain('texture2D');
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    expect(dress).toContain('const slabMore = small && (opts.slabEdge?.fill !== undefined || opts.slabEdge?.band !== undefined || opts.slabLine?.sunSide !== undefined || opts.slabSparkle !== undefined);');
+  });
 });
