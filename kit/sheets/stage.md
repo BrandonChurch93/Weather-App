@@ -670,3 +670,16 @@ Wind's arrow (item 5). `wind.arrow` is now as long as approved Desktop 04 has it
 | The head, long by wide | 62 by 47 | none | 62 by 48 |
 
 The approved column is read on a grid of 50 px, about 4 px either way; this head's is by machine on a drawn still. Left as it is: the picture's arrow sits about 26 px west of the middle of the ring's outline (the ring is seen turned, its hub left of the outline's middle); the staged arrow is on the ring's middle. The head is a box, not a point: the real arrow is the instrument's builder's.
+
+The two rows left open, measured (item 5). Neither is changed by this head: the staging of Humidity and of Sun is main's, so the main column is this head's code, not redrawn.
+
+| CSS px, frame 240, `ui=0` | approved | main `871525e0` | this head |
+|---|---|---|---|
+| Humidity, iPhone 05: the drop, west to east | 113 to 275 | the same code, not redrawn | 114 to 273 |
+| Humidity, iPhone 05: the drop, top to bottom | 321 to 620 (the bead under it to 628) | the same code, not redrawn | 327 to 620 |
+| Sun, iPad 07: the arc's outer edges | 419 to 1147 | the same code, not redrawn | 421 to 1144 |
+| Sun, iPad 07: the arc's top and its feet at the water | 272 and 674 to 681 | the same code, not redrawn | 270 and 679 |
+| Sun, iPad 07: the arc's legs at the water, left and right | 41 and 50 wide | the same code, not redrawn | 34 and 34 |
+| Sun, iPad 07: the sun's body, west to east and top to bottom | 966 to 1052 and 529 to 616 (with its rays 926 to 1085 and 485 to 655) | the same code, not redrawn | 933 to 1075 and 509 to 650 |
+
+The approved column is read on a grid of 10 px, about 2 px either way; this head's is by machine on drawn stills. What stands out: the staged sun's disc (142 px) is between the picture's body (86 px) and its rays (159 px), its middle 5 px west and 8 px low of the picture's (1004, 580 against 1009, 572); the picture's right leg is wider than its left, the staged legs are one width.
