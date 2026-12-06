@@ -897,7 +897,8 @@ await withApp(async ({ browser, origin }) => {
       // silent; `TAP_SLOP_PX` in src/app/pointer.ts): past the slop it is the map's drag and selects nothing; a second
       // finger makes a pinch; let go within the slop it is a tap, and the chip's city becomes the place in view.
       const chip = await page.evaluate(() => {
-        const place = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place');
+        // The place in view is in the address's query, before the hash or in it.
+        const place = new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place');
         const all = [...document.querySelectorAll('[data-control^="chip:"], [data-part^="chip:"]')];
         const named = (el) => (el.getAttribute('data-control') ?? el.getAttribute('data-part')).slice('chip:'.length);
         const seen = new Set();
@@ -982,13 +983,13 @@ await withApp(async ({ browser, origin }) => {
         await page.mouse.down();
         await page.mouse.move(on.x + 3, on.y);
         await page.mouse.up();
-        const tapped = await page.waitForFunction((id) => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place') === id, on.id, { timeout: 30000 }).then(() => true, () => false);
+        const tapped = await page.waitForFunction((id) => (new URLSearchParams(window.location.search).get('place') ?? new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('place')) === id, on.id, { timeout: 30000 }).then(() => true, () => false);
         const tappedTold = await calls();
         record.mapFingers.chipTap = { tapped, told: tappedTold, href: await hrefAt() };
         if (!tapped) failures.push(`map fingers: a tap on the chip ${on.id} did not make it the place in view (${await hrefAt()})`);
         if (!(await hrefAt()).includes('#/map')) failures.push(`map fingers: a tap on the chip ${on.id} left the Map (${await hrefAt()})`);
         if (tappedTold.some((one) => one[0] === 'drag' || one[0] === 'letGo')) failures.push(`map fingers: a tap on a chip told the hand ${JSON.stringify(tappedTold)}`);
-        console.log(`map fingers: from the chip ${on.id} a drag of 20 px pans and selects nothing, a finger's drag the same, a pinch scales by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}, and a tap within the slop makes it the place in view`);
+        console.log(`map fingers: from the chip ${on.id}: a mouse's drag of 20 px told ${JSON.stringify(dragged.filter((one) => one[0] === 'drag').pop())} and ${afterDrag === before ? 'selected nothing' : 'SELECTED'}; a finger's of 40, 20 told ${JSON.stringify(fingered.filter((one) => one[0] === 'drag').pop())} and ${afterFinger === before ? 'selected nothing' : 'SELECTED'}; a pinch scaled by ${record.mapFingers.chipPinch ? record.mapFingers.chipPinch.scale : 'nothing'}; a tap within the slop ${tapped ? 'made it the place in view' : 'DID NOT select it'} (${record.mapFingers.chipTap.href.split('/').pop()})`);
       }
       await cdp.detach();
       // Rest: a view the hand has held still 0.2 beats is not written; at half a beat it goes into the address by `replace`.
