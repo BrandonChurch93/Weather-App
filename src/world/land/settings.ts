@@ -156,6 +156,15 @@ export const BUILD = { sliceNodes: 150_000, sliceVertices: 4_000, sliceTexels: 3
 export const COME = { underM: 0.02 } as const;
 
 /**
+ * THE WATERLINE (the glass's `waterCut`, ./index.ts): the sea is a picture and hides nothing, so the land is cut at the
+ * resting water: what stands under `levelM` (the stage's metres; the resting water is the stage's level 0) is not drawn,
+ * in the eye's pass and in the sea's image. So the land that comes late is seen to rise out of the sea, its ranges first,
+ * and the land at rest ends at the waterline (its foot lies `FOOT_UNDER_M` under it). `softPx`: the waterline's soft edge,
+ * pixels of the frame. No config key; STARTS of Dec 6, 2026.
+ */
+export const WATER_CUT = { levelM: 0, softPx: 1 } as const;
+
+/**
  * THE SMALL FIRST BODY (./first.ts; scripts/land/first.mjs writes its file). `per`: texels of the country's picture to one
  * of the file's. `topOffsetM` and `topStepM`: the top's height in the file's two bytes, in the ground's metres (a tenth of a
  * metre a step; the country's own ground is in whole metres, its soft top is between them). `stepTexels`: the first body's
@@ -165,5 +174,48 @@ export const COME = { underM: 0.02 } as const;
  */
 export const FIRST = { file: 'first.png', per: 4, topOffsetM: -100, topStepM: 0.1, stepTexels: 16, noLineTexels: 255 } as const;
 
+/**
+ * THE READING BAKED (./baked.ts; scripts/land/read.mjs writes its files): the steps the reading's three summed fields end
+ * on, which are the steps their files keep in two bytes a texel. `topOffsetM` and `topStepM`: the top's height, in the
+ * ground's metres (a sixteenth of a metre a step, from 100 m under the sea to 3,995 m over it; the tallest top read is
+ * 2,239 m, MEASURED Dec 6, 2026). `coastOffsetTexels` and `coastStepTexels`: the softened distance to the outline (a
+ * 1,024th of a texel a step, 32 texels to each side; the picture's own reach is 16). `folder` and the three names: where
+ * the files lie under the land's folder. No config key; STARTS of Dec 6, 2026.
+ */
+export const LAND_READ = { topOffsetM: -100, topStepM: 0.0625, coastOffsetTexels: -32, coastStepTexels: 1 / 1024, folder: 'read/', tops: 'tops.png', mesh: 'mesh.png', coasts: 'coasts.png' } as const;
+
 /** The addresses of the baked files, from the app's own address (public/land/ in the repo). */
 export const LAND_FILES = { sheet: 'land/land.json', folder: 'land/' } as const;
+
+/**
+ * THE TOWNS' LIGHTS (kit/spec/MOTION.md 8.2, the edge of night: "dark with city lights beyond"; ./towns.ts). The night side's
+ * towns as small warm specks of light on the top. No config key holds any of these: the kit names the specks, their
+ * turns to brighten and their fade as the edge passes, and no number of their look.
+ * A town of `perSpeckThousands` people is one speck and the count grows as the root of the people, `most` at most. The
+ * specks lie within `spreadKm[0]` km plus `spreadKm[1]` km times the root of the people in hundred thousands, thicker at
+ * the middle. A town of the shore that stands off the slab's softened outline is moved to the nearest land within
+ * `shoreTexels` texels of the country's picture. A speck is a square `sizeM[0]` to `sizeM[1]` metres of the stage from
+ * its middle to its side, never under `leastPx` pixels of the frame, round and soft inside, `liftM` over the top. A
+ * town of `glowThousands` people or more has one wide soft speck more at its middle, `glowReach` of the town's reach
+ * from middle to side and `glowShare` of its brightest: the glow of a city. A small town is dimmer: a town's specks
+ * keep `smallShare` of their light and gain the rest with the root of its people, whole at `wholeThousands`.
+ * `light`: a speck's colour as the scene's light (before the exposure), `gain` times at a town's brightest speck.
+ * `soft`: the share of a speck's half side inside which it is whole (it falls to nothing at its side); `core`: inside this
+ * share of its half side a speck is brighter, by this many times at its very middle.
+ * `lit`: the sun's share of a place (the fourth number of NIGHT, as the light's picture holds it) at which a speck is
+ * out and at which it is whole: the specks fade up between the line of day and night and the band's end. `twinkle`:
+ * how many times brighter the town whose turn it is stands at its peak (an event `twinkle` of the frame's, MOTION 8.2),
+ * `turns` at once at most; `among`: the turn goes to one of this many largest towns that stand on the land. `swell`:
+ * under reduced motion there is no turn; every speck swells by this share once a loop of `loopBars` bars (law M5).
+ */
+export const TOWNS = {
+  perSpeckThousands: 8, most: 40,
+  spreadKm: [4, 7],
+  sizeM: [0.0014, 0.0026], leastPx: 1.1, liftM: 0.0015, shoreTexels: 4,
+  glowThousands: 300, glowReach: 0.4, glowShare: 0.08,
+  smallShare: 0.6, wholeThousands: 1000,
+  light: [1, 0.6, 0.28], gain: 7, soft: 0.3, core: [0.5, 1.6],
+  lit: [0.22, 0.1],
+  twinkle: 1.5, among: 120, turns: 8,
+  swell: 0.2, loopBars: 2,
+} as const;
