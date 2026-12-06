@@ -380,10 +380,10 @@
     {
       "name": "storm-slab",
       "unit": "storm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Stand-in: one still plain box, not a piece of the land."
+      "state": "built",
+      "file": "src/world/land/storm.ts",
+      "sha256": "4049aaf86cda989a8de0651e2aa514489e4248ee6582a6d2313a6775f6b66d9e",
+      "says": "The wet piece of the map's slab under the Storm page (MOTION 8.3, 12.8), its own part since the Map's land was hung on `map-slab` (Dec 6, 2026). Built Dec 6, 2026 by the machine that makes `map-slab`: a piece of the land's own baked ground cut square to the stage's box about the storm's place (362 by 108 km about Atlanta on Desktop), read through the stage's own laying grown about that place to the rod's scale (src/scenes/storm/land.ts, `grownLay`), with its own picture (1902 by 574 on Desktop), mesh (69,898 triangles on Desktop), foot and walls, dressed by the glass as a solid slab with a darker, more mirrored top than the Map's (STORM_GLASS); it comes with the page by the stage's bars; tests/land-storm.test.ts. The relief is drawn raised 30 times over the rod's true measure (the Map's own RELIEF_TIMES; the lead's word of Dec 6, 2026, 4:10 PM MT: the picture wins), so the hills north of Atlanta stand as low ridges at the slab's far side. Still lacks, by the look beside approved 13 (out/looks/land/storm-slab-beside-13.jpg): the face is darker and plainer than the picture's lit wet face (no image of the tower in it, no glints, no rain rings); no fine pale lines over the face (no state line lies in the box and the app ships none finer); the near edge is a thin dark wall, not the picture's thick clear edge with warm and teal light in it; the relief is the true ground's, so it stands at the far side only where the picture has ripples at the left too; it shares no read with the Map's land, so the land's files are decoded a second time on this page."
     },
     {
       "name": "map-night",
