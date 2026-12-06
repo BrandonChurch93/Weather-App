@@ -198,7 +198,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "caee3fb35c215d393bf5f736c92ee566c4b559de0ddbd2a6855d5e5ad98c2bdb",
+      "sha256": "d8d04c43f13c6edaa2f44a0af0ef4ab90110e1e918e8b1c5fe489cc97308c208",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -222,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/shaders.ts",
-      "sha256": "7592f799123bf06de34242be80d236c553a6a329da0064c7563f0cd4731b7f37",
+      "sha256": "49494b2c110392fcdb6240269932744f05e99b7fffa31279d87f131f8fff8cea",
       "says": "The glass of the sculpture (method part 1). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). One glass path (this file) on a shell of joined lobes (shape.ts), with a back-face pass, the picture behind read at the bent place, and one call that dresses any closed mesh in the same path (dress.ts). At the plain level, by the world's own list (STATED): the wall is one path weighted by a named share, not every bounce inside it; its bright lines, the lens of the wall and the sheen are closed forms. Not built: beads that run on the glass, seed bubbles, far softening. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -278,7 +278,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "aeb57c71c8568f71bcb9da46dee1ae0b19f34e4378e21579e3b3adf010da91f1",
+      "sha256": "2177423161793d7cb52b9448605975ef01e68a39bc1511450005a650c39bb17d",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -286,7 +286,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "aeb57c71c8568f71bcb9da46dee1ae0b19f34e4378e21579e3b3adf010da91f1",
+      "sha256": "2177423161793d7cb52b9448605975ef01e68a39bc1511450005a650c39bb17d",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {
@@ -540,18 +540,18 @@
     {
       "name": "thunderstorm-lightning",
       "unit": "thunderstorm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Stand-in: one box at the cloud's middle, toward the camera."
+      "state": "built",
+      "file": "src/world/light/lightning.ts",
+      "sha256": "d4c11c987c96346b5d3ff683f232057599f63e75731cea3e04ce28c616ba4213",
+      "says": "The purple-white lightning inside the cloud (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): it draws nothing of its own; each flash of the screen's timetable is entered in `light()` as a light at the cloud's heart, and at the water for a strike, so the glass's lines take it. A guard draws no flash that starts within 3 beats of the last one drawn (fault 119). Not built: the lit heart seen inside the vapour with its fine branches (the picture has a white and violet burst inside the cloud), and the vapour's, the water's and the rain's shares of the flash, which are not measured. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
     },
     {
       "name": "thunderstorm-bolt",
       "unit": "thunderstorm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "f080e107ba93a69248f6d5bea77f663613c1e00e1f323406e5fa9e8a1c2bb6b9",
-      "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Stand-in: one thin box from the lowest point to the water."
+      "state": "built",
+      "file": "src/world/light/bolt.ts",
+      "sha256": "875bbe0dc0fa7db72d6ff0a521a1402ff0f747c439a31e18e559394f4b2c0a5a",
+      "says": "The one bolt to the water, with spray at its foot (MOTION 3.8). Built, a first version, in tree 34 since Dec 6, 2026, 9:58 AM MT (the world's gated head `912b6550`, D291): one channel from the flash's place in the cloud to the water with fine side forks, a thin ribbon that faces the camera, drawn in the front pass and in the mirror's. As seen by the lead on the close-up: a thin pale even line with no bright core and no sheath, which starts in the open inside the dark body. Not built: the spray and the glare at its foot. The stand-in box is no longer drawn. A first version for the look rounds, not a pass."
     },
     {
       "name": "snow-cloud",
