@@ -4,10 +4,12 @@
 
 import { AmbientLight, BoxGeometry, DirectionalLight, ExtrudeGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Shape, WebGLRenderer } from 'three';
 import { FILM_PAGE } from '../settings';
-import { PHONE_SOLID, phoneSolid, type FilmRect } from './solid';
+import { PHONE_SOLID, phoneSolid, plateLights, type FilmRect, type PlateMeans } from './solid';
 
 interface Made {
   renderer: WebGLRenderer;
+  around: AmbientLight;
+  lamps: DirectionalLight[];
   scene: Scene;
   camera: PerspectiveCamera;
   body: Group;
@@ -62,21 +64,24 @@ function make(): Made {
   canvas.style.cssText = `position:absolute;left:0;top:0;width:${FILM_PAGE.width}px;height:${FILM_PAGE.height}px;pointer-events:none;`;
   const scene = new Scene();
   const { fill, key, edge } = PHONE_SOLID.lights;
-  scene.add(new AmbientLight(fill.colour, fill.strength));
-  for (const light of [key, edge]) {
+  const around = new AmbientLight(fill.colour, fill.strength);
+  scene.add(around);
+  const lamps = [key, edge, edge].map((light) => {
     const lamp = new DirectionalLight(light.colour, light.strength);
     lamp.position.set(light.from.x, light.from.y, light.from.z);
     scene.add(lamp);
-  }
+    return lamp;
+  });
+  lamps[2].intensity = 0;
   const camera = new PerspectiveCamera(30, FILM_PAGE.width / FILM_PAGE.height, 0.02, 20);
-  return { renderer, scene, camera, body: new Group(), size: '' };
+  return { renderer, scene, camera, body: new Group(), size: '', around, lamps };
 }
 
 /**
  * Draws the phone's solid for the pane `pane` seen through `lensMm` and puts its picture in `parent`.
- * `light` dims it (0 to 1): the street's dusk is darker than a lit screen's own room.
+ * `plate`: the street plate's means of this frame round the phone; the body is lit by them. Null: the named lights.
  */
-export function drawPhoneSolid(parent: HTMLElement, pane: FilmRect, lensMm: number, light = 1): HTMLCanvasElement {
+export function drawPhoneSolid(parent: HTMLElement, pane: FilmRect, lensMm: number, plate: PlateMeans | null = null): HTMLCanvasElement {
   const solid = phoneSolid(pane, lensMm);
   made ??= make();
   const size = `${solid.widthM.toFixed(6)}x${solid.heightM.toFixed(6)}`;
@@ -93,7 +98,26 @@ export function drawPhoneSolid(parent: HTMLElement, pane: FilmRect, lensMm: numb
   made.camera.position.set(0, 0, solid.distanceM);
   made.camera.lookAt(0, 0, 0);
   made.camera.updateProjectionMatrix();
-  made.renderer.domElement.style.opacity = String(light);
+  const { fill, key, edge } = PHONE_SOLID.lights;
+  if (plate) {
+    const lit = plateLights(plate);
+    made.around.color.setRGB(lit.around.r, lit.around.g, lit.around.b);
+    made.around.intensity = lit.around.strength;
+    [lit.left, lit.right, lit.above].forEach((one, i) => {
+      made!.lamps[i].color.setRGB(one.r, one.g, one.b);
+      made!.lamps[i].intensity = one.strength;
+      made!.lamps[i].position.set(one.from!.x, one.from!.y, one.from!.z);
+    });
+  } else {
+    made.around.color.setHex(fill.colour);
+    made.around.intensity = fill.strength;
+    [key, edge].forEach((one, i) => {
+      made!.lamps[i].color.setHex(one.colour);
+      made!.lamps[i].intensity = one.strength;
+      made!.lamps[i].position.set(one.from.x, one.from.y, one.from.z);
+    });
+    made.lamps[2].intensity = 0;
+  }
   made.renderer.render(made.scene, made.camera);
   parent.appendChild(made.renderer.domElement);
   return made.renderer.domElement;

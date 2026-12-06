@@ -88,6 +88,24 @@ describe('hover and pressed on a staged object (9.6)', () => {
     expect(motion.touchedAt(left, 1.5)!.rise).toBeCloseTo(0.03, 9);
     expect(motion.touchedAt(left, 1.5 + BEAT)).toBeNull();
   });
+
+  it('a mouse pressed with no hover told, lifted while still over the thing: it goes to its hover within the frame, not to rest', () => {
+    const pressed = motion.touchPress(null, plate.id, [10, 10], 1);
+    // Held for a beat, longer than a hover takes: on the frame it lifts it stands at the full hover, and stays there.
+    const lifted = motion.touchRelease(pressed, 1 + BEAT, true);
+    expect(lifted.input.pressedSinceBars).toBeNull();
+    expect(lifted.input.hoverSinceBars).toBe(1);
+    expect(motion.touchedAt(lifted, 1 + BEAT)!.rise).toBeCloseTo(0.03, 9);
+    expect(motion.touchedAt(lifted, 1 + BEAT * 4)!.rise).toBeCloseTo(0.03, 9);
+    // The pointer then leaves: back to rest in 1 beat from there.
+    const left = motion.touchLeave(lifted, 2);
+    expect(motion.touchedAt(left, 2 + BEAT)).toBeNull();
+    // Not said to be over it (a finger): to rest, as before.
+    expect(motion.touchedAt(motion.touchRelease(pressed, 1 + BEAT), 1 + BEAT * 2)).toBeNull();
+    // A thing not pressed is not touched by a lift.
+    const hovered = motion.touchHover(null, plate.id, 0);
+    expect(motion.touchRelease(hovered, 1, true)).toBe(hovered);
+  });
 });
 
 describe('scroll on the frame (9.7)', () => {

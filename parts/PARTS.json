@@ -54,7 +54,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/humidity.tsx",
-      "sha256": "5c6c441c14efb4e7a6ad6fa8d7c719a0118c4c48193bf19e991805d60ce15ac4",
+      "sha256": "c7114c493c2ac9ac6ecfeaf4d44a3901197849ac7adf704f663c666e535c3ea0",
       "says": "The screen of the route /humidity: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts, hour chart) on the five layouts, reading its values by name."
     },
     {
@@ -78,7 +78,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/moon.tsx",
-      "sha256": "188cd914a52e2b3962f01486e911be678a4ca738ae4ba1639ab29ad11ffdf0a0",
+      "sha256": "0740e0539951c59b857005863a03d8e11b52948c129a56e2b4950c5e89f9645b",
       "says": "The screen of the route /moon: the shared reading layout of src/ui/screens/reading/ (label, reading, line, sentence, facts) on the five layouts, reading its values by name."
     },
     {
@@ -86,7 +86,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/ui/screens/map.tsx",
-      "sha256": "34cf410fb5523dd8cd1fe813125cd5a1eb0d5f9e77ae94ae4044be723f18f867",
+      "sha256": "ded058092e89df635b37eb023d4438e5957b2dfd28b9e9493801ddd2ee55125f",
       "says": "Screens 9 to 12, the Map: the title block that follows the view, the layer row, the legend of each layer, the headline block with its stamp, the time bar with play, the chips (R24, `group3/chips.tsx`) and the storm pointers (R25, `group3/pointers.tsx`: a warned storm outside the view has a pointer at the nearest edge of the map; pressed, it moves the map to the storm). Glance shows the headline block alone."
     },
     {
@@ -142,7 +142,7 @@
       "unit": "interface",
       "state": "built",
       "file": "src/data/source.ts",
-      "sha256": "079d4a3cafb556539072c64dc60aa671a6bbd497cd50caf260ff56d5d7c5620f",
+      "sha256": "20a8f865aad86c39cc23ce1cf11d731780516e03cb02766069bd0c7543f332d8",
       "says": "The slot the screens read their values through is filled by the value source of src/data/, plugged in src/app/main.tsx: the showcase day at a plain address, a kind's set, a recorded day, Live."
     },
     {
@@ -170,11 +170,19 @@
       "says": "The interface hands the canvas no small icon of the screen in view whose centre stands on a glass panel of that screen: today Search's row icons on Desktop and iPad, which stand on its list, so the list shows its rows without their icons (on iPhone, Search hands the canvas no glass panel, so nothing is held back there; its plain dark screen covers the canvas as before). It stands because the canvas draws the small icons before the panels, so such an icon would lie under the panel's glass and show as a soft smear through it. Struck, and the filter with it, when the small icons have a pass after the panels' (after `over`)."
     },
     {
+      "name": "ring-of-light",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/world/panels/settings.ts",
+      "sha256": "cc4933a2892ad64ff2cf6f33548f862b22ffd1180b68f1a10c9e9bb11516beca",
+      "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
+    },
+    {
       "name": "sky",
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/sky/index.ts",
-      "sha256": "e9c828e489eddfd15e0501b7951018723fbfb7f74c935ca3edc3aa0bd18c251f",
+      "sha256": "5c1848be93c5b7821ce9922df29d9d49047197cc7b3ddad723e1174c6809e04e",
       "says": "The sky and `light()` (method part 4). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The pipeline's `sky` drawer (src/world/pipeline.ts, BUILT_PARTS) draws the sky and the sea in one pass from the sky's own uniforms (this file, with air.ts, panorama.ts and shaders.ts beside it), for the true sun of the place and the instant. At the plain level, by the world's own list (src/world/shared/standins.ts, STATED): the air is the closed form of one even layer, not the tables of Hillaire 2020; the sky's cloud is one flat layer met by the ray, not the 24-step march; cloud cover, the band's bearing and the deck's distances are fitted numbers, not yet the data's. Not built: the moon in the sky, stars, the skies of the other weather kinds. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -190,7 +198,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/water/shaders.ts",
-      "sha256": "b7f74908ccb4cedfffcdbab1026ba6b68225eac8362a7ca6d5ac14e8dc452b05",
+      "sha256": "9d7a19db2ea29df47b029bce57ff8491dfacd0a74bec55dac399a384d4b3b4b8",
       "says": "The water (method part 3). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). The sea is drawn with the sky in one full-frame pass (this file), on the wind's wave trains (trains.ts), with the rings of the rain's own landings stamped into a slope texture (rings.ts), crowns, the mirrored draw and the hollow under the plates (stand.ts). At the plain level, by the world's own list (STATED): 8 wave trains summed in the shader, not the 64-wave spectrum texture; a crown is one 16-segment band with no thrown beads and no jet. Not built: light thrown on the water (caustic). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -206,7 +214,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/glass/vapour.ts",
-      "sha256": "bfee9d313988c42e39d62a5ca3ebfe91e32a0ea2c3a12c59a1930ec775e9d6cb",
+      "sha256": "51f133aec4b2f32984f0544bf252c381a19e8eb307bfcbbd5b88eab71749887f",
       "says": "The cloud inside the glass (method part 2). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). A cloud body marched inside the glass pass (this file; its numbers, noise and plain-number model are src/world/vapour/). At the plain level, by the world's own list (STATED): value and cell noise, not the Perlin-Worley recipe. Not built: half-size vapour on iPad and iPhone. Its cost in `capture` is over the 1,500 ms line (open item). What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -214,7 +222,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/weather/shaders.ts",
-      "sha256": "933bfcaa57898f965253c9b57d2f8b0cc165b0623d0c8c442f01da1978791ea2",
+      "sha256": "abff7d11c82f491dbb3717bc8d893802f8f9b3be1a31215cf4b5584f85ca9988",
       "says": "The rain model (method part 5). Built by its own lit drawer and drawn in the app since the fourth join (Dec 5, 2026, 3:36 AM MT); the row was corrected Dec 5, 2026, 1:05 PM MT (D235, D245). Every drop is a slot of one seeded list and a formula of the share of the loop (this file, slots.ts, flight.ts), leaned by the wind (lean.ts); its landings (hits.ts) are the ones the water's rings and crowns start from; a veil of fine rain hangs under the cloud. Not built: beads that gather on the underside before a drop lets go. What is at the plain level or not built is first-version work for the look rounds, not a stand-in: no plain unlit placeholder stands for this part anywhere in the frame."
     },
     {
@@ -246,7 +254,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "1ee86ebec338f6fbcda7d9f42283303393908b7be89265b31adca224c41920c3",
+      "sha256": "604c89b2e6a5d50f8baa54fe33b4d41e3e092027a8e08549ad6d78bdf71948e9",
       "says": "The row of platforms (method parts 11 and 1). Built by the family's builder in src/world/family/ (the drawer createPlatformsDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): each plate is one round mesh and one draw of the small bodies' glass, a slab (in by one flat face, across, out by the parallel one), at grade full on Desktop and iPad and light at 48 CSS px and under (D77), with a rolled rim, a dished top and a third of its thickness under water. Its wet top scatters light()'s zenith, horizon and sea by named shares and light()'s nearby lights (a sun's ball standing on it) by PLATE.topNear; no light of its own. Hover and pressed brighten its rim from the frame's object (kit/spec/MOTION.md 9.6). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) it rises and tips at half size (MOTION 2.5). No stand-in flag is left for it. Set to built Dec 5, 2026 (the lead's piece 16, D235); where its look still falls short of the approved pictures is written in the builder's reports and goes to the score. Before the family it was one bobbing box a plate in src/world/standin/index.ts."
     },
     {
@@ -254,7 +262,7 @@
       "unit": "rainbow",
       "state": "built",
       "file": "src/world/family/index.ts",
-      "sha256": "1ee86ebec338f6fbcda7d9f42283303393908b7be89265b31adca224c41920c3",
+      "sha256": "604c89b2e6a5d50f8baa54fe33b4d41e3e092027a8e08549ad6d78bdf71948e9",
       "says": "The icons the moment shows on the platforms (method part 11). Built by the family's builder in src/world/family/ (the drawer createIconsDrawer in index.ts, the shapes in geometry.ts, the numbers in settings.ts): four codes (I01 the sun, I03 the sun behind a cloud, I12 a cloud with drops, I17 a thunder cloud with a bolt), icon span 0.68 of the plate (D77), each piece one round mesh of the small bodies' solid glass. The sun is a ball with one inner light, entered in light() as a nearby light (sunLights) and read there by the cloud's white mass and the plate's top; the drops of a rain icon are one mesh and one draw (the glass's pieces). No true stand-in flag is left in src/world/family/settings.ts; kept there by name: STAND_IN_SHOWCASE_CODES (the list of codes used only where the stage passes none; the stage passes one) and STAND_IN_CLOUD_BESIDE_SUN (false). Under the frame's reduced-motion word (WorldFrame.reducedMotion, from the stage) no icon hovers (MOTION 7.2). Set to built Dec 5, 2026 (the lead's piece 16, D235); where the look still falls short of the approved pictures (the ball's red and blue, the rays' pale lines, the icons at 48 px and under drawn by src/world/small/) is written in the builder's reports and goes to the score. Before the family it was one turning box over each plate in src/world/standin/index.ts."
     },
     {

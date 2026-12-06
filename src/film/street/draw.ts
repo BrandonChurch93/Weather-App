@@ -4,6 +4,7 @@
 // `streetFrame`'s answer; nothing is kept between frames but the loaded plate.
 
 import { FILM_PAGE } from '../settings';
+import { plateMeans, type PlateMeans } from '../phone/solid';
 import type { StreetFrame, StreetRect } from './index';
 import { BOW, GROUND_RINGS, SCREEN_LIGHT, SHEEN, STREET } from './settings';
 
@@ -11,6 +12,15 @@ const found = import.meta.glob('../../../assets-src/street/*.png', { eager: true
 
 let plate: HTMLImageElement | null = null;
 let plateFile: string | null = null;
+/** The size the plate is read at for its light: the frame's shape, 96 by 54. */
+const PLATE_READ = { width: 96, height: 54 } as const;
+let platePixels: Uint8ClampedArray | null = null;
+
+/** The plate's light on this frame round a phone whose middle is `phoneX` film px across: its own pixels' means. */
+export function plateLight(street: StreetFrame, phoneX: number): PlateMeans {
+  if (!platePixels) throw new Error('The street\'s light was asked for before its plate was loaded.');
+  return plateMeans(platePixels, PLATE_READ.width, PLATE_READ.height, street.plate.scale, phoneX / FILM_PAGE.width);
+}
 
 /** Loads the plate once, before the first frame. If the kept plate is not in the clone yet, the plate of the walk stands in and is named. */
 export async function loadStreet(): Promise<{ file: string; standsInForThePlate: boolean }> {
@@ -23,6 +33,14 @@ export async function loadStreet(): Promise<{ file: string; standsInForThePlate:
   await image.decode();
   plate = image;
   plateFile = file;
+  // The plate's own pixels, small, as the frame's shape covers it at no push: the light the phone's body stands in.
+  const small = document.createElement('canvas');
+  small.width = PLATE_READ.width;
+  small.height = PLATE_READ.height;
+  const k = Math.max(small.width / image.naturalWidth, small.height / image.naturalHeight);
+  const read = small.getContext('2d', { willReadFrequently: true })!;
+  read.drawImage(image, (small.width - image.naturalWidth * k) / 2, (small.height - image.naturalHeight * k) / 2, image.naturalWidth * k, image.naturalHeight * k);
+  platePixels = read.getImageData(0, 0, small.width, small.height).data;
   return { file, standsInForThePlate: file !== STREET.plate };
 }
 

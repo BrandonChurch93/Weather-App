@@ -129,7 +129,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);
     expect(ball.blur).toBe(1); expect(ball.fire!.rgb[0]).toBe(SUN.glow); expect(ball.fire!.radiusM).toBeCloseTo(span * SUN.aloneShare * SUN.ballShare, 9);
-    expect(ball.fire!.bodyShare).toBeLessThan(1); expect(ball.fire!.root).toBe(0);
+    expect(ball.fire!.bodyShare).toBeLessThan(1); // The first look's fault 67 (Dec 5, 2026, 8:27 PM MT): the rays carry a named share of the ball's ONE inner light again (the glass's `fire.root`), under a third of it; no second lamp.
+    expect(ball.fire!.root).toBe(SUN.rayLight); expect(SUN.rayLight).toBeGreaterThan(0); expect(SUN.rayLight).toBeLessThan(1 / 3); expect(ball.fire!.rootReach).toBe(SUN.rayLightReach);
     // The lead's piece 16 item 1: the sun's glow reaches what stands by it through light() only: the plate's wet top reads light()'s nearby by a named share, at its own point and normal.
     expect(PLATE.topNear).toBeGreaterThan(0); expect(glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true })).toContain('if(uSlabNear > 0.0) refl += L.nearby * (uSlabNear * slabUp * slabWet);');
     expect(glassFrag(0, false, 'solid', false)).not.toContain('uSlabNear');

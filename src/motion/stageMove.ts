@@ -6,17 +6,30 @@
 //   camera's traveller (or by the move's own word where it names none).
 // - An object only the old screen holds leaves by `unform`; one only the new
 //   screen holds arrives by `form`. Each carries its share in `arrival`.
+// - What 9.4 says travels (travellers.ts) is one object through the move, whole: a pair
+//   carried from its place on the old screen to its place on the new, a thing
+//   of the sea rising out of it or sinking under it as a rigid whole. Of the
+//   place chosen (Places to Now): the weather inside its dome is Now's
+//   sculpture, one object handed on every frame, and the dome's glass lifts
+//   off its plate and clears away. The place is the address's, handed in.
 // - An object both hold under one id is one object through the move. It is
 //   never unformed: where the two stagings give it the same staging it is
 //   handed through untouched. That is M11 in the staging: the sky, the water
 //   and the weather's box stay, and the weather reads motion time alone.
 // - The air goes across with the move; the time scale S eases and never steps.
+// - Going back (9.4: "The same move run the other way."; the lead's ruling,
+//   Dec 5, 2026): at share s the staging is the forward move's at 1 - s,
+//   object for object, so the side left unforms first and the side arrived at
+//   forms after, never both whole at the middle. Only an arrival's word and
+//   share are the way back's own. Where the fall stops in the move, or the
+//   side left is itself still arriving, the move is staged as any other.
 
 import type { ObjectValue, Vec3, WorldAir, WorldArrival, WorldCamera, WorldObject, WorldPose } from '../core/frame';
 import type { Staged } from '../scenes/contract';
 import { clamp01, timeScaleAcross, type Share } from './clock';
 import { form, unform } from './ease';
-import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, WHOLE_TURN_DEG } from './settings';
+import { BEARING_KEYS, FORM_BEATS, HALF_TURN_DEG, LIFT_HEIGHT_SHARE, NOTHING_WHEN_ABSENT_KEYS, SKY_CROSSES_OVER, SKY_CROSS_MOVES, UNDER_SEA_M, WHOLE_TURN_DEG } from './settings';
+import { CARRIED, CHOSEN, LIFTED, OF_THE_SEA, idOf, numberIn } from './travellers';
 import type { MoveState, TravellerState } from './moves';
 
 /** How much of an object is here while it arrives or leaves: the seam's own `WorldArrival` (src/core/frame.ts). Absent: the object is whole. */
@@ -50,14 +63,22 @@ const firstNamed = (travels: readonly TravellerState[], names: readonly string[]
 export function travelPlace(state: MoveState): Share {
   return firstNamed(state.travels, ['camera'])?.place ?? state.place;
 }
-/** The share of leaving done by what only the old screen holds: the move's own `unform` window, else its first half. */
+/** The travellers that carry a screen's rest: by name the forward move's (9.4 as written); going back they keep their names and swap their words (`reverseMove`). */
+const REST_NAMES = ['old-rest', 'new-rest', 'showcase', 'instrument'] as const;
+/** The first of the rest's travellers that bears that word: the one that leaves (`unform`) or the one that arrives (`form`), whichever way the move runs. */
+const restBy = (travels: readonly TravellerState[], word: 'form' | 'unform'): TravellerState | undefined =>
+  REST_NAMES.map((name) => travels.find((one) => one.name === name && one.word === word)).find((one) => one !== undefined);
+/**
+ * The share of leaving done by what only the old screen holds: the move's own `unform` window (9.3: "leaves by `unform` in
+ * beats 1 and 2"), read by its word so that a move run the other way leaves in its first beats too; else its first half.
+ */
 export function leaveShare(state: MoveState): Share {
-  const named = firstNamed(state.travels, ['old-rest', 'showcase', 'old-glass-clouds-over', 'old-clouds-over', 'old-sculpture-slides-off']);
+  const named = restBy(state.travels, 'unform') ?? firstNamed(state.travels, ['old-glass-clouds-over', 'old-clouds-over', 'old-sculpture-slides-off']);
   return named ? named.share : clamp01(state.share / HALF);
 }
-/** The share of arriving done by what only the new screen holds: the move's own `form` window, else its second half. */
+/** The share of arriving done by what only the new screen holds: the move's own `form` window (9.3: "arrives by `form` in beats 3 and 4"), read by its word; else its second half. */
 export function arriveShare(state: MoveState): Share {
-  const named = firstNamed(state.travels, ['new-rest', 'instrument', 'new-glass-clears', 'new-clears', 'new-sculpture-gathers']);
+  const named = restBy(state.travels, 'form') ?? firstNamed(state.travels, ['new-glass-clears', 'new-clears', 'new-sculpture-gathers']);
   return named ? named.share : clamp01((state.share - HALF) / HALF);
 }
 
@@ -143,6 +164,8 @@ export function objectBetween(from: MovedObject, to: MovedObject, place: Share, 
  * writes anything else, and only here.
  */
 export const BORN = 'born';
+/** The stage's word for the beats since a fall's births stopped (`BORN_STOPPED_VALUE`, src/scenes/settings.ts; the same word, proved in tests/motion-stage.test.ts). */
+export const BORN_STOPPED = 'bornStoppedBeats';
 /** The ids of the world's own objects, the same on every screen of one kind (D47). */
 export const WORLDS = 'world.';
 const fallsIn = (object: WorldObject): boolean => object.id.startsWith(WORLDS) && typeof object.values[BORN] === 'number';
@@ -164,10 +187,52 @@ export function fallStops(from: Staged, to: Staged): boolean {
  * the stop and the start are in the value `born`.
  */
 function fallBetween(old: MovedObject, next: MovedObject, state: MoveState): MovedObject {
-  const held = state.newWeatherBorn ? next : old;
-  const born = state.newWeatherBorn || state.oldWeatherBorn ? (held.values[BORN] as number) : 0;
-  return { ...held, values: { ...held.values, [BORN]: born } };
+  if (state.newWeatherBorn) return next;
+  if (state.oldWeatherBorn) return old;
+  return fallStopped(old, state);
 }
+/** A fall whose weather has ended in this move: nothing is born, and it says how long ago the births stopped, so what is in the air lands. */
+function fallStopped(old: MovedObject, state: MoveState): MovedObject {
+  return { ...old, values: { ...old.values, [BORN]: 0, ...(state.oldWeatherEndedBeats === null ? {} : { [BORN_STOPPED]: state.oldWeatherEndedBeats }) } };
+}
+
+/**
+ * One thing with two names between its two stagings (9.4, a pair carried; travellers.ts): as `objectBetween`, its name the
+ * old screen's until the words change hands, its values those of the screen whose name it bears, and a number that is
+ * nothing where it is absent eases to nothing.
+ */
+function carriedBetween(from: MovedObject, to: MovedObject, way: Share, late: boolean): MovedObject {
+  const between = objectBetween(from, to, way, late);
+  // It holds the words and numbers of the screen whose name it bears, and no key of the other.
+  const values: Record<string, ObjectValue> = {};
+  for (const key of Object.keys((late ? to : from).values)) values[key] = between.values[key];
+  for (const key of NOTHING_WHEN_ABSENT_KEYS) {
+    const a = from.values[key];
+    const b = to.values[key];
+    if ((typeof a === 'number') === (typeof b === 'number')) continue;
+    const eased = mix(typeof a === 'number' ? a : 0, typeof b === 'number' ? b : 0, way);
+    // Nothing is no key: at the end that does not have it the object is that end's own, key for key.
+    if (eased !== 0 || key in (late ? to : from).values) values[key] = eased;
+    else delete values[key];
+  }
+  return { ...between, id: late ? to.id : from.id, values };
+}
+
+/**
+ * One thing with two names whose two ends are two different parts (9.4, Places to Now: the stand-in inside the dome and the kind's
+ * sculpture): it goes all the way as one object, and it changes hands under its own vapour at the half of its way, the old part
+ * clouding over to there and the new one clearing from there, so no frame is without it and none steps. Two ends of one part go whole.
+ */
+function chosenBetween(from: MovedObject, to: MovedObject, way: Share, share: Share): MovedObject {
+  const late = way >= HALF;
+  const carried = carriedBetween(from, to, way, late);
+  if (from.part === to.part) return withArrival(carried, carriedOn(from.arrival, way));
+  const clouded = late ? clamp01((1 - way) / HALF) : clamp01(way / HALF);
+  return withArrival(carried, { way: 'cloud', share, vapour: 1, glass: 1 - clouded, opacity: 1, weatherBorn: late });
+}
+
+/** The places the two ends of a move are of (the address's `place`), for what travels of the place chosen (9.4, Places to Now). */
+export interface MovePlaces { from: string; to: string }
 
 const WHOLE: ObjectArrival = { way: 'form', share: 1, vapour: 1, glass: 1, opacity: 1, weatherBorn: true };
 /** An arrival carried in from an earlier move that still runs, taken on toward whole by this move's place, so that it never steps. */
@@ -180,13 +245,72 @@ const withArrival = (object: MovedObject, arrival: ObjectArrival | undefined): M
   return arrival ? { ...rest, arrival } : rest;
 };
 
-/** The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new screen's, object for object. */
-export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMove {
+/** Whether the sky crosses over in this move (O27; `SKY_CROSS_MOVES`): two whole skies mixed, with no travel and no turn drawn. */
+export function skyCrosses(move: string): boolean {
+  return SKY_CROSS_MOVES.includes(move);
+}
+/** The leaving sky's part of the mix in a move whose sky crosses over: 1 on its first frame, 0 at its end, by the sky's own traveller (`swell` over the whole move). */
+export function skyFromShare(state: MoveState): Share {
+  const sky = state.travels.find((one) => one.name === 'sky' || one.name === 'sky-light-water');
+  return 1 - (state.done ? 1 : sky?.place ?? travelPlace(state));
+}
+
+/**
+ * The staging of one frame of a move. Before the move it is the old screen's staging itself; when the move is done it is the new
+ * screen's, object for object. With `crossOver`, in a move whose sky crosses over the camera's heading and the air's own numbers
+ * and words are the arriving end's from the first frame (the leaving end's go whole on `WorldFrame.skyFrom`); what the air says of
+ * the move itself (`kindFrom`, `kindTo`, `kindShare`, and S, which never steps: M11) stays as in any move.
+ */
+export function stageMove(from: Staged, to: Staged, state: MoveState, crossOver: boolean = SKY_CROSSES_OVER, places: MovePlaces | null = null): StagedMove {
   if (state.done) return to;
   if (!state.running && state.share <= 0) return from;
   // Reduced motion (9.2, D53): no travel and no pose between. The frame is the new one whole, its camera at the new rest at once;
   // the runtime holds the last picture as a still and fades this one in over it (src/capture/still.ts).
   if (state.move === 'reduced-fade') return state.share <= 0 ? from : to;
+  const staged = state.forward !== null && runsBack(from, to) ? goingBack(from, to, state, state.forward, places) : movedBetween(from, to, state, places);
+  if (crossOver && skyCrosses(state.move)) {
+    return {
+      camera: { ...staged.camera, headingDeg: to.camera.headingDeg },
+      air: { ...to.air, kindFrom: staged.air.kindFrom, kindTo: staged.air.kindTo, kindShare: staged.air.kindShare, timeScale: staged.air.timeScale },
+      objects: staged.objects,
+    };
+  }
+  return staged;
+}
+
+/**
+ * Whether a move going back is staged as its forward move run the other way: the fall does not stop in it (a fall runs one way in
+ * time only) and nothing of the side it leaves is itself still arriving from an earlier move. Else it is staged as any move, the
+ * side it leaves unforming first and the side it arrives at forming after (`leaveShare`, `arriveShare`, by the travellers' words).
+ */
+function runsBack(from: Staged, to: Staged): boolean {
+  return !fallStops(from, to) && (from.objects as MovedObject[]).every((one) => !one.arrival);
+}
+
+/** An arrival of the forward move, said of the move going back: what unforms there forms here and what forms there unforms here, with the same glass, vapour and opacity. */
+function arrivalBack(arrival: ObjectArrival, share: Share): ObjectArrival {
+  if (arrival.way === 'cloud') return { ...arrival, share };
+  const done = 1 - arrival.share;
+  // Glass that only lifts and clears (no vapour) holds no weather; else the weather starts as the glass clears (`form`).
+  if (arrival.way === 'unform') return { ...arrival, way: 'form', share: done, weatherBorn: arrival.vapour > 0 && form(done * FORM_BEATS).weatherBorn };
+  return { ...arrival, way: 'unform', share: done, weatherBorn: false };
+}
+
+/**
+ * Going back (9.4: "The same move run the other way."): at share s the staging is the forward move's at 1 - s, object for
+ * object: the same names, parts, places, boxes, values, glass and vapour, and the same camera and air. Only what the frame
+ * says of the way it runs is this move's own: an arrival's word and share (what unforms on the way there forms on the way
+ * back), and the air's `kindFrom`, `kindTo`, `kindShare` and S.
+ */
+function goingBack(from: Staged, to: Staged, state: MoveState, forward: MoveState, places: MovePlaces | null): StagedMove {
+  const whole = (staged: Staged): StagedMove => ({ ...staged, objects: [...staged.objects] });
+  const there: StagedMove = forward.done ? whole(from) : !forward.running && forward.share <= 0 ? whole(to) : movedBetween(to, from, forward, places ? { from: places.to, to: places.from } : null);
+  const objects = (there.objects as MovedObject[]).map((one) => (one.arrival ? withArrival(one, arrivalBack(one.arrival, state.share)) : one));
+  return { camera: there.camera, air: { ...there.air, kindFrom: from.air.kind, kindTo: to.air.kind, kindShare: state.place, timeScale: timeScaleAcross(from.air.kind, to.air.kind, state.place) }, objects };
+}
+
+/** The staging of one frame of a running move, from its state: what leaves, what arrives, what travels, the camera and the air between. */
+function movedBetween(from: Staged, to: Staged, state: MoveState, places: MovePlaces | null): StagedMove {
   const place = travelPlace(state);
   const late = changedHands(state);
   const leaving = leaveShare(state);
@@ -195,9 +319,109 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
   const fromIds = new Set(from.objects.map((object) => object.id));
   const objects: MovedObject[] = [];
   const stops = fallStops(from, to);
+  const fromById = new Map<string, MovedObject>((from.objects as MovedObject[]).map((object) => [object.id, object]));
+  const wayOf = (name: string): Share | null => state.travels.find((one) => one.name === name)?.place ?? null;
+  // What travels (9.4; travellers.ts). A pair carried: the old screen's object and the new screen's are one, by the traveller.
+  const pairs = new Map<string, { next: MovedObject; way: Share }>();
+  const carriedTo = new Set<string>();
+  for (const pair of CARRIED) {
+    const way = wayOf(pair.traveller);
+    if (way === null) continue;
+    for (const old of from.objects as MovedObject[]) {
+      if (toById.has(old.id)) continue;
+      for (const [here, there] of [[pair.one, pair.other], [pair.other, pair.one]]) {
+        const number = numberIn(here, old.id);
+        const next = number === null ? undefined : toById.get(idOf(there, number));
+        if (next && !fromIds.has(next.id) && !carriedTo.has(next.id)) {
+          pairs.set(old.id, { next, way });
+          carriedTo.add(next.id);
+          break;
+        }
+      }
+    }
+  }
+  // A pair carried of the place chosen (9.4, Places to Now): the one dome of the place the other screen is of, its weather Now's sculpture.
+  const chosen = new Map<string, { next: MovedObject; way: Share }>();
+  // The number of the object of that name, on that side, whose value is the place the other side is of.
+  const numberChosen = (side: readonly MovedObject[], name: string, key: string, place: string): string | null => {
+    for (const object of side) {
+      const number = numberIn(name, object.id);
+      if (number !== null && object.values[key] === place) return number;
+    }
+    return null;
+  };
+  if (places) {
+    for (const pair of CHOSEN) {
+      const way = wayOf(pair.traveller);
+      if (way === null) continue;
+      const leaves = numberChosen(from.objects as MovedObject[], pair.holder, pair.key, places.to);
+      const number = leaves ?? numberChosen(to.objects as MovedObject[], pair.holder, pair.key, places.from);
+      if (number === null) continue;
+      const [here, there] = leaves !== null ? [pair.one, pair.other] : [pair.other, pair.one];
+      const old = fromById.get(idOf(here, number));
+      const next = toById.get(idOf(there, number));
+      if (!old || !next || toById.has(old.id) || fromIds.has(next.id) || pairs.has(old.id) || carriedTo.has(next.id)) continue;
+      chosen.set(old.id, { next, way });
+      carriedTo.add(next.id);
+    }
+  }
+  // Glass of the place chosen that lifts off what it stands on and clears away (9.4, Places to Now), and comes back the same way:
+  // the traveller's way where the object is such glass, else null.
+  const liftWay = (object: MovedObject, place: string | undefined): Share | null => {
+    for (const thing of LIFTED) {
+      if (place === undefined || numberIn(thing.id, object.id) === null || object.values[thing.key] !== place) continue;
+      const way = wayOf(thing.traveller);
+      if (way !== null) return way;
+    }
+    return null;
+  };
+  /** The glass at that share of its lift: risen by that share of its own height (`LIFT_HEIGHT_SHARE`) and cleared by as much. Clear glass, no vapour: it does not cloud over. */
+  const liftedBy = (object: MovedObject, gone: Share, way: 'form' | 'unform'): MovedObject => {
+    const up = object.box[1] * object.at.scale[1] * LIFT_HEIGHT_SHARE * gone;
+    const carried = way === 'unform' ? object.arrival : undefined;
+    return withArrival({ ...object, at: { ...object.at, position: [object.at.position[0], object.at.position[1] + up, object.at.position[2]] } }, {
+      way, share: way === 'unform' ? gone : 1 - gone, vapour: 0, glass: carried?.glass ?? 1, opacity: (1 - gone) * (carried?.opacity ?? 1), weatherBorn: false,
+    });
+  };
+  // A thing of the sea: where it stands at this share of its way, between its place and the sea beneath (or beneath the thing it is said to stand under on the other screen).
+  const ofTheSea = (object: MovedObject, other: ReadonlyMap<string, MovedObject>, taken: boolean): { way: Share; under: Vec3 } | null => {
+    if (taken) return null;
+    for (const thing of OF_THE_SEA) {
+      const number = numberIn(thing.id, object.id);
+      const way = number === null ? null : wayOf(thing.traveller);
+      if (number === null || way === null) continue;
+      const beneath = thing.beneath === null ? undefined : other.get(idOf(thing.beneath, number));
+      const at = beneath ? beneath.at.position : object.at.position;
+      return { way, under: [at[0], -(object.box[1] * object.at.scale[1]) / 2 - UNDER_SEA_M, at[2]] };
+    }
+    return null;
+  };
+  const posed = (object: MovedObject, position: Vec3): MovedObject => ({ ...object, at: { ...object.at, position } });
 
   for (const old of from.objects as MovedObject[]) {
     const next = toById.get(old.id);
+    const far = next ? undefined : pairs.get(old.id);
+    if (far) {
+      // One thing with two names: whole all the way, its name the old screen's until the words change hands.
+      objects.push(withArrival(carriedBetween(old, far.next, far.way, late), carriedOn(old.arrival, far.way)));
+      continue;
+    }
+    const one = next ? undefined : chosen.get(old.id);
+    if (one) {
+      // One thing with two names, of the place chosen: handed on every frame of the move.
+      objects.push(chosenBetween(old, one.next, one.way, state.share));
+      continue;
+    }
+    const lifts = next ? null : liftWay(old, places?.to);
+    if (lifts !== null) {
+      if (lifts < 1) objects.push(liftedBy(old, lifts, 'unform'));
+      continue;
+    }
+    const sinks = next ? null : ofTheSea(old, toById, false);
+    if (sinks) {
+      if (sinks.way < 1) objects.push(withArrival(posed(old, mixVec(old.at.position, sinks.under, sinks.way)), carriedOn(old.arrival, sinks.way)));
+      continue;
+    }
     if (next) {
       // One object through the move.
       if (stops && old.part === next.part && fallsIn(old) && fallsIn(next)) objects.push(withArrival(fallBetween(old, next, state), carriedOn(old.arrival, place)));
@@ -209,6 +433,13 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
       } else objects.push(withArrival(objectBetween(old, next, place, late), carriedOn(old.arrival, place)));
       continue;
     }
+    if (stops && fallsIn(old)) {
+      // A fall only the old weather holds, in a move that stops it (9.1, M11): it falls whole while its weather is born and is gone
+      // once the stage holds it no more (the stage keeps what is in the air, under this id, while its hold runs: the branch above).
+      // It never leaves as vapour: a fall is no glass.
+      if (state.oldWeatherBorn) objects.push(withArrival(old, carriedOn(old.arrival, place)));
+      continue;
+    }
     if (leaving >= 1) continue;
     const glass = unform(leaving * FORM_BEATS);
     const carried = old.arrival;
@@ -217,14 +448,25 @@ export function stageMove(from: Staged, to: Staged, state: MoveState): StagedMov
     }));
   }
   for (const next of to.objects as MovedObject[]) {
-    if (fromIds.has(next.id)) continue;
+    if (fromIds.has(next.id) || carriedTo.has(next.id)) continue;
+    const lands = liftWay(next, places?.from);
+    if (lands !== null) {
+      if (lands > 0) objects.push(liftedBy(next, 1 - lands, 'form'));
+      continue;
+    }
+    const rises = ofTheSea(next, fromById, false);
+    if (rises) {
+      if (rises.way > 0) objects.push(withArrival(posed(next, mixVec(rises.under, next.at.position, rises.way)), undefined));
+      continue;
+    }
+    if (stops && fallsIn(next)) {
+      // A fall only the new weather holds: there from the beat the new weather starts, with no arrival; it fills by its own births.
+      if (state.newWeatherBorn) objects.push(withArrival(next, undefined));
+      continue;
+    }
     if (arriving <= 0) continue;
     const glass = form(arriving * FORM_BEATS);
     objects.push(withArrival(next, { way: 'form', share: arriving, vapour: glass.vapour, glass: glass.glass, opacity: 1, weatherBorn: glass.weatherBorn }));
   }
-  return {
-    camera: cameraBetween(from.camera, to.camera, place),
-    air: airBetween(from.air, to.air, state, late),
-    objects,
-  };
+  return { camera: cameraBetween(from.camera, to.camera, place), air: airBetween(from.air, to.air, state, late), objects };
 }

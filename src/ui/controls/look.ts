@@ -57,9 +57,36 @@ export function lookOf(worn: Worn): Look {
   return { white: (worn.hover * (1 - worn.dim)) / share + 0, share };
 }
 
+/**
+ * What a glass control's own glass wears where the page lays the glass (the named fallback): how far its hover has
+ * come while it is not pressed and how far it is pressed, each 0 to 1. The canvas's pressed look is a look of its
+ * own, brighter than its hover (MEASURED, src/ui/frame/settings.ts), so the two shares are told apart; a press
+ * takes the hover's place as it comes, as the canvas goes from `hover` to `pressed`.
+ */
+export interface GlassLook {
+  hover: number;
+  press: number;
+}
+
+/** The names of the two properties a glass control writes on itself (controls.module.css reads them). */
+export const GLASS_LOOK_HOVER_VARIABLE = '--look-glass-hover';
+export const GLASS_LOOK_PRESS_VARIABLE = '--look-glass-press';
+
+export function glassLookOf(worn: Worn): GlassLook {
+  const press = Math.min(1, Math.max(0, worn.dim / PRESSED_DIM));
+  return { hover: Math.max(0, worn.hover) * (1 - press), press };
+}
+
+/** The glass's look at a motion time. */
+export function glassLookAt(move: LookMove, bars: number): GlassLook {
+  return glassLookOf(wornAt(move, bars));
+}
+
 /** The hover look and the pressed look, each whole and alone (a capture frame's `look=`). */
 export const HOVER_LOOK: Look = lookOf({ hover: 1, dim: 0 });
 export const PRESSED_LOOK: Look = lookOf({ hover: 0, dim: PRESSED_DIM });
+export const HOVER_GLASS_LOOK: GlassLook = glassLookOf({ hover: 1, dim: 0 });
+export const PRESSED_GLASS_LOOK: GlassLook = glassLookOf({ hover: 0, dim: PRESSED_DIM });
 
 /** What is worn at a motion time. */
 export function wornAt(move: LookMove, bars: number): Worn {
