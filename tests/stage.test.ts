@@ -299,7 +299,7 @@ const SCREENS: { route: string; unit: string; hero: string[]; logged?: Partial<R
   { route: 'storm', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'warning', unit: 'storm', hero: ['storm-sculpture'] },
   { route: 'places', unit: 'places', hero: ['domes', 'dome-plates'], logged: { ipad: 'the dome\'s height has no figure in the kit; one height does not serve the desktop and iPad pictures', iphone: 'the same; one row of two (D79), where the picture has two rows' } },
-  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the stand-in slab is a plain box, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
+  { route: 'map', unit: 'map', hero: ['map-slab'], logged: { desktop: 'the slab\'s box is the plain box about the land\'s rim, widest at its near edge; the states\' outline is not', ipad: 'the same', iphone: 'the picture gives no box' } },
 ];
 
 const offsets: string[] = [];
@@ -565,22 +565,22 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1601 over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1467 over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
     expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
     expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
     // The stand is the number held (the lead's ruling, Dec 6, 2026): the gap is derived from it, so the icon cannot drift with the plate's thickness or draught.
     expect(ICON_STAND_SHARE).toBe(0.0596);
-    expect(PLATE_THICK_SHARE).toBe(0.15);
+    expect(PLATE_THICK_SHARE).toBe(0.13);
     expect(ICON_GAP_SHARE).toBeCloseTo(ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE, 12);
-    expect(ICON_GAP_SHARE).toBeCloseTo(0.0101, 9);
-    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.1601, 9);
+    expect(ICON_GAP_SHARE).toBeCloseTo(0.0167, 9);
+    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.1467, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
       expect(icon.box[0] / plate.box[0]).toBeCloseTo(ICON_SIDE_SHARES[layout], 9);
-      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.1601, 9);
+      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.1467, 9);
       // Over the top face as the plate is drawn: the box's top less the draught.
       expect((icon.at.position[1] - icon.box[1] / 2 - plate.box[1] * (1 - PLATE_DRAUGHT_SHARE)) / plate.box[0]).toBeCloseTo(ICON_STAND_SHARE, 9);
     }

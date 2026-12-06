@@ -16,10 +16,14 @@ const IPHONE_SUN_MOST = 0.2; // iPhone's pictures hold no rose, and the headline
 // Now's frame 240 on the three sizes, sha256 of the canvas's bytes, with the term and on the same tree without
 // it. MEASURED Dec 6 on tree 34 (5426e7d2 and this head on it; the same on 91ba33c6), each on a fresh page. They are equal: the term
 // moves no byte of Now. A later head that moves Now's pixels for its own reasons makes these old, not wrong.
+// `withCrowns`: the same read on the head that makes the fine spray the crown of every rain (the lead's ruling of
+// Dec 6, 11:16 AM MT: Now's frames change by that, which is wanted, and its pins are read again). MEASURED Dec 6 on
+// tree 34 (bd908ebc) with that head, each on a fresh page. The pair above was not read again: the term's gate is
+// the camera's pitch alone (see the first test), which the crowns do not touch.
 const NOW_BYTES = {
-  desktop: { without: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105', withTerm: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105' },
-  ipad: { without: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930', withTerm: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930' },
-  iphone: { without: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba', withTerm: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba' },
+  desktop: { without: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105', withTerm: '576ed578a319d1f934daa1d6c998d92ec51b0d6e0b2a3db30ed1a7f15a17a105', withCrowns: 'fb9bdabc47974c6695e4d34a6c4813088ec03e3554949f4c120d7b6b42358004' },
+  ipad: { without: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930', withTerm: '1132e2331f0b158eccd1130bb71d5f11c1ad4519b20649c7b7d4160fc0369930', withCrowns: '44179e5eb029c1e8d5c042c2f3c94b83b1ffdb180850f3ed0300438550243a0e' },
+  iphone: { without: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba', withTerm: '77bd3cb9d1a677ec6b82a99d1e6bba0a75fa4eaa7934f17f3dc4f3c322f288ba', withCrowns: '11f1d418f562b55aadd776585ca580c38af5b5f6706f3a9e917988ff5d6f70a4' },
 } as const;
 
 describe('water-steep-camera', () => {
@@ -79,6 +83,8 @@ describe('water-steep-camera', () => {
     for (const layout of LAYOUTS) {
       expect(NOW_BYTES[layout].withTerm).toMatch(/^[0-9a-f]{64}$/);
       expect(NOW_BYTES[layout].withTerm).toBe(NOW_BYTES[layout].without);
+      expect(NOW_BYTES[layout].withCrowns).toMatch(/^[0-9a-f]{64}$/);
+      expect(NOW_BYTES[layout].withCrowns).not.toBe(NOW_BYTES[layout].withTerm); // the crowns of every rain moved Now, as ruled
     }
   });
 });

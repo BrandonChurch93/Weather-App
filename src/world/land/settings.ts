@@ -55,7 +55,8 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * the square of the distance over `bellTexels`, so the distance to the line's middle can be read back between texels with no
  * beads. As drawn a line's width is the screen's and not the texel's: whole within `linePx[0]` pixels of its middle, none
  * beyond `linePx[1]`, so it is as fine on a phone as on a desk. `tilt`: below the first upward part of the mesh's normal a
- * face is not a top, above the second it wholly is.
+ * face is not a top, above the second it wholly is. `normalSpread`: the most texels the normal's picture is read along
+ * where the top lies flat to the eye (anisotropy).
  * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
  * that light as the display has it (linear, after the exposure, before the tone curve) and `lineShare` how far a line's
  * middle is taken to it.
@@ -63,7 +64,25 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels, b
  * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east). Over every point where a line reads on the picture and
  * on ours (105 on Desktop, 80 on iPad, 38 on iPhone), the picture's middle width is 2.2, 2.5 and 2.2 device px.
  */
-export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0] } as const;
+export const TOP_PICTURE = { bellTexels: 1.2, shoreAtTexels: 1.5, tilt: [0.2, 0.5], lineColour: [6, 5.6, 5.8], lineShare: 0.8, linePx: [0.45, 1.0], normalSpread: 8 } as const;
+
+/**
+ * THE EDGE OF NIGHT (kit/03-METHOD.md part 13; kit/sheets/map.md 4.6; src/world/land/night.ts): the share of its own colour
+ * the land keeps at a place, by the sun's height there at the instant shown. The line between day and night is the data's
+ * own number (-0.833 degrees, DATA 5.6) and is not written here. `bandEndDeg`: the warm band runs from that line to where the
+ * sun is this far down (the kit's 6 degrees; no config key); beyond it the land is `night`, cool and dim. `line`: the light
+ * on the line itself. `pink` at `pinkDeg` up: the band's day side. `day` from `dayDeg` up: the day side, which takes the
+ * sun of light() whole. Between two of them the light runs smoothly. Each is red, green, blue and, fourth, the share of
+ * their own light the state lines keep there (approved Desktop 09: a line is near white in the west and dim in the east,
+ * 100 to 215 of 255, MEASURED Dec 6, 2026). `picture`: the picture's size, texels (the country's shape, 2048 to 1206, a
+ * thirteenth as fine: the sun's height turns by a degree in about 16 of the country's texels).
+ * Each colour is a START from the first look (Dec 6, 2026), to be set beside approved Desktop 09 with the body's glass.
+ */
+export const NIGHT = {
+  bandEndDeg: -6, pinkDeg: 3, dayDeg: 9,
+  night: [0.42, 0.75, 0.95, 0.07], line: [0.62, 0.62, 0.82, 0.2], pink: [0.95, 0.78, 0.9, 0.6], day: [1, 1, 1, 1],
+  picture: [160, 94],
+} as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;
