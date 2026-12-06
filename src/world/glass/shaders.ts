@@ -623,6 +623,29 @@ vec3 lensNormal(vec3 p){
   }
   return safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
 }
+// A crease inside the body. Where two lobes' faces meet and both are turned to the eye, the shading reads the face
+// of a rounder join than the outline's (uMelt.x, metres), so the light, the mirror and the ray through the wall turn
+// through a soft valley and the body reads as one; the shape, its outline and its depth are not moved. A join one
+// of whose faces stands across the sight is a front lobe's edge before a back lobe, or the outline: it keeps its
+// own face. So the measure is the turn to the eye of the least turned face among the lobes that stand at the point
+// (within uMelt.y of the nearest face; beyond the roundness itself the round face is the lobe's own anyway).
+// uMelt: the roundness, the reach, the turn from and to which the round face comes in. uMeltShare: how much of the
+// round face is taken, how much of the fold's line is dropped. Returns the face for the shading and the measure.
+uniform vec4 uMelt; uniform vec2 uMeltShare;
+vec4 meltNormal(vec3 p, vec3 V, vec3 N){
+  vec3 pl = (uInvModel * vec4(p, 1.0)).xyz; vec3 vl = safeNormalize((uInvModel * vec4(V, 0.0)).xyz);
+  vec2 e = vec2(uNormalStep, -uNormalStep); vec4 f = vec4(1e3); float d1 = 1e3;
+  for(int i = 0; i < NL; i++){ d1 = min(d1, length(pl - uLobe[i].xyz) - uLobe[i].w); }
+  float open = 1.0;
+  for(int i = 0; i < NL; i++){
+    vec3 c = uLobe[i].xyz; float r = uLobe[i].w; vec3 o = pl - c; float ol = length(o);
+    f = vec4(sminf(f.x, length(pl + e.xyy - c) - r, uMelt.x), sminf(f.y, length(pl + e.yyx - c) - r, uMelt.x), sminf(f.z, length(pl + e.yxy - c) - r, uMelt.x), sminf(f.w, length(pl + e.xxx - c) - r, uMelt.x));
+    open = min(open, mix(1.0, max(dot(-vl, o) / max(ol, 1e-6), 0.0), 1.0 - smoothstep(uMelt.x, uMelt.y, ol - r - d1)));
+  }
+  float melt = smoothstep(uMelt.z, uMelt.w, open);
+  vec3 Nr = safeNormalize(mat3(uModel) * (e.xyy * f.x + e.yyx * f.y + e.yxy * f.z + e.xxx * f.w));
+  return vec4(safeNormalize(mix(N, Nr, melt * uMeltShare.x)), melt);
+}
 // A ray's way through one wall of a round shell whose wall is the share ws of its radius: in by the outer face
 // (n the face toward the ray) and out by the inner one, or out from the hollow by the inner face (n the face ahead)
 // and the outer one. A ray the wall cannot pass keeps its way.
@@ -672,10 +695,17 @@ void main(){
   // wall, its lines and the ray through it are the shape's and not the mesh's.
   for(int i = 0; i < ${GLASS.ontoShape}; i++){ Wp += V * clamp(lobeSdf((uInvModel * vec4(Wp, 1.0)).xyz), -uLobeK, uLobeK); }
   vec3 N = lobeNormal(Wp); if(dot(N, vN) < 0.0) N = safeNormalize(vN);
+  // A crease inside the body is shaded as a soft valley (meltNormal); the wall's lines keep their place by the
+  // face's own turn to the eye, so no line of an edge is moved.
+  vec3 Nown = N; vec4 melted = meltNormal(Wp, V, N); N = melted.xyz;
 #else
   vec3 N = safeNormalize(vN);
 #endif
 ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
+  float ciW = ci; // the turn to the eye the wall's lines stand by
+#if OWN_SHAPE == 1
+  ciW = max(dot(-V, Nown), 0.0);
+#endif
   float F = 0.04 + 0.96 * safePow(1.0 - ci, 5.0);
   vec3 rd = reflect(V, N);
   Light L = light(vWp, N); vec3 sunNow = bodyLight(L);
@@ -687,12 +717,12 @@ ${own.small ? LEAN_NORMAL.slice(1) : ''}  float ci = max(dot(-V, N), 0.0);
 #endif
   float w = min(uWall * R, uWallM);
 #if OWN_SHAPE == 1
-  float Rc = faceRadius(Wp, V, N, R);
+  float Rc = faceRadius(Wp, V, Nown, R);
   // In a fold and a named count of its roundness beside it the lines' width is the lobe's own radius's, which turns
   // smoothly from one lobe to the next; the fold itself carries one soft line of light along its middle.
   vec2 foldD = foldAt(Wp);
   Rc = mix(Rc, R, 1.0 - smoothstep(uLobeK, uLobeK * uFold.x, foldD.y));
-  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x);
+  float fold = smoothstep(0.0, uLobeK * 0.25, foldD.x) * (1.0 - melted.w * uMeltShare.y); // a melted crease carries no line of its own
 #else
   float fold = 0.0;
   float Rc = R;
@@ -730,13 +760,13 @@ ${own.arrival ? '  vec4 vapourAlone = vec4(0.0); // the vapour of this pixel, pr
   // A crease between two lobes side by side has no body behind it on the view ray, yet it is not the outline either:
   // one step outward across the view ray, past where this face's own outline would stand, the body is still there.
   // Asked only where lines are drawn (within the named count of walls of the face's own outline).
-  float inM = Rc * (1.0 - sqrt(max(1.0 - ci * ci, 0.0)));
+  float inM = Rc * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0)));
   vec3 No = safeNormalize(N - V * dot(N, V));
 #if OWN_SHAPE == 1
   // The large cloud knows its lobes: the point is at a seam by how much further in from the whole body's outline it
   // stands than from its own lobe's. No step outward and no hard answer: the measure rises smoothly from nothing
   // where two outlines cross, so the wall's bands draw together into the seam's one line and no wedge is cut from them.
-  float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ci * ci, 0.0))));
+  float bodyBeside = smoothstep(uCrease.x, uCrease.y, insideLobes(Wp, V) - R * (1.0 - sqrt(max(1.0 - ciW * ciW, 0.0))));
   seamAt = max(seamAt, bodyBeside);
 #else
   // Four reads a named count of pixels apart, so the answer has a soft edge and not a stair.
@@ -758,7 +788,7 @@ ${own.small ? SMALL_SOLID.slice(1) + smallBody(own).slice(1) : SOLID_BODY}#else
   float path = t1; vec3 trans; float F2 = 0.0; vec3 refl2 = vec3(0.0);
   // The lines by the wall's place (see wallPlace): the sun's and the sky's take the same three shapes, each with its own shares.
   // The lines' width on the picture follows the face's turn by a named share: wide on a slow curve, tight in a crease.
-  float place = wallPlace(ci, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
+  float place = wallPlace(ciW, mix(Rc, uWallTurn.x, uWallTurn.y), w); vec3 shp = wallShapes(place);
   // A seam is one soft bright line with a soft dark one beside it: there the band and the second line are not drawn
   // and the first line keeps its named share.
   vec3 keep = mix(vec3(1.0), vec3(uSeamLine, 0.0, 0.0), seamAt) * vec3(1.0, whole, whole);

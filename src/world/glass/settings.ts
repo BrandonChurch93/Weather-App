@@ -158,6 +158,15 @@ export const GLASS = {
   // width is still the lobe's own radius's and not the face's bend's; sky, sun: the one soft line of light along the
   // fold's middle, as shares of the sky's and the sun's line. Starting numbers, by eye against the approved picture.
   fold: { reach: 2.5, sky: 0.6, sun: 0.3 },
+  // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
+  // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, is not moved).
+  // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
+  // roundM that join's roundness; reach how many of it away a lobe's face still counts as standing at the point;
+  // open the turn to the eye (0 across the sight, 1 toward it) of the least turned of those faces from and to which
+  // the round face comes in, so a front lobe's edge before a back lobe and the outline keep their own face; share
+  // how much of the round face is taken; lines how much of the fold's own line of light is dropped there.
+  // Starting numbers, by eye against the approved close-up.
+  melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], share: 1, lines: 1 },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
