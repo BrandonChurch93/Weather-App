@@ -1149,3 +1149,70 @@ Still open: the shade's proof once a drawer reads the field; Map a, b, c.
 The strip owed since 6:28 (the row forming at the film's speed): every film frame 5868 to 5897 of the pull back on `thunderstorm`, the frame's lower band at half size, in two looks under `out/looks/stage/`. MEASURED, drawn on the build of `1adaffab`, 30 frames at 2816 by 1584. Seen: the second body (the sun) is first, at 5870; the third to the sixth follow one a frame, 5871 to 5874; the first body, at the left edge, comes at 5878 and the seventh at 5881; each comes as pale vapour in its outline and its glass clears after; the row is whole at 5897. What my eye finds wrong: the vapour is a pale flat shape brighter than the glass it becomes, so the three dark bodies (the two storm clouds and the rain cloud) grow dimmer as they form and end as faint outlines on the dark water; the row does not fill from one side, the left end comes eight frames after its neighbour (5878 after 5870) because the frame's edge cuts it until then.
 
 The gate. Whole on `1adaffab`, over tree 33 `15535296`, ended 7:08 AM MT: typecheck 0; vitest 234 files passed and 1 skipped, 3033 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 646 files, 13853 kB; determinism pass on the three sizes. Tree 33 `03f5c4b3` was merged after it, clean (the water's far patch, the sky's shut deck, the frame's type blocks for the shade); on the merged head: typecheck 0 and 22 files of vitest, 431 tests passed, the stage's own and the ones the merge brought. The pictures above are of `1adaffab`, before that merge. Main last gated on `aa7fef9f`; `be175fc6` over it brings files under `kit/` and `out/` only. The page tests run alone on the build of `1adaffab`: `tests/address-view.mjs` PASSED; `tests/closeup-share.mjs` was stopped after the first of its seven addresses (ok) to draw the strip inside the hour, and `tests/standin-type.mjs` (fog, Desktop) had not run at this stamp; both run after it and their results go to the lead.
+
+## 34. Storm's slab, one box with its lie per layout; iPhone's own three boxes (Dec 6, 2026, 8:01 AM MT; the lead's rulings 1 and 4 of 7:35 AM MT)
+
+Ruling 1, the slab. ONE box on the three layouts (rigid glass, SP35): 11.367 m wide by 3.40 m deep, 0.03 m thick. Its lie, where it is placed and how far it is turned, is the layout's own, as a camera is (`SLAB_ROWS` and `slabLie` in `src/scenes/storm/`). On each layout the NEAR edge of the top face is laid on that layout's approved 13 by turn and place alone: two rows, at the frame's left and right columns, give the turn and the distance exactly. The far edge is what the one box then gives. The depth is one number, fitted by least squares to the far edge's four rows on Desktop and iPad (the layouts that share the make), to a centimetre; `tests/map-slab.test.ts` holds it there.
+
+The rows are MEASURED with a grid on the approved 13 Storm of each layout at full size, CSS px: Desktop about 3 px either way, iPad about 4, iPhone about 6 (its near edge is the map's broken coast; the row is a line laid through it). The far edge is in haze on all three and half behind the sculpture: about 6 px either way. Main is `ace7ac11`; the head before is `9d0198fa`, in tree 33 `8ede54cc`. Rows are given as left edge / right edge of the frame.
+
+| Near edge, rows | approved | main | head before | mine | miss |
+|---|---|---|---|---|---|
+| Desktop | 649 / 748 | 867.8 / 915.0 (under the frame, 792 tall) | 647.4 / 749.0 | 649.0 / 748.0 | 0 by turn and place |
+| iPad | 608 / 692 | 673.6 / 690.2 | 596.4 / 641.4 | 608.0 / 692.0 | 0 by turn and place |
+| iPhone | 641 / 671 | 607.3 / 613.0 | 559.0 / 573.9 | 641.0 / 671.0 | 0 by turn and place |
+
+| Far edge, rows | approved | main | head before | mine | the far edge's residue |
+|---|---|---|---|---|---|
+| Desktop | 447 / 482 | 525.5 / 538.5 | 453.7 / 477.3 | 439.0 / 456.1 | 8.0 high / 25.9 high |
+| iPad | 422 / 458 | 526.8 / 534.4 | 469.1 / 485.0 (worked from the head's box) | 449.1 / 469.0 | 27.1 low / 11.0 low |
+| iPhone | 426 / 423 | 500.3 / 502.7 | 467.1 / 471.8 | 459.6 / 464.5 | 33.6 low / 41.5 low |
+
+| The lie | Desktop | iPad | iPhone |
+|---|---|---|---|
+| turn about the upright, degrees | 13.14 | 21.05 | 16.53 |
+| near edge in front of the axis, m | 0.329 | 0.513 | 0.764 |
+| far edge behind the axis, m | 3.162 | 3.130 | 2.783 |
+
+- iPad's near edge comes onto its picture by turn and place alone (inside the lead's 10 px: 0 by the fit, about 4 by the reading). No second box.
+- The residue is the far edge's alone and has two causes, both the picture's. The pictures' far edges are not parallel to their near edges as one box's must be: on iPad the picture's far edge stands 22 px under the horizon at the left, which a box turned by its near edge cannot reach. And the pictures do not agree on a depth: fitted alone, Desktop asks for 2.35 m (its far edge then 7.0 low / 5.0 high), iPad for 5.23 m, iPhone for more than 6 m (its picture's far edge is on the horizon, row 424). At 2.35 m iPad's far edge would stand 42.3 / 32.3 px low; the one fit of 3.40 m holds the worst of Desktop and iPad to 27.1 px. `SLAB_DEPTH_M` and `SLAB_DEPTH_FITTED_ON` are the two settings to change if Desktop's own depth is wanted.
+- iPhone takes the same box. Its own depth would buy about 15 px of its far edge for a second make of the slab; not taken.
+- Ruling 2 (the slab's lines over the tower) and ruling 3 (the rain wider than the base, fault 113): not touched.
+
+Ruling 4, iPhone's own three boxes. `SCULPTURE_BOXES` is by layout: Desktop and iPad share `SCULPTURE_MAKE_WIDE` (unchanged), iPhone has `SCULPTURE_MAKE_IPHONE`. MEASURED on iPhone 13 Storm and iPhone 14 Warning at full size with a grid, about 4 px either way; the cloud is the same on both, on the same rows, and the sheet cuts 14 from row 375.
+
+| iPhone, CSS px | approved 13 and 14 | main | head before | mine |
+|---|---|---|---|---|
+| the top's rows | 234 (crown 232) to about 320 | one box, 237 to 511 | 237 to 314 | 237 to 323 |
+| the top's columns | 22 to 290 | 22 to 290 | 22 to 290 | 22 to 290 |
+| the tower's rows | about 320 to 486 | none | 314 to 485 | 323 to 488 |
+| the tower's width | 95 at its head, 80 at its waist, 61 at its foot | 268 | 80 | 80 |
+| the base's rows | 485 to 507 | none | 485 to 511 | 488 to 511 |
+| the base's width | 106 (101 to 207) | none | 108 | 106 |
+
+- A correction of my own words of 7:27 AM MT ("the tower is thin there"): measured now, it is not. The phone's cloud has nearly Desktop's shares; the head before already stood within 9 px of it. What makes Warning read as a low wide mushroom is the sheet, which cuts the picture at row 375 and leaves the top and the tower's head, where the tower is at its widest (95 px against the box's 80). The make now has the top's under side 9 px lower and the tower shorter by that; a box cannot taper, so the tower's width stays the mean of head, waist and foot.
+- `parts/PARTS.json`, the row `storm-sculpture`: its words now say three boxes, one make on Desktop and iPad and iPhone's own (by hand; the hash is not changed).
+
+What my eye finds wrong first (Desktop Storm, iPad Storm and iPhone Warning, the judged stills, each beside its approved picture and the still of tree 33 `8ede54cc`; iPhone Storm too, which is not a judged still, because the sheet hides the slab on Warning; looks under `out/looks/stage/`).
+- The far edge. On Desktop it now stands higher than the picture's at the right (26 px) where the head before stood within 7: the price of one depth for Desktop and iPad. On iPad it stands 27 px low at the left, on iPhone 34 to 42 px low: the phone's picture runs its slab to the horizon and the box stops short of it. The slab is flat green to a hard far edge where the pictures' far edge melts into haze, so the miss is easier to see than it will be.
+- The near edge is right on the three, and on iPad and iPhone the change is large: the slab now fills the lower frame as the pictures have it (the head before had iPhone's near edge at rows 559 to 574, the picture 641 to 671). On iPhone the edge is one straight line where the picture has the map's broken coast.
+- iPhone's boxes: the change is small, 9 px at the top's under side; on Warning it is hard to find.
+- Not mine and still seen: the sky and the water near black (fault 116); the rain wider than the base (fault 113); two thin lines of the slab across the tower (ruling 2, left).
+
+The Map's dot fit on the fields' projection (the lead's order of 7:54 AM MT, D287 N1; sent 8:00 AM MT). MEASURED, computed, not read on a render: the 22 dots of `tests/map-cities.test.ts` through the config's cameras, pitch 60; Lambert conformal on a sphere, one standard parallel 38.5 N, about 97.5 W (the fields' `meta.json`); Desktop and iPad give the shared numbers, each layout its own share and place, iPhone with the Texas tip at a fifth of a dot's weight. The same script gives D152's Albers back (turn 4.92, depth share 0.7245; worst 4.3, 5.1, 6.0). Nothing is built on either set; `src/scenes/map/chips.ts` is not touched.
+
+| Worst dot, px (the bar: 22 within 6) | Desktop | iPad | iPhone | dots over 6 |
+|---|---|---|---|---|
+| Albers, D152, in the build | 4.3 Miami | 5.1 Miami | 6.0 Denver | 0 |
+| A. the fields' Lambert, free as ordered (turn, share, place, depth share) | 19.4 Miami | 10.8 Seattle | 1.3 Denver | 15 |
+| C. A with one more free number, the line the squash runs along | 5.4 Miami | 4.0 Miami | 6.3 Denver | 1 |
+| C with the Texas tip at no weight on iPhone | 5.4 | 4.0 | 5.6 Denver | 0 |
+| D. the fields' Lambert with no squash | 60.4 Miami | 54.2 Miami | 8.0 Denver | 20 |
+
+- A: turn -1.34 degrees, depth share 0.7301; shares 0.954, 0.969, 0.750; Denver's place (x, z) 0.030, 0.029; 0.030, 0.073; 0.006, 0.036.
+- C: a turn of -8.16 degrees in the grid's plane, the squash 0.7302 north to south, a turn of 5.43 degrees on the stage; shares 0.967, 0.984, 0.734; Denver 0.036, 0.031; 0.032, 0.077; 0.018, 0.038.
+- Why A misses: on a conic a change of the central meridian is a turn about the cone's tip made before the squash; D152's fit had it free (Albers' meridian went to 84.76 W) and the fields' meridian is fixed. C gives that turn back. Under C a cell of the fields is a parallelogram on the slab; no field is sampled twice. The lead rules.
+
+Still open: the Map's items a, b, c (their wording is owed by the lead from the chat's record, D286; the stage does not rebuild them from memory); the shade's proof now that the sky's drawer reads the handed blocks (tree 33 `4c9b9b72` brought it; not run by the stage yet); `tests/standin-type.mjs` on every kind and size.
+
+The gate. Whole on `12a38b6c`, over tree 33 `8ede54cc` and main `ace7ac11`, ended 7:58 AM MT: typecheck 0; vitest 239 files passed and 1 skipped, 3078 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 646 files, 13861 kB; determinism pass. Tree 33 `4c9b9b72` was merged after it, clean (the rain's, the family's, the small icons' and the sky's heads); on the merged head: typecheck 0 and 22 files of vitest, 267 tests passed, the stage's own and the ones the merge brought. The pictures are of `12a38b6c`, before that merge. Main last gated on: `ace7ac11`.
