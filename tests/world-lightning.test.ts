@@ -219,6 +219,11 @@ describe('the guard: a flash that starts within 3 beats (or 1.1 s) of the one be
       expect(flashesOf({ motionBars, events, air: { kind: 'thunderstorm' } }, SEED, BEATS_PER_BAR, BEAT_S)).toEqual([]);
     }
     expect(flashTimetable(SEED, 'thunderstorm')).toEqual({ startBeats: [0, 12, 13, 17, 22, 29], loopBeats: 32 });
+    // The lead's reading (9:26, kit/spec/MOTION.md 2.1), pinned on the showcase's seed through the runtime's own events: fewer than 3 beats apart is within, exactly 3 stands;
+    // thunderstorm loses beat 13 and nothing else (29 and the next round's 0 stay), tornado loses beat 17 and nothing else.
+    expect(flashTimetable(SEED, 'tornado')).toEqual({ startBeats: [15, 17, 27], loopBeats: 32 });
+    expect(drawnOver(SEED, 'thunderstorm', BEAT_S)).toMatchObject({ running: [0, 12, 13, 17, 22, 29], starts: [0, 12, 17, 22, 29] });
+    expect(drawnOver(SEED, 'tornado', BEAT_S)).toMatchObject({ running: [15, 17, 27], starts: [15, 27] });
     expect(flashTimetable(SEED, 'rainbow').startBeats).toEqual([]);
     expect(flashTimetable(SEED, null).startBeats).toEqual([]);
   });
