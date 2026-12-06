@@ -74,7 +74,7 @@ function seats(frame: FrameLayout, values: Values, parts: readonly ScreenPart[])
 }
 
 /** What stands wrong on a frame at an instant: one line each, none where the fit holds. */
-function wrongs(frame: FrameLayout, values: Values, nowOver: string[] = []): string[] {
+function wrongs(frame: FrameLayout, values: Values): string[] {
   const parts = now.parts(props(frame, values));
   const ring = ringSeen(frame)!;
   const out: string[] = [];
@@ -97,7 +97,7 @@ function wrongs(frame: FrameLayout, values: Values, nowOver: string[] = []): str
     for (const other of others) {
       if (!over(type, other.rect)) continue;
       const deep = other.name === 'hero' && hour.face === 0 ? ` by ${(other.rect.y + other.rect.height - type.y).toFixed(2)} px` : '';
-      (other.name === 'own:now-mark' ? nowOver : out).push(`${hour.name} at ${hour.face}: over ${other.name}${deep}`);
+      out.push(`${hour.name} at ${hour.face}: over ${other.name}${deep}`);
     }
     for (const next of hours) if (next.name > hour.name && over(type, next.type)) out.push(`${hour.name} at ${hour.face}: over ${next.name}`);
   }
@@ -105,13 +105,11 @@ function wrongs(frame: FrameLayout, values: Values, nowOver: string[] = []): str
 }
 
 /**
- * AS IT STANDS, held for the lead's ruling, and neither may grow.
- * The word NOW: its seat is the lit point and a fixed step made for the picture's 7:42, so at 42 minutes past with the first
- * hour at twelve, one or two o'clock it lies over that hour's type (even first hours too: older than the fit).
- * Three lines at twelve o'clock on the short phones: between the hero's box and the hour sculpture's box there is less room
- * than the 45 px three lines take, so the type's box enters the hero's box (by under half a px; the hero's box is wider than its ink).
+ * AS IT STANDS, and it may not grow. Three lines at twelve o'clock on the short phones: between the hero's box and the
+ * hour sculpture's box there is less room than the 45 px three lines take, so the type's box enters the hero's box (by
+ * under half a px; the hero's box is wider than its ink). The word NOW was the other thing pinned as it stood; it is
+ * seated by rule now and its own pin is tests/now-word-seat.test.ts.
  */
-const NOW_OVER: string[] = ['12 AM', '1 AM', '2 AM', '12 PM', '1 PM', '2 PM'];
 const TIGHT_AT_TWELVE: Readonly<Record<string, number>> = { '393 x 852': 0, '393 x 760': 0, '393 x 700': 6, '375 x 667': 6 };
 const TIGHT_MOST = 0.5;
 
@@ -147,15 +145,5 @@ describe('the hours named on iPhone stand clear and inside the margins at every 
     expect(tight.length).toBe(TIGHT_AT_TWELVE[_name]);
     for (const line of tight) expect(Number(/ by ([\d.]+) px$/.exec(line)![1])).toBeLessThan(TIGHT_MOST);
     if (tight.length > 0) console.log(_name, tight[0]);
-  });
-
-  it.each(PHONES)('%s: the word NOW over an hour\'s type, as it stands', (_name, frame) => {
-    const found: string[] = [];
-    day.forEach(([label, values]) => {
-      const over: string[] = [];
-      wrongs(frame, values, over);
-      if (over.length > 0) found.push(label);
-    });
-    expect(found).toEqual(NOW_OVER);
   });
 });
