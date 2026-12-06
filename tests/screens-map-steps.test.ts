@@ -14,7 +14,7 @@ import { screenValues, setValues } from '../src/data/load';
 import { frameLayout } from '../src/ui/layout/layout';
 import type { ScreenPart, ScreenProps, Value, Values } from '../src/ui/screens/contract';
 import { chipWords, stormCityNamed } from '../src/ui/screens/group3/chips';
-import { stepLabels } from '../src/ui/screens/group3/map';
+import { stampWords, stepLabels, stepSpoken } from '../src/ui/screens/group3/map';
 import map from '../src/ui/screens/map';
 import { SHOWCASE, diskSet, fromDisk } from './dataSet';
 
@@ -104,6 +104,20 @@ describe('the chip\'s words by the step and the storm\'s own city', () => {
     const newYork = screenValues(setValues(set, 'showcase'), 'new-york-ny');
     expect(newYork.get('place.time')?.text).toBe('9:42 PM');
     expect(bar(newYork, 'new-york-ny')).toEqual(['NOW', '1 AM', '4 AM', '7 AM', '10 AM', '1 PM', '4 PM', '7 PM', '10 PM']);
+  });
+
+  it('the stamp and the spoken step, which the screen writes with the weekday, name the same hour as the values\' label at every step', async () => {
+    const set = await diskSet(SHOWCASE);
+    const early = screenValues(setValues({ ...set, manifest: { ...(set.manifest as Record<string, unknown>), instant: '2026-06-19T01:10:00Z' } } as typeof set, 'showcase'), 'denver-co');
+    for (const [values, place] of [[day, 'denver-co'], [early, 'denver-co'], [screenValues(setValues(set, 'showcase'), 'new-york-ny'), 'new-york-ny']] as const) {
+      const clock = values.get('place.time')?.text;
+      const date = values.get('place.date')?.text;
+      for (let step = 1; step <= 24; step += 1) {
+        const label = values.get(`bar[${step}].label`)!.text;
+        expect(stampWords(step, clock, date)!.endsWith(` ${label}`), `${place} ${clock} step ${step}: ${stampWords(step, clock, date)} against ${label}`).toBe(true);
+        expect(stepSpoken(step, clock, date), `${place} step ${step}`).toContain(label);
+      }
+    }
   });
 
   it('the "Feels like" note is of now: written at step 0, not at another step, whatever the values hand', () => {
