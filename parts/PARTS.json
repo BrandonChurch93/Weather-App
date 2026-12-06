@@ -178,6 +178,14 @@
       "says": "A press on a glass control draws no ring of light spreading over the glass from the point touched over 1 beat (MOTION 9.6); the whole glass takes the pressed look within one frame instead."
     },
     {
+      "name": "search-pill-on-phone",
+      "unit": "interface",
+      "state": "stand-in",
+      "file": "src/ui/frame/panels.ts",
+      "sha256": "004a239dbbe2c32be26c778438ba5190c5cdbc718ee02f7b5f4e3689e5327297",
+      "says": "On iPhone, Search is a plain dark screen over the whole canvas (SCREENS, screen 15, Behind), so the canvas is handed no glass there and the page lays the search field's pill as one flat grey fill, where the approved picture has dark glass. Flagged in src/ui/frame/panels.ts (STAND_IN_SEARCH_PILL_ON_PHONE), read by glassByCanvasAt. Struck when the pill's glass is drawn on that screen."
+    },
+    {
       "name": "sky",
       "unit": "rainbow",
       "state": "built",
