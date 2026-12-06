@@ -76,7 +76,7 @@ void main(){
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
   vec3 col;
-  if(d.y >= 0.0){ col = skyColor(d); }
+  if(d.y >= 0.0){ col = skySharp(d); }
   else {
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;

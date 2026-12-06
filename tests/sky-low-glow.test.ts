@@ -168,9 +168,11 @@ describe('the authored low glow', () => {
     const frag = src.slice(src.indexOf('const PANO_FRAG'), src.indexOf('const SKY_NAMES'));
     expect(frag).toContain('gl_FragColor = skyBody(d, 0.0, pass);');
     expect(frag).not.toMatch(/skyAir\(|skyCloud\(|skyLow\(|skyGlow\(/);
-    const blend = SKY.slice(SKY.indexOf('vec3 skyBlend('), SKY.indexOf('vec3 skyColor('));
+    const blend = SKY.slice(SKY.indexOf('vec3 skyBlendWith('), SKY.indexOf('vec3 skyColor('));
     expect(blend).toContain('vec4 body = skyBody(up, soft, pass);');
-    expect(blend).toContain('return body.rgb + disc * pass;');
+    expect(blend).toContain('vec3 col = body.rgb + disc * pass;');
+    // Past that only the dome's small stars are added, and only where the caller asks for them (0 in the panorama's sky).
+    expect(blend).toContain('vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }');
     const body = SKY.slice(SKY.indexOf('vec4 skyBody('), SKY.indexOf('vec3 skyBlend('));
     expect(body).toContain('vec3 direct = skyUnderLit(up, even);');
     expect(body).not.toContain('uSunCol');
