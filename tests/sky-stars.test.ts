@@ -14,8 +14,8 @@ const read = (path: string): string => readFileSync(new URL(path, import.meta.ur
 describe('the dome\'s small stars', () => {
   it('are added in one place, by the night\'s share and by the caller\'s own word', () => {
     expect(SKY.split('skyStars(up)').length - 1).toBe(1);
-    expect(SKY).toContain('float night = skyNightShare() * stars;');
-    const at = SKY.indexOf('float night = skyNightShare() * stars;');
+    expect(SKY).toContain('float night = skyNightOwn() * stars;');
+    const at = SKY.indexOf('float night = skyNightOwn() * stars;');
     const add = SKY.slice(at, SKY.indexOf('return col;', at));
     expect(add).toMatch(/if\(night > 0\.0 && d\.y > 0\.0\)\{\s*col \+= night \* skyStars\(up\)/);
   });

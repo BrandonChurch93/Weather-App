@@ -236,6 +236,8 @@ function parts(props: ScreenProps): ScreenPart[] {
     name: 'title',
     at: { x: left, y: top, space: 'frame' },
     title: true,
+    // On the phone's plain dark screen the canvas is not seen (`searchCoversCanvas`): its type stands on its own ground.
+    block: false,
     role: 'list',
     content: (
       <Box>
