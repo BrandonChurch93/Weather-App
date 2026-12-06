@@ -482,9 +482,11 @@ export const SNOW = {
    * The driving snow (MOTION 3.10; the same part with the kind's values): from `fromMph` of wind in the object's own
    * values the flakes cross their box with the wind. `speedMS`: the stream's speed at the blizzard's 35 mph (5.3 m/s
    * shown), which goes by the wind; `vary`: a flake's own share more or less; `scatterDeg`: about the wind, in depth;
-   * `dropDeg`: under the level; `count`: flakes in the box; `sizeM`: tip to tip.
+   * `dropDeg`: under the level; `count`: flakes in the box; `sizeM`: tip to tip. A driven flake is drawn as the
+   * fleck the shutter leaves of it: `wide` of its size across, and along its path its size and `streak` of the way
+   * it goes in the shutter's time (MOTION.shutterS).
    */
-  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [5, 15] as const, count: 240, sizeM: [0.008, 0.024] as const, wide: 0.55, streak: 0.3 },
+  driving: { fromMph: 35, speedMS: 5.3, atMph: 35, vary: 0.3, scatterDeg: 12, dropDeg: [5, 15] as const, count: 240, sizeM: [0.008, 0.024] as const, wide: 0.22, streak: 0.25 },
   /**
    * The flake's shape, in shares of its size tip to tip: six arms, each a long ridged crystal `wide` across and `thick`
    * through, widest at `waist` of its length, with pairs of barbs at `barbs` (where along the arm, how long) turned
