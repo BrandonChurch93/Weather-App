@@ -383,6 +383,19 @@ export const RAIN = {
   // `bodyPx`: a body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water in px of the layout's frame, from which (no body: the drop is its thread's end only) to which (the
   // whole body). One rule for every size and scene: the three sizes and the Map's far cloud fall under it alike.
+  // The scene's small lights on the rain (the lead's rulings of Dec 6, 2026, 6:37 and 11:40 AM MT: a short-lived
+  // light such as the bolt's enters through light() and only there, in its falling places, and a stroke takes the
+  // flash by its own distance from them). The rain takes the light's own all-round reading of them (lightNearRound,
+  // ../light/env.ts; the ruling of 1:46 PM MT) at each drop's own place and adds it to the mark's light (`thread`)
+  // and to the body's (`body`), in the light's own colour: the share of that light a mark shows. No lamp is the
+  // rain's: with no small light by the rain the reading is 0 and the rain is as it was.
+  // The share is the rain's part of a flash (the lead's ruling of 9:10 AM MT: 0.5 of the 10 in 100 the frame's mean
+  // may rise by a stroke, law M10). MEASURED on thunderstorm's close-up, frame 1321 of the natural timetable, as
+  // the frame's mean luma, on the round reading (Dec 6, 2:27 PM MT, over the light's seam 79c5df5a): 24.33 at
+  // frame 242 with no flash, 25.30 in the flash with none of the rain's light; at 1.6 the rain's light adds 0.13,
+  // which is 0.53 in 100 of the frame with no flash. With the six faced readings that stood before it, at noon:
+  // 0.12 at 1.6, 0.15 at 2, 0.28 at 4 and 1.58 at 40, where the eye reads every mark as a white grain.
+  near: { thread: 1.6, body: 1.6 },
   drop: { horizon: 6.0, warm: 0.75, far: 0.45, sea: 1.6, brown: 0.02, wedge: { at: [-0.1, -0.6], wide: 0.48, tall: 3.0, soft: 0.45, ends: 0.2, taper: 0.75, dark: 1.0 }, edge: { far: 0.35, soft: 2.0, slim: 0.85 }, seen: [0.05, 0.25], bodyPx: [0.95, 1.25], hide: 0.9, rim: { light: 0.5, from: -0.6, to: 0.9, side: [-0.9, 0.6], dir: [0.7, -0.7] }, swell: [0.05, 0.6], swellOwn: 0.0, on: 1.0 },
   bead: { fromMm: 1.0, draw: 3.2, drawSmall: 1.5, drawMm: [1.0, 1.9], dark: 0.55, cover: 2.0, white: 0.15, round: 1.95, apart: 0.29, light: 1.2, point: 1.5, low: 0.8, sun: 0.2, lens: 0.5, glass: 0.45, glint: { at: [0.5, -0.35], size: 0.36, light: 0.9 }, mark: { at: [-0.2, -0.05], size: [0.32, 0.45] },
     fleck: { hide: 0.0, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },

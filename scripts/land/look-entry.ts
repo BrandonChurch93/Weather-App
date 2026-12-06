@@ -57,9 +57,13 @@ const look: Partial<LandGiven> = {
   ...(asked.get('come') ? { comeShare: Number(asked.get('come')) } : {}),
   // `grow=0`: the country's own body with its lines not yet grown in (the frame that follows the first body's).
   ...(asked.get('grow') ? { growShare: Number(asked.get('grow')) } : {}),
+  // `cut=none`: the land not cut at the waterline, to compare.
+  ...(asked.get('cut') === 'none' ? { uncut: true } : {}),
   // `first=only`: the small first body in place of the country's own; `first=none`: no first body.
   ...(asked.get('first') === 'only' || asked.get('first') === 'none' ? { first: asked.get('first') as 'only' | 'none' } : {}),
   // `night=off`: no edge of night (the land lit alike, as before it); `night={...}`: other numbers of `NIGHT`.
   ...(nightTry === 'off' ? { underSun: undefined } : nightTry ? { night: JSON.parse(nightTry) } : {}),
+  // `towns={...}`: other numbers of `TOWNS`.
+  ...(asked.get('towns') ? { towns: JSON.parse(asked.get('towns')!) } : {}),
 };
 (globalThis as unknown as { __landLook: Partial<LandGiven> }).__landLook = look;

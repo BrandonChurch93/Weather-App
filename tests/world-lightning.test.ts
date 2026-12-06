@@ -263,6 +263,9 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
     expect(lineU.uBolt.value.x).toBeCloseTo(seen.light * BOLT.image.gain, 12);
     expect(glareU.uFootLook.value.x).toBeCloseTo(seen.glare * BOLT.image.footGain, 12);
     expect(glareU.uFootSize.value.y).toBeCloseTo(seen.size.y * BOLT.image.footTall, 12);
+    // The water's ask of Dec 6, 2026, 2:20 PM MT: the glare at its own width in the mirror's pass, at five times its light.
+    expect(glareU.uFootSize.value.x).toBeCloseTo(seen.size.x * BOLT.image.footWide, 12);
+    expect([BOLT.image.footWide, BOLT.image.footGain, BOLT.image.footTall]).toEqual([1, 5, 8]);
     bolt.mirrored(false);
     expect([lineU.uHalfPx.value, lineU.uBolt.value.x, lineU.uBolt.value.w, glareU.uFootLook.value.x]).toEqual([seen.half, seen.light, seen.glow, seen.glare]);
     expect(glareU.uFootSize.value.equals(seen.size)).toBe(true);
