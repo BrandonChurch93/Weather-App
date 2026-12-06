@@ -162,6 +162,28 @@ export const DECK = {
   sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
   massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
+  // D261, the bodies with height (METHOD part 4). The bank's bodies stand bodyTallKm over the layer's base at their
+  // tallest, domed (bodyDome: the span of the masses' field over which a body rises from its edge to its full
+  // height), a few large ones of mixed sizes: the field's tile is bodyAcrossKm x bodyAlongKm, its largest features a
+  // quarter of that and its finer octaves smaller (cumulus and their clusters stand 1 to several km across, STATED:
+  // https://en.wikipedia.org/wiki/Cumulus_cloud ); bodyCover caps their share of the sky; bodyRagged is the share of
+  // the fine field that tears them. The sight line is read at bodySteps heights; a body's edge fades over bodySoftKm
+  // of height, so no step shows as a level bar. bodyPerKm: a body's depth for the eye per km of the way inside.
+  // The sun stands low and lights a body from the side: a face is in the sun where no body stands over its height
+  // bodyProbeKm toward the sun, and sends on bodyLit of the sun's light. Of that lit half the eye sees the share
+  // (1 - cos) / 2 of the bearing between the sun and the sight line (the phase of a lit ball), and where the body is
+  // thin (bodyRimKm of height) the light comes through. The other sides get bodyEven of it, falling with the depth
+  // under the body's own top (bodyShutPerKm), and the light under the layer (bodyUnder) and the open horizon's
+  // (bodyGlow). bodyRing: the bodies' cover from bodyRingKm out; none stand nearer than bodyNearKm (the shower's
+  // own sheet is overhead there) and they thin out over bodyFarKm into the far bands. bodySunCos: the cosine of the
+  // bearing from the sun between which the bodies' cover falls to none (the pictures' right side is deep blue with
+  // thin streaks alone). The bodies stand only in a kind whose break in the cloud is authored (BREAK); every other
+  // kind keeps the flat masses, so its sky does not move.
+  // All FITTED by eye to the three approved pictures in eleven trials; starting numbers, not a finished fit.
+  bodyTallKm: 2.0, bodySteps: 6, bodyDome: 0.2, bodySoftKm: 0.5, bodyAcrossKm: 14, bodyAlongKm: 14, bodyCover: 0.25, bodyRagged: 0.35, bodyPerKm: 5,
+  bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 2.2, bodyGlow: 0.04, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.5,
+  bodyRing: 0.4, bodyRingKm: [22, 40] as readonly [number, number], bodyNearKm: [10, 22] as readonly [number, number], bodyFarKm: [45, 70] as readonly [number, number],
+  bodySunCos: [0.35, 0.8] as readonly [number, number],
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
   // band 20 to 30 short at every column, 1 lays a pale wash at the frame's sunward edge). A starting number.
@@ -232,6 +254,8 @@ export const LOW_GLOW = {
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
   // between which the distance along the horizon goes over to its root, so the light thins out over a long way (D190).
   endFrom: [0.5, 1.5] as readonly [number, number],
+  // D261: iPad 01's bars are off (streaks 0): both First look critics read them as dead-straight lines in the haze,
+  // and the bank's bodies with height now cross the glow. The bars' method stays for a layout that sets streaks.
   // The streaks across the glow (D169), AUTHORED: on iPad 01 dark bars of the bank lie across the light, the first
   // 2.04 degrees over the horizon and the next 1.6 degrees higher (MEASURED on the picture's left edge: dark at 51 and
   // 91 px of 834 over the horizon, light at 31, 71 and 111). A bar every streakEveryDeg up from streakAtDeg; a slow
@@ -248,7 +272,7 @@ export const LOW_GLOW = {
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
     desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0, streaks: 0, leftReach: 1 },
-    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0.6, leftReach: 3.0 },
+    ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 1.03, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 3.0 },
     iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.25, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
 };
