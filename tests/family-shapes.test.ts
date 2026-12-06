@@ -174,6 +174,14 @@ describe('family shapes: closed bodies for the one glass', () => {
     const own = bubbled.slice(bubbled.indexOf('uniform vec4 uSmallBubble[4]'), bubbled.indexOf('\n}\n', bubbled.indexOf('float smallBubbles(')) + 3);
     expect(bubbled.replace(own, '').replace(line, '')).toBe(small);
     expect(own).not.toContain('uBehind'); expect(own).not.toContain('texture2D');
+    // The fire off its axis and its arms (the seventh order, item 7; agreed with the world's builder): two uniforms beside uFireCore, declared only where a fire is compiled, read only inside the core's own line.
+    const fired = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0, fire: true }), plain = glassFrag(0, false, 'solid', false, { floorM: SMALL_GLASS.floorM, small: true, body: 0 });
+    expect(fired).toContain('uniform vec2 uFireCore; uniform vec3 uFireCoreAt, uFireArms; uniform vec4 uFireEdge;');
+    expect(plain).not.toContain('uFireCoreAt'); expect(small).not.toContain('uFireArms'); expect(large).not.toContain('uFireCoreAt');
+    const core = fired.split('\n').filter((row) => !row.trim().startsWith('//') && (row.includes('uFireCoreAt') || row.includes('uFireArms')));
+    expect(core.length).toBe(2);
+    expect(core[1].trim().startsWith('if(uFireCore.x > 0.0){')).toBe(true);
+    expect(core[1]).toContain('mat3(modelMatrix) * uFireCoreAt * fRb'); expect(core[1]).toContain('if(uFireArms.y != 0.0 && fcd.x * fcd.x + fcd.y * fcd.y > 1e-12)');
   });
 
   it('prints the exact triangles and draws of every object (the readout the lead asked for)', () => {
