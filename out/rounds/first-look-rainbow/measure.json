@@ -1,0 +1,387 @@
+{
+  "what": "measures of rainbow",
+  "unit": "rainbow",
+  "commit": "95d7d6bff2b4a01783999538613584c165fac568",
+  "treeClean": true,
+  "sheet": "kit/sheets/rainbow.md",
+  "sheetSha256": "70bab440cf35e947cb81540e1b9c303abf33d67f6d203d42a1a47e39b4e0074b",
+  "configSha256": "2a08dc6ad9d3141cde9938248591b8f7f9adbd89aa5e33cf40802fdca9e1a427",
+  "toolSha256": "0503866cca8c3349b7d46b9fa4ad0b210dc7430e5932e5a50d74a108e311aabf",
+  "inWords": [
+    {
+      "under": "4.1 The glass cloud",
+      "source": "kit/spec/MOTION.md, 2.4 The glass itself",
+      "says": "Bent picture shifts by at least 2 CSS px at large size and over one `turn`; with the weather layer off the glass region still changes in any 2 seconds; the outline is the same in every frame once `hover` and `turn` are undone"
+    },
+    {
+      "under": "4.3 The rain",
+      "source": "kit/spec/MOTION.md, 12.5 Size on screen",
+      "says": "On iPhone 1 in `capture` no weather mark is under 1 CSS px wide, and the rain region's summed light is within 5% of the frame with the floor off"
+    },
+    {
+      "under": "4.4 The rings on the water",
+      "source": "kit/spec/MOTION.md, 2.2 The water",
+      "says": "Count and slope within 20%; every drop of 0.5 mm and over starts a ring, 1.2 mm and over a crown"
+    },
+    {
+      "under": "4.9 The hour ring (iPad and iPhone)",
+      "source": "kit/spec/MOTION.md, 7.1 The hour ring",
+      "says": "Each sculpture at 30 degrees × its hour within 1 degree; point of light at 231 degrees at 7:42 PM within 1 degree; real radius the same on both layouts within 0.5%; the rain's landing line is above the ring's lowest point in the frame; no drop is drawn in front of the ring's glass"
+    }
+  ],
+  "names": [
+    {
+      "name": "glass-bend",
+      "under": "4.1 The glass cloud",
+      "source": "kit/03-METHOD.md, 1. Glass",
+      "file": "tests/glass-bend",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "glass-not-white",
+      "under": "4.1 The glass cloud",
+      "source": "kit/03-METHOD.md, 1. Glass",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "glass-thickness",
+      "under": "4.1 The glass cloud",
+      "source": "kit/03-METHOD.md, 1. Glass",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "glass-through",
+      "under": "4.1 The glass cloud",
+      "source": "kit/03-METHOD.md, 1. Glass",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "caustic",
+      "under": "4.1 The glass cloud",
+      "source": "kit/03-METHOD.md, 1. Glass",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rigid-glass",
+      "under": "4.1 The glass cloud",
+      "source": "kit/spec/MOTION.md, 12.15 Tests",
+      "file": "tests/camera-rigid-glass",
+      "how": "a file whose name ends in it",
+      "result": "pass"
+    },
+    {
+      "name": "cloud-lit",
+      "under": "4.2 The vapour inside it",
+      "source": "kit/03-METHOD.md, 2. The cloud inside the glass",
+      "file": "tests/cloud-lit",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "cloud-loop",
+      "under": "4.2 The vapour inside it",
+      "source": "kit/03-METHOD.md, 2. The cloud inside the glass",
+      "file": "tests/cloud-loop",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "cloud-steady",
+      "under": "4.2 The vapour inside it",
+      "source": "kit/03-METHOD.md, 2. The cloud inside the glass",
+      "file": "tests/cloud-steady",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "cloud-inside-light",
+      "under": "4.2 The vapour inside it",
+      "source": "kit/03-METHOD.md, 2. The cloud inside the glass",
+      "file": "tests/cloud-lit",
+      "how": "named in the text of 1 test file",
+      "result": "pass"
+    },
+    {
+      "name": "rain-sizes",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rain-speed",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rain-not-uniform",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rain-follows-data",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rain-stored",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "rain-loop",
+      "under": "4.3 The rain",
+      "source": "kit/03-METHOD.md, 5. Falling weather",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "ring-born",
+      "under": "4.4 The rings on the water",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "ring-speed",
+      "under": "4.4 The rings on the water",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "water-mirror",
+      "under": "4.5 The sea",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": "tests/water-mirror",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "column",
+      "under": "4.5 The sea",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": "tests/column",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "no-sine",
+      "under": "4.5 The sea",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": "tests/no-sine",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "water-loop",
+      "under": "4.5 The sea",
+      "source": "kit/03-METHOD.md, 3. Water",
+      "file": "tests/water-loop",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "sun-place",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": "tests/sky-sun-place",
+      "how": "a file whose name ends in it",
+      "result": "pass"
+    },
+    {
+      "name": "one-light",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": "tests/sky-one-light",
+      "how": "a file whose name ends in it",
+      "result": "pass"
+    },
+    {
+      "name": "sky-steady",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": "tests/sky-steady",
+      "how": "a file of that name",
+      "result": "pass"
+    },
+    {
+      "name": "dusk-order",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": "tests/sky-dusk-order",
+      "how": "a file whose name ends in it",
+      "result": "pass"
+    },
+    {
+      "name": "level-horizon",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": "tests/camera-level-horizon",
+      "how": "a file whose name ends in it",
+      "result": "pass"
+    },
+    {
+      "name": "upright-edges",
+      "under": "4.6 The sky at dusk",
+      "source": "kit/03-METHOD.md, 4. Sky and light",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "bow-place",
+      "under": "4.7 The bow",
+      "source": "kit/03-METHOD.md, 8. Light phenomena",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "bow-needs-both",
+      "under": "4.7 The bow",
+      "source": "kit/03-METHOD.md, 8. Light phenomena",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "bow-width",
+      "under": "4.7 The bow",
+      "source": "kit/03-METHOD.md, 8. Light phenomena",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "legible",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "panel-register",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": "tests/world-panels",
+      "how": "named in the text of 1 test file",
+      "result": "pass"
+    },
+    {
+      "name": "layout-from-frame",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "layout-slide",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "no-browser-time",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "no-debug-pixels",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    },
+    {
+      "name": "fonts-first",
+      "under": "4.10 The type over it",
+      "source": "kit/03-METHOD.md, 15. The interface over the picture; kit/07-QUALITY-BAR.md, Machine checks",
+      "file": null,
+      "how": "no test found",
+      "result": "no test found"
+    }
+  ],
+  "files": {
+    "camera-level-horizon": "pass",
+    "camera-rigid-glass": "pass",
+    "cloud-lit": "pass",
+    "cloud-loop": "pass",
+    "cloud-steady": "pass",
+    "column": "pass",
+    "glass-bend": "pass",
+    "no-sine": "pass",
+    "sky-dusk-order": "pass",
+    "sky-one-light": "pass",
+    "sky-steady": "pass",
+    "sky-sun-place": "pass",
+    "water-loop": "pass",
+    "water-mirror": "pass",
+    "world-panels": "pass"
+  },
+  "failed": [],
+  "noTestFound": [
+    "glass-not-white",
+    "glass-thickness",
+    "glass-through",
+    "caustic",
+    "rain-sizes",
+    "rain-speed",
+    "rain-not-uniform",
+    "rain-follows-data",
+    "rain-stored",
+    "rain-loop",
+    "ring-born",
+    "ring-speed",
+    "upright-edges",
+    "bow-place",
+    "bow-needs-both",
+    "bow-width",
+    "legible",
+    "layout-from-frame",
+    "layout-slide",
+    "no-browser-time",
+    "no-debug-pixels",
+    "fonts-first"
+  ],
+  "machine": {
+    "host": null,
+    "platform": "linux",
+    "arch": "x64",
+    "node": "v20.20.2"
+  },
+  "fps": 60
+}
