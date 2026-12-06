@@ -1,7 +1,8 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL, NIGHT } from './constants';
+import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
+import showcase from '../../../config/showcase.json';
 import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
@@ -9,6 +10,9 @@ const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 // The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
 const D = depths(SHOWCASE_PLACE.heightM);
+// The stars' cells a radian (and a unit of the sine of the height): STARS.perSqDeg stars a square degree, one a cell.
+const STAR_CELLS = (180 / Math.PI) * Math.sqrt(STARS.perSqDeg);
+const STAR_SEED = showcase.seed >>> 0;
 const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 const streakTurn = (DECK.streakTurnDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
@@ -573,13 +577,56 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   night = mix(night, around * ${f(NIGHT.fogLit)}, 1.0 - exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y)));
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
 }
-vec3 skyBlend(vec3 d, float soft){
+// The dome's small stars (STARS; a stand-in field until the catalogue is in the build). One star to a cell, the
+// cells even by solid angle (the bearing round the compass by the sine of the height), each star a small square at
+// a seeded place inside its own cell, so a ray reads one cell only. Its light is drawn from the count's own fall.
+uint skyStarHash(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
+float skyStarUnit(uint h){ return (float(h >> 8) + 0.5) / 16777216.0; }
+vec3 skyStars(vec3 up){
+  float across = sqrt(max(1.0 - up.y * up.y, 1e-4));
+  vec2 g = vec2(safeAtan(up.x, -up.z), up.y) * ${f(STAR_CELLS)};
+  vec2 c = floor(g);
+  uint h = skyStarHash((uint(int(c.x) + 4096) * 8191u + uint(int(c.y) + 4096)) ^ ${STAR_SEED}u);
+  float u1 = skyStarUnit(h); h = skyStarHash(h);
+  float u2 = skyStarUnit(h); h = skyStarHash(h);
+  float u3 = skyStarUnit(h); h = skyStarHash(h);
+  float u4 = skyStarUnit(h);
+  float light = min(${f(STARS.least)} * safePow(u3, ${f(-1 / STARS.slope)}), ${f(STARS.most)});
+  float big = clamp(log(light / ${f(STARS.least)}) / ${f(Math.log(STARS.most / STARS.least))}, 0.0, 1.0);
+  float half_ = mix(${f((STARS.sideDeg[0] * Math.PI) / 360)}, ${f((STARS.sideDeg[1] * Math.PI) / 360)}, big);
+  // Kept inside its cell by its own half side, in the cell's measure along each way.
+  float reach = half_ * mix(1.0, ${f(STARS.halo.times)}, big);
+  vec2 keep = min(vec2(reach * ${f(STAR_CELLS)}) / vec2(across, 1.0 / across), vec2(0.45));
+  vec2 at = c + keep + vec2(u1, u2) * (1.0 - 2.0 * keep);
+  vec2 off = (g - at) / ${f(STAR_CELLS)} * vec2(across, 1.0 / across);
+  float m = length(off);
+  float seen = 1.0 - smoothstep(half_ * ${f(1 - STARS.edge)}, half_, m);
+  // The halo: a soft cool light round a bright star, 0 at its reach and nothing round a faint one.
+  float halo = max(1.0 - m / reach, 0.0);
+  halo = halo * halo * ${f(STARS.halo.share)} * big;
+  vec3 cool = vec3(${STARS.cool.map(f).join(', ')});
+  vec3 own = mix(mix(cool, vec3(${STARS.warm.map(f).join(', ')}), u4 * u4 * u4), vec3(1.0), big * big);
+  return (own * seen + cool * halo) * light;
+}
+// stars: 1 in the sharp sky's own draw, 0 for every mirror and every blurred copy.
+vec3 skyBlendWith(vec3 d, float soft, float stars){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 pass;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, uSunDir), 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  return body.rgb + disc * pass;
+  vec3 col = body.rgb + disc * pass;
+  // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
+  // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
+  // fitted through the clear night's air: the approved Clear Night keeps its count down to the horizon).
+  float night = skyNightShare() * stars;
+  if(night > 0.0 && d.y > 0.0){
+    col += night * skyStars(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));
+  }
+  return col;
 }
+vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
+// The sharp sky as the eye sees it: the far draw's own, with the stars.
+vec3 skySharp(vec3 d){ return skyBlendWith(d, 0.0, 1.0); }
 `;
