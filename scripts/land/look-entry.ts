@@ -9,8 +9,8 @@ import { parseFieldsMeta } from '../../src/data/fields';
 import { mapGroundOfPlane, mapStagingOf } from '../../src/scenes/map/chips';
 import { registerPart } from '../../src/world/index';
 import * as THREE from 'three';
-import { landPart, planeOfGrid, rectangleOf, type LandLay } from '../../src/world/land/index';
-import { TOP_PICTURE } from '../../src/world/land/settings';
+import { landPart, planeOfGrid, rectangleOf, type LandLay, type LandReading } from '../../src/world/land/index';
+import { LAND_READING, TOP_PICTURE } from '../../src/world/land/settings';
 
 const fields = parseFieldsMeta(meta);
 const layer = Object.values(fields.layers)[0]!;
@@ -37,14 +37,31 @@ const tried = new URLSearchParams(location.search).get('dress');
 // compiled, here and nowhere else: nothing in src/world/glass/ is touched and no other body's text changes. The three
 // changes are the three strings below.
 const top = { on: new URLSearchParams(location.search).get('top') === 'trial', drawing: false, normal: null as THREE.DataTexture | null, lines: null as THREE.DataTexture | null, uv: new THREE.Matrix3() };
-const lineTry = new URLSearchParams(location.search).get('line');
-const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineGain];
+const asked = new URLSearchParams(location.search);
+const lineTry = asked.get('line');
+const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare];
+
+// THE TRIALS OF THE RELIEF'S KIND (the lead's ruling of 8:53 AM, Dec 6: looks, no gate). `relief=A`, `B` or `C`, or a reading as
+// json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
+// found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` left out.
+const BAND = { narrowTexels: 4, wideTexels: 24, share: 1.5, floorM: 60, kneeM: 150 };
+const CREST = { findTexels: 2.5, floorM: 80, least: 3, full: 20, shorterTexels: 0, lipM: 250, lipTexels: 0.8, flankM: 100, flankTexels: 2.5 };
+const RELIEFS: Record<string, Partial<LandReading>> = {
+  A: { band: BAND },
+  B: { band: { ...BAND, crest: CREST } },
+  C: { band: { ...BAND, crest: { ...CREST, shorterTexels: 16 } } },
+};
+const reliefTry = asked.get('relief'), linesTry = asked.get('lines');
+const trial = {
+  ...(reliefTry ? { reading: { ...LAND_READING, ...(RELIEFS[reliefTry] ?? (JSON.parse(reliefTry) as Partial<LandReading>)) } } : {}),
+  ...(linesTry ? { lines: { ...TOP_PICTURE, ...(JSON.parse(linesTry) as object) } } : {}),
+};
 const picture = (bytes: Uint8Array, width: number, height: number): THREE.DataTexture => {
   const made = new THREE.DataTexture(bytes, width, height, THREE.RGBAFormat);
   made.minFilter = THREE.LinearMipmapLinearFilter; made.magFilter = THREE.LinearFilter; made.generateMipmaps = true; made.anisotropy = 8; made.needsUpdate = true;
   return made;
 };
-const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; float landLineAt = 0.0;\n';
+const TRIAL_DECLARE = 'uniform sampler2D uLandNormal, uLandLines; uniform mat3 uLandUv; uniform vec2 uLandTilt; uniform vec4 uLandLine; uniform vec2 uLandWhite; float landLineAt = 0.0;\n';
 const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own normal looks up, the picture's normal stands in its place
     vec2 landUv = (uLandUv * vec3(Wp.x, Wp.z, 1.0)).xy;
     float landTop = smoothstep(uLandTilt.x, uLandTilt.y, N.y);
@@ -52,7 +69,7 @@ const TRIAL_NORMAL = `  { // the land's top by picture: where the mesh's own nor
     landLineAt = texture2D(uLandLines, landUv).r * landTop;
   }
 `;
-const TRIAL_LINE = '  gl_FragColor.rgb += landLineAt * uLandLine.a * uLandLine.rgb * (L.zenith + L.horizon + sunNow); // the lines, lit by the light the top takes\n';
+const TRIAL_LINE = '  gl_FragColor.rgb = mix(gl_FragColor.rgb, uLandLine.rgb * uLandWhite.x, landLineAt * uLandLine.a); // the lines: their own steady pale light (the display\'s, whatever the exposure), not lit by the sun\n';
 const NORMAL_AFTER = '  vec3 N = safeNormalize(vN);\n#endif\n';
 type Compiled = { fragmentShader: string; uniforms: Record<string, { value: unknown }> };
 const material = THREE.Material.prototype as unknown as { customProgramCacheKey(this: THREE.Material): string; onBeforeCompile(this: THREE.Material, shader: Compiled): void };
@@ -66,6 +83,7 @@ material.onBeforeCompile = function (shader) {
   shader.fragmentShader = text.slice(0, main) + TRIAL_DECLARE + text.slice(main, normal + NORMAL_AFTER.length) + TRIAL_NORMAL + text.slice(normal + NORMAL_AFTER.length, end) + TRIAL_LINE + text.slice(end);
   shader.uniforms.uLandNormal = { value: top.normal }; shader.uniforms.uLandLines = { value: top.lines }; shader.uniforms.uLandUv = { value: top.uv };
   shader.uniforms.uLandTilt = { value: new THREE.Vector2(TOP_PICTURE.tilt[0], TOP_PICTURE.tilt[1]) };
+  shader.uniforms.uLandWhite = shader.uniforms.uRing!; // the glass's own: one over the frame's exposure
   shader.uniforms.uLandLine = { value: new THREE.Vector4(lineOf[0], lineOf[1], lineOf[2], lineOf[3]) };
   land.trial += 1;
 };
@@ -82,6 +100,7 @@ const topTrial: Pick<Parameters<typeof landPart>[0], 'top'> = {
 };
 
 const drawer = landPart({
+  ...(reliefTry || linesTry ? { trial } : {}),
   ...(top.on ? topTrial : {}),
   ...(tried ? { dress: JSON.parse(tried) } : {}),
   ...(new URLSearchParams(location.search).get('body') === 'whole' ? { whole: true } : {}),

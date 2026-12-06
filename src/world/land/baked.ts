@@ -1,6 +1,7 @@
 // The baked land as the app reads it (public/land/, made by scripts/land/; kit/spec/DATA.md 7.4). Nothing here knows the
 // projection's numbers: the pictures lie on the rectangle of the map's field pictures, and `land.json` says what a byte means.
 import { decodePng, type Picture } from '../../data/fields';
+import { crestLines, withoutShort } from './crests';
 import { LAND_FILES, LAND_READING } from './settings';
 
 export interface LandSheet {
@@ -111,6 +112,19 @@ export interface LandReading {
   ridgeOverTexels: number; ridgeShare: number; floorM: number; kneeM: number; ridgeTexels: number;
   /** The mesh carries the top softened under a bell this wide, texels; the picture on the top carries the rest. */
   meshTexels: number;
+  /**
+   * Another kind of relief, in place of the ridges (a trial by look): the ground under a bell `narrowTexels` wide less itself
+   * under a far wider bell `wideTexels`, so the ranges between those two widths carry it; above `floorM` with a knee `kneeM`,
+   * kept by `share`.
+   * `crest`: the crests' own lines. They are found on the ground under a bell `findTexels` wide less the same far wider bell,
+   * where that stands over `floorM`, by its bend (from `least` to `full` metres a texel a texel); every piece shorter than
+   * `shorterTexels` is left out; each is drawn as a lip `lipM` metres of ground high under a bell `lipTexels` wide, on a flank
+   * `flankM` high under a bell `flankTexels` wide.
+   */
+  band?: {
+    narrowTexels: number; wideTexels: number; share: number; floorM: number; kneeM: number;
+    crest?: { findTexels: number; floorM: number; least: number; full: number; shorterTexels: number; lipM: number; lipTexels: number; flankM: number; flankTexels: number };
+  };
 }
 
 /**
@@ -127,10 +141,31 @@ export function landSamplers(baked: LandBaked, reading: LandReading = LAND_READI
   const field = (of: (index: number) => number): Float32Array => { const out = new Float32Array(count); for (let i = 0; i < count; i++) out[i] = of(i); return out; };
   const heights = field((i) => offsetMetres + stepMetres * (relief[i * 2]! * 256 + relief[i * 2 + 1]!));
   const base = softenedBroad(heights, width, height, reading.baseTexels);
-  const under = softenedBroad(heights, width, height, reading.ridgeOverTexels);
-  const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };
-  const ridges = softened(field(ridge), width, height, reading.ridgeTexels);
-  const tops = field((i) => reading.baseShare * base[i]! + reading.ridgeShare * ridges[i]!);
+  let rises: Float32Array;
+  const band = reading.band;
+  if (band) {
+    const near = softened(heights, width, height, band.narrowTexels), far = softenedBroad(heights, width, height, band.wideTexels);
+    const stands = field((i) => near[i]! - far[i]!);
+    rises = field((i) => { const over = stands[i]! - band.floorM; return over > 0 ? (band.share * over * over) / (over + band.kneeM) : 0; });
+    if (band.crest) {
+      const c = band.crest;
+      const fine = softened(heights, width, height, c.findTexels);
+      const over = field((i) => fine[i]! - far[i]!);
+      const found = crestLines(over, width, height, c.least, c.full);
+      for (let i = 0; i < count; i++) if (!(over[i]! > c.floorM)) found[i] = 0;
+      const kept = c.shorterTexels > 0 ? withoutShort(found, width, height, c.shorterTexels) : found;
+      // A line a texel wide keeps its own height under a bell.
+      const under = (texels: number, metres: number): Float32Array => { const soft = softened(kept, width, height, texels), whole = metres * Math.max(1, texels * Math.sqrt(2 * Math.PI)); return soft.map((value) => value * whole); };
+      const lips = under(c.lipTexels, c.lipM), flanks = under(c.flankTexels, c.flankM);
+      for (let i = 0; i < count; i++) rises[i] = rises[i]! + lips[i]! + flanks[i]!;
+    }
+  } else {
+    const under = softenedBroad(heights, width, height, reading.ridgeOverTexels);
+    const ridge = (i: number): number => { const over = heights[i]! - under[i]! - reading.floorM; return over > 0 ? (over * over) / (over + reading.kneeM) : 0; };
+    const ridges = softened(field(ridge), width, height, reading.ridgeTexels);
+    rises = field((i) => reading.ridgeShare * ridges[i]!);
+  }
+  const tops = field((i) => reading.baseShare * base[i]! + rises[i]!);
   const meshTops = softened(tops, width, height, reading.meshTexels);
   const coasts = softened(field((i) => (lines[i * 3 + coast.channel]! - coast.middle) / coast.perTexel), width, height, reading.coastTexels);
   const states = field((i) => lines[i * 3 + state.channel]! / state.perTexel);

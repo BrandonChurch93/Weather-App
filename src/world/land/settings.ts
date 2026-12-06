@@ -38,10 +38,13 @@ export const LAND_READING = { ...RELIEF_KIND, coastTexels: SOFTEN.coastTexels } 
 /**
  * The picture on the top (asked of the glass as `slabTop`): the top's normal and its lines, the country's own size. A state
  * line is a bell `stateTexels` wide; the shore's line a bell `shoreTexels` wide standing `shoreAtTexels` in from the outline.
- * `tilt`: below the first upward part of the mesh's normal a face is not a top, above the second it wholly is. `lineColour`
- * (linear) and `lineGain`: the line's light, times the light the top takes.
+ * `tilt`: below the first upward part of the mesh's normal a face is not a top, above the second it wholly is.
+ * The line carries its own steady pale light and is not lit as relief (the lead's ruling of 8:53 AM, Dec 6): `lineColour` is
+ * that light as the display has it (linear, after the exposure) and `lineShare` how far a line's middle is taken to it.
+ * By the approved Desktop 09 and 10 (MEASURED Dec 6, 2026): a state line 1.9 to 2.6 device px wide at half its light, near
+ * white (253, 233, 231 of 255 in the rose west; 238, 229, 244 east).
  */
-export const TOP_PICTURE = { stateTexels: 0.7, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [1, 1, 1], lineGain: 0.6 } as const;
+export const TOP_PICTURE = { stateTexels: 1.1, shoreAtTexels: 1.5, shoreTexels: 0.8, tilt: [0.2, 0.5], lineColour: [0.95, 0.9, 0.92], lineShare: 0.85 } as const;
 
 /** How far under the resting water the slab's foot lies, metres, so its wall meets the sea with no gap under a wave's trough. */
 export const FOOT_UNDER_M = 0.02;
