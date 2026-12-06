@@ -138,6 +138,8 @@ export const NIGHT_CLOUD = {
   // MEASURED on the approved I09 (the icon 385 px wide in the 600 px crop): the cloud 360 wide, its middle 12 left of and 55 under the icon's; the moon's outer circle 218 across (through its two horn tips and its left side), its middle 90 right of and 49 over the icon's.
   // The cloud is drawn a little smaller than that (0.9 for 0.935) so the moon's right horn stays inside the span.
   moonShare: 0.65, cloudShare: 0.9,
+  // TRIED and not kept (Dec 6, 2026, 9:58 AM MT, SEEN at dusk and at night): the cloud's white body at a half and at a fifth of I03's cover, to let the moon show through as in the picture. The moon did not show: the cloud's glass
+  // sees the scene behind the icons, not the icon's own moon, so the thinner body showed the dark sea and the cloud read as a grey slab. The cloud is I03's whole.
   moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
@@ -676,7 +678,7 @@ export const PLACES = {
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
   I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
-  I09: { moon: [0.225, 0.12, -0.12], cloud: [-0.03, -0.14, 0.1] },
+  I09: { moon: [0.24, 0.16, -0.12], cloud: [-0.03, -0.14, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
 } as const;
