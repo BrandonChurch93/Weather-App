@@ -623,7 +623,10 @@ export const WATER = {
   // (Moon Down 0,0,2); with 0 ours is 0,1,4 and 0,0,0; with 0.03: 1,4,12 and 0,2,6; with 0.045: 2,7,17 and
   // 2,4,13; with 0.06: 4,10,22 and 3,8,19. The sky's builder is asked for a night's `seaUp` (request Q54): when
   // it gives one, `least` goes to 0.
-  deepLight: { fullFromDeg: 0, least: 0.045, luma: [0.2126, 0.7152, 0.0722] },
+  // `least` IS 0 (the lead, Dec 6, 5:59 and 6:19 AM MT, by a proof): the sky gives a night's fill since its Q54
+  // head (NIGHT.seaLit), and on tree 33 faf567c7 the three Clear Night stills at 11 PM and `thunderstorm`'s
+  // Desktop still are the same bytes with 0 as with 0.045 (MEASURED, sha256 of the four files).
+  deepLight: { fullFromDeg: 0, least: 0, luma: [0.2126, 0.7152, 0.0722] },
   // The night's dark band under the line (the lead, Dec 6, 4:47 and 5:11 AM MT: the band is the water's, under the
   // line only). The approved Clear Night has under its line a dark band about 30 rows deep, of 1584, and under it
   // a lighter band; ours had one flat field from the line down. Far water there reads the sky higher than its
@@ -636,4 +639,19 @@ export const WATER = {
   // FITTED on Desktop at 11 PM, x 88 to 98 %, L at 12/20/30/40/50 rows under the line: the picture 12 13 16 22 24,
   // before 23 23 23 23 23, with it 12 12 14 22 24 (MEASURED Dec 6, as a trial on tree 33 d78d75b8).
   farLift: { rise: 0.25, wholeTo: 0.012, noneBy: 0.029 },
+  // THE FAR SEA'S BROAD PATCHES (the lead, Dec 6, 6:01 AM MT: "one gain for the three sizes, not a table by
+  // layout: the patches are the world's, one sea"; "a drift that closes over the loop"). The approved Clear Night
+  // has, from under its dark band to the plates, broad soft patches of lighter and darker water, the far swell
+  // seen at a low angle; ours was one even field there (Desktop at 11 PM, the left: the picture's rows differ by
+  // 0.99 and its columns by 1.20, ours by 0.62 and 0.77). The sky the water gives back is scaled by
+  // 1 + `gain` * (2 * patch - 1): `patch` is the world's noise read on the water's plane, one tile `tileM` metres
+  // along the wind and across it (the noise holds about four patches to a tile, so a patch is about a metre),
+  // made soft about `centre` over `soft` on each side. It stands from the foot of the night's band (farLift's
+  // `wholeTo` and `noneBy`, so the line's own band is not broken) and from `fromM` metres before the eye (none at
+  // the first, whole from the second), so the plates' water is the old one. It drifts along the wind by `turns`
+  // whole tiles in a loop: a whole number, so the loop's last frame meets its first (with 1 and a tile of 4 m in
+  // a loop of 8 s it is 0.5 m/s, among the wave trains' own speeds). `slice`: the layer of the noise read.
+  // MEASURED on trials over 043efd7f at 11 PM (rows, columns): Desktop with 0.15: 0.87, 1.17 on the left and
+  // 1.75, 1.72 on the right (the picture 1.40, 1.49).
+  farPatch: { gain: 0.12, tileM: [4, 4], centre: 0.5, soft: 0.25, fromM: [0.9, 1.3], turns: 1, slice: 0.19 },
 };
