@@ -67,6 +67,37 @@ export function tube(path: readonly Point[], radiusM: number, sides: number): Fa
   return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(radiusM), along: new Float32Array(P.length / 3) });
 }
 
+/** A plate with a rolled rim: its outline is the union of the ellipses `of` (each x, y, rx, ry) as seen from `centre` (the union must be seen whole from it), `steps` points round; the rim rolls over `rollM` from the outline (normal sideways) to the flat face (normal to the camera) `thickM` before the outline's plane; a point behind closes it. 6 * steps triangles. */
+export function plateMesh(of: readonly (readonly number[])[], centre: Point, steps: number, rollM: number, thickM: number, fitM: number): FamilyMesh {
+  const reach: number[] = [], rim: Point[] = [];
+  for (let j = 0; j < steps; j++) {
+    const a = (TURN * j) / steps, dx = Math.cos(a), dy = Math.sin(a);
+    let far = 0;
+    for (const [ex, ey, rx, ry] of of) {
+      const ox = (centre[0] - ex) / rx, oy = (centre[1] - ey) / ry, ux = dx / rx, uy = dy / ry, A = ux * ux + uy * uy, B = ox * ux + oy * uy, C = ox * ox + oy * oy - 1, D = B * B - A * C;
+      if (D >= 0) far = Math.max(far, (-B + Math.sqrt(D)) / A);
+    }
+    reach.push(far); rim.push([centre[0] + dx * far, centre[1] + dy * far]);
+  }
+  const P: number[] = [centre[0], centre[1], thickM], N: number[] = [0, 0, 1], I: number[] = [], rings = [0, 45, 90];
+  for (const deg of rings) {
+    const f = (deg * Math.PI) / 180, s = Math.sin(f), c = Math.cos(f);
+    for (let j = 0; j < steps; j++) {
+      const a = (TURN * j) / steps, before = rim[(j + steps - 1) % steps], after = rim[(j + 1) % steps], tl = Math.hypot(after[0] - before[0], after[1] - before[1]) || 1;
+      const nx = (after[1] - before[1]) / tl, ny = -(after[0] - before[0]) / tl, inset = Math.min(rollM * (1 - c), reach[j] * 0.8), r = reach[j] - inset;
+      const n = [(c * nx) / rollM, (c * ny) / rollM, s / thickM], l = Math.hypot(n[0], n[1], n[2]) || 1;
+      P.push(centre[0] + Math.cos(a) * r, centre[1] + Math.sin(a) * r, thickM * s); N.push(n[0] / l, n[1] / l, n[2] / l);
+    }
+  }
+  const back = P.length / 3; P.push(centre[0], centre[1], -thickM); N.push(0, 0, -1);
+  const at = (ring: number, j: number) => 1 + ring * steps + (j % steps), last = rings.length - 1;
+  for (let j = 0; j < steps; j++) {
+    I.push(0, at(last, j), at(last, j + 1));
+    for (let r = 0; r < last; r++) I.push(at(r, j), at(r, j + 1), at(r + 1, j), at(r, j + 1), at(r + 1, j + 1), at(r + 1, j));
+    I.push(back, at(0, j + 1), at(0, j));
+  }
+  return outward({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(fitM), along: new Float32Array(P.length / 3) });
+}
 /** A ball about the origin. */
 export function ball(radiusM: number, steps: number, rings: number): FamilyMesh {
   const profile: [number, number, number][] = [];
