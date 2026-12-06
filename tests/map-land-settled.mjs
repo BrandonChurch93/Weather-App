@@ -10,17 +10,29 @@
 // And on Desktop, a page whose land files do not come (every request under `land/` is refused): the Map's address still answers,
 // the drawer says why it draws nothing (`failed`), and a second draw holds the first's bytes.
 //
-// Run alone, after a build:  npm run -s build && node tests/map-land-settled.mjs
+// Run alone:  node tests/map-land-settled.mjs --build     (without --build it reads dist/ as it stands, or WEATHER_DIST)
 // Seven pages. Limit 10 minutes; the time is printed by line. Exit 0: every line holds; 1: one does not.
+// `--short`: the smallest size alone and no refused read (two pages, under a minute of browser time), for the default
+// `npm run test` through tests/map-land-settled.test.ts, since one headless browser runs at a time on a builder's machine.
+// The whole runs under `npm run test -- --full`, or alone as above.
+import { spawnSync } from 'node:child_process';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
-import { readJson } from '../tools/lib/facts.mjs';
+import { ROOT, readJson } from '../tools/lib/facts.mjs';
+
+if (process.argv.includes('--build')) {
+  const build = spawnSync(process.execPath, ['tools/build.mjs'], { cwd: ROOT, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+}
+const SHORT = process.argv.includes('--short');
+/** The size the short pass draws: the fewest pixels. */
+const SHORT_SIZE = 'iphone';
 
 const LIMIT_MINUTES = 10;
 /** The film frame drawn: the Map's judged still on Desktop. */
 const FRAME = 120;
 /** The bar the addresses are drawn at: the screen at rest. */
 const BAR_READ = 25;
-const SIZES = ['desktop', 'ipad', 'iphone'];
+const SIZES = SHORT ? [SHORT_SIZE] : ['desktop', 'ipad', 'iphone'];
 const PART = 'map-slab';
 /** The size the refused read is tried on. */
 const REFUSED_ON = 'desktop';
@@ -66,6 +78,7 @@ await withApp(async ({ browser, origin }) => {
     await second.close();
     say(frameFirst === frameFresh && landSecond !== null && landSecond.triangles > 0, `${size}: film frame ${FRAME} as a fresh page's first call ${short(frameFirst)}, the other page's ${short(frameFresh)}`);
   }
+  if (SHORT) return;
   // The files do not come: the address still answers, the drawer says why, and the picture is one picture.
   const format = formatFor(config, REFUSED_ON);
   const refused = await openCapture(browser, origin, format);
