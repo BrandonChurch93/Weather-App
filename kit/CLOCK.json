@@ -4,14 +4,14 @@
     "hours": 36,
     "pickedOn": "2026-12-04",
     "added": [],
-    "usedHours": 8.6992,
+    "usedHours": 9.1326,
     "startedAt": "2026-12-06T03:21:29.446Z",
     "running": true,
     "buildTeamDone": false,
     "check": "not reached"
   },
-  "lastTickAt": "2026-12-06T12:23:32.733Z",
-  "lastStatusAt": "2026-12-06T12:23:32.733Z",
+  "lastTickAt": "2026-12-06T12:49:32.857Z",
+  "lastStatusAt": "2026-12-06T12:49:32.857Z",
   "log": [
     {
       "event": "start",
@@ -71,9 +71,9 @@
     {
       "event": "build time",
       "phase": "3",
-      "hours": 0.3739,
+      "hours": 0.8073,
       "firstAt": "2026-12-06T12:23:32.733Z",
-      "lastAt": "2026-12-06T12:23:32.733Z"
+      "lastAt": "2026-12-06T12:49:32.857Z"
     }
   ]
 }
