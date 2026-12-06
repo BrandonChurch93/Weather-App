@@ -23,3 +23,44 @@ describe('the crowns with the camera close', () => {
     expect(CROWN_FRAG).toContain('at * vSpread.xy');
   });
 });
+
+// The crown of every rain (the lead's ruling of Dec 6, 11:16 AM MT, from thunderstorm's close-up and the approved
+// Rain With a Rainbow): fine hard specks along the water's line, a few flung higher, one or two short jets. No blob,
+// and no key to the rate: the rate sets how many land, not what a landing is.
+describe('the crown of every rain: fine spray and short jets', () => {
+  const b = CROWN.burst;
+  it('has specks, not blobs: small, hard, never under a pixel, of mixed strength', () => {
+    expect(b.sizeM[0]).toBeLessThan(b.sizeM[1]);
+    expect(b.sizeM[1]).toBeLessThan(0.0006); // the old beads' least size
+    expect(b.fine.sizeM[1]).toBeLessThan(0.0006);
+    expect(b.hard).toBeGreaterThan(0);
+    expect(b.hard).toBeLessThan(1);
+    expect(b.leastPx).toBeGreaterThanOrEqual(0.5);
+    expect(b.leastPx).toBeLessThanOrEqual(1);
+    expect(b.dim).toBeLessThan(b.most);
+    expect(b.fine.cover[0]).toBeLessThan(b.fine.cover[1]);
+    expect(CROWN_FRAG).toContain(`float leastM = ${b.leastPx.toFixed(3)} * fwidth(q.x);`);
+  });
+  it('stands in a band on the line with a few flung higher', () => {
+    expect(b.fine.high).toBeGreaterThan(0);
+    expect(b.fine.high).toBeLessThan(0.25);
+    expect(b.fine.share).toBeGreaterThan(0.5);
+    expect(b.fine.low[0]).toBeLessThan(b.fine.low[1]);
+    expect(b.fine.low[1]).toBeLessThan(1);
+  });
+  it('has one or two jets, taller than wide', () => {
+    expect(b.blobs).toBeGreaterThanOrEqual(1);
+    expect(b.blobs).toBeLessThanOrEqual(2);
+    expect(b.blobTall[0]).toBeGreaterThan(1);
+    expect(b.blobWide[1]).toBeLessThan(0.5); // the old blobs' least width
+  });
+  it('is not keyed to the rate', () => {
+    expect(CROWN_FRAG).not.toContain('uBirths.w');
+    expect(CROWN_FRAG).not.toContain('vHeavy');
+  });
+  it('takes the flash through light() by a share that is 0 with no flash', () => {
+    expect(CROWN.near).toBeGreaterThan(0);
+    expect(CROWN_FRAG).toContain('uniform float uCrownNear;');
+    expect(CROWN_FRAG).toContain('col += crownLight.nearby * uCrownNear;');
+  });
+});
