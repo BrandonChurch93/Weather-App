@@ -91,7 +91,7 @@ uniform vec3 uHazeOwn;
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
 uniform vec3 uNightCloud;
-// The sun through the deck's sheet, a share of uSunBand (air.ts deckThrough).
+// The sun through the deck's sheet, a share of the sun where it meets the sky's cloud (air.ts deckThrough).
 uniform float uDeckThrough;
 // The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
 uniform float uOzoneSeen;
