@@ -67,9 +67,9 @@ export function hazeMass(y: number): number {
   return Math.sqrt(a * a + 2 * HAZE_SHELL + 1) - a;
 }
 
-/** (1 - exp(-q)) / q, whole at q = 0: the mean of a fall along a way. */
+/** (1 - exp(-q)) / q, whole at q = 0: the mean of a fall along a way. q is held at AIR.slabLow, so the shader's 32-bit twin never reaches infinity. */
 export function slabMean(q: number): number {
-  return Math.abs(q) > 1e-3 ? (1 - Math.exp(-q)) / q : 1 - 0.5 * q;
+  return Math.abs(q) > 1e-3 ? (1 - Math.exp(-Math.max(q, AIR.slabLow))) / q : 1 - 0.5 * q;
 }
 
 /** Optical depths overhead for a place, `aboveKm` over its ground: Rayleigh (thinner with height), haze, ozone. */
