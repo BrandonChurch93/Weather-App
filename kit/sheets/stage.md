@@ -760,4 +760,43 @@ The night (`BODY_LIFT` in `src/world/standin/settings.ts`, `standInSeen` and `st
 
 `LEFT` in `tests/standin-type.mjs` is empty. There is no approved picture of a night or of a kind other than the showcase day's, so the table has no approved column.
 
+The whole proof on the exact build of head `12908094` (MEASURED Dec 6, 2026, ended 1:32 AM MT): 150 of 150 cases ok (25 kinds, by day and by night, three layouts), no word lost on a stand-in, none left by name, no page error, 942.8 s. Tree 30 lost a word on a stand-in in 49 of the 150. In the same run 44 cases hold a word under 3 to 1 that is not on a stand-in (iPad night 24, iPad day 7, iPhone day 5, Desktop day 5, iPhone night 2, Desktop night 1; most often the week row's "SUN" and "FRI"): the screens' and the family's, passed to the lead.
+
 The thin parts (`THIN_CORNER_SHARE` 0.12, `standInCorners`): a thin part was drawn as its box's triangles in lines, twelve edges and a slant across each face, and a whole line through a row of type read as a new mark (the blizzard's plume through the hours' labels, the air's box slantwise, the overcast deck's two lines across the header). A thin part is now its box's eight corners alone: at each, a tick along each of the three edges that meet there, 0.12 of that edge long, at the part's share of whole (0.25). A part wider than the frame has its corners outside it and leaves nothing in the frame. It is still staged, named (`part`), flagged in code and in the flagged view (its corners in the flag colour) and listed in `parts/PARTS.json`. This holds for every part of `THIN_SEEN_SHARES`, the three of Q6 and Q9 with them (the aurora's curtains, the Milky Way, the bolt's pole): one rule. Held by `tests/standin-thin.test.ts`.
+
+## 22. The travelling close view (Q47; the lead's order after 12:44 AM MT, Dec 6, 2026)
+
+`diag=closeup` in capture on Desktop takes a share, `format.closeup` (`src/core/frame.ts`), from 0 to 1. The page fills it from the address's `closeup=<0..1>` (the keeper's lines in `src/app/address.ts` and `src/capture/drawn.ts`; the word is not sticky). A frame that names no share, or no number, is share 1. The rules are in `src/scenes/closeup.share.ts`, the numbers in `src/scenes/closeup.settings.ts`; nothing keeps a state, and the easing over time is the film's, which hands a share for each film frame.
+
+| Share | What is staged |
+|---|---|
+| 0 | the screen's own frame: `closeupOf` hands back the staging it was given and `stageNow` takes the screen's path, so the staged frame is the same to the last figure |
+| 1, or none named | the close-up as it was before the share: the solver's camera on a screen unit, D126's rest value on Now with no platform and no icon |
+| between, a screen unit and the Map's spot | the camera alone, on the straight way from the screen's camera to the solver's; lens, tilt, axis column and horizon's row are the screen's; objects and air untouched |
+| between, a kind's Now | the camera on the straight way between the two rest cameras; lens and tilt unchanged; the axis column and the horizon's row go one way from the screen's (672 and 492) to the close-up's (736 and 616), since the two ends are fixed by the bytes they must keep; the platforms and their icons arrive by `form` |
+
+How far along the way (`travelOf`): the subject's depth falls by the same ratio for each equal step of the share, so the subject grows at one rate from end to end and not all at once near the end. On Now the axis and the horizon's row go by the share the subject has grown (`grownOf`, the share of the way in one over the depth), so each side of the sculpture's seen box goes evenly, one way, from where the screen shows it to where the close-up does: it is never cut between two ends that hold it whole.
+
+The small bodies (`CLOSEUP_BODIES`, `smallBodyAt`): Now's seven platforms and the seven icons over them. Not staged from share 0.95 up; whole (no `arrival`, as on the screen) from 0.05 down; between, each carries an `arrival` of way `form`, its vapour first and its glass after, at its own place and size (rigid). The two numbers are the film's builder's (12:57 AM MT, Dec 6): the film hands `1 - swell(u)` over film frames 5829 to 5897, so the bodies are first seen at frame 5838, a third formed at frame 5856 (share 0.652) and whole at frame 5888. Start numbers, the lead's to rule by the picture.
+
+Held by `tests/closeup-share.test.ts` at eleven shares (`CLOSEUP_PROVED_SHARES`, 0 to 1 by tenths), on the ten screen units and every kind's Now: share 0 the screen's staging and share 1 (and none, and a share out of range) the close-up's, compared as whole frames; the camera nearer at every share by one ratio; lens, tilt, axis and horizon's row unchanged on a screen unit; the subject's seen box inside the frame on a screen unit at every share; on Now each side of the sculpture's box between its two ends; the platforms and icons none, forming and whole by the two shares.
+
+The page's proof (`tests/closeup-share.mjs`, run alone after a build; MEASURED Dec 6, 2026, 1:38 AM MT, Desktop, 266 s with its pictures): on seven addresses (Now with no interface on the thunderstorm and on a sunny day, Now, Week, the Map's cloud layer, Storm, Places) `diag=closeup&closeup=0` draws the screen's own bytes, `closeup=1` the bytes of `diag=closeup` with no share, a share of 0.5 another frame than either, and the screen drawn again after them its first bytes. The build before the share (head `12908094`) draws the same bytes for the screen and for `diag=closeup` on the same seven. Now at frame 600 with no share named, before and after, the same bytes on the three sizes: Desktop `b414833c`, iPad `85b5546e`, iPhone `d4397c41`.
+
+| `/now?kind=thunderstorm&size=desktop&ui=0` | before the share | this head |
+|---|---|---|
+| the screen's frame | `317a85dd` | `317a85dd`; share 0 `317a85dd` |
+| `diag=closeup` | `3e28f979` | `3e28f979`; share 1 `3e28f979` |
+
+There is no approved picture of a share between the two ends, so the table has no approved column.
+
+What the eye finds on the strip of shares and on the film's frames 5829 to 5897 drawn by the film's law (looks under `out/looks/stage/`): the seven platforms and their icons are not seen from share 1 down to 0.5 and stand whole at once under it. The stage hands each its `arrival` from share 0.95 down; the family's drawer (`src/world/family/index.ts`, `here`) draws a body whole where its arrival's glass is over 0 and not at all before, and the glass clears from the middle of `form`. So at the film's frame 5856 (share 0.652) none of the seven is drawn, and they stand whole at once near frame 5863. Their mirror pictures in the water are seen at share 0 and not while they arrive. Near share 0.3 the row is wider than the frame and its two outer platforms are cut by the frame's sides. The stage's numbers stay as the film's builder gave them until the lead rules by the strip; a body that forms is the family's to draw.
+
+Not changed, and named: the close-up's own framing at share 1 (D126), which the bytes bound keeps. MEASURED there, as before the share: on 14 of the 25 kinds the staged box of `now.sculpture` is taller than the picture's glass and its top stands over the frame's top at share 1 (blizzard and fog 6 px, rainbow 13, hurricane 25, sunny 36, hot 40, smoke 43, haze 50, northern_lights 66, partly_cloudy_night 101, cold 102, stars 105, clear_night 111, full_moon 329); on the other 11, the thunderstorm the film shoots among them (6 px inside), it is whole. At share 0 it is whole on all 25. So "the subject uncut at every share" holds on the ten screen units and on those 11 kinds; on the 14 the box is cut only as far as share 1 cuts it. It is the box that is measured, not the glass drawn in it.
+
+## 23. The type on the other screens (the lead's order after 12:44 AM MT, Dec 6, 2026, item 5)
+
+`TYPE_ROUTES` in `tests/standin-type.mjs` reads the ten screens that are not Now (`tonight`, `week`, `wind`, `humidity`, `pressure`, `sun`, `moon`, `map`, `storm`, `places`) on the showcase day, by day and by night, on the three layouts: 60 cases. MEASURED Dec 6, 2026, 1:46 AM MT on this head's build: 60 of 60 ok, no word lost on a stand-in, no word under 3 to 1 on no stand-in, no page error, 220.3 s. `TYPE_CASES` narrows a run to named cases. A word that does not read now carries its two colours in `words.json` (`ink` and `behind`). The proof reads the canvas alone: a plate of the interface between the type and the canvas is not counted, so a word on such a plate is judged against the scene under the plate.
+
+Left: `STORM_POINTS_DEG` (the table that stands in for a storm's place) is still read by the Map's cells, the chips and the close-up's spot on the Map.
+

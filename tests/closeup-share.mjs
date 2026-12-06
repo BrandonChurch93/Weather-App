@@ -3,7 +3,8 @@
 // The staging is held by `tests/closeup-share.test.ts`; this is the proof in pixels.
 //
 // Run alone, after a build:  npm run -s build && node tests/closeup-share.mjs
-// One page, seven addresses, six draws each. MEASURED Dec 6, 2026: under a minute. Limit 10 minutes.
+// One page, seven addresses, six draws each, and eleven pictures where CLOSEUP_OUT is named. MEASURED Dec 6, 2026: 266 s with the
+// pictures. Limit 10 minutes.
 // Exit 0: every address holds; 1: one does not. CLOSEUP_OUT names a folder: a picture of each of the eleven shares on the first address.
 import { mkdirSync } from 'node:fs';
 import { formatFor, openCapture, withApp } from '../tools/lib/browser.mjs';
