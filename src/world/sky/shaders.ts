@@ -10,6 +10,7 @@ const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 // The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
 const D = depths(SHOWCASE_PLACE.heightM);
 const band = (DECK.bandFromSunDeg * Math.PI) / 180;
+const streakTurn = (DECK.streakTurnDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
 const hazeMean = (1 - Math.exp(-DECK.baseKm / AIR.hazeLayerKm)) * (AIR.hazeLayerKm / DECK.baseKm);
 const frontTurn = (DECK.frontFromSunDeg * Math.PI) / 180;
@@ -279,14 +280,16 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // alike, so what it meets tends to the bank's mean: the gaps close toward the horizon and the bars thin.
   float runShare = w * (1.0 - exp(-slant * ${f(DECK.topKm - DECK.baseKm)} / ${f(DECK.runCloseKm)}));
   dens = mix(dens, ${f(bandCover * DECK.bandDensity)} * inside * gap, runShare);
-  // Among the bodies the layer's thin cloud stands as wisps: small cells of a shallow sheet at the layer's base, read
-  // where the sight line crosses it. Seen low they lie thin and long, the thinner the nearer the horizon. Their edge
-  // is wide (wispEdge), so none is a hard line; the long run and the blurred copy read the field's mean and have none.
-  // On the sun's own bearing the bank stands deep and dark before them, so they stand beside it (wispSunCos).
+  // Among the bodies the layer's lower cloud lies in long streaks, their long way turned from the sun's bearing
+  // (streakTurnDeg), so they run off into the distance across the sight line and stand slanted on the sky, never
+  // level. A streak is denser cloud hanging under the lit sheet: it stands in its own shade (streakShade) against
+  // the under sides the low sun lights between. The long run and the blurred copy read the field's mean.
   float gathered = bodies * sunSide;
-  float wisp = ${f(DECK.wispDensity)} * gathered * smoothstep(${f(DECK.wispSunCos[0])}, ${f(DECK.wispSunCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.wispSunCos[2])}, ${f(DECK.wispSunCos[3])}, toSunCos)) * inside * smoothstep(${f(DECK.wispEdge[0])}, ${f(DECK.wispEdge[1])}, mix(0.5, still, (1.0 - soft) * (1.0 - farRun)));
-  dens += wisp;
-  float wispPart = wisp / max(dens, 1e-4); // the wisps' share of the thin cloud here
+  vec2 lie = vec2(s.x * ${f(Math.cos(streakTurn))} - s.y * ${f(Math.sin(streakTurn))}, s.x * ${f(Math.sin(streakTurn))} + s.y * ${f(Math.cos(streakTurn))});
+  float streakField = texture(uNoise, vec3(dot(p, vec2(-lie.y, lie.x)) / ${f(DECK.streakAcrossKm)}, dot(p, lie) / ${f(DECK.streakAlongKm)}, 0.19)).r;
+  float streak = gathered * inside * (1.0 - ${f(DECK.streakFarShut)} * farRun) * (1.0 - smoothstep(${f(DECK.streakUp[0])}, ${f(DECK.streakUp[1])}, y)) * smoothstep(${f(DECK.streakEdge[0])}, ${f(DECK.streakEdge[1])}, mix(0.5, streakField, 1.0 - soft));
+  dens += ${f(DECK.streakDensity)} * streak;
+  float streakLit = 1.0 - ${f(DECK.streakShade)} * streak;
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
   float mu = dot(d, uSunDir);
   float g = ${f(DECK.sunForward)};
@@ -314,10 +317,13 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // the sun at the layer's base, by the sine of its height (the under side lies level), on the sun's side of the
   // compass and not under the shower's own sheet.
   vec3 underSun = (sunOn * (${f(DECK.sunUnder)} * max(uSunDir.y, 0.0)) + zen * ${f(DECK.sunUnderSky)}) * (smoothstep(${f(DECK.sunUnderCos[0])}, ${f(DECK.sunUnderCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.sunUnderCos[2])}, ${f(DECK.sunUnderCos[3])}, toSunCos)) * smoothstep(${f(DECK.sunUnderUp[0])}, ${f(DECK.sunUnderUp[1])}, y) * (1.0 - thick));
-  vec3 colBand = underSun + sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
-  // The wisps hang at the layer's base: the low sun reaches them through the bank on its side and through the thin
-  // cloud again, so its light on them is the redder (wispLit), and the open sky over the gaps lights them too (wispSky).
-  colBand += (sunOn * (${f(DECK.wispLit)} * sunIn * sunIn) + zen * ${f(DECK.wispSky)}) * wispPart;
+  // In the kind with the break the bank's far under sides, low on the sun's own bearing, stand in the light that
+  // has come in level under the layer: the sun as the eye has it, reddened once more by the low air it ran through
+  // on the way (the seen sun over the sun at the layer's base). It dies away in under the layer, so the under sides
+  // higher up (nearer the eye) keep a share of it only (skimHigh), and it lies near the sun's bearing (skimCos).
+  vec3 skim = uSunSeen * uSunSeen / max(sunOn, vec3(1e-4));
+  underSun += (skim * ${f(DECK.skimLit)} + zen * ${f(DECK.skimSky)}) * (bodies * smoothstep(${f(DECK.skimCos[0])}, ${f(DECK.skimCos[1])}, toSunCos) * smoothstep(${f(DECK.skimUp[0])}, ${f(DECK.skimUp[1])}, y) * (1.0 - ${f(1 - DECK.skimHigh)} * smoothstep(${f(DECK.skimUp[2])}, ${f(DECK.skimUp[3])}, y)) * (1.0 - thick));
+  vec3 colBand = (underSun + sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick)) * streakLit;
   // A mass is lit where little cloud stands between it and the sun: its own depth and two reads toward the sun.
   float a = skyMass(q + qs * ${f(DECK.probeKm[0])}, skyBank(p + s * ${f(DECK.probeKm[0])}), 0.5);
   float b = skyMass(q + qs * ${f(DECK.probeKm[1])}, skyBank(p + s * ${f(DECK.probeKm[1])}), 0.5);

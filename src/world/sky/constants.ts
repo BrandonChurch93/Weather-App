@@ -160,6 +160,13 @@ export const DECK = {
   // down to the eye (FITTED to the three pictures' bank on the sun's side); sunUnderCos: the cosine of the bearing
   // from the sun between which the way in under the layer opens.
   sunUnder: 0.6, sunUnderSky: 6, sunUnderCos: [0.6, 0.85, 0.93, 0.975] as readonly [number, number, number, number], sunUnderUp: [0.03, 0.16] as readonly [number, number],
+  // The light that skims in level under the layer, in the kind with the break (the pictures' rose ground low on the
+  // sun's side). skimLit: its share on the under sides, skimSky: the open sky's share beside it (the pink is a
+  // lilac, not a brick red); skimCos: the cosine of the bearing from the sun over which it opens (none farther
+  // round); skimUp: the sine of the height over which it opens from the horizon (first pair) and dies away in under
+  // the layer (second pair) to the share skimHigh. All FITTED by eye to the three pictures; no measurement is
+  // behind them.
+  skimLit: 0.3, skimSky: 4, skimCos: [0.89, 0.93] as readonly [number, number], skimUp: [0.02, 0.06, 0.075, 0.12] as readonly [number, number, number, number], skimHigh: 0.3,
   massSunOpen: 0.8, massSunCos: [0.75, 0.88, 0.93, 0.975] as readonly [number, number, number, number],
   massDepth: 4, massDepthPerKm: 6, massShut: 1.5, massLit: 0.1, massUnder: 0.1, massSky: 0.3, probeKm: [1, 3.5],
   // D261, the bodies with height (METHOD part 4). The bank's bodies stand bodyTallKm over the layer's base at their
@@ -201,13 +208,13 @@ export const DECK = {
   bodyTallKm: 2.0, bodySteps: 10, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
   bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
   bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
-  // The thin cloud among the bodies (the pictures' thin lit streaks low on the sun's side): a shallow sheet's small
-  // cells, by the fine field's steady read. wispEdge is the field's range from none to full: it starts at the field's
-  // mean (a half, which the long run and the blurred copy read, so they have none) and is wide, so a wisp has no hard
-  // edge. wispSunCos: they stand beside the sun's bearing, from the first pair in and out again over the second, where
-  // the bank is deep. wispLit: the sun's light on them, through the cloud twice; wispSky: the open sky's.
-  // All FITTED by eye and by the grid to the three pictures; no measurement is behind them.
-  wispDensity: 0.25, wispLit: 0.08, wispSky: 0.8, wispEdge: [0.5, 0.8] as readonly [number, number], wispSunCos: [0.9, 0.95, 0.955, 0.99] as readonly [number, number, number, number],
+  // The streaks among the bodies (the pictures' dark mauve streaks with pink light between, low on the sun's side):
+  // denser cloud under the lit sheet, in cells streakAcrossKm by streakAlongKm of the noise's tile, their long way
+  // turned streakTurnDeg from the sun's bearing so they run off across the sight line and stand slanted. streakEdge:
+  // the field's range from none to full, from its mean up, wide, so no streak has a hard edge. streakDensity: the
+  // cloud a streak adds; streakShade: the share of the sun's light it stands out of.
+  // All FITTED by eye to the three pictures; no measurement is behind them.
+  streakTurnDeg: 47, streakAcrossKm: 18, streakAlongKm: 40, streakEdge: [0.5, 0.62] as readonly [number, number], streakDensity: 0, streakShade: 0, streakFarShut: 0.5, streakUp: [0.14, 0.22] as readonly [number, number],
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
