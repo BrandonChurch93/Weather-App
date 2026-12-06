@@ -174,7 +174,34 @@ for f in lines:
         kept += 1
 state_big = (np.asarray(picture) > 0) & ndimage.binary_dilation(land_big, iterations=OVER)
 state = (ndimage.distance_transform_edt(~state_big) / OVER).reshape(H, OVER, W, OVER).mean(axis=(1, 3))
-del land_big, lake_big, state_big, picture
+del lake_big, state_big, picture
+
+# ---- the sea is level, and a lake is a flat: both are settled in the heights before anything is averaged ----
+land_fine = draw_shapes(states, FW, FH) & ~draw_shapes(open_lakes, FW, FH)
+# Off the land the sea's floor is not the slab's: every height under 0 there is the sea's level (the land's own low ground keeps its depth).
+fine = np.where(land_fine, fine, np.maximum(fine, 0)).astype(np.float32)
+flats = 0
+for f in lakes:
+    for rings in polygons(f['geometry']):
+        pts = to_texel(rings[0], FW, FH)
+        x0, y0 = int(math.floor(pts[:, 0].min())), int(math.floor(pts[:, 1].min()))
+        x1, y1 = int(math.ceil(pts[:, 0].max())) + 1, int(math.ceil(pts[:, 1].max())) + 1
+        if x1 <= 0 or y1 <= 0 or x0 >= FW or y0 >= FH:
+            continue
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, FW), min(y1, FH)
+        crop = Image.new('L', (x1 - x0, y1 - y0), 0)
+        pen = ImageDraw.Draw(crop)
+        pen.polygon([(px_ - x0, py_ - y0) for px_, py_ in pts], fill=255)
+        for hole in rings[1:]:
+            pen.polygon([(px_ - x0, py_ - y0) for px_, py_ in to_texel(hole, FW, FH)], fill=0)
+        inside_lake = (np.asarray(crop) > 0) & land_fine[y0:y1, x0:x1]
+        if not inside_lake.any():
+            continue
+        part = fine[y0:y1, x0:x1]
+        part[inside_lake] = np.median(part[inside_lake])     # the lake's own level, one height from shore to shore
+        flats += 1
+del land_big, land_fine
+print(f'lakes: {flats} flats laid in the heights')
 print(f'shapes: {len(states)} states, {kept} state lines in the rectangle, {len(lakes)} lakes read, {len(open_lakes)} lakes cut from the outline: {sorted(f["properties"]["name"] for f in open_lakes)}')
 
 # ---- write ----
