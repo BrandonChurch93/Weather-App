@@ -83,3 +83,12 @@ export const SCULPTURE_BOXES: Readonly<Record<Layout, readonly SculptureBox[]>> 
 export const SCULPTURE_DEPTH_SHARE = 0.5;
 export const CURTAIN_WIDTH_SHARE = 0.5;
 export const CURTAIN_DEPTH_SHARE = 0.25;
+
+/**
+ * The curtain's rain rate, `values.rateMmH` on `storm.curtain`: A NAMED STAND-IN (the lead's ruling 1 of Dec 6, 2026, 8:43 AM MT).
+ * The aim is the kit's own source (kit/spec/MOTION.md 2.2, line 189, and kit/spec/DATA.md 4.4): the map's rain field at the storm's
+ * point, 38.0 mm/h at Atlanta's storm at the showcase moment (MEASURED on the shipped field, Dec 6, 2026), told by a value
+ * `storm.rain`. No value states a rate today, so until one does the curtain takes the config's rate of this kind, the Storm
+ * sculpture's relative (MOTION 8.3): `kinds.thunderstorm.rateMmH`. It is not the kind in view's rate, which is Denver's air.
+ */
+export const CURTAIN_RATE_KIND = 'thunderstorm';
