@@ -279,6 +279,14 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // alike, so what it meets tends to the bank's mean: the gaps close toward the horizon and the bars thin.
   float runShare = w * (1.0 - exp(-slant * ${f(DECK.topKm - DECK.baseKm)} / ${f(DECK.runCloseKm)}));
   dens = mix(dens, ${f(bandCover * DECK.bandDensity)} * inside * gap, runShare);
+  // Among the bodies the layer's thin cloud stands as wisps: small cells of a shallow sheet at the layer's base, read
+  // where the sight line crosses it. Seen low they lie thin and long, the thinner the nearer the horizon. Their edge
+  // is wide (wispEdge), so none is a hard line; the long run and the blurred copy read the field's mean and have none.
+  // On the sun's own bearing the bank stands deep and dark before them, so they stand beside it (wispSunCos).
+  float gathered = bodies * sunSide;
+  float wisp = ${f(DECK.wispDensity)} * gathered * smoothstep(${f(DECK.wispSunCos[0])}, ${f(DECK.wispSunCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.wispSunCos[2])}, ${f(DECK.wispSunCos[3])}, toSunCos)) * inside * smoothstep(${f(DECK.wispEdge[0])}, ${f(DECK.wispEdge[1])}, mix(0.5, still, (1.0 - soft) * (1.0 - farRun)));
+  dens += wisp;
+  float wispPart = wisp / max(dens, 1e-4); // the wisps' share of the thin cloud here
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
   float mu = dot(d, uSunDir);
   float g = ${f(DECK.sunForward)};
@@ -307,6 +315,9 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // compass and not under the shower's own sheet.
   vec3 underSun = (sunOn * (${f(DECK.sunUnder)} * max(uSunDir.y, 0.0)) + zen * ${f(DECK.sunUnderSky)}) * (smoothstep(${f(DECK.sunUnderCos[0])}, ${f(DECK.sunUnderCos[1])}, toSunCos) * (1.0 - smoothstep(${f(DECK.sunUnderCos[2])}, ${f(DECK.sunUnderCos[3])}, toSunCos)) * smoothstep(${f(DECK.sunUnderUp[0])}, ${f(DECK.sunUnderUp[1])}, y) * (1.0 - thick));
   vec3 colBand = underSun + sunOn * lit * (${f(DECK.sunEven)} * (1.0 - farRun * ${f(DECK.farLitShut)}) * sunIn + ${f(DECK.sunPeak)} * 0.0795775 * fwd * sunBare) + under * mix(${f(DECK.bandUnder)}, 1.0, thick) + underEdge + zen * ${f(DECK.bandSkyShare)} * (1.0 - thick);
+  // The wisps hang at the layer's base: the low sun reaches them through the bank on its side and through the thin
+  // cloud again, so its light on them is the redder (wispLit), and the open sky over the gaps lights them too (wispSky).
+  colBand += (sunOn * (${f(DECK.wispLit)} * sunIn * sunIn) + zen * ${f(DECK.wispSky)}) * wispPart;
   // A mass is lit where little cloud stands between it and the sun: its own depth and two reads toward the sun.
   float a = skyMass(q + qs * ${f(DECK.probeKm[0])}, skyBank(p + s * ${f(DECK.probeKm[0])}), 0.5);
   float b = skyMass(q + qs * ${f(DECK.probeKm[1])}, skyBank(p + s * ${f(DECK.probeKm[1])}), 0.5);
@@ -366,7 +377,6 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // Where the bodies stand (the sun's side) the flat mass is gathered into them: a level sheet read where the low
   // sight line crosses it draws a level edge across the sky, so there its pattern reaches no pixel. What shades and
   // what hides is its mean cover (the bank's weight, no pattern) and the bodies' own depth along the sight line.
-  float gathered = bodies * sunSide;
   float meanMass = min(${f(massPeak)} * w, ${f(DECK.massCoverCap)}) * smoothstep(0.0, 0.25, w) * inside * w * massOpen;
   float flatMass = mix(mass, meanMass, gathered);
   float bandShade = 1.0 - ${f(DECK.bodyMassShade)} * bodies * mix(1.0 - exp(-mass * ${f(DECK.massDepth)} * slant), meanMass * (1.0 - exp(-${f(DECK.massDepth)} * slant)), gathered);

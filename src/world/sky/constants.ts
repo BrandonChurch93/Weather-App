@@ -201,6 +201,13 @@ export const DECK = {
   bodyTallKm: 2.0, bodySteps: 10, bodyDome: 0.14, bodySoftKm: 1.0, bodyAcrossKm: 30, bodyAlongKm: 30, bodyCover: 0.35, bodyRagged: 0.35, bodyPerKm: 8,
   bodyLit: 0.2, bodyShutPerKm: 1.0, bodyUnder: 0.3, bodySky: 2.6, bodyGlow: 0.01, bodyEven: 0.1, bodyProbeKm: 1.5, bodyRimKm: 0.1,
   bodyRing: 0.6, bodyRingKm: [15, 25] as readonly [number, number], bodyNearKm: [12, 20] as readonly [number, number], bodyFarKm: [16, 28] as readonly [number, number],
+  // The thin cloud among the bodies (the pictures' thin lit streaks low on the sun's side): a shallow sheet's small
+  // cells, by the fine field's steady read. wispEdge is the field's range from none to full: it starts at the field's
+  // mean (a half, which the long run and the blurred copy read, so they have none) and is wide, so a wisp has no hard
+  // edge. wispSunCos: they stand beside the sun's bearing, from the first pair in and out again over the second, where
+  // the bank is deep. wispLit: the sun's light on them, through the cloud twice; wispSky: the open sky's.
+  // All FITTED by eye and by the grid to the three pictures; no measurement is behind them.
+  wispDensity: 0.25, wispLit: 0.08, wispSky: 0.8, wispEdge: [0.5, 0.8] as readonly [number, number], wispSunCos: [0.9, 0.95, 0.955, 0.99] as readonly [number, number, number, number],
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
