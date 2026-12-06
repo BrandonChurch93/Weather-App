@@ -191,7 +191,7 @@ export const GLASS = {
   // line, not a pale band as wide as the join. lineTo: it stands only near the outline, whole to the first number of
   // walls in and gone by the second (the picture's fold where the dome meets the shoulder is bright for about 30 px
   // of Desktop 01 from the outline; a line along the whole crease read as a strut across the body).
-  fold: { reach: 2.5, sky: 1.0, sun: 1.0, lineM: 0.009, lineTo: [0.3, 1.4] },
+  fold: { reach: 2.5, sky: 0.4, sun: 1.0, lineM: 0.014, lineTo: [0.3, 1.2] },
   // melt: a crease inside the body (the lead's ruling of Dec 5, 2026, 5:15 PM MT: the approved front body is ONE
   // body with a scalloped outline and no upright line inside it; the outline's roundness, smoothK, was not moved by that ruling; see smoothK).
   // Where two lobes' faces meet and both are turned to the eye, the shading reads the face of a rounder join:
