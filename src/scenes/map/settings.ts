@@ -64,12 +64,11 @@ export const CLOUD_HEIGHT_SHARE = 0.45;
 export const CLOUD_DEPTH_SHARE = 0.5;
 
 /**
- * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's point on the slab
- * (`STORM_POINTS_DEG`, the table of the showcase day's one, in the table's order; the floor round R4 blockout, fault 12) and carries
- * `placed` true; a storm past the table's end has no point yet and has no cell (it stood in a row east of Denver's cloud, which on a
- * day of many storms ran past the slab's east edge: the lead's find on recorded day two, Dec 5, 2026, 5:26 PM MT). A cell is as wide
- * as this share of the cloud and this share of the cloud's width higher than it. With no
- * values one cell stands, so the frame is never without one for the builder. They are the Rain layer's alone (`CELL_LAYERS`): the approved
+ * The storm cells (SCREENS section 4: one over each warned storm), named stand-ins. Each stands over its storm's own point on the slab,
+ * which the values tell (`STORM_PLACE_VALUES`), and carries `placed` true; a storm whose place the values do not tell has no cell (such
+ * a storm stood in a row east of Denver's cloud, which on a day of many storms ran past the slab's east edge: the lead's find on
+ * recorded day two, Dec 5, 2026, 5:26 PM MT), and with no values there is no storm and no cell. A cell is as wide as this share of the
+ * cloud and this share of the cloud's width higher than it. They are the Rain layer's alone (`CELL_LAYERS`): the approved
  * pictures 10, 11 and 12 have no storm cell on Temperature, Wind or Cloud. Starting numbers, none measured.
  */
 export const CELL_LAYERS: readonly string[] = ['rain'];
@@ -79,7 +78,6 @@ export const CLOUD_LAYERS: readonly string[] = ['rain'];
 export const CELL_WIDTH_SHARE = 0.6;
 export const CELL_HEIGHT_SHARE = 0.9;
 export const CELL_OVER_CLOUD_SHARE = 0.1;
-export const CELLS_WITH_NO_VALUES = 1;
 
 /**
  * Denver's own point in degrees, east and north positive (the first place, `src/scenes/settings.ts`). The land's projection is
@@ -158,21 +156,15 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
 };
 
 /**
- * The storm's point for a city that carries a storm, degrees: its chip is anchored there, not on the city (the lead's D150). A table of
- * the showcase day's one, until the values give a storm's place. MEASURED from the lilac dot on approved Desktop 09 (961.5, 502) and
- * iPad 09 (888, 536): the two pictures put it 0.6 degrees of longitude apart, so this is the point between, 6.6 px from the one and 6.7
- * from the other. It stands whatever the day, which is the stand-in's shortfall: on a day with no storm Atlanta's chip is 0.3 degrees east.
- */
-/**
  * The storm's own place in the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT; names given to the values' builder the same hour):
  * `storm[<id>].lat` and `storm[<id>].lon`, degrees, east and north positive, and `storm[<id>].city`, the id of the city whose chip
- * carries the storm's words. A storm's cell stands at its lat and lon when both are finite numbers (`values.told` true); until the
- * values give them the table below stands in, and it goes when they do. The same three with no id (`storm.city`, `storm.lat`,
- * `storm.lon`) are the storm in view: that city's chip is anchored on the storm's point (`mapCityDeg`).
+ * carries the storm's words. A storm's cell stands at its lat and lon when both are finite numbers (`values.told` true), and nowhere
+ * when they are not. The same three with no id (`storm.city`, `storm.lat`, `storm.lon`) are the storm in view: that city's chip is
+ * anchored on the storm's point, the lilac dot on its leader (`mapCityDeg`; the lead's D150), and the close-up's spot on the Map
+ * stands there (`src/scenes/closeup.ts`). No table stands in for a storm's place: the one that did (`STORM_POINTS_DEG`, Atlanta's
+ * point read off approved Desktop 09 and iPad 09) went when the values gave the place (Dec 6, 2026).
  */
 export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as const;
-
-export const STORM_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = { 'atlanta-ga': { lat: 33.74, lon: -84.1 } };
 
 /**
  * The seen box (`values.seen` on `map.slab`, for the values' builder): the frame's edge is walked in this many steps a side, each
