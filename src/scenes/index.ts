@@ -142,6 +142,8 @@ export function stageFrame(given: SceneInput): WorldFrame {
     panels: input.panels ?? [],
     icons: input.icons ?? [],
     reducedMotion: input.reducedMotion ?? false,
+    // The leaving sky of a cross-over (O27) is the runtime's word and is handed through untouched; absent, the frame has no such field.
+    ...(input.skyFrom !== undefined ? { skyFrom: input.skyFrom } : {}),
   };
 }
 
