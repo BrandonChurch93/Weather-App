@@ -1,5 +1,7 @@
 // Named settings the instrument pages' stand-ins share. Starting numbers.
 
+import type { Layout } from '../core/config';
+
 /** A stand-in ring's depth as a share of its width. */
 export const RING_DEPTH_SHARE = 0.08;
 
@@ -34,6 +36,14 @@ export const ARROW_LENGTH_SHARE = 0.685;
 export const ARROW_THICK_SHARE = 0.012;
 export const ARROW_HEAD_LENGTH_SHARE = 0.13;
 export const ARROW_HEAD_WIDTH_SHARE = 0.098;
+/**
+ * Wind: where the arrow's middle (the ring's hub, which it turns about) stands east of the middle of the ring's outline, as a share of
+ * the ring's width. The pictures see the ring turned on Desktop and iPad, its near side at the right, so its hub is drawn west of its
+ * outline's middle; the stand-in ring faces the camera, so the arrow is moved and the ring is not. MEASURED on approved 04, about 4 px
+ * either way: Desktop the outline 610 to 1089 and the hub at 822 (27.5 px west of 849.5), iPad the outline 585 to 1080 and the arrow
+ * 635 to 972 (its middle 29 px west of 832.5), iPhone the ring face on (87 to 303) and the arrow about its middle.
+ */
+export const ARROW_HUB_EAST_SHARE: Readonly<Record<Layout, number>> = { desktop: -0.057, ipad: -0.058, iphone: 0 };
 
 /** Pressure (SCREENS R20): the needle stands straight up at this pressure, turns this many degrees an inch, and stops this far either way. */
 export const NEEDLE_UP_INHG = 29.92;
