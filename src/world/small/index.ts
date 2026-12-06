@@ -127,7 +127,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   const shape = where === 'title' ? MOON_SHAPES.title : where === 'box' ? MOON_SHAPES.box : scale === 'medium' ? MOON_SHAPES.ringMedium : MOON_SHAPES.ringSmall;
   const moon = (share: number, x: number, y: number, z: number): Piece => {
     // One form for every moon (D215 item 2): a clear crescent with a pale rim all round: a row of small masses just inside the outer outline and one just inside the inner.
-    const look = where === 'title' ? RIM_LIGHT.title : where === 'ring' && scale === 'medium' ? RIM_LIGHT.pearl : RIM_LIGHT.moon, middle = crescentMiddle(shape), at: Point[] = [];
+    const look = where === 'title' ? RIM_LIGHT.title : where === 'box' ? RIM_LIGHT.list : where === 'ring' && scale === 'medium' ? RIM_LIGHT.pearl : RIM_LIGHT.moon, middle = crescentMiddle(shape), at: Point[] = [];
     for (const [count, side] of [[look.outer, 1], [look.inner, -1]] as const) for (let k = 0; k < count; k++) {
       const u = (k + 0.5) / count, p = pointOn(middle, u), far = (MOON.arc + side * look.inset * crescentHalf(u, shape)) / MOON.arc;
       at.push([p[0] * far * spanM * share, p[1] * far * spanM * share]);
@@ -358,6 +358,16 @@ export function coreSide(sun: readonly [number, number, number]): { x: number; y
   const step = Math.round(((Math.atan2(-sun[1], -sun[0]) + (RING.core.turnDeg * Math.PI) / 180) / (2 * Math.PI)) * RING.core.turns), turn = (step / RING.core.turns) * 2 * Math.PI;
   return { x: Math.cos(turn), y: Math.sin(turn), step };
 }
+/** How far outside the tube's line the body at this place of the ring stands, in tube radii: the table's entry for its hour of the clock face (`RING.nightOut`, fitted to the pictures), 0 where the table has none. */
+export function nightOut(x: number, y: number, table: Readonly<Record<number, number>>): number {
+  const hours = RING.ticks.count / RING.ticks.every, hour = ((Math.round((Math.atan2(x, y) / (2 * Math.PI)) * hours) % hours) + hours) % hours;
+  return table[hour] ?? 0;
+}
+/** The way to the sun of light() in the ring's own plane, stepped as `coreSide` is, so a dress that follows it is one per step. */
+export function sunWay(sun: readonly [number, number, number]): { x: number; y: number; step: number } {
+  const step = Math.round((Math.atan2(sun[1], sun[0]) / (2 * Math.PI)) * RING.core.turns), turn = (step / RING.core.turns) * 2 * Math.PI;
+  return { x: Math.cos(turn), y: Math.sin(turn), step };
+}
 export function createHourRingDrawer(context: PartContext): PartDrawer {
   const shop = workshop(context), base = new Matrix4(), held = new Map<number, string>();
   let last: Readout[] = [];
@@ -373,11 +383,12 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
       // The ring's own tube is here as far as its fullest hour is: it clouds over and thins with them.
       const ringGrade: Grade | null = shown.length ? { glass: Math.max(...shown.map((one) => one.grade.glass)), here: Math.max(...shown.map((one) => one.grade.here)) } : null;
       const marks = pass.objects.filter((object) => object.values.mark === true).map((object) => ({ object, grade: gradeOf(object.arrival) })).filter((one): one is { object: WorldObject; grade: Grade } => one.grade !== null);
-      let tubeM = 0;
+      let tubeM = 0, middle: readonly [number, number] | null = null;
       if (hours.length > 1 && ringGrade) {
         // The ring's own tube and ticks: one rigid body of solid glass through the hours' middles, drawn first so the sculptures stand on it.
         const n = hours.length, cx = hours.reduce((s, o) => s + o.at.position[0], 0) / n, cy = hours.reduce((s, o) => s + o.at.position[1], 0) / n, cz = hours[0].at.position[2];
         const radius = Math.hypot(hours[0].at.position[0] - cx, hours[0].at.position[1] - cy);
+        middle = [cx, cy];
         // METHOD part 11: `full glass` on iPad, `light glass` on iPhone; bent by the tube's own radius, under the glass's floor (the world's builder's word, Dec 5, 2026, 7:38 AM MT).
         const grade = frame.format.layout === 'iphone' ? 'light' : 'full';
         tubeM = radius * RING.tubeShare;
@@ -389,17 +400,21 @@ export function createHourRingDrawer(context: PartContext): PartDrawer {
         lights.push({ centreM: [cx + Math.sin(turn) * radius * RING.runner.at, cy + Math.cos(turn) * radius * RING.runner.at, cz], radiusM: tubeM * RING.runner.radius, colour: [RING.runner.near, RING.runner.near, RING.runner.near] });
         if (pass.shared.near) enterNear(pass.shared.near, lights, held);
         const tubePx = heldPx((2 * tubeM * frame.camera.focalPx) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[2] - cz) || 1));
-        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => ringMesh(radius, tubeM, RING.steps, RING.sides), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.tubeBody), sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
-        // The tube's lit core and the ticks, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there; the ticks are in the same mesh.
-        const side = coreSide(pass.shared.light?.sunDirection ?? RING.core.sunWhenNone);
+        // The tube takes the sun by where it faces (settings: RING.tubeBody, RING.core.body): its body is one soft mass toward the sun, so the arc that looks to the sun is cream and the arcs that run along the light are clear; the ticks are of the wall's own glass.
+        const lightWay = pass.shared.light?.sunDirection ?? RING.core.sunWhenNone, sunny = sunWay(lightWay), toSun = radius * RING.tubeBody.at;
+        shop.plain(pass, `ring|${grade}|${Math.round(radius * MICRO)}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([ringMesh(radius, tubeM, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), ...RING.tube, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.tubeBody, [[sunny.x * toSun, sunny.y * toSun]]), sunEven: RING.tubeBody.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx, cy, cz));
+        // The tube's lit core, one draw over the tube (settings: RING.core): the core leans to the tube's side away from the light all round the ring (inner side on the arcs toward the light, outer side on the far arcs), as a rod of glass gathers its light there, and it is there as far as the tube runs across the light: two soft masses, toward the sun and away from it, none where the tube runs along the light.
+        const side = coreSide(lightWay), front = radius * RING.core.body.at, back = radius * RING.core.body.back;
         const near = (tubeM * RING.core.frontTubes) / (Math.hypot(frame.camera.position[0] - cx, frame.camera.position[1] - cy, frame.camera.position[2] - cz) || 1);
-        shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => merge([leanRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides), ringTicksMesh(radius, RING.ticks)]), arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.edgeCoverPx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.tubeBody.massTimes, RING.core.body), sunEven: RING.core.body.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near));
+        shop.plain(pass, `core|${grade}|${Math.round(radius * MICRO)}|${side.step}|${sunny.step}${gradeKey(ringGrade)}${movePx(ringGrade, tubePx)}`, () => leanRingMesh(radius, tubeM * RING.core.radius, tubeM * RING.core.off, side, RING.core.sharp, RING.steps, RING.sides), arrivalDress({ ...clearDress('medium'), blur: RING.core.blur, rim: RING.core.rim, rimThin: 1, edgeCoverPx: RING.core.edgeCoverPx, grade, floorM: Math.min(SMALL_GLASS.floorM, radius * RING.ticks.tube), milk: { ...milky(radius * RING.core.body.massTimes, RING.core.body, [[sunny.x * front, sunny.y * front], [-sunny.x * back, -sunny.y * back]]), sunEven: RING.core.body.sunEven } }, ringGrade, 2 * tubeM, tubePx), base.makeTranslation(cx + (frame.camera.position[0] - cx) * near, cy + (frame.camera.position[1] - cy) * near, cz + (frame.camera.position[2] - cz) * near));
       }
       for (const { object: hour, grade: at } of shown) {
         const [x, y, z] = hour.at.position, spanM = hour.box[0] * hour.at.scale[0];
         const dx = frame.camera.position[0] - x, dy = frame.camera.position[1] - y, dz = frame.camera.position[2] - z, far = Math.hypot(dx, dz), all = Math.hypot(dx, dy, dz) || 1, front = (tubeM * RING.frontTubes) / all;
-        base.makeTranslation(x + dx * front, y + dy * front, z + dz * front);
-        readout.push(shop.draw(pass, base, hour.id, typeof hour.values.code === 'string' ? hour.values.code : '', spanM, (spanM * frame.camera.focalPx) / far, 'ring', false, at));
+        // A clear night's body (the moon alone, the stars) stands outside the tube's line, as both pictures have it (settings: RING.nightOut, a table fitted to the pictures).
+        const code = typeof hour.values.code === 'string' ? hour.values.code : '', away = middle && (RING.nightOut.codes as readonly string[]).includes(code) ? (tubeM * nightOut(x - middle[0], y - middle[1], frame.format.layout === 'iphone' ? RING.nightOut.small : RING.nightOut.medium)) / (Math.hypot(x - middle[0], y - middle[1]) || 1) : 0;
+        base.makeTranslation(x + dx * front + (middle ? (x - middle[0]) * away : 0), y + dy * front + (middle ? (y - middle[1]) * away : 0), z + dz * front);
+        readout.push(shop.draw(pass, base, hour.id, code, spanM, (spanM * frame.camera.focalPx) / far, 'ring', false, at));
       }
       for (const { object: mark, grade: at } of marks) {
         const r = tubeM > 0 ? tubeM * RING.markTubes : (mark.box[0] * mark.at.scale[0] * RING.markShare) / 2;
