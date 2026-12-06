@@ -138,8 +138,21 @@ export const NIGHT_CLOUD = {
   // MEASURED on the approved I09 (the icon 385 px wide in the 600 px crop): the cloud 360 wide, its middle 12 left of and 55 under the icon's; the moon's outer circle 218 across (through its two horn tips and its left side), its middle 90 right of and 49 over the icon's.
   // The cloud is drawn a little smaller than that (0.9 for 0.935) so the moon's right horn stays inside the span.
   moonShare: 0.65, cloudShare: 0.9,
-  // TRIED and not kept (Dec 6, 2026, 9:58 AM MT, SEEN at dusk and at night): the cloud's white body at a half and at a fifth of I03's cover, to let the moon show through as in the picture. The moon did not show: the cloud's glass
-  // sees the scene behind the icons, not the icon's own moon, so the thinner body showed the dark sea and the cloud read as a grey slab. The cloud is I03's whole.
+  /** The cloud as the approved I09 has it, clear glass with a thick rim that lets the moon behind it show (the lead's ruling of Dec 6, 2026, 10:14 AM MT: "I09's cloud carries NO fill that hides: the
+   * moon is drawn first and the cloud's dress lets it through"). The cloud's glass reads the scene behind the icons, not the icon's own moon, so the moon shows by the cloud being less than whole:
+   * `opacity` is told to the glass with the cloud's forming (`GlassDress.arrival`'s third number; under 1 the world's dress blends the body over what is drawn before it). SEEN at 3x on Desktop's dusk
+   * and at night, at 0.5, 0.7 and 0.85 (LAB stills, 11:10 AM MT): at 0.85 the moon under the cloud is a dark grey shape, at 0.7 a dimmed one, at 0.5 it stands nearly as bright as beside the cloud, as
+   * the picture has it, and the cloud's two lines still read: 0.5. `coverShare`: the share of I03's white body kept (0.3: a grey fog in the outline; 0.08: a breath). `tube`: the rim, in times of
+   * I03's (`CLOUD.tube`): twice as wide (the picture's rim is about a twentieth of the cloud's width), its inner line `amountTimes` as bright, and no pale band between the lines (`bandShare` 0: with
+   * I03's 0.45 the wide rim was a flat pale blue band, a stencil, not glass). `sheen`: the sky's mirror image on its face, times Fresnel's own (at 3 and 6 the rim was flat pale blue).
+   * STILL NOT THE PICTURE'S, by eye: ours reads as two bright outlines with clear glass between, the picture's as a thick rolled rim with the sky's image in it and fine specks; the inner line's foot is
+   * wavy (it follows the masses), the picture's follows the outline. */
+  clear: { coverShare: 0.08, opacity: 0.5, tube: { amountTimes: 5, widthTimes: 2, bandShare: 0 }, sheen: 1.5 },
+  /** The moon as glass by the dress the family has (the same ruling, 2: "the dome mirrored on it, a thin bright rim, the body pale and clear, not white"): `lightShare` of I06's own light within
+   * (at 1 a flat white cut-out at dusk and a halo outside the body at night; at 0.25 a grey stone); `blur`: how little of the picture behind it the body keeps (I06's is 0.4); `rim`: the outline's
+   * bright line (I06's is 10); `sheen`: the dome's mirror image on its face, times Fresnel's own; `tubeAmount`: the clear rim's inner line (I06's is 4). By eye in four rounds of LAB stills at dusk and
+   * at night beside the approved I09 (10:56 to 11:10 AM MT). NOT BUILT: the warm light low in the moon where its lower horn meets the cloud (the ruling leaves it open). */
+  glass: { lightShare: 0.6, blur: 0.2, rim: 60, sheen: 6, tubeAmount: 8 },
   moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
@@ -690,7 +703,9 @@ export const PLACES = {
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
   I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
-  I09: { moon: [0.24, 0.16, -0.12], cloud: [-0.03, -0.14, 0.1] },
+  // MEASURED again on the approved I09 at its full 2816 px (Dec 6, 2026, 10:36 AM MT, +-10 px): the cloud's box 786 by 461; the moon's outer circle through its left side and both horn tips 470 across,
+  // its middle 0.28 cloud widths right of and 0.29 up from the cloud's middle. Ours stood 0.30 and 0.33: the moon comes down 0.035 of the span (0.16 to 0.125).
+  I09: { moon: [0.24, 0.125, -0.12], cloud: [-0.03, -0.14, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
 } as const;
