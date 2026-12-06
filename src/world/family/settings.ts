@@ -162,7 +162,7 @@ export const PLATE = {
   // approved Desktop 01's FRI at 3.4x and on the three layouts; the icons' stand is unmoved.
   // The lead's ruling of 9:10 AM MT, 5 ("one rolled lip that curves in toward the water, where ours is a fat round tube standing on the top"). SEEN at 1.7x beside the approved FRI and TODAY, nine lips: what made a tube of it was not
   // the bead's width but how far it stood over the top (the dish 0.026 to 0.036 of the width deep, its inner face upright). The lip is now one wide roll from the wall over its crown (`rimWidthShare` 0.055 to 0.10: the roll's radius is a
-  // third of the plate's thickness) that comes down to a shallow top (`dishDepthShare` 0.026 to 0.012, the icons' stand's own depth) and turns in less (`lipTurnDeg` 170 to 130). At 0.135 the roll took half the side and the top
+  // third of the plate's thickness) that comes down to a shallow top (`dishDepthShare` 0.026 to 0.012, the icons' stand's own depth) and turns in less (`lipTurnDeg` 170 to 125: at 130 the hollow between the roll and the top was 0.0013 of the width, near a crease, and SEEN at 8x as a row of dark dots along the far rim's inner edge; at 125 it is 0.016 and the dots are gone). At 0.135 the roll took half the side and the top
   // face grew small; at 0.16 the wall under it broke into a band.
   rimWidthShare: 0.10, dishDepthShare: 0.012, ringAtShare: 0.11,
   edgeCoverPx: 0,
@@ -171,7 +171,7 @@ export const PLATE = {
    * past its crown by `lipTurnDeg` and then hollows into the dish by a round of its own, with no crease (the crease stood as a dashed dark line round the inside of the rim
    * at 3x); the dish is deeper for it (`dishDepthShare` 0.012 to 0.03). The icons' stand is unmoved: they stand `standDepthShare` of the width under the rim's crown, as before.
    */
-  lipTurnDeg: 130, standDepthShare: 0.012,
+  lipTurnDeg: 125, standDepthShare: 0.012,
   /** The foot's rounding radius as a share of the thickness. */
   // The lead's order of Dec 6, 2026, 4:47 AM MT, A: at the stage's thickness of 0.15 the foot's rounding of 0.45 and the rim's bead left a flat wall of 0.019 of the width; the foot's rounding is smaller (0.45 to 0.3) so the wall has room for its rounds.
   footRoundShare: 0.3,
