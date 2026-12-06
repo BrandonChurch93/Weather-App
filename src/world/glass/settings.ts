@@ -190,6 +190,19 @@ export const GLASS = {
   // row the round face comes in from and to the turn openOneRow, where a lobe of another row stands, from open.
   // Starting numbers, by eye against the approved close-up.
   melt: { roundM: 0.05, reach: 1.5, open: [0.3, 0.6], openOneRow: [0, 0.3], row: [0.27, 0.34], share: 1, lines: 1 },
+  // innerRim (the lead's ruling of Dec 5, 2026, 8:44 PM MT: with the joins round and no seam the body read as one
+  // smooth pillow; the approved reads as clear bubbles pressed together, each lobe's own rim seen through the clear
+  // body as a thin bright line, no dark band beside it, no step in the vapour where it crosses). The line comes from
+  // the lobes' own shapes where the view ray grazes them, not from the joined surface, so smoothK keeps the outline
+  // and the lines keep the bubbles. front: the lobes of the front row, joined as the body is, so their rim is ONE
+  // long arc and no disc cuts another; back: the lobes behind whose own rim shows (the dome's foot), each alone.
+  // widthM: the line's whole width inward from the graze, peak the share of it where it is brightest (a crisp outer
+  // edge, a soft tail inward); sky, sun: its shares of the sky's and the sun's line; backShare: a back lobe's line
+  // against the front's; overMass: the share of a back lobe's line the vapour before it takes off; in: the line
+  // comes in from and to this many walls inside the whole body's outline (at the outline the wall's own lines stand).
+  // behindFront: the share of a back lobe's line left where the front row stands before it. Starting numbers, by
+  // eye against the approved close-up.
+  innerRim: { front: [4, 5, 6], back: [0], widthM: 0.007, peak: 0.25, sky: 2.2, sun: 1.0, backShare: 0.8, overMass: 0.7, behindFront: 0, in: [1.2, 2.4] },
   seamFace: 0.6, // the share by which a seam's wall takes the face's light as the face just past the second line does (0: the wall stays clear, a dark sliver)
   seamThrough: 1, // the share of a seam's wall that shows straight through to what is behind and is not thrown back (1 all)
   // seamMass: a seam of the large cloud that stands before the mass. wall: the share of the mass's cover the seam's
