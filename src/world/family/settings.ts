@@ -121,7 +121,11 @@ export const PLATE = {
   // Dec 6, 2026, 12:55 AM MT, a fault of this builder's own (in tree 31 with `71b4325f`): with `edgeFootShare` 80 the glass's blend at the wall's foot was `edgeLight` times 80 = 3.2, past 1, so it no longer
   // mixed toward the edge's light but ran past it; at night, where that light is darker than what shows through the slab, the wall went under zero and drew black (MEASURED on the night still: the wall's
   // darkest row 0, tree 31 `cabb82f8` 60 to 69). The foot's share is held so the blend is 1 at most: `edgeLight` times `edgeFootShare` <= 1 (tests/family-moon.test.ts holds it).
-  edgeLight: 0.7, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
+  // The lead's order of Dec 6, 2026, 3:02 AM MT, item 2 (the wall toward the picture's: a dark roll under the rim, a teal band, two warm places), with the glass's four slab options of tree 33 (`slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). MEASURED down a 6 px column at SAT's middle on Desktop: the picture's roll 22-31, 21-27, 23-32 and its wall 63-68, 87-93, 103-119; ours with these numbers 8, 20, 41 and 49-63, 69-87, 102-120. The wall's blend up (`edgeLight` 0.7 to 0.9), its own fill on the zenith's light (`edgeFill`), the band just under the rim's line (`edgeBand`), fine points inside (`sparkle`: a tenth of the amounts the world's builder found far too strong).
+  edgeLight: 0.9, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
+  edgeFill: [8.0, 0.6, 0.0] as [number, number, number], edgeBand: { share: 0.85, tilt: 0.15, width: 0.07 },
+  /** The points in the slab's body: `cellShare` of the plate's width a cell, `depthShare` of its thickness the depth they are read at; the rest as the glass's `slabSparkle` names them. */
+  sparkle: { amount: 0.06, sky: 0.4, cellShare: 1 / 60, share: 0.5, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 0.4 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
@@ -130,14 +134,16 @@ export const PLATE = {
    */
   // The 9:43 PM order, (a) (the two lines warm and brightest at the front, fading round the back): `backShare` is the share of the line left where the edge looks away from the eye, `warm` the share of light()'s
   // horizon and sun the line adds of its own colour (the glass's `slabLine.backShare`, `slabLine.warm`; both default to the even, uncoloured line). By eye at the pairs' size.
-  line: { share: 1.5, tilt: 0.7, width: 0.1, footTilt: -0.75, backShare: 0.15, warm: 0.5 },
+  // Order of 3:02 AM MT, item 2: the rim's line thinner to the eye (`share` 1.5 to 0.5: it stood blue white where the picture has the dark roll) and the sun's own light on the two lines, brightest on the sun's side with a second place a turn away (`sunSide`).
+  line: { share: 0.5, tilt: 0.7, width: 0.1, footTilt: -0.75, backShare: 0.15, warm: 0.5, sunSide: { amount: 80, tight: 12, also: { share: 0.7, turnDeg: 100 } } },
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
    * (MEASURED, lead's piece 6: I01 top (71, 86, 125), wall (38, 75, 116); I12 top (85, 106, 139), wall (44, 68, 82);
    * approved Desktop 01, mean of the seven: top 2.75, wall 1.37, rim line 3.46 times the sea beside). A starting number.
    */
-  tintAcross: [0.03, 0.015, 0.0],
+  // Order of 3:02 AM MT, item 2: the wall teal as the picture's (red and some blue taken along the chord: [0.03, 0.015, 0] to [0.25, 0, 0.2]).
+  tintAcross: [0.25, 0.0, 0.2],
   ripple: { slope: 0.07, waveShare: 0.3, reachShare: 0.45 },
   /**
    * The lead's D199 (the plate as clear wet glass, the 8 drops by formula, no draw more): eight drops standing on the
