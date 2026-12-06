@@ -50,6 +50,9 @@ import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning'
  *   column of light over the foot. MEASURED Dec 6: the image the water gives is about 200 px wide of 2816 with
  *   straight sides whatever the source's width (its column reads a blurred copy of the mirror), where the
  *   picture's is a broken streak 70 to 150 px wide: the width is the water's read, not these numbers.
+ *   `footWide` 1 and `footGain` 5 (they were 0.3 and 10) are the water's ask of Dec 6, 2026, 2:20 PM MT: once the
+ *   water reads the image tight in a box round the foot, its bars need the glare at its own width and tall in the
+ *   mirror's pass, at half that gain (STATED by the water's builder from its trial b5; not drawn here).
  * - `light`: the channel's own light in light() (the lead's order of 12:25 PM MT, Dec 6: nothing stood along the
  *   channel between the heart in the cloud and the foot on the water, so the rain beside the bolt at mid height took
  *   almost nothing). `places`: how many falling places of light stand on the main line; `span`: between which
@@ -85,7 +88,7 @@ export const BOLT = {
   glow: [1.1, 0.7, 1.8] as const,
   growS: 2 / 60,
   foot: { reach: 0.06, flat: 1.0, bow: 3, light: [4.0, 3.5, 5.6] as const, hot: 0.8, from: 0.999 },
-  image: { glowPx: 78, core: 0.026, gain: 2, glow: 0.3, footGain: 10, footWide: 0.3, footTall: 8 },
+  image: { glowPx: 78, core: 0.026, gain: 2, glow: 0.3, footGain: 5, footWide: 1, footTall: 8 },
   light: { places: 2, span: [0.3, 0.9] as const, radius: 0.15, share: 0.6 },
 } as const;
 
