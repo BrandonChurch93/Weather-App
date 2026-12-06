@@ -22,6 +22,7 @@
 // (`failed` in its `info()`) and draws nothing.
 import type { AppConfig, Layout } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import { createLiveClock } from '../../core/liveClock';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
 import { BEATS_PER_BAR } from '../../core/settings';
 import { parseFieldsMeta, type FieldGrid } from '../../data/fields';
@@ -72,7 +73,7 @@ export interface MapLandReaders {
 }
 
 /** What the stage gives the land's drawer, and the read ahead the world asks of it (`PartDrawer.ahead`, src/world/index.ts). */
-export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came'>> {
+export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came' | 'clock'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
   /**
@@ -182,8 +183,11 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     return bytes;
   };
 
+  // The app's one live clock for the land's budget of slices (src/world/land/budget.ts), made when a live frame first reads it: never on a capture page.
+  let live: ReturnType<typeof createLiveClock> | null = null;
   return {
     read,
+    clock: { seconds: () => (live ??= createLiveClock()).seconds() },
     ahead(frame) {
       // The frame is drawn: the share the land said is that frame's alone. A frame with no slab is told nothing.
       share = 1;
