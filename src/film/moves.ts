@@ -84,3 +84,11 @@ export function moveAt(frame: number): FilmMove | null {
   }
   return null;
 }
+
+/**
+ * The motion bars a move is over at, where the film itself wrote its length: `startedAtBars + lengthBeats / 4`.
+ * Null where the motion table writes the length; the app then says when the move has ended (`info().move`).
+ */
+export function moveEndBars(move: Pick<FilmMove, 'startedAtBars' | 'lengthBeats'>): number | null {
+  return move.lengthBeats === null ? null : move.startedAtBars + move.lengthBeats / 4;
+}
