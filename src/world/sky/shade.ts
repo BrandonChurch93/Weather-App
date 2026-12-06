@@ -37,6 +37,8 @@ float shadeBlockAway(vec4 r, float pool){
 // The field's three numbers from the blocks' needs: the depth at the frame's top, the pool's size, the horizon's depth
 // as a share of the top's. The top is as deep as the deepest need and no deeper; the horizon is the least depth that
 // leaves every block its own need at its lower edge, where the field over it is least.
+// No need counts for more than the frame's own depth (uSoftShadeDepth, the stage's: config look.shade.depthMost by
+// day, falling to 0 with the sun): the pool takes no more of a place than that.
 vec3 shadeFit(float needs[SHADE_BLOCKS_MOST]){
   float pool = ${f(SHADE_FORM.poolMost)};
   for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
@@ -46,7 +48,7 @@ vec3 shadeFit(float needs[SHADE_BLOCKS_MOST]){
   float counted[SHADE_BLOCKS_MOST];
   float top = 0.0;
   for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
-    counted[j] = j < uSoftShadeBlockCount ? needs[j] * clamp(shadeBlockAway(uSoftShadeBlocks[j], pool) / ${f(SHADE_FORM.countFrom)}, 0.0, 1.0) : 0.0;
+    counted[j] = j < uSoftShadeBlockCount ? min(needs[j], uSoftShadeDepth) * clamp(shadeBlockAway(uSoftShadeBlocks[j], pool) / ${f(SHADE_FORM.countFrom)}, 0.0, 1.0) : 0.0;
     top = max(top, counted[j]);
   }
   float low = 0.0;
@@ -57,6 +59,16 @@ vec3 shadeFit(float needs[SHADE_BLOCKS_MOST]){
     }
   }
   return vec3(top, pool, top > 0.0 ? clamp(low / top, 0.0, 1.0) : 1.0);
+}
+// The pool's level (the lead's word of 2:55 PM MT, Dec 6, 2026: the pool has the oval's ceiling by place): the light
+// an asking block's brightest place is left with (its need held to the frame's depth, as in shadeFit), the lowest of
+// the blocks'; one over it as q / (1 + q), 0 with no need.
+float shadePoolOver(float needs[SHADE_BLOCKS_MOST], float lights[SHADE_BLOCKS_MOST]){
+  float over = 0.0;
+  for(int j = 0; j < SHADE_BLOCKS_MOST; j++){
+    if(j < uSoftShadeBlockCount && needs[j] > 0.0) over = max(over, 1.0 / max(lights[j] * (1.0 - min(needs[j], uSoftShadeDepth)), 1e-6));
+  }
+  return over / (1.0 + over);
 }
 // The oval from the blocks' needs (a frame wider than tall): the left side's depth and the right's (each the straight
 // fall whose eighth power keeps what the side's deepest need keeps: never deeper than the need), each side's fall as
@@ -122,7 +134,7 @@ export function shadeFit(shade: WorldShade, form: ShadeForm, needs: readonly num
     pool = Math.min(pool, SHADE_FORM.poolMost + (own - SHADE_FORM.poolMost) * smooth(0, SHADE_FORM.needSoft, needs[j] ?? 0));
   });
   pool = Math.min(Math.max(pool, SHADE_FORM.poolLeast), SHADE_FORM.poolMost);
-  const counted = shade.blocks.map((block, j) => (needs[j] ?? 0) * Math.min(Math.max(shadeBlockAway(form, block.rect, pool) / SHADE_FORM.countFrom, 0), 1));
+  const counted = shade.blocks.map((block, j) => Math.min(needs[j] ?? 0, shade.depth) * Math.min(Math.max(shadeBlockAway(form, block.rect, pool) / SHADE_FORM.countFrom, 0), 1));
   const top = Math.max(0, ...counted);
   let low = 0;
   shade.blocks.forEach((block, j) => {
@@ -153,4 +165,15 @@ export function shadeFitSides(shade: WorldShade, form: ShadeForm, needs: readonl
   });
   const straight = (need: number) => 1 - Math.pow(Math.max(1 - need, KEPT_LEAST), 1 / SIDE_STOPS);
   return { left: straight(left), right: straight(right), leftFallPx: fallLeft * form.sideFallPx, rightFallPx: fallRight * form.sideFallPx, overLeft, overRight, ovalPx: SHADE_FORM.ovalUp * form.y };
+}
+
+/**
+ * One over the pool's level: the light an asking block's brightest place is left with, the lowest of the blocks'
+ * (0: no block asks), each need held to the frame's depth. No place of the frame is brought under that level
+ * (`shadeSceneAt`'s `over`). `shadePoolOver` of the chunk before its q / (1 + q).
+ */
+export function shadePoolOver(needs: readonly number[], lights: readonly number[], depth: number = 1): number {
+  let over = 0;
+  needs.forEach((need, j) => { if (need > 0) over = Math.max(over, 1 / Math.max((lights[j] ?? 0) * (1 - Math.min(need, depth)), 1e-6)); });
+  return over;
 }
