@@ -1008,3 +1008,26 @@ MEASURED by the model (`tests/shade.test.ts`), the largest change of the field b
 On a ground of 200 levels of 255 the curve's own is 0.4 of a level a device px on Desktop and 0.5 on iPhone: no step. In a gap of 39 px it is 1.9 levels a device px on Desktop: no step, but a fall that short may be seen as the box's side. That is the price of type that stands near the sculpture, and by the ruling the picture pays it and not the type; the gaps of the interface's own blocks are owed once it gives them.
 
 Left: the drawers' reading of it (the sky's and the water's first, by the lead's order); the interface's blocks; the proof on the seven kinds by day (4.5 to 1 at the 95th percentile of the ground, R45) and the setting of the three rows by it; a keep-out for another screen's subject (none is staged today: `now.sculpture` alone); in a change of kind the depth steps with the kind, which is the mover's to ease.
+
+## 29. Q47, the seven small bodies on the way from the close-up to the screen: a stagger (Dec 6, 2026, 5:00 AM MT)
+
+Fault 100, the lead's order of 4:20 AM MT: over the film's frames 5829 to 5897 (the pull back from the bow's landing, beat 43.3, to the cue of Desktop Now; the film hands the close view's share 1 - swell(u)) the row's bodies arrive one after another. A body is a platform and the icon over it; they carry one arrival.
+
+`smallBodyAt(share, index, count)` (`src/scenes/closeup.share.ts`), with `CLOSEUP_BODIES = { absentFrom 0.95, wholeTo 0.05, stagger 0.5 }` (`src/scenes/closeup.settings.ts`): the body `index` starts `stagger x (absentFrom - wholeTo) x index / (count - 1)` of the share after the first and forms over the rest of the way, by `form` (the vapour gathers over the first half of its own way, the glass clears over the second; opacity 1 throughout). With seven: a body starts 0.075 of the share after the one before it and forms over 0.45. Not staged before its turn, whole (no `arrival`) after it. The three numbers a body is drawn by are `arrival.glass`, `arrival.vapour` and `arrival.opacity`; the stage writes them on every frame, and whether they are drawn is the drawer's (the family's dress, where it names `arrival`).
+
+MEASURED by the model (`tests/closeup-share.test.ts`), film frames, the seven in the row's order (the first day first):
+
+| body | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| first seen (vapour over 0) | 5839 | 5845 | 5849 | 5853 | 5857 | 5860 | 5864 |
+| the glass begins to clear | 5853 | 5857 | 5860 | 5864 | 5867 | 5870 | 5874 |
+| whole | 5863 | 5867 | 5870 | 5874 | 5878 | 5882 | 5888 |
+
+The row's first frame and its last are the ones it had before the stagger (5839, 5888: nine frames before the cue). Before it the fourteen were first seen at 5839, their glass began at 5864 and they were whole at 5888, all at once. On iPhone's row of five the same rule runs over five. Start numbers: the stagger's share and the order are for the lead to rule by the picture.
+
+What the eye finds on the look (Dec 6, 2026, 5:18 AM MT; `out/looks/stage/`, "small bodies one after another", Desktop, thunderstorm, film frames 5853 to 5878 drawn by the film's law, before = a build of tree 33 `28f2d41e`, after = a build of `e918e75e`), MEASURED by looking:
+
+- Before: the frame's lower band is empty at 5853, 5857 and 5860, and at 5864 every body in the frame stands there whole, all at once.
+- After: one body at 5857, two at 5860, three and an edge at 5864, then one more every three or four frames; the seventh is in at 5874 and the two rows are alike at 5874 and 5878.
+- The fault that stays: each body still comes whole at its turn. The stagger moved one pop of seven into seven pops of one. The three numbers reach the family as `{ glass, vapour, opacity }`, and the family's `here` draws a body whole once `opacity x glass` is over 0, so the forming itself is not seen. It needs the dress to name `arrival` (the world's `dress.arrival(glass, vapour, opacity)`, in tree 33 with `703e2857`): the next head.
+- The first body (the first day) is outside the frame's left edge until 5864, so its turn is not seen; the first seen arrival is the second body's, cut by the frame's lower edge at 5857.

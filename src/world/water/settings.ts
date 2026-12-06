@@ -408,7 +408,12 @@ export const WATER = {
   // steps are the fine waves' push shredding a thin bright line row by row. `plateImageSoft` is the share of the
   // long waves alone (the slope the column is moved by, `columnLevel`) in the push of a plate's tight image; the
   // rest is the whole slope. 0: the old read, to the bit. The sky's and the column's reads are not touched.
-  plateImageSoft: 0.8,
+  // kit/FAULTS.md 107, the toothed fringe under a plate's image (the lead, Dec 6, 4:54 AM MT). By trial on Desktop
+  // frame 240 at 3x: the fifth of the fine waves that 0.8 left in the push broke the image of the plate's far lit
+  // rim, a line one texel of the mirror thick, into teeth; with the long waves alone (1) the rim's image is one
+  // thin line. Tried beside it and not taken: the plate's mark softer (plateMark from 0), which lets a body's edge
+  // bleed; the image's rows spread up and down by a texel, which turns the line into beads.
+  plateImageSoft: 1,
   // The mirrored picture is read at a place moved by the slope. A slope turns the mirrored ray by twice itself, but
   // the picture moves by that angle only for a thing far behind the water point: for a thing that stands L behind a
   // point t from the eye it moves by L / (t + L) of it. The things in the mirror stand at two depths, the plates'

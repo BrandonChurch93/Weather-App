@@ -135,7 +135,6 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const share = closeupAsked(format) ? closeupShare(format) : 0;
   const close = share > 0 ? restCamera(config, format, closeupRest(config, sculpture), kind.headingDeg) : null;
   if (close && share >= 1) return { camera: close, air, objects };
-  const body = smallBodyAt(share);
 
   // The hour ring (iPad and iPhone): an upright circle facing the camera, in front of the sculpture, solved from where it is seen (MOTION 12.3).
   const seen = camera.ring[layout].seen;
@@ -182,7 +181,10 @@ export function stageNow(input: SceneInput, spec: NowKind): Staged {
   const columns = weekColumns(format, count);
   const framing = ringFraming(config, format);
   const rowMPerPx = metresPerPx(config, layout, plates.distanceM * nearer);
-  for (let index = 0; body.staged && index < count; index += 1) {
+  for (let index = 0; index < count; index += 1) {
+    // Each body of the row arrives in its own turn (`smallBodyAt`): not staged before it, whole after it.
+    const body = smallBodyAt(share, index, count);
+    if (!body.staged) continue;
     const x = columns ? ((columns[index] - framing.shiftX) / framing.scale - rest.axisX) * rowMPerPx : middle + (index - (count - 1) / 2) * plates.pitchM * nearer;
     const phase = index / count;
     // The lens's lean taken back (settings.ts, `PLATE_SHEAR_SHARE`): the group's middle across the camera's axis over its depth along it.
