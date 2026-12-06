@@ -93,18 +93,18 @@
                 "startTime": "2026-01-16T06:00:00-07:00",
                 "endTime": "2026-01-16T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 31,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 10
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/day/sct?size=medium",
+                "shortForecast": "Partly Sunny",
+                "detailedForecast": "Partly Sunny, with a high near 31. Light wind around 6 mph."
             },
             {
                 "number": 4,
@@ -112,18 +112,18 @@
                 "startTime": "2026-01-16T18:00:00-07:00",
                 "endTime": "2026-01-17T06:00:00-07:00",
                 "isDaytime": false,
-                "temperature": 24,
+                "temperature": 14,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 10
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/night/sct?size=medium",
+                "shortForecast": "Partly Cloudy",
+                "detailedForecast": "Partly Cloudy, with a low around 14. Light wind around 6 mph."
             },
             {
                 "number": 5,
@@ -131,18 +131,18 @@
                 "startTime": "2026-01-17T06:00:00-07:00",
                 "endTime": "2026-01-17T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 38,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 5
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/day/skc?size=medium",
+                "shortForecast": "Sunny",
+                "detailedForecast": "Sunny, with a high near 38. Light wind around 6 mph."
             },
             {
                 "number": 6,
@@ -150,18 +150,18 @@
                 "startTime": "2026-01-17T18:00:00-07:00",
                 "endTime": "2026-01-18T06:00:00-07:00",
                 "isDaytime": false,
-                "temperature": 24,
+                "temperature": 17,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 5
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/night/skc?size=medium",
+                "shortForecast": "Clear",
+                "detailedForecast": "Clear, with a low around 17. Light wind around 6 mph."
             },
             {
                 "number": 7,
@@ -169,18 +169,18 @@
                 "startTime": "2026-01-18T06:00:00-07:00",
                 "endTime": "2026-01-18T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 44,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 5
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/day/skc?size=medium",
+                "shortForecast": "Sunny",
+                "detailedForecast": "Sunny, with a high near 44. Light wind around 6 mph."
             },
             {
                 "number": 8,
@@ -188,18 +188,18 @@
                 "startTime": "2026-01-18T18:00:00-07:00",
                 "endTime": "2026-01-19T06:00:00-07:00",
                 "isDaytime": false,
-                "temperature": 24,
+                "temperature": 21,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 5
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/night/skc?size=medium",
+                "shortForecast": "Clear",
+                "detailedForecast": "Clear, with a low around 21. Light wind around 6 mph."
             },
             {
                 "number": 9,
@@ -207,18 +207,18 @@
                 "startTime": "2026-01-19T06:00:00-07:00",
                 "endTime": "2026-01-19T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 47,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 10
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/day/sct?size=medium",
+                "shortForecast": "Partly Sunny",
+                "detailedForecast": "Partly Sunny, with a high near 47. Light wind around 6 mph."
             },
             {
                 "number": 10,
@@ -231,13 +231,13 @@
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 10
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/night/sct?size=medium",
+                "shortForecast": "Partly Cloudy",
+                "detailedForecast": "Partly Cloudy, with a low around 24. Light wind around 6 mph."
             },
             {
                 "number": 11,
@@ -245,18 +245,18 @@
                 "startTime": "2026-01-20T06:00:00-07:00",
                 "endTime": "2026-01-20T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 40,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 50
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
+                "icon": "https://api.weather.gov/icons/land/day/snow,50?size=medium",
                 "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "detailedForecast": "Snow, with a high near 40. Light wind around 6 mph. Chance of precipitation is 50%."
             },
             {
                 "number": 12,
@@ -264,18 +264,18 @@
                 "startTime": "2026-01-20T18:00:00-07:00",
                 "endTime": "2026-01-21T06:00:00-07:00",
                 "isDaytime": false,
-                "temperature": 24,
+                "temperature": 22,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 30
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
+                "icon": "https://api.weather.gov/icons/land/night/snow,30?size=medium",
                 "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "detailedForecast": "Snow, with a low around 22. Light wind around 6 mph. Chance of precipitation is 30%."
             },
             {
                 "number": 13,
@@ -283,18 +283,18 @@
                 "startTime": "2026-01-21T06:00:00-07:00",
                 "endTime": "2026-01-21T18:00:00-07:00",
                 "isDaytime": true,
-                "temperature": 30,
+                "temperature": 33,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 15
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/day/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a high near 30. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/day/sct?size=medium",
+                "shortForecast": "Partly Sunny",
+                "detailedForecast": "Partly Sunny, with a high near 33. Light wind around 6 mph."
             },
             {
                 "number": 14,
@@ -302,18 +302,18 @@
                 "startTime": "2026-01-21T18:00:00-07:00",
                 "endTime": "2026-01-22T06:00:00-07:00",
                 "isDaytime": false,
-                "temperature": 24,
+                "temperature": 15,
                 "temperatureUnit": "F",
                 "temperatureTrend": null,
                 "probabilityOfPrecipitation": {
                     "unitCode": "wmoUnit:percent",
-                    "value": 80
+                    "value": 15
                 },
                 "windSpeed": "6 mph",
                 "windDirection": "NE",
-                "icon": "https://api.weather.gov/icons/land/night/snow,80?size=medium",
-                "shortForecast": "Snow",
-                "detailedForecast": "Snow, with a low around 24. Light wind around 6 mph. Chance of precipitation is 80%."
+                "icon": "https://api.weather.gov/icons/land/night/sct?size=medium",
+                "shortForecast": "Partly Cloudy",
+                "detailedForecast": "Partly Cloudy, with a low around 15. Light wind around 6 mph."
             }
         ]
     }

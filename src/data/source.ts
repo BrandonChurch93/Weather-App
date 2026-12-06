@@ -27,7 +27,7 @@ import { SEARCH_FROM_LETTERS, SEARCH_ROWS, parsePlaces, placeAt, placeId, search
 import { writeClock, writeHour, writeWeekday, writeWeekdayShort } from './units';
 import { STATE_NAMES, stateName } from './states';
 import { SHOWCASE_DAY, kindFolder, shippedPlaces, shippedReader, shippedStateLines } from './shipped';
-import { headlineCities, mapReadOf } from './mapWords';
+import { STEP_LAYER_OF, headlineCities, mapReadOf, mapStepsOf, mergedSteps, viewKey, type MapSeen, type MapSteps, type StepLayer } from './mapWords';
 import { parseStateLines, type StateLines } from './regions';
 
 /** Where recorded days sit, from the root of the build that holds them. */
@@ -105,11 +105,19 @@ export interface SourceOptions {
   opened?: () => readonly string[];
 }
 
+/** The Map's view, as the frame hands it: `MapView` of `src/app/mapView.ts`, whose box may be left out. */
+export type MapView = MapSeen;
+
 export interface Source {
   /** Resolves when the values of this address have arrived (or cannot). Never rejects. In Live it needs the instant, and resolves after the round of calls it starts or finds running. */
   load(address: Readonly<Address>, worldMs?: number): Promise<void>;
-  /** The values of the address at the instant, at once: empty and `loading` until they arrive. */
-  values(address: Readonly<Address>, worldMs: number): SourceValues;
+  /**
+   * The values of the address at the instant, at once: empty and `loading` until they arrive. `view` is the Map's
+   * view (D71): the layout's name and the box the frame sees in degrees, by which the `map.*` words and the cities
+   * of `ids('city')` are those of the map the visitor sees. A view with a layout and no box is the whole country
+   * with that layout's forms; left out or null, the whole country with the desktop's.
+   */
+  values(address: Readonly<Address>, worldMs: number, view?: MapView | null): SourceValues;
   /** The same values for a scene, or null until they have arrived: a scene then stages from the config's own figures. */
   scene(address: Readonly<Address>, worldMs: number): SceneValues | null;
   /** Calls back each time values arrive or change. Gives the call that ends it. */
@@ -148,7 +156,7 @@ export interface Source {
   locate(worldMs: number): Promise<'here' | 'location-off' | 'outside-us' | 'source-down'>;
 }
 
-type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number } | { failed: string };
+type Held = { way: Way; id: string | null; raw: RawSet; values: SetValues; fetchedMs: number | null; made?: SetOptions; fields?: unknown; steps?: 'asked' | 'read'; map?: 'asked' | 'radar' | 'rain-map' | null; mapMs?: number; stepReader?: (layer: StepLayer) => Promise<MapSteps | null>; stepLayers?: readonly StepLayer[] } | { failed: string };
 
 /** Live: the warnings are asked again every 60 seconds (3.1). */
 export const ALERTS_REFRESH_MS = 60 * 1000;
@@ -311,6 +319,20 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     }
   };
 
+  /** FIELDS of a set in a folder at the steps after NOW, one layer at the headline cities (7.6): what a chip shows at a step other than 0. Only the pictures the folder holds are read. */
+  const mapStepsFor = async (raw: RawSet, folder: string, readJson: ReadJson, readBytes: ((address: string) => Promise<Uint8Array | null>) | null, layer: StepLayer) => {
+    if (readBytes === null) return null;
+    try {
+      const manifest = parseManifest(raw.manifest, raw.files);
+      const index = (await readJson(`${folder}/fields/index.json`)) as { families?: Record<string, unknown> } | null;
+      if (manifest.instantMs === null || !index?.families?.forecast) return null;
+      const cities = headlineCities(manifest.places.filter((place) => place.saved !== false), (await gazetteer) ?? null);
+      return await mapStepsOf(cities, [layer], manifest.instantMs, (file) => readJson(`${folder}/fields/${file}`), (file) => readBytes(`${folder}/fields/${file}`));
+    } catch {
+      return null;
+    }
+  };
+
   /** The key in force: a recorded day that has no folder falls back as 1.3 says. */
   const keyOf = (address: Readonly<Address>): string => {
     const key = setKeyOf(address);
@@ -327,7 +349,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       return;
     }
     const made: SetOptions = { gazetteer: await placesFor(raw), pressureSteps: await stepsFor(raw, folder, shipped, options.shippedBytes ?? null), stormWinds: await windsFor(raw, folder, shipped, options.shippedBytes ?? null), mapRead: await mapFor(raw, folder, shipped, options.shippedBytes ?? null) };
-    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null });
+    held.set(key, { way: 'showcase', id: null, raw, values: setValues(raw, 'showcase', made), made, fields: await shipped(`${folder}/fields/index.json`).catch(() => null), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw, folder, shipped, options.shippedBytes ?? null, layer) });
   }
 
   async function readRecorded(key: string, id: string): Promise<void> {
@@ -369,7 +391,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
         stormWinds: await windsFor(raw, folder, real, bytes, 'recorded'),
         mapRead: await mapFor(raw, folder, real, bytes),
       };
-      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null });
+      held.set(key, { way: 'recorded', id, raw, values: setValues(raw, 'recorded', made), made, fields: await real(`${folder}/fields/index.json`), fetchedMs: null, stepReader: (layer) => mapStepsFor(raw!, folder, real, bytes, layer) });
     } catch (error) {
       if (!(error instanceof AuthoredError)) throw error;
       held.set(key, { failed: 'authored' });
@@ -493,10 +515,49 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       .catch(() => undefined);
   }
 
+  /** The reads of the steps under way, by set and layer. */
+  const stepsRunning = new Map<string, Promise<void>>();
+  /**
+   * 6.6: the Map loads the layer in view, the NOW step first, later steps as the time bar reaches them. The first
+   * time the Map stands at a step other than 0 on a layer, that layer's steps are read at the headline cities (7.6)
+   * and the set is written again with them; `onChange` tells when they land. Resolved at once when there is nothing
+   * to read: the set is not held, it has no reader (Live), or the layer is read.
+   */
+  function loadSteps(address: Readonly<Address>): Promise<void> {
+    const layer = STEP_LAYER_OF[address.layer];
+    if (address.route !== 'map' || address.step === 0 || layer === undefined) return Promise.resolve();
+    const key = keyOf(address);
+    const found = held.get(key);
+    if (!isHeld(found) || !found.stepReader || found.stepLayers?.includes(layer)) return Promise.resolve();
+    const id = `${key}|${layer}`;
+    const running = stepsRunning.get(id);
+    if (running) return running;
+    const work = found
+      .stepReader(layer)
+      .catch(() => null)
+      .then((read) => {
+        stepsRunning.delete(id);
+        const now = held.get(key);
+        if (!isHeld(now)) return;
+        const stepLayers = [...(now.stepLayers ?? []), layer];
+        // A layer with no picture at any step (the site does not ship it): asked once, and the set stands as it is.
+        if (read === null) return void held.set(key, { ...now, stepLayers });
+        const made: SetOptions = { ...now.made, mapSteps: mergedSteps(now.made?.mapSteps, read) };
+        held.set(key, { ...now, made, values: setValues(now.raw, now.way, made), stepLayers });
+        tell();
+      });
+    stepsRunning.set(id, work);
+    return work;
+  }
+
   function load(address: Readonly<Address>, worldMs?: number): Promise<void> {
+    return loadSet(address, worldMs).then(() => loadSteps(address));
+  }
+
+  function loadSet(address: Readonly<Address>, worldMs?: number): Promise<void> {
     const key = setKeyOf(address);
     const found = held.get(key);
-    if (found && 'failed' in found && key.startsWith('recorded:')) return load(withoutRecorded(address), worldMs);
+    if (found && 'failed' in found && key.startsWith('recorded:')) return loadSet(withoutRecorded(address), worldMs);
     if (worldMs !== undefined) lastMs = Math.max(lastMs, worldMs);
     if (address.recorded !== null && (address.kind !== null || address.time !== null)) log('recorded is given: kind and time are ignored (1.3).');
     // Live has no instant of its own: without one (the first frame has not asked yet) nothing is called.
@@ -535,7 +596,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       }
       // A recorded day that could not play: the address is read as if it were not given.
       const after = held.get(key);
-      if (key.startsWith('recorded:') && after && 'failed' in after) await load(withoutRecorded(address), worldMs);
+      if (key.startsWith('recorded:') && after && 'failed' in after) await loadSet(withoutRecorded(address), worldMs);
       tell();
     })();
     if (loading.has(key)) loading.set(key, work);
@@ -666,7 +727,8 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     return true;
   }
 
-  function values(address: Readonly<Address>, worldMs: number): SourceValues {
+  function values(address: Readonly<Address>, worldMs: number, mapView: MapView | null = null): SourceValues {
+    const seen = address.route === 'map' ? mapView : null;
     const key = keyOf(address);
     const live = key === 'live';
     inView = key;
@@ -688,10 +750,10 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!repoQuiet && address.route === 'pressure' && found.steps === undefined) askSteps(key, worldMs);
       if (!repoQuiet && address.route === 'map' && (found.mapMs === undefined || worldMs - found.mapMs >= LIVE_REFRESH_MS)) askMap(key, worldMs);
     }
-    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}`;
+    const cacheKey = `${quiet ? 'q' : ''}${repoQuiet ? 'r' : ''}${live && locationGiven() ? 'l' : ''}|${key}|${address.route}|${address.layer}|${address.place}|${address.storm ?? ''}|${address.state ?? ''}|${address.q ?? ''}|${viewKey(seen)}|${address.route === 'map' ? address.step : 0}`;
     if (live && arriving !== null && !isHeld(found)) return withRows(address, key, live, makeArriving(address));
     if (cache !== null && cache.key === cacheKey) return cache.values;
-    const made = withRows(address, key, live, make(address, key, live));
+    const made = withRows(address, key, live, make(address, key, live, seen), seen);
     cache = { key: cacheKey, values: made };
     return made;
   }
@@ -720,7 +782,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
   };
 
   /** The rows of Search (9.2, R31) and the values of the set's other places, over the values of the place in view. */
-  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>): SourceValues {
+  function withRows(address: Readonly<Address>, key: string, live: boolean, base: Omit<SourceValues, 'recent' | 'of'>, seen: MapView | null = null): SourceValues {
     const typed = (address.q ?? '').split(',')[0]!.trim();
     const searching = typed.length >= SEARCH_FROM_LETTERS;
     const others = new Map<string, SourceValues | undefined>();
@@ -732,7 +794,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
       if (!others.has(id)) {
         const holds = setNow()?.places.some((p) => p.id === id) === true;
         const there = { ...address, place: id };
-        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live)) : undefined);
+        others.set(id, holds ? withRows(there, key, live, live && arriving !== null && !isHeld(held.get(key)) ? makeArriving(there) : make(there, key, live, seen), seen) : undefined);
       }
       return others.get(id);
     };
@@ -794,7 +856,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const young = lastMs - now.worldMs < STATION_HOLD_MS;
     const set = young ? withheld(now.values, now.values.places.filter((p) => stationsInFlight(now.raw, p.id)).map((p) => p.id)) : now.values;
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, null, address.route === 'map' ? address.step : 0);
     return {
       get: (name) => slot.get(name as ValueName),
       count: slot.count,
@@ -808,7 +870,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     };
   }
 
-  function make(address: Readonly<Address>, key: string, live: boolean): Omit<SourceValues, 'recent' | 'of'> {
+  function make(address: Readonly<Address>, key: string, live: boolean, seen: MapView | null = null): Omit<SourceValues, 'recent' | 'of'> {
     const found = held.get(key);
     if (!isHeld(found)) {
       const failed = found !== undefined || (live && (offline || outside === null));
@@ -828,7 +890,7 @@ export function createSource(config: AppConfig, loadedAt: Readonly<Address>, opt
     const set = found.values;
     // A set that does not hold the place of the address shows its own current place (a kind's set holds one place).
     const place = set.places.find((p) => p.id === address.place) ?? set.places.find((p) => p.id === set.currentPlace) ?? null;
-    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer);
+    const slot = screenValues(set, place?.id ?? address.place, address.storm ?? undefined, address.layer, seen, address.route === 'map' ? address.step : 0);
     const note = found.map === 'radar' || found.map === 'rain-map' ? found.map : null;
     // A host left alone (the ceiling, D55) is a source that cannot be asked: `source-down`, with what is held still shown.
     const quiet = live && guard.stopped(NWS_HOST);
