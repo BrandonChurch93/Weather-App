@@ -61,16 +61,25 @@ export type BuiltCode = (typeof BUILT_CODES)[number];
  * shares of the span. The points are round and blunt at the tip, not cut flat (seen at twice the picture's size). `deep`: a point's half depth as a share of its half width
  * (by eye: wider than deep). `rings`: the rings of points between the middle and the outline, by size.
  * `back`: how far behind the group's plane each star stands, shares of the span (by eye: none is in front of another in the picture; a little depth so they part as the eye moves).
- * The point of light in each star's middle is NOT built: the picture has it, and whether it is a light of the star's own (as the moon's, D91) or the glass's glint is the lead's to rule.
+ * `point`: the point of light in each star's middle (the lead's ruling, Dec 6, 2026, 6:51 AM MT: the picture wins; a light of its own inside the glass, as the sun's fire is,
+ * white with a faint blue cast, its core about a tenth of the star's short width, with a soft bloom; nothing but the point itself goes to white). The glass's `inner` light,
+ * one a star: `rgb` its colour, linear, before exposure, at the moon's fitted sun height (index.ts, moonShare, holds light times exposure there); `radius`: the bell's soft
+ * radius, a share of the span; `amount`: how many times `rgb` at the middle (over 1 the middle stands at white and the bell's skirt is the bloom).
  */
 export const STARS = {
   codes: ['I07'] as readonly string[],
+  point: { rgb: [0.3, 0.32, 0.36] as readonly [number, number, number], radius: 0.011, amount: 6, most: 64 },
   at: [[0.146, 0.285, -0.06], [-0.135, 0.118, 0.02], [0.334, -0.076, -0.02], [-0.346, -0.163, 0.05], [0.031, -0.266, 0.08]] as readonly (readonly [number, number, number])[],
-  up: 0.209, down: 0.222, side: 0.177, diagonal: 0.133, wide: 0.034, wideDiagonal: 0.02, deep: 0.7,
+  up: 0.209, down: 0.222, side: 0.177, diagonal: 0.133, wide: 0.05, wideDiagonal: 0.03, deep: 0.7,
   /** A point's rings from its root to its tip: how far along the point each stands and its share of the root's width (the last one keeps the tip blunt), and the corners round each ring, by size. */
   rings: { medium: [[0, 1], [0.5, 0.5], [0.94, 0.12]], small: [[0, 1], [0.9, 0.16]] } as Record<'medium' | 'small', readonly (readonly [number, number])[]>,
   around: { medium: 8, small: 5 } as Record<'medium' | 'small', number>,
-  blur: 0.4, rim: 9, rimThin: 4,
+  /** The stars' glass, by eye in nine rounds of stills at night and at dusk beside the approved I07 (Dec 6, 2026, 7:35 to 8:03 AM MT). `wide`, `wideDiagonal` stand at 1.5 times
+   * the picture's measure (0.034, 0.02): at the row's size (a star 55 px across, a point 4 px at its root) the measured points were hairlines of dashes with no body between
+   * them; at 0.075 they read as bodies but stubby beside the picture's; 0.05 is the least at which a point still has two faces. A STEP AWAY FROM THE PICTURE'S MEASURE, told
+   * to the lead. `blur` 0.15: clear, the water seen through it (at 0.7 the bodies stood as dark grey shapes at dusk). `rim` 100, `rimThin` 3: the outline's bright line.
+   * `edgeCoverPx` 0.25 (the small bodies' 1.5 ate the thin points; at 0 a white haze stood round the group at dusk). `sheen`: the sky's mirror image on the faces (dress.ts). */
+  blur: 0.15, rim: 100, rimThin: 3, edgeCoverPx: 0.25, sheen: 10,
 } as const;
 
 /**
@@ -84,8 +93,19 @@ export const STARS = {
  */
 export const MOON = {
   codes: ['I06'] as readonly string[],
-  radiusShare: 0.42, openDeg: 34, inner: { radius: 0.823, off: 0.434 }, depthShare: 0.17,
-  stations: { medium: 48, small: 20 } as Record<'medium' | 'small', number>, around: { medium: 14, small: 8 } as Record<'medium' | 'small', number>,
+  radiusShare: 0.42, openDeg: 34, inner: { radius: 0.823, off: 0.434 }, depthShare: 0.24,
+  stations: { medium: 72, small: 20 } as Record<'medium' | 'small', number>, around: { medium: 24, small: 8 } as Record<'medium' | 'small', number>,
+  /** I06's own light where it differs from the stand-in's (`NIGHT_MOON.light`, crescent.ts, which I37 to I39 keep): by eye in six rounds of stills at night and at dusk beside the
+   * approved I06 (Dec 6, 2026, 7:35 to 7:56 AM MT). `rgb`: a warmer pearl (the picture's has a rosy cast). `radius`, `amount`: at 0.5 and 1 the eight straight bands stood as a
+   * mottle on the curve; a brighter middle at the same radius is an even milk that falls toward the rim (at 0.7 it was flat to the outline with no rim; at 0.6 and 2.5 a halo
+   * stood outside the body at night). `horn`: the last band's share of the middle's amount (the light falls toward the horns, which the picture has clear). `most`: how many times its fitted light it may be given toward dusk (4 left it grey at dusk; the picture's is as white at dusk). */
+  light: { rgb: [0.34, 0.31, 0.28] as readonly [number, number, number], radius: 0.5, amount: 1.6, horn: 0.45, most: 64 },
+  /** The clear rim's inner line (the glass's `tube`: how far in from the outline, its amount in the lit rim's measure, its width): the picture's crescent is a milk body in a
+   * clear rim about a tenth of its width, with a thin bright line where the milk begins. */
+  tube: { inShare: 0.18, amount: 4, wideShare: 0.08 },
+  /** The outline's bright line, I06's own (the stand-in keeps `NIGHT_MOON.rim` 60): at 60 with the tube at 12 the crescent stood in two loud white hoops at dusk (the lead's note
+   * of 7:54 AM MT on the first drawing: "a heavy white outline"); at 10 and 4 the outline is a thin line and the rim a soft band (three stills each at night and at dusk). */
+  rim: 10,
   at: [0, -0.05, 0] as readonly [number, number, number], blur: 0.4,
   /** The moon's bands of light (index.ts, moonBody): a band's share of the sweep goes by the crescent's width there to this power (0: even in angle; by eye, so the straight bands do not stand out of the thin horns). */
   bandsByWidth: 0.3,

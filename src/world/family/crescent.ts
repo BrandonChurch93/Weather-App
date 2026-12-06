@@ -35,7 +35,7 @@ export const NIGHT_MOON = {
 /** How far short of its neighbour a band ends, in soft radii: where two bells `exp(-d * d / (r * r))` sum to 1, d = r * sqrt(ln 2). */
 const JOIN = Math.sqrt(Math.LN2);
 
-export type NightMoon = { mesh: FamilyMesh; dress: GlassDressOptions; at: readonly [number, number, number]; /** A stand-in with a light of its own: its lights at a share of the fitted amount. */ lights?: (share: number) => GlassInnerLight[] };
+export type NightMoon = { mesh: FamilyMesh; dress: GlassDressOptions; at: readonly [number, number, number]; /** A stand-in with a light of its own: its lights at a share of the fitted amount. */ lights?: (share: number) => GlassInnerLight[]; /** The most times its fitted light it may be given toward dusk (none: `NIGHT_MOON.light.most`). */ most?: number };
 
 /**
  * The crescent's lights, read from its mesh (no number of the small icons' folder is read here): the crescent is a round body swept along an arc about the mesh's own origin, so its
