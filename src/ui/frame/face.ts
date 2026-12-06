@@ -162,12 +162,16 @@ export function touchShares(id: string, touch: ObjectTouch | null): PanelTouch |
   return shares.hover === 0 && shares.press === 0 ? null : shares;
 }
 
+/** The glass panels that are controls themselves: under the pointer their glass brightens (D24: a glass control "brightens only"). */
+const GLASS_CONTROLS: ReadonlySet<string> = new Set(['back-pill', 'search-field', 'search-button']);
+
 /**
  * The touched look on the canvas's glass (D24; SCREENS.md 4: "from the app's own state"): a glass panel at rest
  * whose part of the page is under the pointer or held pressed (`runtime.drawn.touch.hover(<part>)` and
  * `.press(<part>, x, y)`, the pointer's own calls and a judged row's) is handed the shares of its hover and its
- * press, and the canvas draws the look between its states by them: the hover comes in half a beat, the press
- * stands within the frame, the release goes back in 1 beat. Its state is `pressed` for as long as it is held and
+ * press, and the canvas draws the look between its states by them: the hover comes in half a beat (on a panel that
+ * is a control itself: the Back pill, the search field, the round search button), the press stands within the frame,
+ * the release goes back in 1 beat. Its state is `pressed` for as long as it is held and
  * `rest` otherwise (a hover on its way is no state of its own). The lit inner pill keeps `chosen`.
  */
 export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null): InterfacePanel[] {
@@ -178,7 +182,10 @@ export function pressedPanels(panels: InterfacePanel[], touch: TouchRead | null)
     const read = touch.read(part);
     const shares = touchShares(part, read);
     if (shares === null) return panel;
-    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: shares };
+    // A panel that only holds controls (the tab pill) is pressed with them and has no hover of its own.
+    const worn = GLASS_CONTROLS.has(panel.id) ? shares : { hover: 0, press: shares.press };
+    if (worn.hover === 0 && worn.press === 0) return panel;
+    return { ...panel, state: pressHeld(part, read) ? 'pressed' : panel.state, touch: worn };
   });
 }
 

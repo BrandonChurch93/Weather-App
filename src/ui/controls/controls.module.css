@@ -24,7 +24,9 @@
  * Hover and pressed (D24, D74; MOTION 9.6): a control of type brightens to full white under the pointer and dims
  * to 80% while pressed. The control writes `--look-white` and `--look` on itself each frame from motion time
  * (Press.tsx, look.ts) and the type inside reads them (src/ui/type/css.ts): no rule here overrides a colour.
- * A control that is a glass panel brightens by the same share; nothing rises or sinks.
+ * A control that is a glass panel brightens by the same share where the page lays the glass itself (the named
+ * fallback); where the canvas draws the glass the frame sets `--glass-hover` to 0 and the canvas draws the look
+ * (src/world/panels/). Nothing rises or sinks.
  */
 .press[data-glass]::before {
   content: '';

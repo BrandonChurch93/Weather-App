@@ -96,8 +96,12 @@ const REVIEW_SCREENS = (Object.keys(SCREENS) as Route[]).flatMap((route): Review
 
 /** The sheets: screens that open over another and give focus back to the control that opened them (SCREENS.md 9). */
 const OVER = OVER_ROUTES;
-/** The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the three, Controls.tsx). */
-const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent' } as const;
+/**
+ * The page's own fills under the shared controls, set to nothing: the canvas draws their glass (the controls read the
+ * three, Controls.tsx), and with it the glass's hover and pressed looks (face.ts `pressedPanels`; the page's white
+ * lift of a glass control under the pointer, controls.module.css, is the named fallback's alone).
+ */
+const NO_PAGE_GLASS = { '--page-glass': 'transparent', '--page-glass-lit': 'transparent', '--page-edge': 'transparent', '--glass-hover': 0 } as const;
 const FIELD = 'search field';
 
 const TABS: readonly { id: Tab; word: string }[] = [
