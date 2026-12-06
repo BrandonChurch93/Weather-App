@@ -41,11 +41,14 @@ float sminf(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; 
 vec4 vKind(){ return uVOwn > 0.5 ? uVKind : vec4(${f(K.dense)}, ${f(K.darkBase)}, ${f(K.fill)}, ${f(K.bright)}); }
 vec4 vNoise(vec3 p){ if(uVOwn > 0.5) return texture(uVapourNoise, p); return texture(uNoise, p).rggr; }
 // The hollow, 12% and the wall inside the lobes. Negative inside.
-float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK); } return d; }
+// Its lobes are joined hollowJoin times rounder than the glass's own (the roundness as handed, uLobeK): the balls are
+// smaller than the glass's, so at the glass's own roundness the hollow's joins lay deeper than the glass's and the
+// body ended short of them in cut edges, hidden under a glass with dark seams and bare under a round-joined one.
+float vHollow(vec3 pl){ float d = 1e3; for(int i = 0; i < NL; i++){ d = sminf(d, length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink, uLobeK * ${f(V.hollowJoin)}); } return d; }
 // The same hollow, and beside it the hollow with its lobes joined wallJoin times rounder (y): the wall's fade is
 // measured to the rounder one, so the body does not thin along the cusp where two lobes' walls meet inside it and
 // runs behind them as one cloud. The rounder hollow is nowhere smaller, and the vapour still ends at the true wall.
-vec2 vHollowW(vec3 pl){ float d = 1e3, dw = 1e3; for(int i = 0; i < NL; i++){ float b = length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink; d = sminf(d, b, uLobeK); dw = sminf(dw, b, uLobeK * ${f(V.wallJoin)}); } return vec2(d, min(d, dw)); }
+vec2 vHollowW(vec3 pl){ float d = 1e3, dw = 1e3; for(int i = 0; i < NL; i++){ float b = length(pl - uLobe[i].xyz) - uLobe[i].w * uVShrink; d = sminf(d, b, uLobeK * ${f(V.hollowJoin)}); dw = sminf(dw, b, uLobeK * ${f(V.wallJoin)}); } return vec2(d, min(d, dw)); }
 // One roll: where it brought this place (metres from the box's middle) from, T seconds ago. It turns about its own
 // middle c, at v metres a second at its radius rc and dying outside it: a flow with no divergence.
 vec2 vTurn(vec2 m, vec2 c, float rc, float v, float T){
@@ -255,7 +258,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
         // the mounds' rims.
         {
           vec2 bg = (ps.xy + vCarry.xy) / (${f(V.billowM)} * (uVMassR.x / ${f(V.massRefM)})) + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
-          float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0;
+          float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0, sp = 0.0;
           // The four cells whose middles stand nearest: a dome reaches no farther (half billowStray and billowR are
           // under one cell together), so no other cell's dome stands here.
           for(int j = 0; j <= 1; j++){ for(int i = 0; i <= 1; i++){
@@ -265,14 +268,20 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             vec2 dv = (bg - c) / (size * ${f(V.billowR)});
             float z = size * sqrt(max(1.0 - dot(dv, dv), 0.0)), w = exp(${f(V.billowSoft)} * z);
             ws += w; sd += w * clamp(dot(dv, lxy), -1.0, 1.0); su += w * clamp(dv.y, -1.0, 1.0); hi += w * z;
+            // The threads wound round each curl (order of 9:33 PM, Dec 5): bands that run round the mound's own middle,
+            // billowArms of them, turned billowWind radians from the middle to the rim, each mound its own hand. They
+            // die at the middle (no pinch) and are joined between mounds by the same weights as the domes. Each curl
+            // turns: its bands go round billowSpin whole times a loop (whole, so the loop closes), by its own hand.
+            float rr = sqrt(dot(dv, dv) + 1e-8);
+            sp += w * cos(${f(V.billowArms)} * safeAtan(dv.y, dv.x) + (${f(V.billowWind)} * rr + 6.2832 * (uLoop * ${f(V.billowSpin)})) * (vHash(cell * 4.7 + 2.9) > 0.5 ? 1.0 : -1.0) + 6.2832 * vHash(cell * 5.3 + 0.7)) * smoothstep(0.0, ${f(V.billowThreadIn)}, rr);
           } }
           // The rims are frayed into wisps: the line between a mound's lit and shaded sides, and the crease between
           // two mounds, are moved along the fine read's own threads (billowWisp), so no mound has a cut outline.
-          float fray = ${f(V.billowWisp)} * (wisp - 0.5);
+          float fray = ${f(V.billowWisp)} * (wisp - 0.5) + ${f(V.billowThread)} * sp / ws;
           float seam = 1.0 - ${f(V.billowCrease)} * (1.0 - smoothstep(0.0, ${f(V.billowCreaseW)}, hi / ws + ${f(V.billowWispSeam)} * fray));
           far = max(far - ${f(V.billowFarM)} * (uVMassR.x / ${f(V.massRefM)}) * sd / ws, 0.0); // the long shade's edge runs round the mounds: a mound's far side lies deeper in it
           mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
-          moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws + fray)) * seam;
+          moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws * smoothstep(0.0, ${f(V.billowSeamSoft)}, hi / ws) + fray)) * seam; // toward a mound's rim its upper and under sides come to the middle tone, so the upper side of one mound does not meet the under side of the next above it in a level line (the shelf low in the right lobes)
         }
 ` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
@@ -301,10 +310,16 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
       float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
       float reach = max(Tl * mix(exp(-tauL), 1.0, ${V.skyCover > 0 ? `min(${f(V.shadeGlow)} * cutUp, 1.0)` : f(V.shadeGlow)}), ${f(V.sunTop)} * top);
       float sky = max(safePow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
-      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+      vec3 Lsky = fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+      vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + Lsky;
 ${V.billowM > 0 ? `      // The mounds shade every light on the body (the sun's, the sky's and the floors the top keeps): by the sun's side
       // where the long shade has not reached, by the upper side where it has. So the body has form at its top too.
-      L *= mix(moundSky, mound, exp(-tauL));
+      // A mound's shaded side is lit by the mass round it (order of 10:05 PM, Dec 5). By the share the mounds take
+      // away, the body's own light is put back (billowBounce of it: the sun's, reaching into the long shade as the
+      // sun's reach to the power billowBounceBow, and the sky's as it stands here), so a hollow in the lit part is
+      // the mass's own colour, darker, and not the sky's navy, and the hollows of the far shade stay dark.
+      { float mm = mix(moundSky, mound, exp(-tauL));
+        L = L * mm + max(1.0 - mm, 0.0) * ${f(V.billowBounce)} * (Lt.sun * (uVGain.x * phase + uVGain.y) * safePow(min(reach, 1.0), ${f(V.billowBounceBow)}) + Lsky); }
 ` : ''}      // The creases: dark lines between the ridges, where the carried read crosses its own middle.
       L *= 1.0 - ${f(V.creaseDepth)} * crease;
       if(dim < 1.0) L *= dim;
