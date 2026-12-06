@@ -23,6 +23,7 @@ const DESKTOP = { width: 1408, height: 792, pixelRatio: 2 };
 // The brightest a sun the stage hands on has been MEASURED at the opening scene, in display white (its red part,
 // printed by the sky's builder: 3.010 before the low sun was reddened). The flares are held at twice that.
 const SUN_MOST = 3.01, HEADROOM = 2;
+const CORE_FRAME_MOST = 3e-3; // the most of the frame the two flares' whole bounds may take together
 const LUMA = [0.2126, 0.7152, 0.0722] as const;
 
 function readImage(file: string): { width: number; height: number; rgb: Buffer } {
@@ -54,8 +55,10 @@ describe('no-veil: the glow does not veil the frame', () => {
     const rise = glowMeanRise(look, (2 * corePx * bell) / framePx, GLASS.sunCore.gain * SUN_MOST * HEADROOM);
     expect(rise).toBeGreaterThan(0);
     expect(rise).toBeLessThan(look.maxVeil);
-    // and a core is a small thing: under a thousandth of the frame for the two together
-    expect((2 * corePx) / framePx).toBeLessThan(1e-3);
+    // and a core is a small thing: its whole bound (the tail to nothing, far wider than what clips pale) under three
+    // thousandths of the frame for the two together. Until the rim on iPad and iPhone (Dec 6, 2026) the bound was a
+    // thousandth and the core stood at 0.95 of it, a thin line 6 to 11 px wide where the picture's is 12 to 25.
+    expect((2 * corePx) / framePx).toBeLessThan(CORE_FRAME_MOST);
   });
 
   it.skipIf(!FULL)('the same on a drawn frame: with the glow and without it, the frame\'s mean and the hero\'s glass (pixels, desktop, frame 600)', () => {
