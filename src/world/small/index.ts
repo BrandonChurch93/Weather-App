@@ -18,7 +18,7 @@ import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, bandRingMesh, edgeRingMesh, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, LIST_CLOUD_DETAIL, MIRRORED, OFF_VIEW, MOON, MOON_SHAPES, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -97,10 +97,12 @@ export function listCloudDress(mesh: FamilyMesh, scale: Scale): GlassDressOption
 /** The frosted glass of thin pieces that move inside one draw (drops, bars): one even mass as wide as the icon, as dense as the mass each piece `acrossM` wide would carry alone, so a piece is the same wherever it stands. */
 const frostWide = (scale: Scale, spanM: number, acrossM: number, look: Omit<PearlLook, 'blur' | 'rim' | 'rimThin'> = FROST): GlassDressOptions => ({ ...clearDress(scale), milk: milky(spanM * look.massTimes, { ...look, depthAcross: (look.depthAcross * spanM) / acrossM }) });
 
+/** How fine the list's cloud is cut (settings: LIST_CLOUD_DETAIL): the family's own detail where none is named, and everywhere but the list. */
+const listDetail = (code: string, scale: Scale, where: Where): number | undefined => (scale === 'small' && where === 'box' ? (LIST_CLOUD_DETAIL as Readonly<Record<string, number>>)[code] : undefined);
 /** The family's four codes at this size: its own pieces and dresses, placed as its row places them, with the one small motion (MOTION 4.5). All the drops of a rain icon are one mesh and one draw (the family's one-mesh form: a piece a lane). */
 function familyPieces(code: BuiltCode, spanM: number, scale: Scale, px: number, where: Where): Piece[] {
   const places = PLACES[code] as Readonly<Record<string, readonly [number, number, number]>>;
-  const pieces = iconPieces(code, spanM, scale, 'one');
+  const pieces = iconPieces(code, spanM, scale, 'one', listDetail(code, scale, where));
   const cloud = pieces.find((piece) => piece.name === 'cloud')?.mesh as (FamilyMesh & { heightM: number }) | undefined;
   // At the small scale a drop is the family's plain tear, fat enough to read at 30 px (the picture's three drops under the 8 PM cloud).
   const tear = scale === 'small', pale = tear && where === 'box';
@@ -166,7 +168,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
       (moment) => spots.map((at, index) => glint(spanM, px, where === 'ring' ? GLEAM.ringStar : GLEAM.star, at[0], at[1], starSwell(index, moment.loop))))];
   }
   if (code === 'I09') {
-    const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
+    const cloudPiece = iconPieces('I03', spanM * NIGHT_CLOUD.cloudSpan, scale, 'each', listDetail('I09', scale, where)).find((piece) => piece.name === 'cloud')!;
     return [
       where === 'box' ? moon(MOON_SHAPES.box.behind, ...MOON_SHAPES.box.behindAt) : moon(MOON.behindShare, ...NIGHT_CLOUD.moonAt), // the list's moon behind its cloud has its own share and place (settings: MOON_SHAPES.box)
       scale === 'small' && where === 'box' ? listCloudLit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: listCloudDress(cloudPiece.mesh, scale), pose: still(...NIGHT_CLOUD.cloudAt) }, cloudPiece.mesh, spanM, px, true)
@@ -175,7 +177,7 @@ export function piecesOf(code: string, spanM: number, scale: Scale, px: number, 
   }
   if (code === 'I27') {
     // Fog (Free fog): the cloud over three frosted bars; each bar slides opposite to its neighbour, once a loop (MOTION 4.4 `bars`).
-    const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale).find((piece) => piece.name === 'cloud')!;
+    const cloudPiece = iconPieces('I03', spanM * FOG.cloudSpan, scale, 'each', listDetail('I27', scale, where)).find((piece) => piece.name === 'cloud')!;
     return [
       scale === 'small' && where === 'box' ? listCloudLit({ key: 'cloud', mesh: () => cloudPiece.mesh, dress: listCloudDress(cloudPiece.mesh, scale), pose: still(...FOG.cloudAt) }, cloudPiece.mesh, spanM, px)
         : { key: 'cloud', mesh: () => cloudPiece.mesh, dress: dressOf(cloudPiece, scale), pose: still(...FOG.cloudAt) },
