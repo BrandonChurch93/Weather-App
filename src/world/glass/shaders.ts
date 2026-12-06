@@ -517,7 +517,9 @@ const WATER_CUT_EYE = '  gl_FragColor.rgb = mix(texture2D(uBehind, gl_FragCoord.
 const WATER_CUT_MIRROR = '  gl_FragColor.a *= waterCutAt; // the waterline in the sea\'s image: soft by the blend\n';
 // The light of each place on such a top (./dress.ts, `slabTop.light`; the Map's edge of night): a third picture over the same
 // rectangle, read at the same point of the stage. In red, green and blue the share of its own colour the body keeps there
-// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there.
+// (255 is uSlabTopLightMost times), laid before the lines; in alpha the share of their own light the lines keep there,
+// and the same alpha is the sun's share of the place: the sun of light() on the body falls by it before the body's
+// glint and its lit sides are made (SLAB_TOP_SUN, the land's seam), so no glint stands on the night's side.
 // Compiled only for a dress that names it.
 const SLAB_TOP_LIGHT_UNIFORMS = 'uniform sampler2D uSlabTopLight; uniform vec2 uSlabTopLightMost;\n';
 const SLAB_TOP_SUN = '  sunNow *= texture2D(uSlabTopLight, (uSlabTopUv * vec3(Wp.x, Wp.z, 1.0)).xy).a; // the sun of its place\n';
@@ -1262,8 +1264,12 @@ ${own.arrival ? '    vapourAlone = vp;\n' : ''}#endif
     F2 = uInner * (0.04 + 0.96 * safePow(1.0 - ct2, 5.0));
 #if OWN_SHAPE == 1
     // At a seam before the mass there is no hollow's edge to mirror the sky: the inner wall's mirror (it stood as the
-    // dark line beside the seam's bright one) falls off by the mass's cover behind it.
-    F2 *= 1.0 - seamAt * massCover * uSeamMass.z;
+    // dark line beside the seam's bright one) falls off by the mass's cover behind it. It is wholly off from a named
+    // small share of the seam on (GLASS.seamMass.innerFull), not only at the whole seam: at a saddle where three lobes
+    // meet the seam's measure is a wide soft field, and where it stood at a part the mirror's peak at the hollow's
+    // last pixel (the dim mirrored sky, narrower than a pixel) stayed at a part too, as a hard thin dark dotted
+    // outline round the saddle's pocket across the pale mass (the lead's fault of Dec 6, 2026, 11:16 AM MT).
+    F2 *= 1.0 - min(seamAt / ${glslFloat(GLASS.seamMass.innerFull)}, 1.0) * massCover * uSeamMass.z;
 #endif
     // The mirrored ray's true way: thrown back by the inner wall, across the wall again and out by the outer face.
     vec3 ri = reflect(dg, N2);
