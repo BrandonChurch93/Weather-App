@@ -308,10 +308,10 @@
     {
       "name": "map-points",
       "unit": "map",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "d9c609f09c97bdd399ec8e66de6ef4b77e024f560b613ca903d0b190132a0a8b",
-      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points are a table until the values give each city its latitude and longitude (a storm's point is the values' own since Dec 6, 2026), and the land the dots stand on is not drawn yet."
+      "sha256": "2212571a7ef315e65e26ebafdb44d656fd87c401166b4afeb2d96dbadff4d52d",
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24): the projection from a latitude and a longitude to CSS px of the frame, one function for the land, the fields, the dots and the cells, fitted to the approved pictures' dots. Built: it was a named stand-in (flagged STAND_IN_MAP_POINTS) until Dec 6, 2026, for two things. The land the dots stand on was not drawn: it is drawn now by the land's drawer (map-slab, src/world/land/), its lit towns with it. And the eleven anchors' points were a table until the values gave each city its place: the data now gives every other city its latitude and longitude and keeps an anchor on the stage's table by its own rule (src/data/load.ts), so the table is the stage's named setting (ANCHOR_POINTS_DEG) and stands in for nothing; a storm's point is the values' own. What it still lacks: nothing is drawn by this part (the interface draws a chip's dot and label by it); the dots are held to within 6 px of the approved pictures' dots by tests/map-cities.test.ts, not on them (kit/sheets/stage.md, section 41)."
     },
     {
       "name": "ribbon",
@@ -412,10 +412,10 @@
     {
       "name": "rod",
       "unit": "storm",
-      "state": "stand-in",
-      "file": "src/world/standin/index.ts",
-      "sha256": "a334b6006363d450b43705c147c2ea4f057b40631ed21d375e45d12dba27d734",
-      "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Stand-in: one still box 0.48 m tall."
+      "state": "built",
+      "file": "src/world/stage/index.ts",
+      "sha256": "c07426f7f683c6b3b468bc63921ab4d9144c4f52e8d4c79db9f12ebde279a1e6",
+      "says": "The Storm page's glass measuring rod (MOTION 8.3, 12.8). Built, plain first, by the stage's builder in src/world/stage/ on Dec 6, 2026 (the drawer createRodDrawer in index.ts, the shape in geometry.ts, the numbers in settings.ts): one closed round mesh as wide and as tall as its staged box (0.027 m by 0.48 m), a flat top and a foot with rounded edges, a thin collar at each mark the stage hands (the round heights under the storm's top and the top itself, the rule the page's type is placed by), dressed by the glass's own dress as clear solid glass at the full grade bent by its own radius, drawn in the glass's three passes, forming in a move by its own arrival. It was a stand-in (one still box in src/world/standin/index.ts) until then. What it lacks, by the lead's eye on approved 13 (Dec 6, 2026, 3:29 PM MT): it is darker and heavier than the picture's clear rod; its cap is plain; it has no climbing point of light (MOTION 8.3, Ambient: the point that climbs its marks once a loop); it has no lit mark level with the storm's top."
     },
     {
       "name": "domes",
@@ -1006,7 +1006,7 @@
       "unit": "world",
       "state": "built",
       "file": "src/world/index.ts",
-      "sha256": "e5c319b9d04a43e8dfea9bf5a3d9430c312ecd54358f3ee630211970091ff690",
+      "sha256": "8bc6fe3990639bd28af333a80def7cfaa9be367a6b73de1f6fcb86c22b3cde14",
       "says": "A view with no horizon row (the Map, pitched 45 degrees down) drawn through the world's pipeline. Built: the pipeline takes the sky and sea rays from the camera's own matrices (the world's d096acb), so the world's entry hands this view to it like every other. It was a stand-in (the stand-in drawer alone) for one head, 911ad34 to 9be2b6f."
     },
     {
