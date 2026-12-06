@@ -488,7 +488,7 @@ await withApp(async ({ browser, origin }) => {
       if (spot.thing === null) failures.push('the lift: the lit tab is in no part of the frame');
       else {
         await page.mouse.move(spot.x, spot.y);
-        await page.reload({ waitUntil: 'load' });
+        await page.reload({ waitUntil: 'load', timeout: 120000 }); // 32.5 s on the lead's machine with no graphics card (Dec 6), past the library's own 30 s
         await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
         await page.evaluate(() => window.drawn.ready);
         await step(beatMs * 10);
