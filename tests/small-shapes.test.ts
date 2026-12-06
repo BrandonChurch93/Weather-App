@@ -165,10 +165,12 @@ describe('the small things: shapes', () => {
     expect(piecesOf('I09', SPAN, 'small', 30)!.map((one) => one.key)).toContain(`moonCut${MOON_SHAPES.box.behindCut.steps}x${MOON_SHAPES.box.behindCut.sides}`);
     expect(piecesOf('I09', SPAN, 'medium', 96, 'ring')!.map((one) => one.key)).toContain(`moon${MOON.behindShare}`);
   });
-  it('holds still warm lights low in the list\'s cloud, held to the hour, and none in the ring\'s (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT)', () => {
+  it('holds still warm lights in the list\'s cloud, most of them low in it, held to the hour, and none in the ring\'s (the lead\'s ruling of Dec 6, 2026, 10:14 AM MT)', () => {
     const still = GLEAM.listCloudGlow.lights.length;
     expect(still).toBeGreaterThanOrEqual(3);
-    for (const light of GLEAM.listCloudGlow.lights) expect(light.at[1], 'low in the cloud').toBeLessThan(0);
+    // Most stand low in the cloud; two stand above its middle (the lead's order of Dec 6, 2026, 1:10 PM MT): the line's bright place on the dome's upper left and the faint upright streak.
+    expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] < 0).length, 'low in the cloud').toBeGreaterThanOrEqual(3);
+    expect(GLEAM.listCloudGlow.lights.filter((light) => light.at[1] >= 0).length, 'above its middle').toBe(2);
     for (const [code, sliding] of [['I03', 1], ['I09', 1], ['I12', 0], ['I17', 0], ['I27', 0]] as const) {
       const cloud = piecesOf(code, SPAN, 'small', 30)!.find((one) => one.key === 'cloud')!;
       const at = (loop: number, more: Partial<Moment> = {}) => cloud.lights!({ loop, px: 30, windMph: 0, ...more } as Moment);
