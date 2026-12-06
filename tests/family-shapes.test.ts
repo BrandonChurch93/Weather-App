@@ -73,8 +73,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(ring).toBeCloseTo(top.dish + w * PLATE.ringHeightShare, 6);
   });
 
-  it('the sun has the 14 rays counted on icons/platform I01, of unequal reach, the longest to the sun\'s whole width', () => {
-    expect(SUN.rays).toBe(14);
+  it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
+    expect(SUN.rays).toBe(12);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);
     expect(new Set(SUN.reach).size).toBeGreaterThan(4);
     const mesh = sunRaysMesh(1, 'medium');
@@ -161,7 +161,7 @@ describe('family shapes: closed bodies for the one glass', () => {
     const cover = small.slice(small.indexOf('  if(uEdgeCover > 0.0){'), small.indexOf('  gl_FragColor = vec4(col, 1.0);'));
     expect(cover).toContain('fwidth'); expect(cover.length).toBeLessThan(400);
     const large = glassFrag(0, false, 'solid', false), cut = (text: string) => text.slice(0, text.indexOf('#if SOLID == 1')) + text.slice(text.indexOf('#else\n  float Ri = R - w;'));
-    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
+    expect(cut(small).replace(cover, '').replace(lean, '').replace(`max(vR, ${SMALL_GLASS.floorM})`, 'max(vR, 0.02)').replace('uniform float uSlabM, uSlabReach, uOwnReach, uSlabMirror, uSlabDew, uSlabNear, uEdgeCover; uniform vec3 uSlabEdge; uniform vec4 uSlabLine; uniform vec2 uSlabLineMore; uniform vec3 uSlabRipple; uniform vec4 uSlabDrops; uniform vec4 uSlabFill; uniform mat4 modelMatrix;\n', '')).toBe(cut(large));
     expect(large).not.toContain('uEdgeCover');
   });
 
