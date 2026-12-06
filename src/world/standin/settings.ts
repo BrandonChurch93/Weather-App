@@ -173,6 +173,12 @@ export const QUIET_SIZE_SHARES: Readonly<Record<string, number>> = { 'hour-ring'
 /** The share of the flat colour each face of a box takes, so its shape reads with no light: +x, -x, +y, -y, +z, -z. */
 export const FACE_SHARES = [0.8, 0.62, 1, 0.45, 0.9, 0.7] as const;
 
+/**
+ * The edges of a stand-in box are drawn as lines in its own colour times this (fault 18 of kit/FAULTS.md: a pale box on a near-white
+ * ground barely separated). A starting number, by eye. A round shape has its own shading, a thin part is lines already.
+ */
+export const EDGE_SHARE = 0.5;
+
 /** The flat sky at the middle of the night and at noon; between them it follows the hour. */
 export const SKY_NIGHT = 0x0b1026;
 export const SKY_NOON = 0x8fb8e0;

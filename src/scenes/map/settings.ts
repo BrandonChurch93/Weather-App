@@ -131,6 +131,15 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
  * iPad 09 (888, 536): the two pictures put it 0.6 degrees of longitude apart, so this is the point between, 6.6 px from the one and 6.7
  * from the other. It stands whatever the day, which is the stand-in's shortfall: on a day with no storm Atlanta's chip is 0.3 degrees east.
  */
+/**
+ * The storm's own place in the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT; names given to the values' builder the same hour):
+ * `storm[<id>].lat` and `storm[<id>].lon`, degrees, east and north positive, and `storm[<id>].city`, the id of the city whose chip
+ * carries the storm's words. A storm's cell stands at its lat and lon when both are finite numbers (`values.told` true); until the
+ * values give them the table below stands in, and it goes when they do. The same three with no id (`storm.city`, `storm.lat`,
+ * `storm.lon`) are the storm in view: that city's chip is anchored on the storm's point (`mapCityDeg`).
+ */
+export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as const;
+
 export const STORM_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = { 'atlanta-ga': { lat: 33.74, lon: -84.1 } };
 
 /**
