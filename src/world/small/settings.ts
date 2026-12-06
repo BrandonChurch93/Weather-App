@@ -281,8 +281,8 @@ export const RING = {
    * before the cover's mix, a value per vertex into the cover, a dress's own `lineHue.toward`). The wall's steps 96 to 64
    * pay for them: the ring is 5,752 triangles of 6,000, two draws.
    */
-  edge: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.02, 0.28, 0.008] as const },
-  edgeFar: { off: 1, half: 0.205, grow: 4, thin: -1.5, sharp: 12, covers: [0.1, 0.4, 0.02] as const },
+  edge: { widths: [0.103, 0.137, 0.0685, 0.274], covers: [0.03, 0.28, 0.1, 0.003], coversOut: [0.1, 0.05, 0.02, 0.003], top: 2, inside: 0.171, beyond: 0.035, whole: 0.707, clear: 0.5, gone: 0.2, fall: 2, floor: 0.0015 },
+  edgeFar: { widths: [0.0685, 0.137, 0.103], covers: [0.1, 0.4, 0.04], coversOut: [0.1, 0.04, 0.01], top: 2, inside: 0.137, beyond: 0.035, whole: 0.707, clear: 0.6, gone: 0.5, fall: 2, floor: 0.0015 },
   /** The NOW mark's ball as a share of its box (the picture's bright ball, MEASURED by eye about 16 px on iPad). */
   markShare: 0.9,
   /** The ticks inside the ring (METHOD part 11, the hour ring; iPad 01): sixty, every fifth the longer, from and to as shares of the ring's radius, and their thickness. */

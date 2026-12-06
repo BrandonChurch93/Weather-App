@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { merge, ringMesh, triangleCount } from '../src/world/family/geometry';
-import { bandRingMesh, ringGlintsMesh, ringTicksMesh } from '../src/world/small/geometry';
+import { bandRingMesh, edgeRingMesh, ringGlintsMesh, ringTicksMesh } from '../src/world/small/geometry';
 import { coreSide, heldPx, nightOut, sunWay } from '../src/world/small/index';
 import { CLEAR, KEPT_PX_STEP, RING, SILVER, THIN_EDGE_PX } from '../src/world/small/settings';
 
@@ -88,26 +88,48 @@ describe('the hour ring\'s tube and ticks (first look, fault 68)', () => {
     const wall = ringMesh(radius, tube, RING.steps, RING.sides), lean = bandRingMesh(radius, tube * RING.core.radius, tube * RING.core.off, side, RING.core.sharp, RING.core.steps, RING.core.thin, side, RING.core.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high);
     // The glints at the ticks' ends ride in the wall's draw (ruling 4 of 5:59 AM MT: white points): wall, ticks, glints and core together stay under the medium budget, each glint sits at its tick's inner end, and every face of one glint looks one way.
     const glints = ringGlintsMesh(radius, RING.ticks, radius * RING.glint.size, RING.glint.steps, RING.glint.rings, { x: side.x, y: side.y, toEye: RING.glint.toEye });
-    // The two edge lines (the lead's order of Dec 6, 2026, 7:54 AM MT: "the two edge lines are the picture's strongest marks") are the same ribbon in the core's draw: one on the tube's edge toward the light all round the two arcs that run across the light, one on its other edge on the arc toward the light only. Each has its middle line on the tube's own edge and a shoulder on each side of it, comes to its whole width over a short way and has no faces where it has no width; whatever way the light stands, the ring stays under the medium budget.
-    const edges = (to: { readonly x: number; readonly y: number }) => [
-      bandRingMesh(radius, tube * RING.edge.half * RING.edge.grow, tube * RING.edge.off, to, RING.edge.sharp, RING.core.steps, RING.edge.thin, to, RING.edge.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: 0, y: 0 }, false, tube * RING.edge.half),
-      bandRingMesh(radius, tube * RING.edgeFar.half * RING.edgeFar.grow, tube * RING.edgeFar.off, { x: -to.x, y: -to.y }, RING.edgeFar.sharp, RING.core.steps, RING.edgeFar.thin, to, RING.edgeFar.covers, 2 * tube * RING.core.fade, RING.core.facing.low, RING.core.facing.high, { x: 0, y: 0 }, true, tube * RING.edgeFar.half),
-    ];
+    // The two edge lines (the lead's order of Dec 6, 2026, 7:54 AM MT: "the two edge lines are the picture's strongest marks") are ribbons of the band's make in the core's draw: one on the tube's edge toward the light on both arcs that run across the light, one on its other edge on the arc toward the light only. They stand for the glass's own lines (the lead's ruling of 8:35 AM MT) and fade by cover, not by width: whatever way the light stands, the ring stays under the medium budget.
+    const fadeM = 2 * tube * RING.core.fade, edges = (to: { readonly x: number; readonly y: number }) => [edgeRingMesh(radius, tube, RING.edge, to, false, RING.core.steps, fadeM, RING.core.facing.low, RING.core.facing.high), edgeRingMesh(radius, tube, RING.edgeFar, to, true, RING.core.steps, fadeM, RING.core.facing.low, RING.core.facing.high)];
     for (const set of [RING.edge, RING.edgeFar]) {
-      expect(set.off).toBe(1);
-      expect(set.thin).toBeLessThan(0);
-      expect(set.grow).toBeGreaterThan(1);
+      expect(set.covers.length).toBe(set.widths.length);
+      expect(set.coversOut.length).toBe(set.widths.length);
+      // The line itself is the strip under the boundary the cover falls away from, and it straddles the tube's own edge where it stands whole.
+      const before = set.widths.slice(0, set.top - 1).reduce((sum: number, w: number) => sum + w, 0);
+      expect(set.covers[set.top - 1]).toBe(Math.max(...set.covers));
+      expect(before).toBeLessThan(set.inside);
+      expect(before + set.widths[set.top - 1]).toBeGreaterThan(set.inside);
       // A line with a shoulder on each side, not a bar: its first and its last strip hide under half of what its strongest hides.
       expect(Math.max(set.covers[0], set.covers[set.covers.length - 1])).toBeLessThan(Math.max(...set.covers) / 2);
+      // It has left the wall's line before it is gone, and it is gone before the tube runs along the light, where the edge toward the light changes sides.
+      expect(set.whole).toBeGreaterThan(set.clear);
+      expect(set.clear).toBeGreaterThanOrEqual(set.gone);
+      expect(set.gone).toBeGreaterThan(0);
+      expect(set.beyond).toBeGreaterThan(0);
+      // The facing never comes to its floor, where a strip's cover would no longer be the one named: the falls each way from the top, at the least cover, stay over low / high.
+      const fall = (ks: readonly number[]) => ks.reduce((f: number, k: number) => f / (1 + (set.widths[k] * tube) / (2 * fadeM * set.floor)), 1);
+      const ks = set.widths.map((_: number, k: number) => k);
+      expect(fall(ks.filter((k: number) => k < set.top))).toBeGreaterThan(RING.core.facing.low / RING.core.facing.high);
+      expect(fall(ks.filter((k: number) => k >= set.top))).toBeGreaterThan(RING.core.facing.low / RING.core.facing.high);
     }
     let edgeMost = 0;
     for (let k = 0; k < RING.core.turns; k++) {
-      const a = (2 * Math.PI * (k + 0.37)) / RING.core.turns, [near, far] = edges({ x: Math.cos(a), y: Math.sin(a) });
-      // The far line stands on one arc only: under half of the near line's faces.
-      expect(triangleCount(far)).toBeLessThan(triangleCount(near) * 0.6);
-      expect(triangleCount(near)).toBeLessThan(RING.core.steps * RING.edge.covers.length * 2);
-      for (const mesh of [near, far]) for (let v = 0; v < mesh.radius.length; v++) expect(mesh.radius[v]).toBeLessThanOrEqual(tube * RING.edge.half + 1e-9);
+      const a = (2 * Math.PI * (k + 0.37)) / RING.core.turns, to = { x: Math.cos(a), y: Math.sin(a) }, [near, far] = edges(to);
       edgeMost = Math.max(edgeMost, triangleCount(near) + triangleCount(far));
+      for (const [mesh, set, isFar] of [[near, RING.edge, false], [far, RING.edgeFar, true]] as const) {
+        const rows = set.widths.length + 1, seen = new Set<number>(Array.from(mesh.indices));
+        for (let v = 0; v < mesh.radius.length; v++) {
+          if (!seen.has(v)) continue;
+          const x = mesh.positions[v * 3], y = mesh.positions[v * 3 + 1], r = Math.hypot(x, y), toSun = (x * to.x + y * to.y) / r, across = isFar ? toSun : Math.abs(toSun);
+          // No face where the line is gone (a step past it at most), every face a unit way and toward the eye, and the far line on the arc toward the light only.
+          expect(across).toBeGreaterThan(set.gone - (2 * Math.PI) / RING.core.steps);
+          expect(Math.hypot(mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2])).toBeCloseTo(1, 5);
+          expect(mesh.normals[v * 3 + 2]).toBeGreaterThanOrEqual(RING.core.facing.low - 1e-6);
+          // Whole: it straddles the tube's edge. Past `clear`: it lies wholly outside the tube, off the wall's own line.
+          const off = Math.abs(r - radius) / tube;
+          if (across < set.clear) expect(off).toBeGreaterThan(1);
+          if (across >= set.whole && v % rows === (isFar === toSun > 0 ? rows - 1 : 0)) expect(off).toBeCloseTo(1 - set.inside, 5);
+        }
+      }
     }
     expect(triangleCount(merge([wall, ringTicksMesh(radius, RING.ticks), glints])) + triangleCount(lean) + edgeMost).toBeLessThanOrEqual(6000);
     const perGlint = glints.normals.length / RING.ticks.count;
