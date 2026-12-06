@@ -219,7 +219,7 @@ describe('the slab of Storm and of the storm warning', () => {
     }
   });
 
-  it('lies where Desktop 13 has it: the near edge inside the frame and falling to the right as the picture's does (MOTION 12.8), the far edge higher', () => {
+  it('lies where Desktop 13 has it: the near edge inside the frame and falling to the right as the picture has it (MOTION 12.8), the far edge higher', () => {
     const frame = stormFrame('storm', SLAB_READ_ON);
     const width = config.sizes[SLAB_READ_ON].width;
     const [farLeft, farRight, nearLeft, nearRight] = topFace(frame);
