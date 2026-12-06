@@ -208,8 +208,9 @@ describe('the type blocks of the real screens', () => {
       [152, 696, 1103.4, 48],
     ]);
     // Each carries the strictest row of its own inks (SCREENS 8, the ink's table): the place's date is the body's 76%;
-    // the hours and the week hold a chance of rain in #9ad6ff.
-    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('chanceOfRain')]);
+    // the hours hold a chance of rain in #9ad6ff; the week row here writes none, and its lows are the second line's 74%.
+    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine')]);
+    expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109]);
     for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
   });
 
