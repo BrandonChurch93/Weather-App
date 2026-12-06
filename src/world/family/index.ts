@@ -39,8 +39,9 @@ export interface IconPiece {
 
 /** The pieces of one icon, by code: what each is, which body the glass draws it as, how many triangles, and how many draws. For the drawer, the tests and the readout.
  * `drops`: a rain icon's drops as `one` piece (one mesh that names a piece a lane, one draw: what the platforms' drawer draws, the table's 2 draws an object) or `each` its own piece
- * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move). */
-export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each'): IconPiece[] {
+ * (a draw a drop: what the small icons' drawer in src/world/small/ still takes; its builder's to move).
+ * `cloudDetail`: how fine the icon's cloud is cut, where a caller wants its own (the lead's word of Dec 6, 2026, 9:35 AM MT, 4: the hours list's small cloud); left out, the scale's own (`CLOUD.detail`), as before. */
+export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 'each' | 'one' = 'each', cloudDetail?: number): IconPiece[] {
   const piece = (name: string, place: IconPiece['place'], body: IconPiece['body'], tint: Tint, mesh: FamilyMesh, more: Partial<IconPiece> = {}): IconPiece => ({ name, place, body, tint, mesh, draws: 1, lane: 0, ...more });
   // The sun: one body of glass, one draw: a clear ball with clear rays, an amber body with the inner light inside the ball.
   const sun = (share: number): IconPiece[] => [piece('sun', 'sun', 'solid', 'amber', sunMesh(spanM * share, scale), { acrossM: 2 * spanM * share * SUN.ballShare, reachM: SUN.rayReachM, blur: SUN.blur, rim: SUN.rim, rimThin: SUN.rayRimThin, fire: true })];
@@ -48,7 +49,7 @@ export function iconPieces(code: PlateCode, spanM: number, scale: Scale, drops: 
   const cloud = (share: number, smoke = false, beside = false) => {
     // The cloud before the sun takes the sun's ball as light()'s nearby light (`CLOUD.milk.near`); the stand-in's own share of the sun is kept behind its flag.
     const standIn = beside && STAND_IN_CLOUD_BESIDE_SUN;
-    const mesh = cloudMesh(spanM * share, scale);
+    const mesh = cloudMesh(spanM * share, scale, cloudDetail);
     // Each soft mass of the vapour: drawn in from its lobe's middle, with a soft radius that leaves the clear rim all round.
     const W = spanM * share, M = CLOUD.milk;
     const drawIn = smoke ? M.smokeDrawIn : M.drawIn;
