@@ -42,6 +42,9 @@ uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in 
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
+uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
+uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
+uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
@@ -68,29 +71,33 @@ void main(){
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;
     float foot = t * uPix / max(-d.y, 1e-4);
+    // The camera come close (see settings, closeNear): 0 on every layout's own screen.
+    float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+    float footK = mix(${WATER.footSoft.toFixed(2)}, uCloseSoft, close); // see settings, closeSoft
     // The wind's waves, from the tiling slope texture at its two scales. A wave leaves the drawn slope as the
     // pixel's footprint nears its length (the texture's smaller copies); what leaves is the mean square slope lost.
     float top = float(NL - 1);
-    float lodA = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.z, 1.0)), 0.0, top);
-    float lodB = clamp(log2(max(foot * ${WATER.footSoft.toFixed(2)} / uTile.w, 1.0)), 0.0, top);
+    float lodA = clamp(log2(max(foot * footK / uTile.z, 1.0)), 0.0, top);
+    float lodB = clamp(log2(max(foot * footK / uTile.w, 1.0)), 0.0, top);
     // A pixel's footprint on the water is long along the view and one pixel across it. Each set's slope is the mean
     // of its reads along the view over the footprint's length (FOOTA for the long set, FOOTB for the fine), each
     // from the level whose texel is the step between two reads, so a wave is softened along the view alone and its
     // short crests keep their ends (see settings, footTaps). With one read it is the read at the footprint's level.
-    vec2 along = safeNormalize2(d.xz); float reach = foot * ${WATER.footSoft.toFixed(2)};
+    vec2 along = safeNormalize2(d.xz); float reach = foot * footK;
     float tapA = clamp(log2(max(reach / float(FOOTA) / uTile.z, 1.0)), 0.0, top);
     float tapB = clamp(log2(max(reach / float(FOOTB) / uTile.w, 1.0)), 0.0, top);
     vec2 slA = vec2(0.0), slB = vec2(0.0);
     for(int j = 0; j < FOOTA; j++) slA += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTA) - 0.5) * reach)) * uTile.x, tapA).rg - 0.5;
     for(int j = 0; j < FOOTB; j++) slB += textureLod(uSea, (p.xz + along * (((float(j) + 0.5) / float(FOOTB) - 0.5) * reach)) * uTile.y, tapB).ba - 0.5;
-    vec2 sl = (slA * (uChop.x / float(FOOTA)) + slB * (uChop.y / float(FOOTB))) / ${WATER.tileGain.toFixed(2)};
+    vec2 chop = mix(uChop, uCloseChop, close); // see settings, closeChop
+    vec2 sl = (slA * (chop.x / float(FOOTA)) + slB * (chop.y / float(FOOTB))) / ${WATER.tileGain.toFixed(2)};
     // D227, the short crests (see settings, crestAcross): a face turned across the view, toward the sun's side, shows
     // as one turned away from the eye by uCrest of that turn. The wind's waves alone: the rings stay round.
     vec2 acrossV = vec2(-along.y, along.x); acrossV *= (dot(uSunDir.xz, acrossV) < 0.0 ? -1.0 : 1.0);
     sl += along * (uCrest * dot(sl, acrossV));
     float lost = lostAt(uLostA, lodA) + lostAt(uLostB, lodB); // the far read keeps the wind's own slope (see settings, chop)
     // The slow slope: the long waves alone, for the columns (the fine ripple would comb them, row by row).
-    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * uChop.x / ${WATER.tileGain.toFixed(2)};
+    vec2 slow = (textureLod(uSea, p.xz * uTile.x, max(lodA, ${WATER.columnLevel.toFixed(2)})).rg - 0.5) * chop.x / ${WATER.tileGain.toFixed(2)};
     float hollowAt = 0.0; // the dark under a fresh landing (see settings, HOLLOW)
     vec2 ruv = (p.xz - uRingRect.xy) / uRingRect.z + 0.5;
     if(ruv.x > 0.0 && ruv.x < 1.0 && ruv.y > 0.0 && ruv.y < 1.0){
@@ -124,8 +131,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-fall * mix(1.0, fall, uSteepShape));
     // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
     // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
-    // The camera come close (see settings, closeNear): the sea gives back the low sky, a lit plane.
-    float close = smoothstep(uClose.y, uClose.z, 1.0 - min(length(uCamPos.xz) / max(uClose.x, 1e-4), 1.0));
+    // With the camera close the sea gives back the low sky, a lit plane (see settings, skyLow).
     vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close), r.z)) : r; // on the screens: the old read, to the bit
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
@@ -200,6 +206,10 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
       col = mix(col, row, rowShare * mix(uHorizonWarm.z, 1.0, warm));
     }
+    // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
+    // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
+    float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
+    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
