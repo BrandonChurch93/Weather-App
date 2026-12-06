@@ -2,7 +2,7 @@
 
 Changes asked across an owner's line, and faults of type, layout or data on their way to the build team (`kit/shared/quality-bar.md`, rule 48; `kit/07-QUALITY-BAR.md`, the ruling under The critics). Written by the lead, who passes each on by message; the owner answers with a commit on its own branch. Fixed outside the quality clock. A fault stays on its list in `kit/FAULTS.md` until a fresh critic closes it.
 
-Written 7:26 PM MT, Dec 5, 2026, from the floor round "R4 blockout". Times are Mountain Time.
+Written 8:21 PM MT, Dec 5, 2026, from the floor round "R4 blockout". Times are Mountain Time.
 
 | Id | To | Faults | What is asked | State |
 | --- | --- | --- | --- | --- |

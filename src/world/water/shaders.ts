@@ -41,6 +41,7 @@ uniform float uCrest;      // the share of a face's turn across the view that sh
 uniform vec3 uHorizonRow;  // how far under the horizon its own row reaches, in the ray's height, its share there, and the height it is read at, this layout's
 uniform float uSkySpan;    // half the span of height the sky given back is read over, in the sine of the height, this layout's
 uniform vec2 uSteep;       // the cosine from which the sky's share falls toward the frame's foot and the cosine over which it falls to 1 / e, this layout's
+uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
 uniform float uColumnDim;  // how much of a standing thing's light its column keeps, this layout's
 uniform vec2 uRow;         // the row where the plates meet the water, 0 to 1 up the frame; the widest plate's radius, m
 uniform vec4 uStand;       // the plates' depth, the sculpture's depth, the blend's share before and behind the plates
@@ -117,7 +118,8 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       ownSoft = max(ownSoft, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z * ${WATER.columnUnderWide[0].toFixed(4)}, uPlates[i].z * ${WATER.columnUnderWide[1].toFixed(4)}, off)));
     }
     // Toward the frame's foot the water gives the sky back less than Fresnel's law alone (see settings, steepFall).
-    float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4));
+    float fall = max(c - uSteep.x, 0.0) / max(uSteep.y, 1e-4);
+    float steep = ${WATER.steepLeast.toFixed(4)} + ${(1 - WATER.steepLeast).toFixed(4)} * exp(-fall * mix(1.0, fall, uSteepShape));
     // The sky the water gives back is the light's soft read of the sky, the panorama's blurred copy, over a span of
     // height by layout (skySpan in ENV; see settings, skySpan). With a span of 0 it is the one read of skySoft.
     vec3 sky = skySpan(r, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
