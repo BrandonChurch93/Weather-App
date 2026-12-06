@@ -215,8 +215,8 @@ describe('the small things: shapes', () => {
     // The family's cloud gives the width and the top, read from its own mesh; the plate's outline is cut in `steps` points, so its box is the forms' to within a step's chord.
     const family = iconPieces('I12', SPAN, 'small', 'one').find((piece) => piece.name === 'cloud')!.mesh, own = box(cloudOf('I12', 'box', 'small', 30)), theirs = box(family);
     expect(own.wide / theirs.wide).toBeGreaterThan(0.97);
-    expect(own.wide / theirs.wide).toBeLessThanOrEqual(1 + 1e-6);
-    expect(Math.abs(own.top - theirs.top) / theirs.wide).toBeLessThan(0.01);
+    expect(own.wide / theirs.wide).toBeLessThanOrEqual(1 + 2 * LIST_CLOUD.outline.grow + 1e-6);
+    expect(Math.abs(own.top - theirs.top) / theirs.wide).toBeLessThan(0.01 + LIST_CLOUD.outline.grow);
     // The ring's cloud is the family's own mesh: it carries the family's balls, more than the list's forms.
     expect(cloudOf('I12', 'ring', 'medium', 96).indices.length / 3).not.toBe(6 * LIST_CLOUD.outline.steps);
     // I09 (the lead's trial of Dec 6, 2026, 12:08 PM MT, ruled in at 12:17 PM MT): the moon behind the list's cloud is this folder's own crescent cut coarser, which frees the triangles the finer cloud takes; the whole icon stays under 1,200, and the ring's moon behind its cloud keeps the moon's own cut.

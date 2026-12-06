@@ -97,7 +97,7 @@ export function listCloudOf(family: FamilyMesh): FamilyMesh {
   let x0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (let i = 0; i < family.positions.length; i += 3) { x0 = Math.min(x0, family.positions[i]); x1 = Math.max(x1, family.positions[i]); y1 = Math.max(y1, family.positions[i + 1]); }
   const wide = x1 - x0, cx = (x0 + x1) / 2, cy = y1 - Math.max(...o.of.map((f) => f[1] + f[3])) * wide;
-  const made: FamilyMesh & { lobes?: readonly (readonly [number, number, number, number])[] } = plateMesh(o.of.map((f) => [cx + f[0] * wide, cy + f[1] * wide, f[2] * wide, f[3] * wide]), [cx + o.centre[0] * wide, cy + o.centre[1] * wide], o.steps, o.roll * wide, o.thick * wide, o.fit * wide);
+  const made: FamilyMesh & { lobes?: readonly (readonly [number, number, number, number])[] } = plateMesh(o.of.map((f) => [cx + f[0] * wide, cy + f[1] * wide, (f[2] + o.grow) * wide, (f[3] + o.grow) * wide]), [cx + o.centre[0] * wide, cy + o.centre[1] * wide], o.steps, o.roll * wide, o.thick * wide, o.fit * wide);
   made.lobes = o.of.filter((f) => f[4] > 0).map((f) => [cx + f[0] * wide, cy + f[1] * wide, 0, Math.min(f[2], f[3]) * wide] as const);
   listClouds.set(family, made);
   return made;
