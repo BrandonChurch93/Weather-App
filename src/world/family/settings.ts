@@ -576,13 +576,14 @@ export const SUN_MIRROR = { glow: 0.2, glowReach: 0.2, rayLight: 0, rayLightReac
 export type KindSun = {
   rows: readonly string[]; widthShare: number; at: readonly [number, number, number]; fine: number; tint: number | readonly [number, number, number]; glow: number; bodyShare: number; reachTimes: number;
   shape: { ballShare?: number; rayFromShare?: number; rayFootShare?: number; rayTipShare?: number };
-  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number };
+  look: { rayLight: number; skinTimes: number; rim: number; ballRim: number; blur: number; rimTint?: readonly [number, number, number] };
   fire?: { reach?: number; low?: number; under?: number; coreReach?: number; coreLeast?: number; climb?: number; dome?: number; mirror?: number; glint?: number };
 };
 const SUN_SHAPE = { ballShare: 0.235, rayFromShare: 0.27, rayFootShare: 0.026, rayTipShare: 0.1 } as const;
 // The lead's order of Dec 6, 2026, 3:46 PM MT (the rim and rays cold white where the picture's glass is warm gold): the white lines lower (`rim` 14 to 8, `ballRim` 20 to 10). The lines take the colour of light()'s sun,
-// so no setting warms them: the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
-const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 8, ballRim: 10, blur: 0 } as const;
+// and the dress's `rimTint` (the glass's own option, in tree 34 since the hour ring's tube asked it) warms them: `look.rimTint`, found Dec 6, 2026, 4:18 PM MT. Before it the inner light led back into the clear glass (`rayLight` 0.01 to 0.04) was a muddy or tan fill of the shell with the lines still white (`out/looks/family/RECIPE.md`).
+// `rimTint` [1, 0.5, 0.15] with the lines raised again to carry it (`rim` 8 to 12, `ballRim` 10 to 14): the ring and the rays' lines read warm cream, not gold; the shell's top glint and the rays' brightest streaks stay white (`rimTint` does not reach them; why is not found yet).
+const SUN_LOOK = { rayLight: 0, skinTimes: 2, rim: 12, ballRim: 14, blur: 0, rimTint: [1, 0.5, 0.15] } as const;
 /** The sun behind a cloud's shoulder (`partly_cloudy`, `showers`): a larger ball, short rays, the gold body nearly filling it (their approved pictures). */
 const SHOULDER_SHAPE = { ballShare: 0.3, rayFromShare: 0.325, rayFootShare: 0.035, rayTipShare: 0.15 } as const;
 export const KIND_SUNS = {
@@ -590,9 +591,9 @@ export const KIND_SUNS = {
   // Hot (kit/spec/MOTION.md 3.17: "a bright gold swirling core", "the 12 rays in glare"): Sunny's body, a tighter core, its body wider and a deeper orange (the amber takes more green and blue; a stronger light, `glow` 3 to 5, read as a white or salmon disc).
   hot: { rows: ['hot-rays', 'hot-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 1.5, 8], glow: 2.2, bodyShare: 0.48, reachTimes: 3, shape: SUN_SHAPE, look: SUN_LOOK, fire: { coreReach: 0.3, coreLeast: 0.08 } },
   // Smoke (3.14: "an ember-red swirling core"): the amber takes the green too, the light low: a dull coal. By eye beside the approved Smoke.
-  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.5, 10, 1], glow: 0.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 3, ballRim: 4 }, fire: { coreReach: 0.3, coreLeast: 0.1 } },
+  smoke: { rows: ['smoke-rays', 'smoke-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1.5, 10, 1], glow: 0.5, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, rim: 5, ballRim: 6, rimTint: [1, 0.35, 0.2] }, fire: { coreReach: 0.3, coreLeast: 0.1 } },
   // Haze (3.13: "a flat, dull peach disc with no swirl"): the amber keeps some blue (peach, not gold), an even low light with no core and no climb. By eye beside the approved Haze.
-  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4 }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
+  haze: { rows: ['haze-rays', 'haze-orb'], widthShare: 1, at: [0, 0, 0], fine: 4, tint: [1, 3.6, 0.6], glow: 0.32, bodyShare: 0.42, reachTimes: 3, shape: SUN_SHAPE, look: { ...SUN_LOOK, skinTimes: 1, rim: 3, ballRim: 4, rimTint: [1, 0.85, 0.65] }, fire: { coreLeast: 1, climb: 0, reach: 8, under: 1 } },
   // `widthShare` 1.22: the sun is as wide as the stage's box is tall (the box is 0.46 of the sculpture wide, 0.6 of its height tall).
   partly_cloudy: { rows: ['partly-cloudy-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },
   showers: { rows: ['showers-sun'], widthShare: 1.22, at: [0, 0, 0], fine: 4, tint: 1, glow: 2.5, bodyShare: 0.55, reachTimes: 3, shape: SHOULDER_SHAPE, look: SUN_LOOK },

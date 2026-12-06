@@ -451,6 +451,8 @@ export function kindSunDress(kind: keyof typeof KIND_SUNS, widthM: number, fire 
   const dress = dressOf(piece, 'medium', fire, mirror), own = { ...(K.fire ?? {}) };
   // The kind's own reach of the light is led down in the mirror's pass as the icon's is.
   if (mirror && own.reach !== undefined) own.reach *= SUN_MIRROR.glowReach;
+  // The bright lines of the rim and the rays in the kind's own colour (the glass's `rimTint`): the picture's glass is warm where light()'s lines are white.
+  if (K.look.rimTint) dress.rimTint = K.look.rimTint;
   dress.absorbPerM = SUN.amberAcross.map((across, c) => (across * tint[c]) / (piece.acrossM! * K.bodyShare)) as [number, number, number];
   dress.fire = { ...dress.fire!, rgb: dress.fire!.rgb.map((v) => v * K.glow) as [number, number, number], bodyShare: K.bodyShare, skinTimes: K.look.skinTimes, ballRim: K.look.ballRim, root: mirror ? 0 : K.look.rayLight, ...own };
   return { piece, dress };

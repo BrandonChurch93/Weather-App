@@ -40,12 +40,13 @@ A kind's sun at the sculpture's size (`KIND_SUNS[kind]`):
 - `shape`: ball, ray start, ray foot and tip as shares of the whole width, where they differ from the icon's.
 - `tint` (one number, or one each for red, green and blue), `glow`, `bodyShare`: the amber, the inner light and the body's size. Smoke is red by the amber taking the green; haze is peach by keeping some blue with an even low light.
 - `look.rayLight` 0: no inner light is led into the clear glass. `look.blur` 0 and `reachTimes` 3: the sky and the sea are seen through the shell and the rays, bent.
+- `look.rimTint`: the bright lines of the rim and the rays times a colour (the glass's own dress option `rimTint`). Sunny, hot, partly_cloudy and showers [1, 0.5, 0.15] with `rim` 12 and `ballRim` 14: warm cream lines. Smoke [1, 0.35, 0.2]: ember lines. Haze [1, 0.85, 0.65]. The shell's top glint and the rays' brightest streaks stay white: `rimTint` does not reach them, and why is not found yet.
 - `fire`: the glass's own names of the inner light a kind sets its own (`coreReach`, `coreLeast`, `climb`, `reach`, `under`).
 
 ## Tried and failed
 
 - The icon's dress unchanged at the sculpture's size: an opaque orange ball with grey rays. The amber body at 0.63 of the ball fills it, and the inner light led into the clear glass (`rayLight` 0.03) is a flat grey fill of the shell and the rays at this size.
-- A little inner light led back into the clear glass to warm the rim and rays (`rayLight` 0.01 to 0.04 with `rayPale` 0, `rayEdge` 0.8 to 1): at 0.01 a muddy grey-brown shell, at 0.04 a flat tan fill of the shell and the rays. The bright lines stay white, because they take the colour of `light()`'s sun. Settings do not reach the lines' warmth.
+- A little inner light led back into the clear glass to warm the rim and rays (`rayLight` 0.01 to 0.04 with `rayPale` 0, `rayEdge` 0.8 to 1): at 0.01 a muddy grey-brown shell, at 0.04 a flat tan fill of the shell and the rays. The bright lines stayed white, because they take the colour of `light()`'s sun. What does warm them is the dress's `rimTint` (below).
 - Two and three swirl arms from the glass's `fire.arms` at a larger share: hard wedges and purple lines across the ball, not a swirl.
 - A stronger light for `hot` (`glow` 5): a white disc. With the amber taking more green, a salmon disc.
 - A second dress of the sun in the mirror's pass at the row's own light: an orange column under each plate (before `SUN_MIRROR`).

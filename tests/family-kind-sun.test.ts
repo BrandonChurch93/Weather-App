@@ -81,6 +81,7 @@ describe("the kinds' suns", () => {
       for (const c of [0, 1, 2]) expect(dress.absorbPerM![c]).toBeCloseTo((SUN.amberAcross[c] * tint[c]) / (piece.acrossM! * K.bodyShare), 6);
       for (const [name, value] of Object.entries(K.fire ?? {})) expect((dress.fire as unknown as Record<string, number>)[name], `${kind} ${name}`).toBe(value);
       // The mirror's pass leads the kind's own reach of the light down as the icon's.
+      expect(dress.rimTint).toEqual(K.look.rimTint);
       if (K.fire?.reach !== undefined) expect(kindSunDress(kind, WIDTH_M, 1, true).dress.fire!.reach).toBeCloseTo(K.fire.reach * SUN_MIRROR.glowReach, 9);
     }
     // Smoke is red by the amber taking the green; haze is pale by taking little.
