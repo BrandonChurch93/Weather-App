@@ -36,8 +36,8 @@ const STORMS: [string, Layout][] = [...LAYOUTS.map((l): [string, Layout] => ['/s
 
 describe('the boxed rain', () => {
   it('hangs from the lowest box of the storm\'s sculpture and reaches the slab, on every size of Storm and Warning', () => {
-    const ids = SCULPTURE_BOXES.map((one) => `storm.sculpture.${one.name}`);
     for (const [address, layout] of STORMS) {
+      const ids = SCULPTURE_BOXES[layout].map((one) => `storm.sculpture.${one.name}`); // the layout's own make: the rule, not the sizes
       const frame = frameOf(address, layout), held = rainHeld(frame.objects);
       expect(held, `${address} ${layout}`).not.toBeNull();
       const boxes = frame.objects.filter((o) => ids.includes(o.id));
