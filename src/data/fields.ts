@@ -419,6 +419,9 @@ export type MapLayer = 'wind' | 'temp' | 'cloud';
 export interface LayerRead {
   meta: FieldsMeta;
   picture: Picture;
+  /** The hour the field is of, and its family: set by a read at step 0, for the Map's stamp (12.2). */
+  validMs?: number;
+  family?: 'now' | 'forecast';
 }
 
 /**
@@ -436,19 +439,19 @@ export async function readLayerNow(layer: MapLayer, instantMs: number, readJson:
     return null;
   }
   const hour = Math.floor(instantMs / HOUR_MS) * HOUR_MS;
-  const candidates: { meta: string; file: FieldFile }[] = [];
+  const candidates: { meta: string; file: FieldFile; family: 'now' | 'forecast' }[] = [];
   const now = index.now?.[layer].filter((f) => Math.abs(f.validMs - instantMs) <= NOW_VALID_WITHIN_H * HOUR_MS).sort((a, b) => Math.abs(a.validMs - instantMs) - Math.abs(b.validMs - instantMs))[0];
-  if (index.now && now) candidates.push({ meta: index.now.meta, file: now });
+  if (index.now && now) candidates.push({ meta: index.now.meta, file: now, family: 'now' });
   const run = index.forecast?.runMs ?? index.forecast?.generatedMs ?? null;
   const step = index.forecast?.[layer].find((f) => f.validMs === hour) ?? index.forecast?.[layer].find((f) => f.validMs === hour + HOUR_MS);
-  if (index.forecast && step && (run === null || instantMs - run <= FORECAST_RUN_MAX_AGE_H * HOUR_MS)) candidates.push({ meta: index.forecast.meta, file: step });
-  for (const { meta: metaPath, file } of candidates) {
+  if (index.forecast && step && (run === null || instantMs - run <= FORECAST_RUN_MAX_AGE_H * HOUR_MS)) candidates.push({ meta: index.forecast.meta, file: step, family: 'forecast' });
+  for (const { meta: metaPath, file, family } of candidates) {
     try {
       const [rawMeta, bytes] = await Promise.all([readJson(metaPath), readBytes(file.path)]);
       if (rawMeta === null || rawMeta === undefined || bytes === null) continue;
       const meta = parseFieldsMeta(rawMeta);
       if (!meta.layers[layer]) continue;
-      return { meta, picture: await decodePng(bytes) };
+      return { meta, picture: await decodePng(bytes), validMs: file.validMs, family };
     } catch {
       continue;
     }

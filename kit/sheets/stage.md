@@ -726,3 +726,23 @@ Sun's disc and legs (`ARCH_SUN_SHARE` 0.2 to 0.215, `ARCH_LEG_SHARE` 0.05 to 0.0
 Left: the picture's right leg is wider than its left (the arch seen turned); the staged legs are one width between the two. The rays reach 9 to 13 px higher than the staged disc's top.
 
 Tests: `tests/map-slab.test.ts` (the land one size, the camera's two distances, the cloud on the line, every raised point seen where its ground point is), `tests/wind-arrow.test.ts` (the hub's place on the three layouts).
+
+## 20. The stand-ins behind the type (fault 85, Q48; the lead's order after 11:43 PM MT, Dec 5, 2026)
+
+The measure, `tests/standin-type.mjs` (a page proof, run alone after a build; not one of the four checks): on Now, for each of the 25 kinds by day (`time=12:00`) and by night (`time=23:00`) on the three layouts, each run of the interface's type is read against the canvas behind it: the type's ink (its computed colour times the opacity it is shown at) against each canvas pixel in the type's box, as the contrast of the two luminances (1 to 21). A word fails when the lowest quarter of its box stands under 3 to 1 (`READ_FLOOR`, `LOW_SHARE`). Whose: the case is drawn again in the stand-ins' flagged view; a pixel that changes by more than 8 levels (`FLAG_STEP`) is a stand-in's, and a failing word is "lost on a stand-in" when more than a quarter of its box is. Only those fail the proof. A word under the floor on the sky, the water or a built part is printed as "not on a stand-in" and is its owner's.
+
+The mend, `THIN_SEEN_SHARES` in `src/world/standin/settings.ts`: a part named there is drawn as the lines of its box alone at a quarter of whole. The rule (`AIR_WIDE_SHARE`, held by `tests/standin-thin.test.ts`): every part a kind stages far away (`farAway`) is thin, and every part it stages in the air (`inAir`) wider than 2 widths of the sculpture; a narrower part of air stays a body (the ice's plate 1.4, the tornado's spray 0.4). Beside the rule, by name: the snow's and the ice's column under the sculpture (`snow`, `ice-fall`: the ring's NOW label stands before it) and the blizzard's plume (across the hours' first column). No staged box is changed; a stand-in stays a named stand-in.
+
+| Cases with a word lost on a stand-in, of 50 a layout | tree 30 (main's stage) | this head |
+|---|---|---|
+| Desktop | 16 | 0 |
+| iPad | 15 | 0, and 1 left by name |
+| iPhone | 18 | 0, and 1 left by name |
+
+There is no approved picture of a kind other than the showcase day's, so the table has no approved column; approved 01 Now stands beside in the looks.
+
+Left by name in the proof (`LEFT`): iPad, thunderstorm at night, the ring's NOW label at 1.14 to 1 on the thunderstorm's own box; iPhone, ice at night, the same label at 1.16 to 1 where its top touches the foot of the icicles' box. The night's light turns both boxes white. The sculpture is the screen's figure and is not thinned; the label's place is the screens'.
+
+How it was run (MEASURED): whole on tree 30 (49 of 150 lost, 1044 s); whole on the first mend (9 lost, 798 s: the blizzard on the three layouts by day and night, the ice at night on iPad and iPhone, the thunderstorm at night on iPad); then the plume and the ice's fall were thinned and the four kinds blizzard, ice, thunderstorm and snow run again on the three layouts (24 cases: 0 lost, the two left by name). The proof was not run whole again on the last build.
+
+Not a stand-in, so not mended here (MEASURED, this head): fog by day, 21 words on Desktop, 22 on iPad and 14 on iPhone at 2.4 to 2.8 to 1 on the fog's own pale sky (9, 20 and 14 before: on Desktop the bank's slab had stood behind 12 of them); fog at `time=23:00`, 54, 64 and 52 words at 2.3 to 2.9 to 1 on one flat pink field that fills sky and water (`src/world/light/post.ts` paints a not-a-number that colour; the world's); and a few hour labels of the night kinds drawn by day.

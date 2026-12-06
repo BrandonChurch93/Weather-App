@@ -79,6 +79,18 @@ export function standsBefore(distance: (x: number, y: number, z: number) => numb
   return false;
 }
 
+/**
+ * Where the bow's band meets the water (y 0), for the water's tight image of its foot: the middle of the crossing
+ * along x and its width, metres, on the side the bow stands (`side`, 1 or -1). `centreY` is the circle's centre over
+ * the water. Width 0 where the band does not cross the water whole (the inner circle stays above it or under it).
+ */
+export function bowFootOf(centreY: number, radiusM: number, bandShare: number, side: number): { x: number; widthM: number } {
+  const inner = radiusM * (1 - bandShare);
+  if (Math.abs(centreY) >= inner) return { x: 0, widthM: 0 };
+  const xIn = Math.sqrt(inner * inner - centreY * centreY), xOut = Math.sqrt(radiusM * radiusM - centreY * centreY);
+  return { x: (side * (xIn + xOut)) / 2, widthM: xOut - xIn };
+}
+
 export const BOW_VERT = /* glsl */ `
 uniform vec4 uBow; // centre x, centre y, radius, plane z
 varying vec3 vWp;
@@ -95,6 +107,7 @@ uniform vec4 uBowHead; // the head: half its reach across the circle when grown 
 uniform float uBowHeadCore; // the same for its white core
 uniform vec4 uBowHeadLight; // the head's light: of its white core, of its gold glow; its length along the circle as a share of its width across; the share of its reach (in 1 - distance squared) over which it is brought to nothing
 uniform float uBowEdge; // where the circle passes behind the edge of the glass: the launch's angle
+uniform float uBowMark; // the mark's draw alone (depth only, into the mirror): light under this writes nothing; 0 in every other draw
 uniform float uLoop;
 varying vec3 vWp;
 vec3 spectrum(float s){ // STAND-IN: six blended colours, violet inside to red outside
@@ -139,5 +152,6 @@ void main(){
   vec3 col = mix(vec3(1.0, 0.9, 0.6), spectrum(s), open) * band * body * endFade * uBowState.y
     + head * (vec3(1.0, 0.8, 0.42) * glow * uBowHeadLight.y + mix(vec3(1.0, 0.8, 0.42), vec3(1.0, 0.96, 0.86), core) * core * uBowHeadLight.x); // gold glow; the core white, its fall-off gold
   col *= step(0.0, vWp.y);
+  if(uBowMark > 0.0 && max(col.r, max(col.g, col.b)) < uBowMark) discard;
   gl_FragColor = vec4(col, 0.0);
 }`;

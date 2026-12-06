@@ -257,8 +257,17 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
         // next to miss. The place is the long shade's own, carried with the body; the carried read's low part bends
         // the mounds' rims.
         {
-          vec2 bg = (ps.xy + vCarry.xy) / (${f(V.billowM)} * (uVMassR.x / ${f(V.massRefM)})) + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
+          vec2 lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
           float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0, sp = 0.0;
+          // The mounds drift and re-form (order of 10:57 PM, Dec 5; fault 84, no fixed centre): MOTION 2.4's stream,
+          // "rising in the middle and sinking along the walls". The field of mounds is read twice, each read moved along
+          // that stream by its own phase of the loop (up at the body's middle, down at its sides, billowRise metres a
+          // second at most), and the two are joined by weights that are nothing where a phase starts again: the loop
+          // closes exactly (the Stream way, as the density's own two phases).
+          float rise = ${f(V.billowRise)} * (uVMassR.x / ${f(V.massRefM)}) * cos(3.14159 * clamp((ps.x + vCarry.x - uVMassC.x) / uVMassR.x, -1.0, 1.0)) * vLoopSec();
+          for(int k = 0; k <= 1; k++){
+          float fk = fract((uLoop * 1.0) + 0.5 * float(k)), wk = 1.0 - abs(2.0 * fk - 1.0);
+          vec2 bg = (ps.xy + vCarry.xy - vec2(0.0, rise * (fk - 0.5))) / (${f(V.billowM)} * (uVMassR.x / ${f(V.massRefM)})) + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5);
           // The four cells whose middles stand nearest: a dome reaches no farther (half billowStray and billowR are
           // under one cell together), so no other cell's dome stands here.
           for(int j = 0; j <= 1; j++){ for(int i = 0; i <= 1; i++){
@@ -266,7 +275,12 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             vec2 c = cell + 0.5 + (vec2(vHash(cell * 1.7 + 3.1), vHash(cell * 2.3 + 7.7)) - 0.5) * ${f(V.billowStray)};
             float size = mix(${f(V.billowSmall)}, 1.0, vHash(cell * 3.1 + 1.3));
             vec2 dv = (bg - c) / (size * ${f(V.billowR)});
-            float z = size * sqrt(max(1.0 - dot(dv, dv), 0.0)), w = exp(${f(V.billowSoft)} * z);
+            float z = size * sqrt(max(1.0 - dot(dv, dv), 0.0)), w = wk * exp(${f(V.billowSoft)} * z);
+            // A cell counts less toward the edge of the four nearest and nothing where it leaves them (order of
+            // 10:57 PM, Dec 5, the stepped edge): beyond its dome a cell still counted in full (z 0, weight 1), so
+            // where the four nearest changed, one such cell left and another came, and the mounds' light jumped
+            // along that line, stepped by the read that bends it (billowWarp).
+            { vec2 aw = abs(bg - cell - 0.5); w *= (1.0 - smoothstep(${f(V.billowWinFrom)}, 1.0, aw.x)) * (1.0 - smoothstep(${f(V.billowWinFrom)}, 1.0, aw.y)); }
             ws += w; sd += w * clamp(dot(dv, lxy), -1.0, 1.0); su += w * clamp(dv.y, -1.0, 1.0); hi += w * z;
             // The threads wound round each curl (order of 9:33 PM, Dec 5): bands that run round the mound's own middle,
             // billowArms of them, turned billowWind radians from the middle to the rim, each mound its own hand. They
@@ -275,6 +289,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
             float rr = sqrt(dot(dv, dv) + 1e-8);
             sp += w * cos(${f(V.billowArms)} * safeAtan(dv.y, dv.x) + (${f(V.billowWind)} * rr + 6.2832 * (uLoop * ${f(V.billowSpin)})) * (vHash(cell * 4.7 + 2.9) > 0.5 ? 1.0 : -1.0) + 6.2832 * vHash(cell * 5.3 + 0.7)) * smoothstep(0.0, ${f(V.billowThreadIn)}, rr);
           } }
+          }
           // The rims are frayed into wisps: the line between a mound's lit and shaded sides, and the crease between
           // two mounds, are moved along the fine read's own threads (billowWisp), so no mound has a cut outline.
           float fray = ${f(V.billowWisp)} * (wisp - 0.5) + ${f(V.billowThread)} * sp / ws;
