@@ -1,0 +1,23 @@
+unit rainbow: rows read from config/showcase.json, units[rainbow] (config; 281faecc6145)
+  built app f5091334518a; 20 frames asked, 0 kept, 20 to draw; limit 9 min
+  still desktop: 2816x1584 final, frame(240), 42.4 s, pixels 000809832236, stand-ins 99
+  still ipad: 2388x1668 final, frame(240), 24.4 s, pixels 5cc7c77c8b47, stand-ins 99
+  still iphone: 1179x2556 final, frame(240), 21.7 s, pixels 587d60835ac1, stand-ins 99
+  still closeup: 2816x1584 final, frame(240), 82.6 s, pixels 2db97aade955, stand-ins 99
+  clip f00000: 1408x792 final, frame(0), 15.0 s, pixels 4b08f02cd39b, stand-ins 99
+  clip f00060: 1408x792 final, frame(60), 7.1 s, pixels 228efc23ccbf, stand-ins 99
+  clip f00119: 1408x792 final, frame(119), 7.0 s, pixels 9cbbc0d6cd1f, stand-ins 99
+  clip f00120: 1408x792 final, frame(120), 7.1 s, pixels 4034e66e3ceb, stand-ins 99
+  clip f00160: 1408x792 final, frame(160), 7.0 s, pixels 818966ff8e63, stand-ins 99
+  clip f00200: 1408x792 final, frame(200), 7.0 s, pixels 3d0f40cc13ab, stand-ins 99
+  clip f00240: 1408x792 final, frame(240), 6.9 s, pixels b7503664ba56, stand-ins 99
+  clip f00280: 1408x792 final, frame(280), 7.1 s, pixels 266d5cedc7aa, stand-ins 99
+  clip f00320: 1408x792 final, frame(320), 6.9 s, pixels b5f526cb8038, stand-ins 99
+  clip f00360: 1408x792 final, frame(360), 7.2 s, pixels aef0764659b9, stand-ins 99
+  clip f00399: 1408x792 final, frame(399), 7.2 s, pixels 21134abc0d1b, stand-ins 99
+  clip f00439: 1408x792 final, frame(439), 6.9 s, pixels a94216dcc357, stand-ins 99
+  clip f00479: 1408x792 final, frame(479), 7.0 s, pixels 695e9c45f10e, stand-ins 99
+  clip f00519: 1408x792 final, frame(519), 7.0 s, pixels 035503d43ed4, stand-ins 99
+  clip f00559: 1408x792 final, frame(559), 7.0 s, pixels fa2e1a1bba5c, stand-ins 99
+  clip f00599: 1408x792 final, frame(599), 7.0 s, pixels 5d419df88b42, stand-ins 99
+unit rainbow: 20 drawn in 298 s, 0 owed; ended 0
