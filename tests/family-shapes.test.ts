@@ -83,6 +83,27 @@ describe('family shapes: closed bodies for the one glass', () => {
     expect(PLATE.edgeCoverPx).toBe(0);
   });
 
+  it('the plate\'s wall carries its named shallow rounds one over the other, each widest at its middle and drawn in where two meet, and the plate is no wider for them', () => {
+    const w = plates.desktop.widthM, t = w * PLATE_THICK_SHARE, mesh = plateMesh(w, t), rounds = PLATE.wallRounds;
+    const h = t / 2, from = -(h - t * PLATE.footRoundShare), to = h - (w * PLATE.rimWidthShare) / 2, each = (to - from) / rounds.count;
+    // The lead's order of Dec 6, 2026, 4:47 AM MT, A: two or three level lines on the wall.
+    expect(rounds.count).toBeGreaterThanOrEqual(2); expect(rounds.count).toBeLessThanOrEqual(3);
+    expect(rounds.steps % 2).toBe(0); expect(to).toBeGreaterThan(from);
+    const widestAt = (y: number): number => {
+      let r = 0;
+      for (let v = 0; v < mesh.positions.length; v += 3) if (Math.abs(mesh.positions[v + 1] - y) < 1e-7) r = Math.max(r, Math.hypot(mesh.positions[v], mesh.positions[v + 2]));
+      return r;
+    };
+    let widest = 0;
+    for (let v = 0; v < mesh.positions.length; v += 3) widest = Math.max(widest, Math.hypot(mesh.positions[v], mesh.positions[v + 2]));
+    expect(widest).toBeCloseTo(w / 2, 7);
+    const turn = rounds.turnDeg * (Math.PI / 180), drawnIn = (each / (2 * Math.sin(turn))) * (1 - Math.cos(turn));
+    for (let k = 0; k < rounds.count; k++) expect(widestAt(from + each * (k + 0.5))).toBeCloseTo(w / 2, 7);
+    for (let k = 1; k < rounds.count; k++) expect(widestAt(from + each * k)).toBeCloseTo(w / 2 - drawnIn, 7);
+    // Shallow: each turns less than a quarter turn from the level, and what it is drawn in by is finer than the rim's bead.
+    expect(rounds.turnDeg).toBeLessThan(60); expect(drawnIn).toBeLessThan((w * PLATE.rimWidthShare) / 2);
+  });
+
   it('the sun has the 12 rays counted on approved Desktop 01 Now (FRI and SUN; the lead\'s order of Dec 5, 2026, 9:43 PM MT), of unequal reach, the longest to the sun\'s whole width', () => {
     expect(SUN.rays).toBe(12);
     expect(SUN.reach.length).toBe(SUN.rays); expect(SUN.bend.length).toBe(SUN.rays);

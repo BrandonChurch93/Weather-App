@@ -47,7 +47,8 @@ export const BUDGET = {
 // The plate. MEASURED by eye on references/approved/icons/platform I01 at its full 2816 px: the plate is 1277 px wide;
 // its rolled rim is about 64 px wide (0.05 of the width) and stands about 15 px (0.012) over the dished top; one fine
 // ring lies about 96 px (0.075) inside the outer edge; about 103 px of its side (0.08) stand over the water. The
-// stage gives a thickness of 0.12 of the width, so a third of it rides under the surface.
+// stage gives a thickness of 0.15 of the width (its `PLATE_THICK_SHARE`, src/scenes/now/settings.ts, since the stage's 035b4567; 0.12 before) and a
+// draught of 0.33 of that, so a third of it rides under the surface.
 // The lead's order of Dec 5, 2026, 10:52 PM MT, item 4 ("the plate ... one rim highlight, not two tan lines"):
 // line.footTilt -0.12 to -9, which turns the foot's line off and leaves the one line at the top's rim.
 // The lead's order of Dec 5, 2026, 11:24 PM MT, item 1 (a thick clear disc: the dark band under the top's edge, a bright foot, the top no lid):
@@ -68,18 +69,26 @@ export const PLATE = {
   // raised (64 to 96 round, 8 to 32 over the rim): the dashes stayed each time; the plate's cover at 0: gone. So the plate takes no cover (`edgeCoverPx` 0): its outline is the
   // target's own. A cover that tells the body's outline from an edge-on face inside it is the glass's to make (asked of the lead).
   // The fine ring that stood on the top (under a pixel high) is left out: the lip's hollow ends where it stood. `ringAtShare` stays as the reach the drops and the icons keep inside.
-  rimWidthShare: 0.085, dishDepthShare: 0.03, ringAtShare: 0.11,
+  // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the dark back lip, by the mesh): the lip rolls further over, to where its inner face stands near upright (`lipTurnDeg` 150 to 170), and the dish
+  // is as much deeper as that roll needs to end flat on the floor (`dishDepthShare` 0.03 to 0.036); the icons' stand is unmoved. The far lip's inner face then takes little of the top's light and shows the sea's dark.
+  rimWidthShare: 0.085, dishDepthShare: 0.036, ringAtShare: 0.11,
   edgeCoverPx: 0,
   /**
    * The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 3 (the wide rolled lip all round the top; the picture's plate has one, ours a thin line): the rim's bead turns over
    * past its crown by `lipTurnDeg` and then hollows into the dish by a round of its own, with no crease (the crease stood as a dashed dark line round the inside of the rim
    * at 3x); the dish is deeper for it (`dishDepthShare` 0.012 to 0.03). The icons' stand is unmoved: they stand `standDepthShare` of the width under the rim's crown, as before.
    */
-  lipTurnDeg: 150, standDepthShare: 0.012,
+  lipTurnDeg: 170, standDepthShare: 0.012,
   /** The foot's rounding radius as a share of the thickness. */
-  footRoundShare: 0.45,
+  // The lead's order of Dec 6, 2026, 4:47 AM MT, A: at the stage's thickness of 0.15 the foot's rounding of 0.45 and the rim's bead left a flat wall of 0.019 of the width; the foot's rounding is smaller (0.45 to 0.3) so the wall has room for its rounds.
+  footRoundShare: 0.3,
   /** The side wall is flat from this share of a rounding's radius past each rounding (so the wall is seen through, not turned over). */
   wallLipShare: 0.25,
+  // The lead's line of Dec 6, 2026, 5:27 AM MT ("at most two lines; the rounds may shape the wall but must not each draw a line"): as true rounds (`lens` 1, turn 45) each gathered the sea into fine stripes and drew the glass's two lines of its own, a stack of thin discs.
+  // The rounds are shallower (turn 30) and flat to the glass (`lens` 0): seen straight through, no line of their own; the two lines are the rim's and the foot's.
+  /** The wall's shallow rounds, one over the other between the foot's rounding and the rim: how many, how far each turns up and down from the level (degrees), and its steps. `count` 0: a flat wall.
+   *  `lens`: the radius the glass reads a round's faces by, in the round's own radii: 1 a true round (it gathers the sea behind it into fine stripes), more a weaker lens, 0 flat faces seen straight through as the slab's. */
+  wallRounds: { count: 2, turnDeg: 30, steps: 6, lens: 0 },
   /**
    * The least share of the sky's mirror on the flat top (the small bodies' glass: slabMirror). Fresnel alone gives
    * about a quarter at the row's angle, which leaves the top as dark as the sea; the picture's top is far brighter
@@ -107,7 +116,8 @@ export const PLATE = {
   // The lead's order eight, item 1 (Dec 6, 2026, 2:22 AM MT: "ours a dark navy disc with thin blue white lines and a mauve top; the picture's a clear thick glass disc one sees the water through, with a white silver rim"). The cause was here, MEASURED on Desktop, FRI, a 30 px column down the plate: the wall's blend stood at `edgeLight` 0.04 under the rim and the fill on the zenith's light, next to nothing at dusk (wall 26-41, 32-43, 50-66 against the picture's 52, 80, 109). The fill by more of the zenith (`topFill` [1.1, 0.25, 0] to [5, 0.4, 0]), the wall led out whole (`edgeLight` 0.04 to 0.7, `edgeFootShare` 25 to 0.8, `edgeTimes` 1 to 0.85: wall 46-53, 58-61, 92-100), the sky's own rim line down (`rim` 2.2 to 0.6) for the slab's two lines (`line`), the mirror by `sheen`, the sun's pool smaller (`topNear` 0.15 to 0.06), the rings a little steeper (`ripple.slope` 0.05 to 0.07; at 0.1 iPad's tops carried wavy streaks). By eye at full size on three layouts: lighter and less mauve, still matte; the sparkle, the dark roll and a wall colour of its own are not the glass's to give yet.
   // The lead's order of Dec 6, 2026, 3:02 AM MT, item 1 (the top's level back to the picture's without the mauve): the `sheen` of 0.35 took the mauve off and the level with it. MEASURED down a 6 px column at SAT's middle, the top's rows: the picture Desktop 100-139, 94-131, 108-148, iPhone 73-105, 79-95, 86-118; ours 62-82, 65-80, 99-111 and 46-60, 50-59, 80-86. The zenith's share down and the horizon's up ([5.0, 0.4, 0] to [1.5, 2.4, 0]): both lights are blue at this dusk, so the top stays bluer than the picture's by about 15 in blue over red; the warm part is not in these three lights.
   // The lead's ruling of Dec 6, 2026, 3:39 AM MT, item 2 (keep the top that reads as glass on the three sizes): with the wall's own fill under it the top takes less of the fill ([1.5, 2.4, 0] to [0.9, 1.6, 0]) and the sky's whole mirror image (`sheen` 0.35 to 1.0); SEEN on the three sizes side by side: the sky's streaks stand in the top, where the paler fill laid a flat lid over them.
-  topFill: [0.9, 1.6, 0.0],
+  // The lead's line of Dec 6, 2026, 5:27 AM MT (the top "darker and clearer than the cut's"): the top scatters less of light() ([0.9, 1.6, 0] to [0.75, 1.35, 0]), so more of the sea's dark shows through it.
+  topFill: [0.75, 1.35, 0.0],
   /**
    * The plate reads as a slab by its side (the lead's piece 5, item 3). MEASURED on icons/platform I01 and I12, the
    * same plate in both, down a column just right of its middle: 1280 px wide, its top face 183 px deep and its seen
@@ -137,10 +147,15 @@ export const PLATE = {
   // mixed toward the edge's light but ran past it; at night, where that light is darker than what shows through the slab, the wall went under zero and drew black (MEASURED on the night still: the wall's
   // darkest row 0, tree 31 `cabb82f8` 60 to 69). The foot's share is held so the blend is 1 at most: `edgeLight` times `edgeFootShare` <= 1 (tests/family-moon.test.ts holds it).
   // The lead's order of Dec 6, 2026, 3:02 AM MT, item 2 (the wall toward the picture's: a dark roll under the rim, a teal band, two warm places), with the glass's four slab options of tree 33 (`slabEdge.fill`, `slabEdge.band`, `slabLine.sunSide`, `slabSparkle`). MEASURED down a 6 px column at SAT's middle on Desktop: the picture's roll 22-31, 21-27, 23-32 and its wall 63-68, 87-93, 103-119; ours with these numbers 8, 20, 41 and 49-63, 69-87, 102-120. The wall's blend up (`edgeLight` 0.7 to 0.9), its own fill on the zenith's light (`edgeFill`), the band just under the rim's line (`edgeBand`), fine points inside (`sparkle`: a tenth of the amounts the world's builder found far too strong).
-  edgeLight: 0.9, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
+  // The lead's order of Dec 6, 2026, 4:47 AM MT, A ("the wall is one flat pale blue band where the picture's wall is dark and clear"). The cause, SEEN on Desktop, FRI, one term off at a time: `edgeLight` (at 0.9 the wall
+  // was 0.72 to 0.9 the zenith's light laid over what is seen through it; off, the band is gone; `sparkle`, `sheen` and `tintAcross` off leave it). `edgeLight` 0.9 to 0.3: the wall shows the sea through it.
+  edgeLight: 0.3, edgeFootShare: 0.8, edgeTimes: 0.85, rim: 0.6, rimThin: 2.0,
   edgeFill: [8.0, 0.6, 0.0] as [number, number, number], edgeBand: { share: 0.85, tilt: 0.15, width: 0.07 },
   /** The points in the slab's body: `cellShare` of the plate's width a cell, `depthShare` of its thickness the depth they are read at; the rest as the glass's `slabSparkle` names them. */
-  sparkle: { amount: 0.06, sky: 0.4, cellShare: 1 / 60, share: 0.5, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 0.4 } },
+  // The lead's order of Dec 6, 2026, 4:47 AM MT, C (the top's blue lean down, its level unchanged). MEASURED on Desktop, SAT, the top's middle: the fill's shares do not move the lean (zenith for horizon, [0.9, 1.6, 0] to [0.3, 2.4, 0]: blue over red 28 and 28,
+  // both lights are blue at this hour) and neither does `tintAcross`; the sun's light on the grain does (amount 0.1, sky 0.04, top times 3.0: 28 to 19, the picture's 14), but the top then read as sanded grey stone: the number toward, the eye away (rule 42). Put back.
+  // The lead's line of 5:27 AM MT ("a fine silver grain as points, not as a field"; the top "darker and clearer than the cut's"): fewer cells hold a point (`share` 0.5 to 0.2) and the top's are brighter (`top.times` 0.4 to 3.0), lit by the zenith as before; the top's fill is less (`topFill`, below).
+  sparkle: { amount: 0.06, sky: 0.4, cellShare: 1 / 60, share: 0.2, size: 0.3, depthShare: 0.3, least: 0.2, top: { cells: 0.5, times: 3.0 } },
   /**
    * The lead's order of Dec 5, 2026, 9:12 PM MT (ours a dark matte disc with a pale ring; the approved's a thick clear disc with a bright rim line and a second line
    * under it): the thick edge shows more of the light the top gathers (`edgeLight` 0.3 to 0.8, `edgeTimes` 0.4 to 1, less at the foot, `edgeFootShare` 0.5 to 0.3), the top
@@ -152,7 +167,10 @@ export const PLATE = {
   // Order of 3:02 AM MT, item 2: the rim's line thinner to the eye (`share` 1.5 to 0.5: it stood blue white where the picture has the dark roll) and the sun's own light on the two lines, brightest on the sun's side with a second place a turn away (`sunSide`).
   // Order of 4:11 AM MT, items 4 and 5: glints at BOTH ends of the rim from the sun's own line (the second place stands across the plate from the sun's side, `turnDeg` 100 to 180, and both are tighter, `tight` 12 to 60:
   // at 12 and a share of 1.0 the second washed the whole wall warm; no second lamp: it is the sun's light of light() on the same two lines), and the lines go round the back on the small plates too (`backShare` 0.15 to 0.45: iPhone's rims read as one line at the front).
-  line: { share: 0.5, tilt: 0.7, width: 0.1, footTilt: -0.75, backShare: 0.45, warm: 0.5, sunSide: { amount: 80, tight: 60, also: { share: 0.6, turnDeg: 180 } } },
+  // The lead's order of Dec 6, 2026, 4:47 AM MT, B ("the picture's front rim carries one fine bright line and short glints at both ends"; the warm patches on iPhone's tops). The patch's cause, SEEN on iPhone, one term off at a time: the sun's own light
+  // on the foot's line (`sunSide` with `footTilt`): off, the patch is gone. The sun's light is less and tighter, the second place as strong as the first (`amount` 80 to 30, `tight` 60 to 300, `also.share` 0.6 to 1.0), and the rim's line is finer, lower on the lip and
+  // brighter (`width` 0.1 to 0.06, `tilt` 0.7 to 0.5, `share` 0.5 to 0.8).
+  line: { share: 0.8, tilt: 0.5, width: 0.06, footTilt: -0.75, backShare: 0.45, warm: 0.5, sunSide: { amount: 30, tight: 300, also: { share: 1.0, turnDeg: 180 } } },
   /**
    * The plate's own colour: what it takes of red, green and blue of the light that crosses its thickness once (a tint
    * by absorption along the path, D80). The pictures' plate is blue to teal and lighter than the sea beside it
