@@ -124,8 +124,8 @@ describe('family shapes: closed bodies for the one glass', () => {
     // Across the widest mass's middle the light is taken to 1/e `depthAcross` times, and it never closes: a third of what is behind shows through.
     expect(cloud.milk!.sigmaPerM * Math.sqrt(Math.PI) * Math.max(...cloud.milk!.lobes.map((mass) => mass[3]))).toBeCloseTo(CLOUD.milk.depthAcross, 6);
     // The lead's D165 had the mass opaque enough to be the palest thing in the row (0.8 at least); the lead's order of Dec 5, 2026, 10:18 PM MT overrules it ("the mass no longer matte and opaque: the sea and sky show
-    // through its thin parts"): at least two fifths, never wholly closed; the thunder cloud's covers more.
-    expect(cloud.milk!.cover).toBeGreaterThanOrEqual(0.4); expect(cloud.milk!.cover).toBeLessThan(1); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
+    // through its thin parts"): never wholly closed; the thunder cloud's covers more. The lead's seventh order, item 4 (Dec 6, 2026: "the clouds' faces: clear, not pale") takes the floor from two fifths to three tenths.
+    expect(cloud.milk!.cover).toBeGreaterThanOrEqual(0.3); expect(cloud.milk!.cover).toBeLessThan(1); expect(of('I17', 'cloud').milk!.cover).toBeGreaterThan(cloud.milk!.cover);
     // The sun: one body, one draw; its fire is the one inner light, about a ball of the sun's own radius; nothing else carries one.
     const ball = of('I01', 'sun');
     expect(iconPieces('I01', span, 'medium').length).toBe(1); expect(iconPieces('I01', span, 'small').length).toBe(1);

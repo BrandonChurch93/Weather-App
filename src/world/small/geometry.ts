@@ -274,11 +274,28 @@ export function dropBodyMesh(spanM: number): FamilyMesh {
 }
 
 /** The hour ring's ticks: sixty short fingers inside the ring, the twelve at the hours longer, one mesh about the ring's middle. `radiusM`: the ring's centre line. */
-export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number; readonly tube: number }): FamilyMesh {
+/**
+ * A tick as a roof: two flat faces that meet in a ridge toward the eye (+z), each leaning `leanDeg` from facing it. A
+ * flat face takes one even share of the glass's bright line, so the tick is one solid stroke as wide as it is drawn (a
+ * round rod 3 px wide drew its two edges as two broken hairlines), and the lean says how much of the line it takes.
+ */
+export function roofTick(a: Point, b: Point, halfM: number, leanDeg: number): FamilyMesh {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, sx = -(b[1] - a[1]) / l, sy = (b[0] - a[0]) / l, lean = (leanDeg * Math.PI) / 180, h = halfM * Math.tan(lean), c = Math.cos(lean), q = Math.sin(lean);
+  const P: number[] = [], N: number[] = [], I: number[] = [];
+  for (const side of [1, -1]) {
+    const first = P.length / 3;
+    for (const end of [a, b]) { P.push(end[0] + side * sx * halfM, end[1] + side * sy * halfM, 0, end[0], end[1], h); for (let k = 0; k < 2; k++) N.push(side * sx * q, side * sy * q, c); }
+    // Each face is wound so that it looks the way its normal does (an open roof has no volume to be turned by).
+    if (side === 1) I.push(first, first + 1, first + 2, first + 1, first + 3, first + 2); else I.push(first, first + 2, first + 1, first + 1, first + 2, first + 3);
+  }
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(P.length / 3).fill(halfM), along: new Float32Array(P.length / 3) };
+}
+export function ringTicksMesh(radiusM: number, ticks: { readonly count: number; readonly every: number; readonly from: number; readonly to: number; readonly hourTo: number; readonly tube: number; readonly leanDeg?: number }): FamilyMesh {
   const parts: FamilyMesh[] = [];
   for (let k = 0; k < ticks.count; k++) {
     const t = (TURN * k) / ticks.count, c = Math.cos(t), q = Math.sin(t), to = k % ticks.every === 0 ? ticks.hourTo : ticks.to;
-    parts.push(tube([[c * radiusM * ticks.from, q * radiusM * ticks.from], [c * radiusM * to, q * radiusM * to]], radiusM * ticks.tube, 4));
+    const from: Point = [c * radiusM * ticks.from, q * radiusM * ticks.from], end: Point = [c * radiusM * to, q * radiusM * to];
+    parts.push(ticks.leanDeg ? roofTick(from, end, radiusM * ticks.tube, ticks.leanDeg) : tube([from, end], radiusM * ticks.tube, 4));
   }
   return merge(parts);
 }

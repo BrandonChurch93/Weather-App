@@ -17,6 +17,15 @@ of L less its mean over 65 px, the one-spacing share (per 16 px column, the shar
 rows in its strongest spacing, the peak and its two neighbours; even stripes read high) and that spacing in rows.
 The run: how far across, in px, the waves stay like themselves (the first move across at which their likeness to
 themselves falls under one half; long unbroken stripes read long, "160+" when it never falls within 160 px).
+
+Two reads the eye agrees with (kit/FAULTS.md 72, iPhone: soft pink smears against crisp dark blue wavelets), given
+for every wave band and box. Edge: the mean of the steepest tenth of the slopes of L (L per px, both ways), a crest's
+edge; and that over the band's sd, which is how crisp the waves are whatever their depth (a smear reads low). Pink:
+the share of pixels whose red is over their blue less PINK_MARGIN of 255, and the mean of red less blue.
+
+A tall picture (iPhone: narrower than TALL_ASPECT of its height) has its horizon in the upper rows searched
+(SEARCH_TALL: lower down the plates' row is a stronger line) and its own boxes that hold sea alone (TALL_BOXES):
+beside the ring's foot left and right, and between the hours' words and the plates' row left and right.
 """
 import os
 import sys
@@ -46,12 +55,24 @@ MEAN_PX = 65         # the waves are L less its mean over this many pixels
 COLUMN_PX = 16       # the width of one column of the one-spacing share
 RUN_FALL = 0.5       # a stripe's run ends where the likeness of the waves to themselves moved across falls under this
 RUN_STEP, RUN_MOST = 2, 160  # the moves across tried, in px
+EDGE_SHARE = 0.10    # the steepest share of the slopes that is a crest's edge
+PINK_MARGIN = 20     # a pixel is pink when its red is over its blue less this, of 255
+TALL_ASPECT = 0.6    # a picture narrower than this share of its height is a tall one (iPhone)
+SEARCH_TALL = (0.3, 0.7)  # the rows searched for a tall picture's horizon, shares of the height
+# A tall picture's boxes of sea alone: name, the columns (shares of the width), the rows under the horizon (shares of the height).
+TALL_BOXES = (
+    ('foot left', (0.02, 0.20), (0.095, 0.130)),
+    ('foot right', (0.72, 0.98), (0.100, 0.130)),
+    ('low left', (0.02, 0.40), (0.140, 0.175)),
+    ('low right', (0.60, 0.98), (0.140, 0.175)),
+)
 
 
 def horizon_row(lab):
     """The horizon's row and the count of strips that agree; raises ValueError when the picture shows none."""
     height, width = lab.shape[:2]
-    lo, hi = int(height * SEARCH[0]), int(height * SEARCH[1])
+    search = SEARCH_TALL if width < TALL_ASPECT * height else SEARCH
+    lo, hi = int(height * search[0]), int(height * search[1])
     falls = []
     for i in range(STRIPS):
         x0 = int(width * (EDGE[0] + (EDGE[1] - EDGE[0]) * i / STRIPS))
@@ -76,8 +97,42 @@ def box_mean(a, size):
     return (np.hstack([c[:, size - 1:size], c[:, size:] - c[:, :-size]])) / size
 
 
+def waves_line(c):
+    """A box of the waves (L less its mean): the sd, the one-spacing share and its spacing, and the run."""
+    shares, spacings = [], []
+    for k in range(0, c.shape[1] - COLUMN_PX, COLUMN_PX):
+        profile = c[:, k:k + COLUMN_PX].mean(1)
+        power = np.abs(np.fft.rfft((profile - profile.mean()) * np.hanning(len(profile)))) ** 2
+        power[0] = 0
+        if power.sum() <= 0:
+            continue
+        j = int(np.argmax(power))
+        shares.append(power[max(j - 1, 1):j + 2].sum() / power.sum())
+        spacings.append(len(profile) / max(j, 1))
+    own = float((c * c).mean())
+    run = '%d+' % RUN_MOST
+    for lag in range(RUN_STEP, min(RUN_MOST, c.shape[1] - 1) + 1, RUN_STEP):
+        if own <= 0 or float((c[:, :-lag] * c[:, lag:]).mean()) / own < RUN_FALL:
+            run = '%d' % lag
+            break
+    return ('sd %5.2f, one-spacing share %.2f at %2.0f rows, run %s px'
+            % (c.std(), np.mean(shares) if shares else 0, np.median(spacings) if spacings else 0, run))
+
+
+def eye_line(light, rgb):
+    """A box of L and of the picture's own red, green, blue: the crest's edge and the pink."""
+    down, across = np.gradient(light)
+    slope = np.sort(np.hypot(down, across).ravel())
+    edge = float(slope[int(len(slope) * (1 - EDGE_SHARE)):].mean())
+    sd = float((light - box_mean(light, MEAN_PX)).std())
+    red_less_blue = rgb[:, :, 0].astype(float) - rgb[:, :, 2].astype(float)
+    return ('edge %5.2f L per px, %.3f of the sd; pink %5.1f%%, red less blue %6.1f'
+            % (edge, edge / sd if sd > 0 else 0, 100 * float((red_less_blue > -PINK_MARGIN).mean()), red_less_blue.mean()))
+
+
 def report(path):
-    lab = lab_of(np.asarray(load(path)))
+    rgb = np.asarray(load(path))
+    lab = lab_of(rgb)
     height, width = lab.shape[:2]
     row, agree = horizon_row(lab)
     print('%s\n  horizon row %d of %d (%d of %d strips)' % (path, row, height, agree, STRIPS))
@@ -93,29 +148,19 @@ def report(path):
         y0, y1 = row + int(a * height), min(row + int(b * height), height)
         if y1 - y0 < 8:
             continue
-        out = []
-        for x0, x1 in (LEFT, RIGHT):
-            c = waves[y0:y1, int(width * x0):int(width * x1)]
-            shares, spacings = [], []
-            for k in range(0, c.shape[1] - COLUMN_PX, COLUMN_PX):
-                profile = c[:, k:k + COLUMN_PX].mean(1)
-                power = np.abs(np.fft.rfft((profile - profile.mean()) * np.hanning(len(profile)))) ** 2
-                power[0] = 0
-                if power.sum() <= 0:
-                    continue
-                j = int(np.argmax(power))
-                shares.append(power[max(j - 1, 1):j + 2].sum() / power.sum())
-                spacings.append(len(profile) / max(j, 1))
-            own = float((c * c).mean())
-            run = '%d+' % RUN_MOST
-            for lag in range(RUN_STEP, min(RUN_MOST, c.shape[1] - 1) + 1, RUN_STEP):
-                if own <= 0 or float((c[:, :-lag] * c[:, lag:]).mean()) / own < RUN_FALL:
-                    run = '%d' % lag
-                    break
-            out.append('sd %5.2f, one-spacing share %.2f at %2.0f rows, run %s px'
-                       % (c.std(), np.mean(shares) if shares else 0, np.median(spacings) if spacings else 0, run))
+        cols = [(int(width * x0), int(width * x1)) for x0, x1 in (LEFT, RIGHT)]
+        out = [waves_line(waves[y0:y1, c0:c1]) for c0, c1 in cols]
         print('  waves %4.1f to %4.1f%%: left %s | right %s' % (a * 100, b * 100, out[0], out[1]))
-
+        eye = [eye_line(lab[y0:y1, c0:c1, 0], rgb[y0:y1, c0:c1]) for c0, c1 in cols]
+        print('    eye %4.1f to %4.1f%%: left %s | right %s' % (a * 100, b * 100, eye[0], eye[1]))
+    if width < TALL_ASPECT * height:
+        for name, (x0, x1), (a, b) in TALL_BOXES:
+            y0, y1 = row + int(a * height), min(row + int(b * height), height)
+            c0, c1 = int(width * x0), int(width * x1)
+            if y1 - y0 < 8:
+                continue
+            print('  box %-10s rows %d to %d, columns %d to %d: %s' % (name, y0, y1, c0, c1, waves_line(waves[y0:y1, c0:c1])))
+            print('    eye %-8s %s' % ('', eye_line(lab[y0:y1, c0:c1, 0], rgb[y0:y1, c0:c1])))
 
 def check():
     bad = 0
