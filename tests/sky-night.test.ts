@@ -152,6 +152,13 @@ describe('the night\'s own light in the fills: overhead, the horizon\'s ring and
     for (let i = 0; i < 3; i += 1) expect(f.seaUp[i]!).toBeCloseTo(FILL.seaAlbedo * (0.75 * f.zenith[i]! + 0.25 * f.horizon[i]!), 12);
   });
 
+  it('keeps the night\'s fill out of the sky\'s own cloud: the ring it reads is the day\'s, held at nothing or more', () => {
+    expect(SKY).toMatch(/vec3 ringDay = max\(uHorizonLight - skyNightShare\(\) \* vec3\([0-9.e-]+, [0-9.e-]+, [0-9.e-]+\), vec3\(0\.0\)\);/);
+    const cloud = SKY.slice(SKY.indexOf('vec3 ringDay = '), SKY.indexOf('// The low veil (D140)'));
+    expect(cloud.split('uHorizonLight').length - 1).toBe(1);
+    expect(cloud.split('ringDay').length - 1).toBeGreaterThanOrEqual(5);
+  });
+
   it('adds exactly nothing while the sun is over the end of civil twilight', () => {
     expect(nightShare(-5.9)).toBe(0);
     expect(nightShare(20)).toBe(0);
