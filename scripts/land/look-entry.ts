@@ -45,7 +45,7 @@ const lineOf = lineTry ? (JSON.parse(lineTry) as number[]) : [...TOP_PICTURE.lin
 // json. A: a wider band (the ground softened a little less the ground under a far wider bell). B: A with the crests' own lines
 // found and drawn as a narrow lip on a soft flank. C: B with every piece of a crest shorter than `shorterTexels` (28 texels, about 74 km), or nowhere strong, left out.
 const BAND = { narrowTexels: 4, wideTexels: 24, share: 1, floorM: 60, kneeM: 150 };
-const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 200, lipTexels: 1, flankM: 60, flankTexels: 2.5 };
+const CREST = { findTexels: 2, floorM: 30, least: 0.8, full: 14, shorterTexels: 0, strong: 0, lipM: 100, lipTexels: 0.7, flankM: 40, flankTexels: 2 };
 const RELIEFS: Record<string, Partial<LandReading>> = {
   A: { band: BAND },
   B: { band: { ...BAND, crest: CREST } },
