@@ -9,7 +9,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { dataOnHand, GATE_OFF, steps } from './motion-steps.mjs';
+import { dataOnHand, GATE_OFF, ownHostHeld, ownHostOnly, steps } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -25,6 +25,7 @@ const lap = (text) => console.log(`     [${((Date.now() - began) / 1000).toFixed
 async function openLive(browser, origin, address, reduced) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
   await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
   const errors = [];
@@ -65,7 +66,9 @@ async function openLive(browser, origin, address, reduced) {
 }
 
 const FROM = '/now?kind=rainbow';
-const FIRST = '#/tonight';
+// Every address keeps a kind, so the page stays on Showcase data and asks no host but its own (`ownHostOnly`,
+// tests/motion-steps.mjs): `#/tonight` alone falls to live data and asks the weather's hosts in the machine's own time.
+const FIRST = '#/tonight?kind=rainbow';
 const SECOND = '#/now?kind=thunderstorm';
 
 /** The run: two steps at rest, the first change (when given), three steps, then the second change (when given) and steps to the end. */
@@ -136,5 +139,6 @@ await withApp(async ({ browser, origin }) => {
   check(errors.length === 0, `no page errors (${errors.length})${errors.length > 0 ? `: ${errors[0]}` : ''}`);
 });
 
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? `motion reduced live: pass (${((Date.now() - began) / 1000).toFixed(1)} s)` : `motion reduced live: ${failures.length} FAIL`);
 process.exit(failures.length === 0 ? 0 : 1);

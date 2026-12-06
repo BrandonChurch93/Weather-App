@@ -5,7 +5,7 @@
 // The limit is 8 minutes; the time is printed by step.
 import { openCapture, withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF } from './motion-steps.mjs';
+import { GATE_OFF, ownHostHeld, ownHostOnly } from './motion-steps.mjs';
 
 const LIMIT_MS = 8 * 60 * 1000;
 const WIDE = 704;
@@ -22,7 +22,7 @@ await withApp(async ({ browser, origin }) => {
   const ADDRESS = '/now?kind=rainbow';
   const BEAT = 0.25;
   /** Draws the address at a bar and gives the canvas back as bytes, rows from the top. */
-  const draw = (bars) => app.page.evaluate(async ([a, t]) => {
+  const draw = (bars, address = ADDRESS) => app.page.evaluate(async ([a, t]) => {
     await window.drawn.setAddress(a, null, t);
     const gl = document.querySelector('canvas').getContext('webgl2');
     const [w, h] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
@@ -32,7 +32,7 @@ await withApp(async ({ browser, origin }) => {
     const rows = [];
     for (let y = h - 1; y >= 0; y -= 1) rows.push(Array.from(out.subarray(y * w * 4, (y + 1) * w * 4)));
     return { w, h, rows, info: window.drawn.info() };
-  }, [ADDRESS, bars]);
+  }, [address, bars]);
   /** Where two pictures differ: the count of pixels and the box that holds them. */
   const differ = (a, b) => {
     let count = 0;
@@ -100,24 +100,74 @@ await withApp(async ({ browser, origin }) => {
   const hoveredOnce = differ(pressed, rest4).count;
   check(hoveredOnce > 0, 'and the pressed frame was another picture than the rest');
 
-  // Scroll: the frame behind the panels.
+  // Scroll: the frame behind the panels (MOTION 9.7). Three things hold, each with its own line (the lead's ruling,
+  // Dec 5, 2026, 11:57 PM MT): the scene alone is shifted as one rigid whole, 30 px is the shift and no other, and
+  // the tab pill and the search button stand still. The interface is drawn in the canvas, so the scene is measured
+  // on the canvas alone (`ui=0`) and the interface on the picture that holds it.
+  /** The same address with no interface drawn: the canvas alone. */
+  const ALONE = `${ADDRESS}&ui=0`;
+  /**
+   * The rows of the scrolled picture the shift is told apart on: rows 66 to 299, under the interface's own rows (the
+   * tab pill and the search button stand in the rows over them) and over the frame's foot, where the scene has
+   * things that move with the scroll. The rows outside them are near flat, so they fit one pixel off nearly as well
+   * as at 30 px and blunt the line; the line prints the fit on every counted row beside them, so both can be read.
+   */
+  const TOLD_ROWS = [66, 300];
+  /** The share of a box of two pictures that is the same, within 2 of 255. */
+  const sameShare = (a, b, box) => {
+    let same = 0;
+    let all = 0;
+    for (let y = box.y0; y < box.y1; y += 1) for (let x = box.x0; x < box.x1; x += 1) {
+      const i = x * 4;
+      all += 1;
+      if (Math.abs(a.rows[y][i] - b.rows[y][i]) <= 2 && Math.abs(a.rows[y][i + 1] - b.rows[y][i + 1]) <= 2 && Math.abs(a.rows[y][i + 2] - b.rows[y][i + 2]) <= 2) same += 1;
+    }
+    return all === 0 ? 0 : same / all;
+  };
+  /** The share of the told rows of `shifted` that are the rows of `rest` that many px lower. */
+  const toldShare = (rest, shifted, px) => {
+    const lower = { w: rest.w, h: rest.h, rows: shifted.rows.map((_, y) => rest.rows[Math.min(rest.h - 1, y + px)]) };
+    return sameShare(lower, shifted, { x0: 0, x1: rest.w, y0: TOLD_ROWS[0], y1: TOLD_ROWS[1] });
+  };
+  /** The rects the canvas is handed for the interface, as text, and the search button's box in whole pixels. */
+  const handed = () => app.page.evaluate(() => {
+    const face = window.drawn.interfacePanels();
+    const rects = [...(face.panels ?? []), ...(face.icons ?? [])].map((one) => `${one.id} ${one.rect.x},${one.rect.y},${one.rect.width},${one.rect.height}`);
+    const button = (face.panels ?? []).find((one) => one.id === 'search-button');
+    return { rects, button: button ? { x0: Math.floor(button.rect.x), x1: Math.ceil(button.rect.x + button.rect.width), y0: Math.floor(button.rect.y), y1: Math.ceil(button.rect.y + button.rect.height) } : null };
+  });
   const restS = await draw(5);
+  const handedRest = await handed();
+  const restAlone = await draw(5, ALONE);
   await app.page.evaluate(() => window.drawn.scroll.drag(-100, -300, 0));
+  const scrolledAlone = await draw(5, ALONE);
+  const stateAlone = await app.page.evaluate(() => window.drawn.scroll.read());
   const scrolled = await draw(5);
+  const handedScrolled = await handed();
   const state = await app.page.evaluate(() => window.drawn.scroll.read());
-  check(state.panel === -100 && state.scene === -30, `a scroll of 100 px: the panels at ${state.panel}, the frame behind shifted by ${state.scene}`);
+  check(state.panel === -100 && state.scene === -30 && stateAlone.panel === -100 && stateAlone.scene === -30, `a scroll of 100 px: the panels at ${state.panel}, the frame behind shifted by ${state.scene} (the canvas alone: ${stateAlone.panel}, ${stateAlone.scene})`);
   const moved = differ(restS, scrolled);
   const share = shiftedShare(restS, scrolled, -30);
   const shareStill = shiftedShare(restS, scrolled, 0);
-  console.log(`scroll: ${moved.count} of ${WIDE * HIGH} pixels differ from the rest picture; ${(share * 100).toFixed(1)}% of the frame is the rest picture moved up by 30 px (within 2 of 255); ${(shareStill * 100).toFixed(1)}% is the rest picture unmoved`);
+  const shareAlone = shiftedShare(restAlone, scrolledAlone, -30);
+  console.log(`scroll: ${moved.count} of ${WIDE * HIGH} pixels differ from the rest picture; with the interface ${(share * 100).toFixed(1)}% of the frame is the rest picture moved up by 30 px (within 2 of 255) and ${(shareStill * 100).toFixed(1)}% is the rest picture unmoved; the canvas alone: ${(shareAlone * 100).toFixed(1)}% moved up by 30 px, ${differ(restAlone, scrolledAlone).count} pixels differ`);
   check(moved.count > 0, 'the scrolled frame is another picture than the rest');
-  check(share > 0.9, `the frame is shifted as one rigid whole: over 90% of it is the rest picture 30 px up (${(share * 100).toFixed(1)}%)`);
+  check(shareAlone > 0.9, `the scene alone is shifted as one rigid whole: over 90% of the canvas alone is the rest picture 30 px up (${(shareAlone * 100).toFixed(1)}%)`);
+  const told = [29, 30, 31].map((px) => toldShare(restAlone, scrolledAlone, px) * 100);
+  const whole = [29, 30, 31].map((px) => shiftedShare(restAlone, scrolledAlone, -px) * 100);
+  check(told[1] - told[0] > 20 && told[1] - told[2] > 20, `30 px is the shift and no other: on rows ${TOLD_ROWS[0]} to ${TOLD_ROWS[1] - 1} of the canvas alone (under the interface, where the scene moves) the fit at 30 px (${told[1].toFixed(1)}%) is over 20 points above the fit at 29 px (${told[0].toFixed(1)}%) and at 31 px (${told[2].toFixed(1)}%); on every counted row ${whole[1].toFixed(1)}% against ${whole[0].toFixed(1)}% and ${whole[2].toFixed(1)}%`);
+  const button = handedRest.button;
+  const buttonStill = button ? sameShare(restS, scrolled, button) : 0;
+  check(button !== null && buttonStill > 0.9, `the search button stands still: over 90% of its box is the rest picture unmoved (${(buttonStill * 100).toFixed(1)}%${button ? ` of ${(button.x1 - button.x0) * (button.y1 - button.y0)} px` : ', no box handed'})`);
+  const rectsUnlike = handedRest.rects.filter((one, i) => one !== handedScrolled.rects[i]);
+  check(handedRest.rects.length > 0 && handedRest.rects.length === handedScrolled.rects.length && rectsUnlike.length === 0, `the tab pill and the search button stand still: the ${handedRest.rects.length} handed rects are equal before and after the scroll${rectsUnlike.length > 0 ? `; unlike: ${rectsUnlike[0]}` : ''}`);
   // Reduced motion, by the device's setting, on live pages with the browser's time stepped by hand: twin pages, one scrolled.
   /** Half a beat of the live page's time (`motion.liveBeatSeconds`). */
   const HALF_BEAT_MS = (readJson('config/showcase.json').motion.liveBeatSeconds * 1000) / 2;
   const openLive = async (reduced) => {
     const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
     const page = await context.newPage();
+    await ownHostOnly(page, origin);
     await page.clock.install({ time: new Date('2026-12-04T19:00:00Z') });
     await page.clock.pauseAt(new Date('2026-12-04T19:00:01Z'));
     await page.goto(`${origin}/?${GATE_OFF}#${ADDRESS}`, { waitUntil: 'load' });
@@ -152,5 +202,6 @@ await withApp(async ({ browser, origin }) => {
   check(app.outside.length === 0, `no call outside (${app.outside.length})`);
 });
 clearTimeout(limit);
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? `PASS in ${sinceS()} s` : `FAIL (${failures.length}) in ${sinceS()} s`);
 process.exit(failures.length === 0 ? 0 : 1);

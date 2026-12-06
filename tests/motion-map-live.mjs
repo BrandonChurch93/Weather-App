@@ -8,7 +8,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps as limited } from './motion-steps.mjs';
+import { GATE_OFF, ownHostHeld, ownHostOnly, steps as limited } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -19,7 +19,8 @@ const VIEWPORT = { width: 704, height: 396 };
 /** The key the frame keeps the last visit under on the device (src/app/main.tsx): a return within 30 minutes has no opening. */
 const KEPT_VISITED = 'visited';
 const NOW = new Date('2026-12-04T19:00:01Z');
-const ADDRESS = '/map';
+// The kind keeps the page on Showcase data, so it asks no host but its own (`ownHostOnly`, tests/motion-steps.mjs).
+const ADDRESS = '/map?kind=rainbow';
 /** Beats a step: a frame's worth is enough for the hand; the picture is read on each. */
 const STEP_BEATS = 0.125;
 /** The runtime's own lengths (src/motion/settings.ts) and the frame's rest (src/app/settings.ts), as the page should show them. */
@@ -35,6 +36,7 @@ async function openLive(browser, origin, { reduced = false } = {}) {
   const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1, reducedMotion: reduced ? 'reduce' : 'no-preference' });
   await context.addInitScript(([key, at]) => { window.localStorage.setItem(key, String(at)); }, [KEPT_VISITED, NOW.getTime() - 5 * 60000]);
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date(NOW.getTime() - 1000) });
   await page.clock.pauseAt(NOW);
   const errors = [];
@@ -210,5 +212,6 @@ await withApp(async ({ browser, origin }) => {
   check(errors.length === 0, `no page errors (${errors.length})${errors.length > 0 ? `: ${errors[0]}` : ''}`);
 });
 
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? 'motion map live: pass' : `motion map live: ${failures.length} FAIL`);
 process.exit(failures.length === 0 ? 0 : 1);

@@ -9,7 +9,7 @@
 // A small frame on purpose: a frame of the world costs seconds at full size here.
 import { withApp } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
-import { GATE_OFF, steps as limited } from './motion-steps.mjs';
+import { GATE_OFF, ownHostHeld, ownHostOnly, steps as limited } from './motion-steps.mjs';
 
 const config = readJson('config/showcase.json');
 /** The limit of this script in minutes; the time is printed by step (tests/motion-steps.mjs). */
@@ -36,6 +36,7 @@ async function openLive(browser, origin, { reduced = false, visitedMinutesAgo = 
     await context.addInitScript(([key, at]) => { window.localStorage.setItem(key, String(at)); }, [KEPT_VISITED, NOW.getTime() - visitedMinutesAgo * 60000]);
   }
   const page = await context.newPage();
+  await ownHostOnly(page, origin);
   await page.clock.install({ time: new Date(NOW.getTime() - 1000) });
   await page.clock.pauseAt(NOW);
   const errors = [];
@@ -173,5 +174,6 @@ await withApp(async ({ browser, origin }) => {
   check(errors.length === 0, `no page errors (${errors.length})${errors.length > 0 ? `: ${errors[0]}` : ''}`);
 });
 
+{ const held = ownHostHeld(); check(held.ok, held.text); }
 console.log(failures.length === 0 ? `motion opening live: pass (${((Date.now() - began) / 1000).toFixed(1)} s)` : `motion opening live: ${failures.length} FAIL`);
 process.exit(failures.length === 0 ? 0 : 1);
