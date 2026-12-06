@@ -89,6 +89,8 @@ export interface GlassDressOptions {
   // The small bodies' glass (lead's ruling D80). Where none of these four is given the mesh is dressed as before.
   /** A small solid only: over how many pixels at its outline the body fades into what is behind it (its own cover: the cure of the rims' stair-steps, D127). 0 or unset: none. */
   edgeCoverPx?: number;
+  /** The grown ring (fault 97, way B): over how many pixels outside its outline the body's own edge colour falls to nothing, laid by a few moved copies of the body after its own draw in the glass pass (the sea's mirror material and the back pass take none). 0 or left out: none, and no pixel of the body or beside it moves. A copy is the body as it shows itself, its own `edgeCoverPx` with it: where that cover already fades the edge to nothing the ring adds nothing, and a body that wants the ring whole lowers its cover. A copy stands a little behind the first draw (GLASS.ring.back), so no pixel inside the outline moves; over another body close behind a steep edge the ring may be hidden. */
+  edgeRingPx?: number;
   /** The least radius, metres, a face is bent by; GLASS.floorM where none is given. A body smaller than the floor names its own, so it bends by its true radius. */
   floorM?: number;
   /** A solid only: the body's thickness between its two flat faces, metres. Where the ball that fits a face is thicker than this the face is a slab's: in, across, out by the parallel face, the entering direction kept. A flat face is given a very large radius. */
@@ -290,6 +292,20 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     }
     return m;
   };
+  // The grown ring's material, made only for a dress that asks one: the scene's own text under GLASS_RING, the body's
+  // own uniforms (its cover with them), behind the first draw, no depth written, laid by its constant share; the
+  // target's alpha is left as it is.
+  const ringPx = opts.edgeRingPx ?? 0;
+  const ringShift = { value: new THREE.Vector2() };
+  const ringMade = new WeakMap<Uniforms, THREE.ShaderMaterial>();
+  const ringOf = (u: Uniforms): THREE.ShaderMaterial => {
+    let m = ringMade.get(u);
+    if (!m) {
+      m = mk({ vertexShader: GLASS_VERT, fragmentShader: glassFrag(GRADE[opts.grade], false, opts.body, false, glassOwn), uniforms: { ...u, ...own, uRingShift: ringShift }, defines: { ...(pieced.defines ?? {}), GLASS_RING: 1 }, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: GLASS.ring.back, polygonOffsetUnits: GLASS.ring.back, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor });
+      ringMade.set(u, m);
+    }
+    return m;
+  };
   const object = new THREE.Mesh(geometry);
   object.frustumCulled = false; object.matrixAutoUpdate = false; object.matrixWorldAutoUpdate = false;
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = false; scene.add(object);
@@ -323,6 +339,14 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
       });
     }
     renderer.render(scene, pass.camera);
+    if (ringPx > 0 && as === 'glass') {
+      const size = u.uRT.value as THREE.Vector2;
+      object.material = ringOf(u);
+      for (const [x, y] of GLASS.ring.shifts) {
+        ringShift.value.set((2 * x * ringPx) / size.x, (2 * y * ringPx) / size.y);
+        renderer.render(scene, pass.camera);
+      }
+    }
     return true;
   }
 

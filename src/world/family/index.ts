@@ -80,6 +80,16 @@ export function fireShare(sunDeg: unknown): number {
   return Math.max(1, Math.floor(Math.min(1, exposureOf(SUN.fitSunDeg) / exposureOf(sunDeg)) ** SUN.nightFall * SUN.lightLevels + 1e-9)) / SUN.lightLevels;
 }
 
+/**
+ * The share of its fitted light the stand-in moon (crescent.ts) shows at a sun height: the moon's light is a number of its own, fit at deep night, and the picture's exposure
+ * is a fixed curve of the sun's height, so the light is given so that light times exposure is what it was fit at, never more, and `NIGHT_MOON.light.most` times at the most
+ * (toward dusk the exposure falls and the share rises). No height told: 1.
+ */
+export function moonShare(sunDeg: unknown): number {
+  if (typeof sunDeg !== 'number' || !Number.isFinite(sunDeg)) return 1;
+  return Math.min(NIGHT_MOON.light.most, exposureOf(NIGHT_MOON.light.fitSunDeg) / exposureOf(sunDeg));
+}
+
 export function dressOf(piece: IconPiece, scale: Scale, fire = 1): GlassDressOptions {
   const across = piece.tint === 'amber' ? SUN.amberAcross : piece.tint === 'smoke' ? CLOUD.smokeAcross : null;
   if (piece.body === 'shell') {
@@ -155,11 +165,11 @@ const size = (metres: number) => Math.round(metres * MICRO);
 /** How many stand-in bodies are kept at once (two makes, a size or two each for the layout in use; see crescent.ts and bead.ts). */
 const KEPT_STAND_INS = 8;
 
-/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I29: a plate is not left empty). */
+/** What draws for a code on its plate: the family's own make, a named stand-in, or nothing (never, for I01 to I39: a plate is not left empty). */
 export type IconMake = 'built' | 'today-night-moon' | 'unbuilt-code-bead';
 export function makeOf(code: string): IconMake | null {
   if ((BUILT_CODES as readonly string[]).includes(code)) return 'built';
-  if (STAND_IN_TODAY_NIGHT_MOON && code === NIGHT_MOON.code) return 'today-night-moon';
+  if (STAND_IN_TODAY_NIGHT_MOON && NIGHT_MOON.codes.includes(code)) return 'today-night-moon';
   return STAND_IN_UNBUILT_CODE_BEAD && ALL_CODES.includes(code) ? 'unbuilt-code-bead' : null;
 }
 /** The stand-in bead (bead.ts): the sun's ball mesh with no body in it, dressed as the family's clear small solid. */
@@ -283,6 +293,8 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           let made = moons.get(key);
           if (!made) { if (moons.size >= KEPT_STAND_INS) moons.clear(); made = make === 'today-night-moon' ? nightMoon(span, scale) : beadBody(span, scale); moons.set(key, made); }
           const body = made, one = clothes.get(`stand-in|${key}`, () => body.mesh, body.dress);
+          // The moon's own light (crescent.ts), given anew for each draw at the share the hour's exposure leaves it.
+          if (body.lights) one.dress.inner(body.lights(moonShare(pass.shared.light?.sunAltitudeDeg)));
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation(body.at[0] + leanAcross(icon, body.at[2]), y + body.at[1], body.at[2]));
           readout.push({ id: icon.id, code, scale, triangles: one.triangles, draws: one.dress.draw(pass, model) ? 1 : 0 });
           continue;

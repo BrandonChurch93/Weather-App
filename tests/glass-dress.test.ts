@@ -20,7 +20,9 @@ describe('glass dressed on any closed mesh', () => {
 
   it('gives every body the bright lines of the one light', () => {
     for (const src of [glassFrag(1, false, 'solid', false), glassFrag(0, false, 'shell', false)]) {
-      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyLight(N, look) * (uSkyLine.x * skyShare);');
+      expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);');
+      // The sky's line keeps the sky's own colour on every body but the large cloud (whose line goes white by GLASS.lineHue).
+      expect(src).toContain('#else\n  vec3 skyCol = skyLight(N, look);\n#endif');
       expect(src).toContain('sunNow * glintLobe(rd, L.sunDir)');
     }
   });
@@ -106,5 +108,36 @@ describe('glass dressed on any closed mesh', () => {
       expect(named).toBeLessThan(src.indexOf('#if ROUTE == 0\n  // One cast body'));
       expect(src.indexOf('#if VAPOUR_AT >= 2\n  vec2 suv')).toBeLessThan(src.indexOf('#if ROUTE == 0\n  // One cast body'));
     }
+  });
+
+  // The grown ring (the lead's ruling of Dec 6, 2026, 2:02 AM MT: fault 97, way B). Held on the text: the drawn proof
+  // (the three stills keep their hashes with no body asking; the ring on the hour ring's moon) was made by hand in
+  // the lab and is in the builder's report; no body asks one in this tree yet.
+  it('grows a ring outside the outline only for a dress that asks, by moved copies compiled under their own word', () => {
+    expect(GLASS_VERT).toContain('#ifdef GLASS_RING\nuniform vec2 uRingShift;\n#endif');
+    expect(GLASS_VERT).toContain('  gl_Position = projectionMatrix * viewMatrix * wp;\n#ifdef GLASS_RING\n  gl_Position.xy += uRingShift * gl_Position.w;\n#endif\n}');
+    for (const src of [glassFrag(0, true), glassFrag(1, false, 'solid', false, { small: true })]) {
+      expect(src).toContain('#ifdef GLASS_RING\nuniform vec2 uRing;\n#endif');
+      // The ring's colour is the text's own last colour, never over the white handed in, at the copies' constant share.
+      expect(src).toContain('#ifdef GLASS_RING\n  gl_FragColor = vec4(gl_FragColor.rgb * min(1.0, uRing.x / max(max(gl_FragColor.r, gl_FragColor.g), max(gl_FragColor.b, 1e-6))), uRing.y); // RING_OUT\n#endif\n}');
+      expect(src.match(/GLASS_RING/g)?.length).toBe(2);
+    }
+    const dress = readFileSync(join(__dirname, '..', 'src', 'world', 'glass', 'dress.ts'), 'utf8');
+    // Copies are drawn only where asked, only in the scene (not the sea's mirror, not the back pass), behind the first draw, writing no depth.
+    expect(dress).toContain('const ringPx = opts.edgeRingPx ?? 0;');
+    expect(dress).toContain("if (ringPx > 0 && as === 'glass') {");
+    expect(dress).toMatch(/GLASS_RING: 1 \}, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: GLASS\.ring\.back, polygonOffsetUnits: GLASS\.ring\.back,/);
+    expect(dress).toContain('blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor'); // the target's alpha is left as it is
+    expect(dress.match(/GLASS_RING/g)?.length).toBe(2); // the note and the ring's own material: no other material is compiled with it
+    // The moves: six, none longer than the asked width, and together no drift.
+    const { shifts, share, white, back } = GLASS.ring;
+    expect(shifts.length).toBe(6);
+    for (const [x, y] of shifts) expect(Math.hypot(x, y)).toBeLessThanOrEqual(1.001);
+    expect(Math.abs(shifts.reduce((sum, at) => sum + at[0], 0))).toBeLessThan(0.01);
+    expect(Math.abs(shifts.reduce((sum, at) => sum + at[1], 0))).toBeLessThan(0.01);
+    expect(share).toBeGreaterThan(0); expect(share).toBeLessThan(0.5);
+    expect(white).toBeLessThanOrEqual(1); expect(back).toBeGreaterThanOrEqual(1);
+    const pipe = readFileSync(join(__dirname, '..', 'src', 'world', 'pipeline.ts'), 'utf8');
+    expect(pipe).toContain('(glassU.uRing.value as THREE.Vector2).x = GLASS.ring.white / postMat.uniforms.uExposure.value;');
   });
 });
