@@ -181,8 +181,9 @@ export const LEAST_DEPTH_M = 0.001;
 
 /**
  * Where the eleven anchor cities are (kit/spec/DATA.md 7.6), by the values' ids, degrees, east and north positive, to a hundredth of a
- * degree (about 0.3 px on the widest view). A fixture: the values name a city's words and readings but not its point, so these stand
- * until `city[<id>].lat` and `city[<id>].lon` do; a value wins over this table.
+ * degree (about 0.3 px on the widest view). The stage's own points: the data gives every other city its `city[<id>].lat` and
+ * `city[<id>].lon` and keeps an anchor on this table (src/data/load.ts: the place list's point for a city is the middle of its land
+ * and water, and these dots are fitted to the approved maps); a value wins over this table where one is given.
  */
 export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: number }>> = {
   'denver-co': { lat: DENVER_DEG.lat, lon: DENVER_DEG.lon },

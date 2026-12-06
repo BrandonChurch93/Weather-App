@@ -6,17 +6,16 @@
 //
 // The projection is the fields' own, Lambert's conformal conic, laid on the slab by a turn, a squash and a turn fitted to the chips'
 // dots on the three approved rain maps (`./settings.ts`, `LAND_LAY`): one function for the land, the fields, the dots and the cells.
-// A stand-in still: the land itself is not drawn yet (the slab is a plain box), and the eleven anchors' points are a table until the
-// values give each city its latitude and longitude. The country's builder draws the land by `mapGround`.
+// The land is drawn by the country's builder through `mapGround` (src/world/land/), its lit towns with it. The eleven anchors' points
+// are the stage's own table (`ANCHOR_POINTS_DEG`): the data keeps an anchor on it and gives every other city its latitude and
+// longitude (src/data/load.ts: the place list's point for a city is the middle of its land and water, and the anchors' dots are
+// fitted to the approved maps). It was a named stand-in (`map-points`) until Dec 6, 2026, while the land was a plain box.
 
 import type { Address } from '../../app/address';
 import type { AppConfig, Layout } from '../../core/config';
 import { cameraConfig } from '../camera';
 import { stagingOf } from '../staging';
 import { ANCHOR_POINTS_DEG, DENVER_DEG, DENVER_ON_SLAB, DENVER_SEEN_X, LAND_COASTS_DEG, LAND_LAY, LAND_ON_STAGE, LAND_RIM_DEG, LEAST_DEPTH_M, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, VIEW_WIDTH_DEG } from './settings';
-
-/** A named stand-in (`parts/PARTS.json`, `map-points`): the anchors' table stands in for the values' own points. */
-export const STAND_IN_MAP_POINTS = true;
 
 const RAD = Math.PI / 180;
 const HALF = 0.5;

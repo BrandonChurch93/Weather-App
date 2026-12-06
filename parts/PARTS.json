@@ -308,10 +308,10 @@
     {
       "name": "map-points",
       "unit": "map",
-      "state": "stand-in",
+      "state": "built",
       "file": "src/scenes/map/chips.ts",
-      "sha256": "d9c609f09c97bdd399ec8e66de6ef4b77e024f560b613ca903d0b190132a0a8b",
-      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24). The projection is fitted to the approved pictures' dots. Stand-in: the eleven anchors' points are a table until the values give each city its latitude and longitude (a storm's point is the values' own since Dec 6, 2026), and the land the dots stand on is not drawn yet."
+      "sha256": "2212571a7ef315e65e26ebafdb44d656fd87c401166b4afeb2d96dbadff4d52d",
+      "says": "Where a city stands on the Map's frame, for the chips (MOTION 12.7, SCREENS R24): the projection from a latitude and a longitude to CSS px of the frame, one function for the land, the fields, the dots and the cells, fitted to the approved pictures' dots. Built: it was a named stand-in (flagged STAND_IN_MAP_POINTS) until Dec 6, 2026, for two things. The land the dots stand on was not drawn: it is drawn now by the land's drawer (map-slab, src/world/land/), its lit towns with it. And the eleven anchors' points were a table until the values gave each city its place: the data now gives every other city its latitude and longitude and keeps an anchor on the stage's table by its own rule (src/data/load.ts), so the table is the stage's named setting (ANCHOR_POINTS_DEG) and stands in for nothing; a storm's point is the values' own. What it still lacks: nothing is drawn by this part (the interface draws a chip's dot and label by it); the dots are held to within 6 px of the approved pictures' dots by tests/map-cities.test.ts, not on them (kit/sheets/stage.md, section 41)."
     },
     {
       "name": "ribbon",
