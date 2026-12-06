@@ -245,9 +245,11 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
         // next to miss. The place is the long shade's own, carried with the body; the carried read's low part bends
         // the mounds' rims.
         {
-          vec2 bg = (ps.xy + vCarry.xy) / ${f(V.billowM)} + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
+          vec2 bg = (ps.xy + vCarry.xy) / ${f(V.billowM)} + ${f(V.billowWarp)} * (bump - 0.5), bi = floor(bg - 0.5), lxy = safeNormalize(vec3(ln.xy, 1e-4)).xy;
           float ws = 0.0, sd = 0.0, su = 0.0, hi = 0.0;
-          for(int j = -1; j <= 1; j++){ for(int i = -1; i <= 1; i++){
+          // The four cells whose middles stand nearest: a dome reaches no farther (half billowStray and billowR are
+          // under one cell together), so no other cell's dome stands here.
+          for(int j = 0; j <= 1; j++){ for(int i = 0; i <= 1; i++){
             vec2 cell = bi + vec2(float(i), float(j));
             vec2 c = cell + 0.5 + (vec2(vHash(cell * 1.7 + 3.1), vHash(cell * 2.3 + 7.7)) - 0.5) * ${f(V.billowStray)};
             float size = mix(${f(V.billowSmall)}, 1.0, vHash(cell * 3.1 + 1.3));
