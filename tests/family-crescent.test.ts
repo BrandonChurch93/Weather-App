@@ -2,8 +2,9 @@
 // crescent as the picture has it, the family's own make and not a stand-in: one closed round body, one draw, with the
 // moon's own light within (a moon is a light, D91).
 import { describe, expect, it } from 'vitest';
-import { makeOf, moonBody } from '../src/world/family';
+import { makeOf, moonBody, moonShare } from '../src/world/family';
 import { NIGHT_MOON } from '../src/world/family/crescent';
+import { exposureOf } from '../src/world/sky/air';
 import { moonMesh, openEdges, triangleCount, volume } from '../src/world/family/geometry';
 import { ARRIVAL, BUDGET, BUILT_CODES, MOON } from '../src/world/family/settings';
 
@@ -45,10 +46,18 @@ describe('the family: I06, the crescent moon', () => {
   it('the body is the family\'s small solid with the moon\'s own light, laid along the crescent, the same every time, and it names the arrival', () => {
     const a = moonBody(SPAN, 'medium'), b = moonBody(SPAN, 'medium'), R = SPAN * MOON.radiusShare;
     expect(a.dress.body).toBe('solid');
-    expect(a.dress.inner).toEqual({ own: NIGHT_MOON.light.rgb });
+    // I06's own light (MOON.light) where it differs from the stand-in's, which I37 to I39 keep untouched: a warmer pearl, a brighter middle, and more of it toward dusk.
+    expect(a.dress.inner).toEqual({ own: MOON.light.rgb });
+    expect(NIGHT_MOON.light.rgb).toEqual([0.32, 0.312, 0.292]); expect(NIGHT_MOON.light.most).toBe(4);
+    expect(MOON.light.rgb[0]).toBeGreaterThan(MOON.light.rgb[1]); expect(MOON.light.rgb[1]).toBeGreaterThan(MOON.light.rgb[2]);
+    expect(a.most).toBe(MOON.light.most);
+    expect(moonShare(-2, a.most)).toBeGreaterThan(moonShare(-2)); expect(moonShare(-2, a.most) * exposureOf(-2)).toBeLessThanOrEqual(exposureOf(NIGHT_MOON.light.fitSunDeg) + 1e-9);
+    // The clear rim's inner line: the glass's tube, inside the outline by less than a quarter of the face's radius (a rim, not a second body).
+    expect(a.dress.tube).toEqual({ ...MOON.tube }); expect(MOON.tube.inShare).toBeGreaterThan(0.05); expect(MOON.tube.inShare).toBeLessThan(0.25);
     expect(a.dress.fire).toBeUndefined();
     expect(a.dress.arrival).toEqual({ ...ARRIVAL });
-    expect(a.dress.rim).toBe(NIGHT_MOON.rim);
+    // The outline's line is I06's own and quieter than the stand-in's (the first drawing stood in a heavy white outline).
+    expect(a.dress.rim).toBe(MOON.rim); expect(MOON.rim).toBeLessThan(NIGHT_MOON.rim);
     const lights = a.lights!(1);
     expect(lights).toHaveLength(NIGHT_MOON.light.bands);
     expect(lights).toEqual(b.lights!(1));

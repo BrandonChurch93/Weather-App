@@ -135,6 +135,8 @@ export function pointerParts(pointers: readonly PlacedPointer[], layout: Group3L
   return pointers.map((pointer) => ({
     name: `own:storm-pointer:${pointer.id}` as const,
     group: 'chips' as const,
+    // A pointer's name stands on its own glass, as a chip's does (`block`, contract.ts).
+    block: false as const,
     at: pointer.edge === 'right' ? { x: pointer.box.x + pointer.box.width, y: pointer.box.y, space: 'frame', hang: ['right', 'top'] } : { x: pointer.box.x, y: pointer.box.y, space: 'frame' },
     press: () => press(pointer),
     spoken: spoken(pointer),
