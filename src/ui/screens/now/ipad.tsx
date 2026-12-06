@@ -1,6 +1,7 @@
 // Now on iPad: numbers are px of the reference frame (1194 x 834).
 import type { ScreenPart, ScreenProps } from '../contract';
-import { Box, Put, T, WithUnit } from '../shared/Type';
+import { limitUnder } from '../../frame/ink';
+import { Box, inksWithUnit, Put, T, WithUnit } from '../shared/Type';
 import { heroPart, placePart, readings, warningPart, weekRow, type ReadingName } from './desktop';
 import { hoursShown } from './hoursFrom';
 import { ringType } from './ring';
@@ -44,6 +45,7 @@ function readingBlock(props: ScreenProps): ScreenPart[] {
     return {
       name: `reading:${r.name}` as const,
       at: { x: at.x, y: at.y, width: WIDTH, height: 44 },
+      block: { limit: limitUnder('label', ...inksWithUnit(r.value.text)) },
       press: () => nav.go(r.name),
       spoken: r.spoken,
       content: (
