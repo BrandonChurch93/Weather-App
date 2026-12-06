@@ -1418,3 +1418,33 @@ THE ROW `map-slab` FLIPPED TO BUILT (the land's builder's to do): no test of min
 LEFT, in the lead's order: the plates' side set by the picture in one commit (the lead's word of 10:35 AM MT: FRI at 3x beside the picture and the two numbers); the review of the sky's `seam (shade):` in `src/world/shared/shade.ts` on the next merge; offer (c); D9 of `kit/sheets/thunderstorm.md` when the bolt has a builder; the spread's next still (`storm`). OFFERED and waiting for a word: the land's read warmed at idle; `setMove` under the settled wait; the reader's one line on the mark taken out of `tests/map-land-hung.test.ts` when the land's own test is in the tree.
 
 THE LOOKS: eight JPEGs are held. In: the two sheets named above. Out (in the history at `25384108`): the two sheets of the land in the fields, which these stand in for.
+
+## 39. The plates' side: the thickness 0.15 to 0.13 of the width (Dec 6, 2026, 12:07 PM MT; the lead's order of 10:35 AM MT, item 2)
+
+What my own eye finds wrong first, on the look `out/looks/stage/Weather App - Stage plates side FRI at 3x approved main mine three sizes - 1262.jpg`: at 0.13 FRI's side on Desktop is the picture's height, but the plate still reads as a puck where the picture's is a thin disc, because the rolled rim over the side (the family's) is tall and bright and the picture's is one fine line; and the three pictures do not draw one plate: iPad's and iPhone's are stouter than Desktop's, so at 0.13 the side on iPad and iPhone now stands SHORT of their pictures, where at 0.15 it fitted them.
+
+1. THE CHANGE, one commit (`ba5ec23a`): `PLATE_THICK_SHARE` 0.15 to 0.13 (`src/scenes/now/settings.ts`). The staging holds the top face on its row, so the foot alone moves; the icon's stand over the top face is the held number and does not move. With it: `tests/stage.test.ts` (the gap 0.0101 to 0.0167, the box's foot 0.1601 to 0.1467 of the width over the water); the plates' and their icons' rows of `tests/fixtures/rainbow-staged-before.json` restated (42 plates and 42 icons, nothing else differs); `tests/closeup-share.test.ts`: the row's foot clears the frame's lower edge one frame sooner on the travelling close view (5868 for 5869), so the first three of the five bodies it held back are first seen one frame sooner (5869, 5870, 5871), each whole at the frame it was; the cue 5897 stands and the shortest forming is 14 frames (13 before).
+
+2. MEASURED, FRI's middle column (12 device px averaged), CSS px, film frame 240; main is tree 34 at `bd908ebc` (the family's wall of `9a2bcd2d` in it), mine the build of `25b1a67f`. The side is read from the lip's bright line (on iPhone, where the picture shows none at that column, from the dark line under the lip) to the last line over the dark water, by one script on the three columns (`/tmp/ty/p39/side.py` for Desktop; iPad and iPhone by the same two steps on the printed profile):
+
+| FRI's side | approved 01 | main (0.15) | mine (0.13) |
+|---|---|---|---|
+| Desktop, lip's line | 651.5 | 650.5 | 650.5 |
+| Desktop, last line over the water | 667.75 | 669.25 | 666.75 |
+| Desktop, the side | 16.25 (48.75 at 3x) | 18.75 (56.25 at 3x) | 16.25 (48.75 at 3x) |
+| Desktop, lip's line to the waterline (by hand, to half a px) | 12.0 | 14.5 | 12.5 |
+| iPad, the side | 14.75 | 15.25 | 12.75 |
+| iPad, lip's line to the waterline (by hand) | 11.5 | 11.5 to 12 | 10.0 |
+| iPhone, the side from the dark line | 5.5 | 5.2 | 4.2 |
+
+The waterline is the dark line between the side and its image in the water in the picture, and the lower edge of the lit band in the build (under it the family draws the part under the water as a dim band; the picture shows the side's image there). Trials on a scratch build before the commit, Desktop, the side: 15.25 at 0.125 and 14.75 at 0.12.
+
+3. THE LEAD'S TWO NUMBERS (36 against 28 on the family's 3x sheet; 33 against 26 by the lead's reading): I could not find the pair of lines that gives them on my stills, and they were read before the family's wall of `9a2bcd2d` was in the tree. The EXCESS agrees: 8 and 7 px at 3x there; 7.5 px at 3x here to the last line and 7.5 to the waterline, at 0.15. At 0.13 both are 0 and 1.5.
+
+4. NOT RULED, the lead's: the three pictures ask three thicknesses (Desktop 0.13; iPad 0.15; iPhone 0.15 or a little more). One number serves one of them: 0.13 leaves iPad 2.0 px and iPhone 1.3 px short; 0.15 left Desktop 2.5 px tall, iPad 0.5 tall and iPhone 0.3 short. OFFERED: a share per layout (0.13, 0.15, 0.15), as `ICON_SIDE_SHARES` already is (D128); it is against the ruling of Dec 6 after 3:33 AM MT ("a plate is one object"), so it waits for a word. Also the family's to know: the comment at `src/world/family/settings.ts` line 136 still names 0.15.
+
+5. THE GATE. Whole, on `25b1a67f` (the commit above merged with tree 34's `f17b0743`, main `958603a8`): ended 12:03 PM MT, 0: typecheck 0; vitest 266 files passed and 1 skipped, 3234 tests passed, 13 expected fail, 16 skipped, 35 todo; node 82 of 82; build ok, 692 files, 23,316 kB; determinism pass on three sizes. A first gate on the commit alone (`df8ec5c3`, before the two tests of item 1 were restated) ended 1 at 11:43 AM MT on those two tests; they are in the one commit. Pushed 12:04 PM MT. This commit adds this sheet and the look alone, over a merge of main that brings `kit/` and `out/status/` alone: no new gate (D85).
+
+6. THE LOOKS: eight JPEGs are held. In: the sheet named above. Out (in the history at `25b1a67f`): the cell at the pictures' size, which the sheet of the cell keeping its depth stands in for.
+
+LEFT, in the lead's order of 11:40 AM MT: the type proof's ground with the interface's plates in it (item 2; the tool read the canvas alone, so a chip's pill dropped out with its type: the mend is written and not yet run); the land's read warmed at idle with Now's frame times (item 3); `setMove` under the settled wait with a pin (item 4); the chips' points pinned on the land and four of them at the coast (item 6); the time shown and the place under the sun handed to the land from the data's sun module (item 1); then the review of the sky's `seam (shade):`, offer (c), D9, the spread's next still (`storm`).
