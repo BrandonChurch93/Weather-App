@@ -11,6 +11,7 @@ import { minutesOfLocalDay, parseInstant } from '../core/time';
 import { browserOptions } from '../data/browser';
 import { HERE } from '../data/load';
 import { createSource } from '../data/source';
+import { cameraConfig } from '../scenes/camera';
 import { FIRST_PLACE_AT } from '../scenes/settings';
 import { Frame } from '../ui/frame/Frame';
 import { NO_INSETS, frameLayout, layoutOf, type FrameLayout, type Insets, type LayoutName } from '../ui/layout/layout';
@@ -29,6 +30,11 @@ import type { MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
+import { crossOther } from '../ui/frame/cross';
+import { placesSeen, type PlacesSeen } from '../ui/frame/placesSeen';
+import { SCREENS } from '../ui/screens/registry';
+import { weekColumns, weekSeen, type PlatesOnReference, type WeekSeen } from '../ui/frame/week';
 import { ringTouchPoint } from './touch';
 import { createLocationWatch, type PermissionLike } from './location';
 import { createMapFingers, type MapHand } from './mapFingers';
@@ -169,6 +175,27 @@ function start(): void {
     const name = at.size.name;
     return name !== null && name in config.sizes ? config.sizes[name as keyof typeof config.sizes].insets : insets();
   };
+  /**
+   * The week row's platforms on each layout's reference picture (O26), from the config's own camera: the row of their top
+   * faces (the horizon row plus the camera's height seen at the plates' distance, the row MOTION 2.5 reads off the pictures) as a rise over the day
+   * words' boxes, and one platform's width. The layout scales both to the frame it lays out (`weekSeen`).
+   */
+  const platesOnReference = (() => {
+    const camera = cameraConfig(config);
+    const of = (layout: 'desktop' | 'ipad' | 'iphone'): PlatesOnReference | null => {
+      const size = config.sizes[layout];
+      const columns = weekColumns(frameLayout(size.width, size.height, size.insets));
+      if (columns === null) return null;
+      const perMetre = camera.focalPx[layout] / camera.plates[layout].distanceM;
+      return { rise: columns.top - (camera.now[layout].horizonY + camera.now[layout].heightM * perMetre), width: camera.plates[layout].widthM * perMetre };
+    };
+    return { desktop: of('desktop'), ipad: of('ipad'), iphone: of('iphone') };
+  })();
+  /** The week row for the stage on a frame staged (`WorldFormat.week`, O26): the layout's own, with the staged state's own insets as `ring`. */
+  const weekFor = (size: FaceSize, at: Readonly<Address>): WeekSeen | null => {
+    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    return frame.layout === 'desktop' || frame.layout === 'ipad' || frame.layout === 'iphone' ? weekSeen(frame, platesOnReference[frame.layout]) : null;
+  };
   const worldMinutes = (): number => {
     const now = store.address();
     if (now.time !== null) return now.time;
@@ -304,8 +331,10 @@ function start(): void {
   // stand-in drawer draws the picture and where no picture can be drawn at all.
   let canvasGlass = glassByCanvas(drawerOf(window.location.href) === 'standins' ? 'standins' : 'pipeline');
 
+  /** The other side of a move whose numbers cross: what the frame and the canvas draw it from. */
+  type OtherSide = { address: Readonly<Address>; values: Values };
   /** The interface for the canvas from one frame's own facts: the page's screen is drawn from the same. */
-  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown): InterfacePanels =>
+  const faceWith = (frame: FrameLayout, at: Readonly<Address>, under: Readonly<Address> | null, values: Values, motionBars: number, minutes: number, moving: MoveNow | null, openingRead: unknown, other: OtherSide | null = null): InterfacePanels =>
     faceOf(
       screenPropsOf({
         frame,
@@ -326,7 +355,21 @@ function start(): void {
       fontWordWidth(frame.layout),
       SCREEN_ICONS,
       SCREEN_PANELS,
+      other ? screenPropsOf({ frame, address: other.address, nav: store.nav, values: other.values, motionBars, worldMinutes: minutes, reducedMotion, moving, opening: openingView(openingRead), hours: null, timeBar: null, touch: null, scroll: null }) : null,
     );
+  /**
+   * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2), beside
+   * the address `at` the interface stands on: its address and its values at the same instant. Null outside the cross.
+   */
+  const otherSide = (moving: MoveNow | null, at: Readonly<Address>, atMs: number): OtherSide | null => {
+    const address = crossOther(moving, at);
+    return address ? { address, values: source.values(address, atMs) } : null;
+  };
+  /**
+   * Numbers that land late (O20, D222): how the page's clock has taken the values of the state in view, on the frame
+   * drawn last (the runtime's `late(address)`).
+   */
+  const lateNow = (): LateRead => (runtime ? lateRead(runtime.late(shownAddress())) : NEVER_LATE);
   /**
    * The interface for the canvas, for the frame drawn last (D126, D135): the shared controls' panels and icons and
    * the screen's own icons, from the same address, values, move and opening the page's screen is drawn with.
@@ -334,7 +377,7 @@ function start(): void {
   const faceNow = (): InterfacePanels => {
     const now = shownAddress();
     const frame = frameLayout(frameWidth(), frameHeight(), insets(), between?.cameFrom ?? null);
-    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, valuesNow(), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null);
+    return faceWith(frame, now, now.route === 'search' ? store.underAddress() : null, lateNow().taken ? valuesNow() : valuesBefore(valuesNow()), frameTime ? frameTime.motionBars : 0, frameTime ? frameTime.worldMinutes : worldMinutes(), runtime ? runtime.moveNow() : null, runtime ? (runtime.drawn.info() as { opening?: unknown }).opening : null, otherSide(runtime ? runtime.moveNow() : null, now, worldMs()));
   };
   /**
    * The same for a frame the runtime stages (`RuntimeOptions.face`, D153): from what the runtime asks with alone,
@@ -345,8 +388,24 @@ function start(): void {
   const faceFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): Face => {
     const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
     const under = at.route === 'search' ? store.underAddress() : null;
-    const { panels, icons } = faceWith(frame, at, under, source.values(at, instant.worldMs), instant.motionBars, instant.worldMinutes, instant.move, instant.opening);
+    // Numbers that land late (O20): until the page's clock has taken the state's values the frame is staged without
+    // them, so its icons are the screen's without them (the runtime's `instant.late`).
+    const taken = lateRead(instant.late).taken;
+    const stated = source.values(at, instant.worldMs);
+    const { panels, icons } = faceWith(frame, at, under, taken ? stated : valuesBefore(stated), instant.motionBars, instant.worldMinutes, instant.move, instant.opening, otherSide(instant.move, at, instant.worldMs));
     return { panels: panelsForCanvas(panels), icons };
+  };
+  /**
+   * The cells of Places for the stage on a frame staged (`WorldFormat.places`, D256 i 2; the seam agreed with the
+   * stage's builder): the screen's own `cell:<id>` parts, from the same frame, address and values as `faceFor`.
+   */
+  const placesFor = (at: Readonly<Address>, size: FaceSize, instant: FaceInstant): PlacesSeen | null => {
+    if (at.route !== 'places') return null;
+    const frame = frameLayout(size.width, size.height, insetsOf(at), size.layout);
+    const taken = lateRead(instant.late).taken;
+    const stated = source.values(at, instant.worldMs);
+    const props = screenPropsOf({ frame, address: at, nav: store.nav, values: taken ? stated : valuesBefore(stated), motionBars: instant.motionBars, worldMinutes: instant.worldMinutes, reducedMotion, moving: instant.move, opening: openingView(instant.opening), hours: null, timeBar: null, touch: null, scroll: null });
+    return placesSeen(props, SCREENS.places.parts);
   };
 
   const render = () => {
@@ -371,6 +430,8 @@ function start(): void {
             timeBar={runtime ? runtime.timeBar : null}
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
+            late={lateNow()}
+            other={otherSide(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
             kinds={Object.keys(config.kinds)}
             recordedDays={[]}
           />
@@ -422,6 +483,10 @@ function start(): void {
         face: (at, size, instant) => faceFor(at, size, instant),
         // The interface's own hour ring on the frame staged, from the layout's arithmetic and this window's insets (O13, D153; the runtime's `RuntimeOptions.ring`).
         ring: (size, at) => ringSeen(frameLayout(size.width, size.height, at.size.name !== null && at.size.name in config.sizes ? config.sizes[at.size.name as keyof typeof config.sizes].insets : insets(), size.layout)),
+        // The week row's day columns and its platforms' row on the frame staged (O26; the seam's `WorldFormat.week`). The runtime's option is the keeper's to write: until it reads this, the word goes unread and nothing changes.
+        ...({ week: (size: FaceSize, at: Readonly<Address>) => weekFor(size, at) } as object),
+        // The cells of Places on the frame staged (D256 i 2; the seam's `WorldFormat.places`): the keeper's option to write, as `week`.
+        ...({ places: (at: Readonly<Address>, size: FaceSize, instant: FaceInstant) => placesFor(at, size, instant) } as object),
         // The clock of a place at an instant, from the values (D102, D112): the scene's sun, moon and hours stand by it.
         utcOffsetMinutes: (placeId, instantMs) => source.utcOffsetMinutes(placeId, instantMs),
         // A recorded day's instant, in the manifest's own word (agreed between the values' owner and the keeper).
@@ -477,6 +542,8 @@ function start(): void {
       },
       // Any instant of a move: the picture is drawn, then the interface stands on the address the move
       // leaves until its half and on the one it arrives at from there, with the move in `props.move`.
+      // Where the move's numbers cross (place to place, beat 2; src/ui/frame/cross.ts) the other side is drawn
+      // too, from the same source, so the two sets of words can cross and neither is cut at the half.
       async setMove(move, worldTime, motionTime) {
         store.load(move.from);
         const left = isSized() ? { width: size().width!, height: size().height! } : null;

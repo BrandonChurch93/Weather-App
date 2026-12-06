@@ -426,7 +426,9 @@ await withApp(async ({ browser, origin }) => {
     await marked('up');
     const looks = { down: await marked('down'), drag: await marked('drag'), up: await marked('up') };
     record.touchLooks = looks;
-    for (const state of ['down', 'drag']) if (looks[state].colour !== 'rgba(255, 255, 255, 0.8)') failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look`);
+    // Pressed dims: 80% of the white the type has at rest, whatever that is (SCREENS.md 4; src/ui/controls/look.ts).
+    const whiteOf = (colour) => ((parts) => (parts.length > 3 ? parts[3] : 1))(colour.match(/[\d.]+/g).map(Number));
+    for (const state of ['down', 'drag']) if (Math.abs(whiteOf(looks[state].colour) - 0.8 * whiteOf(looks.up.colour)) > 0.004) failures.push(`touch=now,${state}: the marked part is ${looks[state].colour}, not the pressed look (80% of ${looks.up.colour})`);
     if (looks.up.colour !== 'rgb(255, 255, 255)') failures.push(`touch=now,up: the marked part is ${looks.up.colour}`);
     if (!near(looks.down.touch?.x ?? -1, looks.down.centre.x) || !near(looks.down.touch?.y ?? -1, looks.down.centre.y)) failures.push(`touch=now,down: the centre told is ${JSON.stringify(looks.down.touch)}, the mark's is ${looks.down.centre.x}, ${looks.down.centre.y}`);
     await page.evaluate(() => document.querySelector('[data-interface] [data-touch="now"]')?.remove());
