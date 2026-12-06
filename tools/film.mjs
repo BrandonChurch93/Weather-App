@@ -125,11 +125,22 @@ function commitNow() {
 }
 const short = (commit) => (commit && commit !== 'unknown' ? `commit ${commit.slice(0, 7)}` : 'a commit that was not kept');
 const framesBefore = () => (existsSync(PROGRESS) ? JSON.parse(readFileSync(PROGRESS, 'utf8')) : null);
+/**
+ * The browser's launch list as the progress record keeps it: the flags in their order and a short name for them.
+ * The flags change what a frame's pixels are (O23: the type's edges differ between two lists), so frames taken on
+ * one list never stand in a cut beside frames taken on another.
+ */
+function launchList() {
+  return { flags: [...LAUNCH_FLAGS], hash: createHash('sha256').update(LAUNCH_FLAGS.join('\n')).digest('hex').slice(0, 12) };
+}
 /** Why the frames on disk are not this run's frames, or null. They are refused unless --fresh. */
 function notThisRun(before, buildHash = null) {
   if (!before || flag('fresh')) return null;
   const here = commitNow();
   const where = relative(ROOT, FRAMES);
+  const list = launchList();
+  const kept = before.launch && typeof before.launch.hash === 'string' ? before.launch.hash : null;
+  if (kept !== list.hash) return `The frames under ${where} were recorded with ${kept ? `another launch list of the browser (${kept}, now ${list.hash})` : 'a launch list of the browser that was not kept'}. Run with --fresh to record them again.`;
   if (before.commit && before.commit !== here.commit) return `The frames under ${where} were recorded from ${short(before.commit)}; the tree is on ${short(here.commit)}. Run with --fresh to record them again.`;
   if (buildHash && before.buildHash !== buildHash) return `The frames under ${where} were recorded from another build of the film page (${String(before.buildHash).slice(0, 12)}, now ${buildHash.slice(0, 12)}). Run with --fresh to record them again.`;
   return null;
@@ -464,7 +475,7 @@ async function record() {
   }
   const here = commitNow();
   say(`recording from: ${short(here.commit)}${here.changed ? ', with changes not committed' : ''}`);
-  const progress = { buildHash, commit: here.commit, changed: here.changed, name: NAME, every, shots: {}, started: now() };
+  const progress = { buildHash, commit: here.commit, changed: here.changed, launch: launchList(), name: NAME, every, shots: {}, started: now() };
   const saveProgress = () => { if (!stillsWanted) writeJson(PROGRESS, progress); };
   saveProgress();
 

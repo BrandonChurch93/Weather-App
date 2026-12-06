@@ -1,7 +1,8 @@
 // The film tool starts nothing it was not asked for: `--help` prints its header and exits, and anything it does
 // not know stops it with one line (the lead ran `--help` on Dec 5, 2026 and it began a whole detached recording).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const run = (...words: string[]) => spawnSync(process.execPath, ['tools/film.mjs', ...words], { encoding: 'utf8', timeout: 20000 });
@@ -51,6 +52,41 @@ describe('film-tool', () => {
     expect(status.stdout).toMatch(/the tree is on: commit [0-9a-f]{7}/);
     expect(status.stdout).toMatch(/recording now: (no|process \d+)/);
     expect(pidFiles()).toEqual(before);
+  });
+
+  it('frames taken on another launch list of the browser, or on one that was not kept, are refused on a resume', () => {
+    const listed = spawnSync(process.execPath, ['-e', "import('./tools/lib/browser.mjs').then((m) => console.log(JSON.stringify(m.LAUNCH_FLAGS)))"], { encoding: 'utf8' });
+    const LAUNCH_FLAGS = JSON.parse(listed.stdout) as string[];
+    expect(LAUNCH_FLAGS.length).toBeGreaterThan(0);
+    const hash = createHash('sha256').update(LAUNCH_FLAGS.join('\n')).digest('hex').slice(0, 12);
+    const words = ['--preview', '97', '--shots', '1', '--every', '599'];
+    const status = run(...words, '--status');
+    const frames = /recorded under (\S+)/.exec(status.stdout)?.[1] as string;
+    expect(frames).toMatch(/^out\/work\/film-frames\/preview-97-every-599$/);
+    const commit = spawnSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).stdout.trim();
+    const before = pidFiles();
+    try {
+      mkdirSync(frames, { recursive: true });
+      for (const [launch, said] of [
+        [{ flags: ['--another-list'], hash: '000000000000' }, new RegExp(`another launch list of the browser \\(000000000000, now ${hash}\\)`)],
+        [undefined, /a launch list of the browser that was not kept/],
+      ] as const) {
+        writeFileSync(`${frames}/progress.json`, JSON.stringify({ buildHash: 'x', commit, changed: false, launch, name: 'test', every: 599, shots: {} }));
+        const stopped = run(...words);
+        expect(stopped.status).toBe(2);
+        expect(stopped.stderr).toMatch(said);
+        expect(stopped.stderr).toMatch(/--fresh/);
+        expect(stopped.stderr.trim().split('\n')).toHaveLength(1);
+        expect(pidFiles()).toEqual(before);
+      }
+    } finally {
+      rmSync(frames, { recursive: true, force: true });
+    }
+    // The record of a run keeps the list it was taken on, and the check is made before the commit's and the build's.
+    const tool = readFileSync('tools/film.mjs', 'utf8');
+    expect(tool).toMatch(/const progress = \{[^}]*launch: launchList\(\)/);
+    expect(tool.indexOf('if (kept !== list.hash)')).toBeGreaterThan(-1);
+    expect(tool.indexOf('if (kept !== list.hash)')).toBeLessThan(tool.indexOf('if (before.commit && before.commit !== here.commit)'));
   });
 
   it('a soft plate is blurred once: the rings are never stroked through a filter on the frame\'s own context', () => {
