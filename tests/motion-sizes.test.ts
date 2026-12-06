@@ -158,8 +158,12 @@ describe('the parts that travel in a move between layouts, by name', () => {
         expect(way).toBeLessThanOrEqual(1 + 1e-9);
         gone = way;
         if (way > 0.05 && way < 0.95) between += 1;
-        // One whole: the three sides keep their shape, and the icon over the plate grows with it.
-        expect(plate[1] / plate[0]).toBeCloseTo(start[1] / start[0], 9);
+        // One whole: the depth keeps the width's shape, and the icon over the plate grows with it. The thickness's share of the
+        // width is the share of the instant: between the two layouts' own (the lead's ruling of Dec 6, 2026, 12:27 PM MT: a
+        // thickness per layout, each fitted on its own approved picture; `PLATE_THICK_SHARES`, src/scenes/now/settings.ts).
+        const thicks = [start[1] / start[0], end[1] / end[0]];
+        expect(plate[1] / plate[0]).toBeGreaterThanOrEqual(Math.min(...thicks) - 1e-9);
+        expect(plate[1] / plate[0]).toBeLessThanOrEqual(Math.max(...thicks) + 1e-9);
         expect(plate[2] / plate[0]).toBeCloseTo(start[2] / start[0], 9);
         // The icon's share of its plate is the share of the instant: between the two layouts' own (equal today; D111 may give iPad its own).
         const shares = [box(a, 'now.plate.0.icon')[0] / start[0], box(b, 'now.plate.0.icon')[0] / end[0]];
