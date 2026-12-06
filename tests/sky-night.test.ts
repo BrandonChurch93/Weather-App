@@ -3,7 +3,8 @@
 // comes in without a step, and it reaches the picture after everything else in the sky's body.
 import { describe, expect, it } from 'vitest';
 import { SKY } from '../src/world/sky/shaders';
-import { NIGHT } from '../src/world/sky/constants';
+import { FILL, NIGHT } from '../src/world/sky/constants';
+import { fills, nightAround, nightShare } from '../src/world/sky/air';
 import { sunInStage } from '../src/world/light/bodies';
 import { SHOWCASE_PLACE } from '../src/world/light/settings';
 import showcase from '../config/showcase.json';
@@ -121,3 +122,30 @@ describe('what stands before the night\'s ground hides it and sends the ground\'
   });
 });
 
+describe('the night\'s own light on the sea (Q54)', () => {
+  const H = SHOWCASE_PLACE.heightM;
+  const luma = (c: readonly number[]): number => 0.2126 * c[0]! + 0.7152 * c[1]! + 0.0722 * c[2]!;
+
+  it('reads the night\'s share as the shader does: nothing over 6 degrees under, whole from 18 under', () => {
+    for (const alt of [60, 10, 0, -3, -5.9]) expect(nightShare(alt)).toBe(0);
+    expect(nightShare(-6)).toBeLessThan(1e-6);
+    for (const alt of [-18, -21, -40, -90]) expect(nightShare(alt)).toBe(1);
+    for (const alt of [-8, -12, -16]) expect(nightShare(alt)).toBeCloseTo(share(Math.sin(alt * RAD)), 12);
+    expect(nightShare(-9)).toBeLessThan(nightShare(-12));
+  });
+
+  it('gives the sea the albedo\'s share of the ground\'s mean at full night, where the day\'s light is gone', () => {
+    const up = fills(-21, H).seaUp;
+    for (let i = 0; i < 3; i += 1) {
+      expect(up[i]!).toBeGreaterThanOrEqual(FILL.seaAlbedo * nightAround[i]!);
+      expect(up[i]!).toBeLessThan(FILL.seaAlbedo * nightAround[i]! * 1.01);
+    }
+    for (let i = 0; i < 3; i += 1) expect(Math.abs(fills(-30, H).seaUp[i]! / up[i]! - 1)).toBeLessThan(1e-4);
+  });
+
+  it('stands at full night at a few hundredths of the sea\'s light at sunset, not at nothing', () => {
+    const ratio = luma(fills(-21, H).seaUp) / luma(fills(0, H).seaUp);
+    expect(ratio).toBeGreaterThan(0.02);
+    expect(ratio).toBeLessThan(0.06);
+  });
+});

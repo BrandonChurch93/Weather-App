@@ -2,7 +2,7 @@
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
 import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL, NIGHT } from './constants';
-import { SHELL, HAZE_SHELL, depths, hazeDepth } from './air';
+import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
@@ -76,20 +76,6 @@ export const bandOutside = (() => {
 })();
 
 // The uniforms of the one light, on their own for a shader that reads the sky from the panorama.
-// The mean of the night's ground (NIGHT) over the whole dome, even by solid angle: what lights a cloud or a fog by night.
-const nightAround = ((): [number, number, number] => {
-  const sum = [0, 0, 0];
-  const N = 2000, B = 360;
-  let side = 0;
-  for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
-  for (let i = 0; i < N; i += 1) {
-    const h = (i + 0.5) / N;
-    const band = Math.exp(-h / NIGHT.bandUp);
-    const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
-    for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
-  }
-  return [sum[0]!, sum[1]!, sum[2]!];
-})();
 export const SKY_DECLARE = /* glsl */ `
 uniform vec3 uSunDir, uSunCol, uSunSeen, uDeep;
 // The sun where it meets the sky's cloud, and the haze's depth overhead by wavelength (from the visibility).

@@ -1,7 +1,7 @@
 // The air, worked in numbers: what the air leaves of the sun, the sky's colour in a direction, the fill lights
 // and the exposure, each a pure function of the sun's height. The shader in ./shaders.ts is the same formula.
 // kit/03-METHOD.md part 4. Closed form of one even layer of air; see STAND_IN_NOTES in ./constants.ts.
-import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR } from './constants';
+import { AIR, DECK, EXPOSURE_CURVE, FILL, BREAK, BREAK_KIND_DEFAULT, FAR_AIR, NIGHT } from './constants';
 
 export type Rgb = [number, number, number];
 const RAD = Math.PI / 180;
@@ -206,6 +206,27 @@ export function skyAir(dir: readonly number[], sun: readonly number[], heightM: 
   }) as Rgb;
 }
 
+// The mean of the night's ground (NIGHT) over the whole dome, even by solid angle: what lights a cloud or a fog by night, and the sea.
+export const nightAround = ((): [number, number, number] => {
+  const sum = [0, 0, 0];
+  const N = 2000, B = 360;
+  let side = 0;
+  for (let b = 0; b < B; b += 1) side += Math.exp(-NIGHT.glowTight * (1 - Math.cos((2 * Math.PI * (b + 0.5)) / B))) / B;
+  for (let i = 0; i < N; i += 1) {
+    const h = (i + 0.5) / N;
+    const band = Math.exp(-h / NIGHT.bandUp);
+    const low = NIGHT.glowLine * Math.exp(-h / NIGHT.glowLineUp) + (1 - NIGHT.glowLine) * Math.exp(-h / NIGHT.glowUp);
+    for (let c = 0; c < 3; c += 1) sum[c]! += (NIGHT.zenith[c]! + (NIGHT.horizon[c]! - NIGHT.zenith[c]!) * band + NIGHT.glow[c]! * side * low) / N;
+  }
+  return [sum[0]!, sum[1]!, sum[2]!];
+})();
+
+/** The night's share at a sun height: 0 to the end of civil twilight, 1 from the end of astronomical twilight (as the sky's shader reads it). */
+export function nightShare(sunAltitudeDeg: number): number {
+  const t = Math.min(1, Math.max(0, (Math.sin(sunAltitudeDeg * RAD) - NIGHT.full) / (NIGHT.from - NIGHT.full)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
 /** The three fill lights for a sun height: the sky overhead, the ring of the horizon, and what the sea throws up. */
 export function fills(sunAltitudeDeg: number, heightM: number, cover: number = DECK.cover, visibilityKm: number = AIR.visibilityKm, ownLight: number = 0): { zenith: Rgb; horizon: Rgb; seaUp: Rgb } {
   const alt = sunAltitudeDeg * RAD;
@@ -226,7 +247,10 @@ export function fills(sunAltitudeDeg: number, heightM: number, cover: number = D
   const horizon = mean(0, 15);
   const direct = sunAfterAir(sunAltitudeDeg, heightM, visibilityKm);
   // The sea is lit by the sky overhead, the horizon's ring and the sun, and throws back its albedo evenly.
-  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI)) as Rgb;
+  // By night the sea is lit by the night's own ground (NIGHT, which the day's air above does not hold): its mean
+  // over the dome by the night's share, thrown back by the same albedo. It is 0 by day, to the bit.
+  const night = nightShare(sunAltitudeDeg);
+  const seaUp = [0, 1, 2].map((i) => FILL.seaAlbedo * (zenith[i] * 0.75 + horizon[i] * 0.25 + (direct[i] * Math.max(sun[1], 0)) / Math.PI + night * nightAround[i]!)) as Rgb;
   return { zenith, horizon, seaUp };
 }
 
