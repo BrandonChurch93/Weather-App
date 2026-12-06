@@ -41,7 +41,7 @@ describe('each lobe\'s own rim is seen through the clear body', () => {
   });
 
   it('the line reads the same light as the wall\'s lines: dark where light() is dark', () => {
-    expect(large).toContain('return line * (sunNow * (uSunLine.x * 1.0 * lineLobe(V, nW, S)) + skyLight(nW, wallLook(V, nW, 0.0)) * (uSkyLine.x * 2.2));');
+    expect(large).toContain('return line * (sunNow * (uSunLine.x * 1.0 * lineLobe(V, nW, S)) + lineSky(nW, wallLook(V, nW, 0.0), sunNow, S) * (uSkyLine.x * 2.2));');
   });
 
   it('a body that is not the large cloud has no such line', () => {
