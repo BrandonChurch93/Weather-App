@@ -23,15 +23,17 @@ import { Shell } from '../ui/Shell';
 import { typeFontReady } from '../ui/type';
 import '../ui/global.css';
 import { chooseWriteForm, debugShadersOf, drawerOf, frameGateOf, FIRST_PLACE, type Address, type Touch } from './address';
-import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
+import { FRAME_GATE, FRAME_GATE_SLOW_SECONDS, HOLD_MOST_BEATS, MAP_WHEEL_PX_PER_STEP, MOVE_HALF } from './settings';
 import { createFrameGate } from './frameGate';
+import { createOpeningHold } from './hold';
 import { insetsInMove } from './insetsInMove';
 import { writeTextSize } from './textSize';
 import { createPointerHand, openingFor, pxPerBeat, type TouchCalls, type ViewCalls } from './pointer';
-import type { MoveNow } from '../motion';
+import { beatsOfBars, type MoveNow } from '../motion';
 import { ringSeen, screenIcons, screenPanels } from '../ui/screens/icons';
 import type { PanelScroll, ScreenProps, Values } from '../ui/screens/contract';
 import { createStore, windowHost, type SavedPlacesAct } from './store';
+import { createLandFade, landShare, landStrengthStill, sceneInHand } from '../ui/frame/land';
 import { lateRead, NEVER_LATE, valuesBefore, type LateRead } from '../ui/frame/late';
 import { crossOther } from '../ui/frame/cross';
 import { fadeOther } from '../ui/frame/fade';
@@ -262,6 +264,22 @@ function start(): void {
     return moved;
   };
   /**
+   * The chips follow the land (src/ui/frame/land.ts; fault 128): how much of what stands on the Map's land the
+   * interface draws, from the land's share on the frame drawn last. Live, the chips come by the type's fade from
+   * the frame the land is whole; in capture a frame is its address and its time alone, so they are whole or not there.
+   */
+  const landFade = createLandFade();
+  // Before a live page has shown a frame nothing says the land is there: nothing that stands on it is drawn.
+  let landNow = address.mode === 'capture' ? 1 : 0;
+  const takeLand = (live: Runtime): boolean => {
+    const info = live.drawn.info();
+    const share = landShare(info);
+    const next = address.mode === 'capture' ? landStrengthStill(share) : landFade.read(share, beatsOfBars(info.motionTime));
+    const moved = next !== landNow;
+    landNow = next;
+    return moved;
+  };
+  /**
    * The address the interface draws (D120): the one the picture drawn last stands on. Live, a move's first half
    * stands on the address it leaves and its second on the one it arrives at, as capture's `setMove` does, so the
    * leaving screen is seen leaving; and a newer address waits for its own frame, so page and picture change
@@ -488,6 +506,7 @@ function start(): void {
             touch={runtime ? runtime.drawn.touch : null}
             scroll={panelScroll}
             late={lateNow()}
+            land={landNow}
             other={pageOther(runtime ? runtime.moveNow() : null, shownAddress(), worldMs())}
             bars={config.sizes.iphone.insets}
             kinds={Object.keys(config.kinds)}
@@ -596,6 +615,7 @@ function start(): void {
         await source.load(store.address());
         await live.drawn.setAddress(next, worldTime, motionTime);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // Any instant of a move: the picture is drawn, then the interface stands on the address the move
@@ -614,6 +634,7 @@ function start(): void {
         const drawn = live.drawn.info().format;
         between = isSized() && left !== null ? { width: drawn.width, height: drawn.height, cameFrom: layoutOf(left.width, left.height) } : null;
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
       // In capture the frame's time is what a screen reads: the interface is drawn again for frame n.
@@ -621,6 +642,7 @@ function start(): void {
         between = null;
         await live.drawn.frame(n);
         takeTime(live);
+        takeLand(live);
         flushSync(render);
       },
     };
@@ -790,22 +812,42 @@ function start(): void {
       },
       () => liveClock!.seconds(),
     );
-    Object.assign(window.drawn as object, { frameGate: () => gate.read() });
+    // The first picture waits for the scene in view (src/app/hold.ts; fault 128). Never under `gate=off`, where every tick draws.
+    const hold = createOpeningHold(HOLD_MOST_BEATS * config.motion.liveBeatSeconds, () => liveClock!.seconds(), gate.read().mode === 'off');
+    const unseen = (hidden: boolean) => { rootElement.style.visibility = hidden ? 'hidden' : ''; };
+    Object.assign(window.drawn as object, { frameGate: () => gate.read(), openingHold: () => hold.read() });
     const tick = () => {
       // Held back: nothing is drawn and no time is read; the next tick asks again.
       if (!gate.mayDraw()) {
         requestAnimationFrame(tick);
         return;
       }
+      // The page's first frame was drawn unseen and the scene is not yet in hand: nothing is drawn and no time is read.
+      if (!hold.open() && hold.asked()) {
+        if (hold.waits(sceneInHand(live.drawn.info()))) {
+          requestAnimationFrame(tick);
+          return;
+        }
+        unseen(false);
+      }
       pointerFrame();
       if (address.mode === 'autopilot') live.drawAutopilot();
       else live.drawLive();
+      // The page's first frame has asked for what the scene in view needs. Where a part of it has not come the frame
+      // is not shown, and the page waits (hold.ts); where nothing is missing the page goes on as it always did.
+      if (!hold.open() && hold.waits(sceneInHand(live.drawn.info()))) {
+        unseen(true);
+        gate.drew();
+        requestAnimationFrame(tick);
+        return;
+      }
       // The store's time follows the injected clock: the interface is drawn again when the frame's times moved,
       // inside the same animation frame as the picture, so the two are shown together. Left to React's own
       // task the interface reached the page one picture late, which on a slow card is seconds (D110, D114).
       takeShown(live);
       mapRested();
-      if (takeTime(live)) flushSync(render);
+      const timeMoved = takeTime(live);
+      if (takeLand(live) || timeMoved) flushSync(render);
       gate.drew();
       requestAnimationFrame(tick);
     };

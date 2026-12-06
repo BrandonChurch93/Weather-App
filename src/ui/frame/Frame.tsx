@@ -13,7 +13,7 @@ import { FLAT } from '../controls/standIn';
 import { controlName, copy } from '../copy';
 import { frameLayout, type FrameLayout, type Insets, type LayoutName } from '../layout/layout';
 import type { MoveNow } from '../../motion';
-import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
+import type { HoursHand, OpeningView, PanelScroll, ScreenDefinition, ScreenPart, ScreenProps, TimeBar, TouchRead, Values } from '../screens/contract';
 import { screenPanels } from '../screens/icons';
 import { SCREENS } from '../screens/registry';
 import { standInScreen } from '../screens/standIn';
@@ -27,6 +27,7 @@ import { touchShared } from './touched';
 import { arrivedShare, controlsShare } from './opening';
 import { fadeSides } from './fade';
 import { Review, type ReviewProps } from './Review';
+import { partsOnLand } from './land';
 import { lateShares, NEVER_LATE, valuesBefore, type LateRead } from './late';
 import { addressDrawn, routeDrawn } from './states';
 import { GLASS_HOVER_WHITE, GLASS_PRESSED_WHITE, PRESSED_WHITE, SEARCH_DIM_BRIGHTNESS } from './settings';
@@ -79,6 +80,11 @@ export interface FrameProps {
    * beat the two pictures cross by the share, the one without them underneath and out of reach.
    */
   late?: LateRead | null;
+  /**
+   * The chips follow the land (src/ui/frame/land.ts): how much of what stands on the Map's land is drawn, 0 to 1.
+   * 0: no chip, dot or pointer is drawn. Null or left out: whole.
+   */
+  land?: number | null;
   /**
    * The other side of a move whose numbers cross (src/ui/frame/cross.ts; MOTION 9, Place to place, beat 2): its
    * address and its values. While it is given the frame draws that side's screen too, under the one it stands on and
@@ -134,9 +140,14 @@ export function statusClock(worldMinutes: number): string {
   return `${hour}:${String(whole % 60).padStart(2, '0')}`;
 }
 
-/** `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole. */
-function ScreenHost({ definition, props, share = 1 }: { definition: ScreenDefinition; props: ScreenProps; share?: number }) {
-  const parts = definition.parts(props);
+/**
+ * `share`: how much of the screen's parts is drawn, over what the opening has of them (the numbers' cross of late.ts); 1 or left out, whole.
+ * `land`: how much of what stands on the Map's land is drawn (land.ts); at 0 those parts are not on the page at all.
+ */
+function ScreenHost({ definition, props, share = 1, land = 1 }: { definition: ScreenDefinition; props: ScreenProps; share?: number; land?: number }) {
+  const drawn = partsOnLand<ScreenPart>(props.address.route, definition.parts(props), land);
+  const parts = drawn.map((one) => one.part);
+  const byLand = new Map(drawn.map((one) => [one.part.name, one.byLand]));
   // Parts of one group share one Tab stop: the first of the group (SCREENS.md 9, Keyboard).
   const first = new Map<string, string>();
   for (const part of parts) if (part.group && part.press && !first.has(part.group)) first.set(part.group, part.name);
@@ -145,7 +156,7 @@ function ScreenHost({ definition, props, share = 1 }: { definition: ScreenDefini
       {parts.map((part) => {
         // A control that is one thing with a staged thing takes that thing's hover and press (touched.ts; D295).
         const shared = part.press ? touchShared(props.address.route, part.name, props.touch) : null;
-        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share} hover={shared?.hover ?? 0} press={shared?.press ?? 0} />;
+        return <PartView key={part.name} part={part} frame={props.frame} stop={!part.group || first.get(part.group) === part.name} arrived={arrivedShare(part, props.opening) * share * (byLand.get(part.name) ?? 1)} hover={shared?.hover ?? 0} press={shared?.press ?? 0} />;
       })}
     </>
   );
@@ -164,9 +175,11 @@ function groupKeys(event: ReactKeyboardEvent<HTMLDivElement>): void {
   event.preventDefault();
 }
 
-export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
+export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, motionBars, reducedMotion, canvasGlass: canvasGlassAsked = false, layoutFrom, moving = null, shown = null, opening = null, hours = null, timeBar = null, touch: touchRead = null, scroll = null, late = null, land: landGiven = null, other = null, bars = null, kinds = [], recordedDays = [] }: FrameProps) {
   // Numbers that land late: until their beat the whole frame is drawn from the values as they stood before.
   const lateNow = lateShares(late ?? NEVER_LATE);
+  // The chips follow the land (land.ts): how much of what stands on it is drawn.
+  const land = landGiven === null ? 1 : Math.min(1, Math.max(0, landGiven));
   const valuesTaken = valuesGiven;
   const values = lateNow.numbers > 0 ? valuesGiven : valuesBefore(valuesGiven);
   // The third argument is the same read for a render with no page under it (a test's static markup).
@@ -402,7 +415,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
               <BackPill s={frame.s} word={copy.tab[underBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
-          <ScreenHost key={underDefinition.route} definition={underDefinition} props={underPropsOf(screenProps, underAddress)} />
+          <ScreenHost key={underDefinition.route} definition={underDefinition} props={underPropsOf(screenProps, underAddress)} land={land} />
           {underPlaces.bottomRow ? (
             <div className={styles.part} style={boxStyle(underPlaces.bottomRow)}>
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={underAddress.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
@@ -466,7 +479,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
       ) : null}
       {crossing && beforeDefinition && beforeProps ? (
         <div key="late-before" className={styles.under} style={{ opacity: lateNow.before }} data-late-before="" aria-hidden="true" ref={(element) => element?.setAttribute('inert', '')}>
-          <ScreenHost definition={beforeDefinition} props={beforeProps} />
+          <ScreenHost definition={beforeDefinition} props={beforeProps} land={land} />
         </div>
       ) : null}
       {otherDefinition && otherProps ? (
@@ -476,7 +489,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
               <BackPill s={frame.s} word={copy.tab[otherBack as Tab]} onBack={() => undefined} />
             </div>
           ) : null}
-          <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} />
+          <ScreenHost definition={otherDefinition} props={otherProps} share={fade ? fade.otherShare : 1} land={land} />
           {otherPlaces && otherThrough && otherPlaces.bottomRow && otherThrough.bottomRow < 1 ? (
             <div className={styles.part} style={fading(boxStyle(otherPlaces.bottomRow), otherThrough.bottomRow)} data-other-part="bottom-row">
               <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={otherProps.address.route as (typeof READING_PAGES)[number]} onPage={() => undefined} />
@@ -484,7 +497,7 @@ export function Frame({ W, H, insets, store, values: valuesGiven, worldMinutes, 
           ) : null}
         </div>
       ) : null}
-      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} />
+      <ScreenHost key={definition.route} definition={definition} props={screenProps} share={(crossing ? lateNow.numbers : 1) * (fade ? fade.own : 1)} land={land} />
       {places.bottomRow ? (
         <div key="bottom-row" className={styles.part} style={fading(boxStyle(places.bottomRow), through.bottomRow)} data-part="bottom-row">
           <BottomRow s={frame.s} phone={phone} pages={PAGES} lit={route as (typeof READING_PAGES)[number]} onPage={(page) => store.nav.go(page)} />

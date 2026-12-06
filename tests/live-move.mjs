@@ -17,6 +17,13 @@
 // `settled()`); a live page hands the check no such promise, so the check reads the parts' readouts, in real time
 // (the page's own time stands still while it waits). For each page it prints the wait in ms and how many of its
 // frames were drawn with a part in the frame and not drawn; a wait over SETTLE_LIMIT_MS fails by a line of its own.
+// The chips follow the land (fault 128, the lead's order of Dec 6, 2026, 1:32 PM MT; src/ui/frame/land.ts): each
+// frame read also counts what stands on the land on the page (chips, their dots, a chip that leaves, the storm
+// pointers), and no frame drawn without the land may hold one. The chips come by a fade of 1 beat from the frame the
+// land is whole, so after the wait both pages take two same steps, the second past that fade, and the second is read.
+// A page opened at the Map holds its first picture until the scene is whole (src/app/hold.ts): three pages more are
+// opened alone at the Map in real time, with the frame gate as a visitor has it, the land as served, 1.5 s late and
+// later than the longest hold. Each prints how long it was held, the frames it showed and how many of them had no land.
 // A record goes to out/work/live-move/live-move.json with a still of each arrival.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -40,6 +47,13 @@ const FIRST_FRAME_MS = 20;
 /** The longest a page's world may wait for what it asked, ms of real time, and how often the check looks. */
 const SETTLE_LIMIT_MS = 20000;
 const SETTLE_LOOK_MS = 50;
+/** What stands on the Map's land, on the page: the chips, a chip that leaves, the storm pointers, and each dot. */
+const ON_LAND = '[data-part^="chip:"], [data-part^="own:chip-leaving:"], [data-part^="own:storm-pointer:"], [data-chip-dot]';
+/** The land's part in the world's readout. */
+const LAND = 'map-slab';
+/** A page opened alone at the Map in real time: how long it is watched after the land has come, ms, and how late the land's files are made. */
+const OPENED_WATCH_MS = 2500;
+const OPENED_LATE_MS = [0, 1500, 7000];
 /** The kind every address of this run carries: fixed data, so the page asks no host for the weather. */
 const KIND = 'rainbow';
 const failures = [];
@@ -78,15 +92,15 @@ await withApp(async ({ browser, origin }) => {
     const step = async (ms) => {
       await page.clock.fastForward(ms);
       passed += ms;
-      return page.evaluate(async () => {
+      return page.evaluate(async (onLand) => {
         const hash = await window.drawn.pixelHash();
         const info = window.drawn.info();
         const face = document.querySelector('[data-interface]');
         // The parts that ask for a file, were in this frame and were not drawn in it: their own count of the frame's draws is 0.
         const inFrame = info.world?.last?.builtParts ?? [];
         const without = Object.entries(info.world?.parts ?? {}).filter(([name, part]) => part !== null && typeof part === 'object' && 'asked' in part && inFrame.includes(name) && part.draws === 0).map(([name]) => name);
-        return { without, hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
-      });
+        return { without, onLand: document.querySelectorAll(`[data-interface] ${onLand}`).length, hash, move: info.move, opening: info.opening !== null, bars: info.motionTime, world: info.worldTime, address: info.address, tier: info.tier, route: face?.dataset.route ?? null, told: face?.dataset.move ?? null, toldShare: face?.dataset.moveShare === undefined ? null : Number(face.dataset.moveShare), toldBars: face?.dataset.bars === undefined ? null : Number(face.dataset.bars) };
+      }, ON_LAND);
     };
     // The live opening counts from the second frame a live page draws (src/capture/settings.ts,
     // OPENING_COUNTS_AFTER_FRAMES = 1, D197), so that what the page costs before its first picture is no beat of
@@ -127,7 +141,11 @@ await withApp(async ({ browser, origin }) => {
     console.log(`     ${name}: ${who} waited ${wait.ms} ms for what its world asked; ${withoutWords(frames)}`);
     check(wait.waiting.length === 0, `${name}: ${who} has what its world asked within ${SETTLE_LIMIT_MS / 1000} s (${wait.waiting.length === 0 ? `${wait.ms} ms` : `still waiting for ${wait.waiting.join(', ')} after ${wait.ms} ms`})`);
     check(wait.failed.length === 0, `${name}: nothing ${who}'s world asked for failed to come${wait.failed.length > 0 ? ` (${wait.failed.join('; ')})` : ''}`);
-    return { ms: wait.ms, without: frames.filter((frame) => frame.without.length > 0).length, frames: frames.length };
+    // The chips follow the land: a frame drawn without it holds no chip, dot or pointer.
+    const bare = frames.filter((frame) => frame.without.includes(LAND));
+    const chipped = bare.filter((frame) => frame.onLand > 0);
+    check(chipped.length === 0, `${name}: ${who} draws no chip, dot or pointer in a frame drawn without the land (${bare.length} such frames of ${frames.length}${chipped.length > 0 ? `; ${chipped.length} of them hold ${chipped.map((frame) => frame.onLand).join(', ')}` : ''})`);
+    return { ms: wait.ms, without: frames.filter((frame) => frame.without.length > 0).length, frames: frames.length, bareWithChips: chipped.length };
   };
 
   const live = await openLive(`/now?kind=${KIND}`);
@@ -170,9 +188,14 @@ await withApp(async ({ browser, origin }) => {
     // Each page waits for what its world asked; then one same step draws both once more, and those pixels are read.
     const liveWait = await settled(name, 'the live page', live, frames);
     const twinWait = await settled(name, 'the twin', twin, twinFrames);
-    const read = await live.step(beatMs / 2);
-    const alone = await twin.step(beatMs / 2);
+    // The first same step shows each page its land whole, and the chips of a page that had none begin to come from
+    // it (1 beat); the second same step ends past that, and is the one read.
+    const whole = [await live.step(beatMs / 2), await twin.step(beatMs / 2)];
+    const read = await live.step(beatMs * 1.5);
+    const alone = await twin.step(beatMs * 1.5);
     at = read;
+    check(whole.every((frame) => frame.without.length === 0), `${name}: the step after the wait is drawn with every part in it on both pages`);
+    check(read.onLand === alone.onLand && (route !== 'map' || read.onLand > 0), `${name}: the pages read hold the same chips, dots and pointers (${read.onLand} live, ${alone.onLand} alone)`);
     check(read.told === null && read.move === null && read.route === route, `${name}: the live page still stands on ${route} with no move where its pixels are read`);
     check(read.without.length === 0 && alone.without.length === 0, `${name}: the frames read are drawn with every part in them (live without ${read.without.join(', ') || 'none'}, alone without ${alone.without.join(', ') || 'none'})`);
     await live.page.screenshot({ path: join(OUT, `${name}-arrived.png`), type: 'png' });
@@ -192,6 +215,76 @@ await withApp(async ({ browser, origin }) => {
   }, KIND), 'tonight');
   for (const problem of live.problems) check(false, problem);
   await live.context.close();
+
+  // ---- A page opened alone at the Map, in real time, with the frame gate a visitor has (fault 128, B).
+  // Each frame the browser shows is read before the page's own tick: what stands then is what the last tick left.
+  const openedAlone = async (lateMs) => {
+    const name = `opened-map${lateMs > 0 ? `-land-${lateMs}-ms-late` : ''}`;
+    const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+    const page = await context.newPage();
+    await ownHostOnly(page, origin);
+    const problems = [];
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console: ${message.text()}`);
+    });
+    page.on('pageerror', (error) => problems.push(`page: ${error}`));
+    if (lateMs > 0) await page.route('**/land/**', async (route) => {
+      await new Promise((done) => setTimeout(done, lateMs));
+      await route.fallback().catch(() => undefined);
+    });
+    await page.addInitScript(([onLand, land]) => {
+      window.__shown = [];
+      const look = () => {
+        const drawn = window.drawn;
+        const info = drawn && drawn.info ? drawn.info() : null;
+        if (info && info.framesDrawn > 0) {
+          const part = info.world?.parts?.[land] ?? null;
+          const hold = drawn.openingHold ? drawn.openingHold() : null;
+          window.__shown.push({
+            at: performance.now(), frames: info.framesDrawn, seen: document.getElementById('root').style.visibility !== 'hidden', held: hold ? hold.held : null,
+            inFrame: (info.world?.last?.builtParts ?? []).includes(land), drawn: part ? part.draws > 0 : null, read: part ? part.read === true : null,
+            onLand: document.querySelectorAll(`[data-interface] ${onLand}`).length, opacity: Number(getComputedStyle(document.querySelector('[data-interface] [data-part^="chip:"]') ?? document.body).opacity),
+          });
+        }
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    }, [ON_LAND, LAND]);
+    await page.goto(`${origin}/index.html#/map?kind=${KIND}`, { waitUntil: 'load' });
+    await page.waitForFunction(() => Boolean(window.drawn && window.drawn.ready), null, { timeout: 120000 });
+    await page.evaluate(() => window.drawn.ready);
+    const came = await page.waitForFunction((land) => window.drawn.info().world?.parts?.[land]?.read === true, LAND, { timeout: SETTLE_LIMIT_MS + lateMs }).then(() => true, () => false);
+    await page.waitForTimeout(OPENED_WATCH_MS);
+    const { shown, hold, longest } = await page.evaluate(() => ({ shown: window.__shown, hold: window.drawn.openingHold ? window.drawn.openingHold() : null, longest: window.drawn.info().barSeconds }));
+    await page.screenshot({ path: join(OUT, `${name}.png`), type: 'png' });
+    // The frames a visitor saw: the page shown. Of them, those whose picture had the land in the frame and not drawn.
+    const seen = shown.filter((one) => one.seen);
+    const bare = seen.filter((one) => one.inFrame && one.drawn === false);
+    const chipped = shown.filter((one) => one.seen && one.read === false && one.onLand > 0);
+    const hidden = shown.filter((one) => !one.seen);
+    const firstSeenAfterHold = hidden.length > 0 ? seen.find((one) => one.at > hidden[hidden.length - 1].at) ?? null : seen[0] ?? null;
+    const last = shown[shown.length - 1] ?? null;
+    console.log(`     ${name}: held ${hold ? `${Math.round(hold.heldSeconds * 1000)} ms over ${hold.ticks} ticks${hold.ranOut ? ', the longest hold ran out' : ''}` : 'never (the page has no hold)'}; ${seen.length} frames shown, ${bare.length} of them without the land, ${hidden.length} looks with the page not shown; ${chipped.length} frames shown with a chip and no land; at the end ${last ? last.onLand : 0} chips, dots and pointers at opacity ${last ? last.opacity : 'none'}`);
+    check(came, `${name}: the land came (${came ? 'read' : `not within ${(SETTLE_LIMIT_MS + lateMs) / 1000} s`})`);
+    check(hold !== null, `${name}: the page says how its first picture was held (\`window.drawn.openingHold()\`)`);
+    if (hold !== null && !hold.ranOut) {
+      check(bare.length === 0, `${name}: no frame is shown without the land (${bare.length} of ${seen.length} shown)`);
+      check(firstSeenAfterHold !== null && firstSeenAfterHold.drawn === true && firstSeenAfterHold.onLand > 0 && firstSeenAfterHold.opacity === 1, `${name}: the first frame shown has the land and its chips whole (${firstSeenAfterHold ? `${firstSeenAfterHold.onLand} at opacity ${firstSeenAfterHold.opacity}` : 'no frame shown'})`);
+    }
+    if (hold !== null && hold.ranOut) {
+      // The longest hold is 4 beats, a bar of the live page (`info().barSeconds`): the page goes on without the land, with no chip until it comes.
+      check(Math.abs(hold.heldSeconds - longest) < 0.5, `${name}: the page goes on without the land when the longest hold has run out (${hold.heldSeconds.toFixed(2)} s held, ${longest} s the longest)`);
+      check(bare.length > 0 && chipped.length === 0, `${name}: from then it shows the scene without the land, and no chip, dot or pointer until the land has come (${bare.length} frames without the land, ${chipped.length} of them with one)`);
+      check(last !== null && last.drawn === true && last.onLand > 0 && last.opacity === 1, `${name}: when the land has come the chips come, and stand whole (${last ? `${last.onLand} at opacity ${last.opacity}` : 'none'})`);
+      const fading = seen.filter((one) => one.onLand > 0 && one.opacity < 1).length;
+      console.log(`     ${name}: ${fading} frames shown with the chips part come`);
+    }
+    check(lateMs > longest * 1000 ? hold !== null && hold.ranOut : hold !== null && !hold.ranOut, `${name}: ${lateMs > longest * 1000 ? 'the hold ran out' : 'the hold ended on the land'}`);
+    for (const problem of problems) check(false, `${name}: ${problem}`);
+    record.opened = [...(record.opened ?? []), { name, lateMs, hold, shown: seen.length, withoutLand: bare.length, notShown: hidden.length, chipNoLand: chipped.length, atEnd: last }];
+    await context.close();
+  };
+  for (const lateMs of OPENED_LATE_MS) await openedAlone(lateMs);
 });
 
 {
