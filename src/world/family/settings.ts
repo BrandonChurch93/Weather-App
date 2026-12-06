@@ -120,6 +120,9 @@ export const MOON = {
   at: [0, -0.05, 0] as readonly [number, number, number], blur: 0.4,
   /** The moon's bands of light (index.ts, moonBody): a band's share of the sweep goes by the crescent's width there to this power (0: even in angle; by eye, so the straight bands do not stand out of the thin horns). */
   bandsByWidth: 0.3,
+  /** MOTION 4.4, `gleam` ("a soft band of light crosses the lit part of a moon, once per loop"; under reduced motion kept, half as bright): the moon's own bands rise by `gain` of their amount under a bell `width` of the
+   * way from horn to horn wide, which crosses from before the first horn to past the last once a loop (so the loop's last frame meets its first). No light more: the same bands, the same colour. */
+  gleam: { gain: 0.8, width: 0.16, reducedShare: 0.5 },
   /** The least a band's soft radius is told from, a share of the crescent's half width at its thickest: in the thin horns a bell as narrow as the horn left dark wedges between two bands. */
   bandLeast: 0.6,
 } as const;
@@ -132,7 +135,9 @@ export const MOON = {
  * By eye beside `references/approved/icons/platform` I09, on the night row and on the Showcase's dusk.
  */
 export const NIGHT_CLOUD = {
-  moonShare: 0.74, cloudShare: 0.84,
+  // MEASURED on the approved I09 (the icon 385 px wide in the 600 px crop): the cloud 360 wide, its middle 12 left of and 55 under the icon's; the moon's outer circle 218 across (through its two horn tips and its left side), its middle 90 right of and 49 over the icon's.
+  // The cloud is drawn a little smaller than that (0.9 for 0.935) so the moon's right horn stays inside the span.
+  moonShare: 0.65, cloudShare: 0.9,
   moon: { medium: { stations: 48, around: 14 }, small: { stations: 20, around: 8 } } as Record<'medium' | 'small', { stations: number; around: number }>,
 } as const;
 
@@ -671,7 +676,7 @@ export const PLACES = {
   // (0.14 to 0.1), the cloud a little higher (-0.1 to -0.07) and larger (`CLOUD.beforeSunShare` 0.8 to 0.84), and the cloud takes less of the ball's light (`milk.near` 0.55 to 0.06 by the 10:18 PM order: with the brighter mass the ball's light made it a muddy beige). By eye on Desktop, SAT.
   I03: { sun: [0.17, 0.1, -0.12], cloud: [-0.09, -0.07, 0.1] },
   // I09: where the approved has them (the moon's outer circle's middle up and right of the icon's, behind; the cloud low and left, in front).
-  I09: { moon: [0.13, 0.12, -0.12], cloud: [-0.07, -0.12, 0.1] },
+  I09: { moon: [0.225, 0.12, -0.12], cloud: [-0.03, -0.14, 0.1] },
   I12: { cloud: [0, 0.16, 0] },
   I17: { cloud: [0, 0.16, 0], bolt: [0.0, -0.28, 0] },
 } as const;

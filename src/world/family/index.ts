@@ -12,7 +12,7 @@ import type { PartContext, PartDrawer, PartFactory, PartPass } from '../index';
 import { setNear, type NearLight } from '../light/bodies';
 import { exposureOf } from '../sky/air';
 import { boltMesh, cloudMesh, dropMesh, hangingDropMesh, moonMesh, pieced, plateMesh, plateTop, starsMesh, sunBallMesh, sunMesh, triangleCount, type FamilyMesh, type Scale } from './geometry';
-import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, plateMove, raysTurn, upwindSteps } from './motion';
+import { cloudSlide, dropAt, dropMiddleY, hoverLift, loopAt, moonGleam, plateMove, raysTurn, upwindSteps } from './motion';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon, type NightMoon } from './crescent';
 import { ALL_CODES, BEAD, STAND_IN_UNBUILT_CODE_BEAD } from './bead';
 import { ARRIVAL, ARRIVAL_PLATE, BOLT, BUDGET, BUILT_CODES, CLOUD, DROPS, GLASS_FLOOR_RADIUS_M, GRADE, ICON, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES, PLATE, SMALL_GLASS, STARS, STAND_IN_CLOUD_BESIDE_SUN, STAND_IN_SHOWCASE_CODES, SUN, type PlateCode } from './settings';
@@ -30,7 +30,7 @@ export interface IconPiece {
   /** A solid with flat faces: its thickness between them, metres. */
   slabM?: number;
   /** A solid with a light of its own (a moon is a light, D91): its colour, its lights in the body's own space at a share of the fitted amount (given anew for each draw), and the most times that amount it may be given toward dusk. */
-  inner?: { own: readonly [number, number, number]; lights: (share: number) => GlassInnerLight[]; most: number };
+  inner?: { own: readonly [number, number, number]; lights: (share: number, gleam?: { at: number; share: number }) => GlassInnerLight[]; most: number };
   /** A solid: how far behind it the leaving ray is landed, metres. */
   reachM?: number;
   /** A solid with a body: the share of its read that keeps no image, its bright lines' amount, whether it carries the sun's fire (a ball `acrossM` wide about its origin), and the balls of its white body with its brightness. */
@@ -219,7 +219,9 @@ export function moonPiece(spanM: number, scale: Scale, fine?: { stations: number
     const soft = Math.max((R - inner) / 2, ((R - (ri - d)) / 2) * MOON.bandLeast) * look.radius, reach = Math.max(0, mid * (a1 - a0) * 0.5 - join * soft), off = look.bands > 1 ? Math.abs((k + 0.5) / look.bands - 0.5) * 2 : 0;
     return { at: [x * mid, y * mid, 0] as [number, number, number], radiusM: soft, amount: look.amount * (1 - (1 - look.horn) * off), along: [-y * reach, x * reach, 0] as [number, number, number] };
   });
-  return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube }, inner: { own: look.rgb, lights: (share) => bands.map((light) => ({ ...light, amount: light.amount * share })), most: look.most } };
+  return { name: 'moon', place: 'moon', body: 'solid', tint: null, mesh, draws: 1, lane: 0, reachM: SMALL_GLASS.fingerReachM, blur: MOON.blur, rim: MOON.rim, rimThin: NIGHT_MOON.rimThin, tube: { ...MOON.tube }, inner: { own: look.rgb, most: look.most,
+    // The gleam (MOTION 4.4): the bands under a bell that stands `gleam.at` of the way from horn to horn are brighter by `MOON.gleam.gain` of their own amount, times `gleam.share`.
+    lights: (share, gleam) => bands.map((light, k) => ({ ...light, amount: light.amount * share * (gleam ? 1 + MOON.gleam.gain * gleam.share * Math.exp(-((((k + 0.5) / bands.length - gleam.at) / MOON.gleam.width) ** 2)) : 1) })) } };
 }
 /** I07, the family's own make (not a stand-in): the five stars as one body of the family's clear small solid, one draw, lit by light() and by the point of light in each star's middle. */
 export function starsBody(spanM: number, scale: Scale): NightMoon {
@@ -390,7 +392,7 @@ export function createIconsDrawer(context: PartContext): PartDrawer {
           }
           const p = places[piece.place];
           // The piece's own light (a moon's), given anew for each draw at the share the hour's exposure leaves it.
-          if (piece.inner) one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most)));
+          if (piece.inner) one.dress.inner(piece.inner.lights(moonShare(pass.shared.light?.sunAltitudeDeg, piece.inner.most), { at: moonGleam(loop), share: frame.reducedMotion ? MOON.gleam.reducedShare : 1 }));
           const slide = (code === 'I03' || code === 'I09') && piece.name === 'cloud' && scale === 'medium' ? cloudSlide(loop) : 0;
           model.makeTranslation(x, 0, z).multiply(turn.makeTranslation((p[0] + slide) * span + leanAcross(icon, p[2] * span), y + p[1] * span, p[2] * span));
           if (piece.place === 'sun') model.multiply(turn.makeRotationZ(raysTurn(loop)));

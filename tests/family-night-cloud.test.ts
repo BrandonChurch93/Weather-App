@@ -2,6 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { dressOf, iconPieces, makeOf, moonBody } from '../src/world/family';
 import { triangleCount } from '../src/world/family/geometry';
+import { moonGleam } from '../src/world/family/motion';
+import { GLASS } from '../src/world/glass/settings';
 import { BUDGET, BUILT_CODES, MOON, NIGHT_CLOUD, PLACES, PLATE_CODES } from '../src/world/family/settings';
 
 const SPAN = 0.05;
@@ -52,5 +54,21 @@ describe('family-night-cloud: I09, the moon behind the cloud', () => {
         expect(Math.abs(piece.mesh.positions[v + 1] + p[1] * SPAN)).toBeLessThanOrEqual(SPAN * 0.56);
       }
     }
+  });
+
+  it('the gleam crosses the moon once a loop (MOTION 4.4): off it at the loop\'s two ends, each band in its turn between, half as bright under reduced motion, and no light more than the moon\'s own bands', () => {
+    const [moon] = iconPieces('I09', SPAN, 'medium'), still = moon.inner!.lights(1), n = still.length;
+    const at = (loop: number, share = 1) => moon.inner!.lights(1, { at: moonGleam(loop), share });
+    expect(n).toBeLessThanOrEqual(GLASS.innerMost);
+    for (const end of [0, 0.999999]) at(end).forEach((light, k) => expect(light.amount).toBeCloseTo(still[k].amount, 2));
+    const most = still.map(() => 0);
+    for (let step = 0; step <= 400; step++) at(step / 400).forEach((light, k) => { expect(light.at).toEqual(still[k].at); expect(light.amount).toBeGreaterThanOrEqual(still[k].amount); most[k] = Math.max(most[k], light.amount / still[k].amount); });
+    for (const rise of most) expect(rise).toBeGreaterThan(1 + MOON.gleam.gain * 0.95);
+    // It moves one way, from the first horn to the last.
+    const brightest = (loop: number) => { const rises = at(loop).map((light, k) => light.amount / still[k].amount); return rises.indexOf(Math.max(...rises)); };
+    expect(brightest(0.3)).toBeLessThan(brightest(0.5)); expect(brightest(0.5)).toBeLessThan(brightest(0.7));
+    const whole = at(0.5), half = at(0.5, MOON.gleam.reducedShare), k = brightest(0.5);
+    expect(MOON.gleam.reducedShare).toBe(0.5);
+    expect(half[k].amount - still[k].amount).toBeCloseTo((whole[k].amount - still[k].amount) / 2, 9);
   });
 });
