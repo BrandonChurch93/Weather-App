@@ -63,7 +63,7 @@ await withApp(async ({ browser, origin }) => {
     pairsOnNow: { framesWithASlice: during.withSlice.length, framesWithout: during.without.length, withMs: { median: r1(median(during.withSlice)), mean: r1(mean(during.withSlice)) }, withoutMs: { median: r1(median(during.without)), mean: r1(mean(during.without)) } },
     build: { slices: buildMs.length, readSlicesAfterTheButton: lateReads.length, sliceMs: { median: r1(median(buildMs)), mean: r1(mean(buildMs)), most: r1(buildMs.length ? Math.max(...buildMs) : null), sum: r1(buildMs.reduce((a, b) => a + b, 0)) }, bodies: builds.filter((one) => one.kind === 'build' && one.done).length,
       framesWithSlices: busy.length, busyFrameMs: { median: r1(median(busy.map((one) => one.ms))), mean: r1(mean(busy.map((one) => one.ms))) }, framesAtRestAfter: rest.length, restFrameMs: { median: r1(median(rest)) }, ownBodyAfterS: r1(seconds(tapped)) },
-    last: now, outside: outside.length, errors,
+    last: now, outside: outside.length, outsideHosts: [...new Set(outside.map((url) => new URL(url).host))].sort(), errors,
   };
   console.log(JSON.stringify(row));
   if (out) writeFileSync(out, JSON.stringify({ row, onNowSlices: onNow.slices, buildSlices: builds, frames: onMap.frames }, null, 0));

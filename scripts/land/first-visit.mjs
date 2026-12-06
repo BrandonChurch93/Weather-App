@@ -45,6 +45,8 @@ await withApp(async ({ browser, origin }) => {
     const tapped = process.hrtime.bigint();
     await page.getByRole('button', { name: 'Map', exact: true }).first().evaluate((button) => button.click());
     const row = { size, waitedS: wait, onNowS: seconds(opened), before: { bars: before.bars, part: before.part }, askedOnNow: askedBefore, firstDrawn: null, firstBody: null, ownBody: null, whole: null, moveEnded: null, outside: outside.length, errors };
+    // The hosts a live page asked outside its own, by name (a live page reads the day's data where the app does).
+    row.outsideHosts = () => [...new Set(outside.map((url) => new URL(url).host))].sort();
     let moved = false;
     while (seconds(tapped) < WATCH_SECONDS) {
       const now = await read();
@@ -64,6 +66,8 @@ await withApp(async ({ browser, origin }) => {
     }
     row.askedAfter = asked.slice(askedBefore);
     row.last = (await read()).part;
+    row.outside = outside.length;
+    row.outsideHosts = row.outsideHosts();
     rows.push(row);
     console.log(JSON.stringify(row));
     await context.close();
