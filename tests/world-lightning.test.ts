@@ -4,7 +4,7 @@ import type { WorldEvent } from '../src/core/frame';
 import { GLASS } from '../src/world/glass/settings';
 import { glassFrag } from '../src/world/glass/shaders';
 import * as THREE from 'three';
-import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, strikeFoot } from '../src/world/light/bolt';
+import { BOLT, boltGrown, boltLines, boltShare, channelLights, createBolt, crossingAt, forkClearM, strikeFoot } from '../src/world/light/bolt';
 import { eventsOfFrame } from '../src/motion/events';
 import { LIGHTNING, flashGapBeats, flashTimetable, flashesKept, flashesOf, flashShare, lightningLights, lightningShare, strokesOf, type FlashBody } from '../src/world/light/lightning';
 
@@ -167,10 +167,13 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
   });
 
   // The lead's ruling of Dec 6, 2026, 2:40 PM MT (b): the forks hugged the channel and it read as a frayed rope.
-  it('a fork leaves at 30 to 50 degrees, runs out no farther than a third of the channel, and after its first tenth stays clear of the channel', () => {
+  it('a fork leaves at 30 to 50 degrees, runs out no farther than a third of the channel, stays clear of the channel by a distance that rises with its run, and crosses no other fork', () => {
     expect([...BOLT.leanDeg]).toEqual([30, 50]);
     expect(Math.max(...BOLT.largeLength, ...BOLT.fineLength)).toBeLessThanOrEqual(0.34);
-    expect(BOLT.forkClear.away).toBeGreaterThan(0);
+    // The clear distance rises by the least lean's own sine (a fork that goes straight is not moved: no level jog), to a share of the channel's length.
+    expect(BOLT.forkClear.rise).toBeCloseTo(Math.sin((BOLT.leanDeg[0] * Math.PI) / 180), 12);
+    expect(BOLT.forkClear.most).toBeGreaterThan(0);
+    let moved = 0, asked = 0;
     const length = Math.hypot(TOP[0] - FOOT[0], TOP[1] - FOOT[1], TOP[2] - FOOT[2]);
     for (const startBars of STARTS) {
       const [main, ...sides] = boltLines(SEED, startBars, TOP, FOOT), last = main.points.length - 1;
@@ -178,10 +181,19 @@ describe('the channel (METHOD part 6, the bolt; D3)', () => {
       for (const side of sides) {
         const end = side.points.length - 1, tip = side.points[end], sign = Math.sign(tip[0] - mainX(tip[1]));
         expect(sign).not.toBe(0);
-        for (let i = Math.ceil(end * BOLT.forkClear.from); i <= end; i++) expect(sign * (side.points[i][0] - mainX(side.points[i][1]))).toBeGreaterThanOrEqual(BOLT.forkClear.away * length - 1e-9);
-        expect(Math.hypot(tip[0] - side.points[0][0], tip[1] - side.points[0][1])).toBeLessThanOrEqual(0.34 * length + BOLT.forkClear.away * length);
+        for (let i = 1; i <= end; i++) {
+          const clear = forkClearM(Math.hypot(side.points[i][0] - side.points[0][0], side.points[i][1] - side.points[0][1]), length), off = sign * (side.points[i][0] - mainX(side.points[i][1]));
+          expect(clear).toBeGreaterThan(0);
+          expect(off).toBeGreaterThanOrEqual(clear - 1e-9);
+          asked += 1; if (off < clear + 1e-9) moved += 1;
+        }
+        expect(Math.hypot(tip[0] - side.points[0][0], tip[1] - side.points[0][1])).toBeLessThanOrEqual(0.34 * length + BOLT.forkClear.most * length);
+        // No fork crosses another, as the eye sees them.
+        expect(crossingAt(side.points, [main, ...sides.filter((other) => other !== side)])).toBe(side.points.length);
       }
     }
+    // The forks run by their own way: fewer than half of their points are set out by the clear distance.
+    expect(moved / asked).toBeLessThan(0.5);
   });
 
   // The lead's rulings of Dec 6, 2026, 2:20 and 2:40 PM MT (b, f): the core swells and thins with a knot at a turn; the crown is written and off.

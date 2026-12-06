@@ -23,9 +23,10 @@ import { LIGHTNING, type Flash, type FlashBody, type Stroke } from './lightning'
  * - `forks`: the least and the most side forks; `large`: how many of them are seen at a glance. `rootAt`: where
  *   along the channel a fork may leave it (shares from the core to the water). `largeLength`, `fineLength`: how far a
  *   fork runs out, shares of the channel's length (the picture's longest about a third); `leanDeg`: the angle at
- *   which it leaves, from the way the channel itself goes over the fork's span; `forkClear`: after the first `from`
- *   of its length no point of it stands nearer the channel across than `away` of the channel's length (the forks
- *   hugged the channel and it read as a frayed rope). `largeShare`, `fineShare`: a large and a hair fine fork's
+ *   which it leaves, from the way the channel itself goes over the fork's span; `forkClear`: no point of it stands nearer the channel across than
+ *   `rise` of its own way from the fork's root (0.5, the sine of the least lean), up to `most` of the channel's
+ *   length (the forks hugged the channel and it read as a frayed rope); `forkShort`: a fork that would cross
+ *   another ends this many pieces short of the crossing, and keeps this many at the least. `largeShare`, `fineShare`: a large and a hair fine fork's
  *   light, `forkWide`: their cores' widths (large, fine), `forkSheath`, `forkSheathWide`: their sheath's light and,
  *   in the mirror's pass, its width, all shares of the channel's. A fork thins and dims to nothing at its end.
  * - `vary`: the core's width along the way (the lead's b of 2:20 PM MT, Dec 6: the picture's core swells and thins,
@@ -90,7 +91,8 @@ export const BOLT = {
   largeLength: [0.26, 0.34] as const,
   fineLength: [0.12, 0.26] as const,
   leanDeg: [30, 50] as const,
-  forkClear: { from: 0.1, away: 0.05 },
+  forkClear: { rise: 0.5, most: 0.05 },
+  forkShort: 2,
   fineShare: 0.8,
   largeShare: 0.85,
   forkWide: [0.6, 0.4] as const,
@@ -98,13 +100,13 @@ export const BOLT = {
   forkSheathWide: 0.5,
   vary: { least: 0.45, knot: 0.7, knotAt: 0.8 },
   crown: { drawn: false as boolean, count: [8, 11] as const, length: [0.1, 0.24] as const, flat: 0.55, share: 0.4, wide: 0.22, sheath: 0.1, splits: 5, sway: 0.32 },
-  corePx: 2.2,
+  corePx: 1.3,
   coreSoftPx: 0.75,
   glowPx: 60,
   glowAtPx: 1080,
-  glowShare: 0.85,
+  glowShare: 0.6,
   glowBow: 2,
-  glowTail: 42,
+  glowTail: 30,
   across: 16,
   sheathOver: 4,
   root: 0.06,
@@ -148,6 +150,27 @@ function coreWidths(points: V3[], whole: number, own: number, key: number, line:
   });
 }
 
+/** The least a fork's point stands off the channel across, metres: `rise` of how far the point is from the fork's root, never more than `most` of the channel's length. */
+export function forkClearM(fromRootM: number, lengthM: number): number {
+  return Math.min(BOLT.forkClear.most * lengthM, BOLT.forkClear.rise * fromRootM);
+}
+
+/** The first point of `points` whose piece from the point before crosses a fork among `lines` (the main channel, the first line, is not asked: a fork is held to its side of it), as the eye sees them (across and up); `points.length` where none does. */
+export function crossingAt(points: readonly V3[], lines: readonly { points: readonly V3[] }[]): number {
+  const turn = (a: V3, b: V3, c: V3) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1], b = points[i];
+    for (let l = 1; l < lines.length; l++) {
+      const other = lines[l].points;
+      for (let k = 1; k < other.length; k++) {
+        const c = other[k - 1], d = other[k];
+        if (turn(a, b, c) * turn(a, b, d) < 0 && turn(c, d, a) * turn(c, d, b) < 0) return i;
+      }
+    }
+  }
+  return points.length;
+}
+
 /** The channel of the strike that starts at `startBars`, from `top` (the flash's place inside the cloud) to `foot` (on the water): the main line first, then its forks. The same seed and start give the same lines. */
 export function boltLines(seed: number, startBars: number, top: V3, foot: V3): BoltLine[] {
   const own = hashSeed(seed, 'lightning.bolt'), key = Math.round(startBars * 1024);
@@ -161,25 +184,46 @@ export function boltLines(seed: number, startBars: number, top: V3, foot: V3): B
     // The roots stand in their own stretches of the channel, in order, so no two forks leave from one point.
     const at = between(BOLT.rootAt, (f + unit(10 + f * 8)) / forks), root = Math.min(last - 1, Math.round(at * last)), from = main[root];
     const big = f < large, reach = between(big ? BOLT.largeLength : BOLT.fineLength, unit(11 + f * 8)) * length;
-    const side = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.leanDeg, unit(13 + f * 8)) * (Math.PI / 180);
+    const first = unit(12 + f * 8) < 0.5 ? -1 : 1, lean = between(BOLT.leanDeg, unit(13 + f * 8)) * (Math.PI / 180);
     // A fork leaves at `lean` from the way the channel itself goes over the fork's own span (from its root to the
     // channel's point a fork's length on), turned to its side across: so it runs off from the channel and not beside it.
     const ahead = main[Math.min(last, root + Math.max(1, Math.round((reach / length) * last)))];
     const way = [ahead[0] - from[0], ahead[1] - from[1]], wayLen = Math.hypot(way[0], way[1]) || 1;
-    const cos = Math.cos(side * lean), sin = Math.sin(side * lean), wx = way[0] / wayLen, wy = way[1] / wayLen;
-    const out = [wx * cos - wy * sin, wy * cos + wx * sin]; // turned toward +x for side 1 while the channel falls
-    const run = out[1] < 0 ? Math.min(reach, (from[1] - foot[1]) / -out[1]) : reach; // a fork never goes under the water
-    const to: V3 = [from[0] + out[0] * run, from[1] + out[1] * run, from[2] + (unit(14 + f * 8) * 2 - 1) * run * BOLT.depth];
-    const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1), end = points.length - 1, whole = big ? BOLT.largeShare : BOLT.fineShare;
-    // After its first tenth no point of a fork stays within a named distance of the channel across (the lead's
-    // ruling of Dec 6, 2026, 2:40 PM MT: the forks hugged the channel and it read as a frayed rope): a point nearer
-    // is set out to that distance on the fork's own side, the distance rising from nothing at the root.
-    for (let i = 1; i <= end; i++) {
-      const p = points[i], at = Math.min(1, Math.max(0, (top[1] - p[1]) / Math.max(top[1] - foot[1], 1e-9))) * last, lo = Math.min(last - 1, Math.floor(at)), t = at - lo;
-      const mainX = main[lo][0] + (main[lo + 1][0] - main[lo][0]) * t, away = BOLT.forkClear.away * length * Math.min(1, i / end / BOLT.forkClear.from);
-      if (side * (p[0] - mainX) < away) points[i] = [mainX + side * away, p[1], p[2]];
+    const whole = big ? BOLT.largeShare : BOLT.fineShare;
+    const toSide = (side: number): V3[] => {
+      const cos = Math.cos(side * lean), sin = Math.sin(side * lean), wx = way[0] / wayLen, wy = way[1] / wayLen;
+      const out = [wx * cos - wy * sin, wy * cos + wx * sin]; // turned toward +x for side 1 while the channel falls
+      const run = out[1] < 0 ? Math.min(reach, (from[1] - foot[1]) / -out[1]) : reach; // a fork never goes under the water
+      const to: V3 = [from[0] + out[0] * run, from[1] + out[1] * run, from[2] + (unit(14 + f * 8) * 2 - 1) * run * BOLT.depth];
+      const points = splitLine(from, to, BOLT.sway * reach, own, key, f + 1);
+      // No point of a fork stays nearer the channel across than a distance that rises with its own run from the root
+      // (`rise` of it, the least lean's own sine, so a fork that goes straight is not moved), to `most` of the
+      // channel's length (the lead's ruling of Dec 6, 2026, 2:40 PM MT: the forks hugged the channel and it read as
+      // a frayed rope; and of 3:29 PM MT: a fixed distance from the first tenth on set one fork out by a level jog).
+      // A point nearer is set out to that distance on the fork's own side.
+      for (let i = 1; i < points.length; i++) {
+        const p = points[i], at = Math.min(1, Math.max(0, (top[1] - p[1]) / Math.max(top[1] - foot[1], 1e-9))) * last, lo = Math.min(last - 1, Math.floor(at)), t = at - lo;
+        const mainX = main[lo][0] + (main[lo + 1][0] - main[lo][0]) * t;
+        if (side * (p[0] - mainX) >= forkClearM(Math.hypot(p[0] - from[0], p[1] - from[1]), length)) continue;
+        // Set out across to the nearest place that is clear: the point's own way from the root grows as it moves, so
+        // the place is where the rising distance is met exactly (a square's root), or the most, whichever is nearer.
+        const r = BOLT.forkClear.rise, m = side * (mainX - from[0]), dy = p[1] - from[1];
+        const met = (m + r * Math.sqrt(m * m + (1 - r * r) * dy * dy)) / (1 - r * r);
+        points[i] = [from[0] + side * Math.min(met, m + BOLT.forkClear.most * length), p[1], p[2]];
+      }
+      return points;
+    };
+    // No fork crosses a fork made before it (the lead's eye of 3:29 PM MT: two forks crossed): one that would is turned
+    // to the channel's other side, and where it would cross there too it ends short of the crossing, on the side where it runs farther.
+    let points = toSide(first), stop = crossingAt(points, lines);
+    if (stop < points.length) {
+      const other = toSide(-first), otherStop = crossingAt(other, lines);
+      if (otherStop > stop) { points = other; stop = otherStop; }
     }
-    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / end) * (reach / length)), wide: coreWidths(points, BOLT.forkWide[big ? 0 : 1], own, key, f + 1), sheath: BOLT.forkSheath, sheathWide: BOLT.forkSheathWide, whole: BOLT.forkWide[big ? 0 : 1], rise: false });
+    const full = points.length - 1;
+    if (stop < points.length) points = points.slice(0, Math.max(BOLT.forkShort, stop - BOLT.forkShort) + 1);
+    const end = points.length - 1;
+    lines.push({ points, share: points.map((_, i) => whole * (1 - i / end)), along: points.map((_, i) => root / last + (1 - root / last) * (i / full) * (reach / length)), wide: coreWidths(points, BOLT.forkWide[big ? 0 : 1], own, key, f + 1), sheath: BOLT.forkSheath, sheathWide: BOLT.forkSheathWide, whole: BOLT.forkWide[big ? 0 : 1], rise: false });
   }
   // The crown at the heart: fine crawlers that run out through the cloud from where the channel begins, round the
   // heart by the seed, flatter than they are tall. Lit with the channel's first frame.
