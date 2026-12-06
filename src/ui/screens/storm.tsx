@@ -3,10 +3,13 @@
 // controls. The sculpture, the slab and the measuring rod are the world's.
 
 import { copy } from '../copy';
+import { limitUnder } from '../frame/ink';
+import { labelWide, roleHigh, roleWide } from '../frame/typeBox';
 import { Press } from '../controls/Press';
 import type { ScreenDefinition, ScreenPart } from './contract';
-import { STORM_PLACES, type Group3Layout } from './group3/places';
+import { HEADING, STORM_PLACES, type Group3Layout } from './group3/places';
 import { FactBlock, Heading, headingWords, rodParts, stormFacts } from './group3/storm';
+import { factPieces } from './reading/parts';
 import { moved } from './shared/move';
 
 /** The Short layout's column: the text block left at the iPhone sizes (section 2). */
@@ -33,6 +36,7 @@ const storm: ScreenDefinition = {
     const px = reference ? (n: number) => frame.px(n) : (n: number) => n;
     const space = reference ? ('reference' as const) : ('frame' as const);
     const words = headingWords(props);
+    const heading = HEADING[layout];
     const parts: ScreenPart[] = [];
 
     // The heading: the page's title, and with a warning to open, one control.
@@ -42,6 +46,18 @@ const storm: ScreenDefinition = {
       name: 'title',
       title: true,
       at: { x: reference ? places.left : frame.margin, y: reference ? places.top : SHORT_TOP, space, from: ['left', 'top'] },
+      // The box of its type, for the scene's shade (`block`, contract.ts): the warning's line after its dot, the place and the end line, from 1 px over the block.
+      ...(has
+        ? {
+            block: {
+              y: -1,
+              width: Math.max(words.event !== undefined ? heading.dot + heading.dotGap + labelWide(words.event, layout) : 0, roleWide(words.place, 'condition', layout), roleWide(`${words.end ?? ''}${words.note !== null ? `   ${words.note}` : ''}`, 'line', layout)),
+              height: 1 + Math.max(heading.height, heading.until + roleHigh('line', layout)),
+              // The warning's line is lit; the end line is the `line` role at the pictures' share; a data note after it is the body's.
+              limit: limitUnder(words.event !== undefined ? 'label.lit' : null, words.place !== undefined ? 'condition' : null, words.end !== undefined ? 'line' : null, words.note !== null ? 'body' : null),
+            },
+          }
+        : { block: false as const }),
       // The block names the screen and is one control: the button stands inside the heading.
       content: has ? (
         <h1 style={PLAIN}>
@@ -66,6 +82,13 @@ const storm: ScreenDefinition = {
       parts.push({
         name: `fact:${i}`,
         at: { x, y, space, from: ['left', phone ? 'bottom' : 'top'] },
+        // A label's line, the value's and the third's where there is one, from 2 px over the block and 2 px wider than the widest.
+        block: {
+          y: -2,
+          width: 2 + Math.max(labelWide(fact.label, layout), roleWide(fact.texts.join(' '), 'value', layout), roleWide(fact.third, 'secondLine', layout)),
+          height: 2 + (fact.third !== undefined ? places.third + roleHigh('secondLine', layout) : places.value + roleHigh('value', layout)),
+          limit: limitUnder('label', 'value', factPieces(fact.texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null, fact.third !== undefined ? 'secondLine' : null),
+        },
         content: <FactBlock fact={fact} value={px(places.value)} third={px(places.third)} />,
       });
     });

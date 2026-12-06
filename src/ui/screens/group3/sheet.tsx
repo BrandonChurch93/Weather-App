@@ -10,7 +10,9 @@ import { Press } from '../../controls/Press';
 import { typeClass, whiteAt } from '../../type';
 import type { ScreenProps, ValueName, Values } from '../contract';
 import styles from './group3.module.css';
+import { limitUnder } from '../../frame/ink';
 import { sheetDrag, sheetLetGo, sheetTop } from '../../frame/sheet';
+import { factPieces } from '../reading/parts';
 import { spring } from '../../../motion/ease';
 import { BEATS_PER_BAR } from './mapPlaces';
 import { SHEET, SHEET_EDGE, SHEET_GLASS, SHEET_GRIP, SHEET_RULE, STORM_PLACES, type Group3Layout } from './places';
@@ -29,6 +31,26 @@ export interface WarningPart {
  * is left out with its label. The office line is the office, a middle dot and
  * "Issued" with the time, or the half of it the warning has.
  */
+/**
+ * The limit the sheet's one block carries (SCREENS 8): the strictest of the
+ * inks its type is drawn in, by the same conditions the sheet draws by. The
+ * office line is the second line's 74% (`.office`), the hazard full white.
+ */
+export function sheetLimit(props: ScreenProps): number {
+  const { values, state } = props;
+  const words = headingWords(props);
+  const facts = state.bare ? [] : stormFacts(values, false);
+  const parts = state.bare ? [] : warningParts(values);
+  return limitUnder(
+    words.event !== undefined ? 'label.lit' : null,
+    words.place !== undefined ? 'condition' : null,
+    words.end !== undefined ? 'line' : null,
+    words.note !== null ? 'body' : null,
+    ...facts.flatMap((fact) => ['label', 'value', factPieces(fact.texts.join(' ')).some((piece) => piece.unit) ? 'unit' : null, fact.third !== undefined ? 'secondLine' : null] as const),
+    ...parts.flatMap((part) => [part.label !== undefined ? 'label' : null, part.id === 'hazard' ? 'label.lit' : part.id === 'office' ? 'secondLine' : 'body'] as const),
+  );
+}
+
 export function warningParts(values: Values): WarningPart[] {
   const text = (name: ValueName): string | undefined => values.get(name)?.text;
   const labels = copy.warningLabel;

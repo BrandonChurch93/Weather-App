@@ -140,6 +140,68 @@ export function bandRingMesh(radiusM: number, halfM: number, offM: number, away:
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
 }
 
+/** A line on the edge of the hour ring's tube (settings: `RING.edge`, `RING.edgeFar`): how it is cut across, and where round the ring it stands whole, has left the wall's own line and is gone. */
+export interface EdgeLine {
+  /** Its strips' widths, shares of the tube's radius, counted from the side toward the tube's middle outward. */
+  readonly widths: readonly number[];
+  /** How much of what is behind each strip hides (0 to 1) where the line stands whole, and where it has left the wall's line. */
+  readonly covers: readonly number[];
+  readonly coversOut: readonly number[];
+  /** How far inside the tube's own edge its inner side stands where it is whole, a share of the tube's radius. */
+  readonly inside: number;
+  /** How far outside the tube's edge its inner side lies once it has left the wall's own line, a share of the tube's radius: the wall's line is the outline's last pixel, and a ribbon over half of it would take it. */
+  readonly beyond: number;
+  /** The cosine between the way out of the ring and the way to the light at which it stands whole, has moved wholly outside the wall's own line, and is gone. */
+  readonly whole: number;
+  readonly clear: number;
+  readonly gone: number;
+  /** The power its cover falls by on the way from `whole` to `gone`, and the least each strip hides before it is gone. */
+  readonly fall: number;
+  readonly floors: readonly number[];
+  /** The first strip of its haze: from it outward the strips narrow to nothing between `whole` and `clear` (a haze hides so little that a thin strip of it draws no crumbs); the line's own strips keep their widths. */
+  readonly haze: number;
+}
+
+/**
+ * One of the tube's two edge lines as a flat ribbon in the ring's plane, of the band's make (see `bandRingMesh`: the
+ * glass gives a strip the cover its facing's change across it names; the faces lean across the sight). `far` false:
+ * on the tube's edge toward the light, on both arcs that run across the light (the outer edge of the arc toward the
+ * sun, the inner edge of the arc away from it). `far` true: on the other edge, on the arc toward the sun only. Where
+ * the tube runs within `whole` of across the light the line stands whole, its inner side `inside` within the tube's
+ * edge. From there toward where the tube runs along the light it FADES BY COVER, NOT BY WIDTH (the lead's order of
+ * Dec 6, 2026, 8:35 AM MT): its covers fall (by the power `fall`) and go over to `coversOut`. Under a ribbon the ring's
+ * wall is not seen (the picture behind a glass body lacks the wall), so a ribbon that only faded would take the wall's
+ * own line with it: so as it fades it also moves outward off the tube, and from `clear` on it lies wholly outside the
+ * wall's line, a glow beside it that is gone at `gone`. Where it is gone it has no faces. The facing is `high` on its
+ * inner side and only falls from there outward: a ridge of the facing inside the ribbon drew as crumbs where the line
+ * was faint (at a ridge the facing's change across a pixel can cancel, and the glass then hides that pixel whole;
+ * MEASURED on iPad's top arc, column 1090: single pixels 13 to 23 over a haze of 3 to 7). Within a strip the cover falls
+ * outward by the same law as the band's (the strip's width over twice `fadeM`), so the last strip is a haze that thins.
+ */
+export function edgeRingMesh(radiusM: number, tubeM: number, line: EdgeLine, sunny: { readonly x: number; readonly y: number }, far: boolean, steps: number, fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = line.widths.length, none: boolean[] = [];
+  const total = line.widths.reduce((sum, w) => sum + w, 0) * tubeM, ramp = (from: number, to: number, x: number) => Math.min(1, Math.max(0, (x - from) / (to - from)));
+  for (let i = 0; i < steps; i++) {
+    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), toSun = ox * sunny.x + oy * sunny.y, across = far ? Math.max(0, toSun) : Math.abs(toSun);
+    // Which way is out of the tube here: out of the ring on the arc toward the sun for the near line, into the ring for the far one.
+    const out = (toSun >= 0 ? 1 : -1) * (far ? -1 : 1), on = ramp(line.clear, line.whole, across), grade = Math.pow(ramp(line.gone, line.whole, across), line.fall);
+    none.push(across <= line.gone);
+    const facing: number[] = new Array<number>(n + 1).fill(high), cover = (k: number) => Math.max((line.coversOut[k] + (line.covers[k] - line.coversOut[k]) * on) * grade, line.floors[k]), wide = (k: number) => line.widths[k] * tubeM * (k >= line.haze ? on : 1);
+    for (let k = 0; k < n; k++) facing[k + 1] = Math.max(facing[k] / (1 + wide(k) / (2 * fadeM * cover(k))), low);
+    // Its inner side: `inside` within the tube's edge where it is whole, `beyond` outside it (the wall's line clear of it) from `clear` on.
+    const rs: number[] = [radiusM + out * tubeM * (1 - line.inside * on + line.beyond * (1 - on))];
+    for (let k = 0; k < n; k++) rs.push(rs[k] + out * wide(k));
+    for (let j = 0; j <= n; j++) {
+      // The rows run from the ring's inner side outward, as the band's do, whichever way the line is counted.
+      const q = out > 0 ? j : n - j, f = facing[q], lie = Math.sqrt(1 - f * f), r = rs[q], sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
+      const lx = sl > 1e-9 ? -sy / sl : -oy, ly = sl > 1e-9 ? sx / sl : ox, turn = lx * -oy + ly * ox < 0 ? -1 : 1;
+      P.push(ox * r, oy * r, 0); N.push(lx * turn * lie, ly * turn * lie, f); R.push(total / 2);
+    }
+  }
+  const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
+  for (let i = 0; i < steps; i++) if (!(none[i] && none[(i + 1) % steps])) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+  return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
+}
 /** The same mesh seen in a mirror that stands upright through its middle: left and right change places, the faces stay counter-clockwise from outside. */
 export function mirrorMesh(mesh: FamilyMesh): FamilyMesh {
   const positions = new Float32Array(mesh.positions), normals = new Float32Array(mesh.normals), indices = new Uint32Array(mesh.indices);

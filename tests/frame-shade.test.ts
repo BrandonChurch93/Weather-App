@@ -6,6 +6,8 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parseAddress } from '../src/app/address';
+import { limitUnder } from '../src/ui/frame/ink';
+import { FEELS_LINE_INK } from '../src/ui/type/settings';
 import type { AppConfig } from '../src/core/config';
 import { screenValues, setValues } from '../src/data/load';
 import { moveNow, moverOfMove, type MoveNow } from '../src/motion';
@@ -205,7 +207,11 @@ describe('the type blocks of the real screens', () => {
       // The seven days, 120 wide, from 152 to 1255.4.
       [152, 696, 1103.4, 48],
     ]);
-    for (const block of got) expect(block).toEqual({ rect: block.rect, limit: SHADE_LIMIT_WHITE });
+    // Each carries the strictest row of its own inks (SCREENS 8, the ink's table): the place's date is the body's 76%;
+    // the hours hold a chance of rain in #9ad6ff; the week row here writes none, and its lows are the second line's 74%.
+    expect(got.map((block) => block.limit)).toEqual([limitUnder('title', 'body', 'heroNumeral', 'condition', FEELS_LINE_INK.white), limitUnder('chanceOfRain'), limitUnder('label', 'value', 'secondLine')]);
+    expect(got.map((block) => block.limit)).toEqual([0.115, 0.099, 0.109]);
+    for (const block of got) expect(Object.keys(block).sort()).toEqual(['limit', 'rect']);
   });
 
   it('iPad Now: the place over the hero, each of the ring\'s twelve labels and the word NOW apart, the readings, the week row; 16, none made one for the most', () => {
@@ -265,9 +271,12 @@ describe('the type blocks of the real screens', () => {
 
   it('the parts that state no box, counted: the number may only fall', () => {
     // MEASURED Dec 6, 2026 on the showcase day at Denver, 14 routes: 378 parts, 285 with no box (90, 104, 91); with
-    // Now's three layouts stated, 254 (87, 87, 80). A screen states a
-    // part's type with `block` (src/ui/screens/contract.ts) and the number falls; it is never raised.
-    const NO_BOX_AT_MOST = { desktop: 87, ipad: 87, iphone: 80 } as const;
+    // Now's three layouts stated, 254 (87, 87, 80); with the reading pages, the title block, Tonight's hours, the
+    // rods, Places, Sources and the phone's Search stated, 40 (14, 14, 12); with the Map's type and the Storm's
+    // heading and facts stated and the Map's chips and pointers named as type on their own glass, 3 (1, 1, 1):
+    // Tonight's travelling label, whose seat is the pointer's and is not known where the parts are made. A screen
+    // states a part's type with `block` (src/ui/screens/contract.ts) and the number falls; it is never raised.
+    const NO_BOX_AT_MOST = { desktop: 1, ipad: 1, iphone: 1 } as const;
     const found = { desktop: 0, ipad: 0, iphone: 0 };
     let all = 0;
     for (const route of ROUTES) {

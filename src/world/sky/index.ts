@@ -1,9 +1,9 @@
 // The sky's door for the world's pipeline: the uniforms of the one light and how they follow the sun.
 import { SHOWCASE_PLACE } from '../light/settings';
-import { breakOf, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
+import { breakOf, duskShare, exposureOf, farVisibilityKm, fills, hazeDepth, hazeOwnLight, ownLightOf, ozoneSeen, sunAfterAir, sunDirect, sunShare } from './air';
 import { AIR, BREAK_KIND_DEFAULT, CLEAR_DAY, DECK, DECK_SHUT, LOW_GLOW, NEAR_SUN, NIGHT } from './constants';
-import { shadeUniforms } from '../shared/shade';
-import type { WorldShade } from '../../core/frame';
+import { SHADE_BLOCKS_MOST, shadeUniforms } from '../shared/shade';
+import type { WorldCamera, WorldShade } from '../../core/frame';
 
 export { exposureOf, fills, sunAfterAir, sunDirect, lowSun, skyAir, airMass, hazeDepth, hazeOwnLight, visibilityKmOf, farVisibilityKm } from './air';
 export { SKY } from './shaders';
@@ -44,7 +44,13 @@ const PX_PER_CSS_LEAST = 1e-4;
 export function skyUniforms(): SkyUniforms {
   const shade: SkyUniforms = {};
   for (const [name, value] of Object.entries(shadeUniforms(null))) shade[name] = { value };
-  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
+  // The amount by block (SHADE_NEED): its texture (the panorama's own, given at its first draw), the blocks' limits, the
+  // camera the blocks' rays are worked by and the frame's exposure.
+  shade.uSoftShadeNeed = { value: null };
+  shade.uSoftShadeLimits = { value: new Array<number>(SHADE_BLOCKS_MOST).fill(0) };
+  shade.uSoftShadeCam = { value: [1, 0, 0, 1] };
+  shade.uSoftShadeTurn = { value: [1, 0, 1, 0] };
+  return { uSunCol: { value: writable() }, uSunSeen: { value: writable() }, uSunBand: { value: writable() }, uHaze: { value: writable() }, uHazeOwn: { value: writable() }, uBreakDir: { value: writable() }, uBreakShape: { value: writable() }, uSunShare: { value: writable() }, uZenithLight: { value: writable() }, uHorizonLight: { value: writable() }, uSeaUp: { value: writable() }, uLowGlow: { value: writable() }, uLowGlowGain: { value: writable() }, uLowGlowHide: { value: writable() }, uNightCloud: { value: writable() }, uOzoneSeen: { value: AIR.ozoneSeen.low }, uDusk: { value: 0 }, uClearDay: { value: [1, 1, 1] }, uClearDayLow: { value: [1, 1, 1] }, ...shade, uSkyFrame: { value: [0, 1] } };
 }
 
 const put = (holder: { value: unknown }, rgb: readonly number[]) => {
@@ -70,6 +76,11 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
   put(u.uHaze, hazeDepth(visibilityKm));
   // The ozone on a line of sight: the fitted share while the sun is low, none of it once the sun stands high (AIR.ozoneSeen).
   u.uOzoneSeen.value = ozoneSeen(state.sunAltitudeDeg);
+  // The dusk's own ground (DUSK, fault 116): its share at this sun height, 0 by day and from 13.4 degrees under down.
+  u.uDusk.value = duskShare(state.sunAltitudeDeg);
+  // The frame's exposure, for the soft shade's amount by block (the last number of uSoftShadeCam): the last pass's own.
+  const shadeCam = u.uSoftShadeCam?.value as number[] | undefined;
+  if (shadeCam) shadeCam[3] = exposureOf(state.sunAltitudeDeg);
   // The haze's own many-times light (Q38): 0, 0, 0 in a kind that does not enter it, so its sky does not move.
   put(u.uHazeOwn, hazeOwnLight(Math.sin((state.sunAltitudeDeg * Math.PI) / 180), heightM, visibilityKm, ownLight));
   // The break in the cloud for this kind, and with it the share of the sun's direct light that reaches the stage.
@@ -99,15 +110,48 @@ export function setSky(u: SkyUniforms, state: SkyState): void {
 /** The exposure of the last pass for this sun height. */
 export const exposureFor = exposureOf;
 
+/** What the soft shade reads of the frame's camera: its turn and its projection, CSS px of the frame. */
+export type ShadeCamera = Pick<WorldCamera, 'yawDeg' | 'pitchDeg' | 'focalPx' | 'axisX' | 'horizonY'>;
+
 /**
- * The frame's soft shade for the sharp sky (kit/spec/SCREENS.md 8; the shared field of ../shared/shade.ts): where a bright
- * kind stands behind type the sky gives up the field's share of its own light, in its own colour, with the field's own wide
- * fall. Once a frame, beside `setSky`. `heightPx` is the height in device px of the target the sharp sky is drawn into and
- * `pxPerCss` its device px a CSS px: the field's pixel is `(gl_FragCoord.x, heightPx - gl_FragCoord.y) / pxPerCss`, CSS px
- * of the frame from its top left, as the frame's rectangles are. No shade, or a depth of 0: the sky is drawn as it was, to
- * the bit. Only the sharp sky reads it: no mirror, no blurred copy and no light.
+ * The ray of a place of the frame (CSS px from its top left) by the frame's camera, unit, stage space: the camera's
+ * own ray, pitched down and then turned. The amount's pass works the same lines (`shadeRay` of ./panorama.ts). Null
+ * where the view has no horizon (the Map looking down): no sky stands behind its type.
  */
-export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number): void {
-  for (const [name, value] of Object.entries(shadeUniforms(shade))) u[name].value = value;
+export function shadeRayOf(camera: ShadeCamera, x: number, y: number): [number, number, number] | null {
+  if (camera.horizonY == null) return null;
+  const yaw = (camera.yawDeg * Math.PI) / 180, pitch = (camera.pitchDeg * Math.PI) / 180;
+  const axisY = camera.horizonY + camera.focalPx * Math.tan(pitch);
+  const cx = x - camera.axisX, cy = axisY - y, cz = -camera.focalPx;
+  const py = cy * Math.cos(pitch) + cz * Math.sin(pitch), pz = cz * Math.cos(pitch) - cy * Math.sin(pitch);
+  const dx = cx * Math.cos(yaw) + pz * Math.sin(yaw), dz = pz * Math.cos(yaw) - cx * Math.sin(yaw);
+  const l = Math.hypot(dx, py, dz) || 1;
+  return [dx / l, py / l, dz / l];
+}
+
+/**
+ * The frame's soft shade for the sharp sky (kit/spec/SCREENS.md 8; kit/03-METHOD.md part 15; the shared field of
+ * ../shared/shade.ts): where a bright kind stands behind type the sky gives up a share of its own light, in its own
+ * colour, with the field's own wide fall, block by block and only as far as the block's limit asks (SHADE_NEED: a
+ * block under its limit is not touched). Once a frame, beside `setSky` and before the panorama is drawn. `heightPx`
+ * is the height in device px of the target the sharp sky is drawn into and `pxPerCss` its device px a CSS px: the
+ * field's pixel is `(gl_FragCoord.x, heightPx - gl_FragCoord.y) / pxPerCss`, CSS px of the frame from its top left,
+ * as the frame's rectangles are. `camera` is the frame's own: the blocks' rays are worked by it. The shade's `depth`
+ * is its word alone here: over 0 the shade stands, and its amount is the limit's. No shade, a depth of 0, no camera
+ * or a view with no horizon: the sky is drawn as it was, to the bit. Only the sharp sky reads it: no mirror, no
+ * blurred copy and no light.
+ */
+export function setSkyShade(u: SkyUniforms, shade: WorldShade | null | undefined, heightPx: number, pxPerCss: number, camera?: ShadeCamera | null): void {
+  const seen = shade && camera && camera.horizonY != null ? shade : null;
+  for (const [name, value] of Object.entries(shadeUniforms(seen))) u[name].value = value;
   u.uSkyFrame.value = [heightPx, Math.max(pxPerCss, PX_PER_CSS_LEAST)];
+  const limits = new Array<number>(SHADE_BLOCKS_MOST).fill(0);
+  seen?.blocks.forEach((block, i) => { limits[i] = block.limit; });
+  u.uSoftShadeLimits.value = limits;
+  if (seen && camera && camera.horizonY != null) {
+    const yaw = (camera.yawDeg * Math.PI) / 180, pitch = (camera.pitchDeg * Math.PI) / 180;
+    const cam = u.uSoftShadeCam.value as number[];
+    cam[0] = camera.focalPx; cam[1] = camera.axisX; cam[2] = camera.horizonY + camera.focalPx * Math.tan(pitch);
+    u.uSoftShadeTurn.value = [Math.cos(yaw), Math.sin(yaw), Math.cos(pitch), Math.sin(pitch)];
+  }
 }
