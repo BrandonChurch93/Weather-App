@@ -341,6 +341,22 @@ describe('The Warning sheet: its drag and its focus (R30, section 9)', () => {
     expect(html(warning.parts(props('iphone', day, 'warning')).at(-1)!)).toContain('data-sheet-at="rest"');
   });
 
+  it('keeps the words of the iPhone sheet off the home bar (R01, SCREENS 10: type keeps to the insets)', () => {
+    const [W, H] = FRAMES.iphone;
+    const frame = frameLayout(W, H, { top: 54, right: 0, bottom: 22, left: 0 });
+    const phone = html(warning.parts({ ...props('iphone', day, 'warning'), frame }).at(-1)!);
+    const scroll = /<div[^>]*data-sheet-scroll=""[^>]*>/.exec(phone)![0];
+    // The words' column ends at the bottom inset and its last line's height fades out; the glass still runs to the foot.
+    expect(scroll).toContain('bottom:22px');
+    expect(scroll).toMatch(/mask-image:linear-gradient\(to bottom, ?#000 calc\(100% - \d+(\.\d+)?px\), ?transparent\)/);
+    // Desktop and iPad: a panel inside the frame, no foot of its own.
+    for (const layout of ['desktop', 'ipad'] as const) {
+      const wide = /<div[^>]*data-sheet-scroll=""[^>]*>/.exec(html(warning.parts(props(layout, day, 'warning')).at(-1)!))![0];
+      expect(wide).not.toContain('mask-image');
+      expect(wide).not.toContain('bottom:');
+    }
+  });
+
   it('keeps Tab inside the dialog', async () => {
     const { nextStop } = await import('../src/ui/screens/group3/sheet');
     expect(nextStop(1, -1, false)).toBe(0);

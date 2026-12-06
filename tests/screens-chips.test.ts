@@ -230,13 +230,41 @@ describe('the placing of the chips (R24)', () => {
     const room = chipRoom(frame, { title: 'United States' });
     const points: ChipPoint[] = [
       { id: 'denver-co', x: 700, y: 400, inFrame: true },
-      // Its dot under Denver's label: neither side is clear.
-      { id: 'chicago-il', x: 760, y: 404, inFrame: true },
+      // Its dot under Denver's label: neither side is clear, and Denver's own dot stands where Denver would turn to.
+      { id: 'chicago-il', x: 708, y: 404, inFrame: true },
       { id: 'miami-fl', x: 1500, y: 400, inFrame: false },
       { id: 'nowhere', x: 300, y: 300, inFrame: true },
     ];
     const chips = placeChips({ layout: 'desktop', scale: 1, points, words: (id) => chipWords('temperature', id, values, 'plain', false), kind: () => 'plain', ...room });
     expect(chips.map((chip) => chip.id)).toEqual(['denver-co']);
+  });
+
+  it('turns a chip already placed to the other side of its dot before a later chip is left out, and keeps the order', () => {
+    const values = valuesOf(['denver-co', 'chicago-il', 'miami-fl']);
+    const frame = frameLayout(1408, 792);
+    const room = chipRoom(frame, { title: 'United States' });
+    const words = (id: string) => chipWords('temperature', id, values, 'plain', false);
+    // Chicago's dot stands under the far end of Denver's label: right of it Denver is in the way, left of it too.
+    const points: ChipPoint[] = [
+      { id: 'denver-co', x: 700, y: 400, inFrame: true },
+      { id: 'chicago-il', x: 760, y: 404, inFrame: true },
+    ];
+    const chips = placeChips({ layout: 'desktop', scale: 1, points, words, kind: () => 'plain', ...room });
+    // Denver turns, Chicago stands; Denver is still the first of the two.
+    expect(chips.map((chip) => [chip.id, chip.side])).toEqual([['denver-co', 'left'], ['chicago-il', 'right']]);
+    expect(chips.every((chip, at) => chips.every((other, to) => at === to || boxGap(chip.body, other.body) >= CHIP_CLEAR))).toBe(true);
+    // Alone, Denver stands to the right: it turns only when asked.
+    expect(placeChips({ layout: 'desktop', scale: 1, points: points.slice(0, 1), words, kind: () => 'plain', ...room })[0]!.side).toBe('right');
+    // A third chip where Denver would turn to: Denver cannot turn, and the later chip is left out as before.
+    const held: ChipPoint[] = [points[0]!, { id: 'miami-fl', x: 640, y: 396, inFrame: true }, points[1]!];
+    const kept = placeChips({ layout: 'desktop', scale: 1, points: held, words, kind: () => 'plain', ...room });
+    expect(kept.map((chip) => chip.id)).not.toContain('chicago-il');
+    expect(kept.find((chip) => chip.id === 'denver-co')!.side).toBe('right');
+    // The chip of the place in view does not turn for a later chip, nor does a storm's.
+    for (const first of ['selected', 'storm'] as const) {
+      const fixed = placeChips({ layout: 'desktop', scale: 1, points, words: (id) => chipWords('temperature', id, values, id === 'denver-co' ? first : 'plain', false), kind: (id) => (id === 'denver-co' ? first : 'plain'), ...room });
+      expect(fixed.map((chip) => [chip.id, chip.side]), first).toEqual([['denver-co', 'right']]);
+    }
   });
 
   it('a chip in the way of the title block, the legend, the time bar or the tab pill is tried to the left, then left out', () => {
@@ -575,6 +603,26 @@ function picture(key: string, moved: (id: string) => readonly [number, number] =
   const room = chipRoom(frame, { title: layout === 'iphone' ? 'Mountain West' : 'United States', ...blocks, date: 'Thursday, June 18', stamp: 'NOW · 7:42 PM' });
   return placeChips({ layout, scale: 1, points, words: (id) => chipWords(layer, id, values, kind(id), id === warned), kind, ...room });
 }
+
+describe('the iPad Map as the stage stands it (R24: a chip changes side before a chip is left out)', () => {
+  // The dots of the ten cities of iPad 12 as the live stage places them, CSS px, read from the built app at frame 600:
+  // one view for all four layers, New York's dot 14 px right of the picture's, so its label has no room on the right.
+  const LIVE: Record<string, readonly [number, number]> = {'denver-co': [449.9, 438.7], 'atlanta-ga': [881.4, 535.8], 'chicago-il': [779.4, 405], 'seattle-wa': [204.6, 286.1], 'phoenix-az': [272.9, 532], 'new-york-ny': [1034.3, 397.9], 'miami-fl': [1018.5, 672], 'dallas-tx': [604.3, 563.7], 'san-francisco-ca': [106.5, 430], 'minneapolis-mn': [672.5, 360.6]};
+  const moved = (id: string): readonly [number, number] => {
+    const at = PICTURES['ipad:cloud']!.find((chip) => chip[0] === id)!;
+    return [LIVE[id]![0] - at[1], LIVE[id]![1] - at[2]];
+  };
+
+  it('draws all ten cities of iPad 12, New York among them: Chicago turns to the left of its dot', () => {
+    const chips = picture('ipad:cloud', moved);
+    expect(chips.map((chip) => chip.id)).toEqual(PICTURES['ipad:cloud']!.map((chip) => chip[0]));
+    expect(chips.find((chip) => chip.id === 'chicago-il')!.side).toBe('left');
+    expect(chips.find((chip) => chip.id === 'new-york-ny')!.side).toBe('left');
+    // Every other chip stands on the picture's side.
+    expect(shown(chips.filter((chip) => chip.id !== 'chicago-il' && chip.id !== 'new-york-ny'))).toEqual(PICTURES['ipad:cloud']!.filter((chip) => chip[0] !== 'chicago-il' && chip[0] !== 'new-york-ny').map((chip) => chip[3]));
+    for (const chip of chips) for (const other of chips) if (chip !== other) expect(boxGap(chip.body, other.body), `${chip.id} ${other.id}`).toBeGreaterThanOrEqual(CHIP_CLEAR);
+  });
+});
 
 describe('the twelve approved Map pictures (D159, D170)', () => {
   for (const key of Object.keys(PICTURES)) {

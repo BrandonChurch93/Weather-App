@@ -24,7 +24,7 @@ export interface Screen {
 
 export const SCREENS: Screen[] = [
   { n: 1, label: 'Now', route: '/now', key: 'now', hero: /^now\.sculpture$/ },
-  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.(ribbon|hour)\./ },
+  { n: 2, label: 'Tonight', route: '/tonight', key: 'tonight', hero: /^tonight\.ribbon\./ },
   { n: 3, label: 'This Week', route: '/week', key: 'week', hero: /^week\.pillar\.\d+$/ },
   { n: 4, label: 'Wind', route: '/wind', key: 'wind', hero: /^wind\.ring$/ },
   { n: 5, label: 'Humidity', route: '/humidity', key: 'humidity', hero: /^humidity\.drop$/ },
