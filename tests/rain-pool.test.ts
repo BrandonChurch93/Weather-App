@@ -1,6 +1,6 @@
 // The count by the rate (the lead's ruling of Dec 6, 2026, 6:37 AM MT, fault 114; kit/spec/MOTION.md 2.2): the
 // slots are a pool. The list at `RAIN.rate.listMmH` stands first, number for number as it always was, and after it
-// one more list for each further multiple of the list's births the heaviest kind asks. A frame's rate takes of the
+// one more list for each further multiple of the list's births the pool's rate asks. A frame's rate takes of the
 // pool what the table gives, and nothing caps it below the pool.
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -25,10 +25,14 @@ const at = { bars: 3, loopSeconds: LOOP_S };
 const falling = (rateMmH: number, loop = 0.37) => pool.list.filter((slot) => slotBorn(slot, loop, LOOP_S, rainBirths(rain(rateMmH), at)));
 
 describe('the pool of slots: the count by the rate', () => {
-  it('is sized by the heaviest rate of a kind in config/showcase.json, by the table', () => {
-    const rates = [...readFileSync('config/showcase.json', 'utf8').matchAll(/"rateMmH": ([0-9.]+)/g)].map((m) => Number(m[1]));
+  it('is sized by thunderstorm\'s rate in config/showcase.json, by the table (the size is ruled by the costs)', () => {
+    const text = readFileSync('config/showcase.json', 'utf8');
+    const rates = [...text.matchAll(/"rateMmH": ([0-9.]+)/g)].map((m) => Number(m[1]));
     expect(rates.length).toBeGreaterThan(3);
-    expect(RAIN.rate.poolMmH).toBe(Math.max(...rates));
+    const storm = /"thunderstorm": \{[^}]*"rateMmH": ([0-9.]+)/.exec(text);
+    expect(RAIN.rate.poolMmH).toBe(Number(storm![1]));
+    // the kinds the pool leaves short of their count, said here so a new one is seen: heavy_rain and hurricane
+    expect([...new Set(rates.filter((rate) => rate > RAIN.rate.poolMmH))].sort((a, b) => a - b)).toEqual([25, 50]);
     expect(poolK()).toBeCloseTo(bornAtRate(RAIN.rate.poolMmH) / bornAtRate(RAIN.rate.listMmH), 12);
     expect(poolTiers()).toBe(Math.ceil(poolK()));
     expect(poolTiers(RAIN.rate.listMmH)).toBe(1);
@@ -64,7 +68,7 @@ describe('the pool of slots: the count by the rate', () => {
   it('draws the table\'s count at every rate of the table, and the list alone at the list\'s rate', () => {
     expect(falling(RAIN.rate.listMmH)).toEqual(alone.list);
     for (const [rate, born] of RAIN.rate.table) {
-      const k = falling(rate).length / COUNT, asked = born / bornAtRate(RAIN.rate.listMmH);
+      const k = falling(rate).length / COUNT, asked = Math.min(born / bornAtRate(RAIN.rate.listMmH), poolK()); // never over the pool
       expect(Math.abs(k - asked) / asked).toBeLessThan(0.04);
     }
     // the same drops on every frame, and a heavier rate keeps every drop of a lighter one
