@@ -259,6 +259,25 @@ describe('hover and pressed (MOTION 9.6), as the runtime\'s touch hand takes the
     hand.down(at(300, 240));
     expect(calls.slice(-2)).toEqual(['under 200 200', 'press sculpture 200 200']);
   });
+  it('a mouse that pressed where it lay, no move told before, and lifts there: the thing is the one hovered, and leaving it is told', () => {
+    const { hand, calls } = touchSetUp();
+    hand.down(at(300, 240, { target: PANEL }));
+    hand.frame();
+    hand.up(at(300, 240, { target: PANEL }));
+    expect(calls).toEqual(['press own:hours 200 200', 'release', 'hover own:hours']);
+    // Still over it: not hovered a second time.
+    hand.move(at(302, 240, { target: PANEL }));
+    hand.frame();
+    expect(calls).toHaveLength(3);
+    // Off it, over nothing: told, so the hover does not stand for ever.
+    hand.move(at(500, 240, { target: MENU }));
+    hand.frame();
+    expect(calls.slice(-1)).toEqual(['hover null']);
+    // A finger's lift hovers nothing.
+    hand.down(at(300, 240, { pointerType: 'touch', target: PANEL }));
+    hand.up(at(300, 240, { pointerType: 'touch', target: PANEL }));
+    expect(calls.slice(-2)).toEqual(['press own:hours 200 200', 'release']);
+  });
   it('the lift tells what a mouse is still over, a panel or the object in front, and null for a finger', () => {
     const lifts: Array<[number | undefined, string | null | undefined]> = [];
     const touch = { under: () => 'sculpture', hover: () => undefined, press: () => undefined, release: (atBars?: number, over?: string | null) => void lifts.push([atBars, over]) };

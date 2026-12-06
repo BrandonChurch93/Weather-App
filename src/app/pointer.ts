@@ -218,6 +218,12 @@ export function createPointerHand(options: PointerHandOptions): PointerHand {
             over = thingAt(touch, event.clientX - frame.left, event.clientY - frame.top, event.target);
           }
           touch.release(undefined, over);
+          // The thing it lifts over is the thing hovered from here on, so the frame the pointer leaves it tells so:
+          // a mouse that pressed where it lay, with no move told before, would else leave its hover standing.
+          if (over !== null && over !== hovered) {
+            hovered = over;
+            touch.hover(over);
+          }
         }
       }
       onChip.delete(event.pointerId);
