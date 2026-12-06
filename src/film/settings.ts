@@ -81,6 +81,18 @@ export const DESK = {
   iphone: { x: 1578, y: 470, width: 200, height: 433.6 },
 } as const;
 
+/**
+ * The close views of the kinds, shots 8 to 19 (each starts and ends on a cut): drawn by the world's own close view,
+ * at the film's size, not by enlarging the Desktop frame. The address words are `diag=closeup&ui=0` on Desktop in
+ * capture (config/showcase.json, units, the still `closeup`; src/scenes/now/closeup.ts, D126: the showcase framing,
+ * the camera alone comes nearer and what stands under the interface is left out). The film's own push of the shot
+ * is laid over it. Not yet by this view: the end of the dive (frames 4389 to 4525) and the last shot's close part
+ * and pull back (5760 to 5896), which join the Desktop frame without a cut and so need the app's camera to travel
+ * between the two views; they stay on CLOSEUP below.
+ */
+export const CLOSE_VIEW_IN_THE_APP = true;
+export const CLOSE_VIEW_WORDS = 'diag=closeup';
+
 /** The close-ups: how large the desktop pane is drawn against the film frame, and the point of the pane held on the frame's centre. Stand-ins. */
 export const CLOSEUP = { scale: 2.0, centre: { x: 0.5, y: 0.37 } } as const;
 // Round R4, fault 21 (Dec 5, 2026): at 2.2 about 0.42 the frame showed the pane from 0.193 to 0.647 of its height and

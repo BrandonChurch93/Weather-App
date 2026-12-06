@@ -22,6 +22,12 @@ export const STREET = {
   /** The blur of the plate where the street is soft behind the phone, film px, and its dimming. */
   softBlurPx: 14,
   softBrightness: 0.8,
+  /**
+   * `return:bow`: the street comes sharp over this many beats, ending on the cue (the phone is leaving the frame).
+   * kit/spec/FILM.md names no length for it: 1 beat, a stand-in number. Before (Preview 03, frames 6238 to 6240) the
+   * plate went from blurred to sharp, and 5% smaller, in one frame.
+   */
+  sharpensOverBeats: 1,
   /** `street:pocket` with no pocket: the phone begins to rise toward the eye, so the cut on 5.1 is one step nearer. */
   rise: { toDistanceM: 0.68, toCentre: { x: 0.44, y: 0.48 } },
 } as const;

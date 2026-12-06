@@ -112,6 +112,28 @@ describe('film-street', () => {
     expect(street.streetFrame(6599).plate.scale).toBeGreaterThan(street.streetFrame(bow).plate.scale);
   });
 
+  it('the plate comes sharp by degrees over the beat before return:bow: no step, sharp on the cue', () => {
+    const bow = timeline.cueFrame('return:bow');
+    // return:hand to return:bow is two beats of the track.
+    const beat = Math.ceil((settings.STREET.sharpensOverBeats * (bow - timeline.cueFrame('return:hand'))) / 2);
+    expect(shots.shotState(bow - beat - 1).layer.street!.plate.softness).toBe(1);
+    let last = 1;
+    let largest = 0;
+    for (let frame = bow - beat - 1; frame <= bow; frame += 1) {
+      const plate = shots.shotState(frame).layer.street!.plate;
+      expect(plate.softness).toBeLessThanOrEqual(last);
+      expect(plate.soft).toBe(plate.softness > 0);
+      largest = Math.max(largest, last - plate.softness);
+      last = plate.softness;
+    }
+    expect(largest).toBeLessThan(0.08);
+    expect(shots.shotState(bow).layer.street!.plate.softness).toBe(0);
+    expect(shots.shotState(6599).layer.street!.plate.softness).toBe(0);
+    // A yes or no is still read: the plate behind the phone is whole soft.
+    expect(street.streetFrame(1000, true).plate.softness).toBe(1);
+    expect(street.streetFrame(1000, false).plate.soft).toBe(false);
+  });
+
   it('rings on the wet ground: none before the first drops, steady in the rain, thin in the ring-out, all on the ground', () => {
     const drops = timeline.cueFrame('street:drops');
     const rain = timeline.cueFrame('street:rain');

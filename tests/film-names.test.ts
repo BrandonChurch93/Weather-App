@@ -61,6 +61,34 @@ describe('film-names', () => {
     expect(names.captureNames(0).noInterface).toBe(false);
   });
 
+  it('the close shots of one kind are asked from the world\'s own close view, and the two that join the Desktop frame are not', () => {
+    // Shots 8 to 19: cut to cut on one kind, so the app's camera needs no travel between two views.
+    expect(names.captureNames(4526).closeView).toBe(true);
+    expect(names.captureNames(5142).closeView).toBe(true);
+    expect(names.captureNames(timeline.cueFrame('closeups:back') - 1).closeView).toBe(true);
+    // The end of the dive and the pull back join the Desktop frame with no cut: they stay on the enlarged frame.
+    expect(names.captureNames(timeline.cueFrame('closeups:first')).closeView).toBe(false);
+    expect(names.captureNames(4525).closeView).toBe(false);
+    expect(names.captureNames(timeline.cueFrame('closeups:back')).closeView).toBe(false);
+    expect(names.captureNames(0).closeView).toBe(false);
+    expect(names.withCaptureNames('/now?kind=showers&size=desktop', 5142)).toBe('/now?kind=showers&size=desktop&diag=closeup&ui=0');
+    expect(names.withCaptureNames('/now?kind=thunderstorm&size=desktop', 4525)).toBe('/now?kind=thunderstorm&size=desktop&ui=0');
+  });
+
+  it('the world\'s own close view lies whole on the film frame, larger only by the shot\'s push about the centre', async () => {
+    const shots = await import('../src/film/shots');
+    const first = shots.shotState(4526).camera.pane!;
+    const later = shots.shotState(4662).camera.pane!;
+    expect(first.width).toBeCloseTo(1920, 6);
+    expect(first.height).toBeCloseTo(1080, 6);
+    expect(later.width).toBeGreaterThan(first.width);
+    expect(later.width).toBeLessThan(1920 * 1.1);
+    expect(later.x + later.width / 2).toBeCloseTo(960, 6);
+    expect(later.y + later.height / 2).toBeCloseTo(540, 6);
+    // The enlarged Desktop frame where the close view is not asked.
+    expect(shots.shotState(4525).camera.pane!.width).toBeGreaterThan(1920 * 1.9);
+  });
+
   it('the names are added to the address in one order, and an address with none is left as it is', () => {
     expect(names.withCaptureNames('/now?size=iphone', timeline.cueFrame('opens:arrive'))).toBe('/now?size=iphone&opening=0');
     // The hours are the scripted hand's (HAND_SCRIPT_IN_THE_APP): `ahead=` is left out and the touch alone is named.
