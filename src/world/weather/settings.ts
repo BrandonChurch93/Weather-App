@@ -31,6 +31,12 @@ export const RAIN = {
   // count". The half is taken by the slot's rank (`rate.rank`), so the same drops fall on every frame, and a drop
   // left out leaves no ring. The fallback of MOTION is a quarter, by this one number.
   reduced: { countK: 0.5 },
+  // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT, fault 113): a rain object that states the gap it falls
+  // through (the stage's value of this name) is kept in its own box: born at the box's top, landing on its floor,
+  // and never seen outside the box's width. It hangs from whatever stands on the box's top (the object whose
+  // under face meets it within meetM), across this share of that object's width and depth: a storm cell's rain
+  // hangs from the flat of the base's under side, not from its round rim (approved Desktop 13).
+  box: { states: 'gapM', under: 0.8, meetM: 0.001 },
   // The rate (MOTION 2.2's table: rate in mm/h, born per second on screen at S 0.5). `listMmH`: the row the slot list
   // is counted for (`bornPerShownSecond`, the rainbow's). `rank`: the mix of a slot's place and size that orders the
   // slots a lower rate drops (no seed of its own: the same slot goes first on every frame).

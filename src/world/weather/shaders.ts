@@ -17,12 +17,13 @@ const vec3 TERMINAL = vec3(${RAIN.terminal.map(f).join(', ')});
 uniform float uLoop;
 uniform vec3 uHover; // amplitude m, phase, 0
 float slotAge(){ return fract(uLoop - aSlot.x) * uLoopSec; }
-float slotLean(){
+float slotLeanAt(float fallM){
   float vt = TERMINAL.x - TERMINAL.y * exp(-TERMINAL.z * aSlot.w); float q = vt * vt / uG;
-  float fall = max(aSlot2.x, 1e-4); float T = sqrt(2.0 * fall / uG); float w = uLeanK.y;
+  float fall = max(fallM, 1e-4); float T = sqrt(2.0 * fall / uG); float w = uLeanK.y;
   float way = w * T - q * log(1.0 + w * T / q);
   return clamp(uLeanK.x * way / fall, -LEAN_MOST, LEAN_MOST);
 }
+float slotLean(){ return slotLeanAt(aSlot2.x); }
 float slotY0(){ float rel = fract(aSlot.x + uHang / uLoopSec); return aSlot2.x + uHover.x * sin(6.2831853 * (rel + uHover.y)); }
 // The births (./births.ts; MOTION 9.1, 9.2, M11): a drop is kept by its own age on this frame. It was born before
 // the births stopped (its age is no less than the seconds since), after they began, and its place in the rate's
@@ -41,10 +42,17 @@ uniform float uShutter, uMinPx, uFocal, uEdge, uBehindAll, uSeen, uBeadOwn, uSpe
 varying vec2 vUv; varying vec4 vInfo; varying vec4 vHead; varying vec3 vKind; varying vec3 vDir; varying vec3 vLead;
 uniform vec2 uPlace;
 uniform vec2 uDropPx; varying float vBody;
+uniform vec4 uBox; uniform vec4 uBoxFoot;
 void main(){
   float age = slotAge(); float fallAge = age - uHang;
   float tr = max(fallAge, 0.0) * uS; float drop = 0.5 * uG * tr * tr;
   float y0 = slotY0(); float lean = slotLean();
+  // The boxed rain (the lead's ruling of Dec 6, 6:37 AM MT): a rain that states its box is born at the box's top,
+  // across the width and depth of what it hangs from, and lands on the box's floor. The fall is the box's height,
+  // the lean is the same law over that fall, and the floor stands where the water stood. With no box nothing here
+  // is read: the drop is born and falls as it always did.
+  bool boxed = uBox.z > 0.5; vec2 born = aSlot.yz; vec2 shadeMid = uAreaMid; vec2 shadeBy = uShade.xy;
+  if (boxed) { y0 = uBox.x; lean = slotLeanAt(uBox.x); born = (aSlot.yz - uAreaMid) * uBoxFoot.xy; shadeMid = vec2(0.0); shadeBy = uShade.xy * uBoxFoot.xy; }
   float hang = 1.0 - step(0.0, fallAge);
   // Two kinds of mark: a drop big enough to raise a crown is a bead, a fat teardrop; the rest are specks at the floor.
   // A bead is its own mark (the lead's ruling D155): a share of the heavier drops fall as round beads with no
@@ -58,10 +66,12 @@ void main(){
   float pathK = length(vec2(lean, 1.0));
   vec2 axis = safeNormalize2(vec2(lean, -1.0)); vec2 side = vec2(-axis.y, axis.x);
   // The bead hangs under the belly (MOTION 2.4: the rain is born there), its top at the glass, and falls from there.
-  vec3 c = vec3(aSlot.y + lean * drop, y0 - drop, aSlot.z);
+  vec3 c = vec3(born.x + lean * drop, y0 - drop, born.y);
   // Where the rain stands (uPlace, metres from the sculpture's axis): the fall is worked out about the axis with the
   // eye moved back by the same way, and set down at its place as it is drawn. At 0 it stands on the axis.
-  vec3 place = vec3(uPlace.x, 0.0, uPlace.y); vec3 eye = cameraPosition - place;
+  vec3 place = vec3(uPlace.x, 0.0, uPlace.y);
+  if (boxed) place = vec3(uBoxFoot.z, uBox.y, uBoxFoot.w); // a boxed rain stands on its own floor
+  vec3 eye = cameraPosition - place;
   float minW = uMinPx * length(c - eye) / uFocal;
   // A drop's body shows by its size on the screen (the lead's order of Dec 6, 5:59 AM MT): the width of the drop's
   // own water there, in px of the layout's frame. Under uDropPx.x the drop is its thread's end only, with no body,
@@ -110,7 +120,7 @@ void main(){
   vec2 off = side * (position.x * wdt) + axis * ((position.y - 0.5) * len + 0.5 * seen);
   // The cloud's shadow on the drop, from the one sun: the sun's ray to the drop passes under the cloud's edge only
   // once the drop has fallen far enough. t is the way, level, from the drop to the footprint's edge on the sun's side.
-  vec2 sd = safeNormalize2(uSunDir.xz); vec2 q = (c.xz - uAreaMid) / uShade.xy; vec2 e = sd / uShade.xy;
+  vec2 sd = safeNormalize2(uSunDir.xz); vec2 q = (c.xz - shadeMid) / shadeBy; vec2 e = sd / shadeBy;
   float qa = dot(e, e), qb = dot(q, e), qc = dot(q, q) - 1.0;
   float t = (-qb + sqrt(max(qb * qb - qa * qc, 0.0))) / max(qa, 1e-6);
   float shadeDeep = max(t, 0.0) * max(uSunDir.y, 0.0) / max(length(uSunDir.xz), 1e-3);
@@ -125,6 +135,7 @@ void main(){
   // A bead on the belly is seen only once it has swollen (the last share of its hang): few hang there at once.
   vLead = vec3(lead, mix(1.0, smoothstep(uSeen, 1.0, age / uHang), hang), wdt / minW);
   float live = slotLive() * step(drop, y0);
+  if (boxed) live *= step(abs(c.x), uBox.w); // kept in its box: a drop the wind carries past the box's side is not drawn
   gl_Position = live > 0.5 ? projectionMatrix * viewMatrix * vec4(c + vec3(off, 0.0) + place, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
   // Never over the front of the glass: every mark is drawn at the far end of the depth range, so it shows only where
   // nothing that writes depth stands. What falls behind the glass is in the picture the glass reads and is seen
