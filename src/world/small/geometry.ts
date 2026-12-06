@@ -119,14 +119,18 @@ export function taperTube(path: readonly Point[], radiusAt: (u: number) => numbe
  * 109, with `low` 0.001). The faces lean across the sight (square, in the ring's plane, to the way from each place to
  * the eye, `eye`), so the sight's own lean adds nothing to the change: with the faces leaning along the tube the arc
  * away from the sun rose to 193 only, where the picture's rises to 244. Where the tube runs along the light the lean
- * turns over and the strips' change falls with it, so the band is a plain thread there.
+ * turns over and the strips' change falls with it, so the band is a plain thread there. A `thin` under 0 takes the
+ * band's width to nothing before that (at the share `-thin / (1 - thin)` of across the light), and where it has no
+ * width it has no faces; `oneArc` keeps it on the arc toward `sunny` only, and `mostM` is the most half its width
+ * comes to (so a band may come to its whole width over a short way: a band a pixel wide and less draws as crumbs).
  */
-export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }): FamilyMesh {
-  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length;
+export function bandRingMesh(radiusM: number, halfM: number, offM: number, away: { readonly x: number; readonly y: number }, sharp: number, steps: number, thin: number, sunny: { readonly x: number; readonly y: number }, covers: readonly number[], fadeM: number, low: number, high: number, eye: { readonly x: number; readonly y: number } = { x: 0, y: 0 }, oneArc = false, mostM = Infinity): FamilyMesh {
+  const P: number[] = [], N: number[] = [], I: number[] = [], R: number[] = [], n = covers.length, none: boolean[] = [];
   for (let i = 0; i < steps; i++) {
-    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), across = Math.abs(ox * sunny.x + oy * sunny.y);
-    const wide = halfM * (thin + (1 - thin) * across), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
+    const t = (TURN * i) / steps, ox = Math.cos(t), oy = Math.sin(t), lean = Math.tanh(sharp * (ox * away.x + oy * away.y)), toSun = ox * sunny.x + oy * sunny.y, across = oneArc ? Math.max(0, toSun) : Math.abs(toSun);
+    const wide = Math.min(halfM * Math.max(0, thin + (1 - thin) * across), mostM), mid = radiusM + offM * lean, strip = (2 * wide) / n, facing: number[] = new Array<number>(n + 1).fill(high);
     for (let k = n - 1; k >= 0; k--) facing[k] = Math.max(facing[k + 1] / (1 + (Math.abs(lean) * strip) / (2 * fadeM * Math.max(covers[k], 1e-4))), low);
+    none.push(wide <= 0);
     for (let j = 0; j <= n; j++) {
       // The strips are counted from the side toward the tube's middle: that is the ring's inner side where the band leans outward, and its outer side where it leans inward.
       const f = facing[lean < 0 ? n - j : j], lie = Math.sqrt(1 - f * f), r = mid + wide * ((2 * j) / n - 1), sx = eye.x - ox * r, sy = eye.y - oy * r, sl = Math.hypot(sx, sy);
@@ -136,7 +140,7 @@ export function bandRingMesh(radiusM: number, halfM: number, offM: number, away:
     }
   }
   const at = (i: number, j: number) => (i % steps) * (n + 1) + j;
-  for (let i = 0; i < steps; i++) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
+  for (let i = 0; i < steps; i++) if (!(none[i] && none[(i + 1) % steps])) for (let j = 0; j < n; j++) I.push(at(i, j), at(i, j + 1), at(i + 1, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j));
   return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I), radius: new Float32Array(R), along: new Float32Array(P.length / 3) };
 }
 
