@@ -929,12 +929,13 @@ ${wallVapour(own.arrival ? 'seamAt > 0.0 || uArrival.x < 1.0' : 'seamAt > 0.0', 
     if(dot(dor, V) > 0.0 && inFrame(uvr)) seen = texture2D(uBehind, uvr).rgb;
     // At a seam the wall does not end in air: the glass runs on into the body behind it, so nothing is thrown back
     // there (it stood as a dark hard-edged sliver along a front lobe's edge) and the sight goes on straight.
-    // The clear wall is never darker than a named share of the picture straight behind it. Thrown back, it showed the
+    // The clear wall is never darker than a named share of the sky straight behind it. Thrown back, it showed the
     // sky from higher up: on the tall and the narrow frame, where the sky behind the body is lighter than the sky
-    // above it, that stood as a navy band all round inside the outline. The picture behind is the sky's own (with
-    // the bow's named share and the rain): black when the sky is black.
+    // above it, that stood as a navy band all round inside the outline. The sky is read along the sight (env), not
+    // from the picture behind: that picture holds the rain and the bow, and they stood unbent and sharp in the wall
+    // under the body (the lead's fault 98). Black when the sky is black.
     vec3 behindHere = texture2D(uBehind, suv).rgb;
-    seen = max(seen, behindHere * uWallBehind);
+    seen = max(seen, env(V) * uWallBehind);
     seen = mix(seen, behindHere, seamAt * uSeamThrough);
 #endif
 #if OWN_SHAPE == 1

@@ -139,7 +139,8 @@ export const GLASS = {
   // iPhone 01 the picture 109 to 174, without 41 to 54, with 82 to 88; Desktop 01 the picture 106 to 122 falling to
   // 50 to 73, without 46, with 80 to 83 (gain 2.0 gave 70 to 75 on iPad). The lead's fault 89 (c), the navy band.
   faceClear: { gain: 3.0, to: 2.0, soft: 2.0 },
-  // wallBehind: the clear wall is never darker than this share of the picture straight behind it (the sky's own). On
+  // wallBehind: the clear wall is never darker than this share of the sky straight behind it (the sky alone, read
+  // along the sight: the picture behind holds the rain and the bow, which stood sharp in the lower wall, fault 98). On
   // Desktop 01 the sky behind the cloud is far darker than the wall's own light and little moves (the gaps 44 and 20 to 50 and 32); on iPad 01 and
   // iPhone 01 the wall's gap between its lines stood at 26 to 39 against a sky of 42 to 54 behind it, a navy band all
   // round inside the outline where the picture's rim is pale (111 to 136); with 1.6 it stands at 75 to 86.
