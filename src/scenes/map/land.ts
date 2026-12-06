@@ -13,20 +13,27 @@
 //   - `underSun`: THE MAP'S LIGHT (the lead's ruling of Dec 6, 2026, 11:40 AM MT, item 1: "a sun per point, by the kit"): the
 //     place on Earth under the sun at the instant the Map shows, from the data's sun module (`subsolarPoint`, no second
 //     formula). The land lights its body per point from it. `mapShownMs` says which instant that is.
+//   - `comeBars` and `came`: THE LAND THAT COMES LATE (kit/FAULTS.md 132; the lead's order of Dec 6, 2026, 1:32 PM MT, item 7):
+//     the length a late land rises over, the motion's own for late objects, and the share of it the land says is there in
+//     the frame. What stands on the land goes by that share (`riding`): the cells and Denver's cloud come with the slab and
+//     never before it. Under reduced motion the length is none (law M10: nothing rises), and the land is there at once.
 //
 // A read that fails, or a grid that does not carry the mark, throws inside the read: the land's drawer keeps the words
 // (`failed` in its `info()`) and draws nothing.
 import type { AppConfig, Layout } from '../../core/config';
 import type { WorldFrame, WorldObject } from '../../core/frame';
 import { subsolarPoint, type SubsolarPoint } from '../../data/astro';
+import { BEATS_PER_BAR } from '../../core/settings';
 import { parseFieldsMeta, type FieldGrid } from '../../data/fields';
+import { form } from '../../motion/ease';
+import { LATE_OBJECTS_BEATS } from '../../motion/settings';
 import type { LandGiven } from '../../world/land/index';
 import type { LandLay } from '../../world/land/mesh';
 import { planeOfGrid, rectangleOf, type GridRectangle } from '../../world/land/projection';
 import { parseLandSheet } from '../../world/land/baked';
 import { LAND_FILES } from '../../world/land/settings';
 import { mapGroundOfPlane, mapStagingOf } from './chips';
-import { LAND_AHEAD_REST_FRAMES, LAND_PICTURES_LAYER, UNDER_SUN_STEP_MS } from './settings';
+import { LAND_AHEAD_REST_FRAMES, LAND_COME_BARS_REDUCED, LAND_PICTURES_LAYER, RIDES_THE_SLAB, UNDER_SUN_STEP_MS } from './settings';
 
 /** The stage's laying of a layout: a point of the grid (cells), east and north of its first point, to the stage's ground (metres, x and z). */
 export function mapLandLay(config: AppConfig, layout: Layout, grid: FieldGrid): LandLay {
@@ -65,13 +72,13 @@ export interface MapLandReaders {
 }
 
 /** What the stage gives the land's drawer, and the read ahead the world asks of it (`PartDrawer.ahead`, src/world/index.ts). */
-export interface MapLandGiven extends Pick<LandGiven, 'read' | 'fields' | 'laying'> {
+export interface MapLandGiven extends Required<Pick<LandGiven, 'read' | 'fields' | 'laying' | 'comeBars' | 'came'>> {
   /** The place under the sun at the instant the Map shows (`mapShownMs`), from the data's sun module. Never null: the slab stands on the Map alone. */
   underSun(frame: WorldFrame, object: WorldObject): SubsolarPoint;
   /**
    * THE READ AHEAD (the lead's ruling of Dec 6, 2026, 11:40 AM MT: "after Now's first frame, only while idle, never in a move").
    * Handed every frame the world has drawn. On a live page, once `LAND_AHEAD_REST_FRAMES` frames in a row stood at rest (no
-   * object arriving or leaving, no sky crossing over), it asks for the land's three files, once, and holds their bytes: the
+   * object arriving or leaving, no sky crossing over), it asks for the land's files (the sheet and the pictures it names), once, and holds their bytes: the
    * land's drawer, when a frame first holds the slab, is handed those and asks the network for nothing. BYTES ONLY: nothing is
    * decoded and no body is built before the Map (that work is the land's, at the Map's opening). Never on a capture page: a
    * film frame and a check read the land exactly as before. A read ahead that fails is forgotten: the drawer asks anew.
@@ -79,6 +86,26 @@ export interface MapLandGiven extends Pick<LandGiven, 'read' | 'fields' | 'layin
   ahead(frame: WorldFrame): void;
   /** What the read ahead has done: the frames at rest counted, whether it was begun, and the files whose bytes are held. */
   aheadInfo(): { restFrames: number; begun: boolean; held: string[] };
+  /** Whether the land may do a slice of its work ahead after this frame (`LandDrawer.warm`): the read ahead's own rule, and only once the read ahead has begun. */
+  mayWarm(frame: WorldFrame): boolean;
+  /** The share of the land there in the frame being drawn, as the land last said (`came`); 1 before it has said anything. */
+  cameShare(): number;
+  /**
+   * WHAT STANDS ON THE LAND GOES BY IT: an object of a part that rides the slab (`RIDES_THE_SLAB`), as it is drawn in a frame
+   * where the land is there by `share`. Whole land: the object as staged. Less: it forms by the land's share, by the motion's
+   * own `form` (vapour in its outline, then the glass clearing; MOTION 2.4), and where it is already arriving or leaving it
+   * is never further here than that. So it is not there while the land is not, and it comes over the same beats.
+   */
+  riding(object: WorldObject): WorldObject;
+}
+
+/** An object riding the slab, the land there by `share` (see `MapLandGiven.riding`). */
+export function ridingAt(object: WorldObject, share: number): WorldObject {
+  if (share >= 1 || object.unit !== RIDES_THE_SLAB.unit || !(RIDES_THE_SLAB.parts as readonly string[]).includes(object.part)) return object;
+  const by = form(Math.max(0, share) * LATE_OBJECTS_BEATS, LATE_OBJECTS_BEATS);
+  const own = object.arrival;
+  if (!own) return { ...object, arrival: { way: 'form', share: by.share, vapour: by.vapour, glass: by.glass, opacity: 1, weatherBorn: by.weatherBorn } };
+  return { ...object, arrival: { ...own, vapour: Math.min(own.vapour, by.vapour), glass: Math.min(own.glass, by.glass), weatherBorn: own.weatherBorn && by.weatherBorn } };
 }
 
 /** Whether a frame stands at rest: nothing in it arrives or leaves and no sky crosses over (a move sets one or the other). */
@@ -111,6 +138,10 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   let restFrames = 0, begun = false;
   // The place under the sun last worked out: a frame's passes ask for it more than once, and it is the same for a step.
   let sunAt: { stepMs: number; point: SubsolarPoint } | null = null;
+  // The share of the land there, as the land said in the frame being drawn (its first pass comes before the stand-ins').
+  let share = 1;
+  // Whether the device asks for reduced motion, by the last frame seen (it does not change from one frame to the next).
+  let reduced = false;
 
   async function gridOf(sheetBytes: Uint8Array): Promise<void> {
     const cut = landCutBy(JSON.parse(new TextDecoder().decode(sheetBytes)));
@@ -154,6 +185,9 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
   return {
     read,
     ahead(frame) {
+      // The frame is drawn: the share the land said is that frame's alone. A frame with no slab is told nothing.
+      share = 1;
+      reduced = frame.reducedMotion;
       if (begun || frame.format.capture) return;
       restFrames = frameAtRest(frame) ? restFrames + 1 : 0;
       if (restFrames < LAND_AHEAD_REST_FRAMES) return;
@@ -161,10 +195,16 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       // The sheet names its two pictures (the land's own reading of it). A failure here is not the drawer's: forget what failed.
       bytesOf(LAND_FILES.sheet)
         .then((bytes) => parseLandSheet(JSON.parse(new TextDecoder().decode(bytes))))
-        .then((sheet) => Promise.all([bytesOf(LAND_FILES.folder + sheet.country.relief), bytesOf(LAND_FILES.folder + sheet.country.lines)]))
+        .then((sheet) => Promise.all([sheet.country.relief, sheet.country.lines, ...(sheet.first ? [sheet.first.file] : [])].map((file) => bytesOf(LAND_FILES.folder + file))))
         .catch(() => { for (const path of [...reads.keys()]) if (!held.includes(path)) reads.delete(path); });
     },
     aheadInfo: () => ({ restFrames, begun, held: [...held].sort() }),
+    mayWarm: (frame) => begun && !frame.format.capture && frameAtRest(frame),
+    // A getter: the land reads it in each frame it draws. Under reduced motion nothing rises (law M10): the land is there at once.
+    get comeBars() { return reduced ? LAND_COME_BARS_REDUCED : LATE_OBJECTS_BEATS / BEATS_PER_BAR; },
+    came(there, frame) { share = there; reduced = frame.reducedMotion; },
+    cameShare: () => share,
+    riding: (object) => ridingAt(object, share),
     fields: () => fields,
     underSun(frame, object) {
       const stepMs = Math.floor(mapShownMs(frame, object) / UNDER_SUN_STEP_MS) * UNDER_SUN_STEP_MS;
