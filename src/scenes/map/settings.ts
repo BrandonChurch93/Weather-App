@@ -208,12 +208,6 @@ export const ANCHOR_POINTS_DEG: Readonly<Record<string, { lat: number; lon: numb
 export const STORM_PLACE_VALUES = { city: 'city', lat: 'lat', lon: 'lon' } as const;
 
 /**
- * The seen box (`values.seen` on `map.slab`, for the values' builder): the frame's edge is walked in this many steps a side, each
- * point cast onto the slab's top face, and the box is the least and most longitude and latitude met, held to the slab's own box.
- */
-export const SEEN_EDGE_STEPS = 8;
-
-/**
  * The layer whose pictures' rectangle the land's pictures cover (public/land/land.json, `rectangle`: "the rectangle of the map's
  * field pictures", half a cell beyond the grid's first and last points): one of the Map's three field layers, which share it.
  */
