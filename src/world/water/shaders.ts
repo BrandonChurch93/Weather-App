@@ -4,6 +4,7 @@ import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
 import { CROWN, RINGS, WATER } from './settings';
+import { DECK } from '../sky/constants';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -237,11 +238,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
+    // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
+    float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
     // upright under the horizon, one texel wide, and stood as ticks.
     if(rowShare > 0.0) {
-      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z)));
+      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * mix(1.0, skyFoot, ${WATER.horizonRowFall.toFixed(4)});
       // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
       // sea keeps a clear navy edge (see settings, horizonRowWarm).
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
@@ -250,7 +254,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
-    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));
+    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, ${WATER.horizonCurve.toFixed(4)})));
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }
