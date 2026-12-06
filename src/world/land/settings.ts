@@ -136,9 +136,13 @@ export const LAND_GLASS = {
  * THE LAND'S WORK AHEAD (kit/05-ARCHITECTURE.md, Load order: after the first frame, in slices between frames; ./baked.ts,
  * WORK IN SLICES). One slice of the reading gives way to the frame after about `sliceSums` sums of a texel under a bell,
  * or `plainTexels` texels of a plain pass (one value a texel). `shownSlices`: slices done in a live frame that shows the
- * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. No config key; STARTS of Dec 6, 2026.
+ * Map before the land is whole, of the body's build in hand (BUILD) or else of the reading. `aheadSlices`: slices of the
+ * work ahead after a frame at rest. No config key; STARTS of Dec 6, 2026.
+ * THE BUDGET OF TIME (./budget.ts; the lead's ruling 3 of Dec 6, 2026, 4:10 PM MT): a live frame's slices may take
+ * `budgetShare` of the last frame's time and never under `budgetFloorMs` (the two slices of a fast frame, MEASURED about
+ * 4 ms); at the floor the counts above still rule. `frameMostMs`: the most of a frame's time that is counted.
  */
-export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2 } as const;
+export const WARM = { sliceSums: 1_500_000, plainTexels: 120_000, shownSlices: 2, aheadSlices: 1, budgetShare: 0.1, budgetFloorMs: 4, frameMostMs: 250 } as const;
 
 /**
  * THE BODY'S BUILD IN SLICES (./mesh.ts, `buildLandMeshSteps`, `picturesSteps`; ./index.ts): a live frame does one slice of

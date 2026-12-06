@@ -7,11 +7,13 @@
 // body then rises out of the water as a rigid whole over the stage's length (`comeBars`), as the Map's late land does.
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Matrix4, RGBAFormat, Vector2 } from 'three';
 import type { WorldFrame, WorldObject } from '../../core/frame';
+import type { InjectedClock } from '../../core/time';
 import type { FieldGrid } from '../../data/fields';
 import { drawValleys, valleyRibbons, type ValleysDrawn } from './valleys';
 import { dressGlass, GLASS_PASSES, type GlassDress, type GlassDressOptions } from '../glass/dress';
 import type { PartDrawer, PartFactory } from '../index';
 import { landReadSteps, landSamplersSteps, loadLandWhole, whole, type LandBaked, type Steps } from './baked';
+import { sliceBudget } from './budget';
 import { cameShare } from './index';
 import { buildLandMeshSteps, type LandLay, type LandMesh } from './mesh';
 import { pieceSteps, type Piece, type PieceBox } from './piece';
@@ -34,6 +36,8 @@ export interface StormSlabGiven {
   levelAt?: readonly [number, number];
   /** How long a body that came after a frame without it takes to rise, in the frame's bars; 0 or not given: whole at once. */
   comeBars?: number;
+  /** The app's one live clock, for the slices' budget of time (./budget.ts); read in live frames alone. None: the slices go by count. */
+  clock?: InjectedClock;
   /** A look's own: glass options laid over the land's, and other numbers of `STORM_SLAB`. Never given by the app. */
   dress?: Partial<GlassDressOptions>;
   set?: Partial<typeof STORM_SLAB>;
@@ -63,6 +67,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
     let making: { key: string; steps: Steps<Built> } | null = null;
     let late = false, cameAt: number | null = null, share = 0, draws = 0;
     const model = new Matrix4();
+    const budget = sliceBudget(given.clock ?? null);
     const line = [...TOP_PICTURE.lineColour, TOP_PICTURE.lineShare, ...TOP_PICTURE.linePx];
     const linePx = new Vector2(line[4], line[5]);
     const scrap = (one: Built): void => { one.front.dispose(); one.under.dispose(); one.valleys.dispose(); one.edgeLine.dispose(); for (const picture of one.top) picture.dispose(); };
@@ -111,8 +116,10 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       passes: GLASS_PASSES,
       draw(pass) {
         const object = pass.objects[0];
-        if (!object) return;
         const first = pass.name === GLASS_PASSES[0], live = !pass.frame.format.capture;
+        // Every live frame begins the slices' budget, with the slab or without: the last frame's time is this clock's.
+        if (first && live) budget.begin();
+        if (!object) return;
         if (first) {
           draws = 0;
           ask();
@@ -126,8 +133,8 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
                 const wallM = object.at.position[1] + (object.box[1] * object.at.scale[1]) / 2;
                 making = { key, steps: make(baked, fields, laying.lay, box, wallM) };
               }
-              let made: Built | null = null;
-              if (live) { for (let slices: number = WARM.shownSlices; slices > 0 && !made; slices--) { const step = making.steps.next(); if (step.done) made = step.value; } }
+              let made = null as Built | null;
+              if (live) { const steps = making.steps; budget.allow(WARM.shownSlices); budget.spend(() => { const step = steps.next(); if (step.done) made = step.value; return step.done === true; }); }
               else made = whole(making.steps);
               if (made) { if (built) scrap(built.body); built = { key, body: made }; making = null; }
             }
@@ -150,7 +157,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       settled: () => reading,
       info() {
         const one = built?.body;
-        return { asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.edgeLine.triangles : 0 };
+        return { slices: budget.info(), asked, failed, read: baked !== null, share, draws, triangles: one?.land.triangles ?? 0, vertices: one?.land.vertices ?? 0, picture: one ? [one.piece.width, one.piece.height] : null, scale: one?.piece.scale ?? null, levelM: one?.piece.levelM ?? null, valleys: one?.valleys.pieces ?? 0, valleyTriangles: one ? one.valleys.triangles + one.edgeLine.triangles : 0 };
       },
       dispose() { if (built) scrap(built.body); built = null; },
     };
