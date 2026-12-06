@@ -101,19 +101,31 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
     fields = { grid: meta.grid, rectangle: rectangleOf(layer) };
   }
 
-  async function readOnce(path: string): Promise<Uint8Array> {
-    const bytes = await readers.file(path);
-    if (path === LAND_FILES.sheet) await gridOf(bytes);
-    return bytes;
-  }
-  const read = (path: string): Promise<Uint8Array> => {
+  // The bytes of one of the land's own files, asked once. The read ahead stops here: it asks for nothing but the land's three
+  // files (the lead's ruling of Dec 6, 2026, 1:32 PM MT, on DATA 6.4: no file of the data's set is asked ahead of its screen).
+  const bytesOf = (path: string): Promise<Uint8Array> => {
     let one = reads.get(path);
     if (!one) {
-      one = readOnce(path);
+      one = readers.file(path);
       reads.set(path, one);
       one.then(() => { held.push(path); }, () => undefined);
     }
     return one;
+  };
+  // The drawer's read, at the Map's opening: the same bytes, and with the sheet the grid it was cut by (the data's meta, read once).
+  let grid: Promise<void> | null = null;
+  const read = async (path: string): Promise<Uint8Array> => {
+    const bytes = await bytesOf(path);
+    if (path === LAND_FILES.sheet) {
+      grid ??= gridOf(bytes);
+      try {
+        await grid;
+      } catch (error) {
+        grid = null;
+        throw error;
+      }
+    }
+    return bytes;
   };
 
   return {
@@ -124,9 +136,9 @@ export function mapLandGiven(config: AppConfig, readers: MapLandReaders): MapLan
       if (restFrames < LAND_AHEAD_REST_FRAMES) return;
       begun = true;
       // The sheet names its two pictures (the land's own reading of it). A failure here is not the drawer's: forget what failed.
-      read(LAND_FILES.sheet)
+      bytesOf(LAND_FILES.sheet)
         .then((bytes) => parseLandSheet(JSON.parse(new TextDecoder().decode(bytes))))
-        .then((sheet) => Promise.all([read(LAND_FILES.folder + sheet.country.relief), read(LAND_FILES.folder + sheet.country.lines)]))
+        .then((sheet) => Promise.all([bytesOf(LAND_FILES.folder + sheet.country.relief), bytesOf(LAND_FILES.folder + sheet.country.lines)]))
         .catch(() => { for (const path of [...reads.keys()]) if (!held.includes(path)) reads.delete(path); });
     },
     aheadInfo: () => ({ restFrames, begun, held: [...held].sort() }),
