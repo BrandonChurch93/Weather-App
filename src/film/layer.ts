@@ -145,7 +145,7 @@ export function createLayer(under: HTMLElement, over: HTMLElement, names: { shor
           words(label, names.shortName, "font:500 13px/1.3 'Inter',system-ui,sans-serif;color:#ffffff;");
         }
       }
-      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane));
+      if (layer.street && layer.phone) drawGlass(over, layer.street, layer.phone.pane, paneCorner(layer.phone.pane), plateLight(layer.street, layer.phone.pane.x + layer.phone.pane.width / 2));
       if (layer.touch && layer.phone) {
         // A touch with no hand: a ripple of light on the glass, on the icon for the press, on the lower pane for the ring.
         const pane = layer.phone.pane;

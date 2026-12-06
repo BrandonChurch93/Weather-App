@@ -215,16 +215,13 @@ float skyBodyDome(float mf, float w){
   float me = 0.5 - (min(${f(massPeak)} * w, ${f(DECK.bodyCover)}) - 0.5) * ${f(DECK.fieldSpread)};
   return sqrt(clamp((mf - me) / ${f(DECK.bodyDome)}, 0.0, 1.0)) * smoothstep(0.0, 0.25, w);
 }
-float skyBodyTop(vec2 q, float w, float tear){
+// t: the fine field that tears it (0.5 for none).
+float skyBodyTop(vec2 q, float w, float t){
   float m = texture(uNoise, vec3(q.x / ${f(DECK.bodyAcrossKm)}, q.y / ${f(DECK.bodyAlongKm)}, 0.53)).r;
-  float t = texture(uNoise, vec3(q.x / ${f(DECK.fineTileKm)} + 0.5, q.y / ${f(DECK.fineTileKm * 3)}, 0.77)).g;
-  return skyBodyDome(m * ${f(1 - DECK.bodyRagged)} + mix(0.5, t, tear) * ${f(DECK.bodyRagged)}, w);
+  return skyBodyDome(m * ${f(1 - DECK.bodyRagged)} + t * ${f(DECK.bodyRagged)}, w);
 }
 // The same body a little way toward the sun, by the masses' field alone (one read).
-float skyBodyTopPlain(vec2 q, float w){
-  float m = texture(uNoise, vec3(q.x / ${f(DECK.bodyAcrossKm)}, q.y / ${f(DECK.bodyAlongKm)}, 0.53)).r;
-  return skyBodyDome(m * ${f(1 - DECK.bodyRagged)} + ${f(0.5 * DECK.bodyRagged)}, w);
-}
+float skyBodyTopPlain(vec2 q, float w){ return skyBodyTop(q, w, 0.5); }
 // The sky's own cloud, laid once where the ray crosses the layer: thin bands, and in the bank soft thick masses
 // whose depth toward the sun is read at two more places on the sun's slant way. Returns its colour and how much of
 // the sky it hides. soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
@@ -264,6 +261,12 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float rim = dist * (1.0 + ${f(2 * DECK.fieldEdgeRag)} * (texture(uNoise, vec3(safeNormalize2(p) * ${f(DECK.fieldEdgeRagTurns)}, 0.53)).r - 0.5)) / mix(${f(DECK.fieldEdgeAwayTimes)}, 1.0, smoothstep(${f(DECK.fieldEdgeSunCos[0])}, ${f(DECK.fieldEdgeSunCos[1])}, toSunCos));
   float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, rim), 1.0, w);
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
+  // D261: where the bodies stand (the sun's side, in the kind with the break) the layer's cloud is gathered into
+  // them, so the bands between are thin there and the sky shows in the gaps (bodyGap).
+  float bodies = uBreakShape.z;
+  float sunSide = smoothstep(${f(DECK.bodySunCos[0])}, ${f(DECK.bodySunCos[1])}, toSunCos);
+  float gap = 1.0 - ${f(DECK.bodyGap)} * bodies * sunSide * (1.0 - thick);
+  dens *= gap;
   // The bank thins toward its edge: a body there is shallow, so it stands pale and lets the sky through.
   float mass = skyMass(q, w, fine) * inside * w;
   // Toward the low sun the bank stands as layered sheets, not heaped bodies (D220): the field is open on that side
@@ -274,7 +277,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // A low sight line runs a long way through the bank's layer (its thickness times the slant) and crosses band and gap
   // alike, so what it meets tends to the bank's mean: the gaps close toward the horizon and the bars thin.
   float runShare = w * (1.0 - exp(-slant * ${f(DECK.topKm - DECK.baseKm)} / ${f(DECK.runCloseKm)}));
-  dens = mix(dens, ${f(bandCover * DECK.bandDensity)} * inside, runShare);
+  dens = mix(dens, ${f(bandCover * DECK.bandDensity)} * inside * gap, runShare);
   // Lit from the sun's side: the sun's light comes through thin cloud and is thrown on, most toward the eye that faces the sun.
   float mu = dot(d, uSunDir);
   float g = ${f(DECK.sunForward)};
@@ -321,27 +324,31 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // (uBreakShape.z): every other kind keeps the flat masses as they were.
   vec3 bodyCol = vec3(0.0);
   float bodyClear = 1.0;
-  float bodies = uBreakShape.z;
   if (bodies > 0.0) {
-    float sunSide = smoothstep(${f(DECK.bodySunCos[0])}, ${f(DECK.bodySunCos[1])}, toSunCos);
     // Of a body's sunlit half the eye sees the share (1 - cos) / 2 of the bearing between the sun and the sight
     // line: none of it looking at the sun, all of it with the sun behind.
     float seeLit = 0.5 - 0.5 * toSunCos;
+    // What stands toward the sun is read once, at the middle of the bodies' height.
+    float kMid = ${f(1 + DECK.bodyTallKm / 2 / DECK.baseKm)};
+    float wMid = max(skyBank(p * kMid), ${f(DECK.bodyRing)} * smoothstep(${f(DECK.bodyRingKm[0])}, ${f(DECK.bodyRingKm[1])}, dist * kMid)) * sunSide;
+    float sunTopAll = ${f(DECK.bodyTallKm)} * skyBodyTopPlain(q * kMid + qs * ${f(DECK.bodyProbeKm)}, wMid);
+    // The fine field that tears the bodies' edges, read once at the same height; the long run averages it away.
+    float tear = mix(0.5, texture(uNoise, vec3(q.x * kMid / ${f(DECK.fineTileKm)} + 0.5, q.y * kMid / ${f(DECK.fineTileKm * 3)}, 0.77)).g, 1.0 - farRun);
     for (int i = 0; i < ${DECK.bodySteps}; i++) {
       float hKm = ${f(DECK.bodyTallKm / DECK.bodySteps)} * (float(i) + 0.5);
       float k = 1.0 + hKm / ${f(DECK.baseKm)};
       float wi = max(skyBank(p * k), ${f(DECK.bodyRing)} * smoothstep(${f(DECK.bodyRingKm[0])}, ${f(DECK.bodyRingKm[1])}, dist * k)) * sunSide;
-      float below = ${f(DECK.bodyTallKm)} * skyBodyTop(q * k, wi, 1.0 - farRun) - hKm;
-      float di = clamp(below / ${f(DECK.bodySoftKm)}, 0.0, 1.0) * (1.0 - open) * smoothstep(${f(DECK.bodyNearKm[0])}, ${f(DECK.bodyNearKm[1])}, dist * k) * (1.0 - smoothstep(${f(DECK.bodyFarKm[0])}, ${f(DECK.bodyFarKm[1])}, dist * k));
+      float below = ${f(DECK.bodyTallKm)} * skyBodyTop(q * k, wi, tear) - hKm;
+      float di = clamp(below / ${f(DECK.bodySoftKm)}, 0.0, 1.0) * (1.0 - open) * smoothstep(${f(DECK.bodyNearKm[0])}, ${f(DECK.bodyNearKm[1])}, dist) * (1.0 - smoothstep(${f(DECK.bodyFarKm[0])}, ${f(DECK.bodyFarKm[1])}, dist));
       float ai = 1.0 - exp(-di * ${f(DECK.bodyPerKm * DECK.bodyTallKm / DECK.bodySteps)} * slant);
       // The sun stands low, so its light comes in from the side: a body is in the sun where no body stands over this
       // height bodyProbeKm toward the sun. The eye sees that lit face by seeLit, and everywhere the thin edge under
       // the body's own top, which the light comes through (bodyRimKm). The other sides get bodyEven of it, falling
       // with the depth under the top, so a deep core and the base are dark.
-      float sunTop = ${f(DECK.bodyTallKm)} * skyBodyTopPlain(q * k + qs * ${f(DECK.bodyProbeKm)}, wi) - hKm;
+      float sunTop = sunTopAll - hKm;
       float inSun = 1.0 - clamp(sunTop / ${f(DECK.bodySoftKm)}, 0.0, 1.0);
       float face = inSun * max(seeLit, exp(-max(below + hKm, 0.0) / ${f(DECK.bodyRimKm)}));
-      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + uHorizonLight * ${f(DECK.bodyGlow)};
+      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + zen * ${f(DECK.bodySky)} + uHorizonLight * ${f(DECK.bodyGlow)};
       bodyCol += bodyClear * ai * ci;
       bodyClear *= 1.0 - ai;
     }
@@ -380,7 +387,9 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   shade = (1.0 - tn) / max(1.0 - tf, vec3(1e-4));
   // The rain under the cloud is lit by the many-times light and by a share of the light from the open horizon.
   vec3 veil = under * ${f(DECK.rainUnder)} + uHorizonLight * ${f(DECK.rainShare)};
-  col = col * tf + veil * (1.0 - tn) + air * (tn - tf);
+  // D261: toward the low sun the air between the eye and a body stands in that body's shade (the sun's ray and the
+  // sight line run nearly the same way there), so it sends bodyShadeAir less of its light where a body is behind it.
+  col = col * tf + veil * (1.0 - tn) + air * (tn - tf) * (1.0 - ${f(DECK.bodyShadeAir)} * hideMass * bodies * sunSide);
   under = veil;
   return vec4(col, hide);
 }

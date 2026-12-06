@@ -88,7 +88,7 @@ describe('film-shots', () => {
       expect(state.address).toBeNull();
       expect(state.layer.street).toEqual(streetFrame(frame));
       expect(state.layer.street!.fallback).toBe(true);
-      expect(state.layer.street!.label).toContain('Stand-ins: phone box');
+      expect(state.layer.street!.label).toContain('Stand-ins: phone solid');
       expect(layerTexts(state, { shortName: config.app.shortName })).toEqual([]);
       expect(state.layer.phone!.screen).toBe('asleep');
     }
