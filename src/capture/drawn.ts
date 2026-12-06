@@ -1261,6 +1261,9 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       nowMs = worldStartNow();
       worldMs = worldTime === null ? captureWorldMs() : parseInstant(worldTime);
       draw();
+      // seam (capture): a move waits as `frame(n)` and `setAddress` do (the stage's builder, by the lead's leave of Dec 6, 2026,
+      // 11:40 AM MT, item 4), so no frame of a move to the Map draws a bare sea while the land's files are read. Pin: tests/map-land-settled.mjs.
+      await settledDraw();
       pixelsExist();
       await shown();
     },
