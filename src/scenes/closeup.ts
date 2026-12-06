@@ -9,6 +9,7 @@ import type { SceneInput, Staged } from './contract';
 import { cameraConfig } from './camera';
 import { mapGround, mapStagingOf } from './map/chips';
 import { SLAB_THICK_M, STORM_POINTS_DEG } from './map/settings';
+import { cameraBetween, closeupShare, travelOf } from './closeup.share';
 import { CLOSEUP_LAYOUT, CLOSEUP_LOWEST_M, CLOSEUP_MIDDLE_ROW_SHARE, CLOSEUP_PASSES, CLOSEUP_SUBJECTS, CLOSEUP_UNDER_MOST_FILL, CLOSEUP_VIEW, CLOSEUP_WIDEST_SHARE, MAP_SPOT, MAP_UNIT } from './closeup.settings';
 
 const RAD = Math.PI / 180;
@@ -113,8 +114,20 @@ export function closeupCamera(config: AppConfig, format: WorldFormat, camera: Wo
   return now;
 }
 
-/** A screen unit's staging as its close-up: the same air and objects under the solver's camera; any other frame as it was given. */
+/**
+ * A screen unit's staging as its close-up: the same air and objects under the solver's camera; any other frame as it was given.
+ * At a share of the close view (`format.closeup`, Q47) the camera stands on the straight way from the screen's own to the
+ * solver's, as far as `travelOf` says by the depth of the subject's middle: at share 0 the staging is the one given, untouched, and
+ * at share 1 the solver's, as before the share. Lens, tilt, axis column and horizon row are the screen's at every share.
+ */
 export function closeupOf(input: Pick<SceneInput, 'format' | 'config'>, unit: string, staged: Staged): Staged {
   if (!screenCloseupAsked(input.format, unit)) return staged;
-  return { ...staged, camera: closeupCamera(input.config, input.format, staged.camera, closeupSubject(input, unit, staged)) };
+  const share = closeupShare(input.format);
+  if (share <= 0) return staged;
+  const points = closeupSubject(input, unit, staged);
+  const close = closeupCamera(input.config, input.format, staged.camera, points);
+  if (share >= 1 || points.length === 0) return { ...staged, camera: close };
+  const middle = [0, 1, 2].map((axis) => (Math.min(...points.map((p) => p[axis])) + Math.max(...points.map((p) => p[axis]))) * HALF) as unknown as Vec3;
+  const travel = travelOf(share, seenBy(staged.camera, input.format, middle).depth, seenBy(close, input.format, middle).depth);
+  return { ...staged, camera: cameraBetween(staged.camera, close, travel) };
 }
