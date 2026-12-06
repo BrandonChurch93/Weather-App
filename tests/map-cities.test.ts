@@ -1,12 +1,14 @@
 // Where a city stands on the Map's frame (kit/spec/MOTION.md 12.7, SP34; kit/spec/SCREENS.md, The Map, Chips, R23, R24): the points the
 // interface draws its chips by are the staged camera's own, the same on the four layers, and they follow the view.
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { LAYERS, parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
-import { mapCityPoints, mapGround, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
-import { ANCHOR_POINTS_DEG, DENVER_DEG, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
+import { gridPlane, mapCityPoints, mapGround, mapGroundOfPlane, mapPointOf, mapRestView, mapStagingOf, mapViewOf, type MapCityValues } from '../src/scenes/map/chips';
+import { ANCHOR_POINTS_DEG, DENVER_DEG, LAND_LAY, REST_VIEW_WIDTH_DEG, SLAB_BOX_DEG, VIEW_WIDTH_DEG } from '../src/scenes/map/settings';
+import { screenValues, setValues } from '../src/data/load';
+import { diskSet, SHOWCASE } from './dataSet';
 import { readJson } from './helpers';
 
 const config = readJson<AppConfig>('config/showcase.json');
@@ -28,11 +30,27 @@ const DOTS_SEEN: Readonly<Record<Layout, Readonly<Record<string, readonly [numbe
 };
 /** The two cities of iPhone 09 that are not anchors, degrees: the values give no point yet, so the test brings its own. */
 const OTHERS_DEG: Readonly<Record<string, readonly [number, number]>> = { 'albuquerque-nm': [35.08, -106.65], 'el-paso-tx': [31.76, -106.49] };
+/** The shipped fields' grid (`scripts/fields`): every field of the showcase is on this one grid. */
+const FIELDS_META = 'data/showcase/day/fields/rain/meta.json';
+/** Cells of the fields' grid stepped east and north of its first point in the test of the grid's plane, and how near two spots of the slab count as one, metres. */
+const CELLS_STEPPED = 500;
+const SAME_M = 1e-12;
 /** CSS px: the lead's bar (D149), every dot of the three pictures within this of its city's point. */
 const DOT_WITHIN_PX = 6;
-/** CSS px: the storm's lilac dot by Atlanta on Desktop 09 and iPad 09. The two pictures put it 13 px apart on one land, so the table's point between them is 6.6 and 6.7 px off: over the bar, and named. */
+/**
+ * CSS px: the storm's lilac dot by Atlanta on Desktop 09 and iPad 09, and how near the storm's point stands to each. The point is the
+ * showcase day's own (`storm.lat`, `storm.lon`: 33.77, -84.30, read from the day here and never typed), no table's. The two pictures put
+ * the dot 13 px apart on one land, so no one point is near both: MEASURED Dec 6, 2026, the day's point is 2.2 px from Desktop's and
+ * 11.1 px from iPad's (over the lead's bar of 6 on iPad, and named). The table that stood between the two (6.6 and 6.6 px) is gone.
+ */
 const ATLANTA_STORM_DOT: Readonly<Record<'desktop' | 'ipad', readonly [number, number]>> = { desktop: [961.5, 502], ipad: [888, 536] };
-const ATLANTA_WITHIN_PX = 7;
+const ATLANTA_WITHIN_PX: Readonly<Record<'desktop' | 'ipad', number>> = { desktop: 3, ipad: 12 };
+
+/** The showcase day's values, for the storm's place. */
+let day: MapCityValues;
+beforeAll(async () => {
+  day = screenValues(setValues(await diskSet(SHOWCASE), 'showcase'), 'denver-co') as unknown as MapCityValues;
+});
 /** A view half as wide spreads a city twice as far from the frame's middle, within this share (the perspective's own part). */
 const HALF_VIEW_WITHIN = 0.05;
 const ANCHORS = Object.keys(ANCHOR_POINTS_DEG);
@@ -94,7 +112,7 @@ describe('the Map\'s city points', () => {
     }
   });
 
-  it('every dot of the three approved rain maps is within 6 px of its city\'s point (D149, D150); Atlanta\'s chip stands on its storm\'s point, within 7', () => {
+  it('every dot of the three approved rain maps is within 6 px of its city\'s point (D149, D150); on the showcase day Atlanta\'s chip stands on its storm\'s point as the values tell it, and with no values no chip stands on a storm\'s', () => {
     const worst: string[] = [];
     for (const layout of LAYOUTS) {
       const format = formatOf(layout);
@@ -110,14 +128,45 @@ describe('the Map\'s city points', () => {
       worst.push(`${layout} ${which} ${most.toFixed(2)}`);
     }
     for (const layout of ['desktop', 'ipad'] as const) {
-      const atlanta = pointsOf(layout, '/map').find((point) => point.id === 'atlanta-ga')!;
+      const atlanta = pointsOf(layout, '/map', day).find((point) => point.id === 'atlanta-ga')!;
       expect(atlanta.storm).toBe(true);
+      expect([atlanta.latDeg, atlanta.lonDeg]).toEqual([day.get('storm.lat')?.raw, day.get('storm.lon')?.raw]);
       const off = Math.hypot(atlanta.x - ATLANTA_STORM_DOT[layout][0], atlanta.y - ATLANTA_STORM_DOT[layout][1]);
-      expect(off).toBeLessThanOrEqual(ATLANTA_WITHIN_PX);
+      expect(off, layout).toBeLessThanOrEqual(ATLANTA_WITHIN_PX[layout]);
       worst.push(`${layout} atlanta's storm dot ${off.toFixed(1)}`);
     }
-    expect(pointsOf('desktop', '/map').filter((point) => point.storm).map((point) => point.id)).toEqual(['atlanta-ga']);
+    expect(pointsOf('desktop', '/map', day).filter((point) => point.storm).map((point) => point.id)).toEqual(['atlanta-ga']);
+    expect(pointsOf('desktop', '/map').some((point) => point.storm)).toBe(false);
     if (process.env.STAGE_OFFSETS) console.log(`map dots, worst: ${worst.join('; ')}`);
+  });
+
+  it('the land lies in the fields\' own projection (D287 N1): the standard parallel and the central meridian are the shipped fields\', and a cell\'s corner lies where its place on the earth does', () => {
+    const { grid } = readJson<{ grid: { projection: string; standardParallel: number; referenceLatitude: number; centralLongitude: number; earthRadiusMetres: number; cellMetres: number; columns: number; rows: number; firstPoint: { latitude: number; longitude: number; corner: string } } }>(FIELDS_META);
+    expect(grid.projection).toBe('lambert_conformal');
+    expect(LAND_LAY.standardParallelDeg).toBe(grid.standardParallel);
+    expect(grid.referenceLatitude).toBe(grid.standardParallel);
+    expect(LAND_LAY.centralLongitudeDeg).toBe(grid.centralLongitude);
+    // The grid's plane is flat: a step of cells east and north of the first point, laid plain, lands where the earth's point there lands.
+    const first = gridPlane(grid.firstPoint.latitude, grid.firstPoint.longitude);
+    // The grid stands about the point the plane is measured from: its south-west corner half the grid west and south of it, within a cell.
+    expect(grid.firstPoint.corner).toBe('south-west');
+    expect(Math.abs(first.east * grid.earthRadiusMetres + ((grid.columns - 1) / 2) * grid.cellMetres)).toBeLessThan(grid.cellMetres);
+    expect(Math.abs(first.north * grid.earthRadiusMetres + ((grid.rows - 1) / 2) * grid.cellMetres)).toBeLessThan(grid.cellMetres);
+    const step = (CELLS_STEPPED * grid.cellMetres) / grid.earthRadiusMetres;
+    for (const layout of LAYOUTS) {
+      const [x, , z] = mapGroundOfPlane(config, layout, first.east + step, first.north + step);
+      const [x0, , z0] = mapGroundOfPlane(config, layout, first.east, first.north);
+      const [x1, , z1] = mapGroundOfPlane(config, layout, first.east + step, first.north);
+      const [x2, , z2] = mapGroundOfPlane(config, layout, first.east, first.north + step);
+      // A cell is a parallelogram on the slab: the far corner is the sum of the two sides.
+      expect(Math.hypot(x - (x1 + x2 - x0), z - (z1 + z2 - z0)), layout).toBeLessThan(SAME_M);
+      const [dx, , dz] = mapGround(config, layout, DENVER_DEG.lat, DENVER_DEG.lon);
+      const denver = gridPlane(DENVER_DEG.lat, DENVER_DEG.lon);
+      const [px, , pz] = mapGroundOfPlane(config, layout, denver.east, denver.north);
+      expect(Math.hypot(dx - px, dz - pz), layout).toBe(0);
+      expect(dx, layout).toBeCloseTo(LAND_LAY.layouts[layout].denverX / LAND_LAY.layouts[layout].widthShare, 12);
+      expect(dz, layout).toBeCloseTo(LAND_LAY.layouts[layout].denverZ / LAND_LAY.layouts[layout].widthShare, 12);
+    }
   });
 
   it('the opening view shows the anchors the pictures show: all eleven on Desktop and iPad, Denver but neither coast on iPhone', () => {
@@ -177,18 +226,18 @@ describe('the Map\'s city points', () => {
     expect(points[1].x).toBeGreaterThan(points[2].x);
   });
 
-  it('the storm in view told by the values (`storm.city`, `storm.lat`, `storm.lon`): that city\'s chip alone stands on the storm\'s point, and the table is not read', () => {
+  it('the storm in view told by the values (`storm.city`, `storm.lat`, `storm.lon`): that city\'s chip alone stands on the storm\'s point, and no table stands in', () => {
     const told: Record<string, unknown> = { 'storm.city': 'dallas-tx', 'storm.lat': 33.5, 'storm.lon': -96 };
     const values = (raw: Record<string, unknown>): MapCityValues => ({ ids: () => ['atlanta-ga', 'dallas-tx', 'denver-co'], get: (name) => (name in raw ? { raw: raw[name] } : undefined) });
     const points = pointsOf('desktop', '/map', values(told));
     expect(points.map((point) => [point.id, point.storm])).toEqual([['atlanta-ga', false], ['dallas-tx', true], ['denver-co', false]]);
     expect(points[1]).toMatchObject({ latDeg: 33.5, lonDeg: -96 });
-    // Atlanta stands on its own point, not on the table's storm point.
-    expect(points[0].lonDeg).not.toBe(-84.1);
-    // A storm's city with no finite place: no chip stands on a storm's point, and the table is still not read.
+    // Atlanta stands on its own point, the anchor's.
+    expect(points[0]).toMatchObject({ latDeg: ANCHOR_POINTS_DEG['atlanta-ga'].lat, lonDeg: ANCHOR_POINTS_DEG['atlanta-ga'].lon });
+    // A storm's city with no finite place: no chip stands on a storm's point.
     expect(pointsOf('desktop', '/map', values({ 'storm.city': 'dallas-tx' })).some((point) => point.storm)).toBe(false);
-    // No storm's city in the values: the table's, as before.
-    expect(pointsOf('desktop', '/map', values({})).find((point) => point.id === 'atlanta-ga')?.storm).toBe(true);
+    // No storm's city in the values: every city on its own point, Atlanta among them.
+    expect(pointsOf('desktop', '/map', values({})).some((point) => point.storm)).toBe(false);
   });
 
   it('a frame of the interface\'s two small layouts is staged as the frame is drawn: by the reference frame nearest in shape', () => {

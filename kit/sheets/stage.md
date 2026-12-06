@@ -486,7 +486,7 @@ The Map's city points, for the chips (the lead's 7:31 AM MT; agreed with the scr
 
 How a view moves the camera: the pitch and the lens stay; the camera stands `sightM` times the view's width over the opening view's width along its line of sight (`REST_VIEW_WIDTH_DEG`: 62, 62 and 26 degrees on Desktop, iPad and iPhone; the lead's D149 takes it as the starting reading) and moves over the slab so the view's middle is seen at the frame's middle. It does not ease: the camera stands on `address.view` in the same frame, so the interface needs no eased view.
 
-Where a city is: a city that carries a storm is anchored on the storm's point (the lilac dot on its leader; D150), behind the table `STORM_POINTS_DEG` until the values give a storm's place, and its point says `storm: true`. Every other city: `city[<id>].lat` and `city[<id>].lon` (raw numbers) when the values give them, else the table of the eleven anchors (`ANCHOR_POINTS_DEG` in `src/scenes/map/settings.ts`, to a hundredth of a degree), else the city is left out. The values give neither today; both are on the values' builder's list (D149). `map-points` in `parts/PARTS.json` names the tables as the stand-in.
+Where a city is: a city that carries a storm is anchored on the storm's point (the lilac dot on its leader; D150), which the values tell (`storm.city`, `storm.lat`, `storm.lon`), and its point says `storm: true`. The table `STORM_POINTS_DEG` that stood in for that place is gone (section 25): with no storm told, the city stands on its own anchor. Every other city: `city[<id>].lat` and `city[<id>].lon` (raw numbers) when the values give them, else the table of the eleven anchors (`ANCHOR_POINTS_DEG` in `src/scenes/map/settings.ts`, to a hundredth of a degree), else the city is left out. The values give neither today; both are on the values' builder's list (D149). `map-points` in `parts/PARTS.json` names the tables as the stand-in.
 
 The staging of a small frame: `mapStagingOf(format, config)` is `stagingOf` (`src/scenes/staging.ts`, handed on by `src/scenes/index.ts`): the layout named when it is one of the three, else the reference frame nearest in shape, as the frame is drawn (the frame's builder, 7:56 AM MT; D150).
 
@@ -497,7 +497,7 @@ The projection, FITTED Dec 5, 2026, 8:05 AM MT (D149, D150). `mapGround(config, 
 | Dots read (the white discs' centres by machine, about 0.5 px) | 10 and the storm's | 9 and the storm's (no Los Angeles) | Denver, Albuquerque, El Paso |
 | Width share of `slabWidthM`; Denver east, toward the camera, m | 0.952; 0.037, 0.028 | 0.969; 0.033, 0.074 | 0.722; 0.017, 0.037 |
 | Worst dot, px (the bar is 6) | 4.2 (Miami) | 5.2 (Miami) | 5.9 (Denver) |
-| Atlanta's storm dot from the table's point, px | 6.6 | 6.7 | not drawn |
+| Atlanta's storm dot from the table's point, px (the table is gone, section 25) | 6.6 | 6.7 | not drawn |
 | The land as seen at 60: west to east | 182 to 1183 (12.7: 176 to 1188) | 96 to 1116 (12.7: 97 to 1102) | cut by both edges |
 | North edge to the southmost land | 237 to 673 (12.7: 241 to 676, the wall in it) | 266 to 700 (12.7: 272 to 711) | far edge 291 at the left to 323 at the right (12.7: 301 to 337) |
 | The far edge's fall, the 49th parallel from 123 W to 95 W | 32.5 px in 400 (12.7: 25) | 36 in 435 (12.7: 31) | 32 in 393 (12.7: 36) |
@@ -558,7 +558,7 @@ Where the stand-ins stand, measured against the approved pictures with a grid (r
 |---|---|---|
 | 10, Tonight | Each hour object on its label's column, its top a set drop under the label's top; the tube runs one drop under the objects' feet with its lowest point at the hover, and levels off toward the frame's edges; the sunrise glow stands between the two labelled hours its time falls between. (Section 14 replaces the tube's line and takes the hold of the first head out.) | `HOUR_POINTS`, `TOP_UNDER_LABEL_PX`, `HOURS_AHEAD`, `TUBE_ROWS`, `HOUR_OVER_TUBE_PX` in `src/scenes/tonight/settings.ts` |
 | 11, Moon | The three stars inside the disc, drawn along the camera's line so the stand-in ball does not hide them, at one real size on every layout | `MOON_STARS`, `MOON_STARS_NEARER_SHARE` in `src/scenes/instruments.settings.ts` |
-| 12, Map | The storm cell over the storm's point (Atlanta's, from `STORM_POINTS_DEG`) and on the Rain layer alone | `CELL_LAYERS` in `src/scenes/map/settings.ts` |
+| 12, Map | The storm cell over the storm's point (the values' `storm[<id>].lat` and `.lon`; section 25) and on the Rain layer alone | `CELL_LAYERS` in `src/scenes/map/settings.ts` |
 | 15, Sun | The sun on a half ellipse inside the arch, twice the width it had | `ARCH_SUN_SHARE`, `ARCH_SUN_ACROSS_SHARE`, `ARCH_SUN_UP_SHARE` in `src/scenes/instruments.settings.ts` |
 | 16, This week | The icons at one real size on every layout (SP35), the largest the iPhone pitch leaves room for, so smaller than Desktop 03's; the pillars' heights as Desktop 03 has them | `ICON_SIDE_SHARE`, `ICON_GAP_SHARE`, `HEIGHT_SHARES` in `src/scenes/week/settings.ts` |
 | 18, Places | The weather inside each dome in the upper middle of the glass | `DOME_WEATHER_MIDDLE_SHARE`, `DOME_WEATHER_HEIGHT_SHARE` in `src/scenes/places/settings.ts` |
@@ -624,7 +624,7 @@ Two skies in one frame (O27, ruled 5:21 PM MT). `WorldFrame.skyFrom?: WorldSkyFr
 
 An arriving stand-in shows its `form` share: with the vapour state of section 15 the ring of Wind is seen from the first frame of its form in Now to Wind and grows to whole (`tests/standin-vapour.test.ts`).
 
-The Map's storm cells (the lead's find on recorded day two, 5:26 PM MT). A cell stands over its storm's point on the slab (`STORM_POINTS_DEG`, in the table's order) and a storm with no point has no cell. Before, such a storm stood in a row east of Denver's cloud, a step of the slab's width apart, and on a day of many storms the row ran past the slab's east edge: that was the row of ovals, not a field cell and not the chips' projection (the placed cells are laid by `mapGround`, the chips' own). `CELL_STEP_SHARE` is gone; `values.placed` is always true. `tests/map-cells.test.ts`. Until the values give a storm's place, a day with more storms than the table has points shows fewer cells than storms.
+The Map's storm cells (the lead's find on recorded day two, 5:26 PM MT). A cell stands over its storm's point on the slab (`STORM_POINTS_DEG`, in the table's order) and a storm with no point has no cell. Before, such a storm stood in a row east of Denver's cloud, a step of the slab's width apart, and on a day of many storms the row ran past the slab's east edge: that was the row of ovals, not a field cell and not the chips' projection (the placed cells are laid by `mapGround`, the chips' own). `CELL_STEP_SHARE` is gone; `values.placed` is always true. `tests/map-cells.test.ts`. Since section 25 the table is gone: a cell stands only where the values tell its storm's place.
 
 The registry of passes ends with `over-glass` (the world's; `src/world/index.ts`), and `WorldIcon.panel` is declared (`src/core/frame.ts`); nothing of the stage fills it yet. In a frame that carries `skyFrom` every drawer is called twice in `mirror`, `behind`, `glass-back`, `glass` and `front`: the stand-in drawer draws from the frame alone and advances nothing per call.
 
@@ -634,7 +634,7 @@ The iPad Map's view. RULED 6:02 PM MT: approved iPad 09 (Rain) rules the view; t
 
 Ruling A, the panel under an icon. The interface names it: `faceOf` (`src/ui/frame/face.ts`, the frame's) sets `WorldIcon.panel` on every icon whose centre stands inside a glass panel of the same face. The stage hands `input.icons` on whole (`src/scenes/index.ts`), so nothing is copied here; `tests/sky-from.test.ts` holds it.
 
-Ruling B, the storm's place. `STORM_PLACE_VALUES` (`src/scenes/map/settings.ts`): `storm[<id>].lat` and `storm[<id>].lon` (degrees) and `storm[<id>].city`, the names given to the values' builder. A storm whose lat and lon are finite numbers has its cell there (`values.told` true); until the values give them the table `STORM_POINTS_DEG` stands in by its order (`values.told` false), and it goes when they do. A storm with neither has no cell. `tests/map-cells.test.ts`.
+Ruling B, the storm's place. `STORM_PLACE_VALUES` (`src/scenes/map/settings.ts`): `storm[<id>].lat` and `storm[<id>].lon` (degrees) and `storm[<id>].city`, the names given to the values' builder. A storm whose lat and lon are finite numbers has its cell there (`values.told` true); the table `STORM_POINTS_DEG` that stood in by its order went when they did (section 25; `values.told` is true on every cell). A storm with no place told has no cell. `tests/map-cells.test.ts`.
 
 The Places clip (Places to Now at Seattle, `screen-to-screen`, frames 480 to 720). What the mover hands and what the stand-ins show, by the move's share: 0.125 and 0.25, the fifteen objects of Places by `unform`, shown as vapour at `VAPOUR_SEEN_SHARE`; 0.5, nothing of either screen is handed (the old rest's `unform` ends at beat 2 where the new rest's `form` begins: the mover's table); 0.75 and 0.875, Now's sixteen objects by `form`, the stand-ins shown. Before the vapour state of section 15 the stand-in drew nothing for vapour, which emptied the frames either side of the middle. `tests/standin-vapour.test.ts`.
 
@@ -753,12 +753,14 @@ Fault 61 (Places, the bases on the type), measured again on tree 31 `cabb82f8`: 
 
 The night (`BODY_LIFT` in `src/world/standin/settings.ts`, `standInSeen` and `standInStruck` in `src/world/standin/index.ts`). The lit frame multiplies every colour by an exposure that follows the sun's height: 0.3 at noon, 0.5 at the showcase moment (the sun 7.54 degrees up), 0.95 at the horizon, 6 in the night. A pale stand-in was lifted over the glow's threshold of 1 and stood as a white box with a halo, with the ring's NOW label lost on it. A body is now lifted by no more than 0.5 while the sun is up and by no more than 0.3 once the sun is 6 degrees under the horizon, evenly between: the drawer scales the part's colour by `most / exposure` where the exposure is over `most`. By day and at the showcase moment the factor is 1 and nothing changes. The palest part at night is a grey of luminance 0.3 before the tone curve; white type reads on every part's colour at 3 to 1 or better and no part reaches the glow's threshold at any hour (`tests/standin-night.test.ts`). A struck part is lit toward the strike's colour held to the same most; the bolt itself is the light and keeps its whole colour. The flagged view and the drawer alone (no light of the frame) are as before. The sky's flat colour and the sea's plane under the stand-in drawer are not bodies and are not changed.
 
-| Cases with a word lost on a stand-in | tree 31 (main's stage) | this head |
+| Cases with a word lost on a stand-in | a local build of `cabb82f8` (tree 31's branch as it stood at 12:45 AM MT, before its cut) | this head |
 |---|---|---|
 | iPad, thunderstorm, night: NOW | left by name, 1.14 to 1 | reads; not in `LEFT` |
 | iPhone, ice, night: NOW | left by name, 1.16 to 1 | reads; not in `LEFT` |
 
 `LEFT` in `tests/standin-type.mjs` is empty. There is no approved picture of a night or of a kind other than the showcase day's, so the table has no approved column.
+
+The look of the night's stand-ins on the live page (`out/looks/stage/`, "night stand-ins live page pairs and full size local build of cabb82f8 ours"), its label corrected Dec 6, 2026 on the lead's word: the "before" half is a local build of `cabb82f8`, the lead's tree 31 branch as it stood at 12:45 AM MT, 57 commits before that tree's cut `d0caf921` (1:29 AM MT), built in a worktree at 12:50:59 AM MT and read with the live data at 12:51:16 AM MT (MEASURED from the worktree's own record and the files' times). It was never deployed: the deployed page at that hour was join 28, and no half of the look is the deployed page. The "after" half is a local build of this head, read at 1:15 AM MT. The file's name said "tree 31" and now says the build.
 
 The whole proof on the exact build of head `12908094` (MEASURED Dec 6, 2026, ended 1:32 AM MT): 150 of 150 cases ok (25 kinds, by day and by night, three layouts), no word lost on a stand-in, none left by name, no page error, 942.8 s. Tree 30 lost a word on a stand-in in 49 of the 150. In the same run 44 cases hold a word under 3 to 1 that is not on a stand-in (iPad night 24, iPad day 7, iPhone day 5, Desktop day 5, iPhone night 2, Desktop night 1; most often the week row's "SUN" and "FRI"): the screens' and the family's, passed to the lead.
 
@@ -790,9 +792,28 @@ The page's proof (`tests/closeup-share.mjs`, run alone after a build; MEASURED D
 
 There is no approved picture of a share between the two ends, so the table has no approved column.
 
-What the eye finds on the strip of shares and on the film's frames 5829 to 5897 drawn by the film's law (looks under `out/looks/stage/`): the seven platforms and their icons are not seen from share 1 down to 0.5 and stand whole at once under it. The stage hands each its `arrival` from share 0.95 down; the family's drawer (`src/world/family/index.ts`, `here`) draws a body whole where its arrival's glass is over 0 and not at all before, and the glass clears from the middle of `form`. So at the film's frame 5856 (share 0.652) none of the seven is drawn, and they stand whole at once near frame 5863. Their mirror pictures in the water are seen at share 0 and not while they arrive. Near share 0.3 the row is wider than the frame and its two outer platforms are cut by the frame's sides. The stage's numbers stay as the film's builder gave them until the lead rules by the strip; a body that forms is the family's to draw.
+What the eye finds on the strip of shares and on the film's frames 5829 to 5897 drawn by the film's law (looks under `out/looks/stage/`): the seven platforms and their icons are not seen from share 1 down to 0.5 and stand whole at once under it. The stage hands each its `arrival` from share 0.95 down; the family's drawer (`src/world/family/index.ts`, `here`) draws a body whole where its arrival's glass is over 0 and not at all before, and the glass clears from the middle of `form`. So at the film's frame 5856 (share 0.652) none of the seven is drawn, and they stand whole at once near frame 5863. Their images in the water (corrected Dec 6, 2026, on reading the strip again at full size: the first wording, "seen at share 0 and not while they arrive", was too strong): the suns' images lie under their platforms at shares 0.2, 0.1 and 0 alike; at shares 0.4 and 0.3 the bodies are drawn but the row stands on the frame's lowest rows (the plates' feet about rows 712 to 782 of 792), so the water where the images fall is under the frame's bottom edge, which is the camera's way and no line of code; at share 0.5 and above nothing of them is drawn in any pass, the mirror among them, by the one line `here` in `src/world/family/index.ts` (line 139 on tree 32 `d2404af3`), the family's. No line of the water's, the sculpture's or the stage's keeps a drawn body's image out. Near share 0.3 the row is wider than the frame and its two outer platforms are cut by the frame's sides. The stage's numbers stay as the film's builder gave them until the lead rules by the strip; a body that forms is the family's to draw. Ruled by the lead after 2:32 AM MT, Dec 6: the bodies' forming is fault 100, the family's to draw on the `arrival` the stage hands it; `CLOSEUP_BODIES` 0.95 and 0.05 stand until the strip is seen with forming bodies; the row passing the frame's sides near share 0.3 is the camera's way, not a fault.
 
 Not changed, and named: the close-up's own framing at share 1 (D126), which the bytes bound keeps. MEASURED there, as before the share: on 14 of the 25 kinds the staged box of `now.sculpture` is taller than the picture's glass and its top stands over the frame's top at share 1 (blizzard and fog 6 px, rainbow 13, hurricane 25, sunny 36, hot 40, smoke 43, haze 50, northern_lights 66, partly_cloudy_night 101, cold 102, stars 105, clear_night 111, full_moon 329); on the other 11, the thunderstorm the film shoots among them (6 px inside), it is whole. At share 0 it is whole on all 25. So "the subject uncut at every share" holds on the ten screen units and on those 11 kinds; on the 14 the box is cut only as far as share 1 cuts it. It is the box that is measured, not the glass drawn in it.
+
+The 14 kinds whose box is cut at share 1, by name: they stay as D126 frames them until each kind is judged in Phase 4 (the lead's ruling after 2:32 AM MT, Dec 6). The px is how far the staged box's top stands over the frame's top at share 1 on Desktop.
+
+| Kind | Over the frame's top at share 1, px |
+|---|---|
+| `blizzard` | 6 |
+| `fog` | 6 |
+| `rainbow` | 13 |
+| `hurricane` | 25 |
+| `sunny` | 36 |
+| `hot` | 40 |
+| `smoke` | 43 |
+| `haze` | 50 |
+| `northern_lights` | 66 |
+| `partly_cloudy_night` | 101 |
+| `cold` | 102 |
+| `stars` | 105 |
+| `clear_night` | 111 |
+| `full_moon` | 329 |
 
 ## 23. The type on the other screens (the lead's order after 12:44 AM MT, Dec 6, 2026, item 5)
 
@@ -811,5 +832,507 @@ Fault 96, the words under 3 to 1 that stand on no stand-in, by cause (MEASURED D
 | Ice by day: the rose grey sky behind the pressure's unit | Desktop, day | in (1) | white at 0.74 | 146 119 122 | 2.93 | 1 | 1 |
 | Cases with any such word | | 313 words, then 263 | | | | 44 of 150 | 20 of the same 44 |
 
-Left: `STORM_POINTS_DEG` (the table that stands in for a storm's place) is still read by the Map's cells, the chips and the close-up's spot on the Map.
+Left then: `STORM_POINTS_DEG` (the table that stood in for a storm's place), read by the Map's cells, the chips and the close-up's spot on the Map. It is gone in section 25.
 
+## 24. Tree 32 read again; fault 96 by the kit's line (the lead's order after 2:32 AM MT, Dec 6, 2026)
+
+The whole type proof on tree 32 `d2404af3` (its own build in a worktree; MEASURED Dec 6, 2026, ended 2:46 AM MT): 150 of 150 cases ok, 9,364 runs of type, no word lost on a stand-in, none left by name, no page error, PASSED in 792.8 s. 17 cases hold a word under 3 to 1 on no stand-in, 95 words.
+
+Fault 96 by cause, the three builds side by side. There is no approved picture of these kinds and hours, so there is no approved column; "main" here is the build before tree 31 and the two trees after it.
+
+| Cause | Before tree 31 (build of `f1a33bad`), cases, words | Merged tree 31 (build of `4d8fb88f`), cases, words | Tree 32 `d2404af3`, cases, words |
+|---|---|---|---|
+| A. The week row at night, the day's name under a sun's plate | 24, 43 | 0, 0 | 0, 0 |
+| B. Fog at night, the whole canvas one flat 212 118 208 (fault 90) | 3, 170 | 3, 170 | 0, 0: the canvas is no longer flat; the lowest word is "58°" at 3.92 to 1 (Desktop), 3.96 (iPad), 3.97 (iPhone), over this proof's 3 and under the kit's 4.5 |
+| C. Fog by day, the fog's grey field | 3, 53 | 3, 53 | 3, 53 |
+| D. The chance of rain in the rain's blue | 11, 14 | 4, 7 (the day's) | 4, 7 (the day's) |
+| E. A night kind at noon | 8, 24 | 8, 24 | 8, 26 ("4 AM" on two more) |
+| F. Hot by day, iPad | 1, 8 | 1, 8 | 1, 8 |
+| G. Ice by day, Desktop, "in" | 1, 1 | 1, 1 | 1, 1 |
+| Cases with any such word | 44 | 20 | 17 |
+
+What this proof is and is not, beside the kit's own test. It reads the canvas alone under each word, the mean in the word's box, against a floor of 3 to 1, with the time forced to 12:00 and to 23:00 on every kind. The kit's test (`kit/spec/SCREENS.md`, 8, Legibility over any sky) is stricter and narrower: 4.5 to 1 against the 95th percentile of the ground in the box (R45), with the type as drawn (its shadow with it), on "the 25 weather kinds on Now at the three reference frames". So a word that passes here can fail there, and UNKNOWN: the kit's test on these cases, which this builder did not run.
+
+Causes C to G, each by the kit's line that governs type on a pale ground. The line is one for all five: `kit/spec/SCREENS.md`, 8, Legibility over any sky. "The weather is never dimmed as a whole to get there." "Three means, used in this order. First, composition: each layout has calm dark zones (the upper left, the lower band, the sides of the Map) and the camera, the cloud deck and the horizon are set so that bright things do not sit in them. Second, a soft shade: where a kind is bright behind type (`sunny`, `hot`, `snow`, `blizzard`, `fog`, `haze`, `dust`), the scene itself darkens that zone, in the scene's own colour, with a fall-off so wide that no edge can be seen. Third, the shadow on the type." And the fallback: "the scene's shade deepens until the test passes, and the picture's brightness in the type zones is given up before the type is." How the shade is made is `kit/03-METHOD.md`, 15: "The interface gives the canvas the rectangle of every text block each frame (with the panels' list)", the scene darkens the zone "only as far as the limit asks", and "the amount is a formula of the kind, the hour and the layout, found ahead of time by the test and kept in a table". Who mends: `kit/07-QUALITY-BAR.md`, "where the cause is the scene behind the type (then the quality team owns the fix)".
+
+So by the kit the ink never gives way: no line lets a word change its colour or its share of white, and the limits are worked for each ink as it is (0.141 of relative luminance under 85% white, 0.109 under 74%, 0.099 under #9ad6ff). What gives way is the ground: by composition first, then by a shade under the word that the scene draws. MEASURED on tree 32, by a search of the code for the shade and for a text block's rectangle in the frame: the second means is not built. No draw under `src/world/`, `src/scenes/` or `src/core/` darkens a zone for type, and the frame carries the panels and the icons (`WorldFrame.panels`, `.icons`) but no rectangle of a text block. The third means is built (`TYPE_SHADOW` in `src/ui/type/settings.ts`: 1 px down, 14 px of blur, 4 6 22 at 0.6) and this proof does not count it.
+
+| Cause | Kinds and words (tree 32) | The kit's line for it | What gives way | Owner by that line |
+|---|---|---|---|---|
+| C. Fog by day | `fog`, three layouts: the date, the Feels like line, the hours' labels, the four facts' labels and units, the Now tab; white at 0.74 to 1 on 140 136 133 to 155 153 156 (2.40 to 2.90) | `fog` is named in the second means, and in the fallback by name ("the scene's shade deepens until the test passes") | The ground, by a shade under the words in the scene's own colour. Not the ink. Composition cannot serve: the fog fills the frame | The scene: the shade's draw is the world's (the sky's builder for the fog's field, the world's for the pass); the rectangles are the interface's to hand (the screens' builder, through the page); the field in `WorldFormat` is the stage's seam (`src/core/frame.ts`) |
+| D. The chance of rain in blue | `snow` and `ice` by day, iPad and iPhone: 80%, 70% beside the ring; 154 214 255 on 96 99 110 to 134 129 128 (2.36 to 2.98) | The limit is written for this ink: "0.099 under #9ad6ff". `snow` is named in the second means; `ice` is not, and stands under the rule's "every weather kind" | The ground, by the same shade, to the stricter limit this ink asks. Not the ink: the kit names the blue and sets the ground by it | As C. The words are the ring's labels, so the zone is the ring's whole circle on iPad and iPhone |
+| E. A night kind at noon | `clear_night`, `partly_cloudy_night`, `stars` with `time=12:00`: hours' labels, WIND, Steady, in, AM, Clear, the Feels like line; white at 0.74 to 1 on 109 111 117 to 166 162 159 (2.21 to 2.98) | `kit/spec/DATA.md` 4.3 gives these kinds by night alone (by day the same codes are `sunny` and `partly_cloudy`), and their made moments are 10:00 PM and 1:00 AM (10.10, The 25 kinds); the kit's test reads the 25 kinds by `?kind=` on the three reference frames, which is each kind at its own made moment | Nothing in the picture: a night kind at noon is a state the data never gives, reached only by typing the address. The case gives way | The stage, whose proof forces it (`tests/standin-type.mjs`, `TIMES`): the proof should read a night kind by night alone. Not changed: the lead's "no mend by you" stands until it rules |
+| F. Hot by day | `hot`, iPad: the hours' labels 7 PM to 5 AM, 77°; white at 0.85 and 1 on 111 106 114 to 151 149 147 (2.75 to 2.98) | `hot` is named in the second means | The ground, by the shade. Not the ink | As C; the ring's circle on iPad |
+| G. Ice by day | `ice`, Desktop: "in", the pressure's unit, white at 0.74 on 146 119 122 (2.93) | The rule's "every weather kind"; the limit for this ink is "0.109 under 74% white" | The ground. SEEN on the proof's picture: the rose band of the sky at the horizon stands behind the facts' lower row, so composition comes first here (the first means names the horizon), then the shade over the facts' block. Not the ink | Composition: the horizon's row against the facts' block is the camera's (the stage's `now` staging and the config's camera rows), the band's brightness the sky's builder's. The shade as C |
+| The jar's gap of fault 61 | Places: the gap from the jar's foot to the time's glyphs is about half the approved picture's (about 8 px against 16 on iPhone, 12 against 35 on Desktop) | No line of the kit gives the gap as a number; the approved pictures of Places show it (MEASURED in section 21) | The jars' place: `BASE_OVER_CELL_PX` (4) in `src/scenes/places/settings.ts`. A larger number pushes the stand-in jars back and makes them smaller | The stage (the setting). It waits for the built jars, whose base is not a box's (parts `domes` and `dome-plates`, stand-ins in `src/world/standin/index.ts`); who builds them is the lead's to name |
+
+The owners are this builder's reading of the kit's lines, for the lead to rule on; nothing is mended here.
+
+The page proof on tree 32 `d2404af3` (`tests/closeup-share.mjs`, MEASURED Dec 6, 2026, ended 2:51 AM MT): the seven addresses hold (share 0 draws the screen's own bytes, share 1 the close view's, a share between is neither), PASSED in 267.7 s. Thunderstorm with no interface: screen `ddf26b65`, close view `b82f95e4` (the head before tree 32's other merges drew `317a85dd` and `3e28f979`: the bytes moved with tree 32, the proof holds on both).
+
+B read again by eye on tree 32 `d2404af3` (fog with `time=23:00`, Desktop, iPad and iPhone, pictures of the page at 2x; MEASURED Dec 6, 2026, 2:52 AM MT). The flat pink is gone and every word reads. What the eye finds wrong in its place: it is not fog. The sky above the horizon is flat black (0 0 2 to 1 1 1 on Desktop), the water 27 38 58 to 58 74 100 with a hard horizon line between them, no fog's field anywhere, and the kind's sculpture is the flat grey stand-in slab. The header reads 1:00 PM over the night picture (the interface shows the made day's moment; the picture follows the address's `time`). These are the sky's and the interface's, not the stage's. UNKNOWN: tree 32's later head `5abb77be` (the sky's night ground), not read here.
+
+The suns' images in the water on tree 32 `d2404af3` (the page proof's eleven pictures, thunderstorm with no interface; SEEN at full size). The suns of the week row are orange balls with pale spikes and no glow on this tree, where the build of `f1a33bad` drew them glowing white; their images in the water are a faint orange dash under each plate at share 0, and none is seen in the frame at share 0.2 and above (the row's feet are at the frame's bottom from 0.3, the camera's way). The icons and their images are the family's.
+
+## 25. The table `STORM_POINTS_DEG` is gone (Dec 6, 2026)
+
+`STORM_POINTS_DEG` was one point (33.74, -84.10, Atlanta's lilac dot as measured on the approved Map) that stood in for a storm's place until the values told it. The values tell it now (`storm.city`, `storm.lat`, `storm.lon` for the storm in view, and `storm[<id>].lat`, `.lon`, `.city` for each warned storm; ruling B in section 17), and the page has read them first since then. The table and `CELLS_WITH_NO_VALUES` are removed from `src/scenes/map/settings.ts`.
+
+What reads the place now:
+
+| Reader | Before | Now |
+|---|---|---|
+| The Map's storm cells (`src/scenes/map/index.ts`) | The values' `storm[<id>].lat` and `.lon`; else the table by its order; with no values one cell from the table | The values alone. A storm with no place told has no cell; no values, no storm, no cell. `values.told` is true on every cell |
+| The storm's city chip (`mapCityDeg` in `src/scenes/map/chips.ts`) | The values' `storm.lat` and `.lon` for `storm.city`; else the table for `atlanta-ga` | The values alone; with no storm told the city stands on its own anchor and its point does not say `storm` |
+| The close-up's spot on the Map (`src/scenes/closeup.ts`) | The table's first point | `mapStormDeg(values)`, the storm in view; with none told, Denver's point (`DENVER_DEG`), the slab's own |
+
+The lilac dot by Atlanta, CSS px from the approved dot (approved 09 Map: Desktop (961.5, 502), iPad (888, 536)). A find for the values' builder, placed by the lead; not the stage's to mend.
+
+| The dot's place | Approved | Main (tree 32) | This head |
+|---|---|---|---|
+| Desktop, px off the approved dot | 0 | 2.2 (the day's `storm.lat` 33.77, `storm.lon` -84.30) | 2.2 (the same values) |
+| iPad, px off the approved dot | 0 | 11.1 | 11.1 |
+| With no values (a test's frame; the page has values) | no such picture | 6.6 and 6.6 (the table's point, with the storm's flag) | 0.3 and 12.9 (Atlanta on its own anchor, no storm) |
+
+The two approved pictures put the dot 13 px apart on one land (the measure against the anchors), so no one point serves both; `tests/map-cities.test.ts` holds the day's values to `ATLANTA_WITHIN_PX` (Desktop 3, iPad 12), where the table's point held 7 on both.
+
+Tests: `tests/map-cells.test.ts` (rewritten on told places), `tests/map-cities.test.ts` (the showcase day's own values), `tests/stage.test.ts` (two). On the lead's word (2:49 AM MT) one test of the motion's is changed by three lines: `tests/motion-touch.test.ts`, "on the Map: a cell or a cloud, never the slab", whose Map frame was staged with no values and read a cell that stood there only by the table; it is now staged with a stub that tells one storm's place.
+
+The register's words for two stand-in rows name the table still; `parts/restamp.mjs` refuses a stand-in row, so the words are the lead's to enter. `map-points`: drop "and the one storm's point". `storm-cells`: it stands over each warned storm's place as the values tell it, none where no place is told (not "in a row east of Denver's cloud").
+
+## 26. The plates' seen wall against the pictures: a read, nothing changed (the lead's order after 3:02 AM MT, Dec 6, 2026)
+
+Asked: the family's builder measured the plates' seen wall over the plate's width on SAT's plate (the picture 0.125, 0.133, 0.130; ours 0.112, 0.115, 0.107 on Desktop, iPad, iPhone); is our top low or our foot high, and which of `PLATE_THICK_SHARE` and `PLATE_DRAUGHT_SHARE` closes it with the icons' stand unmoved.
+
+How it was read (MEASURED Dec 6, 2026, 3:26 to 3:30 AM MT): the approved 01 Now of each size and our page at the same size (a build of `5570a213`, tree 32's cut with this head), SAT's plate, the brightness down the plate's middle column (seven columns' mean), rows of the picture's own pixels (2x on Desktop and iPad, 3x on iPhone), each read to about one row. "The rim's last row" is the last row of the rim before the wall's dark; "the foot's last row" is the last lit row of the wall before the water.
+
+| SAT's plate, rows of the picture | Approved | Ours, thick 0.12 | Ours against approved, CSS px | Trial, thick 0.15 (not committed) |
+|---|---|---|---|---|
+| Desktop, the rim's last row | 1303.5 | 1302 | 0.75 high | 1302 |
+| Desktop, the foot's last row | 1335.5 | 1328.5 | 3.5 high | 1336.5 (0.5 low) |
+| Desktop, wall over width | 32 / 258 = 0.124 | 26.5 / 265 = 0.100 | | 34.5 / 265 = 0.130 |
+| iPad, the rim's last row | 1446.5 | 1444.5 | 1.0 high | 1444.5 |
+| iPad, the foot's last row | 1475.5 | 1466.5 | 4.5 high | 1472.5 (1.5 high) |
+| iPad, wall over width | 29 / 223 = 0.130 | 22 / 221.5 = 0.099 | | 28 / 221.5 = 0.126 |
+| iPhone, the rim's last row | 2111.5 | 2108.5 | 1.0 high | 2108.5 |
+| iPhone, the foot's last row | 2130.5 | 2121.5 | 3.0 high | 2125.5 (1.7 high) |
+| iPhone, wall over width | 19 / 143.4 = 0.132 | 13 / 147 = 0.088 | | 17 / 147 = 0.116 |
+
+The picture's shares agree with the family's (0.125, 0.133, 0.130). Ours read lower here than the family's by 0.012 to 0.019: the family's wall begins at the top of the rim's bright line, this one at its last row.
+
+So: our top is not low. It is 0.75 to 1 px high, within a row or two of the picture on every size (the top face is solved onto the kit's rows 643, 715 and 698). Our foot is high, by 3 to 4.5 px: the wall is short at its foot.
+
+Which setting. The seen wall over the water is the staged thickness times `1 - PLATE_DRAUGHT_SHARE`; the staging holds the top face on its row whatever the two are, so either one moves the foot alone. `PLATE_DRAUGHT_SHARE` cannot close it: the picture's wall is 0.124 to 0.132 of the width and the whole staged thickness is 0.12, so even with no draught at all the wall is short, and a plate with little draught leaves the water on the swell (`kit/spec/MOTION.md` 2.5: it rises 1.5% of its width, 4% in rough water). `PLATE_THICK_SHARE` closes it. MEASURED by a trial in a scratch build (0.12 to 0.15): the foot goes down 4.0 px on Desktop, 3.0 on iPad, 1.3 on iPhone and the rim stays on its rows. By that rate the foot meets the picture's at a thickness of about 0.147 on Desktop, 0.165 on iPad and 0.188 on iPhone: no one share serves the three; 0.15 leaves Desktop 0.5 px low, iPad 1.5 and iPhone 1.7 px high.
+
+The icons' stand. An icon stands `PLATE_THICK_SHARE + ICON_GAP_SHARE` of the width over the water, and its place in the frame over the top face is `ICON_GAP_SHARE + PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE` of the width (0.0596 today). Neither setting alone leaves it unmoved: with the thickness raised and the gap kept the icon rises (STATED by the formula: 1.3 px on Desktop at 0.15). With `ICON_GAP_SHARE` set to 0.0596 less the thickness times the draught (0.0101 at 0.15) the stand is unmoved, MEASURED in the trial: the icon's lowest lit row is 1245 on Desktop, 1394 to 1395 on iPad and 2072 to 2073 on iPhone before and after. `tests/stage.test.ts` line 573 holds the sum at 0.14 and would be restated (0.1601 at 0.15); line 184 holds the draught equal to the family's and stands.
+
+What the eye finds wrong beside the wall: our plate reads as a dark disc with a lit rim where the picture's is clear glass with a bright face and a lit wall, and on iPhone our foot's line is faint. Those are the family's.
+
+UNKNOWN: which other tests pin a number that follows the thickness (the gate was not run on the trial); how the trial looks in the film.
+
+The lead's ruling (after 3:33 AM MT, Dec 6, 2026) and what was done. The first reading stands (the foot's last row is the water's line). One thickness on the three sizes, a plate being one object: `PLATE_THICK_SHARE` 0.15. The gap is derived so the icons' stand cannot drift: `ICON_STAND_SHARE` 0.0596 (the icon's box over the top face as the plate is drawn, a share of the width) is the number held, and `ICON_GAP_SHARE` is the stand less thickness times draught (0.0101 today). `tests/stage.test.ts` holds the stand at 0.0596 and restates the sum to 0.1601; the draught's test stands. iPhone's remainder is not chased by thickness.
+
+One more pin followed the thickness and was restated on the lead's word (3:43 AM MT): `tests/fixtures/rainbow-staged-before.json`, the rows `now.plate.0..6` and `now.plate.0..6.icon` on its six frames, 84 rows; the camera, the air, the sculpture, the world's objects and every id are as before (checked by a diff of the parsed file).
+
+What moved, by the staging (STATED from the fixture's rows before and after, through the staged camera's own projection on the reference frames):
+
+| | Desktop before, after | iPad before, after | iPhone before, after |
+|---|---|---|---|
+| The plate's top over the resting water, m | 0.00646, 0.00794 | 0.00481, 0.00596 | 0.00441, 0.00549 |
+| The staged box's thickness, m | 0.00964, 0.01185 | 0.00718, 0.00889 | 0.00659, 0.00820 |
+| The plate's width, m | 0.08033, 0.07903 | 0.05981, 0.05928 | 0.05491, 0.05465 |
+| The top face's row on the frame, px | 642.75, 642.75 | 714.61, 714.61 | 698.03, 698.03 |
+| The plate's width on the frame, px | 132.29, 132.29 | 111.06, 111.06 | 49.35, 49.35 |
+| The icon's foot's row, px | 634.86, 634.86 | 707.99, 707.99 | 695.09, 695.09 |
+| The water's line at the plate's front, row, px | 664.28, 667.12 | 733.72, 736.04 | 707.81, 708.83 |
+
+The largest change of any one number in the 84 rows: a plate's place 0.0103 m (along the depth, Desktop) and its box 0.0022 m (the thickness); an icon's place 0.0103 m and its box 0.0009 m. The plate stands a little nearer the sculpture's plane and is a little smaller in metres, and is seen as wide and on the same row. The water's builder was given the top's heights (its `WATER.columnFromM` follows the top).
+
+## 27. After the plates' head: ruling E, the top face's ellipse, the horizon's step (Dec 6, 2026, 4:00 AM MT)
+
+Ruling E (the lead's): by DATA 4.3 `clear_night`, `partly_cloudy_night` and `stars` are handed by night alone, so the type's proof (`tests/standin-type.mjs`, `NIGHT_ALONE`) reads them by night only: 147 cases in place of 150. MEASURED on a build of `cbaf7e56`, the three kinds and `fog` on the three layouts: 15 cases, none of a night kind by day, PASSED in 109.0 s. No test pins that the data never hands a night kind by day (`tests/codes.test.ts` holds only that each code has an icon and words by day and by night); told to the lead, who places it with the data's owner. `full_moon` and `northern_lights` (night alone) and `sunny`, `partly_cloudy` and `rainbow` (day alone) are still read across the line: not ruled.
+
+`time=` apart from the made moment: reachable by a typed address (`?time=HH:MM` is a query of SCREENS' Addresses table and works without `review=1`) and by the review menu's time setting (`review=1`); by no film shot (`cut/CUTLIST.json` and `config.film` name no `time`) and by no control of the app itself. MEASURED: under `kind=fog&time=12:00` the date line reads "Thursday, June 18 · 1:00 PM", the kind's own instant, while the sky follows `time`; DATA's own test (line 50) says such an address opens at the time given. Not the stage's: the date line is the values'.
+
+The top face's ellipse on SAT's plate, read on the approved 01 Now pictures and on ours (rows and px of the picture: 2x on Desktop and iPad, 3x on iPhone; the outer back edge at the plate's mid column to the rim's last lit row; by eye on a 6x to 10x enlargement, to about a row and a half):
+
+| | approved: back, rim, short, width, short over width | ours: back, rim, short, width, short over width | the staging's own (by projection) |
+|---|---|---|---|
+| Desktop | 1264.5, 1303.5, 39, 258, 0.151 | 1262, 1302, 40, 265, 0.151 | 38.3 px, 0.145 |
+| iPad | 1408.5, 1446.5, 38, 223, 0.170 | 1407, 1444.5, 37.5, 221.5, 0.169 | 37.8 px, 0.170 |
+| iPhone | 2081.5, 2111.5, 30, 143.4, 0.209 | 2078.5, 2108.5, 30, 147, 0.204 | 33.3 px, 0.225 |
+
+By this read the two ellipses are the same to a row on the three sizes, and ours is not the rounder on iPhone. The family's read (about 50, 46 and 32 rows in the picture against 36, 32 and 34 of ours) agrees with the staging's own on ours and not with this read on the picture; UNKNOWN which line of the picture it took as the top's front edge (the approved plate has a second lit line about 11 rows under the rim's on Desktop, the bevel's lower edge).
+
+The horizon and the plates (CSS px of the frame): the plate's top stands 150.7 (Desktop), 243.6 (iPad) and 200.0 (iPhone) under the config's horizon, a depression of 8.2, 9.65 and 12.67 degrees. A top as round as the family's read of the picture would need a focal of about 763 in place of 1046 (Desktop) and 1156 in place of 1433 (iPad), or the tops tilted 3.0 and 2.3 degrees toward the camera; iPhone needs neither (874 against 890). This read supports neither change.
+
+A find beside it, MEASURED on the same pictures (the mean brightness of each row over the frame's left fifth): the step from sky to water sits lower in ours than in the picture, by 5.5 px of the picture on Desktop (989.5 against 984), 8.5 on iPad (948.5 against 940) and 14.5 on iPhone (1506.5 against 1492): 2.75, 4.25 and 4.8 CSS px. The approved step's middle is the config's `horizonY` on Desktop (492) and within a pixel on iPad and iPhone, so on Desktop the camera's horizon is the picture's, and the plates' rows agree on the three sizes (the rim within three rows of the picture); on iPad and iPhone the frame passes through the ring's framing, so the drawn horizon's own row is UNKNOWN there. What is drawn at the horizon (the water's far band taking the sky's brightness) is the water's or the sky's, not the stage's.
+
+
+## 28. The soft shade: the seam, the one field, the rows (Dec 6, 2026, 4:30 AM MT)
+
+SCREENS 8, the second of the three means, by the lead's ruling of 4:20 AM MT, Dec 6: where a bright kind stands behind type, the scene itself darkens that zone in its own colour, with a fall-off so wide that no edge is seen. Step 1 is the word and the function alone: no drawer reads it and no pixel moves.
+
+The seam, `src/core/frame.ts`: `WorldFrame.shade?: WorldShade | null`.
+
+| field | what it is | who fills it |
+|---|---|---|
+| `blocks: WorldShadeBlock[]` | the text blocks that stand on the open scene: `rect` (CSS px of the frame) and `limit` (the ground's largest luminance under the block's ink for 4.5 to 1: 0.183 under white, 0.141 under 85% white, 0.115 under 76%, 0.109 under 74%, 0.099 under #9ad6ff) | the interface, as `SceneInput.shadeBlocks`; none yet |
+| `keep: FrameRect[]` | the seen box of `now.sculpture`; the field is 0 inside it | the stage, by projection of the staged box's eight corners |
+| `fallPx` | the fall-off's width, CSS px: `look.shade.fallShare` of the frame's short side | the stage |
+| `depth` | the field inside a block, 0 to 1 | the stage: `look.shade.depthMost` by day in a kind of `look.shade.kinds`, 0 by night and in every other kind |
+
+The field, `src/world/shared/shade.ts` (one file: the chunk `SHADE_GLSL` with `softShadeField(vec2 cssPx)`, the script model `shadeFieldAt(shade, x, y)` that mirrors it line for line (`fieldBy` for a walk over many pixels), and `shadeUniforms(shade)`): the share of its own brightness a drawer gives up at a pixel. With `off` the distance of the pixel outside a rectangle (0 inside, round off a corner) and `near = t * t * (3 - 2 t)`, `t = clamp(1 - off / fallPx, 0, 1)`:
+
+`field = depth * (the largest near over the blocks) * (1 - the largest near over the keep-outs)`
+
+A block's `near` falls over `fallPx`. A keep-out's falls over its own fall (`shadeKeepFalls`, worked out in script once a frame and handed to the chunk as `uSoftShadeKeepFalls`): `fallPx`, or the gap to the nearest block where that is less. So a block that stands nearer the box than `fallPx` is whole to its own edge (type wins outside the box), the box is clear to its own (the sculpture wins on it), and the fall between them is the gap. A block that lies on the box leaves no gap: 0 inside the box, whole in the block beside it, a hard edge between.
+
+So it is `depth` inside a block, 0 inside a keep-out and from `fallPx` away, and level at both ends of the fall. A drawer multiplies its own colour by `1 - field`. The chunk holds 16 blocks (12 until 5:24 AM MT, Dec 6; section 30) and 4 keep-outs at most (`SHADE_BLOCKS_MOST`, `SHADE_KEEPS_MOST`; more is refused by name); its names all begin `softShade` or `uSoftShade` (the rain has a `uShade` of its own, another thing). The pixel a shader hands it is CSS px from the frame's top left: `vec2(gl_FragCoord.x, heightInDevicePx - gl_FragCoord.y) / pixelRatio`.
+
+Who wins (the ruling): type wins over the ring and the plates (neither is a keep-out); the sculpture wins over type. By layout no block lies on the sculpture.
+
+The rows (`config/showcase.json`, `look.shade`): `fallShare` 0.25, `kinds` the seven of SCREENS 8 (`sunny`, `hot`, `snow`, `blizzard`, `fog`, `haze`, `dust`), `depthMost` 0.5. Start numbers. The depth's arithmetic: on the fog's own sky by day the type stood at about 2.6 to 1 (a ground of about 0.354); white type needs 0.183 or less, a multiplier of 0.52. The one named setting beside them, `SHADE_WHOLE_SUN_DEG` 3 (`src/scenes/settings.ts`): the depth is 0 while the sun's centre is not over the day's line (DATA 4.2, -0.833 degrees), whole from 3 degrees over it, and level at both ends between, so the shade comes with the morning (over 18 minutes on a June morning in Denver, 0.083 of the whole a minute at the most) and never at one frame.
+
+MEASURED by the model (`tests/shade.test.ts`), the largest change of the field between two neighbouring pixels at the deepest depth. Far from the box it is the curve's own, 1.5 x depth / fallPx; in a gap narrower than `fallPx` it is the two falls' slopes together at the most, 1.5 x depth x (1 / fallPx + 1 / gap). The block here is the test's own (24, 80, 360 wide or the frame's width less 48, 160 tall), so its gap to the box is the test's and not yet the interface's:
+
+| | Desktop | iPad | iPhone |
+|---|---|---|---|
+| `fallPx`, CSS px | 198 | 208.5 | 98.25 |
+| the curve's own, a CSS px | 0.0038 | 0.0036 | 0.0076 |
+| the sculpture's seen box, x0 y0 x1 y1, CSS px (`/now?kind=fog`) | 423.0 83.6 921.0 403.5 | 444.7 242.7 746.3 428.2 | 94.5 375.2 297.5 497.1 |
+| the keep-out's fall beside the test's block, CSS px | 39.0 | 60.7 | 98.25 |
+| the largest change, a CSS px | 0.0194 | 0.0126 | 0.0090 |
+| the largest change, a device px | 0.0097 | 0.0063 | 0.0030 |
+
+On a ground of 200 levels of 255 the curve's own is 0.4 of a level a device px on Desktop and 0.5 on iPhone: no step. In a gap of 39 px it is 1.9 levels a device px on Desktop: no step, but a fall that short may be seen as the box's side. That is the price of type that stands near the sculpture, and by the ruling the picture pays it and not the type; the gaps of the interface's own blocks are owed once it gives them.
+
+Left: the drawers' reading of it (the sky's and the water's first, by the lead's order); the interface's blocks; the proof on the seven kinds by day (4.5 to 1 at the 95th percentile of the ground, R45) and the setting of the three rows by it; a keep-out for another screen's subject (none is staged today: `now.sculpture` alone); in a change of kind the depth steps with the kind, which is the mover's to ease.
+
+## 29. Q47, the seven small bodies on the way from the close-up to the screen: a stagger (Dec 6, 2026, 5:00 AM MT)
+
+Fault 100, the lead's order of 4:20 AM MT: over the film's frames 5829 to 5897 (the pull back from the bow's landing, beat 43.3, to the cue of Desktop Now; the film hands the close view's share 1 - swell(u)) the row's bodies arrive one after another. A body is a platform and the icon over it; they carry one arrival.
+
+`smallBodyAt(share, index, count)` (`src/scenes/closeup.share.ts`), with `CLOSEUP_BODIES = { absentFrom 0.95, wholeTo 0.05, stagger 0.5 }` (`src/scenes/closeup.settings.ts`): the body `index` starts `stagger x (absentFrom - wholeTo) x index / (count - 1)` of the share after the first and forms over the rest of the way, by `form` (the vapour gathers over the first half of its own way, the glass clears over the second; opacity 1 throughout). With seven: a body starts 0.075 of the share after the one before it and forms over 0.45. Not staged before its turn, whole (no `arrival`) after it. The three numbers a body is drawn by are `arrival.glass`, `arrival.vapour` and `arrival.opacity`; the stage writes them on every frame, and whether they are drawn is the drawer's (the family's dress, where it names `arrival`).
+
+MEASURED by the model (`tests/closeup-share.test.ts`), film frames, the seven in the row's order (the first day first):
+
+| body | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|---|
+| first seen (vapour over 0) | 5839 | 5845 | 5849 | 5853 | 5857 | 5860 | 5864 |
+| the glass begins to clear | 5853 | 5857 | 5860 | 5864 | 5867 | 5870 | 5874 |
+| whole | 5863 | 5867 | 5870 | 5874 | 5878 | 5882 | 5888 |
+
+The row's first frame and its last are the ones it had before the stagger (5839, 5888: nine frames before the cue). Before it the fourteen were first seen at 5839, their glass began at 5864 and they were whole at 5888, all at once. On iPhone's row of five the same rule runs over five. Start numbers: the stagger's share and the order are for the lead to rule by the picture.
+
+What the eye finds on the look (Dec 6, 2026, 5:18 AM MT; `out/looks/stage/`, "small bodies one after another", Desktop, thunderstorm, film frames 5853 to 5878 drawn by the film's law, before = a build of tree 33 `28f2d41e`, after = a build of `e918e75e`), MEASURED by looking:
+
+- Before: the frame's lower band is empty at 5853, 5857 and 5860, and at 5864 every body in the frame stands there whole, all at once.
+- After: one body at 5857, two at 5860, three and an edge at 5864, then one more every three or four frames; the seventh is in at 5874 and the two rows are alike at 5874 and 5878.
+- The fault that stays: each body still comes whole at its turn. The stagger moved one pop of seven into seven pops of one. The three numbers reach the family as `{ glass, vapour, opacity }`, and the family's `here` draws a body whole once `opacity x glass` is over 0, so the forming itself is not seen. It needs the dress to name `arrival` (the world's `dress.arrival(glass, vapour, opacity)`, in tree 33 with `703e2857`): the next head.
+- The first body (the first day) is outside the frame's left edge until 5864, so its turn is not seen; the first seen arrival is the second body's, cut by the frame's lower edge at 5857.
+
+## 30. The shade's second step and the row's count (Dec 6, 2026, 5:25 AM MT; the lead's order of 5:11 AM MT)
+
+The lead's rulings of 5:11 AM MT on step 1: the keep-out's fall as the less of `fallPx` and the gap to the nearest block ACCEPTED (type wins); the depth by the sun's height ACCEPTED as a step; one depth for every block ACCEPTED for now, per ink only if a judged view shows a block under 4.5 to 1.
+
+- `look.shade.wholeSunDeg` (3) is a row of the config now (the lead's order: no number of the look lives in the code); `SHADE_WHOLE_SUN_DEG` left `src/scenes/settings.ts`, and `shadeDayShare(worldMs, place, wholeSunDeg)` takes it from the rows. The row rides this head under the lead's order of 5:11 AM MT, Dec 6 (`config/` is the lead's by the kit).
+- `src/core/config/validate.ts` knows `look.shade` (the lead's order): the four rows are required keys; `fallShare` a number at or over 0; `kinds` a list of names that are kinds; `depthMost` from 0 to 1; `wholeSunDeg` over 0. Five cases in `tests/config.test.ts`.
+- `tests/shade-chunk.test.ts`: the chunk compiles and links under WebGL2 in a text of its own and draws the model's field at every pixel of five frames (one page of one headless browser, about ten seconds). It was owed from step 1.
+- A block may stand in part: `WorldShadeBlock.share` (0 to 1, left out 1), the chunk's `uSoftShadeBlockShares`. The field under the block is that share of the depth, and the block shortens a keep-out's fall by that share of the way from `fallPx` to its gap, so share 0 is the same field as no block, and a block that arrives, leaves or crosses in a move brings its shade with it and not at one frame. MEASURED by the model: over a hundred equal steps of the share the largest change at a pixel is 1.92 hundredths of the depth a step (beside the box, where the block's share and the box's shorter fall rise together). Asked of nobody; my own decision, taken now because no drawer reads the chunk yet and a new uniform later costs three builders a change.
+- `SHADE_BLOCKS_MOST` 16 (was 12): the frame's builder counts 12 merged blocks on Desktop Now (the column, the readings, the week row, the bar's words, eight labels of the ring), and a list at the brim refuses the next label by name.
+- Settled with the frame's builder, 5:24 AM MT (STATED by both): a block is its part's own box (`ScreenPart.at`), merged where parts stand as one group, the ring's labels one each; `limit` 0.183 everywhere in the first list; `shadeBlocks` comes beside `panels` and `icons` from `face(at, size, instant)`; the line that copies it into `SceneInput.shadeBlocks` is in `src/capture/drawn.ts` (not the stage's, not the frame's): asked of the lead.
+
+The row's count (section 29's stagger, mended): the family phases each plate's float by `upwindSteps(index, count, ...)` with `count` the plates staged on the frame. The stagger of `e918e75e` did not stage a body before its turn, so the count grew from 1 to 7 over frames 5839 to 5864 and a plate already there could change its place in the wave at each newcomer. Now the whole row is staged from the first body's turn; a body before its own turn carries an arrival of nothing (`form` at its start: vapour 0, glass 0), which the family does not draw. The frames of section 29's table stand (first seen is read as vapour over 0).
+
+The arrival of the world (`GlassDress.arrival(glass, vapour, opacity)`, in tree 33 with `703e2857`): the dress of both the plates and the icons is made in `src/world/family/index.ts` (`createPlatesDrawer`, `createIconsDrawer`, `dressOf`), the family's file, so the naming is the family's and not the stage's. The stage already hands the three numbers on `WorldObject.arrival`. What the family's drawer needs, as rows for its builder: name `arrival` in the plate's dress (`{ radiusM: widthM / 2 }`) and in each piece's dress (`{}`); before a body's draws call `dress.arrival(a.glass, a.vapour, a.opacity)` with the object's arrival, or `(1, 1, 1)` where it has none; and let `here` be `vapour x opacity > 0` in place of `opacity x glass > 0`, so a body is seen from its first vapour (5839 to 5864 by the table) and not from its glass (5853 to 5874), where it stands whole at once today.
+
+## 31. The ring's hours, the frame's edge, reduced motion, the face's blocks (Dec 6, 2026, 5:51 AM MT; the lead's orders of 5:27 and 5:49 AM MT)
+
+Fault 108, the ring's hours. `ringHourAt` (`src/scenes/ring.ts`) handed, for a clock position, the next whole hour after the running hour that reads so: `hour[2]` to `hour[13]` through the first half of every hour, `hour[1]` to `hour[12]` through the second. The frame's labels read `hour[1]` to `hour[12]` at every minute (`ringType` of the interface), and `hour[1]` is the whole hour nearest the instant (`src/data/README.md`). So through every first half hour, the exact hour among them, the place NOW stands at held the hour twelve on under the label of the hour now (10 PM of `clear_night`: 10 AM tomorrow, a sun). Now the ring holds the labels' own twelve: the nearest whole hour and the eleven after it.
+
+| | 0 to 29 past the hour | 30 to 59 past |
+|---|---|---|
+| the place NOW stands at | the hour now, `hour[1]`, `hoursAhead` 0 | the hour twelve on, `hour[12]`, `hoursAhead` 12 |
+| the first place after NOW | the next whole hour, `hour[2]` | the next whole hour, `hour[1]` |
+
+This fits the approved iPad 01 and iPhone 01 (at 7:42 PM the eight o'clock place holds 8 PM and the seven o'clock place 7 AM) and the kit's test of MOTION 7.1 (the first sculpture after NOW, clockwise, is the next whole hour). It differs from MOTION 7.1's words in one thing: a passed hour stays in its place until the half hour, where 7.1 has it leave as NOW passes it. The kit's data count and 7.1 differ there; the labels follow the data count, and a sculpture under another hour's label is the worse of the two. Said to the lead.
+
+The frame's edge (ruling 2). On the way of the close view no body's turn begins while the frame's edge cuts it. `wholeInsideFrom` (`src/scenes/closeup.share.ts`) reads, from the two cameras of the way, the share from which a body (its plate and the icon over it, by their boxes' corners) stands whole inside the frame, by halving (`CLOSEUP_EDGE_PASSES`, 24). `smallBodyAt` takes those shares: the row's way begins at the first body held whole and ends at `wholeTo` as before; the stagger is laid over that way in the row's order; a body held later begins at its own share. MEASURED on the film's frames (`tests/closeup-share.test.ts`):
+
+| body | whole inside the frame from | first seen | whole |
+|---|---|---|---|
+| 0 | 5878 (the left edge) | 5878 | 5888 |
+| 1 to 5 | 5870 (the lower edge) | 5871, 5872, 5873, 5875, 5876 | 5879, 5881, 5882, 5884, 5886 |
+| 6 | 5881 (the right edge) | 5881 | 5888 |
+
+5888 stands. The cost: the row forms inside 18 frames, each body over 7 to 10, where section 29 gave each about 24; the two end bodies form last. With no edge named the function is section 29's, to the figure.
+
+Reduced motion (ruling 3; MOTION M10 and 9.2, SCREENS "Reduced motion, the interface only"): moves become fades and nothing travels. With `reducedMotion` the row has no stagger and no forming: every body carries one arrival, `way: 'fade'`, glass and vapour whole, one opacity from 0 at `absentFrom` to whole at `wholeTo`. How long that takes is the share's own time, the caller's. `SceneInput.reducedMotion` is read by this one staging.
+
+The face's blocks (the lead's order of 5:49 AM MT). The runtime stages a frame and asks the interface for its face after, so the staged shade carries no block. `Face.shadeBlocks` (`src/capture/drawn.ts`) is the face's list, and `withFace` lays it on with `shadeWithBlocks` (`src/scenes/shade.ts`) where it lays the panels and the icons: the blocks alone change; the keep-out, the fall-off and the depth stay the stage's. A face that names no list leaves the shade as staged. Proved in script (`tests/shade.test.ts`): the laid shade equals the one staged with the same blocks. Not proved in the page: nothing of `drawn` reads the shade back, and no drawer reads the field yet.
+
+## 32. The ring's hours by the kit; the row whole at the cue (Dec 6, 2026, 6:05 AM MT; the lead's rulings of 5:59 AM MT)
+
+Fault 108, ruled again. Section 31's count (the nearest whole hour and the eleven after) is withdrawn with the words of 5:27 AM MT it followed. The kit settles it: `kit/spec/SCREENS.md`, Now's rules, "The hours start at the next whole hour after now", and Equal 28, "the first hour label on Now is the first whole hour after `place.time`". The nearest whole hour is the count of Tonight, the hour charts and the time bar only. So on Now the ring holds the first whole hour after the instant and the eleven after it: `hour[listFrom]` to `hour[listFrom + 11]`, with `listFrom` as the data counts it (`src/data/values.ts`: 2 from the exact hour until the half hour, 1 from the half hour on). `ringHourAt` counts it from the frame's own instant.
+
+| | 0 to 29 past the hour | 30 to 59 past |
+|---|---|---|
+| the place NOW stands at | the hour twelve on, `hour[13]`, `hoursAhead` 12 | the hour twelve on, `hour[12]`, `hoursAhead` 12 |
+| the first place after NOW | the next whole hour, `hour[2]`, `hoursAhead` 1 | the next whole hour, `hour[1]`, `hoursAhead` 1 |
+
+This is MOTION 7.1 to the word (when NOW passes an hour that hour leaves and the hour twelve later arrives in its place) and the approved iPad 01. On the exact hour that hour is not after the instant: it has left. Pinned in `tests/stage.test.ts` at 7:10, 7:30 and 7:42 PM of the showcase day (8 PM first at each) and at 10:00, 10:20 and 10:40 PM of `clear_night` (11 PM first at each). The frame's labels count the same twelve in the frame's own head (its builder's word of 6:02 AM MT); until both heads are in one tree a label and its sculpture can be one hour apart through a first half hour.
+
+The row whole at the cue (ruling 2 of 5:59 AM MT: "a forming of 7 to 10 frames is a pop. The row is whole at the cue, 5897; each body forms over 12 frames or more"). Where the frame's edge is named, the row's way now ends at share 0, the screen's own frame (`CLOSEUP_BODIES.edge.wholeTo`), and has its own stagger (`CLOSEUP_BODIES.edge.stagger`, 0.35). MEASURED on the film's frames (`tests/closeup-share.test.ts`). The approved pictures hold no frame of the way, only its end (Desktop 01, the film's cue, the row whole), so the three columns are tree 33 (`faf567c7`, no edge rule) / the head before (`3ef095b0`, the edge rule of 5:27) / this head:
+
+| body | whole inside the frame from | first seen | whole | frames of forming |
+|---|---|---|---|---|
+| 0 | 5878 | 5839 / 5878 / 5878 | 5863 / 5888 / 5897 | 24 / 10 / 19 |
+| 1 | 5870 | 5845 / 5871 / 5871 | 5867 / 5879 / 5884 | 22 / 8 / 13 |
+| 2 | 5870 | 5849 / 5872 / 5872 | 5870 / 5881 / 5885 | 21 / 9 / 13 |
+| 3 | 5870 | 5853 / 5873 / 5873 | 5874 / 5882 / 5887 | 21 / 9 / 14 |
+| 4 | 5870 | 5857 / 5875 / 5874 | 5878 / 5884 / 5889 | 21 / 9 / 15 |
+| 5 | 5870 | 5860 / 5876 / 5875 | 5882 / 5886 / 5892 | 22 / 10 / 17 |
+| 6 | 5881 | 5864 / 5881 / 5881 | 5888 / 5888 / 5897 | 24 / 7 / 16 |
+
+In tree 33 every body begins while the frame's edge cuts it (first seen before the frame it stands whole inside from).
+
+The film's share eases to rest at the cue (share 0.0006 at 5896), so the last frames of the two end bodies change little: by the numbers they are whole at 5897, by the eye about four frames sooner. Not judged at speed yet: the bodies' forming is drawn only once the family's arrival is in the tree. Reduced motion is as section 31 has it (accepted): one fade from `absentFrom` to `wholeTo`.
+
+## 33. Faults 111 and 112, `thunderstorm`'s vessel, Storm's slab and boxes, Places' two boxes (Dec 6, 2026, 7:18 AM MT; the lead's orders of 6:14, 6:17, 6:20, 6:33 and 6:51 AM MT)
+
+Fault 112 (the film's Preview 04, This Week with five bars for seven days). The stage was clear of it: the app's own `week` judged stills had seven pillars on the three sizes. The cause was one line of `src/capture/drawn.ts`, in `adopted()`: an address with no `diag` kept the last diagnostic view, so a plain address drawn after a `diag=closeup` one on the same page was still the close view. Mended under the lead's leave for that line: an address names its view or has the page's own, the one the page was opened with (`options.address.diag`), never the view the address before it named. The page's own view stands because the checks of D19 open `diag=interface` and then name plain addresses (`tests/frame-checks.mjs`, `tests/every-address.mjs`, `tests/keyboard-journey.mjs`); read strictly ("or has none") those would build the world. `setDiagnostic(name)` now tells the view until the next address is given.
+- The callers of `setDiagnostic`, read: `tests/closeup-share.mjs` (mine) called it before every address that named the same view; it no longer calls it. `tests/standin-type.mjs` leaned on the call being kept by the address after it; it now names `diag=standins` in the address (the lead's leave for that change). `tools/lib/draw.mjs` line 109 calls it and then `frame(n)` with no address between, to ask whether the page knows a view, and ends on the view the page was opened with; it does not lean on the carry and is not changed.
+- The page proof: `tests/address-view.mjs`, run alone after a build. MEASURED on the build of `1adaffab`: PASSED in 171.3 s. On Desktop, iPad and iPhone the plain `/week` address draws the judged still's bytes (`815e26b4`, `d2d6b665`, `9e10f32d`) before a view, after `diag=closeup`, after `diag=standins` and on frame 480 again; no page error. The close view draws other bytes on Desktop (`375afe9d`; it is a Desktop view, so on iPad and iPhone it is the screen), `diag=standins` other bytes on all three.
+- The pin on the stage: `tests/week-pillars.test.ts`. On the three sizes there are seven pillars and seven icons, each pillar's middle within 4 px of its own day label's middle (MEASURED most: 1.7 on Desktop, 2.9 on iPad, 1.5 on iPhone), nearer its own label than a neighbour's, inside the frame, ending above the labels' top row, and none inside the summary's box (title's top to the foot of the sentence's second line, as wide as its longest line can be at 0.62 em a letter).
+
+Fault 111 (the world's place for a frame is the place its address names). `placeOnEarth(place, values, route)` in `src/scenes/place.ts`: on `storm` and `warning` the frame's place is where the storm's values say (`storm.latitude`, `storm.longitude`; the showcase's storm is at 33.77, -84.30), at the same absolute instant; where the storm's values are absent the place in view stands. `tests/place-at.test.ts` pins the place handed for each of the 16 screens' addresses and for Sources: Storm and Warning at the storm's place with the sun 9.24 degrees under the horizon, the others at Denver to the bit with the sun 7.54 degrees up. MEASURED on the page, the build of tree 33 `15535296` beside the build of `1adaffab`: Now's three judged stills (`rainbow`) are the same bytes, `db0813d4`, `5dd110b8`, `b42594ac`; This Week's three and Desktop Clear Night are the same bytes; Desktop Storm `92774d72` to `c45a5893`, iPad Storm `8aef4896` to `21b20c31`, iPhone Warning `2964e177` to `d1a705db`; no page error on any of the 30 draws.
+
+`thunderstorm`'s vessel (the lead's order of 6:33 AM MT, on the world's builder's reading of the two approved pictures). The scene stages `now.sculpture` as the built part `glass` and lists `glass` and `glass-cloud`; the box is the picture's, 630 by 360 against the glass's 667 px wide: 0.567 m by 0.324 m, its low point on `world.sculptureLowM` (it was 0.60 m by 0.342 m). The glass's drawer draws its form at its own size whatever the box says (`src/world/pipeline.ts` fits the lobes to `world.sculptureWidthM`), so what is drawn is `rainbow`'s vessel, about 5 percent larger and a little taller than the box; the form is the glass's builder's. The lightning's panel and the bolt's bar stay stand-ins and the unit stays not built. The parts' list is pinned by `tests/kinds.test.ts` ("every object names a part the scene lists and the register holds"); nothing in it was changed. The row `thunderstorm-cloud` of `parts/PARTS.json` is kept, because `kit/05-ARCHITECTURE.md` says nothing is removed from the register: its state is `built`, its file this scene's, and its words say it is no longer a part of its own. The close view fits the sculpture's box, so on the film's way from the close-up the row comes inside one frame sooner (5869 for 5870); each body still forms over 13 frames or more and the row is whole at 5897 (`tests/closeup-share.test.ts`). MEASURED: the three judged stills change (Desktop `a756b98c` to `be80734d`, iPad `067789f5` to `e3dfeef2`, iPhone `e5b14056` to `891e3f0a`).
+
+Storm (the lead's rulings a, b, c of 6:14 AM MT and item 5 of 6:33 AM MT).
+- a, the slab. MOTION 12.8's "4 degrees ... (93 px across the frame on desktop)" is the fall seen, not a turn in the world. The slab is fitted by least squares to the four rows MEASURED on Desktop 13 at full size. One rigid box has three numbers to give, and its edges are parallel in the world, so the far edge cannot fall as much as the picture's.
+
+| Desktop, rows | approved | main | mine | miss |
+|---|---|---|---|---|
+| near edge at the left edge | 649 | outside the frame | 647.4 | 1.6 high |
+| near edge at the right edge | 748 | outside the frame | 749.0 | 1.0 low |
+| near edge at the axis | 710 | about 895 (frame 792 tall) | 710.0 | 0 |
+| far edge at the left edge | about 447 | about 526 | 453.7 | 6.7 low |
+| far edge at the right edge | about 482 | about 539 | 477.3 | 4.7 high |
+
+  The box that comes out: 8.463 m wide by 2.347 m deep, turned 13.47 degrees, from 0.329 m in front of the axis to 2.084 m behind it. It is one box on the three layouts (SP35), read on Desktop: on iPad the near edge runs 596.4 to 641.4 (625.2 at the axis) where iPad 13 has about 608 to 692 (about 661), so iPad's near edge stands about 36 px high at the axis; on iPhone 559.0 to 573.9.
+- b. The bolt's bar is left out until a sculpture can hold it (`STRIKE_BOLT` is gone from the stand-ins' settings).
+- c. The one box is three of the part `storm-sculpture`, still a stand-in: `storm.sculpture.top` (the whole width by 0.28 of the height), `.tower` (0.3 of the width by 0.625) and `.base` (0.405 by 0.095), by the picture's footprint (top rows 133 to 258, tower 258 to 535 about 180 px wide, base disc 535 to 577 about 240 px wide, of a whole 592 by 444). Air shows where the picture has air.
+
+Places (the lead's ruling b of 6:20 AM MT). The weather inside a dome stands in two boxes of the part `dome-weather`:
+- the body, `places.dome.<n>.weather`, `values.piece` "body": `world.sculptureWidthM` wide (0.60 m, 0.70 of the dome's 0.84 m; it was half the dome's width), half that deep, 0.3 of the dome's height high, its middle 0.64 of the dome's height over the plate;
+- the fall, `places.dome.<n>.fall`, `values.piece` "fall", `values.gapM` its height: from the body's base down to the plate's top, as wide and as deep as the body.
+  How each body fills its box is its drawer's. The stand-in draws the body solid and the fall as air, by its corners (`THIN_PIECES` of the stand-ins' settings), so no pillar stands under a sun or a moon. `kind` is null on both until the values of every saved place reach a scene. The jar's height stands at 1.39 m on the three layouts (D56).
+
+The lead's four points of 6:51 AM MT.
+- Fault 112 is wider (the film's measure: its recording page draws 12 close views before shot 1, and every plain Desktop frame after them kept the close view, 13 to 82 percent of the pixels). The same line mends it: `setAddress` and both ends of `setMove` go through `adopted()`. The page proof holds it on one used page: a close view, then `/week?size=desktop`; a close view, then `/now?size=desktop`; each byte for byte the address on a fresh page. MEASURED: `/week?size=desktop` after the close view `0adf56ca` on the used page and `0adf56ca` on a fresh one; `/now?size=desktop` `4dfbc8e4` and `4dfbc8e4`; the close view between them `ad66d901`. The film's own frames (2196, 2878, 3152, 3908, 4400, 5800) are the film's to draw again; none was drawn here.
+- Reduced motion and the row's arrival. The kit: M10 (MOTION line 54), "no camera moves, no slides, no flashes; objects keep only slow ambient motion and screens change by a fade", and SCREENS, Reduced motion, the interface only: "moves between screens, places, sizes and layouts become fades of 1 beat with no travel". So yes: a small body arrives by a fade, glass 1, vapour 1, opacity rising, never by `form`. The staging has it since section 31: `smallBodyAt` with `turns.reducedMotion` gives every body of the row one arrival, `way: 'fade'`, glass 1, vapour 1, one opacity (`tests/closeup-share.test.ts`, "under reduced motion the row comes as one fade"). What is missing is one field in a file that is not the stage's: `inputOf` of `src/capture/drawn.ts` hands `stageFrame` no `reducedMotion`, so on a page the branch never runs (STATED, read; no page was drawn with the ask). The row for the frame's builder: `reducedMotion: mover.reducedMotion` in `inputOf`. The only staging that gives a small body an arrival today is the close view's way, which is a capture view; between screens under reduced motion the mover fades two whole pictures (`reduced-fade`) and no body carries an arrival.
+- The interface's labels over the still-forming bodies on the way back from the close view: the film's. `INTERFACE_RETURNS` of `src/film/settings.ts` lets the interface through over 2 beats from the cue `closeups:desktop`, a stand-in for the app's own `form` by the film's own words; the row is whole on that cue's frame (5897) on the stage's side.
+- `thunderstorm`'s body: staged as ordered, the box by the picture's figures; the stage scales nothing of the body.
+- Desktop Clear Night, the thin pale upright line near x 2011 over rows 680 to 730 and the corner marks right of the moon: the stand-in of the part `milky-way`, drawn by `src/world/standin/` (the stage's). The scene stages `world.milky-way` as a box far away; a thin stand-in is its box's eight corners alone, three ticks at each (the lead's order of 12:44 AM MT). MEASURED on the still at full size: the box's corners stand at x 1719 and 2011, rows 52 and 765; the upright line is the tick up from the lower right corner. The grey square left of it (x 1680 to 1720, rows 305 to 348) is one of the four `clear-night-small-stars` stand-ins. The part is the sky's to draw; the marks go when its drawer does.
+
+What my eye finds wrong first (the judged stills of head `1adaffab`, each beside its approved picture; looks under `out/looks/stage/`).
+- Storm and Warning by night. With the sun 9.24 degrees under the horizon the sky and the water draw near black on Desktop Storm, iPad Storm and iPhone Warning. The approved pictures are a deep blue dusk, Desktop 13 with a rose band on the horizon. Before, at Denver with the sun up, they were a sunset: wrong place, nearer colour. The place is now the one the address names; the colour of that hour is the sky's and the light's, not the stage's.
+- Storm's slab: the far edge falls 24 px across the frame where the picture's falls 35; on iPad the near edge stands about 36 px high at the axis. The slab's own edge lines are drawn over the tower (the stand-ins draw every box's lines last): two thin lines cross the tower near the far edge.
+- Storm's rain falls round the tower, wider than the base, where the picture has it under the base's disc alone. On iPhone Warning the picture's cloud is a low wide mushroom; the three boxes are Desktop 13's footprint, so the tower is thin there.
+- `thunderstorm`: the vessel is the real glass and stands near black, lit at its rims, where the picture's glass is blue and bright. The lightning's stand-in panel shows through it as a violet slab and its upper corner stands clear over the vessel's shoulder. No cloud body is seen inside.
+- Places: the body's box is now wider than high, about the sun's reach with its rays in the picture. The fall's corners are pale ticks on the dome's pale slab and are hard to find. The domes are still solid slabs that hide the sky behind the glass.
+
+Still open: the shade's proof once a drawer reads the field; Map a, b, c.
+
+The strip owed since 6:28 (the row forming at the film's speed): every film frame 5868 to 5897 of the pull back on `thunderstorm`, the frame's lower band at half size, in two looks under `out/looks/stage/`. MEASURED, drawn on the build of `1adaffab`, 30 frames at 2816 by 1584. Seen: the second body (the sun) is first, at 5870; the third to the sixth follow one a frame, 5871 to 5874; the first body, at the left edge, comes at 5878 and the seventh at 5881; each comes as pale vapour in its outline and its glass clears after; the row is whole at 5897. What my eye finds wrong: the vapour is a pale flat shape brighter than the glass it becomes, so the three dark bodies (the two storm clouds and the rain cloud) grow dimmer as they form and end as faint outlines on the dark water; the row does not fill from one side, the left end comes eight frames after its neighbour (5878 after 5870) because the frame's edge cuts it until then.
+
+The gate. Whole on `1adaffab`, over tree 33 `15535296`, ended 7:08 AM MT: typecheck 0; vitest 234 files passed and 1 skipped, 3033 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 646 files, 13853 kB; determinism pass on the three sizes. Tree 33 `03f5c4b3` was merged after it, clean (the water's far patch, the sky's shut deck, the frame's type blocks for the shade); on the merged head: typecheck 0 and 22 files of vitest, 431 tests passed, the stage's own and the ones the merge brought. The pictures above are of `1adaffab`, before that merge. Main last gated on `aa7fef9f`; `be175fc6` over it brings files under `kit/` and `out/` only. The page tests run alone on the build of `1adaffab`: `tests/address-view.mjs` PASSED; `tests/closeup-share.mjs` was stopped after the first of its seven addresses (ok) to draw the strip inside the hour, and `tests/standin-type.mjs` (fog, Desktop) had not run at this stamp; both run after it and their results go to the lead.
+
+## 34. Storm's slab, one box with its lie per layout; iPhone's own three boxes (Dec 6, 2026, 8:01 AM MT; the lead's rulings 1 and 4 of 7:35 AM MT)
+
+Ruling 1, the slab. ONE box on the three layouts (rigid glass, SP35): 11.367 m wide by 3.40 m deep, 0.03 m thick. Its lie, where it is placed and how far it is turned, is the layout's own, as a camera is (`SLAB_ROWS` and `slabLie` in `src/scenes/storm/`). On each layout the NEAR edge of the top face is laid on that layout's approved 13 by turn and place alone: two rows, at the frame's left and right columns, give the turn and the distance exactly. The far edge is what the one box then gives. The depth is one number, fitted by least squares to the far edge's four rows on Desktop and iPad (the layouts that share the make), to a centimetre; `tests/map-slab.test.ts` holds it there.
+
+The rows are MEASURED with a grid on the approved 13 Storm of each layout at full size, CSS px: Desktop about 3 px either way, iPad about 4, iPhone about 6 (its near edge is the map's broken coast; the row is a line laid through it). The far edge is in haze on all three and half behind the sculpture: about 6 px either way. Main is `ace7ac11`; the head before is `9d0198fa`, in tree 33 `8ede54cc`. Rows are given as left edge / right edge of the frame.
+
+| Near edge, rows | approved | main | head before | mine | miss |
+|---|---|---|---|---|---|
+| Desktop | 649 / 748 | 867.8 / 915.0 (under the frame, 792 tall) | 647.4 / 749.0 | 649.0 / 748.0 | 0 by turn and place |
+| iPad | 608 / 692 | 673.6 / 690.2 | 596.4 / 641.4 | 608.0 / 692.0 | 0 by turn and place |
+| iPhone | 641 / 671 | 607.3 / 613.0 | 559.0 / 573.9 | 641.0 / 671.0 | 0 by turn and place |
+
+| Far edge, rows | approved | main | head before | mine | the far edge's residue |
+|---|---|---|---|---|---|
+| Desktop | 447 / 482 | 525.5 / 538.5 | 453.7 / 477.3 | 439.0 / 456.1 | 8.0 high / 25.9 high |
+| iPad | 422 / 458 | 526.8 / 534.4 | 469.1 / 485.0 (worked from the head's box) | 449.1 / 469.0 | 27.1 low / 11.0 low |
+| iPhone | 426 / 423 | 500.3 / 502.7 | 467.1 / 471.8 | 459.6 / 464.5 | 33.6 low / 41.5 low |
+
+| The lie | Desktop | iPad | iPhone |
+|---|---|---|---|
+| turn about the upright, degrees | 13.14 | 21.05 | 16.53 |
+| near edge in front of the axis, m | 0.329 | 0.513 | 0.764 |
+| far edge behind the axis, m | 3.162 | 3.130 | 2.783 |
+
+- iPad's near edge comes onto its picture by turn and place alone (inside the lead's 10 px: 0 by the fit, about 4 by the reading). No second box.
+- The residue is the far edge's alone and has two causes, both the picture's. The pictures' far edges are not parallel to their near edges as one box's must be: on iPad the picture's far edge stands 22 px under the horizon at the left, which a box turned by its near edge cannot reach. And the pictures do not agree on a depth: fitted alone, Desktop asks for 2.35 m (its far edge then 7.0 low / 5.0 high), iPad for 5.23 m, iPhone for more than 6 m (its picture's far edge is on the horizon, row 424). At 2.35 m iPad's far edge would stand 42.3 / 32.3 px low; the one fit of 3.40 m holds the worst of Desktop and iPad to 27.1 px. `SLAB_DEPTH_M` and `SLAB_DEPTH_FITTED_ON` are the two settings to change if Desktop's own depth is wanted.
+- iPhone takes the same box. Its own depth would buy about 15 px of its far edge for a second make of the slab; not taken.
+- Ruling 2 (the slab's lines over the tower) and ruling 3 (the rain wider than the base, fault 113): not touched.
+
+Ruling 4, iPhone's own three boxes. `SCULPTURE_BOXES` is by layout: Desktop and iPad share `SCULPTURE_MAKE_WIDE` (unchanged), iPhone has `SCULPTURE_MAKE_IPHONE`. MEASURED on iPhone 13 Storm and iPhone 14 Warning at full size with a grid, about 4 px either way; the cloud is the same on both, on the same rows, and the sheet cuts 14 from row 375.
+
+| iPhone, CSS px | approved 13 and 14 | main | head before | mine |
+|---|---|---|---|---|
+| the top's rows | 234 (crown 232) to about 320 | one box, 237 to 511 | 237 to 314 | 237 to 323 |
+| the top's columns | 22 to 290 | 22 to 290 | 22 to 290 | 22 to 290 |
+| the tower's rows | about 320 to 486 | none | 314 to 485 | 323 to 488 |
+| the tower's width | 95 at its head, 80 at its waist, 61 at its foot | 268 | 80 | 80 |
+| the base's rows | 485 to 507 | none | 485 to 511 | 488 to 511 |
+| the base's width | 106 (101 to 207) | none | 108 | 106 |
+
+- A correction of my own words of 7:27 AM MT ("the tower is thin there"): measured now, it is not. The phone's cloud has nearly Desktop's shares; the head before already stood within 9 px of it. What makes Warning read as a low wide mushroom is the sheet, which cuts the picture at row 375 and leaves the top and the tower's head, where the tower is at its widest (95 px against the box's 80). The make now has the top's under side 9 px lower and the tower shorter by that; a box cannot taper, so the tower's width stays the mean of head, waist and foot.
+- `parts/PARTS.json`, the row `storm-sculpture`: its words now say three boxes, one make on Desktop and iPad and iPhone's own (by hand; the hash is not changed).
+
+What my eye finds wrong first (Desktop Storm, iPad Storm and iPhone Warning, the judged stills, each beside its approved picture and the still of tree 33 `8ede54cc`; iPhone Storm too, which is not a judged still, because the sheet hides the slab on Warning; looks under `out/looks/stage/`).
+- The far edge. On Desktop it now stands higher than the picture's at the right (26 px) where the head before stood within 7: the price of one depth for Desktop and iPad. On iPad it stands 27 px low at the left, on iPhone 34 to 42 px low: the phone's picture runs its slab to the horizon and the box stops short of it. The slab is flat green to a hard far edge where the pictures' far edge melts into haze, so the miss is easier to see than it will be.
+- The near edge is right on the three, and on iPad and iPhone the change is large: the slab now fills the lower frame as the pictures have it (the head before had iPhone's near edge at rows 559 to 574, the picture 641 to 671). On iPhone the edge is one straight line where the picture has the map's broken coast.
+- iPhone's boxes: the change is small, 9 px at the top's under side; on Warning it is hard to find.
+- Not mine and still seen: the sky and the water near black (fault 116); the rain wider than the base (fault 113); two thin lines of the slab across the tower (ruling 2, left).
+
+The Map's dot fit on the fields' projection (the lead's order of 7:54 AM MT, D287 N1; sent 8:00 AM MT). MEASURED, computed, not read on a render: the 22 dots of `tests/map-cities.test.ts` through the config's cameras, pitch 60; Lambert conformal on a sphere, one standard parallel 38.5 N, about 97.5 W (the fields' `meta.json`); Desktop and iPad give the shared numbers, each layout its own share and place, iPhone with the Texas tip at a fifth of a dot's weight. The same script gives D152's Albers back (turn 4.92, depth share 0.7245; worst 4.3, 5.1, 6.0). Nothing is built on either set; `src/scenes/map/chips.ts` is not touched.
+
+| Worst dot, px (the bar: 22 within 6) | Desktop | iPad | iPhone | dots over 6 |
+|---|---|---|---|---|
+| Albers, D152, in the build | 4.3 Miami | 5.1 Miami | 6.0 Denver | 0 |
+| A. the fields' Lambert, free as ordered (turn, share, place, depth share) | 19.4 Miami | 10.8 Seattle | 1.3 Denver | 15 |
+| C. A with one more free number, the line the squash runs along | 5.4 Miami | 4.0 Miami | 6.3 Denver | 1 |
+| C with the Texas tip at no weight on iPhone | 5.4 | 4.0 | 5.6 Denver | 0 |
+| D. the fields' Lambert with no squash | 60.4 Miami | 54.2 Miami | 8.0 Denver | 20 |
+
+- A: turn -1.34 degrees, depth share 0.7301; shares 0.954, 0.969, 0.750; Denver's place (x, z) 0.030, 0.029; 0.030, 0.073; 0.006, 0.036.
+- C: a turn of -8.16 degrees in the grid's plane, the squash 0.7302 north to south, a turn of 5.43 degrees on the stage; shares 0.967, 0.984, 0.734; Denver 0.036, 0.031; 0.032, 0.077; 0.018, 0.038.
+- Why A misses: on a conic a change of the central meridian is a turn about the cone's tip made before the squash; D152's fit had it free (Albers' meridian went to 84.76 W) and the fields' meridian is fixed. C gives that turn back. Under C a cell of the fields is a parallelogram on the slab; no field is sampled twice. The lead rules.
+
+Still open: the Map's items a, b, c (their wording is owed by the lead from the chat's record, D286; the stage does not rebuild them from memory); the shade's proof now that the sky's drawer reads the handed blocks (tree 33 `4c9b9b72` brought it; not run by the stage yet); `tests/standin-type.mjs` on every kind and size.
+
+The gate. Whole on `12a38b6c`, over tree 33 `8ede54cc` and main `ace7ac11`, ended 7:58 AM MT: typecheck 0; vitest 239 files passed and 1 skipped, 3078 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 646 files, 13861 kB; determinism pass. Tree 33 `4c9b9b72` was merged after it, clean (the rain's, the family's, the small icons' and the sky's heads); on the merged head: typecheck 0 and 22 files of vitest, 267 tests passed, the stage's own and the ones the merge brought. The pictures are of `12a38b6c`, before that merge. Main last gated on: `ace7ac11`.
+
+
+## 35. The Map's land in the fields' own projection: set C, one function (Dec 6, 2026, 8:40 AM MT; the lead's ruling of 8:02 AM MT, D287 g and N1)
+
+What is built. The land lies in the fields' own Lambert conformal conic (one standard parallel 38.5 N, central meridian 97.5 W, on a sphere; `tests/map-cities.test.ts` holds the two numbers to the shipped `data/showcase/day/fields/rain/meta.json`), laid on the slab by a turn in the grid's plane, a squash, a turn on the stage, then each layout's place. D152's Albers numbers left (standard parallels 29.5 and 45.5 about 84.76 W, depth share 0.7245, turn 4.92 degrees, shares 0.952, 0.969, 0.722).
+
+The numbers, stated ONCE: `LAND_LAY` in `src/scenes/map/settings.ts`. The land's builder, the fields, the dots and the cells read them there.
+
+| `LAND_LAY` | value |
+|---|---|
+| `standardParallelDeg`, `centralLongitudeDeg` | 38.5, -97.5 |
+| `gridTurnDeg` (in the grid's plane, before the squash) | -8.16 |
+| `depthShare` (the squash, north to south after that turn) | 0.7302 |
+| `stageTurnDeg` (about the upright, after the squash) | 5.43 |
+| `layouts.desktop` `widthShare`, `denverX`, `denverZ` | 0.9666, 0.0359, 0.031 |
+| `layouts.ipad` | 0.9838, 0.032, 0.077 |
+| `layouts.iphone` | 0.7266, 0.0168, 0.0396 |
+
+The functions, in `src/scenes/map/chips.ts`:
+
+- `mapGroundOfPlane(config, layout, planeEast, planeNorth)`: THE ONE FUNCTION. A point of the grid's plane, plain (east and north of the point 38.5 N, 97.5 W on a sphere of radius 1, so the fields' metres over their `earthRadiusMetres` 6371229; no squash and no turn on the caller's side), to `[x, y, z]` metres of the layout's stage on the slab's top face.
+- `gridPlane(latDeg, lonDeg)`: that plane's point of a place on the earth. `mapGround(config, layout, latDeg, lonDeg)` is the two together; the dots, the slab's box, the view and the storm's point read it.
+- MEASURED: the fields' first point (south-west) stands at -2,697,520 m east and -1,587,306 m north of 38.5 N, 97.5 W (a test holds it within a cell of half the grid). The rain field read through this projection at the storm's own point (33.77, -84.30) gives 38.0 mm/h at 01:40 UTC, of a highest 40.0 in the whole field: the storm's cell is under the storm's point.
+
+The fit (MEASURED, by least squares through the config's cameras at pitch 60, on the dots of approved Desktop 09, iPad 09 and iPhone 09; the bar is 22 dots within 6 px). Main is `2dad7943`; the head before is `05f4a68f`, in tree 33 as `24ae99d2`.
+
+| Worst dot, px | approved | main and the head before (Albers) | mine (set C) |
+|---|---|---|---|
+| Desktop | the dot itself | 4.20 Miami | 5.45 Miami |
+| iPad | the dot itself | 5.18 Miami | 4.04 Miami |
+| iPhone | the dot itself | 5.87 Denver | 5.96 Denver |
+| Atlanta's storm dot, Desktop | the lilac dot | 2.2 | 2.5 |
+| Atlanta's storm dot, iPad (over the bar, named since D150) | the lilac dot | 11.1 | 11.2 |
+
+- THE TEXAS TIP on iPhone (25.95, -97.15 against 346, 691): weight 0.14 of a dot's, the highest to a hundredth that leaves all 22 within 6 px (0.15 gives 6.004; 0.145 gives 5.979). iPhone's share 0.7266. The tip lands at 331.6, 671.5: 24.2 px off its point.
+- The slab's box, fitted again on the new rim: turn -1.1 degrees (was -1.2), 3.161 by 1.389 m (was 3.213 by 1.401), the rectangle that holds the land's rim.
+
+| The slab's far edge, row | approved 09 (MOTION 12.7) | main and the head before | mine |
+|---|---|---|---|
+| Desktop, left to right | 241 | 242.0 to 258.1 | 241.7 to 256.3 |
+| iPad | 272 | 270.9 to 287.8 | 270.5 to 286.0 |
+| iPhone, frame's left and right | 301 and 337 | 296.1 and 302.6 | 296.9 and 302.8 |
+
+DECISIONS.
+
+- The config's width, `camera.map.slabWidthM` 3.0, is coast to coast along the grid's own east, before the turn and the squash (Cape Alava to West Quoddy Head). On the slab the straight line between the two capes is then 2.977 m. The other reading (3.0 on the slab itself) is the same picture with every share divided by 1.0079; the first is taken because the land is baked in the grid and its builder measures there.
+- Four decimals in `LAND_LAY`, not three: three move the worst dot by up to 0.4 px and iPhone's over the bar.
+- One pinned line of the values' test changed, by the lead's leave of 8:18 AM MT: `tests/values-map-chips.test.ts`, the iPhone cloud map's chips at the stage's opening view. Under C iPhone's points in the frame move 0.3 px (Albuquerque) to 2.1 px (Nampa); Phoenix 43.9, 522.6 to 45.0, 521.8, 1.4 px (the 8:16 mail's "0 to 1.6 px" was wrong and is corrected here and in the test's note). Phoenix's chip, right of its dot, met ALBUQUERQUE's chip: the room between the two bodies was 8.60 px and is 7.71 px, against the rule's 8 (`CHIP_CLEAR`, `src/ui/screens/group3/chips.tsx`); left of its dot it stands over the left margin. So Phoenix is left out and San Antonio takes the fifth place. A list that turns on 0.9 px. The rule is not touched.
+
+What my eye finds wrong, first (the sheets: `out/looks/stage/Weather App - Stage Map land in the fields Lambert approved before after desktop ipad - 1971.jpg` and `... iPhone Map land in the fields Lambert approved before after - 1187.jpg`).
+
+- Before and after can hardly be told apart, and that is the finding: the slab is still a flat green box where the pictures have a lit land of glass with a coast, a sea round it and haze at its far edge. C moves the anchors' points by 0.3 to 1.4 px on Desktop and iPad and by 0.3 to 2.1 px inside iPhone's frame (MEASURED) and makes the box 5 cm narrower; nothing a visitor would name.
+- Desktop: the rain cloud is a grey box, the storm a purple ellipse without its cloud, no rain's light on the glass. iPad: the slab's east end still leaves the frame at the right where the picture's Maine is inside it. iPhone: the box's far edge is a hard line 34 px above where the picture's coast meets the frame's right; the chips name Phoenix and Dallas where the picture names Boise, Albuquerque and El Paso (the values' rule, not the stage's).
+- The judged stills (drawn from the build of `477457dc`, which differs from the gated head by one test line): Desktop `ccd2d008` to `16773737`, iPad `0f26065e` to `3d1a8e8b`, iPhone `14c16a3d` to `cda4dbb1`; the close-up `f200b822` the same bytes.
+
+The lead's four small asks.
+
+1. `storm.curtain`'s rate. NO value of the storm states a rate: the storm's values are `storm.city`, `place`, `state`, `event`, `until`, `untilTime`, `lat`, `lon`, `dir`, `speed`, `toward`, `gust`, `wind`, `hail`, `top` (MEASURED by a search of `src/`). `rateMmH` is NOT set; the lead rules. What could give it: (i) the kit's own source, MOTION 2.2 line 189 and DATA 4.4, "the map's rain field at the place": at the storm's point the shipped field reads 38.0 mm/h at 01:40 UTC (MEASURED above), but the stage is handed values, not fields, so it needs a value (say `storm.rain`) from the data's builder; (ii) `kinds.thunderstorm.rateMmH`, 15, a key that exists (MOTION 8.3 calls the sculpture a relative of `thunderstorm`), which the stage can read today; (iii) the kind in view's own rate, which is `rainbow`'s 1.5 on the showcase day and is Denver's air, not Atlanta's.
+2. Sunny's two thin pale corners low in the sky: the stage's own stand-in, the object `world.horizon-cloud` of the part `sunny-horizon-cloud` (MOTION 3.1's cumulus on the horizon; `parts/PARTS.json` names it a stand-in). It is staged far away, 60 degrees wide and 3 degrees tall with its foot on the horizon, and a far part is drawn thin: its box's corners alone, at a quarter of whole (`THIN_SEEN_SHARES`). MEASURED on the judged Desktop still: the left corner's ticks at x 68, rows 437 and 490, which is 604 px left of the sculpture's axis, the 30 degrees of the box's half width. They leave when the part is built; until then they stay, as a named stand-in's lines.
+3. The Map's a, b, c. The stage does not hold their wording: it was never written into this sheet, and D283 c says only "the Map's staging a, b, c accepted". Nothing is built on them. Three offers, new, in one line each, for the lead to take or leave: (a) the land hangs in place of the box `map-slab` when its first head is taken, laid by `mapGroundOfPlane`, and the box stays only as the glass under it; (b) the storm's cell stands at the storm's own point (`storm.lat`, `storm.lon`) on the rain layer alone (D287's D8) in place of the purple ellipse; (c) the layer's clouds stand at the showcase cloud's 0.60 m (D287's D5) on the points `mapGround` gives.
+4. `12a38b6c` with its sheet and looks was pushed as `05f4a68f` at 8:02 AM MT.
+
+The shade's proof (the lead's mail of 8:05 AM MT). `setSkyShade` of `src/world/sky/index.ts` has no caller in `src/` (MEASURED by a search on `477457dc`), and nothing under `src/world/` reads the frame's `shade`. One run, MEASURED: `477457dc` built twice, plain and with the frame's shade handed as null; four judged stills, the same bytes in both: sunny Desktop `a752b981`, sunny iPhone `86e7f8a0`, hot Desktop `97cefae9` (three kinds of `look.shade.kinds`), rainbow Desktop `032b1d6a`. So no still changes with the shade; the proof of a shade seen is owed when a drawer calls it.
+
+The plates' height (the lead's ask of 8:27 AM MT; no change made, the lead rules). MEASURED on the judged Desktop Now still (rainbow, frame 240, the build of `477457dc` over tree 33 `24ae99d2`, so before the family's `2fa46236`) against approved Desktop 01, both at full size: luminance down a column 8 CSS px wide, 22 px left of each plate's middle (clear of the icon's reflection), read to half a px.
+
+| Rows, CSS px | approved FRI | mine FRI | approved SAT | mine SAT |
+|---|---|---|---|---|
+| The rim's top line (the far rim) | 634.25 | 631.5 | 633.5 | 631.5 |
+| The near rim: the picture's dark groove begins; ours, the tube's bright line | 652.0 | 651.0 | 651.5 | 651.0 |
+| The water line (the wall's foot) | 667.5 | 667.75 | 666.75 | 667.5 |
+| Rim's top line to the water line | 33.25 | 36.25 | 33.25 | 36.0 |
+| Near rim to the water line (the wall as seen) | 15.5 | 16.75 | 15.25 | 16.5 |
+| A lit band under the water line, to | none (8 to 25 of 255 there) | 679.5 (30 to 60 of 255) | none | 678.5 |
+
+- By the lead's measure (rim's top line to the water line) ours stand 3 px taller than the picture's, 9%, not twice. The FOOT is on the picture's within 0.25 px (FRI) and 0.75 px (SAT) at `PLATE_THICK_SHARE` 0.15: the ruling of 3:31 AM MT reads right. A share of 0.141 would put SAT's foot on the picture's row and FRI's 0.5 px high; that is inside the reading's half px, so 0.15 gives the picture's.
+- The 3 px are at the TOP: the far rim's line stands 2.0 to 2.75 px higher than the picture's. That is the family's rim tube over the top face, not the wall.
+- What reads as twice as tall is UNDER the water line: a band 11 to 12 px tall, about as bright as the wall (30 to 60 against the wall's 55 to 65) and with the wall's own lines, where the picture's water is near black. The eye adds it to the wall: 16.75 + 11.75 = 28.5 px against the picture's 15.5, 1.8 times. Its edge is stepped, as a picture drawn at a lower resolution is; so it reads as the water's image of the plate (fault 107's mend), not the plate's body. On the tree this was measured on it could not be told which; the next paragraph settles it.
+- SETTLED by the water's mend, MEASURED on the merged head `4d3cf1f1` (tree 33 `89d46188`, the water's `d62da600`: a plate's tight image near black), the same still (`bdba08e0`, was `032b1d6a`), the same columns: the rows under the water line, 669 to 679.5, read 9 to 19 of 255 (FRI) and 8 to 24 (SAT) where they read 28 to 60 and 22 to 70 before and the picture reads 9 to 22 and 12 to 21. So the band was the water's image of the plate, not the plate's body, and it is gone; the rim's top line, the near rim and the water line stand on the same rows as before (631.5, 651.0, 667.75 and 667.5). The wall as seen is now 16.75 px against the picture's 15.5, and the plates no longer read twice as tall. The wall's own rows 654 to 663.5 darkened too (FRI: 50 to 87 of 255 down to 39 to 57), since the water shows through the glass.
+- What my eye still finds wrong after it: our wall is a straight upright band with a fat round tube on top and a bright line at each end of it; the picture's edge is one rounded lip that curves in toward the water, with no bright foot line. Our top face is 19.5 px deep from far rim to near rim against the picture's 17.75. Those are the plate's drawing (the family's), not the share.
+- Also seen: ours brackets the wall with two bright lines (the tube's, 174 of 255, and the foot's, 165 to 173); the picture's wall starts under a dark groove and has no bright foot line.
+
+Noted, not built (the lead's mail of 8:24 AM MT): D9 of `kit/sheets/thunderstorm.md`, the Storm sculpture's lightning, is the stage's pair: on the showcase day and in capture 8 `lightning.strike` a schedule on seeded beats, never two within 3 beats, and `lightning.glow` 8 a schedule; live, by the block's own `flashRate` a minute and none when the block gives none. It rides with `rateMmH` on `storm.curtain`, when the bolt has a builder.
+
+Owed, NOT RUN: the land's rim and MOTION 12.7's ends under C, when the land's first head hangs; `tests/standin-type.mjs` on every kind and size; Atlanta's storm dot on iPad (11.2 px).
+
+The gate. MEASURED: the whole gate on `7ceb1726` (over tree 33 `24ae99d2` and main `2dad7943`) ended 0 at 8:35 AM MT: typecheck passed; vitest 243 files passed and 1 skipped, 3101 tests passed, 13 expected fail, 15 skipped, 35 todo; the node tests 82 of 82; the build 646 files, 13874 kB; determinism passed on the three sizes. The first gate, on `477457dc`, ended 1 at 8:15 AM MT on the one pinned line of `tests/values-map-chips.test.ts`, mended by the lead's leave of 8:18 AM MT as a commit of its own. After the gate, tree 33 `89d46188` (the family's `2fa46236` and the water's `d62da600`: files of the family and the water, their tests, one line of `src/world/pipeline.ts`, rows of `parts/PARTS.json`) and main `707bc630` (files under `out/status/` only) merged clean as `4d3cf1f1`. On `4d3cf1f1`, MEASURED: typecheck passed; 18 test files, 173 tests passed (the Map's, the stage's, the stand-ins', the values' map, the water's plate tests, the pitched view); the build passed; the judged Map stills Desktop `16773737` and iPhone `cda4dbb1` are the same bytes as before the merge. The whole gate was NOT RUN on the merged head: by the lead's words of 8:27 and 8:35 AM MT the gate on `7ceb1726` stands, since nothing of the stage's touches the family's or the water's files.
+
+Looks. The two sheets of the spread's Map still (`... spread map judged still approved over ours desktop - 1408.jpg` and `... spread map full size crops approved beside ours desktop - 1408.jpg`) left for the two above; eight JPEGs kept. The plates' crop sheet (approved, before, now; FRI and SAT at four times full size) went to the lead with the report and is not in the tree, so that no other look had to leave for it. Main last gated on: `2dad7943`.
+
+## 36. The curtain's rate, the storm's cell at the pictures' size, fault 118's findings, Atlanta's dot on iPad (Dec 6, 2026, 9:14 AM MT; the lead's rulings of 8:43 AM MT)
+
+What my own eye finds wrong first, on the look `out/looks/stage/Weather App - Stage Map storm cell at the pictures size approved before now desktop ipad - 1900.jpg`: the cell is a flat lilac disc about half as tall as the pictures' cloud (the stand-in draws a round part flat on its box's upright plane, and the Map's camera looks 60 degrees down); it stands 8 px right of the picture's cloud on Desktop and 7 px left on iPad (one make and one place on two pictures); it covers the ground where the picture has the bolt and the light patch. It is a named stand-in and is not dressed up.
+
+1. THE CURTAIN'S RATE (ruling 1). `values.rateMmH` on `storm.curtain` is `kinds.thunderstorm.rateMmH` (15; it drew 1.5, the list rate), by `CURTAIN_RATE_KIND` in `src/scenes/storm/settings.ts`, named there as a STAND-IN for the kit's own (MOTION 2.2 line 189, DATA 4.4: the map's rain field at the storm's point, 38.0 mm/h at the showcase moment, by a value `storm.rain` that no builder gives yet). A test in `tests/map-slab.test.ts` holds it to the config. MEASURED: Storm's two judged stills are the same picture before and after (Desktop `73d11cd1`, iPad `faefe392`, frame 240): no pixel of mine reads the rate; the rain's builder's draw does when it stands in that box (fault 113, its own).
+
+2. THE STORM'S CELL (ruling 3 b). The cell already stood over the storm's own point (`storm.lat`, `storm.lon`: 33.77, -84.30) on the rain layer alone (ruling B of Dec 5). What is built now is its box at the pictures' size and place, MEASURED with a grid on approved Desktop 09 and iPad 09 at full size (about 4 px either way) and FITTED on the two through the config's cameras, one make for both. Numbers in `src/scenes/map/settings.ts`: `CELL_WIDTH_SHARE` 1.05 of the cloud's width (was 0.6), `CELL_HEIGHT_SHARE` 0.45 (the cloud's own; was 0.9), `CELL_DEPTH_SHARE` 0.37 (new; was as deep as wide), `CELL_OVER_CLOUD_SHARE` 0.1 (kept: the middle 0.315 m over its point), `CELL_LEFT_M` 0.195 (new: the pictures draw the cloud up and to the LEFT of its dot, and a body raised straight over a point right of the camera's axis is seen up and to the right). ONE storm is all the pictures show; the split of height and depth is STATED (one view cannot tell them apart). A test in `tests/map-cells.test.ts` holds the box to the pictures within 9 px.
+
+| The storm's cloud, CSS px | approved 09 | main and the head before (`0ca6930a`) | mine (`5c652d39`) |
+|---|---|---|---|
+| Desktop, middle | 925, 446 | 1012, 444.5 | 933, 445 |
+| Desktop, width | 245 | 153 | 254.5 drawn (252 the box) |
+| Desktop, height as seen | 92 | 59 drawn | 51.5 drawn (98.6 a round body in the box) |
+| iPad, middle | 842, 482 | 909.5, 480 | 835, 480.5 |
+| iPad, width | 245 | 140 | 239 drawn (238 the box) |
+| iPad, height as seen | 100 | 56 drawn | 49 drawn (93.3 a round body in the box) |
+
+The drawn numbers are MEASURED on the stills (the lilac body's bounds, Desktop at frame 120 and iPad on the rain layer at frame 120; the stand-in bobs a little, so a pixel or two either way); the box's are worked through the camera. NOT DONE and offered: the stand-in drawing `storm-cells` with its own depth (one name in `src/world/standin/settings.ts`), which would show the box's 98.6 and 93.3 px; I told the lead at 8:51 the drawing stays untouched, so it stays until a word.
+
+3. FAULT 118, the Map's frame near black and flat (ruling 4; sent 8:51 AM MT with one sheet, slab off). The Map's frame is lit by Denver (39.74 N, 104.99 W) at the showcase moment (7:42 PM MDT June 18): the sun 7.54 degrees up at azimuth 294.4, the camera heading 332 and pitched 60, so the sun is 37.6 degrees left and ahead. MEASURED with the slab off: one colour, 7, 14, 28 of 255 (luminance 13.6, spread 0.6), the same on three sizes; approved 09's sea runs from luminance 16 (right middle) to 74 (upper left), spread 3.5 to 27. The water draws `uDeep * (1 - Fs) + sky * Fs`; under this camera the view's cosine is 0.50 to 0.99, Fresnel 2.0% to 5.2%, so the frame is the deep colour. Trials (scratch builds, not kept): the steep fall off moves the frame 0.2 of 255; a whole mirror gives 1, 9, 36 (luminance 8.5 to 11, spread about 1), where the same mirror on Now reads 25 to 115. WHOSE: the place and the light are mine and are not a cause; the water's draw under a steep camera is the whole cause (no lit relief seen from above); the sky's dusk share is not a cause (UNKNOWN whether the blue overhead is right).
+
+4. ATLANTA'S STORM DOT ON iPAD, 11.2 px (ruling 5, first). MEASURED: it is the pictures', not the land's lay. The day's storm point lands 2.0 px right and 1.5 above the lilac dot on Desktop 09 and 11.1 px left and 1.5 above on iPad 09. The land's own miss round it is small and of the other sign: Miami +5.3 px (Desktop) and -3.6 (iPad), New York -3.9 and +2.7, Chicago -2.0 and +1.7, which between them leave about +1 and -1 px at Atlanta. Against Chicago's dot the picture's CLOUD stands the same on both (64.5 px right; 74.5 and 77.5 below), and the picture's DOT stands 101 px right on Desktop and 110.5 on iPad: iPad 09 paints the dot about 9 px (0.45 degrees of longitude) farther east on the same land. Through the land's lay the two dots read 33.70, -84.41 (Desktop: the city of Atlanta itself, 33.75, -84.39) and 33.63, -83.82 (iPad). The other three iPad pictures agree with Desktop: the CITY's dot of Atlanta on iPad 10, 11 and 12, carried to 09's land by the other cities' shift, stands at about 875.5, 539, where ours stands at 875.1, 535.0, so iPad 09's lilac dot is about 12 px east of the city where Desktop 09's is on it. One land and one value cannot be near both; nothing is changed, and iPad's bar stays at 12 px, named, in `tests/map-cities.test.ts`. The only mends are a point per layout (against the one function) or a point between the two (6.6 and 6.6 px, the table the lead took out): neither is offered.
+
+5. ACCEPTED AND CARRIED (no change): the plates 9% taller, `PLATE_THICK_SHARE` 0.15 stands (D288 d); `sunny`'s two pale corners are the stand-in `sunny-horizon-cloud` showing.
+
+6. THE GATE. Whole, on `211be8c8` (this head without this sheet, the look and the merge of tree 33's `0695a143`; it holds tree 33's `e5d6fa18` and main `c57357ea`): ended 9:13 AM MT, 0: typecheck 0; vitest 247 files passed and 1 skipped, 3135 tests passed, 13 expected fail, 15 skipped, 35 todo; node 82 of 82; build ok, 646 files, 13882 kB; determinism pass. Tree 33 `0695a143` (the vapour's `067b7979` and the small icons' `d902be54`; nothing under the stage's ground) was merged after it, clean (`77d67b1c`); on the merged head: typecheck 0 and 8 files of vitest, 116 tests passed (the Map's cells, slab and cities, the stage, the touch, the stand-ins, the close view's share). Main last gated on `c57357ea`. The Map's and Storm's stills above are of `5c652d39`, before tree 33's `e5d6fa18` brought the sky's new head.
+
+7. THE SPREAD, my part, the Map's next still: iPad (`layer=temperature`, frame 360) beside approved iPad 10, whole and at full size (sent with the report; not kept in `out/looks/stage/`, eight are held). What my eye finds wrong, all three named and none new: the country is a green box where the picture has lit glass in the temperature's colours (the stand-in `map-slab`, till the land hangs), and the box's near right corner runs out of the frame where the picture's land ends at about x 1092; the sea round it is flat near black where the picture's is lit dusk water (fault 118, the water's); every dot stands 8 to 11 px right of and about 15 px below the picture's (Denver 448.5, 439 against 440.5, 423.5), which is the pictures' own difference (09 rules the iPad Map, the lead's ruling of Dec 5, 6:02 PM MT). No cloud and no cell stand on Temperature, as the picture. Nothing changed for it.
+
+LEFT, in the lead's order: the trial of the week row's window at 24 and 32 film frames (the lead's order of 9:06 AM MT; trial only, no head; running at this stamp); the land's rim and MOTION 12.7's ends under C when the land hangs; `tests/standin-type.mjs` on every kind and size (NOT RUN yet); the spread's next still after this one. Owed besides: the land in place of `map-slab` when the lead takes its first head; the layer's clouds (offer c) with the Map's layers; D9 of `kit/sheets/thunderstorm.md` (the Storm sculpture's lightning) when the bolt has a builder.

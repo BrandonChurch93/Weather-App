@@ -25,14 +25,32 @@ export const VAPOUR = {
   // THE MARCH'S COST. boundPad: the lobes' balls are taken this many smooth-join widths larger when the ray's stretch
   // inside them is found (the join bulges past the balls). lightHoldM: 0.03 finds the shade toward the light at every
   // step (METHOD part 2); above 0 the six steps are taken once and held for this length of the ray. stopLight: the
-  // march stops when less than this share of the light comes through.
+  // march stops when less than this share of the light comes through, and the cover is counted from it: a body the
+  // march stopped in lets nothing through (order of 5:14 AM, Dec 6: no rain and no bow inside the hollow).
   boundPad: 1, lightHoldM: 0.0, stopLight: 0.07,
+  // lightBodyFrom, lightBodyTo, lightOneAtM, lightOneLenM (ruling of 7:24 AM, Dec 6: the line for the cost). The
+  // light by the sample's own density: from lightBodyTo up the six steps toward the light; under lightBodyFrom one
+  // long step, a single read lightOneAtM toward the light that counts for lightOneLenM of the way; between the two a
+  // blend, and neither is read where its share is nothing. lightBodyTo 0: the six steps everywhere, the lines not
+  // written.
+  lightBodyFrom: 0.03, lightBodyTo: 0.07, lightOneAtM: 0.05, lightOneLenM: 0.06,
+  // shadeNear, shadeNearAt (ruling 4 of 6:24 AM and of 7:24 AM, Dec 6): two of the six steps, from the step
+  // shadeNearAt on (0: the reads 1 cm and 4.5 cm toward the light, a thread's own size; 1: 4.5 cm and 10 cm, a
+  // head's), count for shadeNear more, so a body is lit on the side toward the light and shaded on the side away
+  // from it: shade inside the mass, by where the light lies. shadeNear 0: the six steps as they stood. Read only
+  // where the six steps are (lightBodyTo over 0).
+  shadeNear: 1.0, shadeNearAt: 0,
+  // windShade (ruling 2 of 7:24 AM, Dec 6: the dots' mend is in the field): the share of the curls' winding that the
+  // light's own read of the body takes. 1: wound as the body is. 0: the light reads the body before it is wound.
+  // MEASURED by stills with the march's offset off (8:08 AM, Dec 6): at 1 fine parallel rings stand round the eyes,
+  // at 0 they are gone. It does NOT end the dots: those are the offset on the long step (see jitterShare).
+  windShade: 0.0,
   // longStepM, thinRamp, thickRamp: outside the hollow, and where the CARRIED body's share (after its ramp) is under
   // thinRamp in both phases, a step is longStepM long where the steps are shorter than that, and counts for that
   // length: 3 steps of capture's 96, 1.5 of desktop's 48, iPad's own step. From thinRamp up to thickRamp the step
   // shortens evenly to the march's own (ruling D136 item 4: the veils and the thin right are smooth, by veilEven and
   // veilSoft, so they need no short steps; the thick body, where the threads are, keeps every step).
-  longStepM: 0.0105, thinRamp: 0.05, thickRamp: 0.45,
+  longStepM: 0.0105, thinRamp: 0.3, thickRamp: 0.7,
   // thinRampHalf, thickRampHalf: the same two where the march is drawn at half size (the drawer of the small target
   // defines VAPOUR_HALF in the text): the long step ends as soon as there is any body, so the veil is marched in
   // short steps and the wisps' edges lose their dither. Paid for by the half size. At full size nothing reads them.
@@ -50,7 +68,7 @@ export const VAPOUR = {
   massMid: [0.0, 0.5, 0.0], massHalf: [0.5, 0.5, 0.5],
   levelMid: 0.75, levelSlope: 0.05, levelBump: 0.4, levelBand: 0.25,
   rightShare: 1.4, rightFrom: -0.6, rightTo: 0.3,
-  floorMore: 0.2, // the body is this much fuller at the floor than at its level: densest low
+  floorMore: 1.2, // the body is this much fuller at the floor than at its level: densest low
   bodyMax: 0.6, // the body's fullest share: under 1, so the carried reads cut rolls and hollows all through it, not only at its edge
   veil: 0.285, veilTop: 0.95,
   wallSoftM: 0.02, // the vapour fades over this depth toward the hollow's wall: it never shows a hard edge (MOTION 2.4)
@@ -149,8 +167,18 @@ export const VAPOUR = {
   // jitterShare: the share of a step by which a ray's first step is offset (about its middle). At 1 the offset is the
   // whole step and shows at 4x as a stipple: MEASURED on the shaded edge's box (lab/vapour/stipple-4x.py, a pixel's
   // luma against its four neighbours' mean) 0.85 with it, 0.64 with none, the picture's 0.67. The reads are taken
-  // flat along the ray, so a third of a step still hides the steps.
-  jitterShare: 0.35,
+  // flat along the ray, so a third of a step still hides the steps. 0.35 to 0.15 (fault 102, order of 4:26 AM, Dec 6):
+  // the grain on the lit heads at 2x was this offset, turned every frame. MEASURED on the close-up's box (x 1130 to
+  // 1430, y 560 to 760; a pixel's luma against its 3 by 3 mean): 1.570 at 0.35, 0.867 at 0.15, at no cost in the
+  // draw; frames 240 and 241 differ by more than 2 on 17.2 % of the box. At 0 the steps show as terraced lines; at
+  // 0.15 a few faint soft bands are left by the neck at 4x.
+  // 0.15 to 0 (look i8, 8:15 AM, Dec 6; taken as the mend by the lead's ruling of 8:33 AM): the dots on the threads' edges are this offset on the
+  // LONG step of the thin part (longStepM, three steps), which a thread's wall is always thinner than. MEASURED on
+  // rainbow's close-up, the stipple in the box 1260..1560 x 520..720 (lab/vapour/stipple-4x.py): 2.21 at 0.15, 1.03
+  // at 0.05, 0.66 at 0, and 0.72 at 0.15 with no long step (11,610 ms: twice the line); the picture's 0.87. Without
+  // the offset the steps are not hidden: where a long step passes a wall it does so alike in neighbouring pixels, and
+  // a hairline can stand there. In motion UNKNOWN.
+  jitterShare: 0.0,
   jitterSpread: 0.9, jitterTurns: 297, blueTile: 64,
 
   // THE LIGHT. Only from light(). sunStepM: the first of the six steps toward the sun or moon (they reach 0.38 m, so
@@ -167,8 +195,10 @@ export const VAPOUR = {
   // and the whole body stood evenly lit). DIFFERS FROM THE PHYSICS the same way, and for the same picture.
   // lightLevel 0.8 stands for: four fifths of the sun's climb left out of the way the shade is counted, a NAMED
   // DEPARTURE from the physics (ruling D130), so the body is cream at the sun's end and grey-lavender at the far end.
-  lightBend: 0.85, lightLevel: 0.8,
-  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.22, foldShade: 1.2, threadLift: 0.0, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
+  // lightLevel 0.8 to 0 (trial of 3:03 AM, Dec 6, the lead rules on the picture): the body now stands as heads with
+  // gaps, not a slab, so the path may climb as the sun does: each head is shaded brown on its under side.
+  lightBend: 0.85, lightLevel: 0.0,
+  sunStepM: 0.02, deepLight: 0.2, deepReach: 0.25, skyShade: 0.02, shadeDepth: 0.65, foldShade: 1.2, threadLift: 0.0, threadLow: 0.7, threadHigh: 0.9, // threadLift: FITTED, the share of a fold's shade lifted along the carried read's thin threads (B over threadLow to threadHigh): bright filaments through the folds
   // foldShade: FITTED, a further depth of shade in the gaps (where the larger carried read eats). 3.0 on the thick body of piece 3; 0.6 on the thin one, where the gaps are dark by being empty
   // shadeDepth: FITTED, how much deeper the mass's own shadow counts than its cover: 5 on the thin body, so the side away from the light is in shade though the body is seen through
  
@@ -181,22 +211,35 @@ export const VAPOUR = {
   // its lit rim, so the mean grows with the length: by (length / shadeLenM) to the power shadeBow (at shadeLenM the
   // mean is shadeMean itself). So the lit end stays lit, the middle is half shaded and the far end is in full
   // shadow. FITTED on the thirds.
-  shadeMean: 0.015, shadeLenM: 0.25, shadeBow: 2,
+  shadeMean: 0.12, shadeLenM: 1.6, shadeBow: 3,
   // shadeGlow: the share of the sun's light left in the deepest of the long shade (light scattered round the body),
   // so the shaded side of the lit puffs is the same smoke, dark and warm, not blue. shadeSkip: where the long shade's
   // depth is over this (the sun under 3%) the six steps toward the light are not taken; the place counts as shaded
   // by shadeSkipDepth (a depth in the six steps' own unit, deep enough that nothing of the sun is left).
-  shadeGlow: 0.15, shadeSkip: 100, shadeSkipDepth: 0.05,
+  shadeGlow: 0.01, shadeSkip: 100, shadeSkipDepth: 0.05,
   // The sky's light reaches a place as the sun's does, or from above: skyTop is the share it has at the top of the
   // mass's box whatever the shade, falling to none between the heights skyToH and skyFromH (shares of the box's
   // height, 0 the foot, 1 the top). So the top of the shaded mass is lit blue-grey and its foot is dark.
   // sunTop: the sun's own share there (it grazes the top of the mass), so the top is grey, not blue. skyBow: the
   // sky's reach is the sun's to this power, so the sky's blue leaves the body sooner than the sun does.
   skyTop: 0.08, skyFromH: 0.45, skyToH: 0.8, sunTop: 0.11, skyBow: 0.9,
+  // skyFar (order of 3:13 AM, Dec 6: the blue goes with the shade, not with thinness): the share of the sky's light
+  // that reaches a place the sun does not, in the mass's own long shadow. The heads' own shade and thin vapour on
+  // the sun's side stay warm.
+  // shadeForm: 1, the long shade's way is measured through the ring's own round bodies without their heads (the
+  // mass's smooth shape), the whole way toward the sun, in place of the one ellipsoid of shadeOne: the far side's
+  // shade and the foot's are one term from one cause.
+  // skyFarBow: the power the long shadow's share is raised to before it counts: over 1, the sky's light comes in late
+  // along the fall, on the far side, and the darks between lit heads on the sun's side stay the mass's own brown.
+  // shadeSoftR: each body of the ring shades as a soft round cloud that fades over this share of its radius (the way
+  // straight through its middle as long as through the ball), so no rim is on the sun's way and the shade grades.
+  // shadeDeepK: how many times thinner in depth than across the shading body is (1: round): a way turned toward the
+  // eye leaves a thin body sooner.
+  skyFar: 0.08, skyFarBow: 2.0, shadeForm: 1, shadeSoftR: 1.1, shadeDeepK: 1.0,
   // skyBody: the body's own share of skyGain. The glass's milk reads skyGain too (glass/shaders.ts), so a sky strong
   // enough to turn the lit side pink washed the whole glass blue: skyGain is now set by the glass on the right, and
   // the body's sky is skyGain * skyBody.
-  skyBody: 0.6,
+  skyBody: 0.9,
   // The creases (ruling D156): dark lines a few px wide between the lit ridges. Where the fine read's fourth part
   // crosses creaseAt, within creaseWide either side, the light (sun and sky) is cut by creaseDepth; only where the
   // body is thick. The lines are the fine read's own contours, so they curl and travel with it. No new read.
@@ -210,7 +253,7 @@ export const VAPOUR = {
   // middle plane (1: the shadow's edge is one line on the picture; 0: lit sheets in front of shade, dots at their rim).
   // shadeGraze: a way toward the light that only grazes a ball counts by how deep it cuts it: in full once the half
   // chord squared is this share of the ball's radius squared (0: a hit is a hit, and a ball's rim rules a line).
-  shadeFlat: 0.0, shadeGraze: 0.25,
+  shadeFlat: 1.0, shadeGraze: 0.25,
   // shadeOne (ruling D182): 1, the long shade's way is measured through ONE smooth body, the mass's own ellipsoid
   // (the box's, shadeBody times as large), not ball by ball: no ball's rim lies on it, so the shade has no jump in
   // depth and grades from the sun's side to the far side with no dots. 0: ball by ball, as pieces 11 and 12 had it.
@@ -310,8 +353,34 @@ export const VAPOUR = {
   // (where the nearest two are equally near), over formCleftW (share of the half width), its line lumped by the
   // still low read (formCleftBump, same): each body a mound of its own for the light.
   formRings: [
-    [-0.3, -0.3, 0.28, 0.34, 7, 1, 0.3, 0.22, 1.9, 0.06],
+    [-0.22, -0.26, 0.32, 0.34, 7, 1, 0.3, 0.22, 0.8, 0.06],
+    [0.5, -0.55, 0.12, 0.08, 3, 1, 0.3, 0.3, 0, 0.0],
   ] as readonly (readonly number[])[],
+  // THE CURLS (order of 2:32 AM, Dec 6: smoke that turns, not cotton). The place the still read (the heads, the
+  // outline's lumps) and, by the share windForm, the bodies themselves are taken at is turned about the middle of its
+  // own cell of a lattice windM of the mass's half width wide: by up to windTurns turns at the middle, each cell its own
+  // hand and between windSmall and 1 of that, falling to nothing at windReach cells from the middle, which strays by
+  // up to windStray / 2 cells. windReach + windStray / 2 stays at or under 0.5. windTurns 0: no curls, and no cost.
+  // A curl's strength is windSmall up to 1 by the SQUARE of its cell's number, so most are weak and a few strong.
+  // THE EYES (order of 4:26 AM, Dec 6: the eye as shade; two or three hollows on the lit side, not one in every
+  // curl; the picture has a large one under the big curl at the lower middle and a smaller one above it). windEyes:
+  // one row an eye: its place as shares of the mass's own half width and half height from the mass's middle (right
+  // and up), its depth (1 the deepest), its hand with its share of windEyeTurns (1 or -1, or less) and its size
+  // (1: windEyeReach and windEyeR as they stand; the smaller eye is under 1). Round each
+  // the place is turned as in a cell of the lattice (windEyeTurns turns at its middle, to nothing at windEyeReach
+  // cells), and at its middle every light on the vapour dips by windEye times its depth, over windEyeR of a cell.
+  // The body is not thinned there: the hollow is the body's own colour, darker, and nothing shows through it.
+  // windCalm (order of 5:14 AM, Dec 6: the ring lines low left go with the lattice curls there, fewer or none): a
+  // place on the mass (shares of its half width and half height from its middle) round which the lattice's curls
+  // die: none inside the inner reach, whole past the outer one (shares of the box's half sizes). The eyes are not calmed.
+  windCalm: [-0.7, -0.6, 0.45, 0.8],
+  windM: 0.5, windTurns: 0.7, windSmall: 0.15, windReach: 0.4, windStray: 0.2, windForm: 0.5,
+  windEye: 0.85, windEyeR: 0.1, windEyeReach: 0.36, windEyeTurns: 0.3,
+  windEyes: [
+    [-0.24, -0.54, 1.0, 1, 1.3],
+    [-0.165, 0.03, 0.8, -1, 0.7],
+    [-0.62, -0.35, 0.7, 1, 1.0],
+  ],
   // formFlat: how many times thinner than wide a body is in depth (1: a ball): flatter bodies standing before and
   // behind one another (the rings' last number) give the mass a front of its own mounds for the light.
   formFlat: 1.0,
@@ -319,7 +388,7 @@ export const VAPOUR = {
   // read's puffs (its G: round, bright at their middles, three sizes one on another) push the surface out by this
   // share of the half width at a puff's middle and draw it in between two puffs; formHeadAt: the puff's value at
   // which the surface stands where the bodies put it.
-  formHead: 0.18, formHeadAt: 0.5,
+  formHead: 0.26, formHeadAt: 0.5,
   // formHeadFloor, formHeadRound: below this puff value all heads stand level, and the rise from it starts with no
   // corner over this much (0, 0: the puff as read), so the straight lines where two puffs' cells meet are not seen.
   formHeadFloor: 0.3, formHeadRound: 0.1,
@@ -327,7 +396,13 @@ export const VAPOUR = {
   // formThin to nothing over formReach of the half width, times 1 + formReachRight toward the right and
   // + formReachUp upward, so the edge is soft and the thin parts are lit through.
   // formThinHead: the share of the heads' height that the thin part carries (1: as the core; lower: a smoother veil).
-  formThin: 0.35, formReach: 0.3, formReachRight: 1.3, formReachUp: 0.5, formThinHead: 0.3,
+  // formThinUp (order of 5:14 AM, Dec 6: the upper lobe's own thin share: less body, dark, a few lit wisps): the
+  // share of formThin left above formThinUpTo of the mass's box (-1 the floor, 1 the top), graded from formThinUpFrom.
+  formThin: 0.25, formReach: 0.4, formReachRight: 1.6, formReachUp: 0.05, formThinHead: 0.3,
+  // formThinUpRight (order of 5:59 AM, Dec 6: the right third back up): the upper lobe's own thin share ends toward
+  // the right, between these two places across the box (shares, -1 the left end, 1 the right): right of the second the
+  // thin part is whole at every height, so the right third's slate vapour stands as it did before the upper lobe was thinned.
+  formThinUp: 0.22, formThinUpFrom: 0.15, formThinUpTo: 0.7, formThinUpRight: [0.0, 0.5],
   // lightFront: the share by which the way the shade is counted along is turned toward the eye (0: as it was, in the
   // picture's plane): a dense body's face is lit only from before it, and a head on it then has a lit side.
   lightFront: 0.3,
@@ -338,7 +413,19 @@ export const VAPOUR = {
   // width) in one loop, so a head moves 2 pi times it a loop; formSwayWave: how fast the point of the round changes
   // across the mass (rounds per half width, x and y), so neighbouring heads roll past one another.
   formSway: 0.06, formSwayWave: [0.35, 0.25],
-  formSoft: 0.05, formJoin: 0.036, formBump: 0.2, formVeil: 0.03, formCleft: 0.0, formCleftW: 0.08, formCleftBump: 0.1,
+  // formFoot (order of 5:14 AM, Dec 6: the lower left less warm and less full): the height (box share, -1 the floor)
+  // below which no body stands on the sun's side, and the two places across (box shares) between which that under
+  // side goes back down to the floor. -1 or lower: off.
+  formFoot: [-0.45, -0.5, 0.0],
+  // THE BIG HOLLOW, A GAP IN THE FORM (order of 5:59 AM, Dec 6: the big hollow as a real gap in the form under a bright
+  // curl). formHollow: its place on the mass's box (x, y, and z the depth its round floor is struck from: box shares),
+  // its radius across (share of the half width), its height against its width, the share of the radius over which it
+  // opens from the rim, and the share of the body left at its middle. It is a bore open toward the eye: before the
+  // floor's middle it is as wide as at it, so the eye looks into the body, at vapour the sun reaches only through the
+  // body round the bore. The place is the turned one (vWind), so the eye at the same place winds the bore's rim.
+  // Radius 0: off, and not in the text.
+  formHollow: [-0.2, -0.54, 0.08, 0.0, 0.8, 0.3, 0.0],
+  formSoft: 0.05, formJoin: 0.036, formBump: 0.2, formVeil: 0.03, formCleft: 0.5, formCleftW: 0.08, formCleftBump: 0.1,
   // ONE MASS (order of 10:05 PM, Dec 5). billowBounce: the share of the sun's own light put back on a mound's shaded
   // side, by the share the mound takes away (the mass lights its own hollows: warm grey, not the sky's navy; 0: the
   // hollows are lit by what the mound leaves alone). billowBounceBow: the power of the sun's reach it follows into the
@@ -354,8 +441,8 @@ export const VAPOUR = {
   // depthIn, depthOut: the body thins from depthIn to depthOut of the mass's half depth either side of its middle
   // plane (0 for depthOut: it fills the hollow to every wall, and its front is each lobe's own bulge); depthBump: how
   // far the still read moves that face.
-  depthIn: 0.1, depthOut: 0.2, depthBump: 0.05,
-  massRefM: 0.3, allEven: 1.0,
+  depthIn: 0.2, depthOut: 0.32, depthBump: 0.05,
+  massRefM: 0.3, allEven: 0.5,
   litEven: 0.7, litReach: 1, skyCover: 3, skyOpen: 2.6, skyUpM: 0.015, skyCutFrom: 0.5, skyCutTo: 2,
   // PIECE 14's FIT (ruling D196, on the seventeenth join's glass, `acc4b73`). MEASURED by lab/vapour/direction-measure.py:
   // the picture's grain is locally more of one direction than piece 13's was (local coherence 0.46 against 0.30 to
@@ -382,7 +469,7 @@ export const VAPOUR = {
   // made greyer (zenithShare 300 to 200, horizonShare 0.05 to 7, seaShare 0.4 to 0.8) and more of it left in the
   // deepest shade (skyShade 0.06 to 0.08): left 178 149 141, middle 107 96 115 (the picture's 112 102 114), right
   // 60 72 110, luma 72.4. The right's blue stands 6 over and its green 4 under: the fill has no greener light to give.
-  sunGain: 1.9, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 10, seaShare: 0.8,
+  sunGain: 3.1, sunFloor: 0.02, skyGain: 0.4, zenithShare: 150, horizonShare: 4, seaShare: 0.8,
 
   // BY KIND (METHOD part 2: thin and bright for fair weather, three times as dense with a dark base for thunderstorm).
   // dense: times sigmaPerM. darkBase: the share of the fill taken away at the mass's foot. fill: times the cover.

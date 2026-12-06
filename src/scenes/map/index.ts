@@ -10,7 +10,7 @@ import { cameraConfig, frameScale } from '../camera';
 import { mapCamera, mapGround, mapRaised, mapSeenBox, mapSlabBox, mapStagingOf } from './chips';
 import { CAMERA_FAR_M, CAMERA_NEAR_M } from '../settings';
 import { airOf, box, kindOf, worldOf } from '../shared';
-import { CELL_HEIGHT_SHARE, CELL_LAYERS, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CELLS_WITH_NO_VALUES, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES, STORM_POINTS_DEG } from './settings';
+import { CELL_DEPTH_SHARE, CELL_HEIGHT_SHARE, CELL_LAYERS, CELL_LEFT_M, CLOUD_LAYERS, CELL_OVER_CLOUD_SHARE, CELL_WIDTH_SHARE, CLOUD_DEPTH_SHARE, CLOUD_HEIGHT_SHARE, CLOUD_OVER_SLAB_M, SLAB_BOX_DEG, SLAB_BOX_ORDER, SLAB_THICK_M, SLAB_TURN_DEG, STORM_PLACE_VALUES } from './settings';
 
 const UNIT = 'map';
 
@@ -35,24 +35,23 @@ export default defineScene({
     // Denver's glass cloud is the Rain layer's (`CLOUD_LAYERS`).
     if (CLOUD_LAYERS.includes(address.layer)) objects.push(box(UNIT, 'map.cloud.denver', 'map-clouds', [cloudAt[0], cloudAt[1] + cloudOver, cloudAt[2]], [cloudWidth, cloudWidth * CLOUD_HEIGHT_SHARE, cloudWidth * CLOUD_DEPTH_SHARE], { place: address.place, phase: 0 }));
 
-    // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values, each over its storm's point on
-    // the slab where the table has one; a storm past the table's end has no point yet and no cell (settings.ts says why).
-    const storms: readonly (string | null)[] = input.values ? input.values.ids('storm') : Array.from({ length: CELLS_WITH_NO_VALUES }, () => null);
-    const points = Object.values(STORM_POINTS_DEG);
+    // The storm cells, named stand-ins, on the Rain layer alone: one for each warned storm of the values whose place they tell, over
+    // that place on the slab; a storm with no place told has no cell, and with no values there is no storm (settings.ts says why).
+    const storms: readonly string[] = input.values ? input.values.ids('storm') : [];
     const cellWidth = cloudWidth * CELL_WIDTH_SHARE;
     const cellOver = cloudOver + cloudWidth * CELL_OVER_CLOUD_SHARE;
     if (CELL_LAYERS.includes(address.layer)) {
       storms.forEach((storm, index) => {
-        // The storm's own place from the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT); until they give it, the table's.
-        const lat = storm ? input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lat}`)?.raw : undefined;
-        const lon = storm ? input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lon}`)?.raw : undefined;
-        const told = typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon) ? { lat, lon } : null;
-        const point = told ?? points[index];
-        // Over its point of the land, raised on the rest camera's line of sight as the cloud is.
+        // The storm's own place from the values (the lead's ruling B, Dec 5, 2026, 5:58 PM MT).
+        const lat = input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lat}`)?.raw;
+        const lon = input.values?.get(`storm[${storm}].${STORM_PLACE_VALUES.lon}`)?.raw;
+        const point = typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon) ? { lat, lon } : null;
+        // Over its point of the land, raised on the rest camera's line of sight as the cloud is; the body hangs `CELL_LEFT_M` toward the
+        // stage's left of it and is the pictures' size (settings.ts says how each was read).
         const ground = point ? mapRaised(config, staging, mapGround(config, staging, point.lat, point.lon)) : null;
         // A storm with no point is not staged: a cell stands over the slab or nowhere (the lead's find, Dec 5, 2026, 5:26 PM MT).
         if (!ground) return;
-        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0], ground[1] + cellOver, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth], { index, of: storms.length, storm, placed: true, told: told !== null, phase: index / storms.length }));
+        objects.push(box(UNIT, `map.cell.${index}`, 'storm-cells', [ground[0] - CELL_LEFT_M, ground[1] + cellOver, ground[2]], [cellWidth, cellWidth * CELL_HEIGHT_SHARE, cellWidth * CELL_DEPTH_SHARE], { index, of: storms.length, storm, placed: true, told: true, phase: index / storms.length }));
       });
     }
 

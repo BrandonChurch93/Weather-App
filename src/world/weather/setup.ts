@@ -2,6 +2,7 @@
 // new named setting of the rain never needs a line of the pipeline.
 import type { WorldObject } from '../../core/frame';
 import { rainBirths, veilShare, type RainBirths } from './births';
+import { sayListsFalling } from './flight';
 import * as THREE from 'three';
 import { rainLean, type LeanAir } from './lean';
 import { RAIN } from './settings';
@@ -42,6 +43,18 @@ export function rainUniforms(o: RainSetup) {
     uPartBend: { value: new THREE.Vector2(RAIN.lead.parts.bend[0], RAIN.lead.parts.bend[1]) },
     uPart: { value: new THREE.Vector4(RAIN.lead.parts.share[0], RAIN.lead.parts.share[1], RAIN.lead.parts.wide[0], RAIN.lead.parts.wide[1]) },
     uOpen: { value: new THREE.Vector2(...RAIN.skyOpen) },
+    uDrop: { value: new THREE.Vector4(RAIN.drop.horizon, RAIN.drop.sea, RAIN.drop.hide, RAIN.drop.rim.light) },
+    uDropRim: { value: new THREE.Vector4(RAIN.drop.rim.from, RAIN.drop.rim.to, RAIN.drop.rim.side[0], RAIN.drop.rim.side[1]) },
+    uDropWedge: { value: new THREE.Vector4(RAIN.drop.wedge.at[0], RAIN.drop.wedge.at[1], RAIN.drop.wedge.wide, RAIN.drop.wedge.tall) },
+    uDropSeen: { value: new THREE.Vector2(RAIN.drop.seen[0], RAIN.drop.seen[1]) },
+    uDropPx: { value: new THREE.Vector2(RAIN.drop.bodyPx[0], RAIN.drop.bodyPx[1]) },
+    uDropEdge: { value: new THREE.Vector4(RAIN.drop.edge.far, RAIN.drop.edge.soft, RAIN.drop.edge.slim, RAIN.drop.wedge.ends) },
+    uBeadDraw: { value: new THREE.Vector3(RAIN.bead.drawSmall, RAIN.bead.drawMm[0], RAIN.bead.drawMm[1]) },
+    uDropWedgeB: { value: new THREE.Vector4(RAIN.drop.wedge.soft, RAIN.drop.wedge.taper, RAIN.drop.wedge.dark, RAIN.drop.far) },
+    uDropB: { value: new THREE.Vector4(RAIN.drop.swellOwn, RAIN.drop.on, RAIN.drop.swell[0], RAIN.drop.swell[1]) },
+    uDropDir: { value: new THREE.Vector4(RAIN.drop.rim.dir[0] / Math.hypot(RAIN.drop.rim.dir[0], RAIN.drop.rim.dir[1]), RAIN.drop.rim.dir[1] / Math.hypot(RAIN.drop.rim.dir[0], RAIN.drop.rim.dir[1]), RAIN.drop.brown, RAIN.drop.warm) },
+    uSwell: { value: new THREE.Vector4(RAIN.lead.foot.swellPow, RAIN.hair.swell.share, RAIN.hair.swell.wide, RAIN.lead.edge.sun) },
+    uBeadGlint: { value: new THREE.Vector4(RAIN.bead.glint.at[0], RAIN.bead.glint.at[1], RAIN.bead.glint.size, RAIN.bead.glint.light) }, uBeadGlass: { value: new THREE.Vector2(RAIN.bead.glass, RAIN.lead.foot.swellLight) },
     uVeil: { value: new THREE.Vector4(veilPerM(null), RAIN.veil.topM, RAIN.veil.sky * (o.layout ? RAIN.veil.layoutSky[o.layout] : 1), RAIN.veil.most) }, uVeilOval: { value: new THREE.Vector3(RAIN.areaM[0] / 2, RAIN.areaM[1] / 2, RAIN.veil.zenith) }, uVeilSoft: { value: new THREE.Vector4(RAIN.veil.soft.side, RAIN.veil.soft.foot, RAIN.veil.soft.top, RAIN.veil.hide) },
     uBehindAll: { value: RAIN.behindAll }, uAreaMid: { value: new THREE.Vector2(...RAIN.areaMidM) },
     uLeanK: o.lean ?? { value: new THREE.Vector2() },
@@ -51,17 +64,34 @@ export function rainUniforms(o: RainSetup) {
     // Where the rain stands, metres from the sculpture's axis across and in depth (x, z). The pipeline writes it from
     // the frame's rain object; 0 is the axis. The rain, its mirror and the veil read it; the rings and crowns are the water's.
     uPlace: { value: new THREE.Vector2(0, 0) },
+    // The boxed rain (RAIN.box): the fall's height in metres, the floor's height, 1 for a boxed rain, half the box's
+    // width; and the share of the slots' oval the drops are born across (x, z) with the box's place (x, z). All 0
+    // is a rain with no box: it draws as it always did.
+    uBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uBoxFoot: { value: new THREE.Vector4(1, 1, 0, 0) },
   };
 }
 
 /** The frame's air, as the rain reads it each frame. No clock: the same frame gives the same numbers. */
-export interface RainAir extends LeanAir { visibilityM?: number | null }
+export interface RainAir extends LeanAir { visibilityM?: number | null; objects?: readonly WorldObject[] }
+
+// The frame's boxed rain, handed from the air's writer to the births' reader of the same frame: written every frame
+// before it is read, so it is this frame's and never an earlier one's. Not a clock and not a memory.
+const HELD = new WeakMap<object, RainHeld | null>();
 
 /** Writes the frame's air into the rain's uniforms: the lean, from the wind and the heading (MOTION 2.3, M7). */
 export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: RainAir): void {
   const lean = rainLean(air);
   u.uLeanK.value.set(lean[0], lean[1]);
   u.uVeil.value.x = veilPerM(air.visibilityM);
+  // The boxed rain (RAIN.box), from the frame's objects where the caller hands them: its box and what it hangs from.
+  const held = air.objects ? rainHeld(air.objects) : null;
+  HELD.set(u, held);
+  if (held) {
+    const [w, h] = held.rain.box, [x, y, z] = held.rain.at.position, over = held.over?.box ?? held.rain.box;
+    u.uBox.value.set(h, y - h / 2, 1, w / 2);
+    u.uBoxFoot.value.set((RAIN.box.under * over[0]) / RAIN.areaM[0], (RAIN.box.under * over[2]) / RAIN.areaM[1], x, z);
+    u.uVeil.value.x = 0; // no column of haze stands in a box a few centimetres high
+  } else { u.uBox.value.set(0, 0, 0, 0); u.uBoxFoot.value.set(1, 1, 0, 0); }
 }
 
 /**
@@ -71,8 +101,18 @@ export function updateRainUniforms(u: ReturnType<typeof rainUniforms>, air: Rain
  * Returns the births, for whoever draws the rings by `slotBorn` and the crowns by `reduced`.
  */
 export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: WorldObject | undefined, at: { bars: number; loopSeconds: number; reducedMotion?: boolean }): RainBirths {
+  // A rain that states its box is the frame's rain, whichever rain object the caller found first (RAIN.box): the
+  // births are its own, and none of its drops lands at the sea.
+  const held = HELD.get(u) ?? null;
+  if (held) {
+    const boxed = rainBirths(held.rain, at);
+    u.uBirths.value.set(Math.min(boxed.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - boxed.startedS, 0), 1 - boxed.countK, boxed.rateK);
+    sayListsFalling(boxed.countK);
+    return { ...boxed, atSea: false };
+  }
   const births = rainBirths(rain, at);
   u.uBirths.value.set(Math.min(births.stoppedS, at.loopSeconds), Math.max(at.loopSeconds - births.startedS, 0), 1 - births.countK, births.rateK);
+  sayListsFalling(births.countK);
   u.uVeil.value.x *= veilShare(births);
   return births;
 }
@@ -81,4 +121,21 @@ export function updateRainWeather(u: ReturnType<typeof rainUniforms>, rain: Worl
 export function veilPerM(visibilityM: number | null | undefined): number {
   const seen = visibilityM == null || !(visibilityM > 0) ? RAIN.veil.clearM : visibilityM;
   return (3.912 * RAIN.veil.scale) / seen;
+}
+
+/** A rain object that states its box, and the object it hangs from. */
+export interface RainHeld { rain: WorldObject; over: WorldObject | null }
+
+/**
+ * The frame's boxed rain (RAIN.box), or null where the frame holds none. A rain object states its box by carrying
+ * the stage's value named `RAIN.box.states`. It hangs from the object that stands on its box: the one whose under
+ * face meets the box's top and whose middle is over the box. No id and no size is read: the rule is the two faces.
+ */
+export function rainHeld(objects: readonly WorldObject[]): RainHeld | null {
+  const rain = objects.find((o) => o.part === 'rain' && typeof o.values[RAIN.box.states] === 'number');
+  if (!rain) return null;
+  const top = rain.at.position[1] + rain.box[1] / 2;
+  const over = objects.find((o) => o !== rain && o.part !== 'rain' && Math.abs(o.at.position[1] - o.box[1] / 2 - top) <= RAIN.box.meetM
+    && Math.abs(o.at.position[0] - rain.at.position[0]) <= rain.box[0] / 2 && Math.abs(o.at.position[2] - rain.at.position[2]) <= rain.box[2] / 2) ?? null;
+  return { rain, over };
 }

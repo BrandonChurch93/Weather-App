@@ -10,7 +10,7 @@ import { createRandom, sealRandom, unsealRandom } from '../core/random';
 import { createRenderer, type CoreRenderer } from '../core/renderer';
 import { recordedClock } from './recorded';
 import { minutesOfLocalDay, parseInstant, splitBars, timesAtFrame, type FilmBar, type InjectedClock, motionAtSeconds } from '../core/time';
-import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, WorldRing, WorldWeek } from '../core/frame';
+import type { WorldFrame, WorldIcon, WorldObject, WorldPanel, WorldPlaces, WorldRing, WorldShadeBlock, WorldWeek } from '../core/frame';
 import {
   breathing, cameraScrolled, cameraTurned, cueFault, cameraWithDrift, eventsForDrawers, eventsOfFrame, glyphCarry, heroMiddle, objectUnder, pointOnFrame, readingGlyphId, withGlyphCarried, handAdvance, handAt, handDrag, handHeld, handLetGo, handRead, handScripted, handToNow, legState, loopAt, timeBarAt, timeBarHeld, timeBarPlay,
   liveSecondsOfBars, movesRemembered, viewAfterRelease, viewUnderDrag, VIEW_AT_REST,
@@ -26,7 +26,7 @@ import {
 import { createMapHand, mapHandRead, mapViewText, moverRestated, type MapHand, type MapLens, type MapViewAt } from '../motion';
 import { createWorld, type World } from '../world';
 import { createTestWorld, type TestWorld } from '../world/test';
-import { openingCloud, stageFrame } from '../scenes';
+import { openingCloud, shadeWithBlocks, stageFrame } from '../scenes';
 import { mapPointOf, mapViewOf, type MapFrame } from '../scenes/map/chips';
 import type { SceneValues } from '../scenes/contract';
 import { FIRST_PLACE_AT } from '../scenes/settings';
@@ -316,7 +316,7 @@ export interface Runtime {
 }
 
 /** The interface's answer for the canvas for one frame: rects in CSS px of the frame from its top left, back to front. */
-export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[] }
+export interface Face { panels: readonly WorldPanel[]; icons: readonly WorldIcon[]; /** The text blocks that stand on the open scene, for the soft shade (`WorldShade`); left out: the shade is as staged. */ shadeBlocks?: readonly WorldShadeBlock[] }
 /** The CSS px of the frame the face is asked for, and the layout the frame is drawn in (the frame's `format.layout`: held through the give of a move between two sizes, R04). */
 export interface FaceSize { width: number; height: number; layout: LayoutName }
 /**
@@ -643,6 +643,8 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       place: { id: shown.address.place, ...FIRST_PLACE_AT, utcOffsetMinutes: offsetOf(shown.address.place, worldMs) },
       values: options.values ? options.values(shown.address, worldMs) : null,
       config,
+      // Reduced motion (law M10) as the mover holds it: the stage has reduced forms of its own (a close view's row comes as one fade), so it is told with every frame it stages (fault 117).
+      reducedMotion: mover.reducedMotion,
   });
   /**
    * Values that land late (kit/PROGRESS.md O20, D222; src/motion/late.ts), on a live page only: by the address of a state, what
@@ -844,7 +846,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     try {
       const size = { width: css.width, height: css.height, layout: frame.format.layout };
       const face = options.face(of, size, { motionBars, worldMs, move: held ? moveNow(mover, motionBars) : moveForFace(), opening: openingRead(), worldMinutes, late: lateNumbers(lateBy.get(formatAddress(held ?? faceAddress())), motionBars) });
-      return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size) };
+      return { ...frame, panels: face.panels, icons: held ? face.icons : glyphCarried(frame, face.icons, size), shade: shadeWithBlocks(frame.shade, face.shadeBlocks) };
     } finally {
       faceAsked = false;
     }
@@ -1069,7 +1071,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const adopted = (next: string): Address => {
     // Read in the mode the page holds, as the store's `load` reads it: the names only capture reads (`ahead`, `opening`) are then read here too.
     const parsed = (parseAddress as (address: string, config: AppConfig, held?: Address['mode']) => Address)(next, config, address.mode);
-    return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? diagnostic : null };
+    return { ...parsed, mode: address.mode, data: address.mode === 'capture' || address.mode === 'autopilot' ? 'showcase' : parsed.data, diag: address.mode === 'capture' ? parsed.diag ?? options.address.diag : null }; // Fault 112: an address names its view or has the page's own (the one it was opened with), never the view the address before it named.
   };
 
   const captureClock = () => ({ fps: config.film.fps, worldStartMs: worldStart(), liveBeatSeconds: config.motion.liveBeatSeconds, bars: options.bars });

@@ -52,8 +52,14 @@ export const PLATES_SEEN_X: Readonly<Record<Layout, readonly number[]>> = {
   ipad: [188.8, 326.8, 463.0, 600.2, 736.2, 874.0, 1014.2],
   iphone: [38.8, 93.0, 146.3, 200.3, 254.3, 307.3, 361.5],
 };
-/** A plate's thickness as a share of its width. */
-export const PLATE_THICK_SHARE = 0.12;
+/**
+ * A plate's thickness as a share of its width. One number on the three layouts: a plate is one object (the lead's ruling of
+ * Dec 6, 2026, after 3:33 AM MT). It was 0.12, and the wall seen over the water was short at its foot against the three approved
+ * Now pictures: SAT's plate's foot stood 3.5, 4.5 and 3.0 CSS px over the picture's on Desktop, iPad and iPhone, with the rim
+ * within 1 px (MEASURED Dec 6, 2026, kit/sheets/stage.md, 26). At 0.15 the wall over the width reads 0.130, 0.126 and 0.116 where
+ * the pictures read 0.124, 0.130 and 0.132. The staging holds the top face on its row whatever this is, so it moves the foot alone.
+ */
+export const PLATE_THICK_SHARE = 0.15;
 /**
  * How deep the built plate floats, as a share of its thickness: the same number as `PLATE.draughtShare` in
  * `src/world/family/settings.ts`, whose builder lowers the plate by it from the staged box (a test holds the two equal). The staged box
@@ -71,10 +77,18 @@ export const PLATE_DRAUGHT_SHARE = 0.33;
  * Desktop 01 by the builder of the plates and small icons, which sizes the icon from its plate and places it from the
  * plate too); the side here is the same number, for the stand-in of a code not built yet. The gap is the one at which
  * this box and the built icon coincide (the lead's word, Dec 5, 2026, 3:59 AM MT): that builder stands the icon's foot
- * 0.06 of the width over the plate's top face, which it draws 0.04 of the width (the draught) under the staged box's top.
+ * about 0.06 of the width over the plate's top face, which it draws the draught under the staged box's top.
  */
 export const ICON_SIDE_SHARE = 0.68;
-export const ICON_GAP_SHARE = 0.02;
+/**
+ * Where the icon's box stands over the plate's top face as the plate is drawn (lowered by its draught), as a share of the plate's
+ * width. It is the one number held: 0.0596, which is what the gap of 0.02 gave at a thickness of 0.12 and a draught of 0.33. The
+ * gap under the box is derived from it, so the icon's stand in the frame cannot drift when the thickness or the draught changes
+ * (the lead's ruling of Dec 6, 2026, after 3:33 AM MT; MEASURED on the three sizes: the icon's lowest lit row did not move).
+ */
+export const ICON_STAND_SHARE = 0.0596;
+/** The gap from the staged box's top (not lowered) to the icon's box: the stand less the draught's depth. 0.0101 today. */
+export const ICON_GAP_SHARE = ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE;
 /**
  * MEASURED (Dec 5, 2026, on approved Desktop 01, iPad 01 and iPhone 01 with a 10 px grid, about 1.5 px; the lead's D111): the
  * icon's side on each layout as a share of its plate's width. The pictures do not draw the icons at one share: from top to foot

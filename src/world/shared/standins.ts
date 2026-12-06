@@ -11,7 +11,7 @@ export const STAND_INS = [
 ];
 
 export const NOT_BUILT = [
-  'the moon in the sky (its place and phase are worked out; nothing draws it)', 'stars', 'the skies of the other weather kinds',
+  'the moon in the sky (its place and phase are worked out; nothing draws it)', 'the true stars (a first field by a hash stands, a stand-in: no catalogue, no true places, no twinkle, no band)', 'the skies of the other weather kinds',
   'light thrown on the water (caustic)', 'far softening (camera.farSoftPx)',
   'beads that run on the glass, seed bubbles', 'mist veil under the cloud', 'half-size vapour on iPad and iPhone',
   'the platforms and the hour ring (not part of the test scene)',

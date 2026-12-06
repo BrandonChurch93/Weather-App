@@ -4,6 +4,7 @@ import { ENV } from '../light/env';
 import { FAR_GLSL } from './far';
 import { SLOT } from '../weather/shaders';
 import { CROWN, RINGS, WATER } from './settings';
+import { DECK } from '../sky/constants';
 
 /** The tiling slope texture of the open sea: the sum of the waves of both sets, a set to each pair of channels. */
 export function seaTileFrag(per: number): string { return /* glsl */ `
@@ -33,7 +34,7 @@ uniform sampler2D uRings, uMirror, uSea; uniform vec3 uRingRect;
 uniform sampler2D uMirrorDepth; uniform vec2 uMirrorNearFar; // the mirror's depth, 0 near to 1 far and 1 where nothing is drawn; the mirrored camera's near and far, m
 uniform vec4 uTile;        // one over each set's tile side, then each set's texel on the water, m
 uniform float uLostA[NL], uLostB[NL]; // the mean square slope each set has lost at each level of the texture
-uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius
+uniform vec4 uPlates[${WATER.platesMost}]; // each plate as a disc on the water: x, z, radius, and its top's height over the water, m (0: no plate there now)
 uniform vec2 uChop;        // the drawn slope's gain for this layout: the long set's, the fine set's
 uniform vec3 uHorizonWarm; // the row's red over blue (as an angle) where its share begins and is whole, and its share's part where it is cool
 uniform float uHollowMost;  // the most the hollows under landings may darken the water (see settings, HOLLOW)
@@ -44,9 +45,13 @@ uniform vec2 uSteep;       // the cosine from which the sky's share falls toward
 uniform float uSkyLow;     // the share of the mirrored ray's height the sky is read at with the camera come close (see settings, skyLow)
 uniform vec2 uCloseChop;   // the two sets' gains with the camera close (see settings, closeChop)
 uniform float uHorizonSoft; // the join's depth under the horizon, a share of the frame's height (see settings, horizonSoft)
+uniform vec3 uFarLift; // the night's dark band under the line: the rise now, whole to and none by, shares of the frame's height under the line (see settings, farLift)
+uniform vec4 uFarPatch; // the far sea's broad patches: their axes on the water, along the wind (x, z) and across it (x, z), each over its tile's length (see settings, farPatch)
+uniform float uHorizonCurve; // the power of the join's depth before its smoothstep, this layout's (see settings, horizonCurve)
 uniform vec4 uSwell; uniform vec2 uSwellAt; // the swell with the camera close: times longer, gain, its turn's cosine and sine; its offset, m (see settings, closeSwell)
 uniform float uCloseCrest; // crestAcross with the camera close (see settings, closeCrest)
 uniform float uPlateSoft;  // the share of the long waves alone in the push of a plate's tight image (see settings, plateImageSoft)
+uniform vec3 uPlateDim;    // the share of its light a plate's tight image keeps, and the brightest channel from which and by which a glint keeps the whole (see settings, plateImageDim, plateImageGlint)
 uniform float uCloseSoft;  // the footprint's softening with the camera close (see settings, closeSoft)
 uniform vec3 uClose;       // the camera's stand from the axis on this layout's screen, metres, and the nearness (1 less the camera's distance over it) where the close read begins and is whole
 uniform float uSteepShape; // the shape of that fall: 0 falls from its first cosine at once, 1 holds the sky first and then falls faster (see settings, steepShape)
@@ -73,7 +78,7 @@ void main(){
   vec4 eye = uInvProj * vec4(vUv * 2.0 - 1.0, 0.0, 1.0);
   vec3 d = safeNormalize(mat3(uCamWorld) * (eye.xyz / eye.w));
   vec3 col;
-  if(d.y >= 0.0){ col = skyColor(d); }
+  if(d.y >= 0.0){ col = skySharp(d); }
   else {
     float t = -uCamPos.y / min(d.y, -1e-5);
     vec3 p = uCamPos + d * t;
@@ -151,8 +156,24 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // With the camera close the sea gives back the low sky, a lit plane (see settings, skyLow).
     vec3 rSky = close > 0.0 ? safeNormalize(vec3(r.x, r.y * mix(1.0, uSkyLow, close) + uSkyLift * (1.0 - close), r.z))
       : (uSkyLift > 0.0 ? safeNormalize(vec3(r.x, r.y + uSkyLift, r.z)) : r); // on the screens with no lift: the old read, to the bit
+    // The night's dark band under the line (see settings, farLift): far water reads the sky higher by uFarLift.x,
+    // whole down to uFarLift.y of the frame's height under the line and none by uFarLift.z. By day uFarLift.x is 0
+    // and the read is the old one, to the bit.
+    if(uFarLift.x > 0.0){
+      float underLine = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1], 1e-9);
+      rSky = safeNormalize(vec3(rSky.x, rSky.y + uFarLift.x * (1.0 - smoothstep(uFarLift.y, uFarLift.z, underLine)), rSky.z));
+    }
     vec3 sky = skySpan(rSky, uSkySpan) * (1.0 - ${WATER.underDark.toFixed(4)} * under);
     float tz = dot(p.xz - uCamPos.xz, safeNormalize2(-uCamWorld[2].xz));
+    // The far sea's broad patches (see settings, farPatch): the sky given back is scaled by the world's noise read
+    // on the water's plane, from the foot of the night's band and from before the eye; it drifts along the wind
+    // by a whole number of tiles in a loop.
+    float patchWin = smoothstep(uFarLift.y, uFarLift.z, (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1], 1e-9))
+      * smoothstep(${WATER.farPatch.fromM[0].toFixed(4)}, ${WATER.farPatch.fromM[1].toFixed(4)}, tz);
+    if(patchWin > 0.0){
+      float pn = textureLod(uNoise, vec3(dot(p.xz, uFarPatch.xy) - ${WATER.farPatch.turns.toFixed(1)} * uLoop, dot(p.xz, uFarPatch.zw), ${WATER.farPatch.slice.toFixed(4)}), 0.0).r;
+      sky *= 1.0 + ${WATER.farPatch.gain.toFixed(4)} * (2.0 * smoothstep(${(WATER.farPatch.centre - WATER.farPatch.soft).toFixed(4)}, ${(WATER.farPatch.centre + WATER.farPatch.soft).toFixed(4)}, pn) - 1.0) * patchWin;
+    }
     float share = standShare(tz);
     // A plate's tight image is moved by less of the fine waves than the sky is (see settings, plateImageSoft): by
     // the whole of them a thin bright line of a plate's edge was shredded row by row (kit/FAULTS.md 74).
@@ -177,29 +198,27 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
       soft += wj * keep * textureLod(uMirror, tuv + mo, blur);
       sum += wj;
     }
-    // The tight image is a plate's alone (D88, D200). The mirror's depth at the read's place and the ray through
-    // that place give where the mirrored thing stands in the world (the mirrored eye's ray, turned back over the
-    // water). It is a plate's own glass when it lies no higher than a plate's top (columnFromM) and inside one of
-    // the plates' discs (soft over plateEdge of the radius). All else, a body on a plate with it, is read as the
-    // column: soft, drawn out and dimmed, never a copy. Where nothing was drawn the depth is the far plane.
-    // The colour is read between four texels of the mirror and the depth from one, so the mark is the least of the
-    // four round the read's place: a body's edge does not bleed into the plate's image. Only under a plate's width.
+    // The tight image is a plate's alone (D88, D200). Fault 107, way one (the lead, Dec 6, 5:32 and 6:19 AM MT):
+    // the mark is worked from the plate's own disc and height, with no read of the mirror's depth. The ray through
+    // the read's place meets the water and rises as the mirrored ray; it shows a plate's own glass where it enters
+    // one of the plates' discs (soft over plateEdge of the radius) no higher over the water than that plate's top
+    // (uPlates.w, by plateTopShare). All else, a body on a plate with it, is read as the column: soft, drawn out
+    // and dimmed, never a copy. The mark has no texels, so the image's edge has no stairs. Only under a plate's
+    // width.
     float plate = 0.0;
     if(own > 0.0){
       vec4 meye = uInvProj * vec4(muv * 2.0 - 1.0, 0.0, 1.0);
       vec3 mdir = safeNormalize(mat3(uCamWorld) * (meye.xyz / meye.w));
-      float along = max(dot(mdir, safeNormalize(-uCamWorld[2].xyz)), 1e-4);
-      vec2 texel = 0.5 / vec2(textureSize(uMirrorDepth, 0));
-      plate = 1.0;
-      for(int k = 0; k < 4; k++){
-        float md = texture2D(uMirrorDepth, muv + mo + texel * vec2(float(k & 1) * 2.0 - 1.0, float(k >> 1) * 2.0 - 1.0)).r;
-        float mz = uMirrorNearFar.x * uMirrorNearFar.y / max(uMirrorNearFar.y - md * (uMirrorNearFar.y - uMirrorNearFar.x), 1e-6);
-        vec3 q = uCamPos + mdir * (mz / along);
-        float inDisc = 0.0;
-        for(int i = 0; i < ${WATER.platesMost}; i++){
-          inDisc = max(inDisc, step(1e-5, uPlates[i].z) * (1.0 - smoothstep(uPlates[i].z, uPlates[i].z * ${(1 + WATER.plateEdge).toFixed(4)}, length(q.xz - uPlates[i].xy))));
-        }
-        plate = min(plate, inDisc * (1.0 - smoothstep(${WATER.columnFromM[0].toFixed(4)}, ${WATER.columnFromM[1].toFixed(4)}, -q.y)));
+      float lev = max(length(mdir.xz), 1e-6); vec2 level = mdir.xz / lev; float down = max(-mdir.y, 1e-6);
+      float toWater = uCamPos.y / down * lev; // the level distance at which the ray meets the water
+      for(int i = 0; i < ${WATER.platesMost}; i++){
+        vec2 to = uPlates[i].xy - uCamPos.xz; float rad = uPlates[i].z; float top = max(uPlates[i].w, 1e-6);
+        float mid = dot(to, level); float miss = length(to - level * mid);
+        float halfChord = sqrt(max(rad * rad - miss * miss, 0.0));
+        float first = max(mid - halfChord, toWater);
+        float high = (first - toWater) * down / lev; // how high over the water the mirrored ray enters the disc
+        plate = max(plate, step(1e-5, rad) * step(1e-5, uPlates[i].w) * (1.0 - smoothstep(rad, rad * ${(1 + WATER.plateEdge).toFixed(4)}, miss)) * step(first, mid + halfChord + 1e-6)
+          * (1.0 - smoothstep(${WATER.plateTopShare[0].toFixed(4)} * top, ${WATER.plateTopShare[1].toFixed(4)} * top, high)));
       }
     }
     // The bow's foot (D88; see settings, bowFoot): one read of the mirror's depth, only in a box round the foot and
@@ -226,6 +245,9 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     float nearPlate = ownSoft * (1.0 - behind) * (1.0 - smoothstep(${WATER.columnUnderReach[0].toFixed(4)}, ${WATER.columnUnderReach[1].toFixed(4)}, share));
     // D210: water behind the plates carries no tight image (a wave there, turned to the eye, read the plate's glass
     // from behind as dark dashes over the bodies).
+    // The tight image is near black with its glints (see settings, plateImageDim): its light is dimmed, its cover is
+    // kept, and a glint keeps the whole of its light.
+    m.rgb *= mix(uPlateDim.x, 1.0, smoothstep(uPlateDim.y, uPlateDim.z, max(m.r, max(m.g, m.b))));
     m = mix(m, soft / max(sum, 1e-4) * max(uColumnDim * steep, ${WATER.columnUnderPlate.toFixed(4)} * nearPlate), 1.0 - plate * own * (1.0 - behind));
     m = mix(m, bowM, bowImg); // the bow's foot: its own tight read (bowImg is 0 outside its box: m to the bit)
     // Water beyond the farthest mirrored thing mirrors none of them.
@@ -237,11 +259,14 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     col = uDeep * (1.0 - Fs - (F - Fs) * m.a) + sky * (Fs * (1.0 - m.a)) + m.rgb * F;
     col *= 1.0 - min(hollowAt, uHollowMost); // D227: the hollow under a landing, never darker than its depth
     // The horizon's own row: read only where it has a share (the sky's own colour costs time on every pixel).
+    // The sky's fall at the row (the sky's DECK.seaEdgeShade, whole at height 0, gated by the kind with the break):
+    // the soft copy does not carry it, so the sea takes it here, or a light seam stands on the horizon.
+    float skyFoot = 1.0 - ${DECK.seaEdgeShade.toFixed(4)} * uBreakShape.z;
     float rowShare = smoothstep(-uHorizonRow.x, 0.0, d.y) * uHorizonRow.y; // see settings, horizonRow
     // It is read from the sky's soft copy (D210): from the sharp one, a single row of the panorama was drawn out
     // upright under the horizon, one texel wide, and stood as ticks.
     if(rowShare > 0.0) {
-      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z)));
+      vec3 row = skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * mix(1.0, skyFoot, ${WATER.horizonRowFall.toFixed(4)});
       // D227: the row has its whole share only where the low sky is warm (the glow's side); where it is cool the
       // sea keeps a clear navy edge (see settings, horizonRowWarm).
       float warm = smoothstep(uHorizonWarm.x, uHorizonWarm.y, safeAtan(row.r, row.b)); // red over blue, as an angle
@@ -250,7 +275,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // The join (see settings, horizonSoft): over its first rows under the horizon the sea passes into the sky's
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
-    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))), col, smoothstep(0.0, 1.0, joinAt));
+    if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

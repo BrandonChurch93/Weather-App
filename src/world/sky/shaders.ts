@@ -1,14 +1,19 @@
 // The sky as GLSL: the air of ./air.ts in the same closed form, the sun's disc and glow, and the sky's own cloud
 // lit from the sun's side. It answers for every direction above the horizon, behind and above the camera too.
 // Declares the uniforms of the one light (see ../light/env.ts). kit/03-METHOD.md part 4.
-import { AIR, BANK, DECK, LOW_GLOW, LOW_VEIL, NIGHT } from './constants';
-import { SHELL, HAZE_SHELL, depths } from './air';
+import { AIR, BANK, CLEAR_DAY, DECK, DECK_SHUT, DUSK, LOW_GLOW, LOW_VEIL, NIGHT, STARS } from './constants';
+import showcase from '../../../config/showcase.json';
+import { SHELL, HAZE_SHELL, depths, hazeDepth, nightAround, nightRing } from './air';
 import { SHOWCASE_PLACE } from '../light/settings';
+import { SHADE_GLSL } from '../shared/shade';
 
 const f = (v: number) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 const v3 = (a: readonly number[]) => `vec3(${a.map(f).join(', ')})`;
 // The air's depths are those of the Showcase place's height. A later piece hands the place's height as a uniform.
 const D = depths(SHOWCASE_PLACE.heightM);
+// The stars' cells a radian (and a unit of the sine of the height): STARS.perSqDeg stars a square degree, one a cell.
+const STAR_CELLS = (180 / Math.PI) * Math.sqrt(STARS.perSqDeg);
+const STAR_SEED = showcase.seed >>> 0;
 const band = (DECK.bandFromSunDeg * Math.PI) / 180;
 const streakTurn = (DECK.streakTurnDeg * Math.PI) / 180;
 // The haze thins with height: its mean share along a way that climbs from the ground to the cloud's base.
@@ -85,12 +90,23 @@ uniform vec3 uHazeOwn;
 // The break in the sky's cloud (its centre; the cosines of its open and closed angles and whether there is one), and
 // the share of the sun's direct light that reaches the stage through the cloud.
 uniform vec3 uBreakDir, uBreakShape, uSunShare, uLowGlow, uLowGlowGain, uLowGlowHide;
+uniform vec3 uNightCloud;
+// The share of its own air mass a line of sight crosses of the ozone at this sun height (air.ts ozoneSeen).
+uniform float uOzoneSeen;
+uniform float uDusk;
+// What a clear kind's air is multiplied by where it is seen, by channel (CLEAR_DAY.deepen; 1, 1, 1 with the sun low).
+uniform vec3 uClearDay, uClearDayLow;
 uniform vec3 uZenithLight, uHorizonLight, uSeaUp;
 uniform float uLoop;
 uniform sampler3D uNoise;
 `;
 
 export const SKY = /* glsl */ `${SKY_DECLARE}
+// The soft shade behind the type (../shared/shade.ts), read by the sharp sky alone. The frame's two numbers: the height in device px
+// of the target the sharp sky is drawn into, and its device px a CSS px. A shader that includes SKY has the field
+// with it and does not include the chunk a second time.
+uniform vec2 uSkyFrame;
+${SHADE_GLSL}
 const vec3 SKY_RAYLEIGH = ${v3(D.rayleigh)};
 const vec3 SKY_OZONE = ${v3(D.ozone)};
 float skyAirMass(float y){ float a = ${f(SHELL)} * max(y, 0.0); return sqrt(a * a + ${f(2 * SHELL + 1)}) - a; }
@@ -102,21 +118,28 @@ const float SKY_SUN_HAZE = ${f(1 + AIR.sunFarHazeKm / AIR.hazeLayerKm)};
 float skyBreak(vec3 d){ return uBreakShape.z * smoothstep(uBreakShape.y, uBreakShape.x, dot(d, uBreakDir)); }
 float skyTwilight(){ return exp(min(uSunDir.y, 0.0) * ${f(AIR.twilightFall)}); }
 // The night's own ground (NIGHT): nothing while the sun is over the end of civil twilight, all of it from the end of
-// astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right.
+// astronomical twilight. A dark zenith, a band on the horizon, and on the band the glow of a town off the stage's right,
+// most of it a thin line on the horizon itself.
+// The ground's share: the night's own by the sun's height, or the dusk's where that is greater (DUSK; uDusk is 0
+// by day and deep in the night, and the greater of a share and 0 is the share itself). The stars come out by the
+// night's own share alone: the dusk's ground is the air's light, which hides them.
+float skyNightOwn(){ return 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y); }
+float skyNightShare(){ return max(skyNightOwn(), uDusk); }
 vec3 skyNight(vec3 up){
-  float share = 1.0 - smoothstep(${f(NIGHT.full)}, ${f(NIGHT.from)}, uSunDir.y);
+  float share = skyNightShare();
   float h = max(up.y, 0.0);
   float band = exp(-h / ${f(NIGHT.bandUp)});
   float side = exp(-${f(NIGHT.glowTight)} * (1.0 - dot(safeNormalize2(up.xz), vec2(${f(Math.sin(NIGHT.glowBearingDeg * Math.PI / 180))}, ${f(-Math.cos(NIGHT.glowBearingDeg * Math.PI / 180))}))));
-  return share * (mix(vec3(${NIGHT.zenith.map(f).join(', ')}), vec3(${NIGHT.horizon.map(f).join(', ')}), band)
-    + vec3(${NIGHT.glow.map(f).join(', ')}) * side * exp(-h / ${f(NIGHT.glowUp)}));
+  vec3 ground = share * (mix(vec3(${NIGHT.zenith.map(f).join(', ')}), vec3(${NIGHT.horizon.map(f).join(', ')}), band)
+    + vec3(${NIGHT.glow.map(f).join(', ')}) * side * (${f(NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowLineUp)}) + ${f(1 - NIGHT.glowLine)} * exp(-h / ${f(NIGHT.glowUp)})));
+  return ground;
 }
 // Light scattered many times, before the sun's strength and the ozone: a deep blue, thrown evenly.
 vec3 skyMany(float mv, float mvH, float ms){
   vec3 seen = SKY_RAYLEIGH * mv + uHaze * mvH;
   return ${f(AIR.manyTimesShare / (4 * Math.PI))} * (1.0 - exp(-SKY_RAYLEIGH * ms * ${f(AIR.manyTimesPath)})) * SKY_RAYLEIGH * mv / seen * (1.0 - exp(-seen));
 }
-vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * 0.5)); }
+vec3 skyOzone(float mv, float ms){ return ${f(AIR.sunAboveAir)} * skyTwilight() * exp(-SKY_OZONE * (ms + mv * uOzoneSeen)); }
 // The share of the sun's light that reaches the air in the layer's shade: what the layer lets through on the sun's
 // slant way, and all of it on a line of sight through the break or past the field's edge.
 float skyThrough(){
@@ -233,6 +256,13 @@ float skyBodyTop(vec2 q, float w, float t){
 }
 // The same body a little way toward the sun, by the masses' field alone (one read).
 float skyBodyTopPlain(vec2 q, float w){ return skyBodyTop(q, w, 0.5); }
+// A streak's top over a point of the ground (km from overhead), as a share of streakTallKm: the streaks' own field,
+// its long way along lie, its edge torn by the fine field (streakRagged). mean 1 reads the field's mean (the
+// blurred copy, and the far streaks, too thin for the eye to part: they close into one even shade).
+float skyStreakTop(vec2 p, vec2 lie, float fine, float mean){
+  float m = texture(uNoise, vec3(dot(p, vec2(-lie.y, lie.x)) / ${f(DECK.streakBodyAcrossKm)}, dot(p, lie) / ${f(DECK.streakBodyAlongKm)}, 0.31)).r;
+  return smoothstep(${f(DECK.streakBodyEdge[0])}, ${f(DECK.streakBodyEdge[1])}, mix(m * ${f(1 - DECK.streakRagged)} + fine * ${f(DECK.streakRagged)}, 0.5, mean));
+}
 // The sky's own cloud, laid once where the ray crosses the layer: thin bands, and in the bank soft thick masses
 // whose depth toward the sun is read at two more places on the sun's slant way. Returns its colour and how much of
 // the sky it hides. soft: 0 sharp, 1 for a blurred copy (the fine noise is left out).
@@ -258,9 +288,12 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec2 front = vec2(s.x * ${f(Math.cos(frontTurn))} - s.y * ${f(Math.sin(frontTurn))}, s.x * ${f(Math.sin(frontTurn))} + s.y * ${f(Math.cos(frontTurn))});
   float toward = mix(dist, max(dot(p, front), 0.0), ${f(DECK.frontShare)});
   float thick = smoothstep(${f(DECK.rimKm)}, ${f(DECK.thickWithinKm)}, toward); // 1 in the shower's own cloud, 0 past its front
+  // A deck that is shut all round (DECK_SHUT, uNightCloud.y) is the thick sheet everywhere: no front, no gap, no edge.
+  float shut = uNightCloud.y;
+  thick = max(thick, shut);
   // In the bank the bands keep their gaps; out of it the shower's cloud closes them into one even sheet.
   float w = skyBank(p);
-  float cover = mix(mix(${f(bandOutside)}, ${f(bandCover)}, w), ${f(Math.min(1, DECK.cover * DECK.coverThick))}, thick * (1.0 - w));
+  float cover = mix(mix(${f(bandOutside)}, ${f(bandCover)}, w), ${f(Math.min(1, DECK.cover * DECK.coverThick))}, max(thick * (1.0 - w), shut));
   float edge = 0.5 - (cover - 0.5) * ${f(DECK.fieldSpread)};
   float open = skyBreak(d);
   // The shower's field ends at fieldEdgeKm; the bank is the sky's own cloud and runs on to the horizon.
@@ -271,6 +304,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float toSunCos = dot(safeNormalize2(p), s);
   float rim = dist * (1.0 + ${f(2 * DECK.fieldEdgeRag)} * (texture(uNoise, vec3(safeNormalize2(p) * ${f(DECK.fieldEdgeRagTurns)}, 0.53)).r - 0.5)) / mix(${f(DECK.fieldEdgeAwayTimes)}, 1.0, smoothstep(${f(DECK.fieldEdgeSunCos[0])}, ${f(DECK.fieldEdgeSunCos[1])}, toSunCos));
   float inside = (1.0 - open) * mix(1.0 - smoothstep(${f(DECK.fieldEdgeKm - DECK.fieldEdgeSoftKm)}, ${f(DECK.fieldEdgeKm)}, rim), 1.0, w);
+  inside = max(inside, shut * (1.0 - open));
   float dens = smoothstep(edge - ${f(DECK.edgeSoft)}, edge + ${f(DECK.edgeSoft)}, field) * mix(${f(DECK.bandDensity)}, 1.0, thick) * inside;
   // D261: where the bodies stand (the sun's side, in the kind with the break) the layer's cloud is gathered into
   // them, so the bands between are thin there and the sky shows in the gaps (bodyGap).
@@ -288,7 +322,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float slant = min(1.0 / (y + ${f(DECK.curve)}), ${f(DECK.slantCap)});
   // A low sight line runs a long way through the bank's layer (its thickness times the slant) and crosses band and gap
   // alike, so what it meets tends to the bank's mean: the gaps close toward the horizon and the bars thin.
-  float runShare = w * (1.0 - exp(-slant * ${f(DECK.topKm - DECK.baseKm)} / ${f(DECK.runCloseKm)}));
+  float runShare = w * (1.0 - shut) * (1.0 - exp(-slant * ${f(DECK.topKm - DECK.baseKm)} / ${f(DECK.runCloseKm)}));
   dens = mix(dens, ${f(bandCover * DECK.bandDensity)} * inside * gap, runShare);
   // Among the bodies the layer's lower cloud lies in long streaks, their long way turned from the sun's bearing
   // (streakTurnDeg), so they run off into the distance across the sight line and stand slanted on the sky, never
@@ -307,7 +341,11 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float lit = exp(-dens * mix(${f(DECK.bandShut)}, 1.0, thick) * ${f(DECK.shutOut)}) * (1.0 - thick * ${f(DECK.thickShut)});
   float ms = skyAirMass(uSunDir.y);
   vec3 zen = skyAir(vec3(0.0, 1.0, 0.0));
-  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + uHorizonLight * ${f(DECK.underShare)};
+  // The horizon's ring as the day's air gives it. By night the fills hold the night's own ground too (for the bodies
+  // and the sea, air.ts): the sky's cloud does not take it here, since by night it is drawn by the night's ground and
+  // what hides it (below), and a clear night's picture shows no cloud.
+  vec3 ringDay = max(uHorizonLight - skyNightShare() * vec3(${nightRing.map(f).join(', ')}), vec3(0.0));
+  under = skyOzone(1.0, ms) * skyMany(1.0, 1.0, ms) * ${f(DECK.underGain)} + zen * ${f(DECK.throughShare)} + ringDay * ${f(DECK.underShare)};
   // The sun enters the field from its open edge: cloud at the edge stands in the sun, cloud overhead only in what
   // the layer between lets through.
   float inField = 1.0 - smoothstep(0.0, ${f(DECK.fieldEdgeKm)}, dist);
@@ -322,7 +360,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // sky past it (D205): none of it overhead, the whole share from underEdgeKm[1] out. The bands past the rim have the
   // open sky's light already; the rain's own light below keeps the plain underside. The field is open on the sun's
   // side (the west at the hour), so the share falls away round the compass from the sun's bearing (underEdgeSunCos).
-  vec3 underEdge = (uHorizonLight * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
+  vec3 underEdge = (ringDay * ${f(DECK.underEdgeShare)} + zen * ${f(DECK.underEdgeSky)}) * (thick * smoothstep(${f(DECK.underEdgeKm[0])}, ${f(DECK.underEdgeKm[1])}, dist) * smoothstep(${f(DECK.underEdgeSunCos[0])}, ${f(DECK.underEdgeSunCos[1])}, toSunCos));
   // The low sun skims in under the layer from the open side and lights the under sides the eye looks up at (D220):
   // the sun at the layer's base, by the sine of its height (the under side lies level), on the sun's side of the
   // compass and not under the shower's own sheet.
@@ -353,6 +391,34 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   // (uBreakShape.z): every other kind keeps the flat masses as they were.
   vec3 bodyCol = vec3(0.0);
   float bodyClear = 1.0;
+  // The streaks stand with their own height (METHOD part 4): low bodies streakTallKm over the layer's base, long
+  // along lie. A low sight line climbs through them first (they hang lowest, so they are met before the bodies), at
+  // streakSteps heights, and stands inside a streak where its top there is over that height (soft over
+  // streakSoftKm). A streak is in its own shade: the light under the layer, the open sky's and the horizon's, and on its under
+  // side a share of the level red light (streakWarm), so it is mauve, not slate.
+  // Past streakFarKm a streak is too thin for the eye to part from its neighbours: the field reads its mean there,
+  // and the far streaks stand as one even shade (streakFarShare of their depth), deeper the longer the sight line
+  // runs in their layer, so deepest on the sea's edge (the pictures' darker rose band on the line).
+  float sk0 = max(1.0, ${f(DECK.streakNearKm[0])} / max(dist, 1e-3));
+  float sk1 = ${f(1 + DECK.streakTallKm / DECK.baseKm)};
+  if (bodies > 0.0 && sk1 > sk0) {
+    float dks = (sk1 - sk0) * ${f(1 / DECK.streakSteps)};
+    float run = 1.0 / (y + ${f(DECK.curve)}); // the whole slant way: the far shade deepens down to the sea's edge
+    // The level red light reaches a streak's under side from the sea's edge up (no opening over the horizon as on
+    // the sheet: a streak hangs under it), and dies away in under the layer as there.
+    float skimSide = bodies * smoothstep(${f(DECK.skimCos[0])}, ${f(DECK.skimCos[1])}, toSunCos) * (1.0 - ${f(1 - DECK.skimHigh)} * smoothstep(${f(DECK.skimUp[2])}, ${f(DECK.skimUp[3])}, y)) * (1.0 - thick);
+    vec3 cs = under * ${f(DECK.streakUnder)} + zen * ${f(DECK.streakSky)} + ringDay * ${f(DECK.streakGlow)} + skim * (${f(DECK.streakBodyWarm)} * skimSide);
+    for (int j = 0; j < ${DECK.streakSteps}; j++) {
+      float k = sk0 + dks * (float(j) + 0.5);
+      float at = dist * k;
+      float farAt = smoothstep(${f(DECK.streakFarKm[0])}, ${f(DECK.streakFarKm[1])}, at);
+      float below = ${f(DECK.streakTallKm)} * skyStreakTop(p * k, lie, fine, max(soft, farAt)) - (k - 1.0) * ${f(DECK.baseKm)};
+      float ds = clamp(below / ${f(DECK.streakSoftKm)}, 0.0, 1.0) * gathered * (1.0 - open) * smoothstep(${f(DECK.streakNearKm[0])}, ${f(DECK.streakNearKm[1])}, at) * mix(1.0, ${f(DECK.streakFarShare)}, farAt);
+      float as = 1.0 - exp(-ds * ${f(DECK.streakPerKm * DECK.baseKm)} * dks * run);
+      bodyCol += bodyClear * as * cs;
+      bodyClear *= 1.0 - as;
+    }
+  }
   // The sight line is in the bodies' layer from the ground distance dist (at the base) to dist x (1 + tall / base)
   // (at their tops), and the bodies stand between bodyNearKm[0] and bodyFarKm[1] of the eye: the march runs over the
   // part of the line that is in both, so its steps are short on the ground where a low line runs far.
@@ -384,7 +450,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
       float sunTop = sunTopAll - hKm;
       float inSun = 1.0 - clamp(sunTop / ${f(DECK.bodySoftKm)}, 0.0, 1.0);
       float face = inSun * max(seeLit, exp(-max(below + hKm, 0.0) / ${f(DECK.bodyRimKm)}));
-      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + zen * ${f(DECK.bodySky)} + uHorizonLight * ${f(DECK.bodyGlow)};
+      vec3 ci = sunOn * (${f(DECK.bodyLit)} * sunIn * mix(${f(DECK.bodyEven)} * exp(-${f(DECK.bodyShutPerKm)} * max(below, 0.0)), 1.0, face)) + under * ${f(DECK.bodyUnder)} + zen * ${f(DECK.bodySky)} + ringDay * ${f(DECK.bodyGlow)};
       bodyCol += bodyClear * ai * ci;
       bodyClear *= 1.0 - ai;
     }
@@ -418,7 +484,11 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   float seen = mix(all, 1.0 - exp(-deep), w * (1.0 - thick));
   seen = max(seen, hideMass * bodies); // a body hides by its own depth (D261)
   vec3 col = (colMass * hideMass + colBand * hideBand * (1.0 - hideMass) * bandShade + through * bandShade) / max(seen, 1e-4);
-  float hide = seen * smoothstep(0.0, ${f(DECK.horizonFade)}, d.y);
+  // The cloud thins out over the last horizonFade toward the horizon, so no kind's deck ends in a hard line there.
+  // In the kind with the break the far streaks run on to the sea's edge and stand to it (horizonHold): without them
+  // the last rows over the line showed the bright sky behind, a light strip that the sky's soft copy does not hold,
+  // and the sea's first row, which is read from that copy, stood a step under the sky's last.
+  float hide = seen * mix(smoothstep(0.0, ${f(DECK.horizonFade)}, d.y), 1.0, max(bodies * ${f(DECK.horizonHold)}, shut));
   // The air between the eye and the cloud. Its haze lies low (hazeLayerKm), so a far cloud is veiled sooner than the
   // whole air's depth would say. The near part of the way lies under the shower's cloud: in its shade and in its
   // rain, as far as the front on this bearing. That part gives the
@@ -430,7 +500,7 @@ vec4 skyCloud(vec3 d, vec3 air, float soft, out vec3 under, out vec3 shade){
   vec3 tf = tn * exp(-ext * (dist - nearKm));
   shade = (1.0 - tn) / max(1.0 - tf, vec3(1e-4));
   // The rain under the cloud is lit by the many-times light and by a share of the light from the open horizon.
-  vec3 veil = under * ${f(DECK.rainUnder)} + uHorizonLight * ${f(DECK.rainShare)};
+  vec3 veil = under * ${f(DECK.rainUnder)} + ringDay * ${f(DECK.rainShare)};
   // D261: toward the low sun the air between the eye and a body stands in that body's shade (the sun's ray and the
   // sight line run nearly the same way there), so it sends bodyShadeAir less of its light where a body is behind it.
   col = col * tf + veil * (1.0 - tn) + air * (tn - tf) * (1.0 - ${f(DECK.bodyShadeAir)} * hideMass * bodies * sunSide);
@@ -489,6 +559,43 @@ vec3 skyGlow(vec3 d){
 // The whole sky on a line of sight but for the sun's disc: the shaded air, the cloud, the low veil and the authored
 // low glow; in a, the cloud's cover. It is the one sky: the per ray sky draws it and the panorama stores it, so the
 // sea, the glass and the rain are lit by the sky that is seen (D158). pass: what is left of a light behind it all.
+// The under side of a deck that is shut all round, by night (DECK_SHUT): its light as a share of the even deck's.
+// Low, the masses are met at their sides: the field is read on a chart of bearing by the logarithm of the height.
+// Overhead the base is seen flat on and the field is read on the base. soft: the blurred copy reads the mean.
+// The heap of a deck that is shut: the masses and the round puffs on them, at a point of the chart.
+float skyDeckHeap(float az, float h, float swing){
+  return ${f(DECK_SHUT.mass.share)} * texture(uNoise, vec3(az * ${f(DECK_SHUT.mass.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.mass.turns * DECK_SHUT.mass.tall / (2 * Math.PI))}, 0.17 + ${f(DECK_SHUT.swing.mass)} * swing)).r
+    + ${f(DECK_SHUT.puff.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.puff.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.puff.turns * DECK_SHUT.puff.tall / (2 * Math.PI))}, 0.41 + ${f(DECK_SHUT.swing.mass)} * swing)).g - 0.5);
+}
+vec3 skyDeckRelief(vec3 up, float soft){
+  float y = max(up.y, 0.0);
+  float az = safeAtan(up.x, -up.z);
+  float h = log(y + ${f(DECK_SHUT.chart.floor)});
+  // The stream that returns each loop (MOTION 2.3): no drift, the field's third coordinate swings once a loop.
+  float turn = 6.28318530718 * uLoop;
+  float heap = skyDeckHeap(az, h, sin(turn));
+  float rise = skyDeckHeap(az, h + ${f(DECK_SHUT.under.step)}, sin(turn)) - heap;
+  heap += ${f(DECK_SHUT.fine.share)} * (texture(uNoise, vec3(az * ${f(DECK_SHUT.fine.turns / (2 * Math.PI))}, h * ${f(DECK_SHUT.fine.turns * DECK_SHUT.fine.tall / (2 * Math.PI))}, 0.83 + ${f(DECK_SHUT.swing.fine)} * cos(turn))).r - 0.5);
+  float over = smoothstep(${f(DECK_SHUT.overhead[0])}, ${f(DECK_SHUT.overhead[1])}, y);
+  if(over > 0.0){
+    vec2 p = up.xz / (y + ${f(DECK.curve)}) * ${f(DECK.baseKm / DECK_SHUT.reliefKm)};
+    heap = mix(heap, texture(uNoise, vec3(p, 0.83 + ${f(DECK_SHUT.swing.mass)} * sin(turn))).r, over);
+    rise *= 1.0 - over;
+  }
+  // The storm's own shape (DECK_SHUT.side): thin toward one side of the frame, its thick raining core toward the other.
+  float toCore = dot(safeNormalize2(up.xz), vec2(${f(Math.sin(DECK_SHUT.side.coreDeg * Math.PI / 180))}, ${f(-Math.cos(DECK_SHUT.side.coreDeg * Math.PI / 180))}));
+  float thick = smoothstep(${f(DECK_SHUT.side.across[0])}, ${f(DECK_SHUT.side.across[1])}, toCore);
+  heap += mix(${f(DECK_SHUT.side.heap[0])}, ${f(DECK_SHUT.side.heap[1])}, thick) * (1.0 - soft);
+  float billow = smoothstep(${f(DECK_SHUT.edge[0])}, ${f(DECK_SHUT.edge[1])}, mix(heap, 0.5, soft));
+  // The under side is lit: a mass is brighter where the heap rises over it on the chart.
+  billow = clamp(billow * (1.0 + ${f(DECK_SHUT.under.gain)} * rise * (1.0 - soft)), 0.0, ${f(DECK_SHUT.under.most)});
+  billow *= mix(1.0, ${f(DECK_SHUT.core.share)}, smoothstep(${f(DECK_SHUT.core.from)}, ${f(DECK_SHUT.core.to)}, y));
+  billow = mix(billow, 1.0, ${f(DECK_SHUT.veil.most)} * (1.0 - smoothstep(0.0, ${f(DECK_SHUT.veil.top)}, y)));
+  float low = exp(-y / ${f(DECK_SHUT.side.lowUp)});
+  vec3 side = mix(mix(vec3(${DECK_SHUT.side.thinHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.thinLow.map(f).join(', ')}), low),
+    mix(vec3(${DECK_SHUT.side.coreHigh.map(f).join(', ')}), vec3(${DECK_SHUT.side.coreLow.map(f).join(', ')}), low), thick);
+  return mix(vec3(${DECK_SHUT.dark.map(f).join(', ')}), vec3(${DECK_SHUT.light.map(f).join(', ')}), billow) * side;
+}
 vec4 skyBody(vec3 up, float soft, out vec3 pass){
   vec3 even;
   vec3 direct = skyUnderLit(up, even);
@@ -502,6 +609,9 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // Where no cloud hides it, the air itself is seen through the same shade and rain.
   air = mix(air, under, shade);
   vec3 sky = mix(air, cloud.rgb, cloud.a);
+  // A clear kind (uNightCloud.z 0) has no deck at any hour: its sky is the clear air alone, with none of the shower's
+  // cloud, shade or rain on the sight line. Every other kind is the sky as it was, to the bit.
+  if(uNightCloud.z < 1.0){ sky = mix(skyAir(up) * mix(uClearDay, uClearDayLow, exp(-max(up.y, 0.0) / ${f(CLEAR_DAY.lowUp)})), sky, uNightCloud.z); cloud.a *= uNightCloud.z; }
   // The low veil is thin: it adds the light it throws forward and lets the rest of what lay behind it through. Of
   // the sky on this line of sight, the share that comes from behind the veil is what the low air before it passes;
   // the air's own light on the way to it stays as it was.
@@ -516,18 +626,81 @@ vec4 skyBody(vec3 up, float soft, out vec3 pass){
   // into one shaded line, so the lowest sky darkens into the sea (the pictures' fall begins about 8 px over the
   // horizon's row at 2816 wide). seaEdgeUp: the sine of the height it reaches; seaEdgeShade: the share it takes.
   float foot = 1.0 - ${f(DECK.seaEdgeShade)} * uBreakShape.z * (1.0 - smoothstep(0.0, ${f(DECK.seaEdgeUp)}, up.y));
-  // The night's own ground comes last and is 0 by day. The sky's cloud does not hide it yet: unlit, the layer would
-  // stand as black shapes on a clear night.
+  // The night's own ground comes last and is 0 by day. What stands before it hides it and sends the ground's own
+  // light in its place (the mean of the ground over the whole dome, which is what lights a cloud or a fog from all
+  // round by night): the sky's cloud by its cover in a kind that has cloud (uNightCloud.x: none in a clear kind, whose
+  // pictures show no cloud on the band), and the haze over a clear night's by its depth on the sight line
+  // (the ground is fitted through the clear night's air, so only a thicker air draws a veil: the fog's).
   vec3 night = skyNight(up);
+  vec3 around = skyNightShare() * vec3(${nightAround.map(f).join(', ')});
+  vec3 relief = uNightCloud.y > 0.0 ? skyDeckRelief(up, soft) : vec3(1.0);
+  night = mix(night, around * ${f(NIGHT.cloudLit)} * relief, cloud.a * uNightCloud.x);
+  night = mix(night, around * ${f(NIGHT.fogLit)}, 1.0 - exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y)));
+  // The dusk (DUSK): the ground and what hides it take the blue hour's colour and stand brighter toward the horizon
+  // all round, and the last rose of the sun's light lies low over the place where the sun went down. Nothing of it
+  // is worked while the dusk's share is 0, so the day and the deep night keep their values to the bit.
+  if(uDusk > 0.0){
+    float low = max(up.y, 0.0);
+    night *= mix(vec3(1.0), vec3(${DUSK.tint.map(f).join(', ')}), uDusk * ${f(1 / DUSK.most)}) * (1.0 + ${f(DUSK.low)} * exp(-low / ${f(DUSK.lowUp)}));
+    night += uDusk * vec3(${DUSK.rose.map(f).join(', ')}) * exp(-low / ${f(DUSK.roseUp)}) * exp(-${f(DUSK.roseTight)} * (1.0 - dot(safeNormalize2(up.xz), safeNormalize2(uSunDir.xz))));
+  }
   return vec4((sky * (1.0 - far * low.a) + low.rgb * far * low.a + skyGlow(up) * (1.0 - uLowGlowHide.x * cloud.a * nearer)) * foot + night, cloud.a);
 }
-vec3 skyBlend(vec3 d, float soft){
+// The dome's small stars (STARS; a stand-in field until the catalogue is in the build). One star to a cell, the
+// cells even by solid angle (the bearing round the compass by the sine of the height), each star a small square at
+// a seeded place inside its own cell, so a ray reads one cell only. Its light is drawn from the count's own fall.
+uint skyStarHash(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
+float skyStarUnit(uint h){ return (float(h >> 8) + 0.5) / 16777216.0; }
+vec3 skyStars(vec3 up){
+  float across = sqrt(max(1.0 - up.y * up.y, 1e-4));
+  vec2 g = vec2(safeAtan(up.x, -up.z), up.y) * ${f(STAR_CELLS)};
+  vec2 c = floor(g);
+  uint h = skyStarHash((uint(int(c.x) + 4096) * 8191u + uint(int(c.y) + 4096)) ^ ${STAR_SEED}u);
+  float u1 = skyStarUnit(h); h = skyStarHash(h);
+  float u2 = skyStarUnit(h); h = skyStarHash(h);
+  float u3 = skyStarUnit(h); h = skyStarHash(h);
+  float u4 = skyStarUnit(h);
+  float light = min(${f(STARS.least)} * safePow(u3, ${f(-1 / STARS.slope)}), ${f(STARS.most)});
+  float big = clamp(log(light / ${f(STARS.least)}) / ${f(Math.log(STARS.most / STARS.least))}, 0.0, 1.0);
+  float half_ = mix(${f((STARS.sideDeg[0] * Math.PI) / 360)}, ${f((STARS.sideDeg[1] * Math.PI) / 360)}, big);
+  // Kept inside its cell by its own half side, in the cell's measure along each way.
+  float reach = half_ * mix(1.0, ${f(STARS.halo.times)}, big);
+  vec2 keep = min(vec2(reach * ${f(STAR_CELLS)}) / vec2(across, 1.0 / across), vec2(0.45));
+  vec2 at = c + keep + vec2(u1, u2) * (1.0 - 2.0 * keep);
+  vec2 off = (g - at) / ${f(STAR_CELLS)} * vec2(across, 1.0 / across);
+  float m = length(off);
+  float seen = 1.0 - smoothstep(half_ * ${f(1 - STARS.edge)}, half_, m);
+  // The halo: a soft cool light round a bright star, 0 at its reach and nothing round a faint one.
+  float halo = max(1.0 - m / reach, 0.0);
+  halo = halo * halo * ${f(STARS.halo.share)} * big;
+  vec3 cool = vec3(${STARS.cool.map(f).join(', ')});
+  vec3 own = mix(mix(cool, vec3(${STARS.warm.map(f).join(', ')}), u4 * u4 * u4), vec3(1.0), big * big);
+  return (own * seen + cool * halo) * light;
+}
+// stars: 1 in the sharp sky's own draw, 0 for every mirror and every blurred copy.
+vec3 skyBlendWith(vec3 d, float soft, float stars){
   vec3 up = vec3(d.x, max(d.y, 0.0), d.z);
   vec3 pass;
   vec4 body = skyBody(up, soft, pass);
   float mu = max(dot(d, uSunDir), 0.0);
   vec3 disc = uSunSeen * ${f(AIR.discGain)} * smoothstep(${f(AIR.discCos[0])}, ${f(AIR.discCos[1])}, mu) * (1.0 - soft);
-  return body.rgb + disc * pass;
+  vec3 col = body.rgb + disc * pass;
+  // The stars stand behind everything: 0 while the night's share is 0, hidden by the sky's cloud as the night's
+  // ground is, and by the haze over a clear night's on the sight line, as the ground's own veil is (their light is
+  // fitted through the clear night's air: the approved Clear Night keeps its count down to the horizon).
+  float night = skyNightOwn() * stars;
+  if(night > 0.0 && d.y > 0.0){
+    col += night * skyStars(up) * (1.0 - body.a * uNightCloud.x) * exp(-max(uHaze - vec3(${hazeDepth(AIR.visibilityKm).map(f).join(', ')}), vec3(0.0)) * skyHazeMass(up.y));
+  }
+  return col;
 }
+vec3 skyBlend(vec3 d, float soft){ return skyBlendWith(d, soft, 0.0); }
 vec3 skyColor(vec3 d){ return skyBlend(d, 0.0); }
+// The sharp sky as the eye sees it: the far draw's own, with the stars. Where type stands on a bright kind it gives up
+// the soft shade's share of its own light, in its own colour (SCREENS 8); with no depth it is the sky to the bit.
+vec3 skySharp(vec3 d){
+  vec3 col = skyBlendWith(d, 0.0, 1.0);
+  if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeField(vec2(gl_FragCoord.x, uSkyFrame.x - gl_FragCoord.y) / max(uSkyFrame.y, 1e-4));
+  return col;
+}
 `;

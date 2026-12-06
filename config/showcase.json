@@ -9346,6 +9346,20 @@
     "dither": {
       "steps": 1
     },
-    "bandMaxRunPx": 24
+    "bandMaxRunPx": 24,
+    "shade": {
+      "fallShare": 0.25,
+      "kinds": [
+        "sunny",
+        "hot",
+        "snow",
+        "blizzard",
+        "fog",
+        "haze",
+        "dust"
+      ],
+      "depthMost": 0.5,
+      "wholeSunDeg": 3
+    }
   }
 }

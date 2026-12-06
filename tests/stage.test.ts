@@ -6,10 +6,10 @@ import { parseAddress } from '../src/app/address';
 import type { AppConfig, Layout } from '../src/core/config';
 import type { WorldFrame } from '../src/core/frame';
 import { hasScene, stageFrame, stagedUnits, sceneOf, stagingOf, unitOf } from '../src/scenes';
-import { ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
-import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
+import { hourOfLocalDay, ringHourAt, ringPointAt, ringStaged } from '../src/scenes/ring';
+import { ICON_GAP_SHARE, ICON_SIDE_SHARE, ICON_STAND_SHARE, ICON_SIDE_SHARE_IPAD_MEASURED, ICON_SIDE_SHARES, PLATE_DRAUGHT_SHARE, PLATE_SHEAR_SHARE, PLATE_THICK_SHARE, PLATES_SEEN_X, RING_HOUR_BOX, RING_HOURS, RING_MARK_ID, RING_TICK_SHARE, RING_TUBE_SHARE } from '../src/scenes/now/settings';
 import { PLATE } from '../src/world/family/settings';
-import { SLAB_BOX_DEG, STORM_POINTS_DEG } from '../src/scenes/map/settings';
+import { SLAB_BOX_DEG } from '../src/scenes/map/settings';
 import type { SceneValues } from '../src/scenes/contract';
 import { filesUnder } from './helpers';
 import { existsSync, readdirSync, statSync } from 'node:fs';
@@ -565,18 +565,24 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.14 of the width over the water', () => {
+  it('the icon over a plate is its layout\'s share of the plate\'s width (D77, D111, D128: 0.68, and iPad\'s MEASURED 0.64) and its box coincides with the built icon: its foot 0.0596 of the width over the plate\'s top face as drawn, which is 0.1601 over the water', () => {
     expect(ICON_SIDE_SHARE).toBe(0.68);
     expect(ICON_SIDE_SHARES).toEqual({ desktop: 0.68, ipad: 0.64, iphone: 0.68 });
     expect(ICON_SIDE_SHARE_IPAD_MEASURED).toBe(0.64);
-    expect(ICON_GAP_SHARE).toBe(0.02);
-    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.14, 9);
+    // The stand is the number held (the lead's ruling, Dec 6, 2026): the gap is derived from it, so the icon cannot drift with the plate's thickness or draught.
+    expect(ICON_STAND_SHARE).toBe(0.0596);
+    expect(PLATE_THICK_SHARE).toBe(0.15);
+    expect(ICON_GAP_SHARE).toBeCloseTo(ICON_STAND_SHARE - PLATE_THICK_SHARE * PLATE_DRAUGHT_SHARE, 12);
+    expect(ICON_GAP_SHARE).toBeCloseTo(0.0101, 9);
+    expect(PLATE_THICK_SHARE + ICON_GAP_SHARE).toBeCloseTo(0.1601, 9);
     for (const layout of LAYOUTS) {
       const frame = withValues('now', layout, null);
       const plate = frame.objects.find((object) => object.id === 'now.plate.0')!;
       const icon = frame.objects.find((object) => object.id === 'now.plate.0.icon')!;
       expect(icon.box[0] / plate.box[0]).toBeCloseTo(ICON_SIDE_SHARES[layout], 9);
-      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.14, 9);
+      expect((icon.at.position[1] - icon.box[1] / 2) / plate.box[0]).toBeCloseTo(0.1601, 9);
+      // Over the top face as the plate is drawn: the box's top less the draught.
+      expect((icon.at.position[1] - icon.box[1] / 2 - plate.box[1] * (1 - PLATE_DRAUGHT_SHARE)) / plate.box[0]).toBeCloseTo(ICON_STAND_SHARE, 9);
     }
   });
 
@@ -616,17 +622,41 @@ describe('the small icons carry their code (the plates, the pillars and the ring
     }
   });
 
-  it('an hour of the ring holds the next whole hour that reads so on the clock, its place among hour[k] and that hour\'s code', () => {
-    // 7:42 PM in Denver: eight o'clock is 8 PM, one whole hour on, and hour[1] (the whole hour nearest the instant); seven o'clock is 7 AM.
+  it('an hour of the ring holds, of the first whole hour after the instant and the eleven after it, the one that reads so on the clock: `hour[listFrom]` on (fault 108, SCREENS Equal 28)', () => {
+    const MINUTE_MS = 60_000;
+    // The showcase day in Denver at 7:10, 7:30 and 7:42 PM: 8 PM is the first hour at each. It stands at eight o'clock, one whole
+    // hour on; seven o'clock holds 7 AM, twelve hours on. `k` is `hour[k]`: `listFrom` is 2 before the half hour and 1 from it.
     const at742 = Date.parse(config.showcase.moment);
-    expect(ringHourAt(at742, -360, 8)).toEqual({ hoursAhead: 1, k: 1 });
-    expect(ringHourAt(at742, -360, 9)).toEqual({ hoursAhead: 2, k: 2 });
-    expect(ringHourAt(at742, -360, 7)).toEqual({ hoursAhead: 12, k: 12 });
-    // 7:12 PM: the nearest whole hour is 7 PM, which has passed, so 8 PM is hour[2] and 7 AM hour[13].
-    const at712 = at742 - 30 * 60_000;
-    expect(ringHourAt(at712, -360, 8)).toEqual({ hoursAhead: 1, k: 2 });
-    expect(ringHourAt(at712, -360, 7)).toEqual({ hoursAhead: 12, k: 13 });
-    for (const moment of [at742, at712]) expect(Array.from({ length: 12 }, (_, position) => ringHourAt(moment, -360, position).hoursAhead).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(hourOfLocalDay(at742, -360)).toBeCloseTo(19.7, 9);
+    for (const [minute, listFrom] of [[10, 2], [30, 1], [42, 1]] as const) {
+      const at = at742 + (minute - 42) * MINUTE_MS;
+      expect(ringHourAt(at, -360, 8), `7:${minute} PM, eight`).toEqual({ hoursAhead: 1, k: listFrom });
+      expect(ringHourAt(at, -360, 9), `7:${minute} PM, nine`).toEqual({ hoursAhead: 2, k: listFrom + 1 });
+      expect(ringHourAt(at, -360, 7), `7:${minute} PM, seven`).toEqual({ hoursAhead: 12, k: listFrom + 11 });
+    }
+    // The clear night's test hour, 10 PM in Denver, and twenty and forty past: 11 PM is the first hour at each (on the exact hour
+    // 10 PM is not after the instant: it has left), and ten o'clock, where NOW stands, holds 10 AM, twelve hours on.
+    const at10 = Date.parse(config.kinds.clear_night.testTime);
+    expect(hourOfLocalDay(at10, -360)).toBe(22);
+    for (const [past, listFrom] of [[0, 2], [20, 2], [40, 1]] as const) {
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 11), `${past} past, eleven`).toEqual({ hoursAhead: 1, k: listFrom });
+      expect(ringHourAt(at10 + past * MINUTE_MS, -360, 10), `${past} past, ten`).toEqual({ hoursAhead: 12, k: listFrom + 11 });
+    }
+    // At every minute of an hour the twelve places hold twelve hours in a row from `listFrom`, each once, and the first place after
+    // NOW is the next whole hour: when NOW passes an hour, that hour has left (MOTION 7.1).
+    for (let past = 0; past < 60; past += 1) {
+      const all = Array.from({ length: 12 }, (_, position) => ringHourAt(at10 + past * MINUTE_MS, -360, position));
+      const listFrom = past < 30 ? 2 : 1;
+      expect(all.map((one) => one.k).sort((a, b) => a - b), `${past} past`).toEqual(Array.from({ length: 12 }, (_, step) => listFrom + step));
+      expect(all.map((one) => one.hoursAhead).sort((a, b) => a - b), `${past} past`).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+      expect(all[11]!.hoursAhead, `${past} past`).toBe(1);
+      expect(all[10]!.hoursAhead, `${past} past`).toBe(12);
+    }
+    // The staged ring at the clear night's hour, with values: the sculpture at ten o'clock is 10 AM, `hour[13]`, and at eleven 11 PM, `hour[2]`.
+    for (const layout of ['ipad', 'iphone'] as const) {
+      const ten = withValues('now?kind=clear_night', layout, values, config.kinds.clear_night.testTime).objects.find((object) => object.part === 'hour-ring' && object.values.hour === 10)!;
+      expect(ten.values, layout).toMatchObject({ hoursAhead: 12, k: 13, code: 'H13' });
+    }
     for (const layout of ['ipad', 'iphone'] as const) {
       const hours = withValues('now', layout, values).objects.filter((object) => object.part === 'hour-ring' && object.id !== RING_MARK_ID);
       expect(hours.length).toBe(12);
@@ -663,7 +693,7 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
   const one = (frame: WorldFrame, id: string) => frame.objects.find((object) => object.id === id)!;
   const registered = new Map(parts.map((part) => [part.name, part.state]));
 
-  it('each is on every layout, with or without values, under a part the register lists as a stand-in', () => {
+  it('each is on every layout, with or without values, under a part the register lists as a stand-in; the Map\'s storm cell where the values tell its storm\'s place, and only there', () => {
     const asked: [string, string, string][] = [
       ['tonight', 'tonight.sunrise', 'sunrise-glow'],
       ['sun', 'sun.arch.sun', 'arch-sun'],
@@ -677,7 +707,9 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     for (const layout of LAYOUTS) {
       for (const [route, id, part] of asked) {
         for (const storms of [null, ['a-storm']]) {
-          const object = one(stand(route, layout, {}, storms), id);
+          // A storm cell stands over its storm's own place and nowhere else (no table stands in): with no values there is no storm.
+          const object = one(stand(route, layout, { 'storm[a-storm].lat': 35, 'storm[a-storm].lon': -90 }, storms), id);
+          if (part === 'storm-cells' && storms === null) { expect(object, `${route} ${layout} ${id}`).toBeUndefined(); continue; }
           expect(object, `${route} ${layout} ${id}`).toBeDefined();
           expect(object.part).toBe(part);
           expect(registered.get(part), part).toBe('stand-in');
@@ -733,10 +765,12 @@ describe('the objects of SCREENS section 4 that no built part draws yet stand in
     }
   });
 
-  it('Map: one cell for each warned storm of the values that has a point on the slab (tests/map-cells.test.ts), none when the values name none, and one with no values', () => {
-    expect(stand('map', 'desktop', {}, ['a', 'b', 'c']).objects.filter((object) => object.part === 'storm-cells').map((object) => object.values.storm)).toEqual(['a', 'b', 'c'].slice(0, Object.keys(STORM_POINTS_DEG).length));
-    expect(stand('map', 'desktop', {}, []).objects.filter((object) => object.part === 'storm-cells').length).toBe(0);
-    expect(stand('map', 'desktop', {}, null).objects.filter((object) => object.part === 'storm-cells').length).toBe(1);
+  it('Map: one cell for each warned storm whose place the values tell (tests/map-cells.test.ts), none for a storm with no place, none when the values name none, and none with no values', () => {
+    const cells = (raws: Record<string, number | string>, storms: readonly string[] | null) => stand('map', 'desktop', raws, storms).objects.filter((object) => object.part === 'storm-cells');
+    expect(cells({ 'storm[b].lat': 35, 'storm[b].lon': -90 }, ['a', 'b', 'c']).map((object) => object.values.storm)).toEqual(['b']);
+    expect(cells({}, ['a', 'b', 'c']).length).toBe(0);
+    expect(cells({}, []).length).toBe(0);
+    expect(cells({}, null).length).toBe(0);
   });
 
   it('Places: every dome has its weather inside it, standing on its plate', () => {

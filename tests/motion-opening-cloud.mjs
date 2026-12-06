@@ -30,6 +30,15 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const config = readJson('config/showcase.json');
 const BEAT_MS = config.motion.liveBeatSeconds * 1000;
 const NOW = new Date('2026-12-04T19:00:01Z');
+/**
+ * The first frames of a hand-stepped live page, and one frame of a browser in ms (as tests/live-move.mjs has them).
+ * The live opening counts from the second frame a live page draws (`OPENING_COUNTS_AFTER_FRAMES = 1`,
+ * src/capture/settings.ts, D197), and a page stepped by hand draws one frame a step: so the first two frames are
+ * drawn by two short steps, and the opening counts the long step after them whole. Without them the long step is
+ * the page's first frame and the opening stands at beat 0 on it (fault 95: "blue 1, share 0").
+ */
+const FIRST_FRAMES = 2;
+const FIRST_FRAME_MS = 20;
 /** The live app under the device's reduced-motion setting, its clock held: a step is that many beats, and what is then handed to the world. */
 async function openLive(browser, origin, address) {
   const context = await browser.newContext({ viewport: format.viewport, deviceScaleFactor: 1, reducedMotion: 'reduce' });
@@ -46,6 +55,7 @@ async function openLive(browser, origin, address) {
     await page.clock.fastForward(beats * BEAT_MS);
     return page.evaluate(() => { const info = window.drawn.info(); return { opening: info.opening, objects: window.drawn.readout('objects', info.motionTime) }; });
   };
+  for (let i = 0; i < FIRST_FRAMES; i += 1) await page.clock.fastForward(FIRST_FRAME_MS);
   return { errors, step, close: () => context.close() };
 }
 
@@ -106,7 +116,7 @@ await withApp(async ({ browser, origin }) => {
     const live = await openLive(browser, origin, `/now?kind=${kind}`);
     const reduced = await live.step(0.5);
     const fading = reduced.opening?.sculpture;
-    check(reduced.opening?.reducedMotion === true && fading > 0 && fading < 1, `${kind}: reduced motion, live: the fade of 1 beat is under way (blue ${reduced.opening?.blue}, share ${fading})`);
+    check(reduced.opening?.reducedMotion === true && fading > 0 && fading < 1, `${kind}: reduced motion, live: half a beat after the page's first two frames the fade of 1 beat is under way (beats ${reduced.opening?.beats}, blue ${reduced.opening?.blue}, share ${fading})`);
     const liveSculpture = of(await live.step(4), SCULPTURE);
     if (stays) check(of(reduced, CLOUD) === null && of(reduced, SCULPTURE)?.arrival === null && same(of(reduced, SCULPTURE).box, liveSculpture.box) && same(of(reduced, SCULPTURE).at.scale, liveSculpture.at.scale), `${kind}: reduced motion inside the fade: the kind's own glass stands whole, its own size, with no arrival and no cloud beside it`);
     else check(Math.abs(of(reduced, CLOUD)?.arrival?.opacity - (1 - fading)) < 1e-9 && of(reduced, CLOUD)?.arrival?.glass === 1 && of(reduced, CLOUD)?.arrival?.vapour === 1 && same(of(reduced, CLOUD).box, showcase.box), `${kind}: reduced motion inside the fade: the cloud fades where it stands, whole glass (${JSON.stringify(of(reduced, CLOUD)?.arrival)})`);

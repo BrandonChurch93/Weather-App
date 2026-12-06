@@ -47,6 +47,14 @@ export const AIR = {
   sunFarHazeKm: 1.0,
   // Ozone's absorption overhead: Hillaire 2020's coefficients (0.650, 1.881, 0.085) per Mm over a 15 km mean layer.
   ozoneDepth: [0.0098, 0.0282, 0.0013],
+  // How much of the ozone a line of sight crosses, as a share of its own air mass. The ozone lies high, about 15 to 35 km
+  // up (STATED: https://en.wikipedia.org/wiki/Ozone_layer ), over nearly all the air that scatters. With the sun low or
+  // down the lit air is the high air, seen through the layer on a long way: the share ozoneSeen.low, the number the
+  // dusk's horizon was fitted with (its rose, METHOD part 4). With the sun high the light on a line of sight comes from
+  // the low air under the layer and crosses none of it on the way to the eye (ozoneSeen.high): the day's horizon is
+  // pale, not rose. Between the two sun heights of ozoneSeen.sunDeg the share falls smoothly. sunDeg: a starting span
+  // that leaves every sun height up to 20 degrees as it was.
+  ozoneSeen: { low: 0.5, high: 0, sunDeg: [20, 45] as readonly [number, number] },
   // Light scattered more than once: the share of the sun's ray that the air has thrown out along a part of its path
   // (manyTimesPath) is thrown again, evenly. Two Rayleigh scatterings make it a much deeper blue than the once-scattered
   // sky; it is the only light under thick cloud, and with ozone on the long way it gives the dusk its blue and the
@@ -96,19 +104,141 @@ export const AIR = {
  * the band. It is a fixture of the stage as the near lights are, not a compass bearing: glowBearingDeg is counted
  * from the view's own axis to the right, since the view's heading is each kind's own and the pictures' stronger side
  * is always their right. glowTight: how fast it falls with the bearing away from it, as exp(-glowTight * (1 - cos)).
- * glowUp: the sine of the height over which it falls to 1/e, lower than the band's.
- * zenith, horizon, bandUp, glow, glowUp, glowBearingDeg, glowTight: FITTED by eye and by measure to the four
- * approved night pictures (references/approved/showcases, Clear Night, Clear Night Moon Down, Full Moon, Partly
- * Cloudy Night: top about 2, 4, 16, one degree up about 7, 21, 37 on the dim side and 15, 62, 97 on the strong
- * side, in display values). No measurement of a real sky is behind them. It carries no stars and no moon's light.
+ * glowUp: the sine of the height over which it falls to 1/e, lower than the band's. glowLine, glowLineUp: the share
+ * of the glow that lies as a thin line on the horizon itself (the low air seen edge on, where the whole way to the
+ * town lies in one line of sight) and the sine of the height over which that line falls to 1/e, about a degree.
+ * zenith, horizon, bandUp, glow, glowUp, glowLine, glowLineUp, glowBearingDeg, glowTight: FITTED by eye and by measure
+ * to the approved night pictures (references/approved/showcases, Clear Night and Clear Night Moon Down read row by
+ * row, Full Moon and Partly Cloudy Night by their sides), in display values: the top about 2, 4, 16; on the horizon
+ * about 7, 19, 32 at the far left and 22, 76, 118 where it is strongest, a little right of the middle; on the strong
+ * side about 13, 55, 89 one degree up, 11, 34, 60 four degrees up and 7, 21, 38 eight degrees up.
+ * No measurement of a real sky is behind them. It carries no stars and no moon's light.
  */
 export const NIGHT = {
   from: -0.1045, full: -0.309,
-  zenith: [0.0005, 0.00062, 0.0013] as readonly [number, number, number],
-  horizon: [0.0012, 0.002, 0.0037] as readonly [number, number, number],
-  bandUp: 0.25,
-  glow: [0.0019, 0.006, 0.0147] as readonly [number, number, number],
-  glowUp: 0.095, glowBearingDeg: 45, glowTight: 4.1,
+  zenith: [0.0006, 0.00068, 0.0015] as readonly [number, number, number],
+  horizon: [0.0014, 0.0015, 0.0025] as readonly [number, number, number],
+  bandUp: 0.3,
+  glow: [0.0011, 0.0083, 0.0211] as readonly [number, number, number],
+  glowUp: 0.125, glowLine: 0.65, glowLineUp: 0.018, glowBearingDeg: 18, glowTight: 9,
+  // What stands before the ground by night hides it and sends the ground's own light in its place: the mean of the
+  // ground over the whole dome. cloudLit: how many times that mean the sky's cloud sends. A cloud layer over lit
+  // land is lit from below and stands brighter than the clear night sky, up to ten times at a town (Kyba et al.,
+  // PLoS ONE 6(3): e17307, 2011, https://doi.org/10.1371/journal.pone.0017307); the stage's town is off its right
+  // and far, so a few times. fogLit: the fog's, whose eye stands inside it: the mean itself. FITTED by eye inside
+  // that range; no measurement is claimed.
+  cloudLit: 3, fogLit: 1,
+  // seaLit: how many times the day's share of the night's light the sea sends up (FILL.seaAlbedo of the sky overhead
+  // and of the horizon's ring). By the day's share alone the sea at full night stood at 0.034 of its light at sunset,
+  // and the approved Clear Night's sea reads lighter than that gives: its window reads 10, 26, 44 where that share
+  // gave 3, 7, 18. FITTED to that picture's sea on the three sizes: at 2.5 the window's red stands just under the
+  // picture's and its lowest rows meet it; at 3 the left of the sea stands well over the picture's. A share of the
+  // night's light and no measurement of a sea.
+  seaLit: 2.5,
+  // The kinds whose night shows no cloud (their approved pictures have none on the band), and the kinds that show a
+  // share of it (partCloud, AUTHORED); every other kind shows the whole of the sky's cloud by night.
+  clearKinds: ['sunny', 'hot', 'cold', 'windy', 'clear_night', 'stars', 'full_moon', 'northern_lights'] as readonly string[],
+  partKinds: ['partly_cloudy', 'partly_cloudy_night'] as readonly string[], partCloud: 0.5,
+} as const;
+
+/**
+ * The dusk's own ground (fault 116). Between the ends of civil and of astronomical twilight the day's formula has
+ * fallen to nothing at the exposure the curve gives, and the night's share has barely come in: with the sun 9
+ * degrees under the sky drew near black, where a real sky is the deep blue of nautical twilight
+ * (https://en.wikipedia.org/wiki/Twilight) and the approved Storm and Warning screens show it so. So in that span
+ * the ground is seen at the greater of the night's share and this one. riseDeg: the sun's heights between which it
+ * comes in, from the night's own start; fallDeg: the heights between which it goes out again; it is exactly 0 from
+ * fallDeg[1] down, so a night fitted deeper than that (clear night and the storm stand at 13.46 under) does not
+ * move, and exactly 0 over riseDeg[0], so no value of the day moves. most: its share of the night's ground at its
+ * height.
+ * tint: the blue hour. With the sun 4 to 8 degrees under, the light left in the sky has crossed the ozone on a long
+ * way and has lost its red and yellow, so the whole sky is a deep blue (https://en.wikipedia.org/wiki/Blue_hour):
+ * the share by channel that the ground and what hides it keep at the dusk's height, mixed in by the dusk's share.
+ * low, lowUp: the dusk sky is brighter toward the horizon all round; how many times more on the horizon itself and
+ * the sine of the height over which that falls to 1/e.
+ * rose: the twilight arch, the last rose of the sun's light low over the place where the sun went down
+ * (https://en.wikipedia.org/wiki/Belt_of_Venus names the band opposite; this is the bright side's): added last,
+ * toward the sun's own bearing, so it stands where the sun truly is, and before the deck, since that light comes
+ * in under the cloud from beyond its far edge. roseUp: the sine of the height over which it falls to 1/e;
+ * roseTight: how fast it falls with the bearing away from the sun, as exp(-roseTight * (1 - cos)).
+ * most, tint, low, lowUp, rose, roseUp, roseTight: FITTED by measure to the approved Desktop 13 Storm (its sky at
+ * the right 5, 20, 39 sixteen degrees up and 9, 33, 59 five degrees up; at the left 14, 24, 47 and 68, 50, 71 in the
+ * rose band); no measurement of a real sky is behind them.
+ */
+export const DUSK = {
+  riseDeg: [-6, -8] as readonly [number, number],
+  fallDeg: [-10, -13.4] as readonly [number, number],
+  most: 1,
+  tint: [0.5, 0.9, 1] as readonly [number, number, number],
+  low: 0.6, lowUp: 0.2,
+  rose: [0.023, 0.0065, 0.006] as readonly [number, number, number],
+  roseUp: 0.06, roseTight: 5,
+} as const;
+
+/**
+ * The deck that is shut all round. Only `rainbow`'s deck was fitted: its shower's field ends toward the sun
+ * (DECK.fieldEdgeKm), the west being open at its hour, and its bank keeps gaps. A storm's deck has no open side:
+ * in the kinds named here the field has no edge, the sheet is thick everywhere and stands to the horizon (fault 110:
+ * with the rainbow's open edge the clear twilight air showed under the deck on the sun's side of `thunderstorm`, a
+ * saturated blue band over the line that the approved Showcase Thunderstorm does not have).
+ * By night a shut deck is seen by the ground's light on its under side, and that under side is not level: it hangs
+ * in heaped masses, and a low sight line meets their sides, not a flat sheet. So the under side's light is read on a
+ * chart of bearing by the logarithm of the height over the line (chart.floor is added to the height's sine before the
+ * logarithm): a mass keeps its width in bearing at every height, grows taller with the height and flattens toward
+ * the line into long layers, and no hair line stands on the horizon. Three reads of the one field are summed into
+ * the heap: the masses (mass.turns tiles round the horizon, mass.tall times as dense in height as in bearing), the
+ * round puffs that heap on them (puff, the field's cell noise) and the fine break of their edges (fine); share is
+ * each one's part. edge: the heap's values between which a mass comes out of the dark hollows. under: the under
+ * side is lit, since the light comes from the ground and the line: the heap is read once more under.step higher on
+ * the chart and a mass is brighter by under.gain times the rise, up to under.most times its own light. Overhead
+ * (overhead[0] to overhead[1] of the height's sine) the base is seen flat on and the field is read on the base
+ * itself with tile reliefKm. core: the storm's own core stands overhead, thickest and darkest: from core.from to
+ * core.to of the height's sine the masses' light falls to core.share.
+ * side (the lead's ruling of Dec 6, 2026, 7:09 AM MT: the picture's left and right is the storm's own shape, not the
+ * sun's place): the deck thins toward the frame's left and its core, the thick raining side, stands toward the
+ * right. coreDeg: the core's bearing in the frame, degrees to the right of the camera's heading. across: the cosine
+ * of the bearing from the core between which the deck goes from its thin side to its thick one. thinLow, thinHigh,
+ * coreLow, coreHigh: what the under side's light is multiplied by on each side, at the line and high up, colour by
+ * colour; lowUp: the height's sine over which the line's value falls to the high one. heap: what is added to the
+ * heap on the thin side and on the core's, so the lit masses stand larger where the deck is thin and the hollows
+ * wider where it is thick. The thin side's low light is
+ * the night's own, paler and greyer where less cloud stands before it: no warm colour and no glow, and no sun is
+ * claimed. veil: toward the line the sight line runs long under the deck through its rain and haze, which closes the
+ * hollows: at the line veil.most of the way to the masses' light, none from veil.top of the height's sine up.
+ * swing: MOTION 2.3, the cloud billows by a stream that returns each loop and does not drift: the field's third
+ * coordinate swings by swing.mass (the masses and puffs) and swing.fine (the fine break, a quarter of a loop apart)
+ * of a tile either way, once a loop, so edges and inner shading change and every mass stays where it is.
+ * dark, light: the under side's light in the hollows and on the masses that hang lowest, as shares of the even
+ * deck's (NIGHT.cloudLit times the ground's mean), colour by colour.
+ * FITTED by eye and by measure to the approved Showcase Thunderstorm (kit/sheets/thunderstorm.md 4.6, the keeper's
+ * measure of the picture by side); no measurement of a storm's deck is claimed, and the green of its light is the
+ * picture's. A STAND-IN for the marched layer's own form (STAND_IN_NOTES, the sky's cloud).
+ */
+export const DECK_SHUT = {
+  kinds: ['thunderstorm'] as readonly string[],
+  chart: { floor: 0.18 },
+  mass: { turns: 3, tall: 0.55, share: 1 },
+  puff: { turns: 6, tall: 0.55, share: 0.5 },
+  fine: { turns: 24, tall: 0.7, share: 0.3 },
+  edge: [0.4, 0.7] as readonly [number, number],
+  under: { step: 0.06, gain: 2.2, most: 1.5 },
+  overhead: [0.5, 0.85] as readonly [number, number],
+  reliefKm: 4.5,
+  core: { from: 0.2, to: 0.45, share: 0.5 },
+  side: {
+    coreDeg: 90,
+    across: [-0.45, 0.45] as readonly [number, number],
+    thinLow: [2.2, 1.9, 1.7] as readonly [number, number, number],
+    thinHigh: [1, 1, 1] as readonly [number, number, number],
+    coreLow: [0.8, 0.8, 0.8] as readonly [number, number, number],
+    coreHigh: [0.75, 0.75, 0.75] as readonly [number, number, number],
+    lowUp: 0.05,
+    heap: [0.045, -0.07] as readonly [number, number],
+  },
+  veil: { top: 0.1, most: 0.7 },
+  swing: { mass: 0.012, fine: 0.03 },
+  dark: [0.68, 0.84, 0.73] as readonly [number, number, number],
+  light: [2.6, 3.6, 2.8] as readonly [number, number, number],
 } as const;
 
 /**
@@ -250,14 +380,33 @@ export const DECK = {
   // of a low sight line takes them away (low in the sky a level sheet's streaks lie level; they fade there);
   // streakUp: the sine of the height over which they end.
   // All FITTED by eye to the three pictures; no measurement is behind them.
+  // The streaks with their own height (METHOD part 4, the bodies' method): each streak is a low body streakTallKm
+  // over the layer's base, read at streakSteps heights along the sight line (one read of the noise a step), its edge
+  // soft over streakSoftKm of height; streakBodyEdge: the field's range from no streak to a full one (over the mean,
+  // so the streaks are thin with light between). streakPerKm: its depth for the eye per km of the way inside.
+  // They stand from streakNearKm of the eye (where the step stands); over streakFarKm they close into one even
+  // shade of streakFarShare of their depth (too thin there for the eye to part), which runs on to the sea's edge. streakUnder, streakSky: the
+  // shares of the light under the layer and of the zenith's that a streak in its own shade sends, streakGlow the
+  // open horizon's, streakBodyWarm the level red light's on its under side; streakRagged: the fine field's share
+  // in its edge; streakBodyAcrossKm by streakBodyAlongKm: the cells of its own field. All FITTED by eye
+  // to the approved Now pictures' dark mauve streaks 4 to 7 degrees up at the left; no measurement is claimed.
+  streakTallKm: 0.15, streakSteps: 4, streakSoftKm: 0.1, streakBodyEdge: [0.47, 0.57] as readonly [number, number], streakPerKm: 10,
+  streakBodyAcrossKm: 8, streakBodyAlongKm: 32, streakBodyWarm: 0.16, streakRagged: 0.25,
+  streakNearKm: [7, 11] as readonly [number, number], streakFarKm: [30, 44] as readonly [number, number], streakUnder: 0.15, streakSky: 4.4, streakGlow: 0.03, streakFarShare: 0.7,
   streakTurnDeg: 47, streakAcrossKm: 20, streakAlongKm: 56, streakEdge: [0.485, 0.565] as readonly [number, number], streakDensity: 0.6, streakShade: 0.7, streakWarm: 0.15, streakFarShut: 0.8, streakUp: [0.14, 0.22] as readonly [number, number],
   // The bank's far feet on the sea's edge, in the kind with the break: the lowest sky darkens into the sea.
   // seaEdgeUp: the sine of 0.22 degrees, MEASURED on the three approved Now pictures (the fall of luma begins 8 px
   // over the horizon's row at 2816 wide, where 2092 px is the focal length: atan(8 / 2092)). seaEdgeShade: FITTED
-  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values): 0.35 in the trial.
-  // It stands at 0 here: the sea's join reads the sky a little over this height, so with the fall on and the join
-  // unmoved the sea's first rows come up to the sky's undarkened level and a light seam stands on the horizon.
-  seaEdgeUp: 0.0038, seaEdgeShade: 0,
+  // (the pictures stand at about 0.8 of the sky's level on the row itself, in display values). The sea's join
+  // reads this share (water/, read only), so the two fall together.
+  seaEdgeUp: 0.0038, seaEdgeShade: 0.35,
+  // horizonHold: the share of the cloud that stands to the horizon in the kind with the break (the far streaks'
+  // even shade), where every other kind fades it out over horizonFade. FITTED to the join on the horizon's row,
+  // MEASURED on the three sizes at frame 600, columns 2 to 12 %, the sky's last row to the sea's first, joined with
+  // the water's row: without it 186,137,117 to 160,118,96 on Desktop, 189,129,121 to 181,123,108 on iPad and
+  // 150,83,96 to 129,62,78 on iPhone (a step); with it 151,112,87 to 153,114,90, 173,110,100 to 179,120,104 and
+  // 123,50,68 to 124,56,73.
+  horizonHold: 1,
   bodySunCos: [0.65, 0.95] as readonly [number, number], bodyGap: 0.85, bodyShadeAir: 0.9, bodyMassShade: 0.75,
   // Of the light the bands throw on, the share that still comes from near the sun's direction and so lights the low
   // air with the haze's forward ring; the rest lights it evenly. FITTED to Desktop 01's horizon band (0 leaves the
@@ -303,12 +452,35 @@ export const FILL = {
   seaAlbedo: 0.06,
 };
 
+// The clear day's blue. AUTHORED and named as such, not physics (the low glow of D148 is the precedent): the approved
+// pictures' day is a deeper and purer blue than the air's own light, as a photograph taken through a polarising filter
+// is. MEASURED on the approved Showcase Sunny against the air alone at the same exposure, left sky, top of the frame:
+// 4, 49, 90 against 24, 53, 82; at the horizon 63, 126, 168 against 86, 95, 102. deepen: what the clear air's light is
+// multiplied by, by channel, where it is SEEN (the sharp sky, the panorama and so the mirrors); the light that falls
+// on the bodies and the sea is the air's own and does not take it. Only a clear kind (NIGHT.clearKinds) takes it, and
+// only with the sun high: none of it up to sunDeg[0], all of it from sunDeg[1], so a dusk keeps its own colours.
+// deepenLow: the same at the horizon, where the picture's sky is brighter and bluer still than the air's own pale
+// band; between the two the share of deepenLow falls as exp(-sine of the height / lowUp).
+// FITTED to that picture's left sky at seven heights from the top of the frame to the horizon: with these numbers the
+// seven stand at 0, 49, 92; 2, 55, 101; 11, 67, 115; 27, 86, 135; 53, 113, 158; 67, 126, 164; 63, 121, 161 against the
+// picture's 4, 49, 90; 4, 56, 102; 8, 69, 118; 19, 85, 135; 39, 106, 153; 54, 120, 163; 63, 126, 168.
+export const CLEAR_DAY = {
+  deepen: [0.5, 0.78, 1.07] as readonly [number, number, number],
+  deepenLow: [0.45, 1.6, 3.1] as readonly [number, number, number],
+  lowUp: 0.14,
+  sunDeg: [20, 45] as readonly [number, number],
+};
+
 /**
  * Exposure as a fixed curve of the sun's height (METHOD part 4, LOOK 5): [degrees, exposure], joined by straight lines.
- * Only the row nearest the showcase moment (7.5 degrees) is set beside the pictures; the others are starting numbers.
+ * The row nearest the showcase moment (7.5 degrees) is set beside the pictures. The last row is FITTED to the approved
+ * Showcase Sunny (sun 73.7 degrees up, exposure 0.48 by this curve): the clear day's left sky a quarter of the way down
+ * the frame and at the horizon then stand at the picture's luminance (0.054 against 0.056, 0.161 against 0.188); at the
+ * 0.3 it began with the same two stood at 0.027 and 0.069, a day half as bright as the picture's. The others are
+ * starting numbers.
  */
 export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
-  [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.3],
+  [-18, 6.0], [-6, 2.4], [0, 0.95], [7.5, 0.5], [20, 0.42], [90, 0.5],
 ];
 
 // The low glow on the horizon (D148). AUTHORED, not physics: a painted light of the approved pictures. One scatter
@@ -329,6 +501,11 @@ export const EXPOSURE_CURVE: ReadonlyArray<readonly [number, number]> = [
 // 1.5 degrees up 181 to 153 against the picture's 177). On Desktop 01 the cloud over the glow now hides 0.45 of it
 // (0, 0.9, 0.5, 0.4 and 0.45 tried against the picture's far left at 5 degrees up); iPad 01's and iPhone 01's gains
 // came down with it, since their strip at the horizon is no longer hidden, and iPad 01's reach to the left to 2.5.
+// Desktop 01 since: the cloud nearer than the glow hides the whole of it (behindCloud 1, it was 0.55), so the far
+// streaks stand dark before the light as in the picture (their darkest fifth, 2.7 to 5.2 degrees up at the left,
+// read 116, 89, 94, now 109, 82, 92, the picture 83, 53, 73), and the tint's green is 1 (it was 1.3): the light read
+// tan where the picture's is rose (9 px over the horizon's row at the left 174, 135, 111, now 175, 127, 111, the
+// picture 175, 124, 120). The strip under 2 degrees keeps its light as before (hideFromKm).
 export const LOW_GLOW = {
   farKm: 30, fall: 3, hideFromKm: 15,
   // endFrom: on the short right side of a light that runs long to the left (iPad 01), the shares of its reach
@@ -351,7 +528,7 @@ export const LOW_GLOW = {
   // wisp[1] and takes wispShare of what a bar takes.
   wispLongDeg: 6.5, wispTallDeg: 6, wisp: [0.45, 0.62] as readonly [number, number], wispShare: 0.5,
   byLayout: {
-    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1.3, 3.2], behindCloud: 0.55, streaks: 0, leftReach: 1 },
+    desktop: { atDeg: -34, reachDeg: 12, heightDeg: 3.5, gain: 0.31, tint: [1, 1, 3.2], behindCloud: 1, streaks: 0, leftReach: 1 },
     ipad: { atDeg: -15, reachDeg: 2.0, heightDeg: 2.2, gain: 0.74, tint: [1, 0.66, 2.8], behindCloud: 0.4, streaks: 0, leftReach: 2.5 },
     iphone: { atDeg: -13, reachDeg: 9, heightDeg: 2.4, gain: 0.16, tint: [1, 0.15, 2.8], behindCloud: 0.5, streaks: 0, leftReach: 1 },
   } as Record<string, { atDeg: number; reachDeg: number; heightDeg: number; gain: number; tint: readonly [number, number, number]; behindCloud: number; streaks: number; leftReach: number }>,
@@ -397,10 +574,40 @@ export const LOW_VEIL = {
  */
 export const PANORAMA = { width: 1024, height: 512, strips: 8, softWidth: 256, softHeight: 128, softLods: 5 } as const;
 
+/**
+ * The dome's small stars. A STAND-IN, not the true sky: METHOD part 4 plans the HYG catalogue's stars, turned by the
+ * hour and the latitude, and that file is not in the build yet. Until it is, a seeded even field stands in for them,
+ * so that their count, size and light can be settled beside the approved Clear Night. They are the sky's own, drawn
+ * in the sharp sky only: no mirror and no blurred copy reads them, and they are 0 while the night's share is 0.
+ * perSqDeg: the stars a square degree in all. MEASURED on the approved Showcase Clear Night, left of the Milky Way:
+ * 0.84 to 1.02 peaks a square degree stand more than 6 display levels over the sky round them, 0.39 to 0.48 over
+ * 12 and 0.20 to 0.27 over 25 (two 10 by 10 degree windows, peaks over a 15 px median); many fainter ones lie
+ * between. Of the field's stars, 1.2 a square degree are over the light 0.0005, which stood 6 levels over the sky
+ * in the look (ours there: 0.76, 0.46, 0.26). slope: the count over a light falls as the light to the power
+ * -slope (FITTED on those three counts: 1.7 times fewer for twice the light). The catalogue's own fall is 2.8
+ * times fewer a magnitude, a power of
+ * 1.1 (STATED: https://en.wikipedia.org/wiki/Apparent_magnitude). least, most: the light of the faintest and of
+ * the brightest star, in the sky's linear units; sideDeg: the side of the faintest and of the brightest star's
+ * square (METHOD: small squares, never points); edge: the share of the half side over which the light inside the
+ * square falls from its centre, round, so that a star reads as a soft dot as in the picture and not as a flat tile;
+ * halo: the soft cool light round a star (the picture's bright stars stand in a blue halo): times, its reach in
+ * half sides; share, its light at the centre as a share of the star's. cool, warm: the two ends of their colours;
+ * a faint star is cool and a bright one whitens. FITTED by eye beside that picture; no measurement of a star is
+ * claimed.
+ */
+export const STARS = {
+  perSqDeg: 3, slope: 0.8, least: 0.00016, most: 1,
+  sideDeg: [0.08, 0.17] as readonly [number, number], edge: 0.85,
+  halo: { times: 2.8, share: 0.14 },
+  cool: [0.4, 0.62, 1] as readonly [number, number, number], warm: [1, 0.85, 0.75] as readonly [number, number, number],
+} as const;
+
 export const STAND_IN_NOTES = [
   'air: the closed form of one even layer of air (Rayleigh, haze, ozone) with a fixed share for light scattered many times, not the tables of Hillaire 2020',
   'sky cloud: one flat layer met by the ray, not the 24-step march into a 1024x512 panorama',
   'panorama: drawn once a frame for the glass, the rain and the water; the far sky and the sea still work the sky out per ray',
+  'shut deck: the storm\'s under side by night is a field of heaped masses on a chart of bearing by height that billows in place and returns each loop, with its thin side and its core set by a named bearing, fitted to the approved Showcase Thunderstorm, not the marched layer\'s own form lit from below',
+  'stars: a seeded even field with the approved Clear Night\'s count, not the HYG catalogue turned by the hour and the latitude',
 ];
 
 // The break in the sky's cloud, by kind. For `rainbow` the screen says "Sun breaking through" and a bow needs direct

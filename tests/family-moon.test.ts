@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { NIGHT_MOON, STAND_IN_TODAY_NIGHT_MOON, nightMoon } from '../src/world/family/crescent';
 import { crescentMake } from '../src/world/small/moon';
-import { BUILT_CODES, GRADE, PLATE } from '../src/world/family/settings';
+import { BUILT_CODES, GRADE, MOON, PLATE, STARS } from '../src/world/family/settings';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, ROOT } from './helpers';
@@ -20,7 +20,9 @@ describe('the family: the stand-in moon on TODAY\'s plate at night', () => {
     expect([...NIGHT_MOON.codes]).toEqual(['I06', 'I37', 'I38', 'I39']);
     for (const code of NIGHT_MOON.codes) expect((BUILT_CODES as readonly string[]).includes(code)).toBe(false);
     for (const moon of [null, { altitudeDeg: 30, litPercent: 20 }, { altitudeDeg: 30, litPercent: 50 }, { altitudeDeg: 30, litPercent: 80 }, { altitudeDeg: 30, litPercent: 99 }]) {
-      expect(makeOf(moonRule(moon as Parameters<typeof moonRule>[0]).icon)).toBe('today-night-moon');
+      // I06 is the family's own make now (tests/family-crescent.test.ts); the stand-in still answers the half, the gibbous and the full.
+      const icon = moonRule(moon as Parameters<typeof moonRule>[0]).icon;
+      expect(makeOf(icon)).toBe(MOON.codes.includes(icon) ? 'moon' : 'today-night-moon');
     }
     const rows = readJson<{ parts: { name: string; state: string; file: string }[] }>('parts/PARTS.json').parts.filter((part) => part.file === 'src/world/family/crescent.ts');
     expect(rows.map((row) => [row.name, row.state])).toEqual([['today-night-moon', 'stand-in']]);
@@ -98,8 +100,10 @@ describe('the family: a plate is never empty', () => {
     const makes = ALL_CODES.map((code) => makeOf(code));
     expect(ALL_CODES.filter((code) => makeOf(code) === null)).toEqual([]);
     expect(makes.filter((make) => make === 'built')).toHaveLength(BUILT_CODES.length);
-    expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(NIGHT_MOON.codes.length);
-    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - NIGHT_MOON.codes.length);
+    expect(makes.filter((make) => make === 'moon')).toHaveLength(MOON.codes.length);
+    expect(makes.filter((make) => make === 'today-night-moon')).toHaveLength(NIGHT_MOON.codes.length - MOON.codes.length);
+    expect(makes.filter((make) => make === 'stars')).toHaveLength(STARS.codes.length);
+    expect(makes.filter((make) => make === 'unbuilt-code-bead')).toHaveLength(CODE_COUNT - BUILT_CODES.length - NIGHT_MOON.codes.length - STARS.codes.length);
     expect(makeOf('none')).toBeNull();
     // And every icon code the data's own rules name draws something, whatever the count says.
     const named = new Set<string>();
