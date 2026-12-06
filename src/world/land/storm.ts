@@ -105,7 +105,7 @@ export function stormSlabPart(given: StormSlabGiven): (...context: Parameters<Pa
       const valleys = drawValleys(context.renderer, valleyRibbons(piece.valleyLines, (x, z) => mesh.topAt(...piece.gridOf(x, z)), set.valley), set.valley);
       // The bright line on the near edge's top: one ribbon along the box's near side, just in from the outline.
       const along: number[] = [], rim = set.rimTexels + set.edgeLine.insetTexels;
-      for (let u = rim; u < piece.width - rim; u += set.edgeLine.everyTexels) {
+      for (let u = Math.max(rim, set.edgeLine.fromShare * piece.width); u < piece.width - rim; u += set.edgeLine.everyTexels) {
         const a = piece.lay(u, rim), b = piece.lay(Math.min(piece.width - rim, u + set.edgeLine.everyTexels), rim);
         along.push(a[0], a[1], b[0], b[1]);
       }

@@ -3,9 +3,13 @@
 // is fine near the eye and finer far from it, as a mark on a real slab is. The top's own picture cannot carry them at
 // this size: one of its texels is many pixels of the frame near the eye, and a line in it breaks into points there
 // (MEASURED by a look, Dec 6, 2026, 4:30 PM MT). Nothing here reads a file or a clock.
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Mesh, Scene, ShaderMaterial, Vector2, Vector4, type Camera, type Matrix4, type WebGLRenderer } from 'three';
+import { AddEquation, AdditiveBlending, BufferAttribute, BufferGeometry, CustomBlending, Mesh, OneFactor, Scene, ShaderMaterial, SrcColorFactor, Vector2, Vector4, ZeroFactor, type Camera, type Matrix4, type WebGLRenderer } from 'three';
 
-export interface ValleySet { widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number }
+/**
+ * A line as drawn. `dark` not given: a light, `colour` times `gain` added to the frame. `dark` given: a crack, the frame
+ * under its middle left with `colour` of its light, red, green and blue (`gain`: how far, 0 to 1), and whole at its sides.
+ */
+export interface ValleySet { widthM: number; liftM: number; cuts: number; colour: readonly [number, number, number]; gain: number; leastPx: number; dark?: boolean }
 
 export interface ValleyRibbons { position: Float32Array; middle: Float32Array; across: Float32Array; index: Uint32Array; pieces: number }
 
@@ -48,12 +52,13 @@ void main() {
   }
   gl_Position = at;
 }`;
-const FRAG = `
-uniform vec4 uColour; // the line's light, and the share of it shown
+const FRAG = (dark: boolean): string => `
+uniform vec4 uColour; // the line's light (a crack's: what it leaves of the frame's), and the share of it shown
 varying float vAcross; varying float vThin;
 void main() {
-  float soft = 1.0 - vAcross * vAcross; // brightest along its middle, nothing at its sides
-  gl_FragColor = vec4(uColour.rgb * (uColour.a * vThin * soft * soft), 1.0);
+  float soft = 1.0 - vAcross * vAcross; // strongest along its middle, nothing at its sides
+  float by = uColour.a * vThin * soft * soft;
+  gl_FragColor = ${dark ? 'vec4(mix(vec3(1.0), uColour.rgb, clamp(by, 0.0, 1.0)), 1.0)' : 'vec4(uColour.rgb * by, 1.0)'};
 }`;
 
 export interface ValleysDrawn {
@@ -63,7 +68,7 @@ export interface ValleysDrawn {
   dispose(): void;
 }
 
-/** The ribbons as one body, a light of their own added to the frame, hidden where the land stands before them (held a little toward the eye in depth, so the top they lie on does not break them far off). */
+/** The ribbons as one body, a light of their own added to the frame (or, a crack's, the frame's own light taken down), hidden where the land stands before them (held a little toward the eye in depth, so the top they lie on does not break them far off). */
 export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, set: ValleySet): ValleysDrawn {
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(of.position, 3));
@@ -71,8 +76,11 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
   geometry.setAttribute('middle', new BufferAttribute(of.middle, 3));
   geometry.setIndex(new BufferAttribute(of.index, 1));
   const least = new Vector2(), size = new Vector2();
-  const colour = new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
-  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, blending: AdditiveBlending, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -16, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
+  const dark = set.dark === true;
+  const colour = dark ? new Vector4(set.colour[0], set.colour[1], set.colour[2], 0) : new Vector4(set.colour[0] * set.gain, set.colour[1] * set.gain, set.colour[2] * set.gain, 0);
+  // A crack multiplies the frame under it (the frame's own colour times the line's), and leaves its alpha as it is.
+  const blend = dark ? { blending: CustomBlending, blendEquation: AddEquation, blendSrc: ZeroFactor, blendDst: SrcColorFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor } as const : { blending: AdditiveBlending } as const;
+  const material = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG(dark), transparent: true, ...blend, depthWrite: false, depthTest: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -16, uniforms: { uColour: { value: colour }, uLeast: { value: least } } });
   const body = new Mesh(geometry, material);
   body.frustumCulled = false; body.matrixAutoUpdate = false;
   const scene = new Scene();
@@ -82,7 +90,7 @@ export function drawValleys(renderer: WebGLRenderer | null, of: ValleyRibbons, s
     pieces: of.pieces, triangles: of.index.length / 3,
     draw(camera, model, share) {
       if (!renderer || of.pieces === 0 || share <= 0) return;
-      colour.w = share;
+      colour.w = dark ? share * set.gain : share;
       const target = renderer.getRenderTarget();
       if (target) size.set(target.width, target.height); else renderer.getDrawingBufferSize(size);
       least.set(set.leastPx / size.x, set.leastPx / size.y);

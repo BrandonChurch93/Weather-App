@@ -244,16 +244,20 @@ export const STORM_SLAB = {
   texelM: 0.006, rimTexels: 3, stepTexels: 8, reliefTimes: RELIEF_TIMES, shoreAtTexels: -1000, valleyCells: 5,
   /**
    * THE VALLEYS' LINES AS DRAWN (./valleys.ts): thin ribbons on the top. `widthM`: a line's width on the stage.
-   * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `colour` and
-   * `gain`: its light, added to the frame. `leastPx`: a line is never drawn narrower than this many pixels of the
-   * frame (it is as much fainter instead), so far off it stays a line.
+   * `liftM`: how far over the top it lies. `cuts`: the parts a piece is cut in, to follow the relief. `dark`: the line
+   * is a crack, and `colour` is what it leaves of the face's light along its middle (approved Desktop 13's cracks,
+   * MEASURED Dec 6, 2026 at three of them: 15,22,38 and 22,37,61 and 32,51,75 on a face of about 128,144,166).
+   * `leastPx`: a line is never drawn narrower than this many pixels of the frame (it is as much fainter instead), so
+   * far off it stays a line.
    */
-  valley: { widthM: 0.003, liftM: 0.0015, cuts: 4, colour: [0.9, 0.95, 1], gain: 0.45, leastPx: 1.5 },
+  valley: { widthM: 0.003, liftM: 0.003, cuts: 4, colour: [0.03, 0.06, 0.11], gain: 1, leastPx: 1.5, dark: true },
   /**
-   * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a bright line on the clear edge's top): one more ribbon, along the
-   * near side of the box, `insetTexels` in from the outline, a part every `everyTexels` of the piece's texels.
+   * THE LINE ON THE NEAR EDGE'S TOP (approved 13: a thin pale rim on the clear edge's top at the right, none at the
+   * left; the lead's measure of Dec 6, 2026, 4:46 PM MT: about 110 to 117): one more ribbon, a faint light added along
+   * the near side of the box from `fromShare` of the way across, `insetTexels` in from the outline, a part every
+   * `everyTexels` of the piece's texels.
    */
-  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [1, 0.98, 0.92], gain: 2.5, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16 },
+  edgeLine: { widthM: 0.005, liftM: 0.001, cuts: 1, colour: [0.9, 0.95, 1], gain: 0.03, leastPx: 1.5, insetTexels: 1.5, everyTexels: 16, fromShare: 0.52 },
   /**
    * THE SHEEN: a light of the piece's own over its face, handed to the glass as `slabTop.light` (the picture the Map's
    * edge of night is carried by). Approved 13's face is a lit pale steel blue, warm and brightest left of the middle
@@ -263,13 +267,22 @@ export const STORM_SLAB = {
    * `least`: the share of its own colour the face keeps everywhere, red, green and blue. `lobes`: what is added, each a
    * bell `reach` of the piece's width wide about `at` of the way across from the left. `from`: left of this share of
    * the way across the light is as it is there. `edge`: the same for the last `rows` rows, the near edge's wall and the
-   * line on its top (the picture's clear edge: greenish, with a warm light in it left of the middle).
+   * top beside it (the picture's clear edge: dark clear glass, with warm lights in it left of the middle, bright and
+   * broken: one narrow bell a light).
    */
   light: {
-    size: [256, 256], most: 12, from: 0.42,
+    size: [1024, 256], most: 36, from: 0.42,
     least: [0.41, 0.62, 0.54],
     lobes: [{ at: 0.49, reach: 0.07, more: [2.0, 2.96, 2.66] }, { at: 0.42, reach: 0.06, more: [2.78, 0.56, 0] }],
-    edge: { rows: 2, least: [1.6, 3.2, 2.6], lobes: [{ at: 0.484, reach: 0.006, more: [10, 6, 1] }, { at: 0.496, reach: 0.003, more: [7, 4, 0.5] }] },
+    edge: {
+      rows: 2, least: [0.2, 0.42, 0.4],
+      lobes: [
+        { at: 0.472, reach: 0.0007, more: [36, 22.5, 4.8] }, { at: 0.4765, reach: 0.0006, more: [15, 9, 1.8] }, { at: 0.4805, reach: 0.0008, more: [33, 21, 4.2] },
+        { at: 0.484, reach: 0.0005, more: [9, 5.4, 1.2] }, { at: 0.4875, reach: 0.0008, more: [36, 24, 6] }, { at: 0.4915, reach: 0.0006, more: [21, 12.6, 2.4] },
+        { at: 0.4955, reach: 0.0007, more: [30, 18, 3.6] }, { at: 0.4995, reach: 0.0005, more: [12, 7.2, 1.5] }, { at: 0.5035, reach: 0.0006, more: [24, 14.4, 2.7] },
+        { at: 0.507, reach: 0.0005, more: [9, 5.4, 0.9] },
+      ],
+    },
   },
 } as const;
 /**
