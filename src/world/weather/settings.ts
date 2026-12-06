@@ -61,7 +61,7 @@ export const RAIN = {
   // The first look (fault 70): the share of the sky's fills a mark keeps where the sun reaches the rain whole
   // (light().sunShare 1); under a closed sky (0) it keeps them all. MEASURED: light() hands the rainbow's hour a sun
   // of red over blue 8 and fills of 0.15 (zenith) and 0.5 (horizon); with the fills whole the marks drew white.
-  sunFill: 0.2,
+  sunFill: 0.33,
   // The whole mark's light against the ground behind it (the picture's marks stand 1.13 to 1.17 times their ground
   // at the median), and the share of the sky's fill (light().zenith and light().horizon) a hair or a speck shows:
   // the picture's threads are pale and cool, the colour of the sky above them. Tuned by the measure.
@@ -125,10 +125,10 @@ export const RAIN = {
   // dash with a tail (`speckShutter`, `speckRound`, `speckTail`), under half its former light (`speckLight`,
   // `speck`), and it takes more of the sun (`sunRim[1]`). The round bright dot of D193 is what the critics faulted.
   streak: { speckSize: [0.55, 0.9], speckLight: [0.6, 3.0], speckSkew: 2.4, speckDark: { share: 0.35, keep: 0.35 },
-    speckShutter: 0.9, speckRound: 3.0, speckTail: 0.8, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 3.2, lenM: 0.019, speck: 1.3, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
+    speckShutter: 0.9, speckRound: 3.0, speckTail: 0.8, shutterShare: 0.21, atMm: 1.25, grow: 1.6, most: 2.0, lenM: 0.045, speck: 0.35, light: 1.0, zenith: 2.0, horizon: 1.35, wide: 1.6,
     // The first look (fault 70: streaks of one length): a streak's length by its own seed, as a share of its size's
     // length from the shortest to the longest, and how far the seed leans to the short (1: even).
-    lenBy: { share: [0.5, 3.4], skew: 1.7 },
+    lenBy: { share: [0.25, 2.0], skew: 1.3 },
     // The long streak's length on each layout, as a multiple of `lenM` (D107, item 7). MEASURED: the approved iPad's
     // long streaks are 41 px long and the iPhone's 51 to 61 px, where the same streak in metres draws 32 and 34 px:
     // each picture was painted with streaks of its own screen's length, and the smaller worlds are fewer px a metre.
@@ -161,9 +161,15 @@ export const RAIN = {
   // its axis that the soft line has (the rest is the core's), `narrow` how many times narrower the core is, squared.
   // `foot.rim`: the share of the ground the dark rim about the foot's bead hides. `foot.swell` (D217): the thread
   // widens into its drop over this last share of its length, so the drop is no separate dot on the line's end.
+  // The lead's ruling of the first look (Dec 5, 8:48 PM MT), over D117, D155 and piece 8: the approved's rain is a
+  // few long bright threads, each whole from top to foot and ending in a small tapered drop, with empty air between.
+  // So `parts.most` is 1 with the gap and every part at full light (one thread); `fromMm` and `fullMm` stand above the
+  // bead's size so the threads are few (MEASURED: the lit share of the close-up's air against the picture's 3.87 %);
+  // `streak.lenM` is 0.045 from 0.019; `foot.share` is 1 (every thread ends in its drop) and `card` holds the drop;
+  // `bead.apart` is 0 (no fat drop without its thread); `sun` and `cover` are up, the specks' light down.
   // The first look (fault 70: streaks of one thickness): `top` leaves a quarter of the width and three tenths of the
   // light at the upper end, so a streak thins to a point as the approved close-up's do.
-  lead: { fromMm: 0.5, fullMm: 1.05, wide: 1.05, sun: 0.36, sky: 3.6, cover: 2.6, top: [0.25, 0.3], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 0.55, wide: [1.3, 2.0], rim: 0.45, swell: 0.333 },
+  lead: { fromMm: 1.45, fullMm: 1.6, wide: 0.85, sun: 0.55, sky: 3.6, cover: 3.2, top: [0.25, 0.3], core: { soft: 0.3, narrow: 7.0 }, foot: { share: 1.0, wide: [2.4, 3.6], rim: 0.45, swell: 0.333 },
     // `lightBy`: a streak has its full light from this share of the way to a full long streak, so the marks of
     // middle length read as streaks and not as specks (the picture holds 54 / 59 / 19 of them on Desktop).
     lightBy: 0.2,
@@ -172,11 +178,11 @@ export const RAIN = {
     // 3.5, where one width in floors drew 2.6 to 2.8 and 3.0 to 3.1: each picture was painted at its own screen's
     // size. The floor's law holds: a wider line is dimmer by the same ratio. `card`: the card of a long streak is at
     // least this many of its line's widths wide, so the line's soft edge is not cut.
-    layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 3.0,
-    parts: { cellFloors: 5.0, most: 4, share: [0.52, 0.9], wide: [0.6, 1.25], gapLight: 0.15, softFloors: 0.8,
+    layoutWide: { desktop: 1.0, ipad: 0.85, iphone: 1.4 }, card: 6.5,
+    parts: { cellFloors: 5.0, most: 1, share: [0.52, 0.9], wide: [0.6, 1.25], gapLight: 1.0, softFloors: 0.8,
       // `shape` (D198): a part is a drop of the thread: `round` is the share of its length over which its low end
       // rounds, `tip` the share of its width left at its top, `light` the least share of its light by its seed.
-      shape: { round: 0.2, tip: 0.55, light: 0.6 },
+      shape: { round: 0.2, tip: 1.0, light: 1.0 },
       // `bend`: the power the way up the string is raised to, least and most by the streak's seed: under one the
       // parts are long at the foot and short at the top, over one the other way (D155: uneven dashes).
       bend: [0.55, 1.8] } },
@@ -208,7 +214,7 @@ export const RAIN = {
   // its half length, in radians (well under a quarter of the body); `rag`: how far its width wanders along it by
   // the drop's seed.
   // The first look (fault 70: grey teardrop pellets): `draw` is 1.7, from 2.6, so a fat drop is a small bead.
-  bead: { fromMm: 1.0, draw: 1.7, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.3, light: 2.6, point: 1.5, low: 0.5, sun: 0.4,
+  bead: { fromMm: 1.0, draw: 1.7, dark: 0.5, cover: 2.0, white: 0.75, round: 0.9, apart: 0.0, light: 2.6, point: 1.5, low: 0.5, sun: 0.4,
     fleck: { hide: 0.75, at: 0.62, up: 0.25, wide: 0.2, tall: 0.9, rag: 0.6 } },
   // The teardrop: the head tapers upward over at least this many of its widths (the lead's ruling D57), and over the
   // way it goes while the shutter is open.

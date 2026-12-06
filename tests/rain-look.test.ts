@@ -23,6 +23,12 @@ describe('the rain of the first look', () => {
     expect(RAIN.streak.lenBy.skew).toBeGreaterThan(1);
     expect(RAIN_VERT).toContain('uLenBy');
   });
+  test('the threads are few, long and whole (the lead, Dec 5, 8:48 PM MT)', () => {
+    expect(RAIN.lead.parts.most).toBe(1); // one thread, not a string of parts
+    expect(RAIN.streak.lenM).toBeGreaterThanOrEqual(2 * 0.019); // two to three times the first look's length
+    expect(RAIN.lead.fromMm).toBeGreaterThan(RAIN.bead.fromMm); // fewer threads than drops that raise a crown
+    expect(RAIN.lead.foot.share).toBe(1); // each ends in a drop
+  });
   test('a long streak thins to a point at its upper end and a speck keeps a tail', () => {
     expect(RAIN.lead.top[0]).toBeLessThanOrEqual(0.3);
     expect(RAIN.streak.speckTail).toBeGreaterThan(0.5);
