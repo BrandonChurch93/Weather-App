@@ -96,7 +96,7 @@ export const GLASS = {
   // The First look's fault 75 (Dec 5, 2026: two small orange points with white cores read as lamps; the approved
   // rim carries a broad soft flare): before, gain 25000, halfDeg 3.5, tight 410, end 0.3, a point that clipped white.
   // Now a low wide spot that does not clip: a warm length of rim, the glow round it. Starting numbers, by eye.
-  sunCore: { gain: 22, halfDeg: 14, at: 0.45, reach: 0.5, tight: 5, end: 0.5, lift: 0.45 },
+  sunCore: { gain: 18, halfDeg: 12, at: 0.45, reach: 0.5, tight: 6, end: 0.5, lift: 0.45 },
   sunGlint: { gain: 30, tight: 400.0 },
   // touchRing: the ring of light of a press (MOTION 9.6), starting numbers. gain: its strength as it leaves the point
   // touched, falling to nothing as it reaches its end. reach: its last radius as a share of the body's width. wide:
