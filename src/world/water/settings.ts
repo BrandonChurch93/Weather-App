@@ -128,7 +128,17 @@ export const WATER = {
   // ours stood 15.0 and 15.3 and read as fine white level scratches. At 0.9 m ours stood 25.2 and 18.4, at 1.4 m
   // 32.9 and 19.5 (0.71 and 0.57 of the picture's: under the bar of 15%, not met). Desktop and iPad keep 0.40 m.
   // The law of MOTION 2.2 holds for each layout's own list (tests/no-sine.test.ts).
-  swellM: { desktop: 0.4, ipad: 0.4, iphone: 1.4 },
+  // Fault 72, iPad: with 0.40 m, a plain mirror and the slope at the set's shortest waves the sea stood as evenly
+  // spaced level lines the width of the frame, where approved iPad 01 Now is a dense broken ripple with short
+  // crests. Four numbers moved together, iPad's alone: `swellM` 0.4 to 0.9, `chop` [2.2, 1.2] to [2.8, 1.8],
+  // `crestAcross` 0 to 0.6, the long set's `slopeFall` -1.6 to -1.2. MEASURED (tools/sea_bands.py, frame 240, left,
+  // the picture / before / now): 6 to 12% under the horizon, depth 5.29 / 1.12 / 2.65 at a spacing of 42 / 17 / 33
+  // rows, stripes running 30 / 28 / 20 px; 12 to 20%, 6.41 / 3.69 / 8.43 at 44 / 27 / 19 rows, 34 / 34 / 26 px.
+  // Trials: -0.8 with [3.2, 1.0] gave 3.84 and 8.89, broad glossy slanted swells; 0.6 m with crestAcross 0.8,
+  // 4.44 and 10.19, broader still by eye. Not met: the middle band is half the picture's depth, the low band over.
+  // iPhone is as it was: trials with 0.9 m, crestAcross 0.5 to 0.8 and the fall at -0.5 and -1.0 gave thin level
+  // or thin slanted lines, no nearer the picture's broad crisp wavelets than the swell it has.
+  swellM: { desktop: 0.4, ipad: 0.9, iphone: 1.4 },
   spreadDeg: [20, 35], // MOTION 2.2: the trains stand this far either side of the wind
   // D151, the waves' shape. With every train 20 to 35 degrees off the wind there are two bundles of near-parallel
   // crests and nothing between them: seen across the wind, as Desktop 01 Now is, that stood as even slanted bands
@@ -200,7 +210,7 @@ export const WATER = {
   // picture's): largest swell on screen 0.81 and unsteady (the right's measure jumps between 19 and 65 px), streaks
   // per 1000 px2 1.14 and 0.85, median streak 2.33 by 0.67 against 3.33 by 0.67 and 1.33 by 0.33 against 1.67 by
   // 0.67, brightest 1% 0.91 and 1.21.
-  chop: { desktop: [1.6, 2.3], ipad: [2.2, 1.2], iphone: [2.7, 0.9] },
+  chop: { desktop: [1.6, 2.3], ipad: [2.8, 1.8], iphone: [2.7, 0.9] },
   // D227, the short crests. Seen from an eye as low as ours only a face's turn along the view moves what it mirrors
   // (the sky changes with height), so every wave that shows is a level band the width of the frame, whatever the
   // wind: the lead's eye on iPhone, "long level pink streaks on a flat dark sheet, where the picture is a heaving
@@ -209,7 +219,7 @@ export const WATER = {
   // that is read as a turn away from the eye, by layout; so the waves that run across the view show, slanted on
   // the screen, and cut the level bands into short crests. Not a law of light: FITTED to approved iPhone 01 Now
   // (tests/water-measure.mjs, nearLeft and nearRight). 0 is the plain mirror.
-  crestAcross: { desktop: 0, ipad: 0, iphone: 1.0 },
+  crestAcross: { desktop: 0, ipad: 0.6, iphone: 1.0 },
   // How a wave's slope goes with its length inside a set (as length to this power): the long set's, the fine
   // set's, by layout. FITTED: the long set's slope lies with its shorter waves (-0.8), or the sea reads as level
   // bands many plates long (at -0.3 the bands of iPhone 01's near water stood 44 and 36 px long against the
@@ -229,7 +239,7 @@ export const WATER = {
   // D227: iPhone's long set from -0.3 to 0.0 (every wave of the set as steep as the next) with `crestAcross`: at
   // -0.3 the near left's swell stood 0.74 of the picture's and the near right's 0.56, at 0.0 0.81 and at the ruler's
   // end, at 0.4 both at the ruler's end and too broad by eye. FITTED to approved iPhone 01 Now.
-  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.6, -1.0], iphone: [0.0, -1.0] },
+  slopeFall: { desktop: [-0.8, -1.0], ipad: [-1.2, -1.0], iphone: [0.0, -1.0] },
   // The slope texture is stored as slope times this plus a half, so a target of bytes holds it too.
   tileGain: 4,
   // A wave leaves the drawn slope as a pixel's footprint on the water nears its length: the texture is read at the
