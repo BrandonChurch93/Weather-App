@@ -24,6 +24,13 @@ export const LAUNCH_FLAGS = [
   '--disable-renderer-backgrounding',
 ];
 
+/**
+ * A still's flags: the page's own drawing in software as well, so the type and the round corners over the canvas
+ * come out the same bytes at every draw (O23: 5 odd takes of 20 without the flag, 0 of 20 with it). The recorder
+ * keeps LAUNCH_FLAGS.
+ */
+export const STILL_FLAGS = [...LAUNCH_FLAGS, '--disable-gpu-rasterization'];
+
 /** This machine's browser: CHROMIUM_PATH, then the workspace's pinned Chromium, then a system one. */
 export function findBrowser() {
   const tried = [];
@@ -71,9 +78,9 @@ export function serveDist() {
   });
 }
 
-export async function launch() {
+export async function launch(flags = LAUNCH_FLAGS) {
   const executablePath = findBrowser();
-  const browser = await chromium.launch({ executablePath, headless: true, args: LAUNCH_FLAGS });
+  const browser = await chromium.launch({ executablePath, headless: true, args: flags });
   return { browser, executablePath, version: browser.version() };
 }
 
@@ -114,9 +121,9 @@ export async function openCapture(browser, origin, format, extraQuery = '', rout
 }
 
 /** Runs `work` with a browser and a server, and closes both whatever happens. */
-export async function withApp(work) {
+export async function withApp(work, flags = LAUNCH_FLAGS) {
   const server = await serveDist();
-  const { browser, executablePath, version } = await launch();
+  const { browser, executablePath, version } = await launch(flags);
   try {
     return await work({ browser, origin: server.origin, executablePath, version });
   } finally {

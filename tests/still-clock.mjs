@@ -5,15 +5,15 @@
 // hash and the interface's boxes and words the same.
 // `--one-browser` draws the six in one browser instead: there a later page can differ from the first by 1 of 255
 // in a few dozen px of the large numerals, since Chromium's graphics process carries its glyph and path store from
-// page to page (found Dec 5, 2026); add `--software` (the page drawn with `--disable-gpu-rasterization`) and the
-// six are the same bytes again.
+// page to page (found Dec 5, 2026). With the still's flags (`--disable-gpu-rasterization` among them, the default
+// here since O23) the six are the same bytes; `--plain` draws with the recorder's flags, where the odd take lives.
 // By hand (about 15 s a page with no graphics card; tests/frame-checks.mjs runs the quick form on the stand-ins):
-//   node tests/still-clock.mjs [--size desktop] [--frame 600] [--route wind] [--one-browser] [--software]
+//   node tests/still-clock.mjs [--size desktop] [--frame 600] [--route wind] [--one-browser] [--plain]
 import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
-import { LAUNCH_FLAGS, findBrowser, formatFor, serveDist } from '../tools/lib/browser.mjs';
+import { LAUNCH_FLAGS, STILL_FLAGS, findBrowser, formatFor, serveDist } from '../tools/lib/browser.mjs';
 import { readJson } from '../tools/lib/facts.mjs';
 
 const args = process.argv.slice(2);
@@ -29,7 +29,8 @@ const CLOCKS = [null, null, '2026-12-05T14:00:00Z', '2026-12-05T14:10:00Z', '202
 const SLOW_FONT_MS = 1500;
 
 const oneBrowser = args.includes('--one-browser');
-const flags = [...LAUNCH_FLAGS, ...(args.includes('--software') ? ['--disable-gpu-rasterization'] : [])];
+// The still's own flags, as `npm run still` and `npm run unit` draw; `--plain` asks for the recorder's (the odd take's).
+const flags = args.includes('--plain') ? LAUNCH_FLAGS : STILL_FLAGS;
 const fresh = () => chromium.launch({ executablePath: findBrowser(), headless: true, args: flags });
 const server = await serveDist();
 const origin = server.origin;

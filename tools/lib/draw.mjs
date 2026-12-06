@@ -4,7 +4,7 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, relative } from 'node:path';
-import { formatFor, launch, openCapture, withApp, LAUNCH_FLAGS } from './browser.mjs';
+import { formatFor, launch, openCapture, withApp, LAUNCH_FLAGS, STILL_FLAGS } from './browser.mjs';
 import { ROOT, sha256 } from './facts.mjs';
 import { recordOf, writeJson } from './record.mjs';
 import { FILM_ADDRESS, FILM_BUILD, builtHashOf, filmHash, partOf, reusable, reuseKey, stepAt } from './judged.mjs';
@@ -166,7 +166,7 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
         ...(how.startsWith('frame(') && !film ? {} : { drawnBy: how, bars, address: info.address ?? null, move: info.move ?? null }),
         // The events running in the frame and those its drawers were handed: the proof that a cued event (a `before` step) played.
         events: info.events ?? [], eventsDrawn: info.eventsDrawn ?? [],
-        ...job.extra, browser: { executablePath, version, flags: LAUNCH_FLAGS }, outsideCalls: app.outside.length, pageErrors: app.errors.length,
+        ...job.extra, browser: { executablePath, version, flags: film ? LAUNCH_FLAGS : STILL_FLAGS }, outsideCalls: app.outside.length, pageErrors: app.errors.length,
       }));
       drawn += 1;
       const filmWords = film ? `, info().film ${JSON.stringify(info.film)}, screenshot ${fileSha256.slice(0, 12)}` : `, pixels ${pixelSha256.slice(0, 12)}`;
@@ -207,7 +207,7 @@ export async function drawFrames(config, jobs, { minutes, fresh = false, say = c
   };
   const appJobs = owed.filter((job) => job.draw.page !== 'film');
   const filmJobs = owed.filter((job) => job.draw.page === 'film');
-  if (appJobs.length > 0) await withApp((app) => run(app, appJobs, false));
+  if (appJobs.length > 0) await withApp((app) => run(app, appJobs, false), STILL_FLAGS);
   if (filmJobs.length > 0 && !stopped) {
     // One browser at a time: the film's page is opened after the app's is closed.
     const server = await serveFilm();
