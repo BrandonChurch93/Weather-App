@@ -219,11 +219,11 @@ export const GLASS = {
   // Lightning on the large cloud's glass (the lead's order of Dec 6, 2026, 6:33 AM MT; MOTION 3.8: the rims flash and
   // are dark between). The light is light()'s nearby lights, entered by the pipeline while a flash runs
   // (../light/lightning.ts); `lines` is the share of it the wall's bright lines show, where the wall's inner
-  // face is turned to it; `hoop` the share the rims seen through the body show (innerRim), from either side. Read only while a flash gives light. A starting number, by eye on `thunderstorm`.
+  // face is turned to it; `hoop` the share the rims seen through the body show (innerRim), from either side. Read only while a flash gives light. The light's own level is low so that nothing far from the cloud shows it (LIGHTNING.rgb, D11), and these shares are large for it. Starting numbers, by eye on `thunderstorm`.
   // `night`: "Long dark, then the cloud lights from within" (MOTION 3.8): the sky's line on the wall and on the hoops
   // keeps this share of itself once the sun stands `sunDeg[0]` under the horizon, and all of itself from `sunDeg[1]`
   // up (every frame with the sun over the horizon is as it was).
-  nearLine: { lines: 1, hoop: 0.5, night: { share: 0.3, sunDeg: [-6, -1] } },
+  nearLine: { lines: 20, hoop: 10, night: { share: 0.3, sunDeg: [-6, -1] } },
   // The blown wall: its thickness at the low point and at the top of the body, as shares of wallM, the swell's share
   // and its two waves (turns per metre along three axes, and the second wave's phase); leanPerM: how much thicker it
   // is per metre across the body (the picture's wall is about a fifth thicker on its far side than on the sun's).

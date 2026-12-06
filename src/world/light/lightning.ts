@@ -15,48 +15,60 @@ import { hashSeed, hashToUnit } from '../../core/random';
 import type { NearLight } from './bodies';
 
 /**
- * The lightning's numbers.
+ * The lightning's numbers (the lead's rulings of Dec 6, 2026, 7:35 AM MT: D2, D4, D5, D11, D13 of kit/sheets/thunderstorm.md).
  * - `strokes`: each stroke's share of the full light, in order (MOTION 3.8); a flash has `least` of them or all, by
- *   the seed; `apartS`: the least and the most between two strokes, shown seconds (the planner's ruling for M10: 0.10
- *   to 0.12 s, a flash inside 0.35 s); `fadeS`: a stroke is full on the frame it begins and gone this long after.
+ *   the seed; `apartS`: shown seconds between two strokes (D5: 0.12 s, so a flash of 3 ends inside 0.35 s); `fadeS`: a
+ *   stroke is full on the frame it begins and gone this long after.
  * - `afterglow`: its share of the full light as the last stroke ends, and the beats it fades over. A starting number.
- * - `heart`: the spot the cloud lights from (the glow, and a strike's glow first). `at`: its middle, shares of the
- *   body's width (across, toward the eye) and height (up) from the body's middle, read on the picture (Showcase
- *   Thunderstorm: the white heart stands a little under and right of the body's middle); `spread`: how far a flash's
- *   own seeded spot may stand from it, the same shares; `radius`: the ball's radius, a share of the width.
- * - `foot`: a strike's second light, where its channel meets the water: across as the heart, at `up` metres over
- *   the water; its radius a share of the width; its share of the heart's colour.
- * - `rgb`: the full light's linear colour at the ball's surface, before exposure, fit at the sun height `fitSunDeg`
- *   (deep night). The channel is blue white and the picture's heart violet white. At another sun height it is given
- *   so that light times exposure stays what it was fit at, `most` times at the most. Starting numbers, by eye.
+ * - `heart`: the ONE place a flash lights the cloud from (D2). `at`: its middle, shares of the body's width (across,
+ *   toward the eye) and height (up) from the body's middle, MEASURED on the picture (Showcase Thunderstorm: the white
+ *   core stands at x 1413, y 711 of 2816 x 1584, the body between x 815 and 2065, y 250 and 1010); `spread`: how far
+ *   a flash's own seeded place may stand from it, the same shares; `radius`: each source's ball, a share of the width.
+ * - `path`: the short hidden path through that place (METHOD part 6): `sources` the least and the most sources a
+ *   flash has on it, by the seed, set evenly along it and sharing the flash's light; `length`: its whole length, a
+ *   share of the body's width, short enough that the eye reads one place; its heading is seeded. The strokes of one
+ *   flash relight the same sources: none moves inside a flash. `most`: how many of them are entered while light()
+ *   carries six places (the sky's NEAR.count): the week's suns must keep theirs. Asked of the sky; then `most` is 3.
+ * - `foot`: a strike's second light, where its channel meets the water: across as the heart, `upM` metres over
+ *   the water; its radius a share of the width; its share of the flash's light.
+ * - `rgb`: the full light's linear colour at a source's surface, before exposure, fit at the sun height `fitSunDeg`
+ *   (deep night). Its hue is the picture's violet round the white core (D4), MEASURED there as sRGB: core (0 to 15 px
+ *   from its middle) 247, 246, 248; 15 to 40 px 241, 233, 240; the halo at 40 to 80 px 213, 197, 216 and at 80 to
+ *   130 px 151, 140, 171; the lit vapour at 130 to 200 px 102, 99, 129. The halo's linear shares of its blue are
+ *   0.76 and 0.64, which are this colour's. Its LEVEL is low on purpose (D11): by light()'s fall with distance a plain
+ *   face a body's width away shows under one step of it, so the sky, the far sea, the plates, the other sculptures
+ *   and the type do not brighten; each seat that is to brighten (the vapour, the glass's lines, the rain's dots, the
+ *   water's column, the ring's rim) shows it by its own named share. At another sun height it is given so that light
+ *   times exposure stays what it was fit at, `most` times at the most.
+ * - `white`: the level called white (D13), a share of full scale on each of the three channels of the shown frame.
  */
 export const LIGHTNING = {
   glow: 'lightning.glow',
   strike: 'lightning.strike',
   strokes: [1, 0.7, 0.45] as readonly number[],
   least: 2,
-  apartS: [0.1, 0.12] as const,
+  apartS: 0.12,
   fadeS: 0.1,
   afterglow: { share: 0.12, beats: 1 },
-  heart: { at: [0.02, -0.06, 0] as const, spread: [0.1, 0.06, 0.04] as const, radius: 0.09 },
+  heart: { at: [-0.02, -0.1, 0] as const, spread: [0.06, 0.04, 0.04] as const, radius: 0.09 },
+  path: { sources: [1, 3] as const, length: 0.08, most: 1 },
   foot: { upM: 0.02, radius: 0.03, share: 0.6 },
-  rgb: [2.1, 1.75, 2.8] as const,
+  rgb: [0.105, 0.0875, 0.14] as const,
   fitSunDeg: -18,
   most: 4,
+  white: 240 / 255,
 } as const;
 
 /** One stroke of a flash: when it begins, shown seconds after the event's start, and its share of the full light. */
 export interface Stroke { atS: number; share: number }
 
-/** The strokes of the flash that starts at `startBars`: 2 or 3 by the seed, 0.10 to 0.12 s apart. The same start and seed give the same strokes. */
+/** The strokes of the flash that starts at `startBars`: 2 or 3 by the seed, `apartS` apart. The same start and seed give the same strokes. */
 export function strokesOf(seed: number, name: string, startBars: number): Stroke[] {
   const own = hashSeed(seed, `${name}:strokes`), key = Math.round(startBars * 1024);
   const all = LIGHTNING.strokes.length, count = LIGHTNING.least + Math.floor(hashToUnit(own, key, 0) * (all - LIGHTNING.least + 1));
   const strokes: Stroke[] = [];
-  let atS = 0;
   for (let k = 0; k < Math.min(all, count); k++) {
-    if (k > 0) atS += LIGHTNING.apartS[0] + (LIGHTNING.apartS[1] - LIGHTNING.apartS[0]) * hashToUnit(own, key, k);
-    strokes.push({ atS, share: LIGHTNING.strokes[k] });
+    strokes.push({ atS: k * LIGHTNING.apartS, share: LIGHTNING.strokes[k] });
   }
   return strokes;
 }
@@ -76,8 +88,8 @@ export function flashShare(strokes: readonly Stroke[], sinceS: number, afterS: n
   return Math.max(share, LIGHTNING.afterglow.share * after * after);
 }
 
-/** One flash of a frame: the event it is, its share of the full light now, how long it has run, its strokes, and its seeded spot (shares of the heart's spread, -1 to 1). */
-export interface Flash { name: string; share: number; sinceS: number; strokes: Stroke[]; spot: [number, number, number]; startBars: number }
+/** One flash of a frame: the event it is, its share of the full light now, how long it has run, its strokes, its seeded place (shares of the heart's spread, -1 to 1), and its hidden path: how many sources and the path's heading (a unit vector). All but `share` and `sinceS` are the flash's own, the same on every frame of it. */
+export interface Flash { name: string; share: number; sinceS: number; strokes: Stroke[]; spot: [number, number, number]; sources: number; heading: [number, number, number]; startBars: number }
 
 /** The frame's flashes, from its running events. `beatS`: a beat in shown seconds. None where no event of lightning runs. */
 export function flashesOf(frame: Pick<WorldFrame, 'events' | 'motionBars'>, seed: number, beatsPerBar: number, beatS: number): Flash[] {
@@ -88,7 +100,11 @@ export function flashesOf(frame: Pick<WorldFrame, 'events' | 'motionBars'>, seed
     const strokes = strokesOf(seed, event.name, event.startBars);
     const share = flashShare(strokes, sinceS, LIGHTNING.afterglow.beats * beatS) * Math.max(0, event.strength);
     const own = hashSeed(seed, `${event.name}:spot`), key = Math.round(event.startBars * 1024);
-    flashes.push({ name: event.name, share, sinceS, strokes, startBars: event.startBars, spot: [hashToUnit(own, key, 0) * 2 - 1, hashToUnit(own, key, 1) * 2 - 1, hashToUnit(own, key, 2) * 2 - 1] });
+    const [least, most] = LIGHTNING.path.sources;
+    const sources = Math.min(LIGHTNING.path.most, least + Math.floor(hashToUnit(own, key, 3) * (most - least + 1)));
+    // The path's heading: a seeded point of the unit ball's surface (its height even, its turn even).
+    const up = hashToUnit(own, key, 4) * 2 - 1, turn = hashToUnit(own, key, 5) * Math.PI * 2, flat = Math.sqrt(Math.max(0, 1 - up * up));
+    flashes.push({ name: event.name, share, sinceS, strokes, startBars: event.startBars, sources, heading: [flat * Math.cos(turn), up, flat * Math.sin(turn)], spot: [hashToUnit(own, key, 0) * 2 - 1, hashToUnit(own, key, 1) * 2 - 1, hashToUnit(own, key, 2) * 2 - 1] });
   }
   return flashes;
 }
@@ -97,7 +113,7 @@ export function flashesOf(frame: Pick<WorldFrame, 'events' | 'motionBars'>, seed
 export interface FlashBody { middle: readonly [number, number, number]; widthM: number; heightM: number; waterY: number }
 
 /**
- * The frame's lightning as light() takes it: the heart's ball for each flash that gives light now, and for a strike
+ * The frame's lightning as light() takes it: the sources of each flash that gives light now, and for a strike
  * its foot's. `exposureShare`: what the hour's exposure leaves of the fitted light (`lightningShare`). The list is
  * empty where no flash gives light, and then nothing is entered.
  */
@@ -109,7 +125,12 @@ export function lightningLights(flashes: readonly Flash[], body: FlashBody, expo
     const x = body.middle[0] + (h.at[0] + h.spread[0] * flash.spot[0]) * body.widthM;
     const y = body.middle[1] + (h.at[1] + h.spread[1] * flash.spot[1]) * body.heightM;
     const z = body.middle[2] + (h.at[2] + h.spread[2] * flash.spot[2]) * body.widthM;
-    lights.push({ centreM: [x, y, z], radiusM: h.radius * body.widthM, colour: [LIGHTNING.rgb[0] * k, LIGHTNING.rgb[1] * k, LIGHTNING.rgb[2] * k] });
+    // The sources stand evenly along the hidden path, through the place, and share the flash's light.
+    const reach = LIGHTNING.path.length * body.widthM, each = k / flash.sources;
+    for (let n = 0; n < flash.sources; n++) {
+      const along = ((n + 0.5) / flash.sources - 0.5) * reach;
+      lights.push({ centreM: [x + flash.heading[0] * along, y + flash.heading[1] * along, z + flash.heading[2] * along], radiusM: h.radius * body.widthM, colour: [LIGHTNING.rgb[0] * each, LIGHTNING.rgb[1] * each, LIGHTNING.rgb[2] * each] });
+    }
     if (flash.name === LIGHTNING.strike) lights.push({ centreM: [x, body.waterY + f.upM, z], radiusM: f.radius * body.widthM, colour: [LIGHTNING.rgb[0] * k * f.share, LIGHTNING.rgb[1] * k * f.share, LIGHTNING.rgb[2] * k * f.share] });
   }
   return lights;
