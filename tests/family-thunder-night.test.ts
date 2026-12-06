@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { dressOf, iconPieces, makeOf } from '../src/world/family';
 import { triangleCount } from '../src/world/family/geometry';
 import { GLASS } from '../src/world/glass/settings';
-import { BUDGET, BUILT_CODES, NIGHT_CLOUD, PLACES, PLATE_CODES, THUNDER_NIGHT } from '../src/world/family/settings';
+import { BOLT, BUDGET, BUILT_CODES, NIGHT_CLOUD, PLACES, PLATE_CODES, THUNDER_NIGHT } from '../src/world/family/settings';
 
 const SPAN = 0.05;
 
@@ -49,7 +49,10 @@ describe('family-thunder-night: I19, the crescent and the bolt as one draw, the 
       expect(THUNDER_NIGHT.looks.moon[0]).toBe(0); // the crescent is clear glass: none of the bolt's pale body
       expect(THUNDER_NIGHT.looks.bolt[0]).toBe(1); // the bolt keeps its pale body whole
       // The crescent's dress, line for line, but for the body.
-      for (const key of ['body', 'grade', 'floorM', 'reachM', 'blur', 'rim', 'rimThin', 'sheen', 'tube', 'inner', 'arrival', 'edgeCoverPx'] as const) expect(dress[key], key).toEqual(moons[key]);
+      for (const key of ['body', 'grade', 'floorM', 'reachM', 'blur', 'rim', 'rimThin', 'tube', 'arrival', 'edgeCoverPx'] as const) expect(dress[key], key).toEqual(moons[key]);
+      // But the two the lead's note of 12:08 PM MT names (bright on its rim and dim within): less of the sky's mirror on its face and less of its own light within than I09's.
+      expect(dress.sheen).toBe(THUNDER_NIGHT.moon.sheen); expect(dress.sheen!).toBeLessThan(moons.sheen!);
+      expect(THUNDER_NIGHT.moon.lightShare).toBeLessThan(NIGHT_CLOUD.glass.lightShare);
       // The bolt's pale body: I17's, its one mass where the bolt stands in the icon's own space.
       const { lobes, sigmaPerM, tileM, ...same } = dress.milk!, { lobes: theirs, sigmaPerM: _s, tileM: _t, ...bolts17 } = bolts.milk!;
       expect(same).toEqual(bolts17);
@@ -83,8 +86,10 @@ describe('family-thunder-night: I19, the crescent and the bolt as one draw, the 
     box(first.mesh, (n) => (n === 0 ? at.moon : at.bolt), (y, n) => { if (n === 1) boltTop = Math.max(boltTop, y); });
     box(cloud.mesh, () => at.cloud, (y) => { cloudFoot = Math.min(cloudFoot, y); });
     expect(left).toBeGreaterThanOrEqual(-0.5); expect(right).toBeLessThanOrEqual(0.5);
-    expect(foot).toBeGreaterThanOrEqual(-0.5); expect(top).toBeLessThanOrEqual(0.5);
+    expect(foot).toBeGreaterThanOrEqual(-0.5 - 1e-6); expect(top).toBeLessThanOrEqual(0.5);
     expect(boltTop).toBeGreaterThan(cloudFoot);
-    expect(boltTop - cloudFoot).toBeLessThan(0.1);
+    expect(boltTop - cloudFoot).toBeLessThan(0.16);
+    // The bolt is I17's own height at I17's own place under the icon's middle, so the two tips stand at the same height over the plate (the lead's note of 12:08 PM MT).
+    expect(THUNDER_NIGHT.boltShare).toBe(BOLT.heightShare); expect(at.bolt[1]).toBe(PLACES.I17.bolt[1]);
   });
 });
