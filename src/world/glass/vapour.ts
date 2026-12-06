@@ -307,7 +307,7 @@ ${FORM_N > 0 ? '  vFormSet();\n' : ''}  float ds = uVLen / steps; vec3 col = vec
   // The clouded glass is no lamp: with its gaps and creases closed the milk would stand brighter than the mass did, so
   // its light is held down by a share as the glass goes.
   float dim = 1.0 - ${f(V.formDim)} * vGone();
-  for(int i = 0; i < 128; i++){
+${V.glowFarM > 0 ? '  float farL = 0.0; // the way toward the sun through the bodies at the last place the long shade was counted\n' : ''}  for(int i = 0; i < 128; i++){
     float t = s0 + jitter * len;
     if(t > tOut || T < ${f(V.stopLight)}) break;
     vec3 pl = ol + dl * t;
@@ -405,7 +405,7 @@ ${V.billowM > 0 ? `        // The broad billows (order of 5:18 PM, Dec 5): the b
           mound = mix(${f(V.billowDark)}, 1.0, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, sd / ws + fray)) * seam;
           moundSky = mix(${f(V.billowSkyDark)}, ${f(V.billowSkyLit)}, smoothstep(-${f(V.billowWrap)}, ${f(V.billowFull)}, su / ws * smoothstep(0.0, ${f(V.billowSeamSoft)}, hi / ws) + fray)) * seam; // toward a mound's rim its upper and under sides come to the middle tone, so the upper side of one mound does not meet the under side of the next above it in a level line (the shelf low in the right lobes)
         }
-` : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
+` : ''}${V.glowFarM > 0 ? '        farL = far;\n' : ''}        tauL = far * sigma * ${f(V.shadeMean)} * safePow(far / (${f(V.shadeLenM)} * (uVMassR.x / ${f(V.massRefM)})), ${f(V.shadeBow)});
         // Deep in that shadow the six steps would find nothing more: they are not taken, and the place counts as shaded.
         if(tauL < ${f(V.shadeSkip)}){
 ${V.lightBodyTo > 0 ? `          // The light by the sample's own density (ruling of 7:24 AM, Dec 6): where the body stands (density from
@@ -442,12 +442,12 @@ ${V.skyCover > 0 ? `        // The sky's light in the shade is cut by the cover 
       // The sun's reach: the six steps' and the long shade's, with a glow left in the deepest shade (light scattered
       // round the body). The sky's light comes the same way, or from above: more the higher the place stands.
       float top = smoothstep(${f(V.skyFromH)}, ${f(V.skyToH)}, h);
-      float reach = max(Tl * mix(exp(-tauL), 1.0, ${V.skyCover > 0 ? `min(${f(V.shadeGlow)} * cutUp, 1.0)` : f(V.shadeGlow)}), ${f(V.sunTop)} * top);
-      float sky = max(safePow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
+      float reach = max(Tl * mix(exp(-tauL), 1.0, ${V.skyCover > 0 ? `min(${f(V.shadeGlow)} * cutUp, 1.0)` : f(V.shadeGlow)}${V.glowFarM > 0 ? ` * exp(-farL / (${f(V.glowFarM)} * (uVMassR.x / ${f(V.massRefM)})))` : ''}), ${f(V.sunTop)} * top);
+${V.sunFarCut > 0 ? `      reach *= 1.0 - ${f(V.sunFarCut)} * safePow(1.0 - exp(-tauL), ${f(V.skyFarBow)});\n` : ''}      float sky = max(safePow(min(reach, 1.0), ${f(V.skyBow)}), ${f(V.skyTop)} * top);
       // The blue goes with the shade (order of 3:13 AM, Dec 6): vapour the sun does not reach, in the mass's own long
       // shadow, takes the sky's light by the share skyFar; the heads' own shade and thin vapour on the sun's side stay warm.
       sky = max(sky, ${f(V.skyFar)} * safePow(1.0 - exp(-tauL), ${f(V.skyFarBow)}));
-      vec3 Lsky = fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
+${V.zenithFar > 0 ? `      fill += Lt.zenith * ${f(V.zenithShare * V.zenithFar)} * mix(0.6, 1.0, h) * safePow(1.0 - exp(-tauL), ${f(V.skyFarBow)});\n` : ''}      vec3 Lsky = fill * uVGain.z * ${f(V.skyBody)} * mix(uVShade${V.skyCover > 0 ? ' * cutUp' : ''}, 1.0, sky) * (1.0 - kind.y * (1.0 - h));
       vec3 L = Lt.sun * reach * (uVGain.x * phase + uVGain.y) + Lsky;
 ${V.billowM > 0 ? `      // The mounds shade every light on the body (the sun's, the sky's and the floors the top keeps): by the sun's side
       // where the long shade has not reached, by the upper side where it has. So the body has form at its top too.

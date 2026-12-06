@@ -307,8 +307,9 @@ export function makeVapourModel(scene: ModelScene) {
         const Tl = Math.exp(-tau) + dl * Math.exp(-tau * dr) + dl * dl * Math.exp(-tau * dr * dr);
         const h = Math.min(Math.max((p[1] - C[1]) / (2 * R[1]) + 0.5, 0), 1);
         const top = smoothstep(VAPOUR.skyFromH, VAPOUR.skyToH, h);
-        const glow = VAPOUR.skyCover > 0 ? Math.min(VAPOUR.shadeGlow * cutUp, 1) : VAPOUR.shadeGlow;
-        const reach = Math.max(Tl * (Math.exp(-tauL) + (1 - Math.exp(-tauL)) * glow), VAPOUR.sunTop * top);
+        const farShade = Math.pow(1 - Math.exp(-tauL), VAPOUR.skyFarBow); // the long shadow's share here
+        const glow = (VAPOUR.skyCover > 0 ? Math.min(VAPOUR.shadeGlow * cutUp, 1) : VAPOUR.shadeGlow) * (VAPOUR.glowFarM > 0 ? Math.exp(-far / (VAPOUR.glowFarM * scale)) : 1); // the glow falls off away from the sun
+        const reach = Math.max(Tl * (Math.exp(-tauL) + (1 - Math.exp(-tauL)) * glow), VAPOUR.sunTop * top) * (1 - VAPOUR.sunFarCut * farShade); // the sun's tail in the far shade
         const sky = Math.max(Math.pow(Math.min(reach, 1), VAPOUR.skyBow), VAPOUR.skyTop * top, VAPOUR.skyFar * Math.pow(1 - Math.exp(-tauL), VAPOUR.skyFarBow)); // the blue goes with the shade
         const skyLow = VAPOUR.skyShade * (VAPOUR.skyCover > 0 ? cutUp : 1);
         const shade = VAPOUR.skyGain * VAPOUR.skyBody * (skyLow + (1 - skyLow) * sky) * (1 - kind.darkBase * (1 - h));
@@ -318,7 +319,7 @@ export function makeVapourModel(scene: ModelScene) {
         const bounce = Math.pow(Math.max(Math.min(reach, 1), 1e-6), VAPOUR.billowBounceBow);
         const a = 1 - Math.exp(-(dn - VAPOUR.emptyBelow) * sigma * ds);
         for (let c = 0; c < 3; c++) {
-          const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
+          const fill = Lt.zenith[c] * VAPOUR.zenithShare * (0.6 + 0.4 * h) * (1 + VAPOUR.zenithFar * farShade) + Lt.horizon[c] * VAPOUR.horizonShare + Lt.seaUp[c] * VAPOUR.seaShare * (1 - h);
           col[c] += T * a * ((Lt.sun[c] * reach * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) + fill * shade) * mm + Math.max(1 - mm, 0) * VAPOUR.billowBounce * (Lt.sun[c] * (VAPOUR.sunGain * phase + VAPOUR.sunFloor) * bounce + fill * shade)) * creased * kind.bright * (1 - VAPOUR.coverShade * (1 - T));
         }
         T *= 1 - a;
