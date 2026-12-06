@@ -13,12 +13,12 @@ import { dressOf, iconPieces } from '../family';
 import { dropMesh, merge, pieced, ringMesh, triangleCount, type FamilyMesh, type Scale } from '../family/geometry';
 import { dropAt, raysTurn } from '../family/motion';
 import { BUILT_CODES, DROPS, PLACES, SMALL_GLASS, SUN, type BuiltCode } from '../family/settings';
-import { nightFillTimes, nightLevel, ownLightLevel, ownShareOf } from './ownlight';
+import { ownLightLevel, ownShareOf } from './ownlight';
 import { clearDress, crescentBody, milky, mirrorDress, moonShape, type PearlLook } from './moon';
 import { WHOLE, arrivalDress, gradeKey, gradeOf, gradeOfPhase, isWhole, sharesOf, type Grade } from './arrival';
 import { arrowMesh, ball, fogBarMesh, dropBodyMesh, crescentArc, crescentHalf, crescentMiddle, domeMesh, gaugeMesh, mirrorMesh, needleMesh, pointOn, ribbonPath, ringTicksMesh, ringGlintsMesh, leanRingMesh, starMesh, sunsetFrameMesh, windMesh, type Point } from './geometry';
 import { arrowSink, barSlide, boltGlow, crossing, fadeAtFoot, lanePeriods, loopOf, markSwell, onceALoop, needleDeg, ribbonPasses, runnerTurn, starSwell, startOf, tearAt } from './motion';
-import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, NIGHT_READ, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
+import { BOX_DISTANCE_M, EDGE_RING_PX, OWN_LIGHT, FOG, BOX_FILL, DRAWN_CODES, DROP, FALL_SHARE, FINEST_PX, KEPT_PX_STEP, GLEAM, DROP_LIGHT, FROST, GAUGE, ICON_BOX_PART, ICON_CODE, LAB_BOXES, LAB_VIEW, NOT_MADE, STAND_IN_CODES_NOT_MADE, LIST_CLOUD, MIRRORED, OFF_VIEW, MOON, NIGHT_CLOUD, PEARL, RING, REDUCED, RING_PART_NAME, SMALL_PX, STARS, SUNSET, THIN_EDGE_PX, TEAR, TITLE_GLYPH, WIND } from './settings';
 
 const RAD = Math.PI / 180, MICRO = 1e6;
 const KEPT_DRESSES = 96;
@@ -56,12 +56,6 @@ function amberDress(scale: Scale, acrossM: number, across: readonly [number, num
 /** A whole sun's fire held to the hour (./ownlight.ts; the lead's order of Dec 6, 2026, 2:46 AM MT: no body of the ring burns at night): the family's fire, read, times the hour's share. The half sun takes its share where it is made (`piecesOf`). */
 export const heldFire = (dress: GlassDressOptions, code: string, share: number): GlassDressOptions =>
   share < 1 && dress.fire && code !== 'sunset' && code !== 'sunrise' ? { ...dress, fire: { ...dress.fire, rgb: [dress.fire.rgb[0] * share, dress.fire.rgb[1] * share, dress.fire.rgb[2] * share] } } : dress;
-/** A body by night (settings: NIGHT_READ): its milk takes more of the same fills of light(), no light added; a body with a fire of its own is left as it is. At level 0 the dress is the one handed in. */
-export const nightLit = (dress: GlassDressOptions, code: string, level: number): GlassDressOptions => {
-  if (level <= 0 || !dress.milk?.fill || (NIGHT_READ.except as readonly string[]).includes(code)) return dress; // a milk with no fill of its own named (the glass's own) is left
-  const times = nightFillTimes(level), fill = dress.milk.fill;
-  return { ...dress, milk: { ...dress.milk, fill: [fill[0] * times, fill[1] * times, fill[2] * times] as const } };
-};
 /** A body that holds lights of its own (a gleam, a sliding light, a swelling core): the glass's `inner` lights, given anew for each draw. `own`: the light's own colour, where the kit says the body glows (the bolt). */
 const lit = (piece: Piece, lights: NonNullable<Piece['lights']>, own?: readonly [number, number, number]): Piece => ({ ...piece, dress: { ...piece.dress, inner: own ? { own } : {} }, lights });
 type Glint = { amount: number; radius: number; half?: number };
@@ -243,8 +237,7 @@ function workshop(context: PartContext) {
       const own = (OWN_LIGHT.codes as readonly string[]).includes(code) ? ownLightLevel(pass.shared.light?.sunAltitudeDeg) : OWN_LIGHT.levels;
       // What is kept is made with the stepped width, which stands in its key (settings: KEPT_PX_STEP).
       const held = heldPx(px);
-      const night = nightLevel(pass.shared.light?.sunAltitudeDeg); // the night's step (settings: NIGHT_READ); 0 by day, and then the key is the one it always had
-      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}${night > 0 ? `|n${night}` : ''}`, side = mirrored ? -1 : 1;
+      const sized = `${code}|${scale}|${where}|${mirrored ? 'm' : ''}|${Math.round(spanM * MICRO)}|p${held}${own < OWN_LIGHT.levels ? `|o${own}` : ''}`, side = mirrored ? -1 : 1;
       if (!recipes.has(sized)) recipes.set(sized, piecesOf(code, spanM, scale, held, mirrored && (code === 'clear-night' || code === 'I06') ? 'title' : where, own / OWN_LIGHT.levels));
       const pieces = recipes.get(sized);
       const shares = sharesOf(grade);
@@ -255,7 +248,7 @@ function workshop(context: PartContext) {
         // A thing in a move wears its dress at the grade it is handed (./arrival.ts); at rest the key and the dress are the ones it always had.
         const key = `${sized}|${piece.key}${gradeKey(grade)}`;
         let one = kept.get(key);
-        if (!one) { const mesh = mirrored ? mirrorMesh(piece.mesh()) : piece.mesh(), worn = nightLit(heldFire(piece.dress, code, own / OWN_LIGHT.levels), code, night); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held)), triangles: triangleCount(mesh), drawn: frameNo }; kept.set(key, one); }
+        if (!one) { const mesh = mirrored ? mirrorMesh(piece.mesh()) : piece.mesh(), worn = heldFire(piece.dress, code, own / OWN_LIGHT.levels); one = { dress: dressGlass(context.renderer, mesh, arrivalDress(mirrored ? mirrorDress(worn) : worn, grade, spanM, held)), triangles: triangleCount(mesh), drawn: frameNo }; kept.set(key, one); }
         one.drawn = frameNo;
         const shift = mirrored ? TITLE_GLYPH.left * boxM : 0;
         const stand = (into: Matrix4, pose: Pose): Matrix4 => into.makeTranslation(side * pose.x * spanM - shift, pose.y * spanM, pose.z * spanM).multiply(turn.makeRotationZ(side * pose.turn)).multiply(turn.makeScale(pose.size, pose.size, pose.size));
