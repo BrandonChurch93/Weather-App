@@ -54,6 +54,35 @@ describe('config', () => {
   it('a camera reference to a kind that does not exist', () => failsWith(changed((c) => { c.camera.heading.byKind.sleet = 'wind'; }), /byKind names the kind sleet/));
   it('a loop kind that does not exist', () => failsWith(changed((c) => { c.loop.kinds.push('sleet'); }), /loop\.kinds names the kind sleet/));
 
+  // The soft shade's rows (kit/spec/SCREENS.md 8; the lead's order of Dec 6, 2026, 5:11 AM MT).
+  it('the soft shade: a missing row', () => {
+    for (const row of ['fallShare', 'kinds', 'depthMost', 'wholeSunDeg']) {
+      failsWith(changed((c) => { delete c.look.shade[row]; }), new RegExp(`Missing key: look\\.shade\\.${row}$`));
+    }
+    failsWith(changed((c) => { delete c.look.shade; }), /Missing key: look\.shade\.fallShare/);
+    failsWith(changed((c) => { c.look.shade = 0.5; }), /look\.shade is not an object/);
+  });
+  it('the soft shade: a fall-off under 0, or no number', () => {
+    failsWith(changed((c) => { c.look.shade.fallShare = -0.01; }), /look\.shade\.fallShare must be a number, 0 or more/);
+    failsWith(changed((c) => { c.look.shade.fallShare = '0.25'; }), /look\.shade\.fallShare must be a number, 0 or more/);
+    expect(validateConfig(changed((c) => { c.look.shade.fallShare = 0; }), facts())).toEqual([]);
+  });
+  it('the soft shade: a kind that does not exist, or a list that is none', () => {
+    failsWith(changed((c) => { c.look.shade.kinds.push('sleet'); }), /look\.shade\.kinds names the kind sleet, which does not exist/);
+    failsWith(changed((c) => { c.look.shade.kinds = 'fog'; }), /look\.shade\.kinds must be a list of kind names/);
+    failsWith(changed((c) => { c.look.shade.kinds = ['fog', 7]; }), /look\.shade\.kinds must be a list of kind names/);
+    expect(validateConfig(changed((c) => { c.look.shade.kinds = []; }), facts())).toEqual([]);
+  });
+  it('the soft shade: a deepest depth outside 0 to 1', () => {
+    failsWith(changed((c) => { c.look.shade.depthMost = 1.01; }), /look\.shade\.depthMost must be a number from 0 to 1/);
+    failsWith(changed((c) => { c.look.shade.depthMost = -0.1; }), /look\.shade\.depthMost must be a number from 0 to 1/);
+    for (const depth of [0, 1]) expect(validateConfig(changed((c) => { c.look.shade.depthMost = depth; }), facts())).toEqual([]);
+  });
+  it('the soft shade: a whole sun that is not over 0', () => {
+    failsWith(changed((c) => { c.look.shade.wholeSunDeg = 0; }), /look\.shade\.wholeSunDeg must be a number over 0/);
+    failsWith(changed((c) => { c.look.shade.wholeSunDeg = -3; }), /look\.shade\.wholeSunDeg must be a number over 0/);
+  });
+
   it('a missing approved picture', () => failsWith(changed((c) => { c.keys[0].file = 'references/approved/screens/desktop/gone.png'; }), /Missing approved picture/));
   it('a key whose sha256 is not in the manifest', () => failsWith(changed((c) => { c.keys[0].sha256 = '0'.repeat(64); }), /Key desktop-01: its sha256 is not in references\/approved\/MANIFEST\.sha256/));
   it('a key whose file does not hash to its sha256', () => {
