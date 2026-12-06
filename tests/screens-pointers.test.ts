@@ -140,16 +140,17 @@ describe('The storm pointer on the Map', () => {
     const hundredth = (n: number): number => Math.floor(n * 100 + 0.5) / 100;
     const at = [day.get('storm.lat')?.raw, day.get('storm.lon')?.raw].map((n) => hundredth(Number(n))).join(',');
     expect(at).toMatch(/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/);
+    // 23.41: the stage's opening width on iPhone, measured (`REST_VIEW_WIDTH_DEG.iphone`; the lead's yes of Dec 6, 2026, 1:59 PM MT, fault 129 c). It was 26.
     const set: unknown[] = [];
     const [pointer] = pointers(map.parts(props('iphone', day, {}, set)));
     pointer!.press!();
-    expect(set).toEqual([{ view: `${at},26` }]);
+    expect(set).toEqual([{ view: `${at},23.41` }]);
     // In that view the storm stands at the frame's middle, on the frame, and the pointer is gone.
     const format = { layout: 'iphone' as const, width: 393, height: 852 };
-    const storm = mapCityPoints({ config: loadConfig(), format, address: { view: `${at},26` }, values: day }).find((point) => point.id === 'atlanta-ga')!;
+    const storm = mapCityPoints({ config: loadConfig(), format, address: { view: `${at},23.41` }, values: day }).find((point) => point.id === 'atlanta-ga')!;
     expect(storm.inFrame).toBe(true);
     expect(storm.x).toBeCloseTo(393 / 2, 0);
-    const there = map.parts(props('iphone', day, { view: `${at},26` }));
+    const there = map.parts(props('iphone', day, { view: `${at},23.41` }));
     expect(pointers(there)).toEqual([]);
     expect(there.some((part) => part.name === 'chip:atlanta-ga')).toBe(true);
     // From a narrower view the width written is that view's own.
