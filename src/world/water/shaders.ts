@@ -300,6 +300,7 @@ ${FAR_GLSL}    float c = min(max(dot(-d, n), 0.0) + tilt, 1.0);
     // lowest row, whole at the line itself, so the two meet without a step whatever light the sky has.
     float joinAt = (-d.y / max(dot(d.xz, safeNormalize2(-uCamWorld[2].xz)), 1e-4)) / max(2.0 * uInvProj[1][1] * uHorizonSoft, 1e-9); // the frame's height is 2 * uInvProj[1][1] in the ray's rise over run
     if(joinAt < 1.0) col = mix(skySoft(safeNormalize(vec3(d.x, uHorizonRow.z, d.z))) * skyFoot, col, smoothstep(0.0, 1.0, safePow(joinAt, uHorizonCurve)));
+    if(uSoftShadeDepth > 0.0) col *= 1.0 - softShadeScene(vec2(gl_FragCoord.x, uSoftShadeFrame.x - gl_FragCoord.y) / max(uSoftShadeFrame.y, 1e-4)); // the soft shade behind the type: the scene's one field (../shared/shade.ts), as the sky above the line reads it
   }
   gl_FragColor = vec4(col, 1.0);
 }`; }

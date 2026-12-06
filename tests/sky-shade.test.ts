@@ -14,6 +14,7 @@ import { SHADE_NEED } from '../src/world/sky/constants';
 import { SHADE_BLOCKS_MOST, SHADE_GLSL, shadeLinks, shadeSceneAt, shadeSceneLine, shadeUniforms, shadeZoneNeeds } from '../src/world/shared/shade';
 import { ENV, ENV_PANO } from '../src/world/light/env';
 import { POST_FRAG } from '../src/world/light/post';
+import { backgroundFrag } from '../src/world/water/shaders';
 import { GRADE } from '../src/world/light/settings';
 
 const count = (text: string, part: string) => text.split(part).length - 1;
@@ -61,6 +62,20 @@ describe('sky-shade', () => {
     expect(count(before, 'uSoftShadeFrame')).toBe(1); // its declaration
     expect(count(before, 'softShadeScene(')).toBe(1); // its own line
     expect(count(before, 'uSoftShadeNeed')).toBe(2); // its declaration and the field's read
+  });
+
+  it('the sea reads the same field by the same line, once, at the end of its own branch: sky and sea give up the same share at a pixel', () => {
+    const sea = backgroundFrag(4);
+    const line = shadeSceneLine('col');
+    expect(count(sea, line)).toBe(2); // the sharp sky's, carried with SKY, and the sea's own
+    const own = sea.slice(sea.indexOf('void main(){', sea.indexOf('vec3 skySharp(vec3 d){')));
+    expect(count(own, line)).toBe(1);
+    // After the join with the sky's lowest row, so the join is shaded with the sea; before the colour is written.
+    expect(own.indexOf(line)).toBeGreaterThan(own.indexOf('if(joinAt < 1.0) col = mix('));
+    expect(own.indexOf(line)).toBeLessThan(own.indexOf('gl_FragColor = vec4(col, 1.0);'));
+    // The sky's branch is not shaded a second time: it is skySharp alone.
+    expect(own).toContain('if(d.y >= 0.0){ col = skySharp(d); }');
+    expect(count(sea, 'float softShadeScene(vec2 p){')).toBe(1);
   });
 
   it('the light that reads the sky from the panorama carries no shade', () => {
