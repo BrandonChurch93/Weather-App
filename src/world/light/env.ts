@@ -22,6 +22,20 @@ vec3 lightNear(vec3 p, vec3 n){
   }
   return sum;
 }
+// The same small lights read all round, for what has no one facing (a drop of rain is a ball of water and shows a
+// light that stands on any side of it). The mean of the cosine over every facing is one quarter, whatever the
+// direction the light stands in: so this is the same lights and the same fall with distance as lightNear above,
+// line for line, with no cosine, times 0.25. One loop. Unwritten, every ball has radius 0 and it gives nothing.
+vec3 lightNearRound(vec3 p){
+  vec3 sum = vec3(0.0);
+  for(int i = 0; i < ${NEAR.count}; i++){
+    vec3 to = uGlowAt[i].xyz - p;
+    float r = uGlowAt[i].w;
+    float d = max(length(to), r);
+    sum += uGlowCol[i] * (r * r / max(d * d, 1e-8)) * 0.25;
+  }
+  return sum;
+}
 `;
 
 export const ENV = /* glsl */ `${SKY}${SEA_SHORT}

@@ -1,0 +1,130 @@
+// THE LAND THAT COMES LATE, THE STAGE'S SIDE (kit/FAULTS.md 132; the lead's order of Dec 6, 2026, 1:32 PM MT, item 7: "the late
+// land rises as a whole over `LATE_OBJECTS_BEATS`, never a step inside one frame (D222). The cells and Denver's cloud ride the
+// slab: they come with it, not before it."). What the stage gives the land (`comeBars`, `came`), how what stands on the land
+// goes by the share the land says (`ridingAt`), and when the land may work ahead (`mayWarm`). Under reduced motion the length is
+// none (the lead's word of 2:28 PM MT: "0 bars under reduced motion"). The land's own rise is the land's
+// (tests/land-comes.test.ts).
+import { describe, expect, it } from 'vitest';
+import { parseAddress } from '../src/app/address';
+import type { AppConfig } from '../src/core/config';
+import type { WorldFrame, WorldObject } from '../src/core/frame';
+import { BEATS_PER_BAR } from '../src/core/settings';
+import { LATE_OBJECTS_BEATS } from '../src/motion/settings';
+import { stageFrame } from '../src/scenes';
+import { mapLandGiven, ridingAt } from '../src/scenes/map/land';
+import { DENVER_DEG, LAND_AHEAD_REST_FRAMES, LAND_COME_BARS_REDUCED, RIDES_THE_SLAB } from '../src/scenes/map/settings';
+import { standInHere } from '../src/world/standin';
+import { readJson } from './helpers';
+
+const config = readJson<AppConfig>('config/showcase.json');
+/** Shares of the land there that are tried, none to whole. */
+const SHARES = Array.from({ length: 41 }, (_, k) => k / 40);
+
+function frameOf(path: string, capture: boolean): WorldFrame {
+  const size = config.sizes.desktop;
+  return stageFrame({
+    address: parseAddress(path, config),
+    format: { layout: 'desktop', width: size.width, height: size.height, pixelRatio: size.pixelRatio, tier: capture ? 'final' : 'high', capture, diagnostic: null },
+    motionBars: 0,
+    worldMs: Date.parse(config.showcase.moment),
+    place: { id: 'denver-co', latDeg: DENVER_DEG.lat, lonDeg: DENVER_DEG.lon, heightM: 1609, utcOffsetMinutes: -360 },
+    config,
+    values: null,
+  });
+}
+const never = { file: async (): Promise<Uint8Array> => { throw new Error('not read here'); }, shipped: async (): Promise<unknown> => null };
+
+describe('the land that comes late, the stage\'s side', () => {
+  const map = frameOf('/map', false);
+  const cloud = map.objects.find((object) => object.id === 'map.cloud.denver')!;
+  // A cell stands only where the day's values hold a storm; here one is made of the cloud's box under the cells' part.
+  const riders: WorldObject[] = [cloud, { ...cloud, id: 'map.cell.0', part: 'storm-cells' }];
+
+  it('Denver\'s cloud and the cells are the Map\'s own and of the parts that ride', () => {
+    expect(cloud).toBeDefined();
+    for (const object of riders) {
+      expect(object.unit, object.id).toBe(RIDES_THE_SLAB.unit);
+      expect(RIDES_THE_SLAB.parts as readonly string[], object.id).toContain(object.part);
+    }
+  });
+
+  it('gives the land the motion\'s own length for late objects, in bars, and none under reduced motion', () => {
+    const given = mapLandGiven(config, never);
+    expect(given.comeBars).toBe(LATE_OBJECTS_BEATS / BEATS_PER_BAR);
+    expect(given.comeBars).toBeGreaterThan(0);
+    // The land says what is there in a frame under reduced motion: from then the length is none, read by the land in the next frame it draws.
+    given.came(0, { ...map, reducedMotion: true });
+    expect(given.comeBars).toBe(LAND_COME_BARS_REDUCED);
+    expect(LAND_COME_BARS_REDUCED).toBe(0);
+    // And a frame drawn says it too, with no land in it.
+    const other = mapLandGiven(config, never);
+    other.ahead({ ...frameOf('/now', false), reducedMotion: true });
+    expect(other.comeBars).toBe(0);
+    other.ahead(frameOf('/now', false));
+    expect(other.comeBars).toBe(LATE_OBJECTS_BEATS / BEATS_PER_BAR);
+  });
+
+  it('a whole land leaves every object as staged, the same object', () => {
+    for (const object of map.objects) expect(ridingAt(object, 1), object.id).toBe(object);
+  });
+
+  it('with no land there a rider is not seen, and it comes without a step as the land does: never further here than the land', () => {
+    for (const object of riders) {
+      expect(standInHere(ridingAt(object, 0)), object.id).toBe(0);
+      let before = 0;
+      for (const share of SHARES) {
+        const here = standInHere(ridingAt(object, share)) / standInHere(object);
+        expect(here, `${object.id} at ${share}`).toBeGreaterThanOrEqual(before);
+        expect(here, `${object.id} at ${share}`).toBeLessThanOrEqual(1);
+        // No step: between two shares a 40th apart it grows by no more than its steepest slope allows (twice a share, `form`'s two halves).
+        expect(here - before, `${object.id} at ${share}`).toBeLessThanOrEqual(2 / 40 + 1e-9);
+        before = here;
+      }
+      expect(before, object.id).toBe(1);
+    }
+  });
+
+  it('what does not stand on the land is not touched: the slab itself, and the same parts on another unit', () => {
+    const slab = map.objects.find((object) => object.id === 'map.slab')!;
+    expect(ridingAt(slab, 0.3)).toBe(slab);
+    const elsewhere: WorldObject = { ...riders[0]!, unit: 'storm' };
+    expect(ridingAt(elsewhere, 0.3)).toBe(elsewhere);
+  });
+
+  it('a rider already arriving or leaving keeps its own way and is never further here than the land', () => {
+    const own = { way: 'unform' as const, share: 0.25, vapour: 1, glass: 0.5, opacity: 1, weatherBorn: false };
+    const leaving: WorldObject = { ...riders[0]!, arrival: own };
+    for (const share of SHARES) {
+      const ridden = ridingAt(leaving, share);
+      if (share >= 1) { expect(ridden).toBe(leaving); continue; }
+      expect(ridden.arrival!.way).toBe('unform');
+      expect(ridden.arrival!.share).toBe(own.share);
+      expect(ridden.arrival!.vapour).toBeLessThanOrEqual(own.vapour);
+      expect(ridden.arrival!.glass).toBeLessThanOrEqual(own.glass);
+      expect(standInHere(ridden)).toBeLessThanOrEqual(standInHere(ridingAt(riders[0]!, share)) + 1e-9);
+    }
+  });
+
+  it('the share the land says holds for the frame it is said in and no longer', () => {
+    const given = mapLandGiven(config, never);
+    expect(given.cameShare()).toBe(1);
+    given.came(0.25, map);
+    expect(given.cameShare()).toBe(0.25);
+    expect(given.riding(riders[0]!).arrival!.share).toBe(0.25);
+    given.ahead(map); // the frame is drawn
+    expect(given.cameShare()).toBe(1);
+    expect(given.riding(riders[0]!)).toBe(riders[0]);
+  });
+
+  it('the land may work ahead only once the read ahead has begun, only in a frame at rest, never on a capture page', () => {
+    const now = frameOf('/now', false);
+    const moving: WorldFrame = { ...now, objects: now.objects.map((object, k) => (k === 0 ? { ...object, arrival: { way: 'form' as const, share: 0.5, vapour: 0.5, glass: 0.5, opacity: 1, weatherBorn: false } } : object)) };
+    const given = mapLandGiven(config, { ...never, file: async () => new Uint8Array() });
+    expect(given.mayWarm(now)).toBe(false);
+    for (let frame = 0; frame < LAND_AHEAD_REST_FRAMES; frame++) given.ahead(now);
+    expect(given.aheadInfo().begun).toBe(true);
+    expect(given.mayWarm(now)).toBe(true);
+    expect(given.mayWarm(moving)).toBe(false);
+    expect(given.mayWarm(frameOf('/now', true))).toBe(false);
+  });
+});
