@@ -36,6 +36,8 @@ export const PRESSURE_SLOWLY_MOST = 0.05;
 export const PRESSURE_OUTLOOK_AFTER_HOUR = 16;
 export const GOLDEN_SUN_MOST_DEG = 10;
 const HOUR_MS = 3600000;
+/** The steps of the Map's time bar after NOW (DATA 7.3: 25 steps, NOW and the next 24 whole hours). */
+export const BAR_STEPS = 24;
 /** The scene's rain rate reads a forecast amount only when its span is this many hours or fewer: a longer span says nothing of the hour. */
 const AIR_RAIN_SPAN_MOST_H = 6;
 const isMm = (unit: string | null): boolean => unit !== null && /(^|:)mm$/.test(unit);
@@ -394,6 +396,11 @@ export function placeValues(input: ValueInputs): PlaceValues {
       if (p !== null) put(`hour[${chart}].pres`, u.writePressureNumber(p), p, u.speakPressure(p));
     }
   });
+
+  // -- the Map's time bar (7.3): step 0 is NOW, step k the whole hour nearest the instant plus k hours, written in the
+  // place's own zone with no zone letters; `raw` is the step's instant. A screen takes every third or sixth of them. --
+  put('bar[0].label', copy.nowLabel, h0);
+  for (let k = 1; k <= BAR_STEPS; k += 1) put(`bar[${k}].label`, u.writeHour(h0 + k * HOUR_MS, zone), h0 + k * HOUR_MS);
 
   // -- tonight.summary (3.11) --
   const rainEnds = (() => {
