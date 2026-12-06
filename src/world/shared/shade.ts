@@ -37,6 +37,12 @@ export const SHADE_BLOCKS_MOST = 16;
 export const SHADE_KEEPS_MOST = 4;
 /** The least fall-off the division is guarded with, CSS px: a fall-off of 0 is a hard edge and nothing is divided by 0. */
 const FALL_LEAST_PX = 1e-6;
+/**
+ * How far two blocks join into one zone, in falls: at this gap and beyond each keeps its own need. 1: a whole fall stands between
+ * them. AUTHORED (the lead's ruling of 10:05 AM MT, Dec 6, 2026, one body; at 2, where two falls only touch, Now on Desktop joins
+ * the week's row to the hours' column 180 px above it and darkens the sea under a row that stood at a sixth of its limit).
+ */
+const ZONE_REACH_FALLS = 1;
 /** The least device px a CSS px the pixel's place is divided by. */
 const PX_PER_CSS_LEAST = 1e-4;
 const HALF = 0.5;
@@ -172,10 +178,11 @@ export function shadeSceneAt(shade: WorldShade | null | undefined, needs: readon
 
 /**
  * Which blocks are of one zone, as a table: row i, column j is how wholly block j's need counts under block i, 0 to 1. Two
- * blocks are joined where their falls meet: not at all where their gap is twice `fallPx` or more (the two falls only touch, and
- * each is 0 there), wholly where it is `fallPx` or less (the one's fall reaches the other's edge), and by the share of the way
- * between, so two blocks that draw near in a move join with no step. A zone is every block joined to another through any chain
- * of such pairs. A block counts by its own share, and a chain by the least join and the least share on it, so a block that is
+ * blocks are joined by the share of the one's fall that the other cuts short: wholly where they touch or lie on each other
+ * (the two plateaus stand edge to edge, and a difference between them would be a bar), not at all where their gap is `fallPx`
+ * times ZONE_REACH_FALLS or more (the whole of the fall's own curve stands between them, so the change from the one need to
+ * the other is the fall's own and no edge is seen), and by the share of the way between, so two blocks that draw near in a move
+ * join with no step. A zone is every block joined to another through any chain of such pairs. A block counts by its own share, and a chain by the least join and the least share on it, so a block that is
  * only arriving joins two groups by as much as it stands: at share 0 it joins nothing and counts for nothing, and nothing of
  * the field starts or ends at one frame. A block always counts wholly under itself.
  */
@@ -185,7 +192,7 @@ export function shadeLinks(shade: WorldShade | null | undefined): number[][] {
   const n = blocks.length;
   const fall = Math.max(shade.fallPx, FALL_LEAST_PX);
   // The widest way from i to j: a way is as wide as the least join and the least share on it, the far end's own included.
-  const links = blocks.map((a, i) => blocks.map((b, j) => (i === j ? 1 : unit(2 - gapOf(a, b) / fall) * shares[j]!)));
+  const links = blocks.map((a, i) => blocks.map((b, j) => (i === j ? 1 : unit(1 - gapOf(a, b) / (ZONE_REACH_FALLS * fall)) * shares[j]!)));
   for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     if (i !== j) links[i]![j] = Math.max(links[i]![j]!, Math.min(links[i]![k]!, links[k]![j]!));
   }
