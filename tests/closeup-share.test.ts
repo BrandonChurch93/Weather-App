@@ -8,6 +8,10 @@ import type { Vec3, WorldFrame, WorldObject } from '../src/core/frame';
 import { stageFrame } from '../src/scenes';
 import { closeupSubject, seenBox, seenBy } from '../src/scenes/closeup';
 import { grownOf, smallBodyAt, travelOf } from '../src/scenes/closeup.share';
+import { swell } from '../src/motion/ease';
+import { cueFrame } from '../src/film/timeline';
+import { beatFrame } from '../src/film/shots/common';
+import { PULL_BACK_FROM } from '../src/film/shots/closeups';
 import { CLOSEUP_BODIES, CLOSEUP_PROVED_SHARES, CLOSEUP_SUBJECTS, CLOSEUP_VIEW, MAP_UNIT } from '../src/scenes/closeup.settings';
 import { FIRST_PLACE_AT } from '../src/scenes/settings';
 import { readJson } from './helpers';
@@ -20,6 +24,11 @@ const { width, height } = config.sizes.desktop;
 /** A px of slack for the solver's last pass. */
 const SLACK_PX = 1;
 const SHARES = CLOSEUP_PROVED_SHARES;
+/** The bodies of Desktop's row: seven platforms, an icon over each. */
+const ROW = 7;
+/** The film's pull back: from the bow's landing (beat 43.3) to the cue of Desktop Now (`closeups:desktop`), cut/CUTLIST.json. */
+const FILM_FROM = 5829;
+const FILM_TO = 5897;
 
 const frameOf = (address: string, diagnostic: string | null, closeup?: number | null): WorldFrame => {
   const parsed = parseAddress(address, config);
@@ -141,35 +150,86 @@ describe('the travelling close view', () => {
     }
   });
 
-  it('on Now the platforms and their icons arrive by form: none from the far share up, whole from the near share down, rigid between', () => {
+  it('on Now the platforms and their icons arrive by form, one body of the row after another: none from the far share up, whole from the near share down, rigid between', () => {
     const rest = plates(frameOf(nowOf('thunderstorm'), null));
-    expect(rest.length).toBe(14);
-    let lastGlass = 0;
-    let lastVapour = 0;
+    expect(rest.length).toBe(ROW * 2);
     for (const share of [...SHARES].reverse()) {
       const here = plates(frameOf(nowOf('thunderstorm'), CLOSEUP_VIEW, share));
       const label = `at ${share}`;
       if (share >= CLOSEUP_BODIES.absentFrom) { expect(here, label).toEqual([]); continue; }
-      // Each stands where it stands on the screen, at its own size: only how far it has formed differs.
-      expect(here.map(({ arrival: _arrival, ...object }) => object), label).toEqual(rest);
-      if (share <= CLOSEUP_BODIES.wholeTo) { expect(here.every((object) => object.arrival === undefined), label).toBe(true); continue; }
-      for (const object of here) {
-        expect(object.arrival?.way, label).toBe('form');
-        expect(object.arrival?.opacity, label).toBe(1);
+      if (share <= CLOSEUP_BODIES.wholeTo) { expect(here, label).toEqual(rest); continue; }
+      for (let index = 0; index < ROW; index += 1) {
+        const body = smallBodyAt(share, index, ROW);
+        // A body's platform and the icon over it are one body: staged together, with one arrival.
+        const own = here.filter((object) => object.values.index === index);
+        expect(own.length, `${label}, body ${index}`).toBe(body.staged ? 2 : 0);
+        for (const object of own) {
+          // It stands where it stands on the screen, at its own size: only how far it has formed differs.
+          const { arrival, ...staged } = object;
+          expect(staged, `${label}, ${object.id}`).toEqual(rest.find((one) => one.id === object.id));
+          expect(arrival ?? null, `${label}, ${object.id}`).toEqual(body.arrival);
+        }
       }
-      const { glass, vapour } = here[0].arrival!;
-      expect(vapour, label).toBeGreaterThanOrEqual(lastVapour);
-      expect(glass, label).toBeGreaterThanOrEqual(lastGlass);
-      expect(vapour, label).toBeGreaterThan(0);
-      [lastGlass, lastVapour] = [glass, vapour];
+      // The row's own order: a body is never further on than the one before it.
+      const done = Array.from({ length: ROW }, (_, index) => { const body = smallBodyAt(share, index, ROW); return !body.staged ? 0 : body.arrival ? body.arrival.share : 1; });
+      for (let index = 1; index < ROW; index += 1) expect(done[index], `${label}, body ${index}`).toBeLessThanOrEqual(done[index - 1]!);
     }
-    expect(lastVapour).toBe(1);
-    expect(lastGlass).toBeGreaterThan(0);
-    // The film's frame 5856 (share 0.652 by its curve): the fourteen stand, about a third formed.
-    const at5856 = smallBodyAt(0.652);
-    expect(at5856.staged).toBe(true);
-    expect(at5856.arrival!.share).toBeGreaterThan(0.3);
-    expect(at5856.arrival!.share).toBeLessThan(0.36);
+  });
+
+  it('the three numbers of each body over the film\'s frames 5829 to 5897 (fault 100): one body after another, never back, no two starting on one frame', () => {
+    // The film hands share 1 - swell(u) over the pull back, from the bow's landing to the cue of Desktop Now.
+    expect([beatFrame(PULL_BACK_FROM), cueFrame('closeups:desktop')]).toEqual([FILM_FROM, FILM_TO]);
+    const shareAt = (frame: number): number => 1 - swell((frame - FILM_FROM) / (FILM_TO - FILM_FROM));
+    const frames = Array.from({ length: FILM_TO - FILM_FROM + 1 }, (_, n) => FILM_FROM + n);
+    const firstSeen: number[] = [], glassFrom: number[] = [], whole: number[] = [];
+    for (let index = 0; index < ROW; index += 1) {
+      let last = { vapour: 0, glass: 0 };
+      for (const frame of frames) {
+        const body = smallBodyAt(shareAt(frame), index, ROW);
+        const label = `body ${index}, frame ${frame}`;
+        const now = !body.staged ? { vapour: 0, glass: 0 } : body.arrival ? { vapour: body.arrival.vapour, glass: body.arrival.glass } : { vapour: 1, glass: 1 };
+        // Glass, vapour, opacity: never back; the vapour stands whole before the glass begins to clear; `form` is no fade.
+        expect(now.vapour, label).toBeGreaterThanOrEqual(last.vapour);
+        expect(now.glass, label).toBeGreaterThanOrEqual(last.glass);
+        if (now.glass > 0) expect(now.vapour, label).toBe(1);
+        if (body.arrival) { expect(body.arrival.opacity, label).toBe(1); expect(body.arrival.way, label).toBe('form'); }
+        if (body.staged && firstSeen[index] === undefined) firstSeen[index] = frame;
+        if (now.glass > 0 && glassFrom[index] === undefined) glassFrom[index] = frame;
+        if (body.staged && !body.arrival && whole[index] === undefined) whole[index] = frame;
+        last = now;
+      }
+    }
+    // MEASURED, the seven in the row's order: first seen, the glass begins, whole.
+    expect(firstSeen).toEqual([5839, 5845, 5849, 5853, 5857, 5860, 5864]);
+    expect(glassFrom).toEqual([5853, 5857, 5860, 5864, 5867, 5870, 5874]);
+    expect(whole).toEqual([5863, 5867, 5870, 5874, 5878, 5882, 5888]);
+    // The row is whole nine frames before the cue, and a body is always forming from the first seen to the last whole.
+    expect(FILM_TO - whole[ROW - 1]!).toBe(9);
+    for (const frame of frames.filter((one) => one >= firstSeen[0]! && one < whole[ROW - 1]!)) {
+      expect(Array.from({ length: ROW }, (_, index) => smallBodyAt(shareAt(frame), index, ROW)).some((body) => body.arrival !== null), `frame ${frame}`).toBe(true);
+    }
+    // The film's frame 5856 (share 0.652): the first body's vapour whole and its glass a third clear, three more in vapour, three not yet seen.
+    const at5856 = Array.from({ length: ROW }, (_, index) => smallBodyAt(shareAt(5856), index, ROW));
+    expect(at5856.map((body) => body.staged)).toEqual([true, true, true, true, false, false, false]);
+    expect(at5856[0]!.arrival!.vapour).toBe(1);
+    expect(at5856[0]!.arrival!.glass).toBeCloseTo(0.323, 3);
+    expect(at5856[3]!.arrival!.vapour).toBeCloseTo(0.323, 3);
+    expect(at5856[3]!.arrival!.glass).toBe(0);
+  });
+
+  it('a body alone takes the whole way, as the row did before the stagger', () => {
+    const alone = smallBodyAt(0.652);
+    expect(alone.staged).toBe(true);
+    expect(alone.arrival!.share).toBeGreaterThan(0.3);
+    expect(alone.arrival!.share).toBeLessThan(0.36);
+    expect(smallBodyAt(0.652, 0, 1)).toEqual(alone);
+    // The first of a row starts where a body alone does, and the last ends where it does.
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom, 0, ROW).staged).toBe(false);
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 0, ROW).staged).toBe(true);
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 1, ROW).staged).toBe(false);
+    expect(smallBodyAt(CLOSEUP_BODIES.wholeTo + 1e-6, ROW - 1, ROW).arrival).not.toBeNull();
+    expect(smallBodyAt(CLOSEUP_BODIES.wholeTo, ROW - 1, ROW)).toEqual({ staged: true, arrival: null });
+    expect(smallBodyAt(CLOSEUP_BODIES.wholeTo + 1e-6, ROW - 2, ROW)).toEqual({ staged: true, arrival: null });
   });
 
   it('the rule of the way: 0 and 1 at the ends, even where the depths are one, never back', () => {
