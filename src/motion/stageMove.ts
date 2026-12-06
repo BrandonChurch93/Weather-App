@@ -8,7 +8,10 @@
 //   screen holds arrives by `form`. Each carries its share in `arrival`.
 // - What 9.4 says travels (travellers.ts) is one object through the move, whole: a pair
 //   carried from its place on the old screen to its place on the new, a thing
-//   of the sea rising out of it or sinking under it as a rigid whole.
+//   of the sea rising out of it or sinking under it as a rigid whole. Of the
+//   place chosen (Places to Now): the weather inside its dome is Now's
+//   sculpture, one object handed on every frame, and the dome's glass lifts
+//   off its plate and clears away. The place is the address's, handed in.
 // - An object both hold under one id is one object through the move. It is
 //   never unformed: where the two stagings give it the same staging it is
 //   handed through untouched. That is M11 in the staging: the sky, the water
