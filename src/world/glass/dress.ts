@@ -104,6 +104,8 @@ export interface GlassDressOptions {
   /** A solid slab only: the light the slab leads out by its edge: the share of the sky's dome a face that looks sideways shows, and the share of that at the slab's foot. None where not given. */
   slabEdge?: { share: number; footShare: number; times?: number };
   /** A slab's rounded edge carries two bright lines of the sky's own line: `share` of it (0 or none: no line, as before), one where the face's upward tilt is `tilt` (the rim's shoulder), one where it is `footTilt` (the foot's rounding), each a bell `width` wide in that tilt, on the faces that look out from the slab's middle. */
+  /** A small solid body's own glint: the sun of light() mirrored on its outer face, with a gain and a tightness of its own (none: no glint, as before). */
+  glint?: { gain: number; tight: number };
   slabLine?: { share: number; tilt: number; width: number; footTilt: number; /** The lines' share on the edge that looks away from the eye (1 or none: even all round). */ backShare?: number; /** Besides the sky's line, the amount of the horizon's and the sun's own light of light() the lines carry (0 or none). */ warm?: number };
   /** A solid slab only: a soft ring of ripples in the flat top's mirror about the slab's middle: the most slope, the wavelength and the reach it falls by e over, metres. Flat where not given. */
   slabRipple?: { slope: number; waveM: number; reachM: number };
@@ -224,6 +226,7 @@ export function dressGlass(renderer: THREE.WebGLRenderer, mesh: GlassMesh, opts:
     own.uSlabEdge = { value: new THREE.Vector3(opts.slabEdge?.share ?? 0, opts.slabEdge?.footShare ?? 1, opts.slabEdge?.times ?? 1) };
     own.uSlabLine = { value: new THREE.Vector4(opts.slabLine?.share ?? 0, opts.slabLine?.tilt ?? 0, opts.slabLine?.width ?? 1, opts.slabLine?.footTilt ?? 0) };
     own.uSlabLineMore = { value: new THREE.Vector2(opts.slabLine?.backShare ?? 1, opts.slabLine?.warm ?? 0) };
+    own.uSmallGlint = { value: new THREE.Vector2(opts.glint?.gain ?? 0, opts.glint?.tight ?? 1) };
     own.uSlabRipple = { value: new THREE.Vector3(opts.slabRipple?.slope ?? 0, opts.slabRipple?.waveM ?? 1, opts.slabRipple?.reachM ?? 1) };
     own.uSlabDrops = { value: new THREE.Vector4(opts.slabDrops?.ringM ?? 1, opts.slabDrops?.radiusM ?? 1, opts.slabDrops?.slope ?? 0, opts.slabDrops?.clear ?? 0) };
     own.uSlabFill = { value: new THREE.Vector4(opts.slabFill?.[0] ?? 0, opts.slabFill?.[1] ?? 0, opts.slabFill?.[2] ?? 0, 1) };

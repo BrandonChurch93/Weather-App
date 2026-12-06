@@ -50,9 +50,11 @@ export const SUN_LOWEST_DEG = -18;
 // Starting numbers.
 export const ROUGH = { coneTan: 0.7, centreWeight: 2, fullBy: 4 };
 
-// The small lights of the scene itself that light() carries beside the sun: at most this many. STATED by the family's
-// builder: one for each sun body of the week at the Showcase (FRI, SAT, SUN, WED).
-export const NEAR = { count: 4 } as const;
+// The small lights of the scene itself that light() carries beside the sun: at most this many. Six: the hour ring's
+// two named lights (the NOW mark and the runner) and one for each sun body of the week at the Showcase (FRI, SAT,
+// SUN, WED). MEASURED by the world's builder (Q45): with four places and the stated order of entry (./near.ts) the
+// week suns of SUN and WED lost their light on iPad and iPhone; with six every named light enters.
+export const NEAR = { count: 6 } as const;
 
 // The sky read over a span of height (skySpan in env.ts, for the sea's far read): how many reads of the panorama's
 // blurred copy stand up and down the span. A starting number: five reads under a bell leave no step where the span
