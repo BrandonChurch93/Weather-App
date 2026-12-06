@@ -49,7 +49,7 @@ describe('the glass\'s bright lines', () => {
     expect(sunCore(SUN, V, turned(c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
     expect(sunCore(SUN, V, turned(-c.halfDeg * 1.01), S, c.at)[0]).toBe(0);
     expect(sunCore(SUN, V, at, S, c.at + c.reach * 1.01)[0]).toBe(0);
-    expect(c.at + c.reach).toBeLessThan(1); // it stays in the wall
+    expect(c.at + c.reach).toBeGreaterThan(GLASS.lineSecond.at); // its tail passes the second line into the hollow (the rim on iPad and iPhone, Dec 6, 2026: the picture's glare is wider than the wall)
     expect(c.at).toBeLessThanOrEqual(c.reach); // and it reaches the outline
     // one spot: nothing on the far side, nothing under the body, nothing from a sun behind the eye
     expect(sunCore(SUN, V, RIGHT, S, EDGE)[0]).toBe(0);
@@ -58,7 +58,7 @@ describe('the glass\'s bright lines', () => {
     // it moves with the sun: the sun on the right, the spot on the right
     expect(sunCore(SUN, V, [-at[0], at[1], 0], sunAt(38, 7.5), c.at)[0]).toBeCloseTo(c.gain * t * SUN[0], 9);
     const src = glassFrag(0, true);
-    expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt);');
+    expect(src).toContain('sunHeart = sunCore(V, Ns, L.sunDir, place) * (1.0 - seamAt * uSunCoreSeam);'); // a seam takes a named share of the heart off (GLASS.sunCore.seam)
     expect(src).toContain('vec3 lines = sunNow * (uSunLine.x * (lineLobe(V, N, L.sunDir) * sunShare + sunFar) + sunHeart) + skyCol * (uSkyLine.x * skyShare);');
   });
 
