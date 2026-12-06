@@ -202,6 +202,8 @@ describe('focus and the field\'s text cursor in a capture frame (O-order of Dec 
     expect(FIELD_TEXT).toEqual({ gap: 8, lift: 1, placeholderLift: 0.5, typedWhite: 1 });
     expect(drawn).toContain(`gap:${FIELD_TEXT.gap * 2}px`);
     expect(drawn).toContain(`padding-top:0;padding-bottom:${2 * FIELD_TEXT.lift * 2}px`);
+    // The role's shadow is not laid under a field's letters (the field would clip it to a rectangle).
+    expect(drawn).toContain('text-shadow:none;padding-top:0');
     // The typed word stands on the lift alone; the placeholder half a px higher (1 px at this scale of 2).
     expect(drawn).not.toContain('translateY');
     expect(field(true, '', true)).toContain('transform:translateY(-1px)');

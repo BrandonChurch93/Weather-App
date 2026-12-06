@@ -210,7 +210,10 @@ export function SearchField({ s, words, value, inUse, onOpen, onType, clearWord,
           ref={field}
           className={`${typeClass('body')} ${styles.field}`}
           // The letters stand above the field's middle: the field's own padding is at its foot; the placeholder half a px more.
-          style={{ paddingTop: 0, paddingBottom: 2 * at.lift * s, ...((inUse ? value : '') === '' ? { transform: `translateY(${-FIELD_TEXT.placeholderLift * s}px)` } : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
+          // No shadow of the role's under the field's letters: a field clips its own to its box, and on the page's
+          // flat fill that showed as a rectangle 3 of 255 darker round the word (MEASURED, iPhone Search, 3x:
+          // x 196 to 412, rows 232 to 260 behind the placeholder).
+          style={{ textShadow: 'none', paddingTop: 0, paddingBottom: 2 * at.lift * s, ...((inUse ? value : '') === '' ? { transform: `translateY(${-FIELD_TEXT.placeholderLift * s}px)` } : { [TYPE_WHITE_VARIABLE]: FIELD_TEXT.typedWhite }) }}
           type="search"
           role="searchbox"
           aria-label={words}
