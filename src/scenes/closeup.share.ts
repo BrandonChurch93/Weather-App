@@ -59,7 +59,7 @@ export function cameraBetween(from: WorldCamera, to: WorldCamera, travel: number
 }
 
 /**
- * What bounds a row's turns beside the share (the lead's rulings of Dec 6, 2026, 5:27 AM MT):
+ * What bounds a row's turns beside the share (the lead's rulings of Dec 6, 2026, 5:27 and 5:59 AM MT):
  * `insideFrom[index]` is the share from which, downward, the body `index` stands whole inside the frame (`wholeInsideFrom`); a body's
  * turn begins no earlier, so none begins while the frame's edge cuts it. `reducedMotion` is the device's ask (law M10).
  */
@@ -79,10 +79,11 @@ export interface SmallBodyTurns {
  * own turn carries an arrival of nothing (vapour 0, glass 0). The three numbers a body is drawn by are its arrival's `glass`, `vapour`
  * and `opacity` (1 throughout: `form` is no fade). A body alone (`count` 1, as where none is named) takes the whole way.
  *
- * With `turns.insideFrom` the row's way begins where its first body stands whole inside the frame (the greatest of the shares,
- * `absentFrom` at most) and ends at `wholeTo` as before; the stagger is laid over that way in the row's order, and a body whose own
- * share is lower begins there and forms over what is left of its window, so every body is whole at `wholeTo`. With no `insideFrom`
- * the way is the whole of `absentFrom` to `wholeTo`.
+ * With `turns.insideFrom` (the frame's edge named) the row's way begins where its first body stands whole inside the frame (the
+ * greatest of the shares, `absentFrom` at most) and ends at `CLOSEUP_BODIES.edge.wholeTo`, share 0: the row is whole on the screen's
+ * own frame, the film's cue, and not before. The stagger, `CLOSEUP_BODIES.edge.stagger`, is laid over that way in the row's order,
+ * and a body whose own share is lower begins there and forms over what is left of its window. With no `insideFrom` the way is the
+ * whole of `absentFrom` to `wholeTo` with `CLOSEUP_BODIES.stagger`.
  *
  * Under reduced motion (`turns.reducedMotion`; kit/spec/MOTION.md, M10 and 9.2; kit/spec/SCREENS.md, Reduced motion) there is no
  * stagger and no forming: the row comes as one fade, every body at one opacity from 0 at `absentFrom` to whole at `wholeTo`, glass
@@ -92,19 +93,23 @@ export function smallBodyAt(share: number, index = 0, count = 1, turns: SmallBod
   // The row is staged as one from its first body's turn: a body whose own turn has not come stands at `form`'s start (vapour 0,
   // glass 0: nothing of it is drawn), so the row's count, by which the family phases the plates' float, is the same on every frame.
   if (!(share < CLOSEUP_BODIES.absentFrom)) return { staged: false, arrival: null };
-  if (share <= CLOSEUP_BODIES.wholeTo) return { staged: true, arrival: null };
   if (turns?.reducedMotion) {
+    if (share <= CLOSEUP_BODIES.wholeTo) return { staged: true, arrival: null };
     const faded = clamp01((CLOSEUP_BODIES.absentFrom - share) / (CLOSEUP_BODIES.absentFrom - CLOSEUP_BODIES.wholeTo));
     return { staged: true, arrival: { way: 'fade', share: faded, vapour: 1, glass: 1, opacity: faded, weatherBorn: true } };
   }
+  // With the frame's edge named the row's way ends at the screen's own frame (the cue) and has the edge's own stagger.
   const inside = turns?.insideFrom ?? null;
+  const wholeTo = inside ? CLOSEUP_BODIES.edge.wholeTo : CLOSEUP_BODIES.wholeTo;
+  const stagger = inside ? CLOSEUP_BODIES.edge.stagger : CLOSEUP_BODIES.stagger;
+  if (share <= wholeTo) return { staged: true, arrival: null };
   const rowFrom = inside && inside.length > 0 ? Math.min(CLOSEUP_BODIES.absentFrom, Math.max(...inside)) : CLOSEUP_BODIES.absentFrom;
-  const way = Math.max(0, rowFrom - CLOSEUP_BODIES.wholeTo);
-  const late = count > 1 ? (CLOSEUP_BODIES.stagger * way * clamp01(index / (count - 1))) : 0;
-  const own = count > 1 ? way * (1 - CLOSEUP_BODIES.stagger) : way;
+  const way = Math.max(0, rowFrom - wholeTo);
+  const late = count > 1 ? (stagger * way * clamp01(index / (count - 1))) : 0;
+  const own = count > 1 ? way * (1 - stagger) : way;
   const from = Math.min(rowFrom - late, inside?.[index] ?? CLOSEUP_BODIES.absentFrom);
-  const to = Math.max(CLOSEUP_BODIES.wholeTo, from - own);
-  // A body that stands inside the frame only from `wholeTo` down has no window: it is at nothing until it is whole.
+  const to = Math.max(wholeTo, from - own);
+  // A body that stands inside the frame only from the way's end down has no window: it is at nothing until it is whole.
   const done = from > to ? clamp01((from - share) / (from - to)) : 0;
   if (done >= 1) return { staged: true, arrival: null };
   const glass = form(done * FORM_BEATS);

@@ -29,6 +29,8 @@ const ROW = 7;
 /** The film's pull back: from the bow's landing (beat 43.3) to the cue of Desktop Now (`closeups:desktop`), cut/CUTLIST.json. */
 const FILM_FROM = 5829;
 const FILM_TO = 5897;
+// The lead's ruling of Dec 6, 2026, 5:59 AM MT: a body forms over this many film frames or more (fewer is a pop).
+const FORMING_FRAMES_LEAST = 12;
 
 const frameOf = (address: string, diagnostic: string | null, closeup?: number | null): WorldFrame => {
   const parsed = parseAddress(address, config);
@@ -224,7 +226,7 @@ describe('the travelling close view', () => {
     expect(at5856[3]!.arrival!.glass).toBe(0);
   });
 
-  it('on the film\'s staged frames no body begins while the frame\'s edge cuts it, and the row is whole at 5888 (the lead\'s ruling of Dec 6, 2026, 5:27 AM MT)', () => {
+  it('on the film\'s staged frames no body begins while the frame\'s edge cuts it, the row is whole at the cue, 5897, and each body forms over 12 frames or more (the lead\'s rulings of Dec 6, 2026, 5:27 and 5:59 AM MT)', () => {
     const shareAt = (frame: number): number => 1 - swell((frame - FILM_FROM) / (FILM_TO - FILM_FROM));
     const frames = Array.from({ length: FILM_TO - FILM_FROM + 1 }, (_, n) => FILM_FROM + n);
     const firstSeen: number[] = [], whole: number[] = [], inside: number[] = [];
@@ -255,32 +257,42 @@ describe('the travelling close view', () => {
     // MEASURED: the frame from which each body stands whole inside (the lower edge cuts the whole row until 5870, the left edge the
     // first body until 5878 and the right edge the last until 5881), the frame each is first seen at, and the frame each is whole at.
     expect(inside).toEqual([5878, 5870, 5870, 5870, 5870, 5870, 5881]);
-    expect(firstSeen).toEqual([5878, 5871, 5872, 5873, 5875, 5876, 5881]);
-    expect(whole).toEqual([5888, 5879, 5881, 5882, 5884, 5886, 5888]);
+    expect(firstSeen).toEqual([5878, 5871, 5872, 5873, 5874, 5875, 5881]);
+    expect(whole).toEqual([5897, 5884, 5885, 5887, 5889, 5892, 5897]);
     for (let index = 0; index < ROW; index += 1) expect(firstSeen[index]!, `body ${index}`).toBeGreaterThanOrEqual(inside[index]!);
-    // 5888 stands: the row is whole nine frames before the cue. Of the five bodies the lower edge held back, no two begin on one frame.
-    expect(FILM_TO - Math.max(...whole)).toBe(9);
+    // The row is whole at the cue and not before; each body forms over twelve frames or more, the shortest 13.
+    expect(Math.max(...whole)).toBe(FILM_TO);
+    const forming = whole.map((frame, index) => frame - firstSeen[index]!);
+    expect(forming).toEqual([19, 13, 13, 14, 15, 17, 16]);
+    for (let index = 0; index < ROW; index += 1) expect(forming[index]!, `body ${index}`).toBeGreaterThanOrEqual(FORMING_FRAMES_LEAST);
+    // Of the five bodies the lower edge held back, no two begin on one frame.
     expect(new Set(firstSeen.slice(1, ROW - 1)).size).toBe(ROW - 2);
   });
 
-  it('the edge\'s floor: a body begins no earlier than its own share, the row\'s way begins at the first body held whole, and all are whole at the near share', () => {
+  it('the edge\'s floor: a body begins no earlier than its own share, the row\'s way begins at the first body held whole, and all are whole at share 0, the screen\'s own frame', () => {
     const insideFrom = [0.19, 0.35, 0.35, 0.35, 0.35, 0.35, 0.14];
     const turns = { insideFrom };
     for (let index = 0; index < ROW; index += 1) {
       // At nothing a hair over its floor; begun a hair under the later of its floor and its place in the stagger; whole at the near share.
       expect(smallBodyAt(insideFrom[index]! + 1e-6, index, ROW, turns), `body ${index}`).toMatchObject({ staged: true, arrival: { share: 0, vapour: 0, glass: 0 } });
-      expect(smallBodyAt(CLOSEUP_BODIES.wholeTo, index, ROW, turns), `body ${index}`).toEqual({ staged: true, arrival: null });
+      expect(smallBodyAt(CLOSEUP_BODIES.edge.wholeTo, index, ROW, turns), `body ${index}`).toEqual({ staged: true, arrival: null });
     }
+    // The first and the last of the row are not whole before share 0: the row is whole at the cue and not before.
+    expect(smallBodyAt(1e-6, 0, ROW, turns).arrival).not.toBeNull();
+    expect(smallBodyAt(1e-6, ROW - 1, ROW, turns).arrival).not.toBeNull();
     expect(smallBodyAt(0.35 - 1e-6, 1, ROW, turns).arrival!.share).toBe(0);
     expect(smallBodyAt(0.19 - 1e-3, 0, ROW, turns).arrival!.share).toBeGreaterThan(0);
     expect(smallBodyAt(0.14 - 1e-3, ROW - 1, ROW, turns).arrival!.share).toBeGreaterThan(0);
-    // No floor under the far share changes nothing: the row is as it is with no edge named.
+    // No floor under the far share: the row's way is the whole of the far share to share 0, with the edge's own stagger.
     const none = { insideFrom: Array.from({ length: ROW }, () => CLOSEUP_BODIES.absentFrom) };
-    for (const share of SHARES) for (let index = 0; index < ROW; index += 1) expect(smallBodyAt(share, index, ROW, none), `share ${share}, body ${index}`).toEqual(smallBodyAt(share, index, ROW));
-    // A body the frame holds only from the near share down has no window: at nothing, then whole.
-    const never = { insideFrom: Array.from({ length: ROW }, () => CLOSEUP_BODIES.wholeTo) };
-    expect(smallBodyAt(CLOSEUP_BODIES.wholeTo + 1e-6, 0, ROW, never)).toMatchObject({ staged: true, arrival: { share: 0, vapour: 0, glass: 0 } });
-    expect(smallBodyAt(CLOSEUP_BODIES.wholeTo, 0, ROW, never)).toEqual({ staged: true, arrival: null });
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom - 1e-6, 0, ROW, none).arrival!.share).toBeGreaterThan(0);
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom * (1 - CLOSEUP_BODIES.edge.stagger) + 1e-6, ROW - 1, ROW, none)).toMatchObject({ staged: true, arrival: { share: 0, vapour: 0, glass: 0 } });
+    expect(smallBodyAt(CLOSEUP_BODIES.absentFrom * (1 - CLOSEUP_BODIES.edge.stagger) - 1e-3, ROW - 1, ROW, none).arrival!.share).toBeGreaterThan(0);
+    expect(smallBodyAt(CLOSEUP_BODIES.edge.wholeTo, ROW - 1, ROW, none)).toEqual({ staged: true, arrival: null });
+    // A body the frame holds only from share 0 down has no window: at nothing, then whole.
+    const never = { insideFrom: Array.from({ length: ROW }, () => CLOSEUP_BODIES.edge.wholeTo) };
+    expect(smallBodyAt(CLOSEUP_BODIES.edge.wholeTo + 1e-6, 0, ROW, never)).toMatchObject({ staged: true, arrival: { share: 0, vapour: 0, glass: 0 } });
+    expect(smallBodyAt(CLOSEUP_BODIES.edge.wholeTo, 0, ROW, never)).toEqual({ staged: true, arrival: null });
   });
 
   it('under reduced motion the row comes as one fade: no stagger, no forming, one opacity for every body (MOTION M10 and 9.2; SCREENS, Reduced motion)', () => {

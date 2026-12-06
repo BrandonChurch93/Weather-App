@@ -1071,3 +1071,30 @@ The frame's edge (ruling 2). On the way of the close view no body's turn begins 
 Reduced motion (ruling 3; MOTION M10 and 9.2, SCREENS "Reduced motion, the interface only"): moves become fades and nothing travels. With `reducedMotion` the row has no stagger and no forming: every body carries one arrival, `way: 'fade'`, glass and vapour whole, one opacity from 0 at `absentFrom` to whole at `wholeTo`. How long that takes is the share's own time, the caller's. `SceneInput.reducedMotion` is read by this one staging.
 
 The face's blocks (the lead's order of 5:49 AM MT). The runtime stages a frame and asks the interface for its face after, so the staged shade carries no block. `Face.shadeBlocks` (`src/capture/drawn.ts`) is the face's list, and `withFace` lays it on with `shadeWithBlocks` (`src/scenes/shade.ts`) where it lays the panels and the icons: the blocks alone change; the keep-out, the fall-off and the depth stay the stage's. A face that names no list leaves the shade as staged. Proved in script (`tests/shade.test.ts`): the laid shade equals the one staged with the same blocks. Not proved in the page: nothing of `drawn` reads the shade back, and no drawer reads the field yet.
+
+## 32. The ring's hours by the kit; the row whole at the cue (Dec 6, 2026, 6:05 AM MT; the lead's rulings of 5:59 AM MT)
+
+Fault 108, ruled again. Section 31's count (the nearest whole hour and the eleven after) is withdrawn with the words of 5:27 AM MT it followed. The kit settles it: `kit/spec/SCREENS.md`, Now's rules, "The hours start at the next whole hour after now", and Equal 28, "the first hour label on Now is the first whole hour after `place.time`". The nearest whole hour is the count of Tonight, the hour charts and the time bar only. So on Now the ring holds the first whole hour after the instant and the eleven after it: `hour[listFrom]` to `hour[listFrom + 11]`, with `listFrom` as the data counts it (`src/data/values.ts`: 2 from the exact hour until the half hour, 1 from the half hour on). `ringHourAt` counts it from the frame's own instant.
+
+| | 0 to 29 past the hour | 30 to 59 past |
+|---|---|---|
+| the place NOW stands at | the hour twelve on, `hour[13]`, `hoursAhead` 12 | the hour twelve on, `hour[12]`, `hoursAhead` 12 |
+| the first place after NOW | the next whole hour, `hour[2]`, `hoursAhead` 1 | the next whole hour, `hour[1]`, `hoursAhead` 1 |
+
+This is MOTION 7.1 to the word (when NOW passes an hour that hour leaves and the hour twelve later arrives in its place) and the approved iPad 01. On the exact hour that hour is not after the instant: it has left. Pinned in `tests/stage.test.ts` at 7:10, 7:30 and 7:42 PM of the showcase day (8 PM first at each) and at 10:00, 10:20 and 10:40 PM of `clear_night` (11 PM first at each). The frame's labels count the same twelve in the frame's own head (its builder's word of 6:02 AM MT); until both heads are in one tree a label and its sculpture can be one hour apart through a first half hour.
+
+The row whole at the cue (ruling 2 of 5:59 AM MT: "a forming of 7 to 10 frames is a pop. The row is whole at the cue, 5897; each body forms over 12 frames or more"). Where the frame's edge is named, the row's way now ends at share 0, the screen's own frame (`CLOSEUP_BODIES.edge.wholeTo`), and has its own stagger (`CLOSEUP_BODIES.edge.stagger`, 0.35). MEASURED on the film's frames (`tests/closeup-share.test.ts`). The approved pictures hold no frame of the way, only its end (Desktop 01, the film's cue, the row whole), so the three columns are tree 33 (`faf567c7`, no edge rule) / the head before (`3ef095b0`, the edge rule of 5:27) / this head:
+
+| body | whole inside the frame from | first seen | whole | frames of forming |
+|---|---|---|---|---|
+| 0 | 5878 | 5839 / 5878 / 5878 | 5863 / 5888 / 5897 | 24 / 10 / 19 |
+| 1 | 5870 | 5845 / 5871 / 5871 | 5867 / 5879 / 5884 | 22 / 8 / 13 |
+| 2 | 5870 | 5849 / 5872 / 5872 | 5870 / 5881 / 5885 | 21 / 9 / 13 |
+| 3 | 5870 | 5853 / 5873 / 5873 | 5874 / 5882 / 5887 | 21 / 9 / 14 |
+| 4 | 5870 | 5857 / 5875 / 5874 | 5878 / 5884 / 5889 | 21 / 9 / 15 |
+| 5 | 5870 | 5860 / 5876 / 5875 | 5882 / 5886 / 5892 | 22 / 10 / 17 |
+| 6 | 5881 | 5864 / 5881 / 5881 | 5888 / 5888 / 5897 | 24 / 7 / 16 |
+
+In tree 33 every body begins while the frame's edge cuts it (first seen before the frame it stands whole inside from).
+
+The film's share eases to rest at the cue (share 0.0006 at 5896), so the last frames of the two end bodies change little: by the numbers they are whole at 5897, by the eye about four frames sooner. Not judged at speed yet: the bodies' forming is drawn only once the family's arrival is in the tree. Reduced motion is as section 31 has it (accepted): one fade from `absentFrom` to `wholeTo`.
